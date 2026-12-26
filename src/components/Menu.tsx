@@ -3,6 +3,8 @@ import {
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
   type MenuItemProps as AriaMenuItemProps,
+  Header,
+  MenuSection as AriaMenuSection,
   MenuTrigger,
   Popover,
   Separator,
@@ -81,4 +83,20 @@ export function MoreMenu({ children }: { readonly children: ReactNode }) {
 /** A line between two groups of items. */
 export function MenuLine() {
   return <Separator className={styles.separator} />;
+}
+
+/** Items that belong together, under a heading that says what they are. */
+export function MenuSection({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <AriaMenuSection>
+      <Header className={styles.heading}>{title}</Header>
+      {children}
+    </AriaMenuSection>
+  );
 }

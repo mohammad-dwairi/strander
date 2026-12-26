@@ -1,0 +1,100 @@
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+
+  /* They start where the panels do, with room for the ring of the focus, which what scrolls would cut. */
+  padding: 2px 6px 5px 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The tabs share the width of the window, and scroll once they are at their narrowest. */
+.tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 150px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.tab[data-workspace] {
+  flex: none;
+  min-width: 0;
+  max-width: 200px;
+}
+
+.tab:hover {
+  background: var(--bg-frame-hover);
+}
+
+/* Stays in sight at the edge when there are more tabs than fit. */
+.tab[data-open] {
+  position: sticky;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-panel);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.tab[data-workspace] .name {
+  padding: 0 12px;
+}
+
+.tab[data-open] .name {
+  color: var(--text-strong);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In sight on the tab that is open and under the pointer, and for the keyboard when it gets there. */
+.close {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-default);
+  opacity: 0;
+}
+
+.tab:hover .close,
+.tab[data-open] .close,
+.close[data-focus-visible] {
+  opacity: 1;
+}
+
+.close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.close[data-hovered] {
+  background: var(--bg-frame-hover);
+  color: var(--text-strong);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
@@ -38,11 +38,13 @@ import {
   recentFirst,
   recentProjects,
 } from "./recentProjects";
+import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
-import { TitleBar } from "./TitleBar";
+import { TitleBar, Toolbar } from "./TitleBar";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
+import { useProjectKeys } from "./useProjectKeys";
 
 type OpenDialog =
   | "rename-workspace"
@@ -70,7 +72,7 @@ const RECENT = 6;
 export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const projects = useProjects(workspace.id);
   const now = useNow();
-  const places = usePlaces();
+  const places = usePlaces(workspace.id);
   const [dialog, setDialog] = useState<OpenDialog>();
   /** The folder that a new item goes into, and the item that is to be deleted. */
   const [newIn, setNewIn] = useState<Folder>();
@@ -83,7 +85,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   );
   const [recent, setRecent] = useState(() => recentProjects(workspace.id));
   const list = projects.data ?? [];
-  const recentList = recentFirst(list, recent).slice(0, RECENT);
+  const byRecent = recentFirst(list, recent);
+  // A tab whose project is gone, or not read yet, is not drawn.
+  const openProjects = places.projectIds.flatMap(
+    (id) => list.find((other) => other.id === id) ?? [],
+  );
   const project = list.find(({ id }) => id === places.projectId);
   const ofProject = useItems(workspace.id, project?.id);
   const own = useItems(workspace.id, null);
@@ -112,14 +118,34 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const hasDetails = item && item.kind !== "scratch";
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
+  const blocked: readonly Listed[] = [
+    ...(items.data ? [] : (["plan", "note"] as const)),
+    ...(own.data ? [] : (["scratch"] as const)),
+    ...(canCreate ? [] : (["project"] as const)),
+  ];
   const newScratch = useCreateItem();
   const close = () => setDialog(undefined);
   // What is written is saved, and ends, wherever the person goes.
   const goTo = (id?: string) => {
+    // Its own tab leads nowhere else, so what is written in it goes on.
+    if (id === places.projectId) return;
     writings.end();
     forgetMove();
     if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
+  };
+  const goHome = () => {
+    writings.end();
+    forgetMove();
+    places.goHome();
+  };
+  const closeProject = (id: string) => {
+    // What is written in the one on screen goes on when another is closed.
+    if (id !== project?.id) return void places.closeProject(id);
+    writings.end();
+    forgetMove();
+    const next = places.closeProject(id);
+    if (next) setRecent(keepRecentProject(workspace.id, recent, next));
   };
   /** Goes to an item, or to the page with all of a kind. */
   const openItem = (id: string, projectId?: string) => {
@@ -160,31 +186,43 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const showAll = (what: Listed) =>
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const isNew =
-        event.key.toLowerCase() === "n" &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey;
-      if (!isNew) return;
-      event.preventDefault();
-      // A dialog that is open stays: what is typed in it would be lost.
-      if (canCreate && !task) setDialog((open) => open ?? "new-project");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [canCreate, task]);
+  useProjectKeys(openProjects, project?.id, goTo);
 
   return (
     <div className={styles.window}>
       <TitleBar
-        workspace={workspace}
-        projects={recentList}
         project={project}
-        onGoTo={goTo}
-        onShowAll={() => showAll("project")}
-      />
+        tabs={
+          openProjects.length > 0 && (
+            <ProjectTabs
+              workspace={workspace}
+              projects={openProjects}
+              openId={project?.id}
+              onGoTo={goTo}
+              onClose={closeProject}
+            />
+          )
+        }
+      >
+        <Toolbar
+          workspace={workspace}
+          project={project}
+          open={openProjects}
+          recent={byRecent
+            .filter((other) => !openProjects.includes(other))
+            .slice(0, RECENT)}
+          creatable={
+            project
+              ? ["plan", "note", "scratch"]
+              : ["scratch", "note", "project"]
+          }
+          blocked={blocked}
+          isCovered={dialog !== undefined || task !== undefined}
+          onGoTo={goTo}
+          onShowAll={() => showAll("project")}
+          onCreate={create}
+        />
+      </TitleBar>
       <div className={styles.middle}>
         <div className={styles.stripe}>
           <button
@@ -209,12 +247,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onReveal={rows.reveal}
             error={folders.error}
             onRetry={() => void folders.refetch()}
-            blocked={[
-              ...(items.data ? [] : (["plan", "note"] as const)),
-              ...(own.data ? [] : (["scratch"] as const)),
-              ...(canCreate ? [] : (["project"] as const)),
-            ]}
-            onHome={() => goTo(project?.id)}
+            blocked={blocked}
+            onHome={goHome}
             onOpen={(id) => openItem(id, project?.id)}
             onCreate={create}
             onTask={setTask}
@@ -233,7 +267,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                 return open ? { id, what: open.kind, title: open.title } : [];
               })}
               openId={openId}
-              onHome={() => goTo(project?.id)}
+              onHome={goHome}
               onOpen={(id) => openItem(id, project?.id)}
               onClose={closeItem}
             />
@@ -343,7 +377,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             {!project && isHome && (
               <WorkspaceHome
                 workspace={workspace}
-                projects={projects.data && recentList}
+                projects={projects.data && byRecent.slice(0, RECENT)}
                 count={list.length}
                 now={now}
                 onOpen={goTo}
@@ -428,7 +462,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           project={project}
           onDeleted={() => {
             writings.drop(project.id);
-            goTo();
+            closeProject(project.id);
             close();
           }}
           onClose={close}
