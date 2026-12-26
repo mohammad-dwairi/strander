@@ -6,6 +6,31 @@ export const WIDEST = 640;
 
 const keyOf = (panel: string) => `width-${panel}`;
 
+const HIDDEN = "hidden";
+const shownKeyOf = (panel: string) => `shown-${panel}`;
+
+/** Whether the person has a panel open on this Mac. It is until they hide it. */
+export function usePanelShown(panel: "contents") {
+  const [isShown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(shownKeyOf(panel)) !== HIDDEN;
+    } catch {
+      return true;
+    }
+  });
+  return [
+    isShown,
+    (isShown: boolean) => {
+      setShown(isShown);
+      try {
+        localStorage.setItem(shownKeyOf(panel), isShown ? "shown" : HIDDEN);
+      } catch {
+        // Storage that is refused or full changes only whether the next launch shows it.
+      }
+    },
+  ] as const;
+}
+
 /** How wide the person made a panel on this Mac, or its first width. */
 export function usePanelWidth(panel: "contents" | "details", first: number) {
   const [width, setWidth] = useState(() => {

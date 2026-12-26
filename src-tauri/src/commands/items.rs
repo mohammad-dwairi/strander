@@ -1,6 +1,6 @@
 //! The items of a project or of a workspace itself, and the links between them.
 
-use rover_core::records::{Item, ItemDetails, ItemSummary, Records};
+use rover_core::records::{Item, ItemDetails, ItemSummary, RecentItem, Records};
 use rover_core::values::Id;
 use serde::Deserialize;
 use tauri::State;
@@ -20,6 +20,16 @@ pub struct ItemsOfPlace {
     #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     pub(super) project_id: Option<Id>,
+}
+
+/// How many of the items of a workspace that were changed last are read.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct RecentItems {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    most: u8,
 }
 
 /// One item of a place.
@@ -132,6 +142,18 @@ pub async fn list_items(
     let Checked(args) = args;
     Ok(records
         .list_items(args.workspace_id, args.project_id)
+        .await?)
+}
+
+/// The `most` items of a workspace that were changed last, wherever they are in it, the last one first.
+#[tauri::command]
+pub async fn list_recent_items(
+    records: State<'_, Records>,
+    args: Checked<RecentItems>,
+) -> Result<Vec<RecentItem>, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .list_recent_items(args.workspace_id, usize::from(args.most))
         .await?)
 }
 

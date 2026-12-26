@@ -106,6 +106,9 @@ beforeEach(() => {
         return [workspace];
       case "list_projects":
         return [project];
+      case "list_recent_items":
+      case "list_reminders":
+        return [];
       case "read_last_saved":
         return { at: null };
       case "list_folders":
@@ -212,14 +215,15 @@ const actionsOf = (name: string) =>
 
 async function enter() {
   render(<App />);
-  await screen.findByRole("group", { name: "Quick actions" });
+  await screen.findByRole("textbox", { name: "Write something down" });
 }
 
 async function showProject() {
   await enter();
-  await user.click(
-    await main().findByRole("button", { name: /Checkout speed/ }),
-  );
+  // The page has its link to them once they are read.
+  await main().findByRole("button", { name: "Projects" });
+  await user.click(screen.getByRole("button", { name: "Choose a project" }));
+  await choose("Checkout speed");
   await contents().findByRole("row", { name: "Payments" });
 }
 
@@ -290,12 +294,7 @@ describe("the contents", () => {
   it("should keep scratches in a list of their own, without a folder to go to", async () => {
     await enter();
     await waitFor(() =>
-      expect(rows()).toEqual([
-        "1 Home",
-        "1 Projects",
-        "1 Scratches",
-        "2 scratch1",
-      ]),
+      expect(rows()).toEqual(["1 Home", "1 Scratches", "2 scratch1"]),
     );
 
     await actionsOf("scratch1");
@@ -312,7 +311,7 @@ describe("the contents", () => {
   it("should say why the folders cannot be read, and try again", async () => {
     failures.list_folders = "item.damaged";
     await enter();
-    const panel = within(screen.getByRole("region", { name: "Contents" }));
+    const panel = within(screen.getByRole("region", { name: "Personal" }));
     await panel.findByRole("alert");
     failures = {};
 

@@ -41,11 +41,13 @@ describe("projects that are open in the built app", () => {
   });
 
   it("should each have a tab, and have it again after a new start", async () => {
+    await $("main").$("button=Projects").click();
     for (const name of names) {
-      await $("main").$(`button*=${name}`).click();
+      await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
       await expect(title()).toHaveText(name);
+      // Home is where it was left, which is the page with all projects.
       await $("header button[aria-label=Home]").click();
-      await expect(title()).toHaveText(workspace);
+      await expect(title()).toHaveText("Projects");
     }
 
     await browser.refresh();

@@ -12,6 +12,7 @@ use crate::values::{Id, Line};
 
 mod folders;
 mod items;
+mod reminders;
 mod version_1;
 mod version_2;
 

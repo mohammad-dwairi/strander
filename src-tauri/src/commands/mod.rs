@@ -9,6 +9,7 @@ pub mod folders;
 pub mod items;
 pub mod logging;
 pub mod projects;
+pub mod reminders;
 pub mod workspaces;
 
 use tauri::Runtime;
@@ -28,6 +29,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         items::delete_item,
         items::link_items,
         items::list_items,
+        items::list_recent_items,
         items::move_item,
         items::read_item,
         items::unlink_items,
@@ -36,6 +38,10 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         projects::create_project,
         projects::delete_project,
         projects::list_projects,
+        reminders::change_reminder,
+        reminders::create_reminder,
+        reminders::delete_reminder,
+        reminders::list_reminders,
         workspaces::change_workspace,
         workspaces::create_workspace,
         workspaces::list_workspaces,

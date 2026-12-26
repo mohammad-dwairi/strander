@@ -38,9 +38,11 @@
 /* What is open, or the keys of the item. */
 .end {
   display: flex;
+  flex: none;
   margin-left: auto;
 }
 
+.detail,
 kbd.end {
   color: var(--text-muted);
   font: inherit;

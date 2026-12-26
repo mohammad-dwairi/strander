@@ -19,10 +19,17 @@ import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewWorkspace } from "./types/NewWorkspace";
 import type { PageLine } from "./types/PageLine";
+import type { NewReminder } from "./types/NewReminder";
 import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
+import type { RecentItem } from "./types/RecentItem";
+import type { RecentItems } from "./types/RecentItems";
+import type { Reminder } from "./types/Reminder";
+import type { ReminderChange } from "./types/ReminderChange";
+import type { ReminderDeletion } from "./types/ReminderDeletion";
+import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
 import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
@@ -32,18 +39,23 @@ interface Commands {
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
+  change_reminder: { args: ReminderChange; result: Reminder };
   change_workspace: { args: WorkspaceChange; result: Workspace };
   create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
+  create_reminder: { args: NewReminder; result: Reminder };
   create_workspace: { args: NewWorkspace; result: Workspace };
   delete_folder: { args: FolderDeletion; result: null };
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
+  delete_reminder: { args: ReminderDeletion; result: null };
   link_items: { args: ItemLink; result: null };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
   list_items: { args: ItemsOfPlace; result: ItemSummary[] };
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
+  list_recent_items: { args: RecentItems; result: RecentItem[] };
+  list_reminders: { args: RemindersOfWorkspace; result: Reminder[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
   sort_folder: { args: FolderSort; result: null };
@@ -61,18 +73,23 @@ export const commandNames = Object.keys({
   change_folder: true,
   change_item: true,
   change_project: true,
+  change_reminder: true,
   change_workspace: true,
   create_folder: true,
   create_item: true,
   create_project: true,
+  create_reminder: true,
   create_workspace: true,
   delete_folder: true,
   delete_item: true,
   delete_project: true,
+  delete_reminder: true,
   link_items: true,
   list_folders: true,
   list_items: true,
   list_projects: true,
+  list_recent_items: true,
+  list_reminders: true,
   list_workspaces: true,
   move_folder: true,
   move_item: true,

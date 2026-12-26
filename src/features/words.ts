@@ -10,11 +10,11 @@ export function initialsOf(name: string) {
   return letters.join("").toUpperCase();
 }
 
-const dayAndMonth = new Intl.DateTimeFormat("en-GB", {
+export const dayAndMonth = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
 });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
+export const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
 const time = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
@@ -55,8 +55,7 @@ const reasons: Record<string, string> = {
   "item.changed":
     "This changed after you opened it. Try again to keep what you wrote here.",
   "item.other-kind": "A plan stays a plan, and a document stays a document.",
-  "item.elsewhere":
-    "A plan belongs to a project, and a scratch to the workspace itself.",
+  "item.elsewhere": "A scratch belongs to Home, and not to a project.",
   "item.link-to-itself": "Nothing can be linked to itself.",
   "item.too-many":
     "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
@@ -71,6 +70,13 @@ const reasons: Record<string, string> = {
   "folder.in-itself": "A folder cannot go into itself.",
   "folder.too-many":
     "There are 200 folders here already, which is the most. Delete one that you no longer need first.",
+  "reminder.not-found": "This reminder does not exist any more.",
+  "reminder.changed":
+    "This reminder changed after you opened Home. Try again if you still want to.",
+  "reminder.too-many":
+    "There are 500 reminders already, which is the most. Finish or delete one first.",
+  "reminder.damaged":
+    "The file with your reminders is damaged, so Rover left it untouched. Restore it from a backup of the reminders folder, then try again.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":

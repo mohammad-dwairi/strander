@@ -111,12 +111,14 @@ export interface MenuItemProps extends Pick<
   AriaMenuItemProps,
   "id" | "isDisabled" | "onAction"
 > {
-  readonly icon: ReactNode;
+  readonly icon?: ReactNode;
   readonly name: string;
   /** Whether it is the one that is open. */
   readonly isCurrent?: boolean;
   /** The keys that do the same, such as "⌘N". */
   readonly shortcut?: string;
+  /** What else tells it from the others, such as the date of a day. */
+  readonly detail?: string;
 }
 
 export function MenuItem({
@@ -124,6 +126,7 @@ export function MenuItem({
   name,
   isCurrent,
   shortcut,
+  detail,
   ...props
 }: MenuItemProps) {
   return (
@@ -136,6 +139,11 @@ export function MenuItem({
         <span className={styles.end}>
           <Icon name="check" />
         </span>
+      )}
+      {detail && (
+        <Text slot="description" className={`${styles.end} ${styles.detail}`}>
+          {detail}
+        </Text>
       )}
       {shortcut && <Keyboard className={styles.end}>{shortcut}</Keyboard>}
     </AriaMenuItem>

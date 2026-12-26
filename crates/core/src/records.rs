@@ -1,15 +1,16 @@
 //! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and documents.
-//! A workspace has items of its own too: the documents that belong to no project, and scratches.
+//! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
 //! through the id of that workspace. Today they keep everything in files on the Mac: the workspaces and the projects in one,
-//! and the items of each project, and those of each workspace, in one of its own. A service takes their place behind the same functions.
+//! and the items of each project, and those of each workspace, and its reminders, in one of its own. A service takes their place behind the same functions.
 
 mod file;
 mod folder;
 mod item;
 mod model;
+mod reminder;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -22,9 +23,10 @@ use file::RecordsFile;
 pub use folder::Folder;
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
-    Scratch, Section,
+    RecentItem, Scratch, Section,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
+pub use reminder::{Reminder, ReminderDetails};
 
 /// The most workspaces Rover keeps.
 pub const MOST_WORKSPACES: usize = 50;
@@ -35,6 +37,8 @@ pub const MOST_PROJECTS: usize = 500;
 pub const MOST_ITEMS: usize = 500;
 /// The most folders a project has.
 pub const MOST_FOLDERS: usize = 200;
+/// The most reminders a workspace has, with the ones that are done.
+pub const MOST_REMINDERS: usize = 500;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
@@ -81,8 +85,8 @@ impl Records {
             .await
     }
 
-    /// When an item of `workspace` was last saved, of any of its projects or of the workspace itself. A link and a
-    /// deletion count too. The dates of the workspace and of its projects are in these.
+    /// When an item of `workspace` was last saved, of any of its projects or of the workspace itself, or a reminder. A link
+    /// and a deletion count too. The dates of the workspace and of its projects are in these.
     ///
     /// # Errors
     ///
@@ -164,6 +168,21 @@ impl Records {
             .await
     }
 
+    /// The `most` items of `workspace` that were changed last, of any of its projects and of the workspace itself, the
+    /// last one first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, and when the records cannot be read.
+    pub async fn list_recent_items(
+        &self,
+        workspace: Id,
+        most: usize,
+    ) -> Result<Vec<RecentItem>, RecordError> {
+        self.on_disk(move |file| file.list_recent_items(workspace, most))
+            .await
+    }
+
     /// The item `id`, whole.
     ///
     /// # Errors
@@ -180,7 +199,7 @@ impl Records {
     }
 
     /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and documents, and a
-    /// workspace itself documents and scratches. A second call with the same ids gives the item that is there.
+    /// workspace itself has scratches too. A second call with the same ids gives the item that is there.
     ///
     /// # Errors
     ///
@@ -391,6 +410,67 @@ impl Records {
             .await
     }
 
+    /// Every reminder of `workspace`, the oldest first, with the ones that are done.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, and when the records cannot be read.
+    pub async fn list_reminders(&self, workspace: Id) -> Result<Vec<Reminder>, RecordError> {
+        self.on_disk(move |file| file.list_reminders(workspace))
+            .await
+    }
+
+    /// Creates the reminder `id`. A second call with the same ids gives the reminder that is there. When there are
+    /// [`MOST_REMINDERS`], the one that was done first goes for it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, when it has [`MOST_REMINDERS`] of which none is done, and when the
+    /// records cannot be read or written.
+    pub async fn create_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        details: ReminderDetails,
+    ) -> Result<Reminder, RecordError> {
+        self.on_disk(move |file| file.create_reminder(workspace, id, details))
+            .await
+    }
+
+    /// Replaces what the reminder `id` says and whether it is done, when it still is at `revision`. One that stays done
+    /// keeps the moment.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the reminder does not exist in the workspace or was changed since, and when the records cannot be read
+    /// or written.
+    pub async fn change_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        revision: u32,
+        details: ReminderDetails,
+        is_done: bool,
+    ) -> Result<Reminder, RecordError> {
+        self.on_disk(move |file| file.change_reminder(workspace, id, revision, details, is_done))
+            .await
+    }
+
+    /// Deletes the reminder `id` for good, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_reminder`] does.
+    pub async fn delete_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |file| file.delete_reminder(workspace, id, revision))
+            .await
+    }
+
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
@@ -424,7 +504,7 @@ pub enum RecordError {
     ItemChanged,
     #[error("An item keeps its kind.")]
     ItemOfOtherKind,
-    #[error("A project has no scratches, and a workspace itself has no plans.")]
+    #[error("A project has no scratches.")]
     ItemElsewhere,
     #[error("A scratch is in no folder.")]
     ScratchInFolder,
@@ -444,6 +524,14 @@ pub enum RecordError {
     TooManyItems,
     #[error("The file of these items is damaged: {0}")]
     ItemsDamaged(String),
+    #[error("The reminder does not exist in this workspace.")]
+    ReminderNotFound,
+    #[error("The reminder was changed since it was read.")]
+    ReminderChanged,
+    #[error("There are {MOST_REMINDERS} reminders already.")]
+    TooManyReminders,
+    #[error("The file of the reminders is damaged: {0}")]
+    RemindersDamaged(String),
     #[error("A newer version of Rover wrote the records.")]
     NewerVersion,
     #[error("The file of the records is damaged: {0}")]

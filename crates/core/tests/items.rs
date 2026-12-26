@@ -217,13 +217,10 @@ async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every
 
     let first = create(None, 1, scratch.clone()).await.unwrap();
     create(None, 2, document("Holidays")).await.unwrap();
+    create(None, 5, plan("Learn Raft")).await.unwrap();
     create(project, 3, document("Raft in one page"))
         .await
         .unwrap();
-    assert_eq!(
-        create(None, 4, plan("Under 400 ms")).await,
-        Err(RecordError::ItemElsewhere)
-    );
     assert_eq!(
         create(project, 4, scratch).await,
         Err(RecordError::ItemElsewhere)
@@ -237,7 +234,10 @@ async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every
         .iter())
     .map(|item| item.kind)
     .collect();
-    assert_eq!(kinds, [ItemKind::Scratch, ItemKind::Document]);
+    assert_eq!(
+        kinds,
+        [ItemKind::Scratch, ItemKind::Document, ItemKind::Plan]
+    );
     assert_eq!(first.project_id, None);
     assert_eq!(
         records.read_item(id(WORKSPACE), None, id(1)).await,
@@ -394,6 +394,40 @@ async fn should_read_a_note_of_an_older_file_as_a_document_and_keep_all_else_of_
         let refused = records.list_items(workspace, project).await;
         assert!(matches!(refused, Err(RecordError::ItemsDamaged(_))));
     }
+}
+
+#[tokio::test]
+async fn should_list_the_items_that_changed_last_wherever_they_are() {
+    let (_folder, records) = records().await;
+    create_project(&records, 0xb2).await;
+    let (one, other) = (Some(id(PROJECT)), Some(id(0xb2)));
+    let workspace = id(WORKSPACE);
+    for (project, item) in [(one, 1), (other, 2), (None, 3), (one, 4)] {
+        let details = document(&format!("Document {item}"));
+        (records
+            .create_item(workspace, project, id(item), None, details)
+            .await)
+            .unwrap();
+    }
+    let recent = async |most| {
+        let items = records.list_recent_items(workspace, most).await.unwrap();
+        (items.into_iter())
+            .map(|recent| (recent.project_id, recent.item.id))
+            .collect::<Vec<_>>()
+    };
+
+    let all = [(one, 4), (None, 3), (other, 2), (one, 1)].map(|(at, item)| (at, id(item)));
+    assert_eq!(recent(9).await, all);
+    assert_eq!(recent(2).await, all[..2]);
+    assert_eq!(recent(0).await, []);
+
+    let changed = document("Document 1, again");
+    (records.change_item(workspace, one, id(1), 1, changed).await).unwrap();
+    assert_eq!(recent(1).await, [(one, id(1))]);
+    assert_eq!(
+        records.list_recent_items(id(0xa9), 9).await,
+        Err(RecordError::WorkspaceNotFound)
+    );
 }
 
 #[tokio::test]
