@@ -41,8 +41,9 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
-        // In the middle of the page's bar, which is 44 px high.
-        .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
+        // In the middle of the page's bar, which is 44 px high. The buttons stand a little above the middle of the place
+        // that this gives them, so 22 left them 2 px too high.
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 24.0));
 
     let window = builder.build()?;
     window.show()?;
