@@ -7,11 +7,18 @@ import { isUnsaved, type Writing, type Writings } from "./writings";
 export interface ItemActionsProps {
   readonly id: string;
   readonly writings: Writings;
+  /** Nothing for a scratch, which is in no folder. */
+  readonly onMove?: () => void;
   readonly onDelete: () => void;
 }
 
 /** What can be done with the open item, and whether what is typed in it is saved. */
-export function ItemActions({ id, writings, onDelete }: ItemActionsProps) {
+export function ItemActions({
+  id,
+  writings,
+  onMove,
+  onDelete,
+}: ItemActionsProps) {
   const all = useSyncExternalStore(writings.subscribe, writings.all);
   const writing = all.get(id);
   return (
@@ -20,6 +27,13 @@ export function ItemActions({ id, writings, onDelete }: ItemActionsProps) {
         {writing && stateWords(writing)}
       </span>
       <MoreMenu>
+        {onMove && (
+          <MenuItem
+            icon={<Icon name="move" />}
+            name="Move to…"
+            onAction={onMove}
+          />
+        )}
         <MenuItem
           icon={<Icon name="trash" />}
           name="Delete"

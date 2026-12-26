@@ -17,12 +17,15 @@ export interface MenuProps {
   /** The button that opens it. */
   readonly trigger: ReactNode;
   readonly children: ReactNode;
+  /** For a menu that something else than its button opens too, such as a press with the right button. */
+  readonly isOpen?: boolean;
+  readonly onOpenChange?: (isOpen: boolean) => void;
 }
 
 /** A list of actions below the button that opens it. */
-export function Menu({ label, trigger, children }: MenuProps) {
+export function Menu({ label, trigger, children, ...open }: MenuProps) {
   return (
-    <MenuTrigger>
+    <MenuTrigger {...open}>
       {trigger}
       <Popover className={styles.popover} placement="bottom start">
         <AriaMenu aria-label={label} className={styles.menu}>

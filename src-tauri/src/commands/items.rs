@@ -16,10 +16,10 @@ use super::error::CommandError;
 #[ts(export)]
 pub struct ItemsOfPlace {
     #[ts(type = "string")]
-    workspace_id: Id,
+    pub(super) workspace_id: Id,
     #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
-    project_id: Option<Id>,
+    pub(super) project_id: Option<Id>,
 }
 
 /// One item of a place.
@@ -48,6 +48,10 @@ pub struct NewItem {
     project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
+    /// Null for the top level.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    folder_id: Option<Id>,
     details: ItemDetails,
 }
 
@@ -80,6 +84,23 @@ pub struct ItemDeletion {
     #[ts(type = "string")]
     id: Id,
     revision: u32,
+}
+
+/// Where an item goes: into a folder of its place, or to the top level when `folderId` is null.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ItemMove {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    folder_id: Option<Id>,
 }
 
 /// Two items of a place, in either order.
@@ -130,7 +151,13 @@ pub async fn create_item(
 ) -> Result<Item, CommandError> {
     let Checked(args) = args;
     Ok(records
-        .create_item(args.workspace_id, args.project_id, args.id, args.details)
+        .create_item(
+            args.workspace_id,
+            args.project_id,
+            args.id,
+            args.folder_id,
+            args.details,
+        )
         .await?)
 }
 
@@ -160,6 +187,18 @@ pub async fn delete_item(
     let Checked(args) = args;
     Ok(records
         .delete_item(args.workspace_id, args.project_id, args.id, args.revision)
+        .await?)
+}
+
+/// Puts an item into a folder, or takes it out of all.
+#[tauri::command]
+pub async fn move_item(
+    records: State<'_, Records>,
+    args: Checked<ItemMove>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .move_item(args.workspace_id, args.project_id, args.id, args.folder_id)
         .await?)
 }
 

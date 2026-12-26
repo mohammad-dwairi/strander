@@ -38,6 +38,7 @@ const teach = project(2, "Teach consensus");
 const item = (last: number, details: ItemDetails): Item => ({
   id: `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb${last}`,
   projectId: checkout.id,
+  folderId: null,
   revision: 1,
   details,
   format:
@@ -103,11 +104,14 @@ beforeEach(() => {
         return [checkout, teach];
       case "read_last_saved":
         return { at: savedBefore };
+      case "list_folders":
+        return [];
       case "list_items":
         return kept
           .filter((i) => i.projectId === (args as ItemOfPlace).projectId)
-          .map(({ id, revision, details, updatedAt }) => ({
+          .map(({ id, folderId, revision, details, updatedAt }) => ({
             id,
+            folderId,
             revision,
             updatedAt,
             kind: details.content.kind,
@@ -702,15 +706,16 @@ describe("what a workspace has of its own", () => {
         .getAllByRole("button")
         .map(({ textContent }) => textContent?.slice(0, 7)),
     ).toEqual([24, 23, 22, 21, 20].map((day) => `Note ${day}`));
-    const inTree = () =>
-      within(screen.getByRole("treegrid"))
-        .getAllByRole("row")
-        .map((row) => row.textContent)
-        .slice(3);
-    const lastTen = Array.from({ length: 10 }, (_, at) => `Note ${at + 15}`);
-    expect(inTree()).toEqual([...lastTen, "Show all 24"]);
+    // The contents have each one where a person looks for it, in the order of the names.
+    const inTree = within(screen.getByRole("treegrid"))
+      .getAllByRole("row")
+      .map(({ textContent }) => textContent)
+      .slice(2);
+    expect(inTree).toEqual(
+      Array.from({ length: 24 }, (_, at) => `Note ${at + 1}`),
+    );
 
-    await user.click(screen.getByRole("row", { name: "Show all 24 notes" }));
+    await user.click(main().getByRole("button", { name: "Show all 24 notes" }));
 
     expect(screen.getAllByRole("option")).toHaveLength(24);
     expect(tab("Notes")!.getAttribute("aria-current")).toBe("page");
@@ -720,8 +725,6 @@ describe("what a workspace has of its own", () => {
     );
     await user.keyboard("note 3{Enter}");
     await main().findByRole("heading", { level: 1, name: "Note 3" });
-    // The open one is in the contents too, however long ago it changed.
-    expect(inTree()).toEqual(["Note 3", ...lastTen, "Show all 24"]);
     await user.click(tab("Close Notes")!);
     expect(tab("Notes")).toBeNull();
   });

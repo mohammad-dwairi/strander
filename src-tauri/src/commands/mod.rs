@@ -5,6 +5,7 @@
 
 pub mod arguments;
 pub mod error;
+pub mod folders;
 pub mod items;
 pub mod logging;
 pub mod projects;
@@ -16,11 +17,17 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        folders::change_folder,
+        folders::create_folder,
+        folders::delete_folder,
+        folders::list_folders,
+        folders::move_folder,
         items::change_item,
         items::create_item,
         items::delete_item,
         items::link_items,
         items::list_items,
+        items::move_item,
         items::read_item,
         items::unlink_items,
         logging::write_log,

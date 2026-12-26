@@ -4,4 +4,8 @@ import type { ItemDetails } from "./ItemDetails";
 /**
  * An item to create. The page makes the id and keeps it for "Try again", so one intent makes one item.
  */
-export type NewItem = { workspaceId: string, projectId: string | null, id: string, details: ItemDetails, };
+export type NewItem = { workspaceId: string, projectId: string | null, id: string, 
+/**
+ * Null for the top level.
+ */
+folderId: string | null, details: ItemDetails, };

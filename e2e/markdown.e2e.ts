@@ -41,6 +41,7 @@ describe("a hostile note in the built app", () => {
       workspaceId,
       projectId,
       id: newId(),
+      folderId: null,
       details: { title: "Hostile note", content: { kind: "note", text } },
     });
     await browser.refresh();

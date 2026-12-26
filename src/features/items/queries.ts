@@ -10,6 +10,7 @@ import { call } from "../../ipc/commands";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemLink } from "../../ipc/types/ItemLink";
+import type { ItemMove } from "../../ipc/types/ItemMove";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
@@ -62,6 +63,8 @@ async function write(cache: QueryClient, workspaceId: string, item: Item) {
     const before = items?.find(({ id }) => id === item.id);
     const summary: ItemSummary = {
       id: item.id,
+      // A move that is under way is newer than the answer to a save.
+      folderId: before ? before.folderId : item.folderId,
       kind: item.details.content.kind,
       title: item.details.title,
       revision: item.revision,
@@ -110,6 +113,32 @@ export function useDeleteItem() {
   });
 }
 
+/** Puts an item into a folder, or at the top level. It is there at once, and goes back when the core refuses. */
+export function useMoveItem() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationKey: ["move-item"],
+    // One after another, so that the last one wins.
+    scope: { id: "move" },
+    mutationFn: (move: ItemMove) => call("move_item", move),
+    onMutate: async (move) => {
+      const queryKey = listKey(move);
+      await cache.cancelQueries({ queryKey });
+      cache.setQueryData<ItemSummary[]>(queryKey, (items) =>
+        items?.map((item) =>
+          item.id === move.id ? { ...item, folderId: move.folderId } : item,
+        ),
+      );
+    },
+    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
+    onSettled: (_, __, move) =>
+      // Until the last of them is made, a read would show the one before.
+      cache.isMutating({ mutationKey: ["move-item"] }) === 1
+        ? cache.invalidateQueries({ queryKey: listKey(move) })
+        : undefined,
+  });
+}
+
 /** Links two items, or takes their link away. */
 export function useChangeLink() {
   const cache = useQueryClient();
@@ -146,3 +175,7 @@ export function useCreateWritings() {
   );
   return writings;
 }
+
+/** Reads the items of a place again after something else than an item changed where they are. */
+export const readItemsAgain = (cache: QueryClient, place: ItemsOfPlace) =>
+  cache.invalidateQueries({ queryKey: listKey(place) });

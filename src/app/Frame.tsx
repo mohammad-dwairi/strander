@@ -4,6 +4,9 @@ import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { MenuItem, MoreMenu } from "../components/Menu";
+import { useFolders } from "../features/folders/queries";
+import { itemToMove, pathTo } from "../features/folders/tree";
+import { useMove } from "../features/folders/useMove";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
 import { ItemActions } from "../features/items/ItemActions";
@@ -21,11 +24,15 @@ import { useProjects } from "../features/projects/queries";
 import { errorWords } from "../features/words";
 import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
 import { WorkspaceHome } from "../features/workspaces/WorkspaceHome";
+import type { Folder } from "../ipc/types/Folder";
+import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
 import { Contents } from "./Contents";
+import { FolderDialogs, type FolderTask } from "./FolderDialogs";
 import styles from "./Frame.module.css";
 import { type Listed, listedAt, listId, listWords } from "./lists";
+import { useOpenRows } from "./openRows";
 import {
   keepRecentProject,
   recentFirst,
@@ -65,6 +72,10 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const now = useNow();
   const places = usePlaces();
   const [dialog, setDialog] = useState<OpenDialog>();
+  /** The folder that a new item goes into, and the item that is to be deleted. */
+  const [newIn, setNewIn] = useState<Folder>();
+  const [doomedId, setDoomedId] = useState<string>();
+  const [task, setTask] = useState<FolderTask>();
   const [isContentsShown, setContentsShown] = useState(true);
   // Beside the contents, a narrow window would leave little of the item.
   const [isDetailsShown, setDetailsShown] = useState(
@@ -77,6 +88,17 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const ofProject = useItems(workspace.id, project?.id);
   const own = useItems(workspace.id, null);
   const items = project ? ofProject : own;
+  const here = {
+    workspaceId: workspace.id,
+    projectId: places.projectId ?? null,
+  };
+  const folders = useFolders(
+    workspace.id,
+    places.projectId ? project?.id : null,
+  );
+  const folderList = folders.data ?? [];
+  const { move, error: moveError, reset: forgetMove } = useMove(here);
+  const rows = useOpenRows(project?.id ?? workspace.id);
   const itemList = items.data ?? [];
   const listed = listedAt(places.itemId);
   const isHome = !listed && !itemList.some(({ id }) => id === places.itemId);
@@ -95,6 +117,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   // What is written is saved, and ends, wherever the person goes.
   const goTo = (id?: string) => {
     writings.end();
+    forgetMove();
     if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
   };
@@ -103,6 +126,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     // Its own tab leads nowhere else, so what is written in it goes on.
     if (id === openId) return;
     writings.end();
+    forgetMove();
     places.openItem(id, projectId);
   };
   const closeItem = (id: string) => {
@@ -117,13 +141,22 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         workspaceId: workspace.id,
         projectId: null,
         id: newId(),
+        folderId: null,
         details: emptyDetails(nextScratchName(own.data ?? []), "scratch"),
       },
       { onSuccess: ({ id }) => openItem(id) },
     );
   };
-  const create = (what: Listed) =>
-    what === "scratch" ? createScratch() : setDialog(`new-${what}`);
+  const create = (what: Listed, folder?: Folder) => {
+    if (what === "scratch") return createScratch();
+    setNewIn(folder);
+    setDialog(`new-${what}`);
+  };
+  const doomed = itemList.find(({ id }) => id === doomedId);
+  const askToDelete = ({ id }: ItemSummary) => {
+    setDoomedId(id);
+    setDialog("delete-item");
+  };
   const showAll = (what: Listed) =>
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
@@ -137,11 +170,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
       if (!isNew) return;
       event.preventDefault();
       // A dialog that is open stays: what is typed in it would be lost.
-      if (canCreate) setDialog((open) => open ?? "new-project");
+      if (canCreate && !task) setDialog((open) => open ?? "new-project");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canCreate]);
+  }, [canCreate, task]);
 
   return (
     <div className={styles.window}>
@@ -167,8 +200,15 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         {isContentsShown && (
           <Contents
             isOfProject={project !== undefined}
-            items={itemList}
+            key={here.projectId}
+            items={items.data}
+            folders={folders.data}
             openId={openId}
+            openRows={rows.open}
+            onOpenRows={rows.setOpen}
+            onReveal={rows.reveal}
+            error={folders.error}
+            onRetry={() => void folders.refetch()}
             blocked={[
               ...(items.data ? [] : (["plan", "note"] as const)),
               ...(own.data ? [] : (["scratch"] as const)),
@@ -177,6 +217,9 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onHome={() => goTo(project?.id)}
             onOpen={(id) => openItem(id, project?.id)}
             onCreate={create}
+            onTask={setTask}
+            onMove={move}
+            onDelete={askToDelete}
             onHide={() => setContentsShown(false)}
           />
         )}
@@ -204,7 +247,12 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   key={place.id}
                   id={place.id}
                   writings={writings}
-                  onDelete={() => setDialog("delete-item")}
+                  onMove={
+                    hasDetails && folderList.length > 0
+                      ? () => setTask({ do: "move", what: itemToMove(item) })
+                      : undefined
+                  }
+                  onDelete={() => askToDelete(item)}
                 />
               )}
               {project && isHome && (
@@ -245,6 +293,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                 </Banner>
               </div>
             )}
+            {moveError && (
+              <div className={styles.failure}>
+                <Banner>{errorWords(moveError)}</Banner>
+              </div>
+            )}
             {newScratch.error && (
               <div className={styles.failure}>
                 <Banner onRetry={createScratch}>
@@ -261,6 +314,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                 what={listed}
                 projects={projects.data}
                 items={items.data}
+                folders={folderList}
                 now={now}
                 onOpenProject={goTo}
                 onOpenItem={(id) => openItem(id, project?.id)}
@@ -344,6 +398,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         project={project}
         items={[...(own.data ?? []), ...(ofProject.data ?? [])]}
         item={item}
+        within={
+          item?.kind === "scratch"
+            ? [listWords("scratch").many]
+            : pathTo(folderList, item?.folderId).map(({ name }) => name)
+        }
         list={listed && listWords(listed).many}
         writings={writings}
         now={now}
@@ -380,6 +439,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           workspaceId={workspace.id}
           projectId={project?.id ?? null}
           kind={dialog === "new-plan" ? "plan" : "note"}
+          folder={newIn}
           onCreated={(created) => {
             openItem(created.id, project?.id);
             close();
@@ -387,14 +447,25 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           onClose={close}
         />
       )}
-      {dialog === "delete-item" && place && item && (
+      {task && (
+        <FolderDialogs
+          task={task}
+          place={here}
+          folders={folderList}
+          onCreated={({ id, parentId }) =>
+            rows.reveal(parentId ? [parentId, id] : [id])
+          }
+          onMove={move}
+          onClose={() => setTask(undefined)}
+        />
+      )}
+      {dialog === "delete-item" && doomed && (
         <DeleteItem
-          workspaceId={place.workspaceId}
-          projectId={place.projectId}
-          item={item}
+          {...here}
+          item={doomed}
           onDeleted={() => {
-            writings.drop(item.id);
-            closeItem(item.id);
+            writings.drop(doomed.id);
+            closeItem(doomed.id);
             close();
           }}
           onClose={close}

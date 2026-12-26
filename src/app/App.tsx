@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
+import { usePressAfterDrag } from "./usePressAfterDrag";
+import { useRefusedDrops } from "./useRefusedDrops";
 import { Window } from "./Window";
 import { WindowError } from "./WindowError";
 
@@ -15,6 +17,9 @@ const createCache = () =>
 
 export function App() {
   const [cache] = useState(createCache);
+  // Here, so that they hold also while an error stands in for the window.
+  useRefusedDrops();
+  usePressAfterDrag();
   return (
     <WindowError>
       <I18nProvider locale="en-GB">

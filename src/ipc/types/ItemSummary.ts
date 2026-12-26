@@ -4,7 +4,11 @@ import type { ItemKind } from "./ItemKind";
 /**
  * What a list of items says of one.
  */
-export type ItemSummary = { id: string, kind: ItemKind, title: string, revision: number, 
+export type ItemSummary = { id: string, 
+/**
+ * The folder it is in, or nothing at the top level.
+ */
+folderId: string | null, kind: ItemKind, title: string, revision: number, 
 /**
  * The items it is linked to, each of which names it too.
  */

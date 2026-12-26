@@ -43,7 +43,11 @@ fn should_create_change_link_list_and_delete_items() {
     with_project(&window);
     let call = |command: &str, args: Value| call(&window, command, at(args));
 
-    let created = call("create_item", json!({"id": PLAN, "details": plan("")})).unwrap();
+    let created = call(
+        "create_item",
+        json!({"id": PLAN, "folderId": null, "details": plan("")}),
+    )
+    .unwrap();
     assert_eq!(created["details"], plan(""));
     assert_eq!(
         created["format"],
@@ -55,7 +59,11 @@ fn should_create_change_link_list_and_delete_items() {
             {"section": "openQuestions", "state": "empty"},
         ])
     );
-    call("create_item", json!({"id": NOTE, "details": note()})).unwrap();
+    call(
+        "create_item",
+        json!({"id": NOTE, "folderId": null, "details": note()}),
+    )
+    .unwrap();
     let change = json!({"id": PLAN, "revision": 1, "details": plan("Under 400 ms")});
     let changed = call("change_item", change.clone()).unwrap();
     assert_eq!(changed["revision"], 2);
@@ -87,7 +95,7 @@ fn should_reach_the_workspace_itself_only_when_the_page_says_so() {
     let window = open(&app);
     with_project(&window);
     let scratch = json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}});
-    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": NOTE, "details": scratch});
+    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": NOTE, "folderId": null, "details": scratch});
 
     let created = call(&window, "create_item", json!({ "args": args })).unwrap();
 
@@ -124,7 +132,7 @@ fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
         with("/content/decisions/0", json!({"title": "No reason"})),
         styled,
     ] {
-        let args = at(json!({"id": NOTE, "details": details}));
+        let args = at(json!({"id": NOTE, "folderId": null, "details": details}));
 
         let error = call(&window, "create_item", args).unwrap_err();
 

@@ -7,6 +7,7 @@
 //! and the items of each project, and those of each workspace, in one of its own. A service takes their place behind the same functions.
 
 mod file;
+mod folder;
 mod item;
 mod model;
 
@@ -18,6 +19,7 @@ use tokio::task;
 use crate::local::LocalError;
 use crate::values::{Id, Line};
 use file::RecordsFile;
+pub use folder::Folder;
 pub use item::{
     Content, Decision, Item, ItemDetails, ItemKind, ItemSummary, Note, Part, PartState, Plan,
     Scratch, Section,
@@ -31,6 +33,8 @@ pub const MOST_PROJECTS: usize = 500;
 
 /// The most items a project has, and a workspace of its own, because each change writes all of them.
 pub const MOST_ITEMS: usize = 500;
+/// The most folders a project has.
+pub const MOST_FOLDERS: usize = 200;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
@@ -175,20 +179,21 @@ impl Records {
             .await
     }
 
-    /// Creates the item `id`. A project has plans and notes, and a workspace itself notes and scratches. A second call with the same ids gives the item that is there.
+    /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and notes, and a workspace itself notes and scratches. A second call with the same ids gives the item that is there.
     ///
     /// # Errors
     ///
-    /// Fails when the project does not exist, when the place has [`MOST_ITEMS`] already or has no items of that kind, and
-    /// when the records cannot be read or written.
+    /// Fails when the project or the folder in it does not exist, when the place has [`MOST_ITEMS`] already or has no items
+    /// of that kind, when a scratch is given a folder, and when the records cannot be read or written.
     pub async fn create_item(
         &self,
         workspace: Id,
         project: Option<Id>,
         id: Id,
+        folder: Option<Id>,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
-        self.on_disk(move |file| file.create_item(workspace, project, id, details))
+        self.on_disk(move |file| file.create_item(workspace, project, id, folder, details))
             .await
     }
 
@@ -261,6 +266,111 @@ impl Records {
             .await
     }
 
+    /// Puts the item `id` into `folder`, or at the top level without one. Where an item is says nothing of what is
+    /// written in it, so its revision and its links stay, and the last move wins.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project, or the item or the folder in it, does not exist, when a scratch is given a folder, and
+    /// when the records cannot be read or written.
+    pub async fn move_item(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        folder: Option<Id>,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |file| file.move_item(workspace, project, id, folder))
+            .await
+    }
+
+    /// Every folder of the place, at any depth, the oldest first. Each names the one that it is in.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::list_items`] does.
+    pub async fn list_folders(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+    ) -> Result<Vec<Folder>, RecordError> {
+        self.on_disk(move |file| file.list_folders(workspace, project))
+            .await
+    }
+
+    /// Creates the folder `id` in `parent`, or at the top level without one. A second call with the same ids gives the
+    /// folder that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the parent in it does not exist, when the parent has a folder of that name, when the
+    /// place has [`MOST_FOLDERS`] already, and when the records cannot be read or written.
+    pub async fn create_folder(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        parent: Option<Id>,
+        name: Line<80>,
+    ) -> Result<Folder, RecordError> {
+        self.on_disk(move |file| file.create_folder(workspace, project, id, parent, name))
+            .await
+    }
+
+    /// Gives the folder `id` another name, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the folder in it does not exist, when the folder was renamed since, when another one
+    /// beside it has the name, and when the records cannot be read or written.
+    pub async fn change_folder(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        revision: u32,
+        name: Line<80>,
+    ) -> Result<Folder, RecordError> {
+        self.on_disk(move |file| file.change_folder(workspace, project, id, revision, name))
+            .await
+    }
+
+    /// Puts the folder `id`, with all that is in it, into `parent`, or at the top level without one. Its revision
+    /// stays, and the last move wins.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or one of the folders in it does not exist, when `parent` is the folder or is in it, when
+    /// `parent` has a folder of that name, and when the records cannot be read or written.
+    pub async fn move_folder(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        parent: Option<Id>,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |file| file.move_folder(workspace, project, id, parent))
+            .await
+    }
+
+    /// Deletes the folder `id`, when it still is at `revision`. Nothing that is written goes with it: what is in it
+    /// moves to where the folder was.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the folder in it does not exist, when the folder was renamed since, when a folder in
+    /// it has the name of one beside it, and when the records cannot be read or written.
+    pub async fn delete_folder(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |file| file.delete_folder(workspace, project, id, revision))
+            .await
+    }
+
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
@@ -296,6 +406,18 @@ pub enum RecordError {
     ItemOfOtherKind,
     #[error("A project has no scratches, and a workspace itself has no plans.")]
     ItemElsewhere,
+    #[error("A scratch is in no folder.")]
+    ScratchInFolder,
+    #[error("The folder does not exist in this place.")]
+    FolderNotFound,
+    #[error("The folder was renamed since it was read.")]
+    FolderChanged,
+    #[error("Another folder there has that name.")]
+    FolderNameTaken,
+    #[error("A folder cannot be in itself.")]
+    FolderInItself,
+    #[error("There are {MOST_FOLDERS} folders here already.")]
+    TooManyFolders,
     #[error("An item cannot be linked to itself.")]
     LinkToItself,
     #[error("There are {MOST_ITEMS} items in this place already.")]

@@ -1,6 +1,5 @@
 import { Fragment } from "react";
 import { Unsaved } from "../features/items/ItemActions";
-import { kindWords } from "../features/items/kindWords";
 import type { Writings } from "../features/items/writings";
 import { useLastSaved } from "../features/lastSaved";
 import { useSavedBefore } from "../features/workspaces/queries";
@@ -18,6 +17,8 @@ export interface StatusBarProps {
   readonly items?: readonly ItemSummary[];
   /** The item on screen, or nothing for a home page. */
   readonly item?: ItemSummary;
+  /** The names of the folders that it is in, the outermost first. */
+  readonly within?: readonly string[];
   /** What the page on screen has all of, such as "Notes". */
   readonly list?: string;
   readonly writings: Writings;
@@ -31,6 +32,7 @@ export function StatusBar({
   project,
   items = [],
   item,
+  within = [],
   list,
   writings,
   now,
@@ -46,7 +48,7 @@ export function StatusBar({
     ? [
         workspace.name,
         project?.details.name,
-        ...(item ? [kindWords[item.kind].many, item.title] : [list ?? "Home"]),
+        ...(item ? [...within, item.title] : [list ?? "Home"]),
       ].filter(Boolean)
     : [];
   return (
