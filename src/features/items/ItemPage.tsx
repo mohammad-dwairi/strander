@@ -12,7 +12,7 @@ export interface ItemPageProps {
   readonly writings: Writings;
 }
 
-/** A plan, a note or a scratch, which is read and written in the same place and looks the same for both. */
+/** A plan, a document or a scratch, which is read and written in the same place and looks the same for both. */
 export function ItemPage({ place, writings }: ItemPageProps) {
   const { data: item, error, refetch } = useItem(place);
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(

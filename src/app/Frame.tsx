@@ -63,7 +63,7 @@ type OpenDialog =
   | "edit-project"
   | "delete-project"
   | "new-plan"
-  | "new-note"
+  | "new-document"
   | "rename-item"
   | "delete-item";
 
@@ -132,7 +132,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
-    ...(items.data ? [] : (["plan", "note"] as const)),
+    ...(items.data ? [] : (["plan", "document"] as const)),
     ...(own.data ? [] : (["scratch"] as const)),
     ...(canCreate ? [] : (["project"] as const)),
   ];
@@ -261,8 +261,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             .slice(0, RECENT)}
           creatable={
             project
-              ? ["plan", "note", "scratch"]
-              : ["scratch", "note", "project"]
+              ? ["plan", "document", "scratch"]
+              : ["scratch", "document", "project"]
           }
           blocked={blocked}
           isCovered={dialog !== undefined || task !== undefined}
@@ -437,7 +437,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                 onOpen={goTo}
                 onShowAll={() => showAll("project")}
                 onCreateScratch={own.data && createScratch}
-                onCreateNote={own.data && (() => create("note"))}
+                onCreateDocument={own.data && (() => create("document"))}
                 onCreateProject={
                   canCreate ? () => create("project") : undefined
                 }
@@ -522,11 +522,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           onClose={close}
         />
       )}
-      {(dialog === "new-plan" || dialog === "new-note") && (
+      {(dialog === "new-plan" || dialog === "new-document") && (
         <NewItem
           workspaceId={workspace.id}
           projectId={project?.id ?? null}
-          kind={dialog === "new-plan" ? "plan" : "note"}
+          kind={dialog === "new-plan" ? "plan" : "document"}
           folder={newIn}
           onCreated={(created) => {
             openItem(created.id, project?.id);

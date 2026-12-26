@@ -2,13 +2,14 @@
 //! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape but at a version of their own. Reads and writes run
 //! under the lock of the projects' file, so a project is there as long as its items are written.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use super::RecordsFile;
-use crate::local;
+use crate::local::{self, LocalError};
 use crate::records::{
     Folder, Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
 };
@@ -16,9 +17,10 @@ use crate::values::{Id, Line};
 
 const FOLDER: &str = "items";
 /// The versions of the two files. Raise one with every change of its shape or of what it says. Each was raised last when
-/// what is beside each other got an order, and before that when folders came: what an older file holds is at the top level.
-const PROJECT_VERSION: u64 = 3;
-const WORKSPACE_VERSION: u64 = 4;
+/// a note became a document, before that when what is beside each other got an order, and before that when folders came:
+/// what an older file holds is at the top level.
+const PROJECT_VERSION: u64 = 4;
+const WORKSPACE_VERSION: u64 = 5;
 /// The file of a workspace since a scratch has a name of its own, where the version before had the first line of its text.
 const NAMED_SCRATCHES: u64 = 2;
 
@@ -29,6 +31,23 @@ const fn version(project: Option<Id>) -> u64 {
     }
 }
 
+/// The version of a file since what is beside each other has an order.
+const fn ordered(project: Option<Id>) -> u64 {
+    match project {
+        Some(_) => 3,
+        None => 4,
+    }
+}
+
+/// The version of a file since a document has that name, where the versions before called it a note.
+const fn named_documents(project: Option<Id>) -> u64 {
+    match project {
+        Some(_) => 4,
+        None => 5,
+    }
+}
+
+/// What a file holds. An item that is a document is a `Content::Document`.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Document {
@@ -75,6 +94,19 @@ impl Kept {
 }
 
 impl Document {
+    /// Reads the file at `path`, of `project` or of a workspace itself. A missing file gives `None`.
+    fn read(path: &Path, project: Option<Id>) -> Result<Option<Self>, LocalError> {
+        let Some(mut file) = local::read::<Value>(path, version(project))? else {
+            return Ok(None);
+        };
+        if file["version"].as_u64() < Some(named_documents(project)) {
+            name_documents(&mut file);
+        }
+        serde_json::from_value(file)
+            .map(Some)
+            .map_err(LocalError::damaged)
+    }
+
     /// Gives the scratches of version 1 their names, `scratch1` and so on, the oldest first. Their first lines stay in
     /// their texts. Each read gives the same names until a write keeps them.
     fn name_scratches(&mut self) -> Result<(), RecordError> {
@@ -299,8 +331,7 @@ impl RecordsFile {
             if !project.is_none_or(is_in) {
                 return Err(RecordError::ProjectNotFound);
             }
-            let read =
-                local::read::<Document>(&self.items_path(workspace, project), version(project));
+            let read = Document::read(&self.items_path(workspace, project), project);
             let mut document = read.map_err(damaged)?.unwrap_or_default();
             if !document.is_whole() {
                 return Err(RecordError::ItemsDamaged(
@@ -310,7 +341,7 @@ impl RecordsFile {
             if project.is_none() && document.version < NAMED_SCRATCHES {
                 document.name_scratches()?;
             }
-            if document.version < version(project) {
+            if document.version < ordered(project) {
                 document.order_by_name();
             }
             work(&mut document)
@@ -331,8 +362,21 @@ impl RecordsFile {
     }
 }
 
+/// Calls each note of an older file a document. Nothing else about it changed, and only a file is read so: a note is no
+/// kind that the page can send.
+fn name_documents(file: &mut Value) {
+    let items = file.get_mut("items").and_then(Value::as_array_mut);
+    for item in items.into_iter().flatten() {
+        if let Some(kind) = item.pointer_mut("/details/content/kind")
+            && kind == "note"
+        {
+            *kind = json!("document");
+        }
+    }
+}
+
 /// Tells a damaged file of items from that of the projects: the person restores another one.
-fn damaged(error: local::LocalError) -> RecordError {
+fn damaged(error: LocalError) -> RecordError {
     match error.into() {
         RecordError::Damaged(place) => RecordError::ItemsDamaged(place),
         other => other,

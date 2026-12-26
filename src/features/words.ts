@@ -54,14 +54,14 @@ const reasons: Record<string, string> = {
     "This does not exist any more. Copy what you still need from here.",
   "item.changed":
     "This changed after you opened it. Try again to keep what you wrote here.",
-  "item.other-kind": "A plan stays a plan, and a note stays a note.",
+  "item.other-kind": "A plan stays a plan, and a document stays a document.",
   "item.elsewhere":
     "A plan belongs to a project, and a scratch to the workspace itself.",
   "item.link-to-itself": "Nothing can be linked to itself.",
   "item.too-many":
     "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
   "item.damaged":
-    "The file with these plans and notes is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
+    "The file with these plans and documents is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
   "item.no-folder": "A scratch stays outside every folder.",
   "folder.not-found": "This folder does not exist any more.",
   "folder.changed":

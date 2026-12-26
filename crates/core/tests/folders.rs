@@ -186,7 +186,7 @@ async fn should_keep_folders_in_folders_with_what_is_in_them() {
         let payments = place.create(1, None, "Payments").await.unwrap();
         assert_eq!((payments.revision, payments.parent_id), (1, None));
         place.create(2, Some(1), "API").await.unwrap();
-        place.write(11, Some(2), "note").await.unwrap();
+        place.write(11, Some(2), "document").await.unwrap();
 
         assert_eq!(place.folders().await, [(id(1), None), (id(2), Some(id(1)))]);
         assert_eq!(place.items().await, [(id(11), Some(id(2)), 1)]);
@@ -197,7 +197,7 @@ async fn should_keep_folders_in_folders_with_what_is_in_them() {
             Err(RecordError::FolderNotFound)
         );
         assert_eq!(
-            place.write(12, Some(9), "note").await,
+            place.write(12, Some(9), "document").await,
             Err(RecordError::FolderNotFound)
         );
     }
@@ -207,8 +207,8 @@ async fn should_keep_folders_in_folders_with_what_is_in_them() {
 async fn should_move_an_item_without_changing_it_or_its_links() {
     let place = Place::project().await;
     place.create(1, None, "Payments").await.unwrap();
-    place.write(11, None, "note").await.unwrap();
-    place.write(12, None, "note").await.unwrap();
+    place.write(11, None, "document").await.unwrap();
+    place.write(12, None, "document").await.unwrap();
     let project = Some(id(PROJECT));
     (place.records)
         .link_items(id(WORKSPACE), project, id(11), id(12))
@@ -251,9 +251,9 @@ async fn should_keep_folders_and_items_in_the_order_they_are_put_in() {
     for project in [Some(PROJECT), None] {
         let place = Place::new(project).await;
         place.create(1, None, "Payments").await.unwrap();
-        place.write(11, None, "note").await.unwrap();
+        place.write(11, None, "document").await.unwrap();
         place.create(2, None, "API").await.unwrap();
-        place.write(12, None, "note").await.unwrap();
+        place.write(12, None, "document").await.unwrap();
         // What is new comes last.
         assert_eq!(place.order(None).await, [1, 11, 2, 12].map(id));
 
@@ -277,11 +277,11 @@ async fn should_keep_folders_and_items_in_the_order_they_are_put_in() {
 #[tokio::test]
 async fn should_leave_what_was_in_a_deleted_folder_in_its_place() {
     let place = Place::project().await;
-    place.write(11, None, "note").await.unwrap();
+    place.write(11, None, "document").await.unwrap();
     place.create(1, None, "Payments").await.unwrap();
-    place.write(12, None, "note").await.unwrap();
+    place.write(12, None, "document").await.unwrap();
     place.create(2, Some(1), "API").await.unwrap();
-    place.write(13, Some(1), "note").await.unwrap();
+    place.write(13, Some(1), "document").await.unwrap();
     place.move_before(13, Some(1), 2).await;
 
     place.delete(1, 1).await.unwrap();
@@ -293,7 +293,7 @@ async fn should_leave_what_was_in_a_deleted_folder_in_its_place() {
 async fn should_sort_what_is_in_a_folder_by_name() {
     let place = Place::new(None).await;
     place.write(11, None, "scratch").await.unwrap();
-    place.write(12, None, "note").await.unwrap();
+    place.write(12, None, "document").await.unwrap();
     for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
         place.create(folder, None, name).await.unwrap();
     }
@@ -314,7 +314,7 @@ async fn should_sort_what_is_in_a_folder_by_name() {
 async fn should_show_what_was_kept_before_there_was_an_order_as_it_was_shown() {
     for (project, version) in [(Some(PROJECT), 2), (None, 3)] {
         let place = Place::new(project).await;
-        place.write(11, None, "note").await.unwrap();
+        place.write(11, None, "document").await.unwrap();
         for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
             place.create(folder, None, name).await.unwrap();
         }
@@ -328,7 +328,7 @@ async fn should_show_what_was_kept_before_there_was_an_order_as_it_was_shown() {
         fs::write(place.file(), file.to_string()).unwrap();
 
         assert_eq!(place.order(None).await, [3, 2, 1, 11].map(id));
-        place.write(12, None, "note").await.unwrap();
+        place.write(12, None, "document").await.unwrap();
         assert_eq!(place.order(None).await, [3, 2, 1, 11, 12].map(id));
     }
 }
@@ -392,8 +392,8 @@ async fn should_move_up_what_is_in_a_deleted_folder() {
     place.create(1, None, "Payments").await.unwrap();
     place.create(2, Some(1), "API").await.unwrap();
     place.create(3, Some(2), "API").await.unwrap();
-    place.write(11, Some(2), "note").await.unwrap();
-    place.write(12, Some(3), "note").await.unwrap();
+    place.write(11, Some(2), "document").await.unwrap();
+    place.write(12, Some(3), "document").await.unwrap();
 
     assert_eq!(place.delete(2, 2).await, Err(RecordError::FolderChanged));
     place.delete(2, 1).await.unwrap();
@@ -430,8 +430,8 @@ async fn should_keep_scratches_out_of_folders() {
 async fn should_find_at_the_top_level_what_was_kept_before_there_were_folders() {
     for (project, version) in [(Some(PROJECT), 1), (None, 2)] {
         let place = Place::new(project).await;
-        place.write(11, None, "note").await.unwrap();
-        place.write(12, None, "note").await.unwrap();
+        place.write(11, None, "document").await.unwrap();
+        place.write(12, None, "document").await.unwrap();
         (place.records)
             .link_items(id(WORKSPACE), place.project, id(11), id(12))
             .await
@@ -459,7 +459,7 @@ async fn should_refuse_a_file_in_which_something_cannot_be_reached() {
     let place = Place::project().await;
     place.create(1, None, "Payments").await.unwrap();
     place.create(2, Some(1), "API").await.unwrap();
-    place.write(11, Some(2), "note").await.unwrap();
+    place.write(11, Some(2), "document").await.unwrap();
     let whole: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
     for (pointer, value) in [
         ("/folders/0/parentId", json!(id(2))),

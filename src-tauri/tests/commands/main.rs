@@ -43,7 +43,7 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "change_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "revision": 1, "details":
-            {"title": "Raft in one page", "content": {"kind": "note", "text": "One leader"}}}"#,
+            {"title": "Raft in one page", "content": {"kind": "document", "text": "One leader"}}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -65,7 +65,7 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "create_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "folderId": null, "details":
-            {"title": "Raft in one page", "content": {"kind": "note", "text": "One leader"}}}"#,
+            {"title": "Raft in one page", "content": {"kind": "document", "text": "One leader"}}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

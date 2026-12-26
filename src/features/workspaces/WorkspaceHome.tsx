@@ -20,7 +20,7 @@ export interface WorkspaceHomeProps {
   readonly onShowAll: () => void;
   /** Each is nothing while there is nowhere to create it. */
   readonly onCreateScratch?: () => void;
-  readonly onCreateNote?: () => void;
+  readonly onCreateDocument?: () => void;
   readonly onCreateProject?: () => void;
   /** What the workspace holds beside its projects. */
   readonly children: ReactNode;
@@ -35,7 +35,7 @@ export function WorkspaceHome({
   onOpen,
   onShowAll,
   onCreateScratch,
-  onCreateNote,
+  onCreateDocument,
   onCreateProject,
   children,
 }: WorkspaceHomeProps) {
@@ -54,8 +54,12 @@ export function WorkspaceHome({
           >
             New scratch
           </Button>
-          <Button icon="note" isDisabled={!onCreateNote} onPress={onCreateNote}>
-            New note
+          <Button
+            icon="document"
+            isDisabled={!onCreateDocument}
+            onPress={onCreateDocument}
+          >
+            New document
           </Button>
           <Button
             icon="folder"

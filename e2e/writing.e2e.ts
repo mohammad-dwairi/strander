@@ -16,7 +16,7 @@ const call = (command: string, args: object) =>
     args,
   );
 
-describe("a note that is written in the built app", () => {
+describe("a document that is written in the built app", () => {
   const workspaceId = newId();
   const projectId = newId();
   const id = newId();
@@ -37,12 +37,15 @@ describe("a note that is written in the built app", () => {
       projectId,
       id,
       folderId: null,
-      details: { title: "Written note", content: { kind: "note", text } },
+      details: {
+        title: "Written document",
+        content: { kind: "document", text },
+      },
     });
     await browser.refresh();
     await $("main").$(`button*=${workspace}`).click();
     await $("main").$(`button*=${name}`).click();
-    await $("main").$("button*=Written note").click();
+    await $("main").$("button*=Written document").click();
   });
 
   after(() =>

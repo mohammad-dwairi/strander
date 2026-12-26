@@ -7,13 +7,13 @@ import { detailsOf, isUntouchedScratch } from "./draft";
 import { createWritings, REST } from "./writings";
 
 const id = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb2";
-const note = (text: string, revision = 1): Item => ({
+const version = (text: string, revision = 1): Item => ({
   id,
   projectId: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01",
   folderId: null,
   place: 1,
   revision,
-  details: { title: "Raft", content: { kind: "note", text } },
+  details: { title: "Raft", content: { kind: "document", text } },
   format: [{ section: "text", state: "written" }],
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-01T08:00:00Z",
@@ -30,7 +30,7 @@ let elsewhere: Item;
 let writings: ReturnType<typeof createWritings>;
 
 const type = (text: string) =>
-  writings.change(id, { title: "Raft", content: { kind: "note", text } });
+  writings.change(id, { title: "Raft", content: { kind: "document", text } });
 const refusal = (code: string): CommandError => ({
   kind: "user",
   code,
@@ -39,7 +39,7 @@ const refusal = (code: string): CommandError => ({
 const sent = () =>
   saves.map(({ change: { revision, details } }) => [
     revision,
-    details.content.kind === "note" && details.content.text,
+    details.content.kind === "document" && details.content.text,
   ]);
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const rest = () => vi.advanceTimersByTimeAsync(REST);
@@ -54,7 +54,7 @@ beforeEach(() => {
       new Promise((answer, refuse) => saves.push({ change, answer, refuse })),
     discard: (scratch) => discarded.push(scratch),
   });
-  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
+  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", version("a"));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -63,20 +63,20 @@ describe("an item that is open", () => {
   const draft = () => writings.all().get(id)!.draft.content;
 
   it("should follow a later revision while nothing is typed", () => {
-    writings.open(workspaceId, note("b", 2));
+    writings.open(workspaceId, version("b", 2));
     expect(draft()).toMatchObject({ text: "b" });
 
-    writings.open(workspaceId, note("a", 1));
+    writings.open(workspaceId, version("a", 1));
     expect(draft()).toMatchObject({ text: "b" });
   });
 
   it("should keep what is typed and not saved", async () => {
     type("ab");
-    writings.open(workspaceId, note("b", 2));
+    writings.open(workspaceId, version("b", 2));
     expect(draft()).toMatchObject({ text: "ab" });
 
     await rest();
-    writings.open(workspaceId, note("b", 2));
+    writings.open(workspaceId, version("b", 2));
 
     expect(draft()).toMatchObject({ text: "ab" });
   });
@@ -102,7 +102,7 @@ describe("what is typed", () => {
     await rest();
     expect(saves).toHaveLength(1);
 
-    saves[0].answer(note("ab", 2));
+    saves[0].answer(version("ab", 2));
     await rest();
 
     expect(sent()).toEqual([
@@ -127,7 +127,7 @@ describe("the end", () => {
     expect(sent()).toEqual([[1, "ab"]]);
     expect(writings.all().has(id)).toBe(true);
 
-    saves[0].answer(note("ab", 2));
+    saves[0].answer(version("ab", 2));
     await settle();
 
     expect(writings.all().has(id)).toBe(false);
@@ -154,7 +154,7 @@ describe("a failure", () => {
     await settle();
     type("abc");
     await rest();
-    saves[1].answer(note("abc", 2));
+    saves[1].answer(version("abc", 2));
     await settle();
 
     expect(writings.all().get(id)?.error).toBeUndefined();
@@ -170,7 +170,7 @@ describe("a failure", () => {
     writings.saveAll();
     expect(saves).toHaveLength(1);
 
-    elsewhere = note("other", 7);
+    elsewhere = version("other", 7);
     void writings.retry(id);
     await settle();
 
@@ -189,7 +189,7 @@ it("should send nothing for an item that was dropped", async () => {
 it("should discard a scratch without a word once it is left, after the save under way", async () => {
   const scratchId = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb3";
   const scratch = (text: string, revision: number): Item => ({
-    ...note(text, revision),
+    ...version(text, revision),
     id: scratchId,
     projectId: null,
     details: { title: text, content: { kind: "scratch", text } },

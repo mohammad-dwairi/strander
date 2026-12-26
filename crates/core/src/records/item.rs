@@ -64,7 +64,7 @@ pub struct ItemSummary {
 #[ts(export)]
 pub enum ItemKind {
     Plan,
-    Note,
+    Document,
     Scratch,
 }
 
@@ -84,7 +84,7 @@ pub struct ItemDetails {
 #[ts(export)]
 pub enum Content {
     Plan(Plan),
-    Note(Note),
+    Document(Document),
     Scratch(Scratch),
 }
 
@@ -121,11 +121,11 @@ pub struct Decision {
     pub instead_of: Text<2000>,
 }
 
-/// A note.
+/// A document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
-pub struct Note {
+pub struct Document {
     #[ts(type = "string")]
     pub text: Text<50_000>,
 }
@@ -174,7 +174,7 @@ impl ItemKind {
     pub(super) fn is_in(self, project: Option<Id>) -> bool {
         match self {
             Self::Plan => project.is_some(),
-            Self::Note => true,
+            Self::Document => true,
             Self::Scratch => project.is_none(),
         }
     }
@@ -184,7 +184,7 @@ impl Content {
     pub fn kind(&self) -> ItemKind {
         match self {
             Self::Plan(_) => ItemKind::Plan,
-            Self::Note(_) => ItemKind::Note,
+            Self::Document(_) => ItemKind::Document,
             Self::Scratch(_) => ItemKind::Scratch,
         }
     }
@@ -217,7 +217,7 @@ impl Content {
                     written(!plan.open_questions.as_str().is_empty()),
                 ),
             ],
-            Self::Note(Note { text }) | Self::Scratch(Scratch { text }) => {
+            Self::Document(Document { text }) | Self::Scratch(Scratch { text }) => {
                 vec![part(Section::Text, written(!text.as_str().is_empty()))]
             }
         }
@@ -269,11 +269,13 @@ mod tests {
         let mut more = plan(json!([]));
         more["risks"] = json!("None");
 
-        assert!(read(json!({"kind": "note", "text": ""})).is_ok());
+        assert!(read(json!({"kind": "document", "text": ""})).is_ok());
         assert!(read(json!({"kind": "scratch", "text": ""})).is_ok());
         assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
-        assert!(read(json!({"kind": "note", "text": "", "goal": "None"})).is_err());
-        assert!(read(json!({"kind": "note"})).is_err());
+        assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
+        assert!(read(json!({"kind": "document"})).is_err());
+        // What a document was called once, which only the files of an older Rover say.
+        assert!(read(json!({"kind": "note", "text": ""})).is_err());
         assert!(read(json!({"kind": "story", "text": ""})).is_err());
         assert!(read(json!({"text": ""})).is_err());
         assert!(read(more).is_err());

@@ -654,7 +654,7 @@ describe("the projects that are open", () => {
       within(screen.getByRole("menu", { name: "Create" }))
         .getAllByRole("menuitem")
         .map(({ textContent }) => textContent),
-    ).toEqual(["New plan", "New note", "New scratch"]);
+    ).toEqual(["New plan", "New document", "New scratch"]);
   });
 });
 

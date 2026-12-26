@@ -29,7 +29,7 @@ const folder = (id: string, parentId: string | null = null): Folder => ({
 const item = (
   title: string,
   folderId: string | null,
-  kind: ItemKind = "note",
+  kind: ItemKind = "document",
 ): ItemSummary => ({
   id: title,
   folderId,
@@ -56,16 +56,16 @@ const folders = [
 describe("the tree", () => {
   it("should have folders and items in the order that a person gave them", () => {
     const items = [
-      { ...item("Note 10", null), place: 0 },
-      item("Note 9", null),
+      { ...item("Document 10", null), place: 0 },
+      item("Document 9", null),
       item("Timeouts", "Errors", "plan"),
     ];
 
     expect(names(treeOf(folders, items))).toEqual([
-      "Note 10",
+      "Document 10",
       ["Research"],
       ["Payments", ["API", ["Errors", "Timeouts"]]],
-      "Note 9",
+      "Document 9",
     ]);
   });
 

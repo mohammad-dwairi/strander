@@ -18,8 +18,8 @@ export interface PlanDraft {
   readonly openQuestions: string;
 }
 
-export interface NoteDraft {
-  readonly kind: "note";
+export interface DocumentDraft {
+  readonly kind: "document";
   readonly text: string;
 }
 
@@ -30,7 +30,7 @@ export interface ScratchDraft {
 
 export interface Draft {
   readonly title: string;
-  readonly content: PlanDraft | NoteDraft | ScratchDraft;
+  readonly content: PlanDraft | DocumentDraft | ScratchDraft;
 }
 
 /** Whether nothing is written in it but its title. */
