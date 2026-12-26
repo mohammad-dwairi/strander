@@ -1,0 +1,57 @@
+.form {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* The line under it is its box, and shows the focus. */
+.form:focus-within {
+  border-color: var(--line-field);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 43px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 15px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.keep {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.keep[data-hovered] {
+  color: var(--text-strong);
+}
+
+/* The field shows it already, so this is for who listens. */
+.said {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}

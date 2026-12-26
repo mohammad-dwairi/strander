@@ -59,6 +59,17 @@ pub struct ItemSummary {
     pub updated_at: OffsetDateTime,
 }
 
+/// An item in a list of those of a whole workspace, which says where each is.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RecentItem {
+    /// The project it is in, or nothing for one of the workspace itself.
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+    pub item: ItemSummary,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -173,8 +184,7 @@ impl ItemKind {
     /// Whether a project has items of this kind, or else a workspace itself.
     pub(super) fn is_in(self, project: Option<Id>) -> bool {
         match self {
-            Self::Plan => project.is_some(),
-            Self::Document => true,
+            Self::Plan | Self::Document => true,
             Self::Scratch => project.is_none(),
         }
     }

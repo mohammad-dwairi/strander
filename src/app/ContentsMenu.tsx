@@ -41,7 +41,6 @@ export type MenuTarget =
   | "all";
 
 interface CreateItemsProps {
-  readonly isOfProject: boolean;
   readonly folder?: Folder;
   readonly folders?: readonly Folder[];
   readonly blocked: readonly Listed[];
@@ -65,12 +64,12 @@ function newItem(
 
 /** What can be created there, as items of a menu. `isWhole` gives each its whole name: "New document", and not "Document". */
 export function newItems(props: CreateItemsProps, isWhole = false): ReactNode {
-  const { isOfProject, folder, folders, on } = props;
+  const { folder, folders, on } = props;
   const name = (one: string) =>
     isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1);
   return (
     <>
-      {isOfProject && newItem("plan", name(kindWords.plan.one), props)}
+      {newItem("plan", name(kindWords.plan.one), props)}
       {newItem("document", name(kindWords.document.one), props)}
       <MenuItem
         icon={<Icon name="folder-plus" />}
@@ -89,7 +88,6 @@ export const newScratch = (props: CreateItemsProps) =>
 export interface ContentsMenuProps {
   readonly target: MenuTarget;
   readonly at: { readonly x: number; readonly y: number };
-  readonly isOfProject: boolean;
   readonly folders?: readonly Folder[];
   readonly blocked: readonly Listed[];
   readonly on: ContentsActions;

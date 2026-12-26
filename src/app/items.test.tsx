@@ -106,6 +106,8 @@ beforeEach(() => {
       case "read_last_saved":
         return { at: savedBefore };
       case "list_folders":
+      case "list_recent_items":
+      case "list_reminders":
         return [];
       case "list_items":
         return kept
@@ -198,7 +200,22 @@ const textOf = (id: string) => {
 /** Starts Rover, which enters the only workspace. */
 async function enter() {
   render(<App />);
-  await screen.findByRole("group", { name: "Quick actions" });
+  await screen.findByRole("textbox", { name: "Write something down" });
+  await main().findByRole("button", { name: "Projects" });
+}
+/** Goes to a project by the title bar's menu. */
+async function goTo(name: string) {
+  await user.click(
+    screen.getByRole("button", {
+      name: /^Choose a project$|go to another project$/,
+    }),
+  );
+  await user.click(screen.getByRole("menuitem", { name }));
+}
+/** Picks something new in the title bar. */
+async function create(name: string) {
+  await user.click(screen.getByRole("button", { name: "Create" }));
+  await user.click(screen.getByRole("menuitem", { name }));
 }
 
 /** Asks to delete the item on screen. */
@@ -210,9 +227,7 @@ async function askToDelete() {
 /** Opens the project's home, or one of its items. */
 async function show(title?: string) {
   await enter();
-  await user.click(
-    await main().findByRole("button", { name: /Checkout speed/ }),
-  );
+  await goTo("Checkout speed");
   const row = await main().findByRole("button", { name: /Under 400 ms/ });
   if (!title) return;
   await user.click(
@@ -243,9 +258,7 @@ describe("the home of a project", () => {
     await expectAccessible();
 
     await goHome();
-    await user.click(
-      await main().findByRole("button", { name: /Teach consensus/ }),
-    );
+    await goTo("Teach consensus");
     await main().findByText("No plans yet.");
     expect(main().getByText("No documents yet.")).toBeTruthy();
   });
@@ -253,9 +266,7 @@ describe("the home of a project", () => {
   it("should say why its items cannot be read, and try again", async () => {
     await enter();
     failures.list_items = "item.damaged";
-    await user.click(
-      await main().findByRole("button", { name: /Checkout speed/ }),
-    );
+    await goTo("Checkout speed");
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Rover left it untouched",
     );
@@ -363,11 +374,13 @@ describe("a plan", () => {
         details: { ...raft.details, content: { kind: "document", text: "" } },
       },
     ];
+    await show();
     const frames: FrameRequestCallback[] = [];
     const later = vi
       .spyOn(window, "requestAnimationFrame")
       .mockImplementation((frame) => frames.push(frame));
-    await show("Raft in one page");
+    await user.click(button(/Raft in one page/));
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     await user.click(field("Name"));
     later.mockRestore();
 
@@ -504,7 +517,7 @@ describe("the time of the last save", () => {
 
     await goHome();
 
-    await main().findByRole("heading", { level: 1, name: "Acme" });
+    await main().findByRole("textbox", { name: "Write something down" });
     expect(status().getByText(/^Saved \d\d:\d\d$/)).toBeTruthy();
   });
 });
@@ -514,7 +527,7 @@ describe("a project that the person comes back to", () => {
     await show("Raft in one page");
     await user.click(homeButton());
     expect(
-      main().getByRole("heading", { level: 1, name: "Acme" }),
+      main().getByRole("textbox", { name: "Write something down" }),
     ).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Choose a project" }));
@@ -608,17 +621,15 @@ describe("what a workspace has of its own", () => {
 
   it("should keep its documents apart from those of a project", async () => {
     await enter();
-    await main().findByText("No documents yet.");
-    expect(main().getByText("No scratches yet.")).toBeTruthy();
     expect(screen.queryByText("Raft in one page")).toBeNull();
-    await user.click(button("New document"));
+    await create("New document");
     await user.type(field("Name"), "Holidays{Enter}");
     await screen.findByRole("textbox", { name: "Text" });
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     expect(kept.at(-1)).toMatchObject({ projectId: null });
 
     await user.click(screen.getByRole("row", { name: "Home" }));
-    await user.click(button(/Checkout speed/));
+    await goTo("Checkout speed");
 
     const documents = await main().findByRole("list", { name: "Documents" });
     expect(within(documents).getAllByRole("button")).toHaveLength(1);
@@ -648,12 +659,7 @@ describe("what a workspace has of its own", () => {
     await user.type(field("Name"), "Ideas");
     await waitFor(() => expect(tab("Ideas")).toBeTruthy());
     await user.click(tab("Home")!);
-    await user.click(
-      within(await main().findByRole("list", { name: "Scratches" })).getByRole(
-        "button",
-        { name: /Ideas/ },
-      ),
-    );
+    await user.click(await screen.findByRole("row", { name: "Ideas" }));
 
     // It is there to write in at once, also when it is opened again.
     await screen.findByRole("textbox", { name: "Scratch" });
@@ -667,8 +673,7 @@ describe("what a workspace has of its own", () => {
 
   it("should not keep a scratch that is left without a word", async () => {
     await enter();
-    await main().findByText("No scratches yet.");
-    await user.click(button("New scratch"));
+    await create("New scratch");
     await screen.findByRole("textbox", { name: "Scratch" });
     expect(scratches()).toHaveLength(1);
     // The tab that is open leads nowhere else.
@@ -677,8 +682,8 @@ describe("what a workspace has of its own", () => {
 
     await user.click(tab("Home")!);
 
-    await main().findByText("No scratches yet.");
-    expect(scratches()).toEqual([]);
+    await waitFor(() => expect(scratches()).toEqual([]));
+    expect(screen.queryByRole("row", { name: "scratch1" })).toBeNull();
   });
 
   it("should delete a scratch after a question", async () => {
@@ -691,21 +696,22 @@ describe("what a workspace has of its own", () => {
       }),
     ];
     await enter();
-    await user.click(await main().findByRole("button", { name: /Ask Lina/ }));
+    await user.click(await screen.findByRole("row", { name: "Ask Lina" }));
     const text = await screen.findByRole("textbox", { name: "Scratch" });
     await waitFor(() => expect(document.activeElement).toBe(text));
     await askToDelete();
     await user.click(screen.getByRole("button", { name: "Delete scratch" }));
 
-    await (await mainAgain()).findByText("No scratches yet.");
+    await (
+      await mainAgain()
+    ).findByRole("textbox", { name: "Write something down" });
     expect(kept).toEqual([]);
   });
 
   it("should say why a scratch was not created, and try again", async () => {
     await enter();
-    await main().findByText("No scratches yet.");
     failures.create_item = "item.too-many";
-    await user.click(button("New scratch"));
+    await create("New scratch");
     await screen.findByRole("alert");
     failures = {};
 
@@ -715,14 +721,16 @@ describe("what a workspace has of its own", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("should show the ones that changed last, and lead to a page with all", async () => {
+  it("should show those of a project that changed last, and lead to a page with all", async () => {
     kept = Array.from({ length: 24 }, (_, at) =>
       own(1, `Document ${at + 1}`, {
+        projectId: checkout.id,
         id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, "0")}`,
         updatedAt: new Date(Date.UTC(2026, 11, at + 1)).toISOString(),
       }),
     );
     await enter();
+    await goTo("Checkout speed");
     const documents = await main().findByRole("list", { name: "Documents" });
     expect(
       within(documents)
@@ -733,7 +741,7 @@ describe("what a workspace has of its own", () => {
     const inTree = within(screen.getByRole("treegrid"))
       .getAllByRole("row")
       .map(({ textContent }) => textContent)
-      .slice(2);
+      .slice(1);
     expect(inTree).toEqual(
       Array.from({ length: 24 }, (_, at) => `Document ${at + 1}`),
     );
@@ -757,7 +765,7 @@ describe("what a workspace has of its own", () => {
   it("should keep what could not be saved while another workspace is chosen", async () => {
     kept = [own(1, "Holidays")];
     await enter();
-    await user.click(await main().findByRole("button", { name: /Holidays/ }));
+    await user.click(await screen.findByRole("row", { name: "Holidays" }));
     await screen.findByRole("textbox", { name: "Text" });
     failures.change_item = "app.internal";
     await write("Text", "July: ");

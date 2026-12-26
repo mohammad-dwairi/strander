@@ -66,12 +66,20 @@ src/                the page
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
   offers the one that was open last first. The only one there is opens without the choice. After that a person need not
-  think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A workspace and a
-  project each have a home page. From one launch to the next the page keeps the widths of the panels, and of records
-  their ids alone: that of the last workspace, and those of the projects that were open last in each, and that have a
-  tab.
+  think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A project has a
+  home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
+  whether the contents are shown, and of records their ids alone: that of the last workspace, and those of the projects
+  that were open last in each, and that have a tab.
+- **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one narrow column with the day,
+  a line to write down what comes to mind, what there is to do today, and the three items that were worked on last.
+  A part with nothing in it is not drawn. What else a person may want from there is a quiet link to a page of its own, as
+  to Activity, which has the items that were changed last in the whole workspace. Beside it the contents, named
+  Personal, have what is in no project. Never add a count, a card or a control that repeats one of the bars.
+- **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
+  keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
+  it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
 - **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight from the second one on.
-  Home, the page of the workspace, has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
+  Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
 - **A new project is made in the workspace**, never from inside a project. What the title bar's "+" and ⌘N offer is what
   can be created where the person is.
@@ -111,7 +119,8 @@ src/                the page
 - **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
   the text. An item whose name is cleared keeps the last one.
 - **A scratch** asks for nothing: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
-  so on. It is deleted when the person leaves it without a word in it and without another name.
+  so on. It is deleted when the person leaves it without a word in it and without another name. A line that is written
+  on Home is the name of one, or its text when it is longer than a name can be.
 - **A link** joins two items of one project or of one workspace itself, has no direction and belongs to neither, so it
   changes no revision.
 - **An item is saved while it is written**, by `features/items/writings.ts`: once the person rests, and at once when they go
@@ -130,9 +139,10 @@ src/                the page
 - **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, or
-  `items/workspace-<workspace id>.json` for those of a workspace itself, so that a save writes one place. A change of a
-  file's shape raises its version, in `records/file.rs` or `records/file/items.rs`, and reads the older one.
+- **Three kinds of file**: `projects.json`, `reminders/<workspace id>.json`, and `items/<project id>.json` for the items of
+  each project, or `items/workspace-<workspace id>.json` for those of a workspace itself, so that a save writes one place.
+  A change of a file's shape raises its version, in `records/file.rs` or beside it in `records/file/`, and reads the older
+  one.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.

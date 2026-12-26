@@ -2,6 +2,7 @@
 //! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape but at a version of their own. Reads and writes run
 //! under the lock of the projects' file, so a project is there as long as its items are written.
 
+use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -11,7 +12,8 @@ use time::OffsetDateTime;
 use super::RecordsFile;
 use crate::local::{self, LocalError};
 use crate::records::{
-    Folder, Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
+    Folder, Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecentItem,
+    RecordError,
 };
 use crate::values::{Id, Line};
 
@@ -135,6 +137,19 @@ impl Document {
         }
     }
 
+    fn summary(&self, item: &Kept) -> ItemSummary {
+        ItemSummary {
+            id: item.id,
+            folder_id: item.folder_id,
+            place: item.place,
+            kind: item.details.content.kind(),
+            title: item.details.title.clone(),
+            revision: item.revision,
+            linked: self.linked_to(item.id),
+            updated_at: item.updated_at,
+        }
+    }
+
     fn linked_to(&self, id: Id) -> Vec<Id> {
         (self.links.iter())
             .filter_map(|&(one, other)| match id {
@@ -158,9 +173,46 @@ impl RecordsFile {
             for place in projects.chain([None]) {
                 last = last.max(local::written_at(&self.items_path(workspace, place))?);
             }
+            last = last.max(local::written_at(&self.reminders_path(workspace))?);
             Ok(LastSaved {
                 at: last.map(OffsetDateTime::from),
             })
+        })
+    }
+
+    /// Reads the files from the one written last on, and no more of them once `most` items are newer than the next one:
+    /// no item in a file was changed after the file was written.
+    pub(in crate::records) fn list_recent_items(
+        &self,
+        workspace: Id,
+        most: usize,
+    ) -> Result<Vec<RecentItem>, RecordError> {
+        self.within(workspace, |document| {
+            let projects = (document.projects.iter())
+                .filter(|project| project.workspace_id == workspace)
+                .map(|project| Some(project.id));
+            let mut files = Vec::new();
+            for project in projects.chain([None]) {
+                let written = local::written_at(&self.items_path(workspace, project))?;
+                files.extend(written.map(|at| (OffsetDateTime::from(at), project)));
+            }
+            files.sort_unstable_by_key(|&(at, _)| Reverse(at));
+            let mut recent: Vec<RecentItem> = Vec::new();
+            for (written, project) in files {
+                if (recent.get(most.saturating_sub(1)))
+                    .is_some_and(|last| last.item.updated_at > written)
+                {
+                    break;
+                }
+                let place = self.read_place(workspace, project)?;
+                recent.extend(place.items.iter().map(|item| RecentItem {
+                    project_id: project,
+                    item: place.summary(item),
+                }));
+                recent.sort_by_key(|recent| Reverse(recent.item.updated_at));
+                recent.truncate(most);
+            }
+            Ok(recent)
         })
     }
 
@@ -170,17 +222,9 @@ impl RecordsFile {
         project: Option<Id>,
     ) -> Result<Vec<ItemSummary>, RecordError> {
         self.within_place(workspace, project, |document| {
-            let summary = |item: &Kept| ItemSummary {
-                id: item.id,
-                folder_id: item.folder_id,
-                place: item.place,
-                kind: item.details.content.kind(),
-                title: item.details.title.clone(),
-                revision: item.revision,
-                linked: document.linked_to(item.id),
-                updated_at: item.updated_at,
-            };
-            Ok(document.items.iter().map(summary).collect())
+            Ok((document.items.iter())
+                .map(|item| document.summary(item))
+                .collect())
         })
     }
 
@@ -331,21 +375,26 @@ impl RecordsFile {
             if !project.is_none_or(is_in) {
                 return Err(RecordError::ProjectNotFound);
             }
-            let read = Document::read(&self.items_path(workspace, project), project);
-            let mut document = read.map_err(damaged)?.unwrap_or_default();
-            if !document.is_whole() {
-                return Err(RecordError::ItemsDamaged(
-                    "something is in a folder that cannot be reached".into(),
-                ));
-            }
-            if project.is_none() && document.version < NAMED_SCRATCHES {
-                document.name_scratches()?;
-            }
-            if document.version < ordered(project) {
-                document.order_by_name();
-            }
-            work(&mut document)
+            work(&mut self.read_place(workspace, project)?)
         })
+    }
+
+    /// What a project that exists has, or the workspace itself, as today's version says it.
+    fn read_place(&self, workspace: Id, project: Option<Id>) -> Result<Document, RecordError> {
+        let read = Document::read(&self.items_path(workspace, project), project);
+        let mut document = read.map_err(damaged)?.unwrap_or_default();
+        if !document.is_whole() {
+            return Err(RecordError::ItemsDamaged(
+                "something is in a folder that cannot be reached".into(),
+            ));
+        }
+        if project.is_none() && document.version < NAMED_SCRATCHES {
+            document.name_scratches()?;
+        }
+        if document.version < ordered(project) {
+            document.order_by_name();
+        }
+        Ok(document)
     }
 
     pub(super) fn write_items(

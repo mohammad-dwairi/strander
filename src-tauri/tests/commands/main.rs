@@ -9,6 +9,7 @@ mod folders;
 mod items;
 mod logging;
 mod projects;
+mod reminders;
 mod workspaces;
 
 use std::fs;
@@ -53,6 +54,12 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "change_reminder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1, "details":
+            {"text": "Ask Lena", "day": "2027-01-11"}, "isDone": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_workspace",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "revision": 1, "name": "Acme"}"#,
         fails_with: Some("workspace.not-found"),
@@ -72,6 +79,12 @@ const COMMANDS: &[Command] = &[
         name: "create_project",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
             {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_reminder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "details":
+            {"text": "Ask Lena", "day": "2027-01-11"}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -95,6 +108,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "delete_reminder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "link_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
         fails_with: Some("workspace.not-found"),
@@ -111,6 +129,16 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "list_projects",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_recent_items",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "most": 100}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_reminders",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
         fails_with: Some("workspace.not-found"),
     },

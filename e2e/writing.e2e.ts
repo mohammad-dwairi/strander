@@ -46,7 +46,8 @@ describe("a document that is written in the built app", () => {
     });
     await browser.refresh();
     await $("main").$(`button*=${workspace}`).click();
-    await $("main").$(`button*=${name}`).click();
+    await $("main").$("button=Projects").click();
+    await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
     await $("main").$("button*=Written document").click();
   });
 

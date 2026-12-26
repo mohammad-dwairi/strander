@@ -106,6 +106,13 @@ impl From<RecordError> for CommandError {
                 log::error!("The file of a project's items does not parse: {place}");
                 return Self::user("item.damaged", "The file of the items is damaged.");
             }
+            RecordError::ReminderNotFound => "reminder.not-found",
+            RecordError::ReminderChanged => "reminder.changed",
+            RecordError::TooManyReminders => "reminder.too-many",
+            RecordError::RemindersDamaged(place) => {
+                log::error!("The file of the reminders does not parse: {place}");
+                return Self::user("reminder.damaged", "The file of the reminders is damaged.");
+            }
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
                 log::error!("The file of the records does not parse: {place}");

@@ -1,9 +1,8 @@
 import type { ItemKind } from "../../ipc/types/ItemKind";
 import type { Section } from "../../ipc/types/Section";
 
-/** What a project has, and what a workspace has of its own. */
+/** What a project has. A workspace itself has scratches too. */
 export const projectKinds: readonly ItemKind[] = ["plan", "document"];
-export const workspaceKinds: readonly ItemKind[] = ["document", "scratch"];
 
 export const kindWords: Record<
   ItemKind,

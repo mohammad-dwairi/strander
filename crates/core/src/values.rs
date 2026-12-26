@@ -4,7 +4,8 @@
 use std::fmt::{self, Display};
 
 use serde::de::Error;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use time::{Date, Month};
 use uuid::{Uuid, Variant};
 
 /// The id of a record: a version 7 UUID of the RFC 9562 variant, in canonical form, lowercase with hyphens.
@@ -104,6 +105,43 @@ impl<'de, const MAX: usize> Deserialize<'de> for Text<MAX> {
     }
 }
 
+/// A day of the calendar, such as `2027-01-11`: without a time and without a time zone, because it is the day where the
+/// person is. Its year has four digits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Day(Date);
+
+impl Day {
+    /// The day that `text` is, if it is one.
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut parts = text.splitn(3, '-').map(|part| part.parse::<u16>().ok());
+        let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
+        let month = Month::try_from(u8::try_from(month).ok()?).ok()?;
+        let date = Date::from_calendar_date(i32::from(year), month, u8::try_from(day).ok()?);
+        // Another way to write the day, such as with a sign or without a zero, is not taken.
+        (date.ok().map(Self)).filter(|day| day.to_string() == text)
+    }
+}
+
+impl Display for Day {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (year, month, day) = self.0.to_calendar_date();
+        write!(formatter, "{year:04}-{:02}-{day:02}", u8::from(month))
+    }
+}
+
+impl Serialize for Day {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for Day {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?)
+            .ok_or_else(|| D::Error::custom("a day is not a date of four, two and two digits"))
+    }
+}
+
 /// A list of at most `MAX` things.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct List<T, const MAX: usize>(Vec<T>);
@@ -194,6 +232,27 @@ mod tests {
         assert_eq!(read("abcdef"), None);
         assert_eq!(read("a\u{0}b"), None);
         assert_eq!(read("a\rb"), None);
+    }
+
+    #[test]
+    fn should_take_a_day_of_the_calendar_written_in_one_way() {
+        for day in ["2027-01-11", "2028-02-29", "0999-12-31"] {
+            let read: Day = from_value(json!(day)).expect("it is a day");
+            assert_eq!(json!(read), json!(day));
+        }
+        for other in [
+            "2027-02-29",
+            "2027-13-01",
+            "2027-1-11",
+            "+2027-01-11",
+            "2027-01-11T09:00:00Z",
+            "2027-01",
+            "12027-01-11",
+            "",
+            "Monday",
+        ] {
+            assert!(from_value::<Day>(json!(other)).is_err(), "{other}");
+        }
     }
 
     #[test]

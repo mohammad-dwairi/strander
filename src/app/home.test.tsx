@@ -1,0 +1,528 @@
+import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ItemKind } from "../ipc/types/ItemKind";
+import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { NewItem } from "../ipc/types/NewItem";
+import type { NewReminder } from "../ipc/types/NewReminder";
+import type { Project } from "../ipc/types/Project";
+import type { RecentItem } from "../ipc/types/RecentItem";
+import type { Reminder } from "../ipc/types/Reminder";
+import type { ReminderChange } from "../ipc/types/ReminderChange";
+import type { ReminderDeletion } from "../ipc/types/ReminderDeletion";
+import type { Workspace } from "../ipc/types/Workspace";
+import { App } from "./App";
+
+/** A Wednesday. */
+const NOW = new Date(2027, 0, 13, 9, 30);
+const TODAY = "2027-01-13";
+const TOMORROW = "2027-01-14";
+
+const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`;
+const dates = {
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+};
+const workspace: Workspace = {
+  id: id("ea1"),
+  revision: 1,
+  name: "Acme",
+  ...dates,
+};
+const checkout: Project = {
+  id: id("e01"),
+  workspaceId: workspace.id,
+  revision: 1,
+  colour: "teal",
+  details: { name: "Checkout speed", description: "" },
+  ...dates,
+};
+const recent = (
+  last: string,
+  kind: ItemKind,
+  title: string,
+  projectId: string | null,
+  at: Date,
+): RecentItem => ({
+  projectId,
+  item: {
+    id: id(last),
+    folderId: null,
+    place: 1,
+    kind,
+    title,
+    revision: 1,
+    linked: [],
+    updatedAt: at.toISOString(),
+  },
+});
+const reminder = (
+  last: string,
+  text: string,
+  day: string,
+  doneAt: Date | null = null,
+): Reminder => ({
+  id: id(last),
+  revision: 1,
+  details: { text, day },
+  doneAt: doneAt && doneAt.toISOString(),
+  ...dates,
+});
+
+/** What the core holds, what it was asked to keep, and the failure that each command meets. */
+let projects: Project[];
+let recents: RecentItem[];
+let reminders: Reminder[];
+let scratches: NewItem[];
+let failures: Record<string, string>;
+let asked: string[];
+
+const summaryOf = ({ id, details }: NewItem): ItemSummary => ({
+  ...recent("eb9", details.content.kind, details.title, null, NOW).item,
+  id,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  localStorage.clear();
+  projects = [checkout];
+  recents = [];
+  reminders = [];
+  scratches = [];
+  failures = {};
+  asked = [];
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown };
+    const refuse = (code: string) => {
+      throw { kind: "user", code, message: code };
+    };
+    if (command.includes("reminder") || command === "create_item")
+      asked.push((args as { id: string }).id);
+    if (failures[command]) refuse(failures[command]);
+    const at = ({ id, revision }: { id: string; revision: number }) => {
+      const found = reminders.find((reminder) => reminder.id === id);
+      if (!found) return refuse("reminder.not-found");
+      if (found.revision !== revision) return refuse("reminder.changed");
+      return found;
+    };
+    switch (command) {
+      case "list_workspaces":
+        return [workspace];
+      case "list_projects":
+        return projects;
+      case "read_last_saved":
+        return { at: null };
+      case "list_folders":
+        return [];
+      case "list_items": {
+        const { projectId } = args as { projectId: string | null };
+        return [
+          ...recents.filter((one) => one.projectId === projectId),
+          ...(projectId ? [] : scratches.map((item) => ({ item }))),
+        ].map(({ item }) =>
+          "details" in item ? summaryOf(item as NewItem) : item,
+        );
+      }
+      case "list_recent_items":
+        return recents;
+      case "list_reminders":
+        return reminders;
+      case "create_item": {
+        scratches.push(args as NewItem);
+        const { id, details } = args as NewItem;
+        return {
+          ...{ id, details, projectId: null, folderId: null, place: 9 },
+          ...{ revision: 1, format: [], ...dates },
+        };
+      }
+      case "read_item": {
+        const found = recents.find(
+          ({ item }) => item.id === (args as { id: string }).id,
+        )!;
+        const { id, title } = found.item;
+        return {
+          ...{ id, projectId: found.projectId, folderId: null, place: 1 },
+          details: { title, content: { kind: "document", text: "One." } },
+          ...{ revision: 1, format: [], ...dates },
+        };
+      }
+      case "create_reminder": {
+        const { id, details } = args as NewReminder;
+        const { text, day } = details;
+        const created = { ...reminder("ed9", text, day), id };
+        reminders = [...reminders, created];
+        return created;
+      }
+      case "change_reminder": {
+        const change = args as ReminderChange;
+        const before = at(change)!;
+        const changed = {
+          ...before,
+          revision: before.revision + 1,
+          details: change.details,
+          doneAt: change.isDone ? new Date().toISOString() : null,
+        };
+        reminders = reminders.map((one) => (one === before ? changed : one));
+        return changed;
+      }
+      case "delete_reminder": {
+        const gone = at(args as ReminderDeletion);
+        reminders = reminders.filter((one) => one !== gone);
+        return null;
+      }
+    }
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const user = userEvent.setup();
+const main = () => within(screen.getByRole("main"));
+const line = () =>
+  main().getByRole<HTMLInputElement>("textbox", {
+    name: "Write something down",
+  });
+const button = (name: string | RegExp) => main().getByRole("button", { name });
+const choose = (name: string | RegExp) =>
+  user.click(screen.getByRole("menuitem", { name }));
+/** The words of each row of a list, in order. */
+const inList = async (name: string) =>
+  within(await main().findByRole("list", { name }))
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent);
+const check = (text: string) =>
+  main().getByRole<HTMLInputElement>("checkbox", { name: text });
+
+async function show() {
+  render(<App />);
+  await screen.findByRole("button", {
+    name: projects.length ? "Projects" : "Create your first project",
+  });
+}
+
+async function expectAccessible() {
+  // jsdom lays nothing out, so contrast is checked on the tokens instead.
+  const rules = { "color-contrast": { enabled: false } };
+  const { violations } = await axe.run(document.body, { rules });
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+}
+
+describe("Home", () => {
+  it("should be titled with the day, and say on the first one what it is for", async () => {
+    projects = [];
+    await show();
+
+    expect(main().getByRole("heading").textContent).toBe(
+      "Wednesday, 13 January",
+    );
+    expect(main().getByText(/What you need to do today/)).toBeTruthy();
+    expect(main().queryByRole("button", { name: "Activity" })).toBeNull();
+    await expectAccessible();
+    await user.click(button("Create your first project"));
+
+    expect(screen.getByRole("dialog", { name: "New project" })).toBeTruthy();
+  });
+
+  it("should have the person's own things beside it, and offer what can be created there", async () => {
+    recents = [recent("eb1", "plan", "My year", null, NOW)];
+    await show();
+    const tree = within(screen.getByRole("treegrid", { name: "Personal" }));
+    await tree.findByRole("row", { name: "My year" });
+
+    await user.keyboard("{Meta>}n{/Meta}");
+
+    expect(
+      screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
+    ).toEqual(["New document", "New plan", "New scratch", "New project"]);
+  });
+});
+
+describe("what comes to mind", () => {
+  it("should be kept as a scratch with Return, on one line, and make room for the next", async () => {
+    await show();
+    expect(main().queryByRole("button", { name: "Remind me" })).toBeNull();
+    await user.click(line());
+    await user.paste("  Ask Lena\tabout the retries ");
+    await expectAccessible();
+    await user.keyboard("{Enter}");
+
+    await main().findByText("Kept in Scratches");
+    expect(line().value).toBe("");
+    expect(document.activeElement).toBe(line());
+    expect(scratches).toMatchObject([
+      {
+        projectId: null,
+        folderId: null,
+        details: {
+          title: "Ask Lena about the retries",
+          content: { kind: "scratch", text: "" },
+        },
+      },
+    ]);
+    expect(
+      await screen.findByRole("row", { name: "Ask Lena about the retries" }),
+    ).toBeTruthy();
+  });
+
+  it("should be the text of a scratch when it is too long for a name", async () => {
+    await show();
+    await user.click(line());
+    await user.paste("Long ".repeat(40));
+    await user.keyboard("{Enter}");
+
+    await main().findByText("Kept in Scratches");
+    expect(scratches[0].details).toEqual({
+      title: "scratch1",
+      content: { kind: "scratch", text: "Long ".repeat(40).trim() },
+    });
+  });
+
+  it("should be a reminder once it has a day", async () => {
+    await show();
+    await user.type(line(), "Send the numbers");
+    await user.click(button("Remind me"));
+    expect(
+      screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
+    ).toEqual([
+      "Today13 January",
+      "Tomorrow14 January",
+      "Monday18 January",
+      "Another day…",
+    ]);
+    await expectAccessible();
+    await choose(/Today/);
+    await waitFor(() => expect(document.activeElement).toBe(line()));
+    expect(button(/^Reminder/)).toBeTruthy();
+    await user.keyboard("{Enter}");
+
+    await main().findByText("Reminder set for today");
+    expect(await inList("Today")).toEqual(["Send the numbersToday"]);
+    expect(reminders[0].details).toEqual({
+      text: "Send the numbers",
+      day: TODAY,
+    });
+    expect(scratches).toEqual([]);
+    // The next one has no day until it is given one.
+    await user.type(line(), "More");
+    expect(button("Remind me")).toBeTruthy();
+  });
+
+  it("should be for any other day of a calendar, but none that is over, and for none again", async () => {
+    await show();
+    await user.type(line(), "Renew the passport");
+    await user.click(button("Remind me"));
+    await choose("Another day…");
+    const calendar = within(await screen.findByRole("dialog"));
+    expect(
+      calendar
+        .getByRole("button", { name: /12 January/ })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    await expectAccessible();
+    await user.click(calendar.getByRole("button", { name: /28 January/ }));
+
+    await user.click(button(/^Remind me: 28 January/));
+    await choose("No reminder");
+
+    expect(button("Remind me")).toBeTruthy();
+    expect(button(/^Scratch/)).toBeTruthy();
+  });
+
+  it("should stay while the person is elsewhere, and after a failure, which makes one scratch in the end", async () => {
+    await show();
+    failures.create_item = "app.internal";
+    await user.type(line(), "Ask Lena{Enter}");
+    await main().findByRole("alert");
+    expect(line().value).toBe("Ask Lena");
+    const [first] = asked.filter(Boolean);
+    failures = {};
+    await user.click(button("Try again"));
+    await main().findByText("Kept in Scratches");
+    expect(scratches.map(({ id }) => id)).toEqual([first]);
+    expect(main().queryByRole("alert")).toBeNull();
+
+    await user.type(line(), "Half a tho");
+    await user.click(button("Projects"));
+    await user.click(screen.getByRole("row", { name: "Home" }));
+
+    expect(line().value).toBe("Half a tho");
+  });
+
+  it("should not be kept when there is nothing of it", async () => {
+    await show();
+    await user.type(line(), "   {Enter}");
+
+    expect(scratches).toEqual([]);
+  });
+});
+
+describe("the reminders", () => {
+  beforeEach(() => {
+    reminders = [
+      reminder("ed1", "Review the budget", "2027-01-28"),
+      reminder("ed2", "Answer Omar", TODAY),
+      reminder("ed3", "Book the room", "2027-01-11"),
+      reminder("ed4", "Call the bank", TODAY, new Date(2027, 0, 13, 8)),
+      reminder("ed5", "Buy a cake", "2027-01-12", new Date(2027, 0, 12, 8)),
+    ];
+  });
+
+  it("should be those of today, with what is late and what was done, and the later ones behind a line", async () => {
+    await show();
+
+    expect(await inList("Today")).toEqual([
+      "Book the roomMonday",
+      "Answer OmarToday",
+      "Call the bankToday",
+    ]);
+    expect(check("Call the bank").checked).toBe(true);
+    expect(main().queryByText("Buy a cake")).toBeNull();
+    expect(main().queryByText("Review the budget")).toBeNull();
+    await user.click(button("1 later"));
+    expect(await inList("Later")).toEqual(["Review the budget28 January"]);
+    await expectAccessible();
+  });
+
+  it("should be done and not done with one press", async () => {
+    await show();
+    await user.click(
+      await main().findByRole("checkbox", { name: "Answer Omar" }),
+    );
+    await waitFor(() => expect(check("Answer Omar").checked).toBe(true));
+    expect(reminders[1].doneAt).toBeTruthy();
+
+    await user.click(check("Answer Omar"));
+
+    await waitFor(() => expect(check("Answer Omar").checked).toBe(false));
+    expect(reminders[1]).toMatchObject({ doneAt: null, revision: 3 });
+  });
+
+  it("should be put off, and deleted", async () => {
+    await show();
+    await main().findByRole("checkbox", { name: "Book the room" });
+    await user.click(button(/change the day of “Book the room”/));
+    await choose(/Tomorrow/);
+    await main().findByRole("button", { name: "2 later" });
+    expect(reminders[2].details.day).toBe(TOMORROW);
+    expect(await inList("Today")).toHaveLength(2);
+
+    await user.click(button(/change the day of “Answer Omar”/));
+    await choose("Delete reminder");
+
+    await waitFor(() => expect(main().queryByText("Answer Omar")).toBeNull());
+    expect(reminders).toHaveLength(4);
+  });
+
+  it("should say that one changed elsewhere, and show it as it is now", async () => {
+    await show();
+    await main().findByRole("checkbox", { name: "Answer Omar" });
+    reminders = reminders.map((one) => ({ ...one, revision: 7 }));
+    await user.click(check("Answer Omar"));
+    expect((await main().findByRole("alert")).textContent).toContain(
+      "changed after you opened Home",
+    );
+    expect(check("Answer Omar").checked).toBe(false);
+
+    await user.click(check("Answer Omar"));
+
+    await waitFor(() => expect(check("Answer Omar").checked).toBe(true));
+    expect(main().queryByRole("alert")).toBeNull();
+  });
+
+  it("should say why they cannot be read, and try again", async () => {
+    failures.list_reminders = "reminder.damaged";
+    await show();
+    expect((await main().findByRole("alert")).textContent).toContain(
+      "Rover left it untouched",
+    );
+    failures = {};
+
+    await user.click(button("Try again"));
+
+    expect(await inList("Today")).toHaveLength(3);
+  });
+});
+
+describe("what was worked on last", () => {
+  beforeEach(() => {
+    recents = [
+      recent("eb1", "scratch", "scratch1", null, NOW),
+      recent("eb2", "document", "Raft in one page", checkout.id, NOW),
+      recent("eb3", "plan", "My year", null, new Date(2027, 0, 12, 18, 5)),
+      recent(
+        "eb4",
+        "plan",
+        "Under 400 ms",
+        checkout.id,
+        new Date(2027, 0, 11, 9),
+      ),
+      recent("eb5", "document", "Old", checkout.id, new Date(2026, 10, 2, 9)),
+    ];
+  });
+
+  it("should have three to go on with, which open in their project", async () => {
+    await show();
+    expect(await inList("Continue")).toEqual([
+      "Raft in one pageCheckout speed",
+      "My yearPersonal",
+      "Under 400 msCheckout speed",
+    ]);
+    await expectAccessible();
+
+    await user.click(button(/Raft in one page/));
+
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+    expect(screen.getByRole("treegrid", { name: "Contents" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Checkout speed, go to/ }),
+    ).toBeTruthy();
+  });
+
+  it("should be on a page with all of it by day, which has a tab", async () => {
+    await show();
+    await user.click(await main().findByRole("button", { name: "Activity" }));
+
+    const headings = main().getAllByRole("heading");
+    expect(headings.map(({ textContent }) => textContent)).toEqual([
+      "Activity",
+      "Today",
+      "Yesterday",
+      "Monday",
+      "2 November 2026",
+    ]);
+    expect(await inList("Yesterday")).toEqual(["My yearPersonal18:05"]);
+    const tabs = within(screen.getByRole("navigation", { name: "Tabs" }));
+    expect(
+      tabs
+        .getByRole("button", { name: "Activity" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    await expectAccessible();
+
+    await user.click(button(/My year/));
+
+    await main().findByRole("heading", { level: 1, name: "My year" });
+    expect(screen.getByRole("treegrid", { name: "Personal" })).toBeTruthy();
+  });
+
+  it("should say why it cannot be read, and try again", async () => {
+    failures.list_recent_items = "item.damaged";
+    await show();
+    await main().findByRole("alert");
+    failures = {};
+
+    await user.click(button("Try again"));
+
+    expect(await inList("Continue")).toHaveLength(3);
+    cleanup();
+  });
+});

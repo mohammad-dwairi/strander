@@ -1,12 +1,12 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
-import { type Listed, ListedIcon } from "./lists";
+import { ACTIVITY, type Listed, ListedIcon } from "./lists";
 import styles from "./Tabs.module.css";
 
-/** The tab of an item, or of the page with all of a kind. */
+/** The tab of an item, of the page with all of a kind, or of the one with what was changed last. */
 export interface Tab {
   readonly id: string;
-  readonly what: Listed;
+  readonly what: Listed | typeof ACTIVITY;
   readonly title: string;
 }
 
@@ -44,7 +44,11 @@ export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
             className={styles.name}
             onPress={() => onOpen(id)}
           >
-            <ListedIcon what={what} />
+            {what === ACTIVITY ? (
+              <Icon name="clock" />
+            ) : (
+              <ListedIcon what={what} />
+            )}
             <span className={styles.title}>{title}</span>
           </Button>
           <Button

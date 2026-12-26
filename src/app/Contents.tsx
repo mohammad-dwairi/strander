@@ -41,13 +41,14 @@ import {
   newItems,
   newScratch,
 } from "./ContentsMenu";
-import { type Listed, listId } from "./lists";
+import type { Listed } from "./lists";
 import { SCRATCHES } from "./openRows";
 import { ROW_HEIGHT, RowLayout } from "./RowLayout";
 import { useRowDrag } from "./useRowDrag";
 
 const HOME = "home";
-const PROJECTS = listId("project");
+/** The rows above what a person made. */
+const FIRST = [HOME];
 const NONE: readonly never[] = [];
 
 export interface ContentsProps extends ContentsActions {
@@ -83,7 +84,7 @@ interface OpenMenu {
 /**
  * What is in the open project, or in the workspace itself, in the folders that people made: one Tab stop, in which the
  * arrow keys move and Return goes to a row. It has every item, because a person looks for one where they put it, and
- * draws the rows in sight alone. It never lists the projects, because there can be hundreds of them.
+ * draws the rows in sight alone. What is in no project is the person's own.
  */
 export function Contents({
   isOfProject,
@@ -118,7 +119,6 @@ export function Contents({
   const kind = canFilter ? chosenKind : undefined;
   const rows = folders ? treeOf(folders, own, kind) : NONE;
   const scratchRows = treeOf([], scratches);
-  const first = isOfProject ? [HOME] : [HOME, PROJECTS];
   const folderIds = [...(folders ?? []).map(({ id }) => id), SCRATCHES];
   const isFolder = (id: string) => folderIds.includes(id);
   const isOpen = (id: string) => (kind ? !folded.has(id) : openRows.has(id));
@@ -134,7 +134,7 @@ export function Contents({
   const dragAndDropHooks = useRowDrag({
     folders: folders ?? NONE,
     items,
-    first,
+    first: FIRST,
     onMove,
   });
 
@@ -163,7 +163,7 @@ export function Contents({
     const box = list.current;
     if (!box || !wanted.current) return;
     const at = [
-      ...first,
+      ...FIRST,
       ...inSight(rows),
       ...(scratchRows.length > 0 ? [SCRATCHES] : []),
       ...(isOpen(SCRATCHES) ? inSight(scratchRows) : []),
@@ -229,11 +229,12 @@ export function Contents({
     event.stopPropagation();
   };
 
-  const place = { isOfProject, folders, blocked, on };
+  const place = { folders, blocked, on };
+  const name = isOfProject ? "Contents" : "Personal";
   return (
-    <section aria-label="Contents" className={styles.panel}>
+    <section aria-label={name} className={styles.panel}>
       <header className={styles.header}>
-        <h2 className={styles.title}>Contents</h2>
+        <h2 className={styles.title}>{name}</h2>
         <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
           {newItems(place, true)}
           <MenuLine />
@@ -301,7 +302,7 @@ export function Contents({
         <Virtualizer layout={RowLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
           <Tree
             ref={list}
-            aria-label="Contents"
+            aria-label={name}
             className={styles.tree}
             selectionMode="single"
             disallowEmptySelection
@@ -319,8 +320,6 @@ export function Contents({
             dragAndDropHooks={dragAndDropHooks}
           >
             {fixedRow(HOME, "Home", <Icon name="home" />)}
-            {!isOfProject &&
-              fixedRow(PROJECTS, "Projects", <Icon name="folder" />)}
             {rows.map(drawRow)}
             {scratches.length > 0 &&
               fixedRow(

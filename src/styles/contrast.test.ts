@@ -60,7 +60,7 @@ it.each([
       "danger-hover",
     ],
   ],
-  ["line-field", 3, ["bg-field", "bg-raised"]],
+  ["line-field", 3, ["bg-field", "bg-raised", "bg-panel"]],
   ["accent", 3, grounds],
   ["kind-plan", 3, grounds],
   ["kind-document", 3, grounds],
