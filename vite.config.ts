@@ -23,6 +23,10 @@ export default defineConfig({
     // Without it a test would read every CSS file as empty.
     css: true,
     setupFiles: ["src/test-setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}", "eslint.config.test.ts"],
+    include: [
+      "src/**/*.test.{ts,tsx}",
+      "eslint.config.test.ts",
+      "workflows.test.ts",
+    ],
   },
 });

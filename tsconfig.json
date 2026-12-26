@@ -19,5 +19,10 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "vite.config.ts", "eslint.config.test.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "eslint.config.test.ts",
+    "workflows.test.ts"
+  ]
 }

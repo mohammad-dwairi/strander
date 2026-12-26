@@ -1,0 +1,12 @@
+import { $, $$, browser, expect } from "@wdio/globals";
+
+describe("the built app", () => {
+  before(() => browser.switchToWindow("main"));
+
+  it("should start in a workspace, or with one to create, as its core answers", async () => {
+    // The title is there only once the core has answered the page.
+    await $("main h1").waitForDisplayed();
+
+    expect(await $$("[role=alert]").length).toBe(0);
+  });
+});

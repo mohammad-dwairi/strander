@@ -14,17 +14,19 @@ Use the Node version in `.nvmrc` with pnpm, and stable Rust from rustup. Run eve
 
 ```bash
 pnpm install        # exact install from the lockfile
-pnpm check          # the gate: formatting, linters, types, every test, and a build of the page
+pnpm check          # formatting, linters, types, every test that needs no window, and a build of the page
 pnpm check:page     # its part for the page
 pnpm check:rust     # its part for the Rust code
+pnpm check:app      # a debug build of the app, and the tests in e2e/ that drive it
 pnpm format         # format everything
 pnpm types          # write the page's types of the core's Rust types, in src/ipc/types
 pnpm tauri dev      # the app, with hot reload
 pnpm tauri build    # the release app
 ```
 
-There is no CI: a pull request says that `pnpm check` passed on its head. Run the tests as an ordinary user, because
-root ignores the read-only folders that some of them need. See a change working in the app too.
+The gate is `pnpm check` and `pnpm check:app`. `.github/workflows/check.yml` runs both on every pull request, on Linux
+and on a Mac, and a pull request merges only when both are green. Run the tests as an ordinary user, because root ignores
+the read-only folders that some of them need. See a change working in the app too.
 
 ---
 
@@ -49,6 +51,8 @@ src/                the page
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
+
+`e2e/` holds the tests that drive the built app, under the profile `e2e`, which keeps its files apart from a person's.
 
 `eslint.config.js` holds which part of the page may import which.
 
@@ -99,6 +103,13 @@ everything through commands, and never reads a file, starts a process, holds a s
 - A file that a newer Rover wrote, or that does not parse, is refused and never written over.
 - The log never gets what a person wrote, nor a secret. It masks secrets as a net under that rule, and limits how much
   the page and the core can write.
-- Lockfiles are committed, and installs use them exactly.
+- The tests in `e2e/` prove the content policy and the lock on navigation in the built app. On macOS the test server
+  replaces what answers a new window and a device permission, so those two locks are not proved there.
+- That test server lets any program on the Mac run a script in the window. It is compiled in by the Cargo feature `e2e`
+  alone, which does not compile without debug assertions, so no release has it. It listens on `127.0.0.1`, and only when
+  the app is started with `TAURI_WEBDRIVER_PORT`.
+- Lockfiles are committed, and installs use them exactly. No package younger than a day is taken.
+- A workflow pins each action to a commit, reads the repository's contents alone and has no secret.
+  `workflows.test.ts` checks it.
 
 Ask before adding a new kind of input, a process, a local server, a secret or a network destination.
