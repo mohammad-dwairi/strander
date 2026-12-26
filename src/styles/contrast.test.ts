@@ -44,6 +44,8 @@ it.each([
   ["text-strong", 4.5, [...grounds, ...glows]],
   ["text-default", 4.5, [...grounds, ...glows]],
   ["text-muted", 4.5, ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover"]],
+  // The icons in the strips at the sides.
+  ["text-muted", 3, glows],
   ["text-danger", 4.5, ["bg-frame", "bg-panel", "bg-raised"]],
   [
     "on-colour",

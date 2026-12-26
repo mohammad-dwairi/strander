@@ -92,6 +92,7 @@ const summaryOf = ({ id, details }: NewItem): ItemSummary => ({
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  vi.stubGlobal("innerWidth", 1440);
   localStorage.clear();
   projects = [checkout];
   recents = [];
@@ -183,6 +184,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const user = userEvent.setup();
@@ -204,10 +206,13 @@ const check = (text: string) =>
 
 async function show() {
   render(<App />);
-  await screen.findByRole("button", {
-    name: projects.length ? "Projects" : "Create your first project",
-  });
+  await (projects.length
+    ? screen.findByRole("listbox", { name: "Projects" })
+    : screen.findByRole("button", { name: "Create your first project" }));
 }
+
+/** The panel at the right, when it is open. */
+const activity = () => screen.queryByRole("region", { name: "Activity" });
 
 async function expectAccessible() {
   // jsdom lays nothing out, so contrast is checked on the tokens instead.
@@ -225,7 +230,10 @@ describe("Home", () => {
       "Wednesday, 13 January",
     );
     expect(main().getByText(/What you need to do today/)).toBeTruthy();
-    expect(main().queryByRole("button", { name: "Activity" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Tabs" })).toBeNull();
+    expect(
+      within(activity()!).getByText("What you change will be listed here."),
+    ).toBeTruthy();
     await expectAccessible();
     await user.click(button("Create your first project"));
 
@@ -242,7 +250,40 @@ describe("Home", () => {
 
     expect(
       screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-    ).toEqual(["New document", "New plan", "New scratch", "New project"]);
+    ).toEqual(["New plan", "New document", "New folder", "New scratch"]);
+  });
+
+  it("should show the contents for what ⌘N offers, when they are hidden", async () => {
+    await show();
+    await user.click(screen.getByRole("button", { name: "Hide contents" }));
+
+    await user.keyboard("{Meta>}n{/Meta}");
+    await choose("New plan");
+
+    expect(screen.getByRole("dialog", { name: "New plan" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("treegrid", { name: "Personal" })).toBeTruthy();
+  });
+
+  it("should list every project in a list of its own, the one opened last first", async () => {
+    projects = Array.from({ length: 300 }, (_, at) => ({
+      ...checkout,
+      id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, "0")}`,
+      details: { name: `Project ${at}`, description: "" },
+    }));
+    localStorage.setItem(
+      `recent-projects-${workspace.id}`,
+      JSON.stringify([projects[7].id]),
+    );
+    await show();
+    const list = within(main().getByRole("listbox", { name: "Projects" }));
+    expect(list.getAllByRole("option")).toHaveLength(300);
+    expect(list.getAllByRole("option")[0].textContent).toBe("P7Project 7");
+    await expectAccessible();
+
+    await user.click(list.getByRole("option", { name: "Project 200" }));
+
+    await main().findByRole("heading", { level: 1, name: "Project 200" });
   });
 });
 
@@ -351,8 +392,9 @@ describe("what comes to mind", () => {
     expect(main().queryByRole("alert")).toBeNull();
 
     await user.type(line(), "Half a tho");
-    await user.click(button("Projects"));
-    await user.click(screen.getByRole("row", { name: "Home" }));
+    await user.click(main().getByRole("option", { name: "Checkout speed" }));
+    await main().findByRole("heading", { name: "Checkout speed" });
+    await user.click(screen.getAllByRole("button", { name: "Home" })[0]);
 
     expect(line().value).toBe("Half a tho");
   });
@@ -487,36 +529,50 @@ describe("what was worked on last", () => {
     ).toBeTruthy();
   });
 
-  it("should be on a page with all of it by day, which has a tab", async () => {
+  it("should be beside Home by day, all of it, and open from there", async () => {
     await show();
-    await user.click(await main().findByRole("button", { name: "Activity" }));
-
-    const headings = main().getAllByRole("heading");
-    expect(headings.map(({ textContent }) => textContent)).toEqual([
-      "Activity",
-      "Today",
-      "Yesterday",
-      "Monday",
-      "2 November 2026",
-    ]);
-    expect(await inList("Yesterday")).toEqual(["My yearPersonal18:05"]);
-    const tabs = within(screen.getByRole("navigation", { name: "Tabs" }));
+    const panel = within(activity()!);
+    await panel.findByRole("heading", { name: "Yesterday" });
     expect(
-      tabs
-        .getByRole("button", { name: "Activity" })
-        .getAttribute("aria-current"),
-    ).toBe("page");
+      panel.getAllByRole("heading").map(({ textContent }) => textContent),
+    ).toEqual(["Activity", "Today", "Yesterday", "Monday", "2 November 2026"]);
+    expect(
+      within(panel.getByRole("list", { name: "Yesterday" })).getByRole("button")
+        .textContent,
+    ).toBe("My year18:05 · Personal");
     await expectAccessible();
 
-    await user.click(button(/My year/));
+    await user.click(panel.getByRole("button", { name: /Under 400 ms/ }));
 
-    await main().findByRole("heading", { level: 1, name: "My year" });
-    expect(screen.getByRole("treegrid", { name: "Personal" })).toBeTruthy();
+    await main().findByRole("heading", { level: 1, name: "Under 400 ms" });
+    expect(activity()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Activity" })).toBeNull();
+  });
+
+  it("should be hidden there, also at the next launch, and brought back", async () => {
+    await show();
+    await user.click(screen.getByRole("button", { name: "Hide activity" }));
+    expect(activity()).toBeNull();
+    cleanup();
+    await show();
+    expect(activity()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Activity" }));
+
+    expect(activity()).toBeTruthy();
+  });
+
+  it("should start hidden in a window without room for it", async () => {
+    vi.stubGlobal("innerWidth", 1000);
+    await show();
+
+    expect(activity()).toBeNull();
   });
 
   it("should say why it cannot be read, and try again", async () => {
     failures.list_recent_items = "item.damaged";
     await show();
+    await user.click(screen.getByRole("button", { name: "Hide activity" }));
     await main().findByRole("alert");
     failures = {};
 

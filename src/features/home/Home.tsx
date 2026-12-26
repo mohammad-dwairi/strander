@@ -1,5 +1,6 @@
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
+import { ProjectList } from "./ProjectList";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { Project } from "../../ipc/types/Project";
 import type { RecentItem } from "../../ipc/types/RecentItem";
@@ -17,20 +18,20 @@ const MOST = 3;
 export interface HomeProps {
   readonly workspaceId: string;
   readonly now: Date;
-  /** What the workspace has, or nothing until it is read. */
+  /** The projects, the one that was open last first, or nothing until they are read. */
   readonly projects?: readonly Project[];
+  /** What is in no project, or nothing until it is read. */
   readonly items?: readonly ItemSummary[];
   readonly captured: Captured;
   readonly onCapture: (captured: Captured) => void;
   readonly onOpen: (item: RecentItem) => void;
-  readonly onShowActivity: () => void;
-  readonly onShowProjects: () => void;
+  readonly onOpenProject: (id: string) => void;
   readonly onCreateProject: () => void;
 }
 
 /**
  * The page that a person starts the day with: the day, a line to write down what comes to mind, what they have to think
- * of today, and what they worked on last. What has nothing to show is not there.
+ * of today, what they worked on last, and the projects. What has nothing to show is not there.
  */
 export function Home({
   workspaceId,
@@ -40,8 +41,7 @@ export function Home({
   captured,
   onCapture,
   onOpen,
-  onShowActivity,
-  onShowProjects,
+  onOpenProject,
   onCreateProject,
 }: HomeProps) {
   const recent = useRecentItems(workspaceId);
@@ -52,8 +52,6 @@ export function Home({
   const last = (recent.data ?? [])
     .filter(({ item }) => item.kind !== "scratch")
     .slice(0, MOST);
-  const hasActivity = !!recent.data?.length;
-  const hasProjects = !!projects?.length;
   const isNew =
     recent.data?.length === 0 &&
     reminders.data?.length === 0 &&
@@ -104,19 +102,12 @@ export function Home({
           </ul>
         </section>
       )}
-      {(hasActivity || hasProjects) && (
-        <nav aria-label="More" className={styles.more}>
-          {hasActivity && (
-            <Button className={styles.quiet} onPress={onShowActivity}>
-              Activity
-            </Button>
-          )}
-          {hasProjects && (
-            <Button className={styles.quiet} onPress={onShowProjects}>
-              Projects
-            </Button>
-          )}
-        </nav>
+      {projects && !isNew && (
+        <ProjectList
+          projects={projects}
+          onOpen={onOpenProject}
+          onCreate={onCreateProject}
+        />
       )}
     </div>
   );

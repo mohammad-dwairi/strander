@@ -46,7 +46,7 @@ import { Contents } from "./Contents";
 import type { ItemTask } from "./ContentsMenu";
 import { FolderDialogs, type FolderTask } from "./FolderDialogs";
 import styles from "./Frame.module.css";
-import { ACTIVITY, type Listed, listedAt, listId, listWords } from "./lists";
+import { type Listed, listedAt, listId, listWords } from "./lists";
 import { useOpenRows } from "./openRows";
 import {
   keepRecentProject,
@@ -58,6 +58,7 @@ import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar, Toolbar } from "./TitleBar";
+import { useCommandKey } from "./useCommandKey";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
 import { useProjectKeys } from "./useProjectKeys";
@@ -97,12 +98,17 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const [task, setTask] = useState<FolderTask>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
   const [captured, setCaptured] = useState(nothingCaptured);
-  // Beside the contents, a narrow window would leave little of the item.
-  const [isDetailsShown, setDetailsShown] = useState(
-    () => window.innerWidth >= 1180,
+  const [isNewOpen, setNewOpen] = useState(false);
+  // Beside the contents, a narrow window would leave little of the page.
+  const [hasRoom] = useState(() => window.innerWidth >= 1180);
+  const [isDetailsShown, setDetailsShown] = useState(hasRoom);
+  const [isActivityShown, setActivityShown] = usePanelShown(
+    "activity",
+    hasRoom,
   );
   const contentsWidth = usePanelWidth("contents", 298);
   const detailsWidth = usePanelWidth("details", 264);
+  const activityWidth = usePanelWidth("activity", 280);
   const [recent, setRecent] = useState(() => recentProjects(workspace.id));
   const list = projects.data ?? [];
   const byRecent = recentFirst(list, recent);
@@ -128,16 +134,16 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const rows = useOpenRows(project?.id ?? workspace.id);
   const itemList = items.data ?? [];
   const listed = listedAt(places.itemId);
-  const isActivity = !project && places.itemId === ACTIVITY;
-  const isHome =
-    !listed && !isActivity && !itemList.some(({ id }) => id === places.itemId);
+  const isHome = !listed && !itemList.some(({ id }) => id === places.itemId);
+  /** Home itself, and not the home page of a project. */
+  const isOwnHome = !project && isHome;
   const item = itemList.find(({ id }) => id === places.itemId);
   const place = item && {
     workspaceId: workspace.id,
     projectId: project?.id ?? null,
     id: item.id,
   };
-  const openId = item?.id ?? (listed || isActivity ? places.itemId : undefined);
+  const openId = item?.id ?? (listed ? places.itemId : undefined);
   const hasDetails = item && item.kind !== "scratch";
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
@@ -250,18 +256,24 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const showAll = (what: Listed) =>
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
+  const isCovered = dialog !== undefined || task !== undefined;
   useProjectKeys(openProjects, project?.id, goTo);
+  useCommandKey("n", { isCovered }, () => {
+    setContentsShown(true);
+    setNewOpen(true);
+  });
 
   return (
     <div className={styles.window}>
       <TitleBar
         project={project}
         tabs={
-          // The title bar names a project that is open alone.
+          // The title bar names a project that is open alone, and Home has nothing to do with them.
+          project &&
           openProjects.length > 1 && (
             <ProjectTabs
               projects={openProjects}
-              openId={project?.id}
+              openId={project.id}
               onGoTo={goTo}
               onClose={closeProject}
             />
@@ -275,18 +287,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           recent={byRecent
             .filter((other) => !openProjects.includes(other))
             .slice(0, RECENT)}
-          creatable={
-            project
-              ? ["plan", "document", "scratch"]
-              : ["document", "plan", "scratch", "project"]
-          }
-          blocked={blocked}
-          isCovered={dialog !== undefined || task !== undefined}
+          isCovered={isCovered}
           onGoTo={goTo}
           onHome={() => (project ? goTo() : goHome())}
           onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
-          onCreate={create}
           onRenameWorkspace={() => setDialog("rename-workspace")}
           onSwitchWorkspace={onLeave}
         />
@@ -297,6 +302,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           {
             "--width-contents": `${contentsWidth.width}px`,
             "--width-details": `${detailsWidth.width}px`,
+            "--width-activity": `${activityWidth.width}px`,
           } as CSSProperties
         }
       >
@@ -335,6 +341,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onMove={move}
             onSort={sort}
             onHide={() => setContentsShown(false)}
+            isNewOpen={isNewOpen}
+            onNewOpen={setNewOpen}
           />
         )}
         <main className={styles.main}>
@@ -362,58 +370,71 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
               onChange={detailsWidth.setWidth}
             />
           )}
+          {isOwnHome && isActivityShown && (
+            <ResizeHandle
+              label="Resize activity"
+              side="right"
+              property="--width-activity"
+              width={activityWidth.width}
+              first={activityWidth.first}
+              narrowest={NARROWEST}
+              widest={WIDEST}
+              onChange={activityWidth.setWidth}
+            />
+          )}
           <div className={styles.panel}>
-            <header className={styles.tabs}>
-              <Tabs
-                tabs={places.tabs.flatMap((id) => {
-                  if (id === ACTIVITY)
-                    return project
-                      ? []
-                      : { id, what: ACTIVITY, title: "Activity" };
-                  const what = listedAt(id);
-                  if (what) return { id, what, title: listWords(what).many };
-                  const open = itemList.find((other) => other.id === id);
-                  return open ? { id, what: open.kind, title: open.title } : [];
-                })}
-                openId={openId}
-                onHome={goHome}
-                onOpen={(id) => openItem(id, project?.id)}
-                onClose={closeItem}
-              />
-              <span
-                className={styles.actions}
-                onMouseDownCapture={dropRepeatedClick}
-                onClickCapture={dropRepeatedClick}
-              >
-                {place && (
-                  <ItemActions
-                    key={place.id}
-                    id={place.id}
-                    writings={writings}
-                    onMove={
-                      hasDetails && folderList.length > 0
-                        ? () => setTask({ do: "move", what: itemToMove(item) })
-                        : undefined
-                    }
-                    onDelete={() => doWithItem("delete", item)}
-                  />
-                )}
-                {project && isHome && (
-                  <MoreMenu>
-                    <MenuItem
-                      icon={<Icon name="pencil" />}
-                      name="Edit project"
-                      onAction={() => setDialog("edit-project")}
+            {!isOwnHome && (
+              <header className={styles.tabs}>
+                <Tabs
+                  tabs={places.tabs.flatMap((id) => {
+                    const what = listedAt(id);
+                    if (what) return { id, what, title: listWords(what).many };
+                    const open = itemList.find((other) => other.id === id);
+                    return open
+                      ? { id, what: open.kind, title: open.title }
+                      : [];
+                  })}
+                  openId={openId}
+                  onHome={goHome}
+                  onOpen={(id) => openItem(id, project?.id)}
+                  onClose={closeItem}
+                />
+                <span
+                  className={styles.actions}
+                  onMouseDownCapture={dropRepeatedClick}
+                  onClickCapture={dropRepeatedClick}
+                >
+                  {place && (
+                    <ItemActions
+                      key={place.id}
+                      id={place.id}
+                      writings={writings}
+                      onMove={
+                        hasDetails && folderList.length > 0
+                          ? () =>
+                              setTask({ do: "move", what: itemToMove(item) })
+                          : undefined
+                      }
+                      onDelete={() => doWithItem("delete", item)}
                     />
-                    <MenuItem
-                      icon={<Icon name="trash" />}
-                      name="Delete project"
-                      onAction={() => setDialog("delete-project")}
-                    />
-                  </MoreMenu>
-                )}
-              </span>
-            </header>
+                  )}
+                  {project && isHome && (
+                    <MoreMenu>
+                      <MenuItem
+                        icon={<Icon name="pencil" />}
+                        name="Edit project"
+                        onAction={() => setDialog("edit-project")}
+                      />
+                      <MenuItem
+                        icon={<Icon name="trash" />}
+                        name="Delete project"
+                        onAction={() => setDialog("delete-project")}
+                      />
+                    </MoreMenu>
+                  )}
+                </span>
+              </header>
+            )}
             <div className={styles.content}>
               {projects.error && (
                 <div className={styles.failure}>
@@ -455,14 +476,6 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   onCreate={create}
                 />
               )}
-              {isActivity && (
-                <Activity
-                  workspaceId={workspace.id}
-                  now={now}
-                  projects={projects.data}
-                  onOpen={openRecent}
-                />
-              )}
               {project && isHome && (
                 <ProjectHome
                   key={project.id}
@@ -482,17 +495,16 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   />
                 </ProjectHome>
               )}
-              {!project && isHome && (
+              {isOwnHome && (
                 <Home
                   workspaceId={workspace.id}
                   now={now}
-                  projects={projects.data}
+                  projects={projects.data && byRecent}
                   items={own.data}
                   captured={captured}
                   onCapture={setCaptured}
                   onOpen={openRecent}
-                  onShowActivity={() => openItem(ACTIVITY)}
-                  onShowProjects={() => showAll("project")}
+                  onOpenProject={goTo}
                   onCreateProject={() => create("project")}
                 />
               )}
@@ -509,6 +521,28 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onOpen={(id) => openItem(id, project?.id)}
             onHide={() => setDetailsShown(false)}
           />
+        )}
+        {isOwnHome && isActivityShown && (
+          <Activity
+            workspaceId={workspace.id}
+            now={now}
+            projects={projects.data}
+            onOpen={openRecent}
+            onHide={() => setActivityShown(false)}
+          />
+        )}
+        {isOwnHome && (
+          <div className={styles.stripe} data-side="right">
+            <button
+              type="button"
+              aria-label="Activity"
+              aria-pressed={isActivityShown}
+              className={styles.switch}
+              onClick={() => setActivityShown(!isActivityShown)}
+            >
+              <Icon name="clock" />
+            </button>
+          </div>
         )}
         {hasDetails && (
           <div className={styles.stripe} data-side="right">
@@ -535,7 +569,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             ? [listWords("scratch").many]
             : pathTo(folderList, item?.folderId).map(({ name }) => name)
         }
-        list={isActivity ? "Activity" : listed && listWords(listed).many}
+        list={listed && listWords(listed).many}
         writings={writings}
         now={now}
       />

@@ -1,7 +1,15 @@
-/* One glow lies behind the bar and the tabs under it. */
 .top {
   flex: none;
-  background: radial-gradient(520px 110px at 150px 0, var(--glow), transparent);
+}
+
+/* One glow lies behind the whole window, so that it goes on from the bar into the strips at the sides without an edge. */
+.top::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(720px 520px at 150px 0, var(--glow), transparent);
+  content: "";
+  pointer-events: none;
 }
 
 .bar {

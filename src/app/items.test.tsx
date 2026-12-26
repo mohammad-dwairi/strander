@@ -201,7 +201,7 @@ const textOf = (id: string) => {
 async function enter() {
   render(<App />);
   await screen.findByRole("textbox", { name: "Write something down" });
-  await main().findByRole("button", { name: "Projects" });
+  await main().findByRole("listbox", { name: "Projects" });
 }
 /** Goes to a project by the title bar's menu. */
 async function goTo(name: string) {
@@ -214,7 +214,7 @@ async function goTo(name: string) {
 }
 /** Picks something new in the title bar. */
 async function create(name: string) {
-  await user.click(screen.getByRole("button", { name: "Create" }));
+  await user.click(screen.getByRole("button", { name: "New" }));
   await user.click(screen.getByRole("menuitem", { name }));
 }
 

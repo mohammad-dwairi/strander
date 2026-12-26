@@ -68,24 +68,27 @@ src/                the page
   offers the one that was open last first. The only one there is opens without the choice. After that a person need not
   think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A project has a
   home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
-  whether the contents are shown, and of records their ids alone: that of the last workspace, and those of the projects
+  whether the contents and Activity are shown, and of records their ids alone: that of the last workspace, and those of the projects
   that were open last in each, and that have a tab.
-- **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one narrow column with the day,
-  a line to write down what comes to mind, what there is to do today, and the three items that were worked on last.
-  A part with nothing in it is not drawn. What else a person may want from there is a quiet link to a page of its own, as
-  to Activity, which has the items that were changed last in the whole workspace. Beside it the contents, named
-  Personal, have what is in no project. Never add a count, a card or a control that repeats one of the bars.
+- **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one column with the day, a
+  line to write down what comes to mind, what there is to do today, the three items that were worked on last, and every
+  project in a list that scrolls by itself, the one opened last first. A part with nothing in it is not drawn, and neither
+  are the tabs: Home has nothing to do with them, and what is open stays open meanwhile. At its left the contents, named
+  Personal, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
+  Both can be hidden. Never add a count, a card or a control that repeats one of the bars.
 - **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
   keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
   it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
-- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight from the second one on.
+- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight in a
+  project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
-- **A new project is made in the workspace**, never from inside a project. What the title bar's "+" and ⌘N offer is what
-  can be created where the person is.
+- **A new project is made in the workspace**, never from inside a project: from Home, or from the page with all projects. The
+  "+" of the contents, which ⌘N opens too, offers what can be created in what is open. The title bar has none.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
-  hundreds of projects. So the contents, a menu and a home page show the few that the person needs now and lead to
-  a page with all, `components/ListPage.tsx`, which is searched by typing. A choice among records is searched too. The
+  hundreds of projects. So the contents, a menu and a project's home page show the few that the person needs now and lead
+  to a page with all, `components/ListPage.tsx`, which is searched by typing. A list on Home that has them all keeps its
+  height and draws the rows in sight alone. A choice among records is searched too. The
   projects are never listed in the contents. These have every item of what is open, because a person looks for one where
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.

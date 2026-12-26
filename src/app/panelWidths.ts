@@ -9,13 +9,14 @@ const keyOf = (panel: string) => `width-${panel}`;
 const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
 
-/** Whether the person has a panel open on this Mac. It is until they hide it. */
-export function usePanelShown(panel: "contents") {
+/** Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. */
+export function usePanelShown(panel: "contents" | "activity", first = true) {
   const [isShown, setShown] = useState(() => {
     try {
-      return localStorage.getItem(shownKeyOf(panel)) !== HIDDEN;
+      const kept = localStorage.getItem(shownKeyOf(panel));
+      return kept ? kept !== HIDDEN : first;
     } catch {
-      return true;
+      return first;
     }
   });
   return [
@@ -32,7 +33,10 @@ export function usePanelShown(panel: "contents") {
 }
 
 /** How wide the person made a panel on this Mac, or its first width. */
-export function usePanelWidth(panel: "contents" | "details", first: number) {
+export function usePanelWidth(
+  panel: "contents" | "details" | "activity",
+  first: number,
+) {
   const [width, setWidth] = useState(() => {
     try {
       const kept = Number(localStorage.getItem(keyOf(panel)) ?? first);

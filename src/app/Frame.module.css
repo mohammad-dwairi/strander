@@ -46,12 +46,13 @@
   color: var(--text-muted);
 }
 
+/* These let the glow through, which is as light as the grounds of the frame. */
 .switch:hover {
-  background: var(--bg-frame-hover);
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }
 
 .switch[aria-pressed="true"] {
-  background: var(--bg-frame-selected);
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
   color: var(--text-strong);
 }
 

@@ -173,11 +173,17 @@ async function show(row?: string) {
   await main().findByRole("heading", { name: "Choose a workspace" });
   await user.keyboard("{Enter}");
   await atHome();
-  // The page has its link to them once they are read.
+  // The page lists them once they are read.
   if (row) {
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     await goTo(row);
   }
+}
+/** Goes to the page with all projects. */
+async function showAllProjects() {
+  await main().findByRole("listbox", { name: "Projects" });
+  await openProjects();
+  await user.click(screen.getByRole("menuitem", { name: "All projects" }));
 }
 const atHome = () =>
   main().findByRole("textbox", { name: "Write something down" });
@@ -281,7 +287,7 @@ describe("the choice of a workspace", () => {
 
     await user.click(button(/Personal/));
 
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     await goTo("Garden");
     expect(title()).toBe("Garden");
     cleanup();
@@ -304,7 +310,7 @@ describe("the choice of a workspace", () => {
     await pickSetting("Switch workspace");
     await user.click(await main().findByRole("button", { name: /Personal/ }));
 
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     await openProjects();
     expect(screen.getByRole("menuitem", { name: "Garden" })).toBeTruthy();
     expect(screen.queryByText("Checkout speed")).toBeNull();
@@ -350,7 +356,7 @@ describe("the choice of a workspace", () => {
 describe("a workspace", () => {
   it("should have a page with its own projects, each with what it is about", async () => {
     await show();
-    await user.click(await main().findByRole("button", { name: "Projects" }));
+    await showAllProjects();
 
     expect(title()).toBe("Projects");
     expect(
@@ -383,17 +389,11 @@ describe("a workspace", () => {
     await show();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Rover left it untouched");
-    await user.keyboard("{Meta>}n{/Meta}");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "New project" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    await user.keyboard("{Escape}");
+    expect(main().queryByRole("button", { name: "New project" })).toBeNull();
 
     await user.click(button("Try again"));
 
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -417,9 +417,8 @@ describe("a workspace", () => {
 
 describe("a new project", () => {
   const startProject = async () => {
-    await main().findByRole("button", { name: "Projects" });
-    await user.keyboard("{Meta>}n{/Meta}");
-    await user.click(screen.getByRole("menuitem", { name: "New project" }));
+    await main().findByRole("listbox", { name: "Projects" });
+    await user.click(button("New project"));
   };
 
   it("should be created in the open workspace, and then be at its home", async () => {
@@ -535,7 +534,7 @@ describe("hundreds of projects", () => {
       .getAllByRole("menuitem")
       .map(({ textContent }) => textContent?.slice(2));
   const recents = async () => {
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     await openProjects();
     const names = inMenu("Recent projects");
     await user.keyboard("{Escape}");
@@ -572,7 +571,7 @@ describe("hundreds of projects", () => {
 
   it("should be on a page of their own, by name, found by typing, and opened with Return", async () => {
     await show();
-    await user.click(await main().findByRole("button", { name: "Projects" }));
+    await showAllProjects();
     expect(title()).toBe("Projects");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("searchbox")),
@@ -639,7 +638,7 @@ describe("the projects that are open", () => {
     await show();
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
     expect(homeButton().getAttribute("aria-current")).toBe("page");
-    await main().findByRole("button", { name: "Projects" });
+    await main().findByRole("listbox", { name: "Projects" });
     await goTo("Checkout speed");
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
     expect(homeButton().getAttribute("aria-current")).toBeNull();
@@ -651,6 +650,8 @@ describe("the projects that are open", () => {
 
     await user.click(homeButton());
     await atHome();
+    // They stay open, and have no place on Home.
+    expect(screen.queryByRole("navigation")).toBeNull();
     await goTo("Checkout speed");
 
     expect(title()).toBe("Checkout speed");
@@ -747,10 +748,10 @@ describe("the projects that are open", () => {
     await user.keyboard("{Meta>}n{/Meta}");
 
     expect(
-      within(screen.getByRole("menu", { name: "Create" }))
+      within(screen.getByRole("menu", { name: "New" }))
         .getAllByRole("menuitem")
         .map(({ textContent }) => textContent),
-    ).toEqual(["New plan", "New document", "New scratch"]);
+    ).toEqual(["New plan", "New document", "New folder", "New scratch"]);
   });
 });
 

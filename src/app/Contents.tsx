@@ -73,6 +73,9 @@ export interface ContentsProps extends ContentsActions {
   readonly onHome: () => void;
   readonly onMove: (what: Movable, spot: Spot) => void;
   readonly onHide: () => void;
+  /** Whether the menu of what can be created is open, which a key opens too. */
+  readonly isNewOpen: boolean;
+  readonly onNewOpen: (isOpen: boolean) => void;
 }
 
 /** A menu that is open, and the row it is about. */
@@ -100,6 +103,8 @@ export function Contents({
   onHome,
   onMove,
   onHide,
+  isNewOpen,
+  onNewOpen,
   ...on
 }: ContentsProps) {
   const { onOpen, onTask, onItem } = on;
@@ -235,7 +240,12 @@ export function Contents({
     <section aria-label={name} className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>{name}</h2>
-        <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
+        <Menu
+          label="New"
+          isOpen={isNewOpen}
+          onOpenChange={onNewOpen}
+          trigger={<IconButton icon="plus" label="New" shortcut="⌘N" />}
+        >
           {newItems(place, true)}
           <MenuLine />
           {newScratch(place)}

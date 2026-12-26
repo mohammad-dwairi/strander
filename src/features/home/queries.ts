@@ -11,7 +11,7 @@ import type { ReminderChange } from "../../ipc/types/ReminderChange";
 import type { ReminderDeletion } from "../../ipc/types/ReminderDeletion";
 import { noteSaved, recentKey } from "../lastSaved";
 
-/** The most items that the page Activity shows. */
+/** The most items that Activity shows. */
 const MOST = 100;
 
 /** The items of the workspace that were changed last, wherever they are in it, the last one first. */

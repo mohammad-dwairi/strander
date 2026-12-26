@@ -41,18 +41,23 @@ describe("projects that are open in the built app", () => {
   });
 
   it("should each have a tab, and have it again after a new start", async () => {
-    await $("main").$("button=Projects").click();
     for (const name of names) {
       await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
       await expect(title()).toHaveText(name);
-      // Home is where it was left, which is the page with all projects.
       await $("header button[aria-label=Home]").click();
-      await expect(title()).toHaveText("Projects");
+      await $(
+        "main input[placeholder='Write something down']",
+      ).waitForDisplayed();
+      expect(await $$("nav").length).toBe(0);
     }
 
     await browser.refresh();
     await enter();
 
+    // Home has no tabs, so the way to them is one of the projects.
+    await $("main")
+      .$(`//*[@role='option'][contains(., '${names[1]}')]`)
+      .click();
     await tab(names[0]).click();
     await expect(title()).toHaveText(names[0]);
     await $(`button[aria-label='Close ${names[0]}']`).click();
