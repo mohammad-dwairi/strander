@@ -15,6 +15,10 @@ projectId: string | null,
  */
 folderId: string | null, 
 /**
+ * Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+ */
+place: number, 
+/**
  * Counts the changes, from 1. A change names the revision it was made on.
  */
 revision: number, details: ItemDetails, 

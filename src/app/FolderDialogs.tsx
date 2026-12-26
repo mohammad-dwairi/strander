@@ -1,7 +1,7 @@
 import { DeleteFolder } from "../features/folders/DeleteFolder";
 import { NewFolder, RenameFolder } from "../features/folders/FolderForm";
 import { MoveTo } from "../features/folders/MoveTo";
-import type { Movable } from "../features/folders/tree";
+import type { Movable, Spot } from "../features/folders/tree";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemsOfPlace } from "../ipc/types/ItemsOfPlace";
 
@@ -17,7 +17,7 @@ export interface FolderDialogsProps {
   readonly place: ItemsOfPlace;
   readonly folders: readonly Folder[];
   readonly onCreated: (folder: Folder) => void;
-  readonly onMove: (what: Movable, to: string | null) => void;
+  readonly onMove: (what: Movable, spot: Spot) => void;
   readonly onClose: () => void;
 }
 
@@ -47,7 +47,7 @@ export function FolderDialogs({
       <MoveTo
         what={task.what}
         folders={folders}
-        onMove={(to) => onMove(task.what, to)}
+        onMove={(to) => onMove(task.what, { to, beforeId: null })}
         onClose={onClose}
       />
     );

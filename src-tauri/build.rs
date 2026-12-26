@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "move_item",
     "read_item",
     "read_last_saved",
+    "sort_folder",
     "unlink_items",
     "write_log",
 ];

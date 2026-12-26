@@ -8,7 +8,11 @@ export type ItemSummary = { id: string,
 /**
  * The folder it is in, or nothing at the top level.
  */
-folderId: string | null, kind: ItemKind, title: string, revision: number, 
+folderId: string | null, 
+/**
+ * Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+ */
+place: number, kind: ItemKind, title: string, revision: number, 
 /**
  * The items it is linked to, each of which names it too.
  */

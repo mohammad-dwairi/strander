@@ -10,6 +10,10 @@ export type Folder = { id: string,
  */
 parentId: string | null, 
 /**
+ * Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+ */
+place: number, 
+/**
  * Counts the changes of the name, from 1. A change names the revision it was made on.
  */
 revision: number, name: string, createdAt: string, updatedAt: string, };

@@ -121,12 +121,12 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "move_folder",
-        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null}"#,
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null, "beforeId": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "move_item",
-        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "folderId": null}"#,
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "folderId": null, "beforeId": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -137,6 +137,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "read_last_saved",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "sort_folder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

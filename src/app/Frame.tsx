@@ -5,7 +5,7 @@ import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { MenuItem, MoreMenu } from "../components/Menu";
 import { useFolders } from "../features/folders/queries";
-import { itemToMove, pathTo } from "../features/folders/tree";
+import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
@@ -13,9 +13,19 @@ import { ItemActions } from "../features/items/ItemActions";
 import { ItemList } from "../features/items/ItemList";
 import { ItemPage } from "../features/items/ItemPage";
 import { NewItem } from "../features/items/NewItem";
-import { emptyDetails, nextScratchName } from "../features/items/draft";
+import { RenameItem } from "../features/items/RenameItem";
+import {
+  copyName,
+  detailsOf,
+  emptyDetails,
+  nextScratchName,
+} from "../features/items/draft";
 import { projectKinds, workspaceKinds } from "../features/items/kindWords";
-import { useCreateItem, useItems } from "../features/items/queries";
+import {
+  useCopyItem,
+  useCreateItem,
+  useItems,
+} from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
 import { DeleteProject } from "../features/projects/DeleteProject";
 import { EditProject, NewProject } from "../features/projects/ProjectForm";
@@ -29,6 +39,7 @@ import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
 import { Contents } from "./Contents";
+import type { ItemTask } from "./ContentsMenu";
 import { FolderDialogs, type FolderTask } from "./FolderDialogs";
 import styles from "./Frame.module.css";
 import { type Listed, listedAt, listId, listWords } from "./lists";
@@ -51,6 +62,7 @@ type OpenDialog =
   | "delete-project"
   | "new-plan"
   | "new-note"
+  | "rename-item"
   | "delete-item";
 
 export interface FrameProps {
@@ -72,9 +84,9 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const now = useNow();
   const places = usePlaces();
   const [dialog, setDialog] = useState<OpenDialog>();
-  /** The folder that a new item goes into, and the item that is to be deleted. */
+  /** The folder that a new item goes into, and the item that is to be renamed or deleted. */
   const [newIn, setNewIn] = useState<Folder>();
-  const [doomedId, setDoomedId] = useState<string>();
+  const [chosenId, setChosenId] = useState<string>();
   const [task, setTask] = useState<FolderTask>();
   const [isContentsShown, setContentsShown] = useState(true);
   // Beside the contents, a narrow window would leave little of the item.
@@ -97,7 +109,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     places.projectId ? project?.id : null,
   );
   const folderList = folders.data ?? [];
-  const { move, error: moveError, reset: forgetMove } = useMove(here);
+  const { move, sort, error: moveError, reset: forgetMove } = useMove(here);
+  const copying = useCopyItem();
   const rows = useOpenRows(project?.id ?? workspace.id);
   const itemList = items.data ?? [];
   const listed = listedAt(places.itemId);
@@ -118,6 +131,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const goTo = (id?: string) => {
     writings.end();
     forgetMove();
+    copying.reset();
     if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
   };
@@ -127,6 +141,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     if (id === openId) return;
     writings.end();
     forgetMove();
+    copying.reset();
     places.openItem(id, projectId);
   };
   const closeItem = (id: string) => {
@@ -152,10 +167,43 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     setNewIn(folder);
     setDialog(`new-${what}`);
   };
-  const doomed = itemList.find(({ id }) => id === doomedId);
-  const askToDelete = ({ id }: ItemSummary) => {
-    setDoomedId(id);
-    setDialog("delete-item");
+  /** Creates a copy of an item right after it, and goes there. */
+  const copy = (item: ItemSummary) => {
+    if (copying.isPending) return;
+    const { id, kind, folderId, title } = item;
+    const writing = writings.all().get(id);
+    const isScratch = kind === "scratch";
+    const beside = idsIn(folderList, itemList, folderId, isScratch);
+    const beforeId = beside[beside.indexOf(id) + 1] ?? null;
+    copying.mutate(
+      {
+        from: { ...here, id },
+        typed: writing && detailsOf(writing.draft, writing.saved.title),
+        id: newId(),
+        title: isScratch
+          ? nextScratchName(itemList)
+          : copyName(title, itemList),
+        folderId,
+      },
+      {
+        onSuccess: (created) => {
+          openItem(created.id, project?.id);
+          if (beforeId) {
+            const what = { type: "item", id: created.id } as const;
+            move(
+              { ...what, name: created.details.title, from: folderId },
+              { to: folderId, beforeId },
+            );
+          }
+        },
+      },
+    );
+  };
+  const chosen = itemList.find(({ id }) => id === chosenId);
+  const doWithItem = (task: ItemTask, item: ItemSummary) => {
+    if (task === "copy") return copy(item);
+    setChosenId(item.id);
+    setDialog(`${task}-item`);
   };
   const showAll = (what: Listed) =>
     openItem(listId(what), what === "project" ? undefined : project?.id);
@@ -218,8 +266,9 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onOpen={(id) => openItem(id, project?.id)}
             onCreate={create}
             onTask={setTask}
+            onItem={doWithItem}
             onMove={move}
-            onDelete={askToDelete}
+            onSort={sort}
             onHide={() => setContentsShown(false)}
           />
         )}
@@ -252,7 +301,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                       ? () => setTask({ do: "move", what: itemToMove(item) })
                       : undefined
                   }
-                  onDelete={() => askToDelete(item)}
+                  onDelete={() => doWithItem("delete", item)}
                 />
               )}
               {project && isHome && (
@@ -296,6 +345,11 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             {moveError && (
               <div className={styles.failure}>
                 <Banner>{errorWords(moveError)}</Banner>
+              </div>
+            )}
+            {copying.error && (
+              <div className={styles.failure}>
+                <Banner>{errorWords(copying.error)}</Banner>
               </div>
             )}
             {newScratch.error && (
@@ -459,13 +513,21 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           onClose={() => setTask(undefined)}
         />
       )}
-      {dialog === "delete-item" && doomed && (
+      {dialog === "rename-item" && chosen && (
+        <RenameItem
+          place={{ ...here, id: chosen.id }}
+          item={chosen}
+          writings={writings}
+          onClose={close}
+        />
+      )}
+      {dialog === "delete-item" && chosen && (
         <DeleteItem
           {...here}
-          item={doomed}
+          item={chosen}
           onDeleted={() => {
-            writings.drop(doomed.id);
-            closeItem(doomed.id);
+            writings.drop(chosen.id);
+            closeItem(chosen.id);
             close();
           }}
           onClose={close}

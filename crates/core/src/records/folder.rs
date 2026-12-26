@@ -15,6 +15,9 @@ pub struct Folder {
     /// The folder it is in, or nothing at the top level.
     #[ts(type = "string | null")]
     pub parent_id: Option<Id>,
+    /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+    #[serde(default)]
+    pub place: u32,
     /// Counts the changes of the name, from 1. A change names the revision it was made on.
     pub revision: u32,
     #[ts(type = "string")]

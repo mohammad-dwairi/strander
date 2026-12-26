@@ -4,6 +4,7 @@ import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
 import type { FolderMove } from "./types/FolderMove";
+import type { FolderSort } from "./types/FolderSort";
 import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
 import type { ItemDeletion } from "./types/ItemDeletion";
@@ -45,6 +46,7 @@ interface Commands {
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
+  sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
   read_item: { args: ItemOfPlace; result: Item };
   read_last_saved: { args: SavedInWorkspace; result: LastSaved };
@@ -76,6 +78,7 @@ export const commandNames = Object.keys({
   move_item: true,
   read_item: true,
   read_last_saved: true,
+  sort_folder: true,
   unlink_items: true,
   write_log: true,
 } satisfies Record<CommandName, true>);

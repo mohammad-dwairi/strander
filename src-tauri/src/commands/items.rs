@@ -101,6 +101,10 @@ pub struct ItemMove {
     #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     folder_id: Option<Id>,
+    /// What it goes right before there, or after everything when it is null.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    before_id: Option<Id>,
 }
 
 /// Two items of a place, in either order.
@@ -198,7 +202,13 @@ pub async fn move_item(
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
     Ok(records
-        .move_item(args.workspace_id, args.project_id, args.id, args.folder_id)
+        .move_item(
+            args.workspace_id,
+            args.project_id,
+            args.id,
+            args.folder_id,
+            args.before_id,
+        )
         .await?)
 }
 

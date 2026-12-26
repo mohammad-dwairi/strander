@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import {
+  Button,
+  Keyboard,
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
   type MenuItemProps as AriaMenuItemProps,
   MenuTrigger,
   Popover,
   Separator,
+  SubmenuTrigger,
+  Text,
 } from "react-aria-components";
 import { IconButton } from "./Button";
 import { Icon } from "./Icon";
@@ -17,7 +21,7 @@ export interface MenuProps {
   /** The button that opens it. */
   readonly trigger: ReactNode;
   readonly children: ReactNode;
-  /** For a menu that something else than its button opens too, such as a press with the right button. */
+  /** For a menu that something else than its button opens too. */
   readonly isOpen?: boolean;
   readonly onOpenChange?: (isOpen: boolean) => void;
 }
@@ -33,6 +37,71 @@ export function Menu({ label, trigger, children, ...open }: MenuProps) {
         </AriaMenu>
       </Popover>
     </MenuTrigger>
+  );
+}
+
+export interface ContextMenuProps {
+  /** What the menu lists. */
+  readonly label: string;
+  /** Where its corner is, in the window. */
+  readonly at: { readonly x: number; readonly y: number };
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
+
+/** A list of actions beside the pointer, for a press with the right button. */
+export function ContextMenu({
+  label,
+  at,
+  onClose,
+  children,
+}: ContextMenuProps) {
+  return (
+    <MenuTrigger isOpen onOpenChange={onClose}>
+      <Button
+        excludeFromTabOrder
+        aria-label={label}
+        className={styles.corner}
+        style={{ left: at.x, top: at.y }}
+      />
+      <Popover
+        className={styles.popover}
+        placement="bottom start"
+        // Beside the pointer and not under it, so that letting go of the button chooses nothing.
+        offset={2}
+        crossOffset={2}
+      >
+        <AriaMenu aria-label={label} className={styles.menu} autoFocus="first">
+          {children}
+        </AriaMenu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
+
+export interface SubmenuProps {
+  readonly icon: ReactNode;
+  readonly name: string;
+  readonly children: ReactNode;
+}
+
+/** An item of a menu that opens more of them beside it. */
+export function Submenu({ icon, name, children }: SubmenuProps) {
+  return (
+    <SubmenuTrigger>
+      <AriaMenuItem textValue={name} className={styles.item}>
+        {icon}
+        <span className={styles.name}>{name}</span>
+        <span className={styles.end}>
+          <Icon name="chevron-right" />
+        </span>
+      </AriaMenuItem>
+      <Popover className={styles.popover} offset={-4} crossOffset={-5}>
+        <AriaMenu aria-label={name} className={styles.menu}>
+          {children}
+        </AriaMenu>
+      </Popover>
+    </SubmenuTrigger>
   );
 }
 
@@ -58,13 +127,15 @@ export function MenuItem({
   return (
     <AriaMenuItem {...props} textValue={name} className={styles.item}>
       {icon}
-      <span className={styles.name}>{name}</span>
+      <Text slot="label" className={styles.name}>
+        {name}
+      </Text>
       {isCurrent && (
         <span className={styles.end}>
           <Icon name="check" />
         </span>
       )}
-      {shortcut && <kbd className={styles.end}>{shortcut}</kbd>}
+      {shortcut && <Keyboard className={styles.end}>{shortcut}</Keyboard>}
     </AriaMenuItem>
   );
 }

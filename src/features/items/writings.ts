@@ -143,6 +143,22 @@ export function createWritings(core: Core) {
       rest(id);
     },
 
+    /**
+     * Gives an item another name, also one that nobody writes in. It is saved at once, and what cannot be saved stays
+     * here as all that is typed. Fails when the item cannot be read.
+     */
+    async rename(place: ItemOfPlace, title: string) {
+      const isOpen = all.has(place.id);
+      if (!isOpen) this.open(place.workspaceId, await core.read(place));
+      const { draft } = all.get(place.id)!;
+      update(place.id, {
+        draft: { ...draft, title },
+        isChanged: true,
+        isEnding: !isOpen,
+      });
+      return save(place.id);
+    },
+
     /** Saves at once what is typed anywhere. */
     saveAll: () => [...all.keys()].forEach((id) => void save(id)),
 

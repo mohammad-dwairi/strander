@@ -84,6 +84,16 @@ src/                the page
   by where it is, but by its icon, and Rover makes no folder. Two folders beside each other never have the same name. A
   move changes no revision, so it never stands in the way of what is being written. A deleted folder leaves what was in it
   where the folder was. A scratch is in no folder.
+- **The order is the person's own.** Folders and items stand between each other by their `place`, the lowest first. What is
+  new stands last. A move names what it goes before, `beforeId`, or null for the end, and only the core gives places.
+  `sort_folder` puts one level in order by name, folders first, once: nothing keeps it so. Scratches have an order among
+  themselves.
+- **A row of the contents is dragged** with the pointer or the keys, by `app/useRowDrag.tsx`: into a folder, or between two
+  rows, where a line shows the spot. `RowLayout.ts` says which part of a row is which. What a drop would not change is not
+  offered.
+- **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. Its keys
+  are in `rowKeys` there, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
+  button opens a `ContextMenu` of `components/Menu.tsx`, for any other view too.
 - **An item** is a plan, a note or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
@@ -138,6 +148,9 @@ everything through commands, and never reads a file, starts a process, holds a s
   denies every new window and every device permission.
 - A drag from outside is refused by `src/app/useRefusedDrops.ts`: files, links and text. Only a row of the contents can be
   dropped, by its own type. Tauri's own handler of drags is off for it, because it takes every drag before the page.
+- The web view's own menu has "Reload" in it, which loses what is typed. `src/app/useContextMenu.ts` keeps it from the
+  window, but where a text is written or words are selected: the menu there has "Copy" and "Paste" and no "Reload". In a
+  debug build it has "Inspect Element" too.
 - `app.security.csp` is always set: no inline script, no `eval`, no remote content, and no network but the core's IPC.
   `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
   `csp-nonce` tag.

@@ -19,6 +19,7 @@ const NameField = (props: NameFieldProps) => (
     validate={(name) => (name.trim() ? null : "Give the folder a name.")}
     maxLength={80}
     autoFocus
+    isSelectedOnFocus
   />
 );
 

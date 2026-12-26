@@ -1,26 +1,28 @@
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
-import { useMoveItem } from "../items/queries";
-import { useMoveFolder } from "./queries";
-import type { Movable } from "./tree";
+import { useMoveRow, useSortFolder } from "./queries";
+import type { Movable, Spot } from "./tree";
 
-/** Moves an item or a folder of a place, and says why the last one stayed where it was. */
-export function useMove({ workspaceId, projectId }: ItemsOfPlace) {
-  const item = useMoveItem();
-  const folder = useMoveFolder();
-  const error: CommandError | null = item.error ?? folder.error;
+/** Moves an item or a folder of a place, or sorts a folder, and says why the last one stayed as it was. */
+export function useMove(place: ItemsOfPlace) {
+  const row = useMoveRow();
+  const sorting = useSortFolder();
+  const error: CommandError | null = row.error ?? sorting.error;
   const reset = () => {
-    item.reset();
-    folder.reset();
+    row.reset();
+    sorting.reset();
   };
   return {
     error,
     reset,
-    move({ type, id }: Movable, to: string | null) {
+    move(what: Movable, spot: Spot) {
       reset();
-      const place = { workspaceId, projectId, id };
-      if (type === "item") item.mutate({ ...place, folderId: to });
-      else folder.mutate({ ...place, parentId: to });
+      row.mutate({ place, what, ...spot });
+    },
+    /** Sorts what is in a folder by name, or at the top level without one. */
+    sort(id: string | null) {
+      reset();
+      sorting.mutate({ ...place, id });
     },
   };
 }

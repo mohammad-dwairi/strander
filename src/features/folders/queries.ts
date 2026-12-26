@@ -9,11 +9,13 @@ import { call } from "../../ipc/commands";
 import type { Folder } from "../../ipc/types/Folder";
 import type { FolderChange } from "../../ipc/types/FolderChange";
 import type { FolderDeletion } from "../../ipc/types/FolderDeletion";
-import type { FolderMove } from "../../ipc/types/FolderMove";
+import type { FolderSort } from "../../ipc/types/FolderSort";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
+import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { NewFolder } from "../../ipc/types/NewFolder";
-import { readItemsAgain } from "../items/queries";
+import { itemsKey, readItemsAgain } from "../items/queries";
 import { noteSaved } from "../lastSaved";
+import { type Movable, type Spot, withMove } from "./tree";
 
 const listKey = ({ workspaceId, projectId }: ItemsOfPlace) => [
   "folders",
@@ -64,30 +66,59 @@ export function useChangeFolder() {
   });
 }
 
-/** Puts a folder into another one, or at the top level. It is there at once, and goes back when the core refuses. */
-export function useMoveFolder() {
+/** Something of a place that is moved, and where it goes. */
+export interface Move extends Spot {
+  readonly place: ItemsOfPlace;
+  readonly what: Movable;
+}
+
+/** Reads again where everything of a place is. */
+const readPlaces = (cache: QueryClient, place: ItemsOfPlace) =>
+  Promise.all([
+    cache.invalidateQueries({ queryKey: listKey(place) }),
+    readItemsAgain(cache, place),
+  ]);
+
+/** Moves an item or a folder. It is there at once, and goes back when the core refuses. */
+export function useMoveRow() {
   const cache = useQueryClient();
   return useMutation({
-    mutationKey: ["move-folder"],
+    mutationKey: ["move"],
     // One after another, so that the last one wins.
     scope: { id: "move" },
-    mutationFn: (move: FolderMove) => call("move_folder", move),
-    onMutate: async (move) => {
-      const queryKey = listKey(move);
-      await cache.cancelQueries({ queryKey });
-      cache.setQueryData<Folder[]>(queryKey, (folders) =>
-        folders?.map((folder) =>
-          folder.id === move.id
-            ? { ...folder, parentId: move.parentId }
-            : folder,
-        ),
-      );
+    mutationFn: ({ place, what: { type, id }, to, beforeId }: Move) =>
+      type === "item"
+        ? call("move_item", { ...place, id, folderId: to, beforeId })
+        : call("move_folder", { ...place, id, parentId: to, beforeId }),
+    onMutate: async ({ place, what, ...spot }) => {
+      const folderKey = listKey(place);
+      const itemKey = itemsKey(place);
+      await cache.cancelQueries({ queryKey: folderKey });
+      await cache.cancelQueries({ queryKey: itemKey });
+      const folders = cache.getQueryData<Folder[]>(folderKey);
+      const items = cache.getQueryData<ItemSummary[]>(itemKey);
+      if (!folders || !items) return;
+      const moved = withMove(folders, items, what, spot);
+      cache.setQueryData(folderKey, moved.folders);
+      cache.setQueryData(itemKey, moved.items);
     },
-    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
-    onSettled: (_, __, move) =>
-      cache.isMutating({ mutationKey: ["move-folder"] }) === 1
-        ? cache.invalidateQueries({ queryKey: listKey(move) })
+    onSuccess: (_, { place }) => noteSaved(cache, place.workspaceId),
+    onSettled: (_, __, { place }) =>
+      // Until the last of them is made, a read would show the one before.
+      cache.isMutating({ mutationKey: ["move"] }) === 1
+        ? readPlaces(cache, place)
         : undefined,
+  });
+}
+
+/** Puts what is in a folder, or at the top level, into the order of its names. */
+export function useSortFolder() {
+  const cache = useQueryClient();
+  return useMutation({
+    scope: { id: "move" },
+    mutationFn: (sort: FolderSort) => call("sort_folder", sort),
+    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
+    onSettled: (_, __, sort) => readPlaces(cache, sort),
   });
 }
 
@@ -99,8 +130,7 @@ export function useDeleteFolder() {
     onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
     // Nobody waits for the reads: the question closes once the folder is deleted.
     onSettled: (_, __, deletion) => {
-      void cache.invalidateQueries({ queryKey: listKey(deletion) });
-      void readItemsAgain(cache, deletion);
+      void readPlaces(cache, deletion);
     },
   });
 }

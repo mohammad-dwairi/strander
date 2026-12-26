@@ -20,6 +20,8 @@ pub struct Item {
     /// The folder it is in, or nothing at the top level.
     #[ts(type = "string | null")]
     pub folder_id: Option<Id>,
+    /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+    pub place: u32,
     /// Counts the changes, from 1. A change names the revision it was made on.
     pub revision: u32,
     pub details: ItemDetails,
@@ -43,6 +45,8 @@ pub struct ItemSummary {
     /// The folder it is in, or nothing at the top level.
     #[ts(type = "string | null")]
     pub folder_id: Option<Id>,
+    /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+    pub place: u32,
     pub kind: ItemKind,
     #[ts(type = "string")]
     pub title: Line<120>,

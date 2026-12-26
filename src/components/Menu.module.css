@@ -5,6 +5,15 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* What a menu beside the pointer is placed by. */
+.corner {
+  position: fixed;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+}
+
 .menu {
   min-width: 220px;
   max-width: 320px;
@@ -37,7 +46,8 @@ kbd.end {
   font: inherit;
 }
 
-.item[data-focused] {
+.item[data-focused],
+.item[data-open] {
   background: var(--bg-row-selected);
   color: var(--text-strong);
 }
