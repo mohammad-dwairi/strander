@@ -2,7 +2,9 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 298px;
+  /* The person makes it wider or narrower, and in a narrow window something is left for what is open. */
+  width: var(--width-contents);
+  max-width: 40%;
   overflow: hidden;
   border-radius: 10px;
   background: var(--bg-panel);

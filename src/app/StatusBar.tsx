@@ -46,10 +46,9 @@ export function StatusBar({
     .map((moment) => Date.parse(moment));
   const path = workspace
     ? [
-        workspace.name,
-        project?.details.name,
-        ...(item ? [...within, item.title] : [list ?? "Home"]),
-      ].filter(Boolean)
+        project?.details.name ?? "Home",
+        ...(item ? [...within, item.title] : list ? [list] : []),
+      ]
     : [];
   return (
     <footer className={styles.bar}>

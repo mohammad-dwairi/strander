@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { MenuItem, MoreMenu } from "../components/Menu";
+import { ResizeHandle } from "../components/ResizeHandle";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
@@ -49,6 +50,7 @@ import {
   recentFirst,
   recentProjects,
 } from "./recentProjects";
+import { NARROWEST, usePanelWidth, WIDEST } from "./panelWidths";
 import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
@@ -95,6 +97,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const [isDetailsShown, setDetailsShown] = useState(
     () => window.innerWidth >= 1180,
   );
+  const contentsWidth = usePanelWidth("contents", 298);
+  const detailsWidth = usePanelWidth("details", 264);
   const [recent, setRecent] = useState(() => recentProjects(workspace.id));
   const list = projects.data ?? [];
   const byRecent = recentFirst(list, recent);
@@ -241,9 +245,9 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
       <TitleBar
         project={project}
         tabs={
-          openProjects.length > 0 && (
+          // The title bar names a project that is open alone.
+          openProjects.length > 1 && (
             <ProjectTabs
-              workspace={workspace}
               projects={openProjects}
               openId={project?.id}
               onGoTo={goTo}
@@ -267,11 +271,23 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           blocked={blocked}
           isCovered={dialog !== undefined || task !== undefined}
           onGoTo={goTo}
+          onHome={() => (project ? goTo() : goHome())}
+          onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
           onCreate={create}
+          onRenameWorkspace={() => setDialog("rename-workspace")}
+          onSwitchWorkspace={onLeave}
         />
       </TitleBar>
-      <div className={styles.middle}>
+      <div
+        className={styles.middle}
+        style={
+          {
+            "--width-contents": `${contentsWidth.width}px`,
+            "--width-details": `${detailsWidth.width}px`,
+          } as CSSProperties
+        }
+      >
         <div className={styles.stripe}>
           <button
             type="button"
@@ -306,153 +322,165 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             onHide={() => setContentsShown(false)}
           />
         )}
-        <main className={styles.panel}>
-          <header className={styles.tabs}>
-            <Tabs
-              tabs={places.tabs.flatMap((id) => {
-                const what = listedAt(id);
-                if (what) return { id, what, title: listWords(what).many };
-                const open = itemList.find((other) => other.id === id);
-                return open ? { id, what: open.kind, title: open.title } : [];
-              })}
-              openId={openId}
-              onHome={goHome}
-              onOpen={(id) => openItem(id, project?.id)}
-              onClose={closeItem}
+        <main className={styles.main}>
+          {isContentsShown && (
+            <ResizeHandle
+              label="Resize contents"
+              side="left"
+              property="--width-contents"
+              width={contentsWidth.width}
+              first={contentsWidth.first}
+              narrowest={NARROWEST}
+              widest={WIDEST}
+              onChange={contentsWidth.setWidth}
             />
-            <span
-              className={styles.actions}
-              onMouseDownCapture={dropRepeatedClick}
-              onClickCapture={dropRepeatedClick}
-            >
+          )}
+          {place && hasDetails && isDetailsShown && (
+            <ResizeHandle
+              label="Resize details"
+              side="right"
+              property="--width-details"
+              width={detailsWidth.width}
+              first={detailsWidth.first}
+              narrowest={NARROWEST}
+              widest={WIDEST}
+              onChange={detailsWidth.setWidth}
+            />
+          )}
+          <div className={styles.panel}>
+            <header className={styles.tabs}>
+              <Tabs
+                tabs={places.tabs.flatMap((id) => {
+                  const what = listedAt(id);
+                  if (what) return { id, what, title: listWords(what).many };
+                  const open = itemList.find((other) => other.id === id);
+                  return open ? { id, what: open.kind, title: open.title } : [];
+                })}
+                openId={openId}
+                onHome={goHome}
+                onOpen={(id) => openItem(id, project?.id)}
+                onClose={closeItem}
+              />
+              <span
+                className={styles.actions}
+                onMouseDownCapture={dropRepeatedClick}
+                onClickCapture={dropRepeatedClick}
+              >
+                {place && (
+                  <ItemActions
+                    key={place.id}
+                    id={place.id}
+                    writings={writings}
+                    onMove={
+                      hasDetails && folderList.length > 0
+                        ? () => setTask({ do: "move", what: itemToMove(item) })
+                        : undefined
+                    }
+                    onDelete={() => doWithItem("delete", item)}
+                  />
+                )}
+                {project && isHome && (
+                  <MoreMenu>
+                    <MenuItem
+                      icon={<Icon name="pencil" />}
+                      name="Edit project"
+                      onAction={() => setDialog("edit-project")}
+                    />
+                    <MenuItem
+                      icon={<Icon name="trash" />}
+                      name="Delete project"
+                      onAction={() => setDialog("delete-project")}
+                    />
+                  </MoreMenu>
+                )}
+              </span>
+            </header>
+            <div className={styles.content}>
+              {projects.error && (
+                <div className={styles.failure}>
+                  <Banner onRetry={() => void projects.refetch()}>
+                    {errorWords(projects.error)}
+                  </Banner>
+                </div>
+              )}
+              {moveError && (
+                <div className={styles.failure}>
+                  <Banner>{errorWords(moveError)}</Banner>
+                </div>
+              )}
+              {copying.error && (
+                <div className={styles.failure}>
+                  <Banner>{errorWords(copying.error)}</Banner>
+                </div>
+              )}
+              {newScratch.error && (
+                <div className={styles.failure}>
+                  <Banner onRetry={createScratch}>
+                    {errorWords(newScratch.error)}
+                  </Banner>
+                </div>
+              )}
               {place && (
-                <ItemActions
-                  key={place.id}
-                  id={place.id}
-                  writings={writings}
-                  onMove={
-                    hasDetails && folderList.length > 0
-                      ? () => setTask({ do: "move", what: itemToMove(item) })
-                      : undefined
-                  }
-                  onDelete={() => doWithItem("delete", item)}
+                <ItemPage key={place.id} place={place} writings={writings} />
+              )}
+              {listed && (
+                <AllOf
+                  key={`${project?.id} ${listed}`}
+                  what={listed}
+                  projects={projects.data}
+                  items={items.data}
+                  folders={folderList}
+                  now={now}
+                  onOpenProject={goTo}
+                  onOpenItem={(id) => openItem(id, project?.id)}
+                  onCreate={create}
                 />
               )}
               {project && isHome && (
-                <MoreMenu>
-                  <MenuItem
-                    icon={<Icon name="pencil" />}
-                    name="Edit project"
-                    onAction={() => setDialog("edit-project")}
+                <ProjectHome
+                  key={project.id}
+                  project={project}
+                  now={now}
+                  onEdit={() => setDialog("edit-project")}
+                >
+                  <ItemList
+                    kinds={projectKinds}
+                    items={items.data}
+                    error={items.error}
+                    now={now}
+                    onOpen={(id) => openItem(id, project.id)}
+                    onCreate={create}
+                    onShowAll={showAll}
+                    onRetry={() => void items.refetch()}
                   />
-                  <MenuItem
-                    icon={<Icon name="trash" />}
-                    name="Delete project"
-                    onAction={() => setDialog("delete-project")}
-                  />
-                </MoreMenu>
+                </ProjectHome>
               )}
               {!project && isHome && (
-                <MoreMenu>
-                  <MenuItem
-                    icon={<Icon name="pencil" />}
-                    name="Rename workspace"
-                    onAction={() => setDialog("rename-workspace")}
+                <WorkspaceHome
+                  workspace={workspace}
+                  projects={projects.data && byRecent.slice(0, RECENT)}
+                  count={list.length}
+                  now={now}
+                  onOpen={goTo}
+                  onShowAll={() => showAll("project")}
+                  onCreateScratch={own.data && createScratch}
+                  onCreateNote={own.data && (() => create("note"))}
+                  onCreateProject={
+                    canCreate ? () => create("project") : undefined
+                  }
+                >
+                  <ItemList
+                    kinds={workspaceKinds}
+                    items={own.data}
+                    error={own.error}
+                    now={now}
+                    onOpen={(id) => openItem(id)}
+                    onShowAll={showAll}
+                    onRetry={() => void own.refetch()}
                   />
-                  <MenuItem
-                    icon={<Icon name="switch" />}
-                    name="Switch workspace"
-                    onAction={onLeave}
-                  />
-                </MoreMenu>
+                </WorkspaceHome>
               )}
-            </span>
-          </header>
-          <div className={styles.content}>
-            {projects.error && (
-              <div className={styles.failure}>
-                <Banner onRetry={() => void projects.refetch()}>
-                  {errorWords(projects.error)}
-                </Banner>
-              </div>
-            )}
-            {moveError && (
-              <div className={styles.failure}>
-                <Banner>{errorWords(moveError)}</Banner>
-              </div>
-            )}
-            {copying.error && (
-              <div className={styles.failure}>
-                <Banner>{errorWords(copying.error)}</Banner>
-              </div>
-            )}
-            {newScratch.error && (
-              <div className={styles.failure}>
-                <Banner onRetry={createScratch}>
-                  {errorWords(newScratch.error)}
-                </Banner>
-              </div>
-            )}
-            {place && (
-              <ItemPage key={place.id} place={place} writings={writings} />
-            )}
-            {listed && (
-              <AllOf
-                key={`${project?.id} ${listed}`}
-                what={listed}
-                projects={projects.data}
-                items={items.data}
-                folders={folderList}
-                now={now}
-                onOpenProject={goTo}
-                onOpenItem={(id) => openItem(id, project?.id)}
-                onCreate={create}
-              />
-            )}
-            {project && isHome && (
-              <ProjectHome
-                key={project.id}
-                project={project}
-                now={now}
-                onEdit={() => setDialog("edit-project")}
-              >
-                <ItemList
-                  kinds={projectKinds}
-                  items={items.data}
-                  error={items.error}
-                  now={now}
-                  onOpen={(id) => openItem(id, project.id)}
-                  onCreate={create}
-                  onShowAll={showAll}
-                  onRetry={() => void items.refetch()}
-                />
-              </ProjectHome>
-            )}
-            {!project && isHome && (
-              <WorkspaceHome
-                workspace={workspace}
-                projects={projects.data && byRecent.slice(0, RECENT)}
-                count={list.length}
-                now={now}
-                onOpen={goTo}
-                onShowAll={() => showAll("project")}
-                onCreateScratch={own.data && createScratch}
-                onCreateNote={own.data && (() => create("note"))}
-                onCreateProject={
-                  canCreate ? () => create("project") : undefined
-                }
-              >
-                <ItemList
-                  kinds={workspaceKinds}
-                  items={own.data}
-                  error={own.error}
-                  now={now}
-                  onOpen={(id) => openItem(id)}
-                  onShowAll={showAll}
-                  onRetry={() => void own.refetch()}
-                />
-              </WorkspaceHome>
-            )}
+            </div>
           </div>
         </main>
         {place && hasDetails && isDetailsShown && (

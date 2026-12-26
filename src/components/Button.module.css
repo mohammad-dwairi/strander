@@ -76,6 +76,11 @@
   color: var(--text-strong);
 }
 
+.icon[aria-current] {
+  background: var(--bg-frame-selected);
+  color: var(--text-strong);
+}
+
 .tooltip {
   display: flex;
   gap: 8px;

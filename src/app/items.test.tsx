@@ -180,14 +180,14 @@ const tab = (name: string) =>
     "button",
     { name },
   );
-const projectTab = (name: string) =>
-  within(screen.getByRole("navigation", { name: "Open projects" })).queryByRole(
-    "button",
-    { name },
-  );
-/** Goes to the workspace's home from a project, whose tab stays. */
+/** The title bar's way to Home. */
+const homeButton = () =>
+  within(screen.getAllByRole("banner")[0]).getByRole("button", {
+    name: "Home",
+  });
+/** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
-  await user.click(projectTab("Acme")!);
+  await user.click(homeButton());
   await user.click(screen.getByRole("row", { name: "Home" }));
 };
 const textOf = (id: string) => {
@@ -195,12 +195,10 @@ const textOf = (id: string) => {
   return content.kind === "plan" ? content : content.text;
 };
 
-/** Starts Rover and enters the workspace. */
+/** Starts Rover, which enters the only workspace. */
 async function enter() {
   render(<App />);
-  await main().findByRole("heading", { name: "Choose a workspace" });
-  await user.keyboard("{Enter}");
-  await main().findByRole("group", { name: "Quick actions" });
+  await screen.findByRole("group", { name: "Quick actions" });
 }
 
 /** Asks to delete the item on screen. */
@@ -514,12 +512,13 @@ describe("the time of the last save", () => {
 describe("a project that the person comes back to", () => {
   it("should be where they left it, with its tabs", async () => {
     await show("Raft in one page");
-    await user.click(projectTab("Acme")!);
+    await user.click(homeButton());
     expect(
       main().getByRole("heading", { level: 1, name: "Acme" }),
     ).toBeTruthy();
 
-    await user.click(projectTab("Checkout speed")!);
+    await user.click(screen.getByRole("button", { name: "Choose a project" }));
+    await user.click(screen.getByRole("menuitem", { name: "Checkout speed" }));
 
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     expect(tab("Raft in one page")).toBeTruthy();
@@ -761,7 +760,7 @@ describe("what a workspace has of its own", () => {
     failures.change_item = "app.internal";
     await write("Text", "July: ");
     await user.click(tab("Home")!);
-    await user.click(button("More"));
+    await user.click(screen.getByRole("button", { name: "Settings" }));
     await user.click(
       screen.getByRole("menuitem", { name: "Switch workspace" }),
     );

@@ -212,9 +212,7 @@ const actionsOf = (name: string) =>
 
 async function enter() {
   render(<App />);
-  await main().findByRole("heading", { name: "Choose a workspace" });
-  await user.keyboard("{Enter}");
-  await main().findByRole("group", { name: "Quick actions" });
+  await screen.findByRole("group", { name: "Quick actions" });
 }
 
 async function showProject() {
