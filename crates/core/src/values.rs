@@ -1,0 +1,116 @@
+//! Values that hold a rule of their own. Each refuses what breaks its rule while it is read, whether the page sent it or
+//! a file holds it, so no other code checks it again.
+
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
+use uuid::{Uuid, Variant};
+
+/// The id of a record: a version 7 UUID of the RFC 9562 variant, in canonical form, lowercase with hyphens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct Id(Uuid);
+
+impl Id {
+    /// The id that `text` is, if it is one.
+    pub fn parse(text: &str) -> Option<Self> {
+        Uuid::try_parse(text)
+            .ok()
+            .filter(|id| id.get_version_num() == 7 && id.get_variant() == Variant::RFC4122)
+            .filter(|id| id.hyphenated().to_string() == text)
+            .map(Self)
+    }
+}
+
+impl<'de> Deserialize<'de> for Id {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?)
+            .ok_or_else(|| D::Error::custom("an id is not a version 7 UUID in canonical form"))
+    }
+}
+
+/// One line of text that says something: not blank, without control characters, and at most `MAX` UTF-16 code units
+/// long, as JavaScript counts a string's length. Blanks around it are cut.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Line<const MAX: usize>(String);
+
+impl<const MAX: usize> Line<MAX> {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl<'de, const MAX: usize> Deserialize<'de> for Line<MAX> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        let line = text.trim();
+        if line.is_empty() {
+            return Err(D::Error::custom("a text is blank"));
+        }
+        if line.chars().any(char::is_control) {
+            return Err(D::Error::custom("a text holds a control character"));
+        }
+        if line.encode_utf16().count() > MAX {
+            return Err(D::Error::custom(format!(
+                "a text is longer than {MAX} UTF-16 code units"
+            )));
+        }
+        Ok(Self(line.to_owned()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{from_value, json};
+
+    use super::*;
+
+    #[test]
+    fn should_take_a_version_7_uuid_in_canonical_form() {
+        let text = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+
+        let id: Id = from_value(json!(text)).expect("it is an id");
+
+        assert_eq!(json!(id), json!(text));
+    }
+
+    #[test]
+    fn should_refuse_any_other_id() {
+        for other in [
+            "0193B5E2-7C4A-7D3E-9F21-4A5B6C7D8E9F",
+            "0193b5e27c4a7d3e9f214a5b6c7d8e9f",
+            "{0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f}",
+            "urn:uuid:0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f",
+            "0193b5e2-7c4a-4d3e-9f21-4a5b6c7d8e9f",
+            "0193b5e2-7c4a-7d3e-0f21-4a5b6c7d8e9f",
+            "0193b5e2-7c4a-7d3e-cf21-4a5b6c7d8e9f",
+            "00000000-0000-0000-0000-000000000000",
+            "",
+            "not an id",
+        ] {
+            assert!(from_value::<Id>(json!(other)).is_err(), "{other}");
+        }
+    }
+
+    #[test]
+    fn should_take_a_line_up_to_its_limit_in_utf16_code_units() {
+        let read = |text: &str| from_value::<Line<4>>(json!(text)).ok().map(|line| line.0);
+
+        assert_eq!(read("été").as_deref(), Some("été"));
+        assert_eq!(read("😀😀").as_deref(), Some("😀😀"));
+        assert_eq!(read("  abcd \n").as_deref(), Some("abcd"));
+        assert_eq!(read("abcde"), None);
+        assert_eq!(read("😀😀a"), None);
+    }
+
+    #[test]
+    fn should_refuse_a_line_that_is_blank_or_is_none() {
+        for other in [
+            json!(""),
+            json!(" \t\n"),
+            json!("a\nb"),
+            json!("a\u{0}b"),
+            json!(3),
+        ] {
+            assert!(from_value::<Line<9>>(other.clone()).is_err(), "{other}");
+        }
+    }
+}

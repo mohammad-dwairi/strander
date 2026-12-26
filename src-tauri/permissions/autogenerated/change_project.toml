@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-project"
+description = "Enables the change_project command without any pre-configured scope."
+commands.allow = ["change_project"]
+
+[[permission]]
+identifier = "deny-change-project"
+description = "Denies the change_project command without any pre-configured scope."
+commands.deny = ["change_project"]

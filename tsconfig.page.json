@@ -1,0 +1,7 @@
+{
+  // The page without its tests, whose tools bring Node's types: the webview has no `process` and no `Buffer`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["vite/client"] },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*", "src/test-setup.ts"]
+}

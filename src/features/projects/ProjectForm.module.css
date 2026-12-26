@@ -1,0 +1,47 @@
+.check {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  border-radius: 4px;
+}
+
+.check[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.box {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line-field);
+}
+
+.check[data-selected] .box {
+  background: var(--action);
+  box-shadow: none;
+}
+
+.check[data-selected] .box::after {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-colour);
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.measure {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 12px;
+}
+
+.measure > :last-child {
+  grid-column: 1 / -1;
+}

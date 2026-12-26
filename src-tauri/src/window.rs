@@ -1,0 +1,133 @@
+//! The one function that creates the app's window, and the locks it sets.
+
+use tauri::webview::{NewWindowResponse, PermissionResponse};
+use tauri::{AppHandle, Runtime, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+/// The label of the main window, which its capability names.
+pub const MAIN: &str = "main";
+
+/// The address the bundled page is served from in a built app.
+const BUNDLED_ORIGIN: &str = "tauri://localhost";
+
+/// Creates the main window, locked.
+///
+/// The window may navigate only within the app's own origin, every new-window request is denied, and every device
+/// permission request the webview passes on, such as camera or microphone, is denied. On macOS it passes on no location
+/// request: WebKit denies those itself. No other code creates a window.
+///
+/// # Errors
+///
+/// Fails when Tauri cannot create the window, for example when it is already open.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this is the one function that may create a window"
+)]
+pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
+    let origin = app_origin(tauri::is_dev(), app.config().build.dev_url.as_ref());
+    let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
+        .title("Rover")
+        .on_navigation(move |url| is_same_origin(url, &origin))
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_permission_request(|_, _| PermissionResponse::Deny)
+        // The design has one theme so far, and the window's own controls follow it.
+        .theme(Some(Theme::Dark))
+        .inner_size(1440.0, 900.0)
+        .min_inner_size(960.0, 600.0)
+        // The window-state plugin places the window first, so that it never jumps.
+        .visible(false);
+
+    // The page draws the title bar's content under the window's controls.
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        // In the middle of the page's bar, which is 44 px high.
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
+
+    let window = builder.build()?;
+    window.show()?;
+    Ok(window)
+}
+
+/// The origin the page is served from: the development server under `tauri dev`, the bundled page otherwise.
+fn app_origin(is_dev: bool, dev_url: Option<&Url>) -> Url {
+    match dev_url {
+        Some(url) if is_dev => url.clone(),
+        _ => Url::parse(BUNDLED_ORIGIN).expect("the bundled origin is a valid URL"),
+    }
+}
+
+/// Compares scheme, host and port. `Url::origin` cannot be used: the `tauri` scheme has an opaque origin, which is
+/// equal to no other.
+fn is_same_origin(url: &Url, origin: &Url) -> bool {
+    url.scheme() == origin.scheme()
+        && url.host_str() == origin.host_str()
+        && url.port_or_known_default() == origin.port_or_known_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn url(text: &str) -> Url {
+        Url::parse(text).unwrap()
+    }
+
+    #[test]
+    fn should_allow_a_page_of_the_bundled_origin() {
+        let origin = app_origin(false, None);
+
+        assert!(is_same_origin(&url("tauri://localhost/"), &origin));
+        assert!(is_same_origin(
+            &url("tauri://localhost/settings?tab=account#top"),
+            &origin
+        ));
+    }
+
+    #[test]
+    fn should_refuse_every_other_origin_in_a_built_app() {
+        let origin = app_origin(false, Some(&url("http://localhost:1420")));
+
+        for other in [
+            "https://example.com/",
+            "http://localhost:1420/",
+            "tauri://localhost.example.com/",
+            "tauri://localhost:1/",
+            "tauri://example.com/",
+            "asset://localhost/file",
+            "about:blank",
+            "data:text/html,<p>hello</p>",
+            "file:///etc/hosts",
+        ] {
+            assert!(!is_same_origin(&url(other), &origin), "{other}");
+        }
+    }
+
+    #[test]
+    fn should_allow_only_the_development_server_under_tauri_dev() {
+        let origin = app_origin(true, Some(&url("http://localhost:1420")));
+
+        assert!(is_same_origin(&url("http://localhost:1420/main"), &origin));
+        for other in [
+            "tauri://localhost/",
+            "http://localhost:1421/",
+            "http://localhost/",
+            "https://localhost:1420/",
+            "http://127.0.0.1:1420/",
+            "http://localhost:1420@example.com/",
+            "https://example.com/",
+        ] {
+            assert!(!is_same_origin(&url(other), &origin), "{other}");
+        }
+    }
+
+    #[test]
+    fn should_declare_no_window_in_the_configuration() {
+        let context = crate::context::<tauri::Wry>();
+
+        assert!(
+            context.config().app.windows.is_empty(),
+            "windows are created by `window::create`, not declared in Tauri's configuration"
+        );
+    }
+}

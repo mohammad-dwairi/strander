@@ -1,0 +1,101 @@
+# Rover
+
+Rover is a desktop home for a person's knowledge and projects, built with Tauri 2: a Rust core and a React and
+TypeScript page in the system webview. It is built for macOS first.
+
+These rules bind everyone who changes this repository, people and agents alike. The security rules of section 4 are
+promises to the person who uses Rover. Never weaken, skip or work around one to finish a task: stop and ask.
+
+---
+
+## 1. Commands
+
+Use the Node version in `.nvmrc` with pnpm, and stable Rust from rustup. Run everything from the repository's root.
+
+```bash
+pnpm install        # exact install from the lockfile
+pnpm check          # the gate: formatting, linters, types, every test, and a build of the page
+pnpm check:page     # its part for the page
+pnpm check:rust     # its part for the Rust code
+pnpm format         # format everything
+pnpm types          # write the page's types of the core's Rust types, in src/ipc/types
+pnpm tauri dev      # the app, with hot reload
+pnpm tauri build    # the release app
+```
+
+There is no CI: a pull request says that `pnpm check` passed on its head. Run the tests as an ordinary user, because
+root ignores the read-only folders that some of them need. See a change working in the app too.
+
+---
+
+## 2. Layout
+
+```
+crates/core/        rover-core: everything Rover does without a window. It never depends on Tauri
+  src/config/       the build's configuration and the checked environment
+  src/projects/     the projects: what one is, and where they are kept
+  src/local/        files, written atomically
+  src/logging/      the log's lines, their masking and their limits
+  src/values.rs     values that hold their own rule, such as an id or a line of text
+src-tauri/          the app crate: the window and the commands
+  src/window.rs     the one function that creates the window, locked
+  src/commands/     the commands, one file per area
+  build.rs          every command, by name
+  capabilities/     what the window may call
+src/                the page
+  app/              the window's frame: its bars, the contents, and what is on screen
+  features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
+  components/       controls that know no record
+  ipc/              the only code that talks to the core; `types/` is generated
+  styles/           the tokens and the base styles
+```
+
+`eslint.config.js` holds which part of the page may import which.
+
+---
+
+## 3. Conventions
+
+- **Where records are kept.** `rover_core::projects::Projects` is the only way to the projects. Its functions are what
+  a service would offer: async, with the id of a new record from the caller and the revision that a change was made on.
+  Today a file is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
+  every new kind of record the same shape.
+- **A rule is checked once**, by the type that is read: see `values.rs` and `projects/model.rs`. The same type reads what
+  the page sends and what the file holds.
+- **A change of the file's shape** raises `VERSION` in `projects/file.rs` and reads the older one.
+- **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
+  function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
+  function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.
+- **A type that crosses to the page** derives `TS` with `#[ts(export)]`. Commit what `pnpm types` writes.
+- **An error** reaches the page as a kind, a stable code and a message. The page words it from the code, in
+  `features/projects/words.ts`.
+- **Colours** come from `src/styles/tokens.css` alone. A new pair of ink and ground goes into `contrast.test.ts`. The
+  design has one theme, dark.
+- **Behaviour of controls** comes from React Aria Components.
+- **No control without an effect.** A part of the design arrives with what it does, never before.
+- **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.
+- **Pull requests only**, with titles as Conventional Commits, merged by squashing.
+
+---
+
+## 4. Security
+
+The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
+everything through commands, and never reads a file, starts a process, holds a secret or reaches the network.
+
+- `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
+  denies every new window and every device permission.
+- `app.security.csp` is always set: no inline script, no `eval`, no remote content, and no network but the core's IPC.
+  `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
+  `csp-nonce` tag.
+- The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
+  not granted.
+- Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
+- The environment is read in `rover_core::config` alone, which refuses a value it does not know. Launch arguments are not
+  read.
+- A file that a newer Rover wrote, or that does not parse, is refused and never written over.
+- The log never gets what a person wrote, nor a secret. It masks secrets as a net under that rule, and limits how much
+  the page and the core can write.
+- Lockfiles are committed, and installs use them exactly.
+
+Ask before adding a new kind of input, a process, a local server, a secret or a network destination.

@@ -1,0 +1,67 @@
+//! Each window's capability, read from its file: Tauri's own permissions are granted one by one, never through a
+//! default set, and no capability lets a remote page call the core.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+use serde_json::Value;
+
+const DRAG: &str = "core:window:allow-start-dragging";
+const ZOOM: &str = "core:window:allow-internal-toggle-maximize";
+
+/// Every capability file, by the window it names, with all it grants.
+const CAPABILITIES: &[(&str, &[&str])] = &[(
+    "main",
+    &[
+        DRAG,
+        ZOOM,
+        "allow-change-project",
+        "allow-create-project",
+        "allow-delete-project",
+        "allow-list-projects",
+        "allow-write-log",
+    ],
+)];
+
+fn capabilities() -> BTreeMap<String, Value> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+    fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            let text = fs::read_to_string(&path).unwrap();
+            let name = path.file_stem().unwrap().to_str().unwrap().to_owned();
+            (name, serde_json::from_str(&text).unwrap())
+        })
+        .collect()
+}
+
+#[test]
+fn should_grant_each_window_exactly_its_permissions_to_its_own_page_only() {
+    let capabilities = capabilities();
+
+    let expected: Vec<_> = CAPABILITIES.iter().map(|(window, _)| *window).collect();
+    assert_eq!(capabilities.keys().collect::<Vec<_>>(), expected);
+    for (window, permissions) in CAPABILITIES {
+        let capability = &capabilities[*window];
+        assert_eq!(
+            capability["windows"],
+            serde_json::json!([window]),
+            "{window}"
+        );
+        assert_eq!(
+            capability["permissions"],
+            serde_json::json!(permissions),
+            "{window}"
+        );
+        assert!(
+            capability.get("remote").is_none(),
+            "{window} lets a remote page call the core"
+        );
+        assert!(
+            capability.get("webviews").is_none(),
+            "{window} names webviews"
+        );
+    }
+}

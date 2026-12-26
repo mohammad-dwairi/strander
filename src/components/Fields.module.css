@@ -1,0 +1,46 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-field);
+  border-radius: 6px;
+  background: var(--bg-field);
+  color: var(--text-strong);
+  user-select: text;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input[data-focused] {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.input[data-invalid] {
+  border-color: var(--text-danger);
+}
+
+.help {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.problem {
+  color: var(--text-danger);
+  font-size: 12px;
+}

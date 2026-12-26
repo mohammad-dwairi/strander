@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the main window may call",
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "allow-change-project",
+    "allow-create-project",
+    "allow-delete-project",
+    "allow-list-projects",
+    "allow-write-log"
+  ]
+}

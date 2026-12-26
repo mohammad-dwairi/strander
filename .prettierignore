@@ -1,0 +1,5 @@
+# Markdown keeps the layout its authors give it, such as tables that are not aligned.
+*.md
+pnpm-lock.yaml
+src-tauri/gen/
+src/ipc/types/
