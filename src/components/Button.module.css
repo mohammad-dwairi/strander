@@ -76,8 +76,9 @@
   color: var(--text-strong);
 }
 
+/* It lets the glow of the title bar through, which is as light as the ground of what is selected. */
 .icon[aria-current] {
-  background: var(--bg-frame-selected);
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
   color: var(--text-strong);
 }
 
