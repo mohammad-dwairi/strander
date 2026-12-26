@@ -24,9 +24,10 @@ pnpm tauri dev      # the app, with hot reload
 pnpm tauri build    # the release app
 ```
 
-The gate is `pnpm check` and `pnpm check:app`. `.github/workflows/check.yml` runs both on every pull request, on Linux
-and on a Mac, and a pull request merges only when both are green. Run the tests as an ordinary user, because root ignores
-the read-only folders that some of them need. See a change working in the app too.
+The gate is `pnpm check` and `pnpm check:app`. `.github/workflows/check.yml` runs both on Linux at every push to a
+pull request, and on a Mac too when the pull request is no draft. So open a pull request as a draft, and mark it ready
+once it is ready to merge. It merges only when both systems are green. Run the tests as an ordinary user, because root
+ignores the read-only folders that some of them need. See a change working in the app too.
 
 ---
 
