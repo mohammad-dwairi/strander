@@ -56,11 +56,9 @@ export function AllOf({
       title={many}
       rows={rows}
       isTall={isOfProjects}
-      find={isOfProjects ? "Find by name" : "Find by title"}
+      find="Find by name"
       empty={`No ${many.toLowerCase()} yet.`}
-      noMatch={
-        isOfProjects ? "No project has that name." : `No ${one} has that title.`
-      }
+      noMatch={`No ${one} has that name.`}
       action={
         <Button
           icon={isOfProjects ? "folder" : what}

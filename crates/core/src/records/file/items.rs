@@ -1,5 +1,5 @@
 //! The items of each project, in a file of its own beside that of the projects: `items/<id of the project>.json`. Those
-//! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape. Reads and writes run
+//! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape but at a version of their own. Reads and writes run
 //! under the lock of the projects' file, so a project is there as long as its items are written.
 
 use std::path::PathBuf;
@@ -9,13 +9,23 @@ use time::OffsetDateTime;
 
 use super::RecordsFile;
 use crate::local;
-use crate::records::{Item, ItemDetails, ItemSummary, LastSaved, MOST_ITEMS, RecordError};
-use crate::values::Id;
+use crate::records::{
+    Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
+};
+use crate::values::{Id, Line};
 
 const FOLDER: &str = "items";
-/// Raise it with every change of the file's shape. Scratches came without one: only a workspace has them, and no Rover
-/// before them opens the file of a workspace.
-const VERSION: u64 = 1;
+/// The versions of the two files. Raise one with every change of its shape or of what it says. That of a workspace is at
+/// 2 since a scratch has a name of its own, where version 1 had the first line of its text.
+const PROJECT_VERSION: u64 = 1;
+const WORKSPACE_VERSION: u64 = 2;
+
+const fn version(project: Option<Id>) -> u64 {
+    match project {
+        Some(_) => PROJECT_VERSION,
+        None => WORKSPACE_VERSION,
+    }
+}
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,6 +64,18 @@ impl Kept {
 }
 
 impl Document {
+    /// Gives the scratches of version 1 their names, `scratch1` and so on, the oldest first. Their first lines stay in
+    /// their texts. Each read gives the same names until a write keeps them.
+    fn name_scratches(&mut self) -> Result<(), RecordError> {
+        let scratches =
+            (self.items.iter_mut()).filter(|item| item.details.content.kind() == ItemKind::Scratch);
+        for (item, number) in scratches.zip(1..) {
+            item.details.title = Line::parse(&format!("scratch{number}"))
+                .map_err(|error| RecordError::ItemsDamaged(error.to_string()))?;
+        }
+        Ok(())
+    }
+
     fn place_of(&self, id: Id) -> Result<usize, RecordError> {
         (self.items.iter())
             .position(|item| item.id == id)
@@ -257,8 +279,12 @@ impl RecordsFile {
             if !project.is_none_or(is_in) {
                 return Err(RecordError::ProjectNotFound);
             }
-            let read = local::read::<Document>(&self.items_path(workspace, project), VERSION);
+            let read =
+                local::read::<Document>(&self.items_path(workspace, project), version(project));
             let mut document = read.map_err(damaged)?.unwrap_or_default();
+            if project.is_none() && document.version < WORKSPACE_VERSION {
+                document.name_scratches()?;
+            }
             work(&mut document)
         })
     }
@@ -269,7 +295,7 @@ impl RecordsFile {
         project: Option<Id>,
         document: &mut Document,
     ) -> Result<(), RecordError> {
-        document.version = VERSION;
+        document.version = version(project);
         Ok(local::write(
             &self.items_path(workspace, project),
             document,

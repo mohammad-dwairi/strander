@@ -3,7 +3,7 @@ import type { CommandError } from "../../ipc/types/CommandError";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemChange } from "../../ipc/types/ItemChange";
-import { detailsOf } from "./draft";
+import { detailsOf, isUntouchedScratch } from "./draft";
 import { createWritings, REST } from "./writings";
 
 const id = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb2";
@@ -190,12 +190,24 @@ it("should discard a scratch without a word once it is left, after the save unde
   expect(writings.all().has(scratchId)).toBe(false);
 });
 
-it.each([
-  ["\n\n  Ask\tLina  \nMore", "Ask Lina"],
-  ["x".repeat(119) + "🚀", "x".repeat(119)],
-  ["  ", "Empty scratch"],
-])("should call the scratch %j by its first line", (text, title) => {
-  const draft = { title: "", content: { kind: "scratch", text } } as const;
+it("should keep the name of a scratch whatever is written in it, also when it is cleared", () => {
+  const draft = (title: string) =>
+    ({ title, content: { kind: "scratch", text: "## Hello" } }) as const;
 
-  expect(detailsOf(draft, "Before").title).toBe(title);
+  expect(detailsOf(draft("scratch1"), "scratch1").title).toBe("scratch1");
+  expect(detailsOf(draft(" "), "Ideas").title).toBe("Ideas");
 });
+
+it.each([
+  ["scratch12", " ", true],
+  ["", "", true],
+  ["Ideas", "", false],
+  ["scratch1", "Ask Lina", false],
+])(
+  "should know whether the scratch %j with the text %j is as it was created",
+  (title, text, isUntouched) => {
+    const draft = { title, content: { kind: "scratch", text } } as const;
+
+    expect(isUntouchedScratch(draft)).toBe(isUntouched);
+  },
+);

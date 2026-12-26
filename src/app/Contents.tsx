@@ -16,10 +16,8 @@ import {
   workspaceKinds,
 } from "../features/items/kindWords";
 import { latest } from "../features/items/latest";
-import { Mark } from "../features/Mark";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
-import type { Project } from "../ipc/types/Project";
 import styles from "./Contents.module.css";
 import { type Listed, listId } from "./lists";
 
@@ -28,8 +26,8 @@ const HOME = "home";
 const MOST = 10;
 
 export interface ContentsProps {
-  /** The open project, or nothing for the workspace itself. */
-  readonly project?: Project;
+  /** Whether they are the contents of a project, or else of the workspace itself. */
+  readonly isOfProject: boolean;
   /** What the open project holds, or the workspace outside its projects. */
   readonly items: readonly ItemSummary[];
   /** The id of the item or of the list on screen, or nothing for the home page. */
@@ -49,7 +47,7 @@ export interface ContentsProps {
  * Return goes to a row. It never lists the projects, because there can be hundreds of them.
  */
 export function Contents({
-  project,
+  isOfProject,
   items,
   openId,
   blocked,
@@ -59,7 +57,7 @@ export function Contents({
   onHide,
 }: ContentsProps) {
   const [folded, setFolded] = useState<ReadonlySet<Key>>(() => new Set());
-  const folders = (project ? projectKinds : workspaceKinds).filter((kind) =>
+  const folders = (isOfProject ? projectKinds : workspaceKinds).filter((kind) =>
     items.some((item) => item.kind === kind),
   );
   const newItem = (kind: ItemKind) => (
@@ -75,9 +73,9 @@ export function Contents({
       <header className={styles.header}>
         <h2 className={styles.title}>Contents</h2>
         <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
-          {project && newItem("plan")}
+          {isOfProject && newItem("plan")}
           {newItem("note")}
-          {project && <MenuLine />}
+          {isOfProject && <MenuLine />}
           {newItem("scratch")}
           <MenuItem
             icon={<Icon name="folder" />}
@@ -107,28 +105,14 @@ export function Contents({
           setFolded(new Set(folders.filter((kind) => !open.has(kind))))
         }
       >
-        <TreeItem
-          id={HOME}
-          textValue={project?.details.name ?? "Home"}
-          className={styles.row}
-        >
+        <TreeItem id={HOME} textValue="Home" className={styles.row}>
           <TreeItemContent>
             <span className={styles.chevron} />
-            {project ? (
-              <Mark
-                name={project.details.name}
-                colour={project.colour}
-                size="small"
-              />
-            ) : (
-              <Icon name="home" />
-            )}
-            <span className={styles.name}>
-              {project?.details.name ?? "Home"}
-            </span>
+            <Icon name="home" />
+            <span className={styles.name}>Home</span>
           </TreeItemContent>
         </TreeItem>
-        {!project && (
+        {!isOfProject && (
           <TreeItem
             id={listId("project")}
             textValue="Projects"

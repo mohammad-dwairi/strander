@@ -10,7 +10,7 @@ import { ItemActions } from "../features/items/ItemActions";
 import { ItemList } from "../features/items/ItemList";
 import { ItemPage } from "../features/items/ItemPage";
 import { NewItem } from "../features/items/NewItem";
-import { emptyScratch } from "../features/items/draft";
+import { emptyDetails, nextScratchName } from "../features/items/draft";
 import { projectKinds, workspaceKinds } from "../features/items/kindWords";
 import { useCreateItem, useItems } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
@@ -116,7 +116,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         workspaceId: workspace.id,
         projectId: null,
         id: newId(),
-        details: emptyScratch,
+        details: emptyDetails(nextScratchName(own.data ?? []), "scratch"),
       },
       { onSuccess: ({ id }) => openItem(id) },
     );
@@ -165,7 +165,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         </div>
         {isContentsShown && (
           <Contents
-            project={project}
+            isOfProject={project !== undefined}
             items={itemList}
             openId={openId}
             blocked={[

@@ -81,8 +81,10 @@ src/                the page
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
   ones, and a note is one text. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
-- **A scratch** asks for nothing: it is there to write in at once, is called by its first line, and is deleted when the
-  person leaves it without a word in it.
+- **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
+  the text. An item whose name is cleared keeps the last one.
+- **A scratch** asks for nothing: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
+  so on. It is deleted when the person leaves it without a word in it and without another name.
 - **A link** joins two items of one project or of one workspace itself, has no direction and belongs to neither, so it
   changes no revision.
 - **An item is saved while it is written**, by `features/items/writings.ts`: once the person rests, and at once when they go
@@ -92,7 +94,7 @@ src/                the page
   the page sends and what the file holds.
 - **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, or
   `items/workspace-<workspace id>.json` for those of a workspace itself, so that a save writes one place. A change of a
-  file's shape raises its `VERSION`, in `records/file.rs` or `records/file/items.rs`, and reads the older one.
+  file's shape raises its version, in `records/file.rs` or `records/file/items.rs`, and reads the older one.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.

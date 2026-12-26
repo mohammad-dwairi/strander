@@ -25,27 +25,11 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  if (content.kind === "scratch")
-    return (
-      <div ref={form} className={styles.form}>
-        <WritingField
-          label="Scratch"
-          labelled="unseen"
-          rows={16}
-          value={content.text}
-          onChange={(text) =>
-            onChange({ ...draft, content: { kind: "scratch", text } })
-          }
-          maxLength={50_000}
-          placeholder="Write anything."
-        />
-      </div>
-    );
   return (
     <div ref={form} className={styles.form}>
       <div>
         <WritingField
-          label="Title"
+          label="Name"
           labelled="unseen"
           size="title"
           value={title}
@@ -54,7 +38,7 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
         />
         {!title.trim() && (
           <p role="status" className={styles.hint}>
-            It keeps its last title until you give it another.
+            It keeps its last name until you give it another.
           </p>
         )}
       </div>
@@ -65,15 +49,19 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
         />
       ) : (
         <WritingField
-          label={sectionWords.text}
+          label={content.kind === "scratch" ? "Scratch" : sectionWords.text}
           labelled="unseen"
           rows={12}
           value={content.text}
           onChange={(text) =>
-            onChange({ ...draft, content: { kind: "note", text } })
+            onChange({ ...draft, content: { ...content, text } })
           }
           maxLength={50_000}
-          placeholder="Write in Markdown: ## for a heading, - for a list."
+          placeholder={
+            content.kind === "scratch"
+              ? "Write anything."
+              : "Write in Markdown: ## for a heading, - for a list."
+          }
         />
       )}
     </div>
