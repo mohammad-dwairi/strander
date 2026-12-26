@@ -67,9 +67,9 @@ const plan = item(1, {
     openQuestions: "",
   },
 });
-const note = item(2, {
+const raft = item(2, {
   title: "Raft in one page",
-  content: { kind: "note", text: "One leader takes every write." },
+  content: { kind: "document", text: "One leader takes every write." },
 });
 
 /** What the core holds, the changes that reached it, and the failure that each call of a command meets. */
@@ -81,7 +81,7 @@ let savedBefore: string | null;
 
 beforeEach(() => {
   localStorage.clear();
-  kept = [plan, note];
+  kept = [plan, raft];
   links = [];
   changes = [];
   failures = {};
@@ -229,7 +229,7 @@ async function expectAccessible() {
 }
 
 describe("the home of a project", () => {
-  it("should list its plans and its notes, and say when there are none", async () => {
+  it("should list its plans and its documents, and say when there are none", async () => {
     await show();
 
     const names = (list: string) =>
@@ -237,7 +237,7 @@ describe("the home of a project", () => {
         .getAllByRole("button")
         .map(({ textContent }) => textContent);
     expect(names("Plans")).toEqual([expect.stringContaining("Under 400 ms")]);
-    expect(names("Notes")).toEqual([
+    expect(names("Documents")).toEqual([
       expect.stringContaining("Raft in one page"),
     ]);
     await expectAccessible();
@@ -247,7 +247,7 @@ describe("the home of a project", () => {
       await main().findByRole("button", { name: /Teach consensus/ }),
     );
     await main().findByText("No plans yet.");
-    expect(main().getByText("No notes yet.")).toBeTruthy();
+    expect(main().getByText("No documents yet.")).toBeTruthy();
   });
 
   it("should say why its items cannot be read, and try again", async () => {
@@ -320,7 +320,7 @@ describe("a plan", () => {
   it("should have the focus once it is created from the menu", async () => {
     await show("Under 400 ms");
     await user.click(screen.getByRole("button", { name: "New" }));
-    await user.click(screen.getByRole("menuitem", { name: "New note" }));
+    await user.click(screen.getByRole("menuitem", { name: "New document" }));
     await user.type(field("Name"), "Rollout{Enter}");
 
     const text = await screen.findByRole("textbox", { name: "Text" });
@@ -359,8 +359,8 @@ describe("a plan", () => {
     kept = [
       plan,
       {
-        ...note,
-        details: { ...note.details, content: { kind: "note", text: "" } },
+        ...raft,
+        details: { ...raft.details, content: { kind: "document", text: "" } },
       },
     ];
     const frames: FrameRequestCallback[] = [];
@@ -399,7 +399,7 @@ describe("what is typed", () => {
 
     await main().findByText("Saving");
     await main().findByText("Saved");
-    expect(textOf(note.id)).toBe("Then it dies. One leader takes every write.");
+    expect(textOf(raft.id)).toBe("Then it dies. One leader takes every write.");
     expect(changes).toHaveLength(1);
   });
 
@@ -409,7 +409,7 @@ describe("what is typed", () => {
 
     await goHome();
 
-    await waitFor(() => expect(textOf(note.id)).toContain("Then it dies."));
+    await waitFor(() => expect(textOf(raft.id)).toContain("Then it dies."));
   });
 
   it("should keep the last name while there is none", async () => {
@@ -422,7 +422,7 @@ describe("what is typed", () => {
 
     await user.click(await screen.findByRole("row", { name: /Raft in/ }));
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
-    expect(textOf(note.id)).toContain("Then it dies.");
+    expect(textOf(raft.id)).toContain("Then it dies.");
   });
 
   it("should stay when it cannot be saved, also after the person left, until it is", async () => {
@@ -438,13 +438,13 @@ describe("what is typed", () => {
     await user.click(button("Try again"));
 
     await main().findByText("Saved");
-    expect(textOf(note.id)).toContain("Then it dies.");
+    expect(textOf(raft.id)).toContain("Then it dies.");
     expect(screen.queryByText(/^Not saved/)).toBeNull();
   });
 
   it("should not go over a change from elsewhere until the person says so", async () => {
     await show("Raft in one page");
-    kept = [plan, { ...note, revision: 7 }];
+    kept = [plan, { ...raft, revision: 7 }];
     await write("Text", "Then it dies. ");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("changed after you opened it");
@@ -454,7 +454,7 @@ describe("what is typed", () => {
     await user.click(button("Try again"));
 
     await main().findByText("Saved");
-    expect(textOf(note.id)).toContain("Then another.");
+    expect(textOf(raft.id)).toContain("Then another.");
   });
 
   it("should lose the signs that the core refuses", async () => {
@@ -462,7 +462,7 @@ describe("what is typed", () => {
     await write("Text", "\u0007Bell\u000b ");
 
     await main().findByText("Saved");
-    expect(textOf(note.id)).toBe("Bell One leader takes every write.");
+    expect(textOf(raft.id)).toBe("Bell One leader takes every write.");
   });
 });
 
@@ -499,7 +499,7 @@ describe("the time of the last save", () => {
   it("should be that of a deletion, also on another page", async () => {
     await show("Raft in one page");
     await askToDelete();
-    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(screen.getByRole("button", { name: "Delete document" }));
     await status().findByText(/^Saved \d\d:\d\d$/);
 
     await goHome();
@@ -578,7 +578,7 @@ describe("the items around the open one", () => {
     await write("Text", "Then it dies. ");
 
     await main().findByText("Saved");
-    expect(textOf(note.id)).toContain("Then it dies.");
+    expect(textOf(raft.id)).toContain("Then it dies.");
   });
 
   it("should be deleted after a question", async () => {
@@ -599,19 +599,19 @@ describe("the items around the open one", () => {
 
 describe("what a workspace has of its own", () => {
   const own = (last: number, title: string, details: Partial<Item> = {}) => ({
-    ...item(last, { title, content: { kind: "note", text: title } }),
+    ...item(last, { title, content: { kind: "document", text: title } }),
     projectId: null,
     ...details,
   });
   const scratches = () =>
     kept.filter(({ details }) => details.content.kind === "scratch");
 
-  it("should keep its notes apart from those of a project", async () => {
+  it("should keep its documents apart from those of a project", async () => {
     await enter();
-    await main().findByText("No notes yet.");
+    await main().findByText("No documents yet.");
     expect(main().getByText("No scratches yet.")).toBeTruthy();
     expect(screen.queryByText("Raft in one page")).toBeNull();
-    await user.click(button("New note"));
+    await user.click(button("New document"));
     await user.type(field("Name"), "Holidays{Enter}");
     await screen.findByRole("textbox", { name: "Text" });
     await main().findByRole("heading", { level: 1, name: "Holidays" });
@@ -620,8 +620,8 @@ describe("what a workspace has of its own", () => {
     await user.click(screen.getByRole("row", { name: "Home" }));
     await user.click(button(/Checkout speed/));
 
-    const notes = await main().findByRole("list", { name: "Notes" });
-    expect(within(notes).getAllByRole("button")).toHaveLength(1);
+    const documents = await main().findByRole("list", { name: "Documents" });
+    expect(within(documents).getAllByRole("button")).toHaveLength(1);
     expect(tab("Holidays")).toBeNull();
     expect(screen.queryByRole("row", { name: "Holidays" })).toBeNull();
     await goHome();
@@ -631,7 +631,7 @@ describe("what a workspace has of its own", () => {
   });
 
   it("should take a scratch without a question, under a name of its own that can be changed", async () => {
-    kept = [plan, note, own(3, "scratch1")];
+    kept = [plan, raft, own(3, "scratch1")];
     await show();
     await user.click(screen.getByRole("button", { name: "New" }));
     await user.click(screen.getByRole("menuitem", { name: "New scratch" }));
@@ -717,39 +717,41 @@ describe("what a workspace has of its own", () => {
 
   it("should show the ones that changed last, and lead to a page with all", async () => {
     kept = Array.from({ length: 24 }, (_, at) =>
-      own(1, `Note ${at + 1}`, {
+      own(1, `Document ${at + 1}`, {
         id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, "0")}`,
         updatedAt: new Date(Date.UTC(2026, 11, at + 1)).toISOString(),
       }),
     );
     await enter();
-    const notes = await main().findByRole("list", { name: "Notes" });
+    const documents = await main().findByRole("list", { name: "Documents" });
     expect(
-      within(notes)
+      within(documents)
         .getAllByRole("button")
-        .map(({ textContent }) => textContent?.slice(0, 7)),
-    ).toEqual([24, 23, 22, 21, 20].map((day) => `Note ${day}`));
+        .map(({ textContent }) => textContent?.slice(0, 11)),
+    ).toEqual([24, 23, 22, 21, 20].map((day) => `Document ${day}`));
     // The contents have each one where a person looks for it, in the order of the names.
     const inTree = within(screen.getByRole("treegrid"))
       .getAllByRole("row")
       .map(({ textContent }) => textContent)
       .slice(2);
     expect(inTree).toEqual(
-      Array.from({ length: 24 }, (_, at) => `Note ${at + 1}`),
+      Array.from({ length: 24 }, (_, at) => `Document ${at + 1}`),
     );
 
-    await user.click(main().getByRole("button", { name: "Show all 24 notes" }));
+    await user.click(
+      main().getByRole("button", { name: "Show all 24 documents" }),
+    );
 
     expect(screen.getAllByRole("option")).toHaveLength(24);
-    expect(tab("Notes")!.getAttribute("aria-current")).toBe("page");
+    expect(tab("Documents")!.getAttribute("aria-current")).toBe("page");
     await expectAccessible();
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("searchbox")),
     );
-    await user.keyboard("note 3{Enter}");
-    await main().findByRole("heading", { level: 1, name: "Note 3" });
-    await user.click(tab("Close Notes")!);
-    expect(tab("Notes")).toBeNull();
+    await user.keyboard("document 3{Enter}");
+    await main().findByRole("heading", { level: 1, name: "Document 3" });
+    await user.click(tab("Close Documents")!);
+    expect(tab("Documents")).toBeNull();
   });
 
   it("should keep what could not be saved while another workspace is chosen", async () => {

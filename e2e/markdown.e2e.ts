@@ -17,7 +17,7 @@ const call = (command: string, args: object) =>
     args,
   );
 
-describe("a hostile note in the built app", () => {
+describe("a hostile document in the built app", () => {
   const workspaceId = newId();
   const projectId = newId();
   const workspace = `Workspace ${workspaceId}`;
@@ -44,12 +44,15 @@ describe("a hostile note in the built app", () => {
       projectId,
       id: newId(),
       folderId: null,
-      details: { title: "Hostile note", content: { kind: "note", text } },
+      details: {
+        title: "Hostile document",
+        content: { kind: "document", text },
+      },
     });
     await browser.refresh();
     await $("main").$(`button*=${workspace}`).click();
     await $("main").$(`button*=${name}`).click();
-    await $("main").$("button*=Hostile note").click();
+    await $("main").$("button*=Hostile document").click();
   });
 
   after(() =>

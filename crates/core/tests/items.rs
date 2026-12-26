@@ -7,7 +7,7 @@ use rover_core::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
 };
 use rover_core::values::{Id, Line};
-use serde_json::{Value, from_value, json};
+use serde_json::{Value, from_slice, from_value, json};
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -16,8 +16,9 @@ fn id(last: usize) -> Id {
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
 
-fn note(title: &str) -> ItemDetails {
-    from_value(json!({"title": title, "content": {"kind": "note", "text": "One leader."}})).unwrap()
+fn document(title: &str) -> ItemDetails {
+    from_value(json!({"title": title, "content": {"kind": "document", "text": "One leader."}}))
+        .unwrap()
 }
 
 fn plan(title: &str) -> ItemDetails {
@@ -59,11 +60,11 @@ async fn list(records: &Records) -> Vec<ItemSummary> {
 }
 
 #[tokio::test]
-async fn should_keep_plans_and_notes_for_the_next_launch() {
+async fn should_keep_plans_and_documents_for_the_next_launch() {
     let (folder, records) = records().await;
     assert_eq!(list(&records).await, []);
     let first = create(&records, 1, plan("Under 400 ms")).await;
-    create(&records, 2, note("Raft in one page")).await;
+    create(&records, 2, document("Raft in one page")).await;
 
     let records = Records::new(folder.path());
 
@@ -74,7 +75,7 @@ async fn should_keep_plans_and_notes_for_the_next_launch() {
         kinds,
         [
             (id(1), ItemKind::Plan, "Under 400 ms".into()),
-            (id(2), ItemKind::Note, "Raft in one page".into())
+            (id(2), ItemKind::Document, "Raft in one page".into())
         ]
     );
     let read = records
@@ -86,9 +87,9 @@ async fn should_keep_plans_and_notes_for_the_next_launch() {
 #[tokio::test]
 async fn should_create_an_item_once_however_often_it_is_asked() {
     let (_folder, records) = records().await;
-    let first = create(&records, 1, note("First")).await;
+    let first = create(&records, 1, document("First")).await;
 
-    let again = create(&records, 1, note("Second")).await;
+    let again = create(&records, 1, document("Second")).await;
 
     assert_eq!(again, first);
     assert_eq!(list(&records).await.len(), 1);
@@ -97,16 +98,19 @@ async fn should_create_an_item_once_however_often_it_is_asked() {
 #[tokio::test]
 async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
     let (_folder, records) = records().await;
-    create(&records, 1, note("Before")).await;
+    create(&records, 1, document("Before")).await;
     let change = |revision, details| {
         records.change_item(id(WORKSPACE), Some(id(PROJECT)), id(1), revision, details)
     };
 
-    let changed = change(1, note("After")).await.unwrap();
+    let changed = change(1, document("After")).await.unwrap();
 
     assert_eq!(changed.revision, 2);
-    assert_eq!(changed.details, note("After"));
-    assert_eq!(change(1, note("Late")).await, Err(RecordError::ItemChanged));
+    assert_eq!(changed.details, document("After"));
+    assert_eq!(
+        change(1, document("Late")).await,
+        Err(RecordError::ItemChanged)
+    );
     assert_eq!(
         change(2, plan("After")).await,
         Err(RecordError::ItemOfOtherKind)
@@ -121,7 +125,7 @@ async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
 async fn should_link_two_items_both_ways_and_once_without_changing_either() {
     let (_folder, records) = records().await;
     for item in 1..=3 {
-        create(&records, item, note("A note")).await;
+        create(&records, item, document("A document")).await;
     }
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     let link = |one, other| records.link_items(workspace, project, id(one), id(other));
@@ -152,8 +156,8 @@ async fn should_link_two_items_both_ways_and_once_without_changing_either() {
 #[tokio::test]
 async fn should_delete_an_item_with_its_links_only_at_its_revision() {
     let (_folder, records) = records().await;
-    create(&records, 1, note("Stays")).await;
-    create(&records, 2, note("Goes")).await;
+    create(&records, 1, document("Stays")).await;
+    create(&records, 2, document("Goes")).await;
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
     let delete = |revision| records.delete_item(workspace, project, id(2), revision);
@@ -176,7 +180,7 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
         .await)
         .unwrap();
     create_project(&records, 0xb2).await;
-    create(&records, 1, note("Ours")).await;
+    create(&records, 1, document("Ours")).await;
 
     assert_eq!(
         records.list_items(other, Some(id(PROJECT))).await,
@@ -195,7 +199,7 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
 }
 
 #[tokio::test]
-async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_project() {
+async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every_project() {
     let (folder, records) = records().await;
     let other = id(0xa2);
     (records
@@ -212,8 +216,10 @@ async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_pro
     let project = Some(id(PROJECT));
 
     let first = create(None, 1, scratch.clone()).await.unwrap();
-    create(None, 2, note("Holidays")).await.unwrap();
-    create(project, 3, note("Raft in one page")).await.unwrap();
+    create(None, 2, document("Holidays")).await.unwrap();
+    create(project, 3, document("Raft in one page"))
+        .await
+        .unwrap();
     assert_eq!(
         create(None, 4, plan("Under 400 ms")).await,
         Err(RecordError::ItemElsewhere)
@@ -231,7 +237,7 @@ async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_pro
         .iter())
     .map(|item| item.kind)
     .collect();
-    assert_eq!(kinds, [ItemKind::Scratch, ItemKind::Note]);
+    assert_eq!(kinds, [ItemKind::Scratch, ItemKind::Document]);
     assert_eq!(first.project_id, None);
     assert_eq!(
         records.read_item(id(WORKSPACE), None, id(1)).await,
@@ -244,10 +250,16 @@ async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_pro
 #[tokio::test]
 async fn should_delete_the_items_of_a_deleted_project_alone() {
     let (folder, records) = records().await;
-    create(&records, 1, note("Goes")).await;
+    create(&records, 1, document("Goes")).await;
     create_project(&records, 0xb2).await;
     (records
-        .create_item(id(WORKSPACE), Some(id(0xb2)), id(2), None, note("Stays"))
+        .create_item(
+            id(WORKSPACE),
+            Some(id(0xb2)),
+            id(2),
+            None,
+            document("Stays"),
+        )
         .await)
         .unwrap();
 
@@ -263,7 +275,7 @@ async fn should_delete_the_items_of_a_deleted_project_alone() {
 #[tokio::test]
 async fn should_refuse_one_item_too_many() {
     let (folder, records) = records().await;
-    create(&records, 1, note("One")).await;
+    create(&records, 1, document("One")).await;
     let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
     let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     let one = file["items"][0].clone();
@@ -282,7 +294,7 @@ async fn should_refuse_one_item_too_many() {
             Some(id(PROJECT)),
             id(2),
             None,
-            note("One more"),
+            document("One more"),
         )
         .await;
 
@@ -292,7 +304,7 @@ async fn should_refuse_one_item_too_many() {
 #[tokio::test]
 async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_them() {
     let (folder, records) = records().await;
-    create(&records, 1, note("One")).await;
+    create(&records, 1, document("One")).await;
     let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
     for (text, is_newer) in [
         ("{\"version\": 1, \"items\": [", false),
@@ -300,12 +312,18 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
             "{\"version\": 1, \"items\": [], \"links\": [], \"more\": 1}",
             false,
         ),
-        ("{\"version\": 4}", true),
+        ("{\"version\": 5}", true),
     ] {
         fs::write(&path, text).unwrap();
 
         let refused = records
-            .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), None, note("Two"))
+            .create_item(
+                id(WORKSPACE),
+                Some(id(PROJECT)),
+                id(2),
+                None,
+                document("Two"),
+            )
             .await
             .unwrap_err();
 
@@ -320,6 +338,65 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
 }
 
 #[tokio::test]
+async fn should_read_a_note_of_an_older_file_as_a_document_and_keep_all_else_of_it() {
+    for (project, older) in [(Some(id(PROJECT)), 3), (None, 4)] {
+        let (folder, records) = records().await;
+        let workspace = id(WORKSPACE);
+        for (item, title) in [(1, "Zebra"), (2, "Ant")] {
+            (records
+                .create_item(workspace, project, id(item), None, document(title))
+                .await)
+                .unwrap();
+        }
+        (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
+        let changed = document("Zebra crossing");
+        (records
+            .change_item(workspace, project, id(1), 1, changed)
+            .await)
+            .unwrap();
+        let before = records.list_items(workspace, project).await.unwrap();
+        let whole = (records.read_item(workspace, project, id(1)).await).unwrap();
+        let name = match project {
+            Some(project) => format!("items/{project}.json"),
+            None => format!("items/workspace-{workspace}.json"),
+        };
+        let path = folder.path().join(name);
+        let read = || from_slice::<Value>(&fs::read(&path).unwrap()).unwrap();
+        let mut file = read();
+        file["version"] = json!(older);
+        for item in file["items"].as_array_mut().unwrap() {
+            item["details"]["content"]["kind"] = json!("note");
+        }
+        let written = file.to_string();
+        fs::write(&path, &written).unwrap();
+
+        // The order is the person's own, and not that of the names.
+        assert_eq!(
+            records.list_items(workspace, project).await.unwrap(),
+            before
+        );
+        assert_eq!(
+            (records.read_item(workspace, project, id(1)).await).unwrap(),
+            whole
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), written);
+
+        (records.unlink_items(workspace, project, id(1), id(2)).await).unwrap();
+        let kept = read();
+        assert_eq!(kept["version"], json!(older + 1));
+        for item in kept["items"].as_array().unwrap() {
+            assert_eq!(item["details"]["content"]["kind"], "document");
+        }
+
+        // A file of today has no note.
+        file["version"] = json!(older + 1);
+        fs::write(&path, file.to_string()).unwrap();
+        let refused = records.list_items(workspace, project).await;
+        assert!(matches!(refused, Err(RecordError::ItemsDamaged(_))));
+    }
+}
+
+#[tokio::test]
 async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
     let (folder, records) = records().await;
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
@@ -330,8 +407,8 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
         again.last_saved(workspace).await.unwrap().at
     };
     assert_eq!(saved(workspace).await, None);
-    create(&records, 1, note("Raft in one page")).await;
-    create(&records, 2, note("Leases")).await;
+    create(&records, 1, document("Raft in one page")).await;
+    create(&records, 2, document("Leases")).await;
     let own = folder
         .path()
         .join(format!("items/workspace-{workspace}.json"));
@@ -341,7 +418,7 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
             None,
             id(3),
             None,
-            note("Of the workspace itself"),
+            document("Of the workspace itself"),
         )
         .await)
         .unwrap();
@@ -386,7 +463,7 @@ async fn should_name_the_scratches_that_had_the_first_line_of_their_text_and_lea
     let hello = "## Hello\n\nAsk Lina";
     for (item, details) in [
         (1, scratch("## Hello", hello)),
-        (2, note("Holidays")),
+        (2, document("Holidays")),
         (3, scratch("Milk", "Milk")),
     ] {
         (records

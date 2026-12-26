@@ -1,5 +1,5 @@
-//! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and notes. A
-//! workspace has items of its own too: the notes that belong to no project, and scratches.
+//! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and documents.
+//! A workspace has items of its own too: the documents that belong to no project, and scratches.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
@@ -21,7 +21,7 @@ use crate::values::{Id, Line};
 use file::RecordsFile;
 pub use folder::Folder;
 pub use item::{
-    Content, Decision, Item, ItemDetails, ItemKind, ItemSummary, Note, Part, PartState, Plan,
+    Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
     Scratch, Section,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
@@ -179,7 +179,8 @@ impl Records {
             .await
     }
 
-    /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and notes, and a workspace itself notes and scratches. A second call with the same ids gives the item that is there.
+    /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and documents, and a
+    /// workspace itself documents and scratches. A second call with the same ids gives the item that is there.
     ///
     /// # Errors
     ///
@@ -197,7 +198,7 @@ impl Records {
             .await
     }
 
-    /// Replaces what the item `id` says, when it still is at `revision`. A plan stays a plan, and a note a note.
+    /// Replaces what the item `id` says, when it still is at `revision`. A plan stays a plan, and a document a document.
     ///
     /// # Errors
     ///

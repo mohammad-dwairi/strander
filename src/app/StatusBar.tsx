@@ -19,7 +19,7 @@ export interface StatusBarProps {
   readonly item?: ItemSummary;
   /** The names of the folders that it is in, the outermost first. */
   readonly within?: readonly string[];
-  /** What the page on screen has all of, such as "Notes". */
+  /** What the page on screen has all of, such as "Documents". */
   readonly list?: string;
   readonly writings: Writings;
   readonly now: Date;

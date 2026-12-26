@@ -63,7 +63,7 @@ it.each([
   ["line-field", 3, ["bg-field", "bg-raised"]],
   ["accent", 3, grounds],
   ["kind-plan", 3, grounds],
-  ["kind-note", 3, grounds],
+  ["kind-document", 3, grounds],
   ["kind-scratch", 3, grounds],
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",

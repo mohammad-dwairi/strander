@@ -1,12 +1,12 @@
 # Rover
 
 A desktop home for a person's knowledge and projects. It starts with the choice of a workspace. A workspace has
-projects, notes and scratches, and a project has plans and notes. Everything in Rover can be worked on by the person or
-by an AI session.
+projects, documents and scratches, and a project has plans and documents. Everything in Rover can be worked on by the
+person or by an AI session.
 
 Rover is built with Tauri 2: a Rust core, and a React and TypeScript page in the system webview. It is built for macOS
-first. This version has workspaces and projects, each with a home page, plans and notes, which can be linked to each
-other, and scratches for what is written down in a hurry. Every plan has the same sections, and every note the same
+first. This version has workspaces and projects, each with a home page, plans and documents, which can be linked to each
+other, and scratches for what is written down in a hurry. Every plan has the same sections, and every document the same
 look. Rover keeps all of it in files on the Mac, and signs nobody in yet.
 
 Read [AGENTS.md](AGENTS.md) before changing anything.

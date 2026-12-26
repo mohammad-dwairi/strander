@@ -7,8 +7,8 @@
   color: var(--kind-plan);
 }
 
-.icon[data-kind="note"] svg {
-  color: var(--kind-note);
+.icon[data-kind="document"] svg {
+  color: var(--kind-document);
 }
 
 .icon[data-kind="scratch"] svg {

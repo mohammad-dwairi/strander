@@ -3,7 +3,7 @@ import styles from "./ShowAll.module.css";
 
 export interface ShowAllProps {
   readonly count: number;
-  /** What there is more of, such as "notes". */
+  /** What there is more of, such as "documents". */
   readonly of: string;
   readonly onPress: () => void;
 }

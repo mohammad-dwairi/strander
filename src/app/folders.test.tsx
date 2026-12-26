@@ -90,8 +90,8 @@ beforeEach(() => {
   ];
   items = [
     item("eb1", "plan", "Under 400 ms"),
-    item("eb2", "note", "Raft in one page", "ec3"),
-    item("eb3", "note", "Errors", "ec2"),
+    item("eb2", "document", "Raft in one page", "ec3"),
+    item("eb3", "document", "Errors", "ec2"),
   ];
   own = [item("eb8", "scratch", "scratch1")];
   failures = {};
@@ -270,7 +270,7 @@ describe("the contents", () => {
 
   it("should show one kind with the folders that lead to it, and all again", async () => {
     await showProject();
-    await user.click(screen.getByRole("radio", { name: "Notes" }));
+    await user.click(screen.getByRole("radio", { name: "Documents" }));
     expect(rows()).toEqual([
       "1 Home",
       "1 Payments",
@@ -375,12 +375,12 @@ describe("a folder", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("should get a new note, which is then on screen", async () => {
+  it("should get a new document, which is then on screen", async () => {
     await showProject();
     await actionsOf("Payments");
     await choose("New");
-    await choose("Note");
-    screen.getByRole("heading", { name: "New note in “Payments”" });
+    await choose("Document");
+    screen.getByRole("heading", { name: "New document in “Payments”" });
     await user.keyboard("Timeouts{Enter}");
 
     await waitFor(() => expect(rows()).toContain("2 Timeouts"));
@@ -586,7 +586,7 @@ describe("the controls of the contents", () => {
     await press("New");
     expect(actions()).toEqual([
       "New plan",
-      "New note",
+      "New document",
       "New folder",
       "New scratch",
     ]);

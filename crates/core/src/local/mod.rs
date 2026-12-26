@@ -23,7 +23,7 @@ pub(crate) enum LocalError {
 
 impl LocalError {
     /// The place where the file stops to parse, and never what stands there: it is a person's text.
-    fn damaged(error: serde_json::Error) -> Self {
+    pub(crate) fn damaged(error: serde_json::Error) -> Self {
         Self::Damaged(format!(
             "{:?} at line {} column {}",
             error.classify(),

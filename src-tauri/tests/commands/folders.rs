@@ -5,7 +5,7 @@ use super::*;
 const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const FOLDER: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0";
 const INNER: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec1";
-const NOTE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1";
+const DOCUMENT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1";
 
 #[test]
 fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
@@ -24,9 +24,12 @@ fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
     let new = |id, name| json!({"id": id, "parentId": null, "name": name});
     call("create_folder", new(FOLDER, "Payments")).unwrap();
     call("create_folder", new(INNER, "API")).unwrap();
-    let details = json!({"title": "Raft", "content": {"kind": "note", "text": ""}});
-    let note = json!({"id": NOTE, "folderId": INNER, "details": details});
-    assert_eq!(call("create_item", note).unwrap()["folderId"], json!(INNER));
+    let details = json!({"title": "Raft", "content": {"kind": "document", "text": ""}});
+    let document = json!({"id": DOCUMENT, "folderId": INNER, "details": details});
+    assert_eq!(
+        call("create_item", document).unwrap()["folderId"],
+        json!(INNER)
+    );
 
     let change = json!({"id": INNER, "revision": 1, "name": "Endpoints"});
     let renamed = call("change_folder", change.clone()).unwrap();
@@ -48,7 +51,7 @@ fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
     assert_eq!(call("delete_folder", deletion), Ok(Value::Null));
     let items = call("list_items", json!({})).unwrap();
     assert_eq!(items[0]["folderId"], json!(FOLDER));
-    let out = json!({"id": NOTE, "folderId": null, "beforeId": FOLDER});
+    let out = json!({"id": DOCUMENT, "folderId": null, "beforeId": FOLDER});
     assert_eq!(call("move_item", out), Ok(Value::Null));
     assert_eq!(
         call("list_items", json!({})).unwrap()[0]["folderId"],

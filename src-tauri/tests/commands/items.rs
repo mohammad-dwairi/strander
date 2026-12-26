@@ -5,7 +5,7 @@ use super::*;
 const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const PROJECT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
 const PLAN: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0";
-const NOTE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1";
+const DOCUMENT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1";
 
 fn plan(goal: &str) -> Value {
     json!({"title": "Under 400 ms", "content": {
@@ -15,8 +15,8 @@ fn plan(goal: &str) -> Value {
     }})
 }
 
-fn note() -> Value {
-    json!({"title": "Raft in one page", "content": {"kind": "note", "text": "One leader."}})
+fn document() -> Value {
+    json!({"title": "Raft in one page", "content": {"kind": "document", "text": "One leader."}})
 }
 
 /// The arguments of a command on something in the project.
@@ -61,7 +61,7 @@ fn should_create_change_link_list_and_delete_items() {
     );
     call(
         "create_item",
-        json!({"id": NOTE, "folderId": null, "details": note()}),
+        json!({"id": DOCUMENT, "folderId": null, "details": document()}),
     )
     .unwrap();
     let change = json!({"id": PLAN, "revision": 1, "details": plan("Under 400 ms")});
@@ -73,15 +73,15 @@ fn should_create_change_link_list_and_delete_items() {
         "item.changed"
     );
 
-    let link = json!({"id": PLAN, "otherId": NOTE});
+    let link = json!({"id": PLAN, "otherId": DOCUMENT});
     assert_eq!(call("link_items", link.clone()), Ok(Value::Null));
     let list = call("list_items", json!({})).unwrap();
     assert_eq!(list[0]["kind"], "plan");
-    assert_eq!(list[0]["linked"], json!([NOTE]));
+    assert_eq!(list[0]["linked"], json!([DOCUMENT]));
     assert_eq!(list[1]["linked"], json!([PLAN]));
     assert_eq!(call("unlink_items", link), Ok(Value::Null));
 
-    let deletion = json!({"id": NOTE, "revision": 1});
+    let deletion = json!({"id": DOCUMENT, "revision": 1});
     assert_eq!(call("delete_item", deletion), Ok(Value::Null));
     let left = call("list_items", json!({})).unwrap();
     assert_eq!(left.as_array().unwrap().len(), 1);
@@ -95,7 +95,7 @@ fn should_reach_the_workspace_itself_only_when_the_page_says_so() {
     let window = open(&app);
     with_project(&window);
     let scratch = json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}});
-    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": NOTE, "folderId": null, "details": scratch});
+    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": DOCUMENT, "folderId": null, "details": scratch});
 
     let created = call(&window, "create_item", json!({ "args": args })).unwrap();
 
@@ -120,19 +120,19 @@ fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
         *details.pointer_mut(pointer).unwrap() = value;
         details
     };
-    let mut styled = note();
+    let mut styled = document();
     styled["content"]["colour"] = json!("red");
     for details in [
         with("/title", json!(" ")),
         with("/title", json!("x".repeat(121))),
-        with("/content/kind", json!("note")),
+        with("/content/kind", json!("document")),
         with("/content/goal", json!("x".repeat(10_001))),
         with("/content/steps", json!(["One\nTwo"])),
         with("/content/steps", json!(vec!["Step"; 101])),
         with("/content/decisions/0", json!({"title": "No reason"})),
         styled,
     ] {
-        let args = at(json!({"id": NOTE, "folderId": null, "details": details}));
+        let args = at(json!({"id": DOCUMENT, "folderId": null, "details": details}));
 
         let error = call(&window, "create_item", args).unwrap_err();
 

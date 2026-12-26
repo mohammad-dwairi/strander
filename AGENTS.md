@@ -103,10 +103,10 @@ src/                the page
 - **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. Its keys
   are in `rowKeys` there, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
   button opens a `ContextMenu` of `components/Menu.tsx`, for any other view too.
-- **An item** is a plan, a note or a scratch. It is in one project, or in the workspace itself, where the id of the
+- **An item** is a plan, a document or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
-  ones, and a note is one text. The core says of each section whether it is written, so that whoever reads an item is
+  ones, and a document is one text. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
 - **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
   the text. An item whose name is cleared keeps the last one.
