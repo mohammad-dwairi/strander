@@ -13,6 +13,7 @@ import type { ItemLink } from "../../ipc/types/ItemLink";
 import type { ItemOfProject } from "../../ipc/types/ItemOfProject";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { NewItem } from "../../ipc/types/NewItem";
+import { noteSaved } from "../lastSaved";
 import { createWritings } from "./writings";
 
 const listKey = (projectId: string) => ["items", projectId];
@@ -64,7 +65,10 @@ export function useCreateItem() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (item: NewItem) => call("create_item", item),
-    onSuccess: (created) => write(cache, created),
+    onSuccess: (created, { workspaceId }) => {
+      noteSaved(cache, workspaceId);
+      return write(cache, created);
+    },
   });
 }
 
@@ -73,6 +77,7 @@ export function useDeleteItem() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (deletion: ItemDeletion) => call("delete_item", deletion),
+    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
     onSettled: (_, error, { projectId, id }) => {
       if (!error) cache.removeQueries({ queryKey: itemKey(projectId, id) });
       return Promise.all([
@@ -89,6 +94,7 @@ export function useChangeLink() {
   return useMutation({
     mutationFn: ({ isLinked, ...link }: ItemLink & { isLinked: boolean }) =>
       call(isLinked ? "link_items" : "unlink_items", link),
+    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
     onSettled: (_, __, { projectId }) =>
       cache.invalidateQueries({ queryKey: listKey(projectId) }),
   });
@@ -102,6 +108,7 @@ export function useCreateWritings() {
       read: (place) => call("read_item", place),
       save: async (change) => {
         const item = await call("change_item", change);
+        noteSaved(cache, change.workspaceId);
         await write(cache, item);
         return item;
       },

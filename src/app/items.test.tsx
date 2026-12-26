@@ -1,5 +1,12 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -427,6 +434,59 @@ describe("what is typed", () => {
 
     await main().findByText(/Bell/);
     expect(textOf(note.id)).toBe("One leader takes every write.Bell");
+  });
+});
+
+describe("the time of the last save", () => {
+  const status = () => within(screen.getByRole("contentinfo"));
+
+  it("should be that of a link too, which has no date", async () => {
+    await show("Under 400 ms");
+    expect(status().getByText("Saved 1 December")).toBeTruthy();
+    if (!screen.queryByRole("region", { name: "Details" }))
+      await user.click(screen.getByRole("button", { name: "Details" }));
+    await user.click(screen.getByRole("button", { name: /Link a plan/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
+
+    await status().findByText(/^Saved \d\d:\d\d$/);
+  });
+
+  it("should be that of a deletion, also on another page", async () => {
+    await show("Raft in one page");
+    await user.click(button("Delete"));
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await status().findByText(/^Saved \d\d:\d\d$/);
+
+    await user.click(
+      within(screen.getByRole("treegrid")).getAllByRole("row")[0],
+    );
+
+    await main().findByRole("heading", { level: 1, name: "Acme" });
+    expect(status().getByText(/^Saved \d\d:\d\d$/)).toBeTruthy();
+  });
+});
+
+describe("a double-click on Done", () => {
+  it("should press nothing of what comes in its place", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.click(button("Done"));
+
+    for (const name of ["Delete", "Edit"]) {
+      const pointer = {
+        button: 0,
+        pointerId: 1,
+        pointerType: "mouse",
+        width: 1,
+      };
+      fireEvent.pointerDown(button(name), pointer);
+      fireEvent.mouseDown(button(name), { detail: 2 });
+      fireEvent.pointerUp(button(name), pointer);
+      fireEvent.click(button(name), { detail: 2 });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });
 

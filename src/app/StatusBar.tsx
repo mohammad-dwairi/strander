@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Unsaved } from "../features/items/ItemActions";
 import { kindWords } from "../features/items/kindWords";
 import type { Writings } from "../features/items/writings";
+import { useLastSaved } from "../features/lastSaved";
 import { momentWords } from "../features/words";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Project } from "../ipc/types/Project";
@@ -29,9 +30,12 @@ export function StatusBar({
   writings,
   now,
 }: StatusBarProps) {
+  const lastSaved = useLastSaved(workspace?.id);
   const saved = [workspace, ...projects, ...items]
     .filter((record) => record !== undefined)
-    .map(({ updatedAt }) => Date.parse(updatedAt));
+    .map(({ updatedAt }) => updatedAt)
+    .concat(lastSaved ?? [])
+    .map((moment) => Date.parse(moment));
   const path = workspace
     ? [
         workspace.name,

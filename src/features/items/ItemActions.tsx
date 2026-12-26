@@ -30,6 +30,7 @@ export function ItemActions({ place, writings, onDelete }: ItemActionsProps) {
     );
   return (
     <>
+      <IconButton icon="trash" label="Delete" onPress={onDelete} />
       <Button
         icon="pencil"
         isDisabled={!item}
@@ -37,7 +38,6 @@ export function ItemActions({ place, writings, onDelete }: ItemActionsProps) {
       >
         Edit
       </Button>
-      <IconButton icon="trash" label="Delete" onPress={onDelete} />
     </>
   );
 }

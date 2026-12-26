@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Banner } from "../components/Banner";
 import { Button, IconButton } from "../components/Button";
+import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
@@ -176,7 +177,11 @@ export function Frame() {
                 onOpen={openItem}
                 onClose={closeItem}
               />
-              <span className={styles.actions}>
+              <span
+                className={styles.actions}
+                onMouseDownCapture={dropRepeatedClick}
+                onClickCapture={dropRepeatedClick}
+              >
                 {place && (
                   <ItemActions
                     key={place.id}
