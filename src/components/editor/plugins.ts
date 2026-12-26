@@ -258,11 +258,26 @@ const hints = (placeholder: string) =>
     },
   });
 
-/** What a pasted text is, with its ends open where they are lines, so that they go on in the line that is there. */
-function sliceOf(doc: Node) {
-  const isOpen = (node: Node | null) =>
-    node?.type === nodes.paragraph ? 1 : 0;
-  return new Slice(doc.content, isOpen(doc.firstChild), isOpen(doc.lastChild));
+/**
+ * What a pasted text is, with its ends open where they are lines, so that they go on in the line that is there. The
+ * blanks at its ends, which are none of its Markdown, stay between the words.
+ */
+function sliceOf(doc: Node, text: string) {
+  const isLine = (node: Node | null) => node?.type === nodes.paragraph;
+  const [isOpen, isOpenAtEnd] = [isLine(doc.firstChild), isLine(doc.lastChild)];
+  const [before] = /^ */.exec(text)!;
+  const [after] = / *$/.exec(text)!;
+  let { content } = doc;
+  const put = (place: number, words: string, isFirst: boolean) => {
+    const line = content.child(place);
+    const blank = Fragment.from(schema.text(words));
+    const { content: old } = line;
+    const all = isFirst ? blank.append(old) : old.append(blank);
+    content = content.replaceChild(place, line.copy(all));
+  };
+  if (isOpen && before) put(0, before, true);
+  if (isOpenAtEnd && after) put(content.childCount - 1, after, false);
+  return new Slice(content, isOpen ? 1 : 0, isOpenAtEnd ? 1 : 0);
 }
 
 /** A text whose Markdown cannot be read, line by line. */
@@ -298,7 +313,7 @@ function paste(
   const insert = (doc: Node) => {
     if (view.isDestroyed) return;
     const { tr } = view.state;
-    view.dispatch(tr.replaceSelection(sliceOf(doc)).scrollIntoView());
+    view.dispatch(tr.replaceSelection(sliceOf(doc, text)).scrollIntoView());
   };
   if (text.length > SHORT) {
     const { signal } = new AbortController();
@@ -387,9 +402,11 @@ const keys: Record<string, Command> = {
   ArrowUp: enterSource(-1),
 };
 
-/** What a press on the page does that is no place in a text: it ticks a task. */
+/** What is done with a block as a whole: a press ticks a task, and nothing takes a block away by accident. */
 const presses = new Plugin({
   props: {
+    // Typing over a block that is selected whole would take it away.
+    handleTextInput: ({ state }) => state.selection instanceof NodeSelection,
     handleDOMEvents: {
       mousedown(view, event) {
         const box = (event.target as Element).closest("[role=checkbox]");

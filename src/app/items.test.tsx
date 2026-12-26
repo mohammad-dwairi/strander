@@ -1,12 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -162,11 +155,20 @@ beforeEach(() => {
   });
 });
 
+// Nothing is laid out here, so nothing is at the pointer. The editor asks for it.
+document.elementFromPoint = () => null;
+
 const user = userEvent.setup();
 const main = () => within(screen.getByRole("main"));
 const mainAgain = async () => within(await screen.findByRole("main"));
 const button = (name: string | RegExp) => main().getByRole("button", { name });
 const field = (name: string) => screen.getByRole("textbox", { name });
+const valueOf = (name: string) => (field(name) as HTMLTextAreaElement).value;
+/** Writes at the start of an editor, which is where its cursor is at first. */
+async function write(name: string, text: string) {
+  await user.click(field(name));
+  await user.paste(text);
+}
 const tab = (name: string) =>
   within(screen.getByRole("navigation", { name: "Tabs" })).queryByRole(
     "button",
@@ -266,9 +268,9 @@ describe("a plan", () => {
       "Steps",
       "Open questions",
     ]);
-    expect(main().getAllByText("Nothing here yet.")).toHaveLength(2);
+    expect(field("Approach").textContent).toBe("");
     expect(main().getByText("400 ms").tagName).toBe("STRONG");
-    expect(main().getByText("Nobody waits.")).toBeTruthy();
+    expect(valueOf("Why")).toBe("Nobody waits.");
     await user.click(screen.getByRole("button", { name: "Details" }));
     const format = screen.getByText("Plan format").parentElement!;
     expect(
@@ -294,12 +296,14 @@ describe("a plan", () => {
     await user.type(field("Title"), "Rollout{Enter}");
 
     const goal = await screen.findByRole("textbox", { name: "Goal" });
-    await user.type(goal, "Everyone has it.");
+    await waitFor(() => expect(document.activeElement).toBe(goal));
+    await user.paste("Everyone has it.");
+    await main().findByText("Saved");
     await expectAccessible();
-    await user.click(button("Done"));
-    await main().findByRole("heading", { level: 1, name: "Rollout" });
-    expect(main().getByText("Everyone has it.")).toBeTruthy();
-    expect(kept).toHaveLength(3);
+    expect(kept.at(-1)!.details).toMatchObject({
+      title: "Rollout",
+      content: { goal: "Everyone has it." },
+    });
   });
 
   it("should have the focus once it is created from the menu", async () => {
@@ -314,20 +318,19 @@ describe("a plan", () => {
 
   it("should take decisions and steps by keyboard, and leave out blank ones", async () => {
     await show("Under 400 ms");
-    await user.click(button("Edit"));
     await user.click(field("Step 1"));
     await user.keyboard("{Enter}Measure it{Enter}");
     await user.click(button("Add a decision"));
     await user.click(button("Add a decision"));
-    const decision = within(screen.getByRole("group", { name: "Decision 2" }));
+    const decision = within(
+      screen.getByRole("listitem", { name: "Decision 2" }),
+    );
     await user.type(
       decision.getByRole("textbox", { name: "Why" }),
       "It is simple",
     );
 
-    await user.click(button("Done"));
-
-    await main().findByRole("heading", { level: 1 });
+    await main().findByText("Saved");
     expect(textOf(plan.id)).toMatchObject({
       steps: [
         "Keep the connection warm",
@@ -339,35 +342,38 @@ describe("a plan", () => {
         { title: null, why: "It is simple", insteadOf: "" },
       ],
     });
-    expect(main().getByText("A decision without a title")).toBeTruthy();
   });
 
   it("should leave the focus in a field that the person has gone to meanwhile", async () => {
+    kept = [
+      plan,
+      {
+        ...note,
+        details: { ...note.details, content: { kind: "note", text: "" } },
+      },
+    ];
     const frames: FrameRequestCallback[] = [];
-    await show("Under 400 ms");
     const later = vi
       .spyOn(window, "requestAnimationFrame")
       .mockImplementation((frame) => frames.push(frame));
-    await user.click(button("Edit"));
-    await user.click(field("Step 1"));
+    await show("Raft in one page");
+    await user.click(field("Title"));
     later.mockRestore();
 
     act(() => frames.forEach((frame) => frame(0)));
 
-    expect(document.activeElement).toBe(field("Step 1"));
+    expect(document.activeElement).toBe(field("Title"));
   });
 
   it("should take an empty step away with Backspace, and go to the one before", async () => {
     await show("Under 400 ms");
-    await user.click(button("Edit"));
     await user.clear(field("Step 2"));
 
     await user.keyboard("{Backspace}");
 
     expect(screen.queryByRole("textbox", { name: "Step 2" })).toBeNull();
     expect(document.activeElement).toBe(field("Step 1"));
-    await user.click(button("Done"));
-    await main().findByRole("heading", { level: 1 });
+    await main().findByText("Saved");
     expect(textOf(plan.id)).toMatchObject({
       steps: ["Keep the connection warm"],
     });
@@ -377,22 +383,18 @@ describe("a plan", () => {
 describe("what is typed", () => {
   it("should save itself once the person rests", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
 
-    await user.click(field("Text"));
-
-    await user.paste(" Then it dies.");
+    await write("Text", "Then it dies. ");
 
     await main().findByText("Saving");
     await main().findByText("Saved");
-    expect(textOf(note.id)).toBe("One leader takes every write. Then it dies.");
+    expect(textOf(note.id)).toBe("Then it dies. One leader takes every write.");
     expect(changes).toHaveLength(1);
   });
 
   it("should be saved at once when the person goes elsewhere", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
-    await user.type(field("Text"), " Then it dies.");
+    await write("Text", "Then it dies. ");
 
     await goHome();
 
@@ -401,27 +403,26 @@ describe("what is typed", () => {
 
   it("should keep the last title while there is none", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
     await user.clear(field("Title"));
-    await user.type(field("Text"), " Then it dies.");
+    await write("Text", "Then it dies. ");
     expect(main().getByText(/keeps its last title/)).toBeTruthy();
 
-    await user.click(button("Done"));
+    await user.click(tab("Home")!);
 
+    await user.click(await screen.findByRole("row", { name: /Raft in/ }));
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     expect(textOf(note.id)).toContain("Then it dies.");
   });
 
   it("should stay when it cannot be saved, also after the person left, until it is", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
-    await user.type(field("Text"), " Then it dies.");
+    await write("Text", "Then it dies. ");
     failures.change_item = "app.internal";
     await user.click(tab("Home")!);
     await screen.findByText("Not saved: Raft in one page");
 
     await user.click(tab("Raft in one page")!);
-    expect((field("Text") as HTMLTextAreaElement).value).toContain("it dies.");
+    expect(field("Text").textContent).toContain("it dies.");
     failures = {};
     await user.click(button("Try again"));
 
@@ -432,12 +433,11 @@ describe("what is typed", () => {
 
   it("should not go over a change from elsewhere until the person says so", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
     kept = [plan, { ...note, revision: 7 }];
-    await user.type(field("Text"), " Then it dies.");
+    await write("Text", "Then it dies. ");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("changed after you opened it");
-    await user.type(field("Text"), " Then another.");
+    await write("Text", "Then another. ");
     expect(changes).toEqual([]);
 
     await user.click(button("Try again"));
@@ -448,14 +448,10 @@ describe("what is typed", () => {
 
   it("should lose the signs that the core refuses", async () => {
     await show("Raft in one page");
-    await user.click(button("Edit"));
-    await user.click(field("Text"));
+    await write("Text", "\u0007Bell\u000b ");
 
-    await user.paste("\u0007Bell\u000b");
-    await user.click(button("Done"));
-
-    await main().findByText(/Bell/);
-    expect(textOf(note.id)).toBe("One leader takes every write.Bell");
+    await main().findByText("Saved");
+    expect(textOf(note.id)).toBe("Bell One leader takes every write.");
   });
 });
 
@@ -499,27 +495,6 @@ describe("the time of the last save", () => {
 
     await main().findByRole("heading", { level: 1, name: "Acme" });
     expect(status().getByText(/^Saved \d\d:\d\d$/)).toBeTruthy();
-  });
-});
-
-describe("a double-click on Done", () => {
-  it("should press nothing of what comes in its place", async () => {
-    await show("Raft in one page");
-    await user.click(button("Edit"));
-    await user.click(button("Done"));
-
-    const pointer = {
-      button: 0,
-      pointerId: 1,
-      pointerType: "mouse",
-      width: 1,
-    };
-    fireEvent.pointerDown(button("Edit"), pointer);
-    fireEvent.mouseDown(button("Edit"), { detail: 2 });
-    fireEvent.pointerUp(button("Edit"), pointer);
-    fireEvent.click(button("Edit"), { detail: 2 });
-
-    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });
 
@@ -567,6 +542,18 @@ describe("the items around the open one", () => {
     await main().findByRole("heading", { level: 1, name: "Checkout speed" });
   });
 
+  it("should go on being written when the tab of another is closed", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("row", { name: "Raft in one page" }));
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+
+    await user.click(tab("Close Under 400 ms")!);
+    await write("Text", "Then it dies. ");
+
+    await main().findByText("Saved");
+    expect(textOf(note.id)).toContain("Then it dies.");
+  });
+
   it("should be deleted after a question", async () => {
     await show("Raft in one page");
     await askToDelete();
@@ -600,7 +587,6 @@ describe("what a workspace has of its own", () => {
     await user.click(button("New note"));
     await user.type(field("Title"), "Holidays{Enter}");
     await screen.findByRole("textbox", { name: "Text" });
-    await user.click(button("Done"));
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     expect(kept.at(-1)).toMatchObject({ projectId: null });
 
@@ -645,7 +631,7 @@ describe("what a workspace has of its own", () => {
         projectId: null,
         details: {
           title: "Ask Lina about receipts",
-          content: { text: "Ask Lina\tabout receipts \nBefore Friday" },
+          content: { text: "Ask Lina\tabout receipts\nBefore Friday" },
         },
       },
     ]);
@@ -743,9 +729,9 @@ describe("what a workspace has of its own", () => {
     kept = [own(1, "Holidays")];
     await enter();
     await user.click(await main().findByRole("button", { name: /Holidays/ }));
-    await user.click(await main().findByRole("button", { name: "Edit" }));
+    await screen.findByRole("textbox", { name: "Text" });
     failures.change_item = "app.internal";
-    await user.type(field("Text"), " in July");
+    await write("Text", "July: ");
     await user.click(tab("Home")!);
     await user.click(button("More"));
     await user.click(

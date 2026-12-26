@@ -90,7 +90,11 @@
   color: var(--text-muted);
 }
 
-/* A block that is selected as a whole. */
+/* A block that is selected as a whole, without the colour of selected words in it. */
+.text:global(.ProseMirror-hideselection) ::selection {
+  background: transparent;
+}
+
 .text :global(.ProseMirror-selectednode) {
   border-radius: 4px;
   outline: none;

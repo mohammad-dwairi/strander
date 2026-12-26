@@ -1,0 +1,315 @@
+import { EditorState, TextSelection } from "prosemirror-state";
+import { EditorView } from "prosemirror-view";
+import { afterEach, describe, expect, it } from "vitest";
+import { readSyntax } from "../markdown/tree";
+import { gapsFor, unitAt } from "./blocks";
+import { moveTo } from "./commands";
+import type { Level } from "./kinds";
+import { clipboardText, pluginsFor } from "./plugins";
+import { open } from "./read";
+import { createWriter } from "./write";
+
+let view: EditorView;
+let write: ReturnType<typeof createWriter>;
+
+/** Opens a text with the cursor where "^" stands in it, or at its end. */
+function start(
+  marked: string,
+  { level = 2 as Level, keepsLines = false } = {},
+) {
+  const text = marked.replace("^", "");
+  const opened = open(text, readSyntax(text), { keepsLines });
+  write = createWriter(opened.origins);
+  view = new EditorView(
+    document.body.appendChild(document.createElement("div")),
+    {
+      state: EditorState.create({
+        doc: opened.doc,
+        plugins: pluginsFor({ level, placeholder: "", keepsLines }),
+      }),
+    },
+  );
+  const before = marked.split("^")[0];
+  // The word before the cursor finds the place, whatever signs stand in front of it.
+  const word = /[\p{L}\d]*$/u.exec(before)![0];
+  let at = view.state.doc.content.size - 1;
+  if (marked.includes("^"))
+    view.state.doc.descendants((node, place) => {
+      const found = node.text?.indexOf(word) ?? -1;
+      if (word && found >= 0) at = place + found + word.length;
+    });
+  view.dispatch(
+    view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at))),
+  );
+}
+
+/** Presses keys as a person does: signs one by one, and keys by their names between braces. */
+function type(keys: string) {
+  for (const [, name, sign] of keys.matchAll(/\{(.+?)\}|([^])/g)) {
+    if (sign) {
+      const { from, to } = view.state.selection;
+      const insert = () => view.state.tr.insertText(sign, from, to);
+      if (
+        !view.someProp("handleTextInput", (f) =>
+          f(view, from, to, sign, insert),
+        )
+      )
+        view.dispatch(insert());
+      continue;
+    }
+    const parts = name.split("-");
+    const event = new KeyboardEvent("keydown", {
+      key: parts.at(-1),
+      ctrlKey: parts.includes("Mod"),
+      altKey: parts.includes("Alt"),
+      shiftKey: parts.includes("Shift"),
+    });
+    view.someProp("handleKeyDown", (f) => f(view, event));
+  }
+}
+
+const now = () => write(view.state.doc);
+
+/** Selects words as a person does with the pointer. */
+function select(words: string) {
+  view.state.doc.descendants((node, at) => {
+    const from = node.text?.indexOf(words) ?? -1;
+    if (from < 0) return;
+    const { doc, tr } = view.state;
+    view.dispatch(
+      tr.setSelection(
+        TextSelection.create(doc, at + from, at + from + words.length),
+      ),
+    );
+  });
+}
+
+afterEach(() => {
+  view.destroy();
+  document.body.replaceChildren();
+});
+
+describe("signs that are typed", () => {
+  it.each([
+    ["a heading", "## Goal", "## Goal"],
+    [
+      "a list, which an empty item ends",
+      "- a{Enter}b{Enter}{Enter}c",
+      "- a\n- b\n\nc",
+    ],
+    [
+      "a list in a list",
+      "1. a{Enter}{Tab}b{Enter}{Shift-Tab}c",
+      "1. a\n   1. b\n2. c",
+    ],
+    ["tasks", "[] a{Enter}b", "- [ ] a\n- [ ] b"],
+    ["a task that is done", "[x] a", "- [x] a"],
+    ["a quote", "> a{Enter}{Enter}b", "> a\n\nb"],
+    [
+      "code with its language",
+      "```rust{Enter}a{Enter}**b**{Enter}{Enter}c",
+      "```rust\na\n**b**\n```\n\nc",
+    ],
+    ["a line across the page", "a{Enter}---{Enter}b", "a\n\n---\n\nb"],
+    ["the dash that macOS makes of two", "—-{Enter}b", "---\n\nb"],
+    ["words with marks", "**a** *b* ~~c~~ `d_` e", "**a** *b* ~~c~~ `d_` e"],
+    [
+      "a link",
+      "[a](https://raft.github.io) b",
+      "[a](https://raft.github.io) b",
+    ],
+    ["another line in a paragraph", "a{Shift-Enter}b", "a\\\nb"],
+  ])("should become %s", (_, keys, text) => {
+    start("");
+    type(keys);
+    expect(now()).toBe(text);
+    view.destroy();
+    // It reads the same once it is opened again.
+    start(text);
+    expect(now()).toBe(text);
+  });
+
+  it("should stay signs where they stand for nothing", () => {
+    start("");
+    type("2 * 3 * 4, a_b_c and [a](javascript:alert)");
+    expect(view.state.doc.textContent).toBe(
+      "2 * 3 * 4, a_b_c and [a](javascript:alert)",
+    );
+  });
+
+  it("should be there again after Backspace", () => {
+    start("");
+    type("- {Backspace}");
+    expect(view.state.doc.textContent).toBe("- ");
+  });
+
+  it("should make no heading that is larger than its section", () => {
+    start("", { level: 3 });
+    type("# a");
+    expect(now()).toBe("### a");
+  });
+});
+
+describe("the menu of kinds", () => {
+  it("should put in what is chosen by its name", () => {
+    start("a");
+    type("{Enter}/bul{Enter}b");
+    expect(now()).toBe("a\n\n- b");
+  });
+
+  it("should turn the line into it, and keep its words", () => {
+    start("a");
+    type(" /head{ArrowDown}{Enter}");
+    expect(now()).toBe("### a");
+  });
+
+  it("should leave the sign after Escape, and within a word", () => {
+    start("a");
+    type(" /{Escape}{Enter}and/or{Enter}b");
+    expect(now()).toBe("a /\n\nand/or\n\nb");
+  });
+});
+
+describe("keys", () => {
+  it.each([
+    ["{Mod-b}", "a **b** c"],
+    ["{Mod-i}", "a *b* c"],
+    ["{Mod-e}", "a `b` c"],
+    ["{Mod-b}{Mod-b}", "a b c"],
+  ])("should mark the words that are selected with %s", (keys, text) => {
+    start("a b c");
+    select("b");
+    type(keys);
+    expect(now()).toBe(text);
+  });
+
+  it("should move a block over its neighbour, and take it back", () => {
+    start("a\n\nb^\n\nc");
+    type("{Mod-Alt-ArrowUp}");
+    expect(now()).toBe("b\n\na\n\nc");
+    type("!{Mod-Alt-ArrowDown}{Mod-Alt-ArrowDown}{Mod-Alt-ArrowDown}");
+    expect(now()).toBe("a\n\nc\n\nb!");
+    type("{Mod-z}{Mod-z}{Mod-z}{Mod-z}");
+    expect(now()).toBe("a\n\nb\n\nc");
+  });
+
+  it("should duplicate a block", () => {
+    start("- a\n- b^");
+    type("{Mod-d}");
+    expect(now()).toBe("- a\n- b\n- b");
+  });
+
+  it("should tick the task that the cursor is in", () => {
+    start("- [ ] a\n- [ ] b^");
+    type("{Mod-Enter}");
+    expect(now()).toBe("- [ ] a\n- [x] b");
+  });
+
+  it("should take nothing away by typing over a selected block", () => {
+    start("a\n\nb^");
+    type("{Escape}x");
+    expect(now()).toBe("a\n\nb");
+    type("{Enter}x");
+    expect(now()).toBe("a\n\nbx");
+    type("{Escape}{Backspace}");
+    expect(now()).toBe("a");
+  });
+
+  it("should make text of a heading, and of an item, at their start", () => {
+    start("## ^");
+    type("{Backspace}a");
+    expect(now()).toBe("a");
+  });
+
+  it("should part a line from the lines after it with Return", () => {
+    start("a^\nb", { keepsLines: true });
+    type("{Enter}- c");
+    expect(now()).toBe("a\n\n- c\n\nb");
+  });
+
+  it("should reach the Markdown of a table, and leave it", () => {
+    start("| a |\n| - |\n| 1 |");
+    type("{ArrowDown}b");
+    expect(now()).toBe("| a |\n| - |\n| 1 |\n\nb");
+  });
+});
+
+describe("a block that is dragged", () => {
+  const text = "a\n\n- b\n- c\n  - d\n\ne\n\n| t |\n| - |";
+  const drag = (words: string, place: (gaps: number) => number) => {
+    start(text);
+    select(words);
+    const { state } = view;
+    const unit = unitAt(state.selection.$from)!;
+    const gaps = gapsFor(state.doc, unit);
+    view.dispatch(moveTo(state, unit, gaps[place(gaps.length)].at));
+    return now();
+  };
+
+  it("should land at each end of the text", () => {
+    expect(drag("e", () => 0)).toBe(
+      "e\n\na\n\n- b\n- c\n  - d\n\n| t |\n| - |",
+    );
+    expect(drag("a", (gaps) => gaps - 1)).toBe(
+      "- b\n- c\n  - d\n\ne\n\n| t |\n| - |\n\na",
+    );
+  });
+
+  it("should take the list with it when an item leaves its own", () => {
+    expect(drag("d", () => 0)).toBe(
+      "- d\n\na\n\n- b\n- c\n\ne\n\n| t |\n| - |",
+    );
+    expect(drag("c", () => 1)).toBe(
+      "a\n\n- c\n  - d\n- b\n\ne\n\n| t |\n| - |",
+    );
+  });
+
+  it("should lose nothing, wherever it lands", () => {
+    const signs = (text: string) =>
+      [...text.replace(/\W/g, "")].sort().join("");
+    for (const words of ["a", "b", "c", "d", "e"])
+      for (let place = 0; place < 9; place += 1) {
+        const moved = drag(words, (gaps) => Math.min(place, gaps - 1));
+        expect(signs(moved), `${words} to ${place}: ${moved}`).toBe(
+          signs(text),
+        );
+        view.destroy();
+      }
+  });
+});
+
+describe("the clipboard", () => {
+  const paste = (data: Record<string, string>) => {
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(event, {
+      clipboardData: { getData: (type: string) => data[type] ?? "" },
+    });
+    view.dom.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("should be read as Markdown, and never as HTML", () => {
+    start("a^");
+    const isTaken = paste({
+      "text/plain": " **b**\r\n\r\n- c\u0007",
+      "text/html": "<img src=x onerror=hostile()><h1>html</h1>",
+    });
+    expect(isTaken).toBe(true);
+    expect(now()).toBe("a **b**\n\n- c");
+  });
+
+  it("should keep its signs in code", () => {
+    start("```\na^\n```");
+    paste({ "text/plain": "**b**\n- c" });
+    expect(now()).toBe("```\na**b**\n- c\n```");
+  });
+
+  it("should get Markdown, or words alone from within a line", () => {
+    const all = "## a\n\n- [x] **b**\n- [ ] c";
+    start(all);
+    const { doc } = view.state;
+    expect(clipboardText(doc.slice(0, doc.content.size))).toBe(all);
+    select("b");
+    expect(clipboardText(view.state.selection.content())).toBe("b");
+  });
+});

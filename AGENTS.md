@@ -48,7 +48,8 @@ src-tauri/          the app crate: the window and the commands
 src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
-  components/       controls that know no record; `markdown/` draws text that anybody wrote
+  components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
+                    writes it
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -88,6 +89,17 @@ src/                the page
 - **An item is saved while it is written**, by `features/items/writings.ts`: once the person rests, and at once when they go
   elsewhere. What could not be saved stays there and is named in the status bar. What changed elsewhere is written over
   only when the person says so. A quit can lose what was typed in the last half second.
+- **Reading and writing are one view.** An item has no mode for editing: it is written where it is read, and looks the same
+  for both. A text looks finished while it is written, and a person chooses what a block is, never how it looks.
+- **A text is Markdown**, before and after `components/editor/`, so that a person, a tool and an AI session read the same.
+  What nobody changed is written back sign for sign, and only a block that was changed is written anew: see `read.ts` and
+  `write.ts` there. What the editor has no block for, such as a table, is kept as it was written, drawn while it is read,
+  and written with its signs. `markdown.test.ts` proves it with every sample and with texts at random: a new kind of
+  block goes into its generator too.
+- **A kind of block** is a node in `schema.ts`, a line in `kinds.ts`, which "/" and the handle of a block list, and what
+  makes it in `commands.ts`. The editor stands on ProseMirror. Its menu of "/" is no menu of React Aria, because the focus
+  has to stay in the text.
+- **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
 - **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, or
@@ -121,10 +133,12 @@ everything through commands, and never reads a file, starts a process, holds a s
 - The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
-- Markdown is drawn by `components/markdown/Markdown.tsx` alone. HTML in it is text, a link shows its address and cannot be
+- Markdown is drawn by `components/markdown/Markdown.tsx`, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
   followed, and no image is loaded. A long text is read in a worker, which is stopped when it takes too long. Add each new
-  way to act to `hostile.ts` there: the tests of the page and of the built app draw every one. `dependencies.test.ts`
+  way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.
+- The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
+  because it is a page that somebody else wrote. Nothing can be dropped into a text.
 - The environment is read in `rover_core::config` alone, which refuses a value it does not know. Launch arguments are not
   read.
 - A file that a newer Rover wrote, or that does not parse, is refused and never written over.

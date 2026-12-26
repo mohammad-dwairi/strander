@@ -78,20 +78,7 @@ const task = new InputRule(/^\[( |x|)\]\s$/i, (state, found, start, end) => {
   return tr.setNodeMarkup($in.before(depth), null, taskAttrs(isDone));
 });
 
-// macOS makes one long dash of the first two.
-const rule = new InputRule(/^(?:---|—-)$/, (state, _, start, end) => {
-  const { $from } = state.selection;
-  if ($from.depth !== 1 || $from.parent.content.size !== end - start)
-    return null;
-  return state.tr
-    .replaceWith($from.before(), $from.after(), [
-      nodes.rule.create(),
-      nodes.paragraph.create(),
-    ])
-    .scrollIntoView();
-});
-
-/** The signs of Markdown, each of which becomes what it stands for as soon as it is typed. */
+/** The signs of Markdown, each of which becomes what it stands for as soon as it is typed, or at Return: see `enter`. */
 export const markdownRules = (level: Level) =>
   inputRules({
     rules: [
@@ -107,9 +94,7 @@ export const markdownRules = (level: Level) =>
           before.childCount + (before.attrs.start as number) === Number(start),
       ),
       wrappingInputRule(/^>\s$/, nodes.blockquote),
-      textblockTypeInputRule(/^```$/, nodes.code_block),
       task,
-      rule,
       link,
       between("**", marks.strong),
       between("__", marks.strong),

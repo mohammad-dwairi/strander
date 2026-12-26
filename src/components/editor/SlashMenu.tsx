@@ -1,7 +1,7 @@
 import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { useLayoutEffect, useRef } from "react";
-import { Popover } from "react-aria-components";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Popover, type PopoverProps } from "react-aria-components";
 import { Icon } from "../Icon";
 import styles from "./Editor.module.css";
 import { findKinds, type Level } from "./kinds";
@@ -12,6 +12,9 @@ export interface SlashMenuProps {
   readonly state: EditorState;
   readonly level: Level;
 }
+
+/** The room that the whole list takes, in pixels. */
+const HEIGHT = 290;
 
 /**
  * The kinds of block that can be added where "/" was typed. The cursor stays in the text, where the person goes on typing
@@ -34,6 +37,12 @@ interface KindsProps {
 
 function Kinds({ view, level, from, query, chosen }: KindsProps) {
   const anchor = useRef<HTMLSpanElement>(null);
+  // Chosen once: a list that gets shorter as the person types would go from one side of the line to the other.
+  const [placement] = useState<PopoverProps["placement"]>(() =>
+    window.innerHeight - view.coordsAtPos(from).bottom < HEIGHT
+      ? "top start"
+      : "bottom start",
+  );
   const list = useRef<HTMLUListElement>(null);
   // Before the popover looks where its anchor is.
   useLayoutEffect(() => {
@@ -55,7 +64,8 @@ function Kinds({ view, level, from, query, chosen }: KindsProps) {
         triggerRef={anchor}
         isOpen
         isNonModal
-        placement="bottom start"
+        placement={placement}
+        shouldFlip={false}
         className={styles.popover}
         // A press in the list leaves the cursor where it is.
         onMouseDown={(event) => event.preventDefault()}

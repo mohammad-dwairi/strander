@@ -17,6 +17,7 @@ import {
   moveTo,
   removeBlock,
   turnInto,
+  writeInBlock,
 } from "./commands";
 import styles from "./Editor.module.css";
 import { kindsFor, type Level } from "./kinds";
@@ -89,6 +90,8 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       : undefined;
 
   useEffect(() => {
+    // The menu is over the page, and is about the block that it was opened for.
+    if (isOpen) return;
     const page = view.dom.parentElement!.parentElement!;
     function find(event: PointerEvent) {
       if (event.buttons > 0) return;
@@ -111,19 +114,27 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       page.removeEventListener("pointermove", find);
       page.removeEventListener("pointerleave", leave);
     };
-  }, [view]);
+  }, [view, isOpen]);
+
+  /** Shows which block it is about. */
+  function select({ at }: Unit) {
+    const { doc, tr } = view.state;
+    view.dispatch(tr.setSelection(NodeSelection.create(doc, at)));
+  }
+
+  /** Goes on writing in the block, which stays selected only when it holds no words. */
+  function goOn() {
+    writeInBlock(view.state, view.dispatch);
+    view.focus();
+  }
 
   function open(unit: Unit) {
-    view.dispatch(
-      view.state.tr.setSelection(NodeSelection.create(view.state.doc, unit.at)),
-    );
+    select(unit);
     setOpen(true);
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (!unit || event.button !== 0) return;
-    // The focus stays in the text.
-    event.preventDefault();
     const button = event.currentTarget;
     const startedAt = event.clientY;
     const scroller = scrollerOf(view.dom);
@@ -161,6 +172,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       y = clientY;
       if (gaps || Math.abs(y - startedAt) < SLACK) return;
       gaps = gapsFor(view.state.doc, unit!);
+      select(unit!);
       follow();
     }
     function end(isDropped: boolean) {
@@ -177,7 +189,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       setBeside(undefined);
       if (isDropped && target)
         view.dispatch(moveTo(view.state, unit!, target.at));
-      view.focus();
+      goOn();
     }
     const onUp = () => end(true);
     const onLost = () => end(false);
@@ -199,7 +211,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
     (unit.node.firstChild !== null && isTextLine(unit.node.firstChild.type));
   const close = () => {
     setOpen(false);
-    view.focus();
+    goOn();
   };
   return (
     <>
@@ -213,6 +225,8 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
         style={{ top: beside!.top }}
         data-dragged={isDragged || undefined}
         onPointerDown={onPointerDown}
+        // The focus stays in the text.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           // A press by assistive technology has no pointer.
           if (event.detail === 0) open(unit);

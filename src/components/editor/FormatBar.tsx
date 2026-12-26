@@ -184,7 +184,7 @@ function Address({
     const whole = /^[a-z][a-z\d+.-]*:/i.test(address)
       ? address
       : `https://${address}`;
-    if (webAddress(whole)) onDone(whole);
+    if (!/\s/.test(whole) && webAddress(whole)) onDone(whole);
     else setWrong(true);
   }
   return (

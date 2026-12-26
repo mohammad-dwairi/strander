@@ -5,7 +5,7 @@
   box-sizing: border-box;
   max-width: 760px;
   min-height: 100%;
-  padding: 28px 40px 48px;
+  padding: 28px 40px 0;
 }
 
 .form {
@@ -13,6 +13,11 @@
   flex: 1;
   flex-direction: column;
   gap: 24px;
+}
+
+/* A text that is all of the page goes on to its lower edge. */
+.form:not(:has([data-page])) {
+  padding-bottom: 48px;
 }
 
 .title {

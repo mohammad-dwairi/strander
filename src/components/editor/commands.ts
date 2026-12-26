@@ -316,7 +316,7 @@ export const selectBlock: Command = (state, dispatch) => {
 };
 
 /** Goes on writing at the end of the block that is selected. */
-const writeInBlock: Command = (state, dispatch) => {
+export const writeInBlock: Command = (state, dispatch) => {
   const { selection } = state;
   if (!(selection instanceof NodeSelection) || selection.node.isAtom)
     return false;
@@ -341,9 +341,54 @@ const endCode: Command = (state, dispatch) => {
   )(state, dispatch);
 };
 
+/** Makes code of "```", with its language after it, and a line across the page of "---". */
+const readSigns: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  const { parent } = $from;
+  if (!empty || parent.type !== nodes.paragraph) return false;
+  const text = parent.textContent;
+  if ($from.parentOffset !== text.length) return false;
+  const clear: Command = (now, step) => {
+    step?.(now.tr.delete($from.start(), $from.end()));
+    return true;
+  };
+  const code = /^```([\w+#.-]*)$/.exec(text);
+  if (code)
+    return inTurn(
+      clear,
+      flatten,
+      setBlockType(nodes.code_block, { language: code[1] || null }),
+    )(state, dispatch);
+  // macOS makes one long dash of the first two.
+  if ($from.depth !== 1 || !/^(---|—-)$/.test(text)) return false;
+  return inTurn(clear, insertRule)(state, dispatch);
+};
+
+/** Return within a paragraph of more lines: the one with the cursor is a block of its own after it. */
+const splitLine: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  const { parent } = $from;
+  if (!empty || $from.depth !== 1 || parent.type !== nodes.paragraph)
+    return false;
+  let end: number | undefined;
+  parent.forEach((node, offset) => {
+    if (node.type === nodes.line_end && offset >= $from.parentOffset)
+      end ??= $from.start() + offset;
+  });
+  if (end === undefined) return false;
+  const { tr } = state;
+  tr.delete(end, end + 1)
+    .split(end)
+    .split($from.pos);
+  tr.setSelection(TextSelection.create(tr.doc, $from.pos + 2));
+  dispatch?.(tr.scrollIntoView());
+  return true;
+};
+
 /** What Return does: another item, task or paragraph, and out of a list or a quote from an empty line. */
 export const enter = chainCommands(
   writeInBlock,
+  readSigns,
   endCode,
   newlineInCode,
   (state, dispatch) => {
@@ -354,6 +399,7 @@ export const enter = chainCommands(
     return splitListItem(nodes.list_item, attrs)(state, dispatch);
   },
   liftListItem(nodes.list_item),
+  splitLine,
   createParagraphNear,
   liftEmptyBlock,
   splitBlock,
