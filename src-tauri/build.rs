@@ -2,9 +2,12 @@
 /// it; a command left out of this list can be called from no window.
 const COMMANDS: &[&str] = &[
     "change_project",
+    "change_workspace",
     "create_project",
+    "create_workspace",
     "delete_project",
     "list_projects",
+    "list_workspaces",
     "write_log",
 ];
 

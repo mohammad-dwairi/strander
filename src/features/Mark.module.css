@@ -7,6 +7,10 @@
   font-weight: 600;
 }
 
+.mark[data-colour="workspace"] {
+  background: var(--mark-workspace);
+}
+
 .mark[data-colour="teal"] {
   background: var(--mark-teal);
 }

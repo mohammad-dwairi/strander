@@ -85,7 +85,7 @@ fn should_ignore_a_key_beside_the_arguments() {
 
     let reply = call(
         &window,
-        "list_projects",
+        "list_workspaces",
         json!({ "args": {}, "other": true }),
     );
 

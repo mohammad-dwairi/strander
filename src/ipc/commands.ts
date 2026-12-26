@@ -1,17 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CommandError } from "./types/CommandError";
 import type { NewProject } from "./types/NewProject";
+import type { NewWorkspace } from "./types/NewWorkspace";
 import type { PageLine } from "./types/PageLine";
 import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
+import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
+import type { Workspace } from "./types/Workspace";
+import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 interface Commands {
   change_project: { args: ProjectChange; result: Project };
+  change_workspace: { args: WorkspaceChange; result: Workspace };
   create_project: { args: NewProject; result: Project };
+  create_workspace: { args: NewWorkspace; result: Workspace };
   delete_project: { args: ProjectDeletion; result: null };
-  list_projects: { args: Record<string, never>; result: Project[] };
+  list_projects: { args: ProjectsOfWorkspace; result: Project[] };
+  list_workspaces: { args: Record<string, never>; result: Workspace[] };
   write_log: { args: PageLine; result: null };
 }
 
@@ -20,9 +27,12 @@ export type CommandName = keyof Commands;
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
   change_project: true,
+  change_workspace: true,
   create_project: true,
+  create_workspace: true,
   delete_project: true,
   list_projects: true,
+  list_workspaces: true,
   write_log: true,
 } satisfies Record<CommandName, true>);
 

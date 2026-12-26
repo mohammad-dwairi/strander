@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 
-use rover_core::projects::ProjectError;
+use rover_core::records::RecordError;
 use serde::Serialize;
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -81,18 +81,21 @@ impl CommandError {
     }
 }
 
-impl From<ProjectError> for CommandError {
-    fn from(error: ProjectError) -> Self {
+impl From<RecordError> for CommandError {
+    fn from(error: RecordError) -> Self {
         let code = match error {
-            ProjectError::NotFound => "project.not-found",
-            ProjectError::Changed => "project.changed",
-            ProjectError::TooMany => "project.too-many",
-            ProjectError::NewerVersion => "project.newer-version",
-            ProjectError::Damaged(place) => {
-                log::error!("The file of the projects does not parse: {place}");
-                return Self::user("project.damaged", "The file of the projects is damaged.");
+            RecordError::WorkspaceNotFound => "workspace.not-found",
+            RecordError::WorkspaceChanged => "workspace.changed",
+            RecordError::TooManyWorkspaces => "workspace.too-many",
+            RecordError::ProjectNotFound => "project.not-found",
+            RecordError::ProjectChanged => "project.changed",
+            RecordError::TooManyProjects => "project.too-many",
+            RecordError::NewerVersion => "records.newer-version",
+            RecordError::Damaged(place) => {
+                log::error!("The file of the records does not parse: {place}");
+                return Self::user("records.damaged", "The file of the records is damaged.");
             }
-            ProjectError::Storage(_) => return Self::internal(error),
+            RecordError::Storage(_) => return Self::internal(error),
         };
         Self::user(code, error.to_string())
     }
@@ -134,15 +137,15 @@ mod tests {
         let page = |error| serde_json::to_value(CommandError::from(error)).unwrap();
 
         assert_eq!(
-            page(ProjectError::Changed),
+            page(RecordError::ProjectChanged),
             json!({"kind": "user", "code": "project.changed", "message": "The project was changed since it was read."})
         );
         assert_eq!(
-            page(ProjectError::Damaged("line 3".into()))["code"],
-            "project.damaged"
+            page(RecordError::Damaged("line 3".into()))["code"],
+            "records.damaged"
         );
         assert_eq!(
-            page(ProjectError::Storage("denied".into()))["code"],
+            page(RecordError::Storage("denied".into()))["code"],
             "app.internal"
         );
     }

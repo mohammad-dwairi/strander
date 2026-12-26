@@ -7,6 +7,7 @@ mod command_list;
 mod error;
 mod logging;
 mod projects;
+mod workspaces;
 
 use std::fs;
 use std::path::Path;
@@ -14,7 +15,7 @@ use std::sync::{LazyLock, OnceLock};
 
 use rover_core::config::LogLevel;
 use rover_core::logging::{Masker, PageLimit, Secrets};
-use rover_core::projects::Projects;
+use rover_core::records::Records;
 use rover_lib::window;
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -26,7 +27,7 @@ use tauri::{App, WebviewWindow};
 struct Command {
     name: &'static str,
     valid_args: &'static str,
-    /// The code of the error it answers those with in [`app`], which has no project; `None` when it succeeds.
+    /// The code of the error it answers those with in [`app`], which has no workspace; `None` when it succeeds.
     fails_with: Option<&'static str>,
 }
 
@@ -34,23 +35,38 @@ struct Command {
 const COMMANDS: &[Command] = &[
     Command {
         name: "change_project",
-        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "details":
-            {"name": "Checkout speed", "goal": {"statement": "Checkout answers in under 400 ms", "measure": null}}}"#,
-        fails_with: Some("project.not-found"),
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "details":
+            {"name": "Checkout speed", "goal": "Checkout answers in under 400 ms"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_workspace",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "revision": 1, "name": "Acme"}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "create_project",
-        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
-            {"name": "Checkout speed", "goal": {"statement": "Checkout answers in under 400 ms", "measure": null}}}"#,
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
+            {"name": "Checkout speed", "goal": "Checkout answers in under 400 ms"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_workspace",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "name": "Acme"}"#,
         fails_with: None,
     },
     Command {
         name: "delete_project",
-        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea0", "revision": 1}"#,
-        fails_with: Some("project.not-found"),
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "list_projects",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_workspaces",
         valid_args: "{}",
         fails_with: None,
     },
@@ -107,7 +123,7 @@ fn app(folder: &Path) -> App<MockRuntime> {
     log_folder();
     mock_builder()
         .manage(PageLimit::default())
-        .manage(Projects::new(folder))
+        .manage(Records::new(folder))
         .invoke_handler(rover_lib::commands::handler())
         .build(rover_lib::context())
         .expect("the app builds")

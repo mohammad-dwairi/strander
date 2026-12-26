@@ -5,13 +5,30 @@
   padding: 28px 28px 32px;
 }
 
-.day {
+.header {
   padding: 0 12px;
+}
+
+.title {
   color: var(--text-strong);
   font-size: 27px;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.day {
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.label {
+  margin-bottom: 4px;
+  padding: 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .empty {
@@ -54,31 +71,16 @@
   min-width: 0;
 }
 
-.goal {
+.name {
   color: var(--text-strong);
   font-size: 17px;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
-  text-wrap: pretty;
 }
 
-.name {
-  overflow: hidden;
+.goal {
   color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.measure {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 7px;
-  width: 168px;
-}
-
-.story {
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }

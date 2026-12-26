@@ -33,6 +33,25 @@ impl<'de> Deserialize<'de> for Id {
 pub struct Line<const MAX: usize>(String);
 
 impl<const MAX: usize> Line<MAX> {
+    /// The line that `text` is.
+    ///
+    /// # Errors
+    ///
+    /// Fails with the rule that `text` breaks, and never with the text.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let line = text.trim();
+        if line.is_empty() {
+            return Err("a text is blank".into());
+        }
+        if line.chars().any(char::is_control) {
+            return Err("a text holds a control character".into());
+        }
+        if line.encode_utf16().count() > MAX {
+            return Err(format!("a text is longer than {MAX} UTF-16 code units"));
+        }
+        Ok(Self(line.to_owned()))
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -40,20 +59,7 @@ impl<const MAX: usize> Line<MAX> {
 
 impl<'de, const MAX: usize> Deserialize<'de> for Line<MAX> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        let line = text.trim();
-        if line.is_empty() {
-            return Err(D::Error::custom("a text is blank"));
-        }
-        if line.chars().any(char::is_control) {
-            return Err(D::Error::custom("a text holds a control character"));
-        }
-        if line.encode_utf16().count() > MAX {
-            return Err(D::Error::custom(format!(
-                "a text is longer than {MAX} UTF-16 code units"
-            )));
-        }
-        Ok(Self(line.to_owned()))
+        Self::parse(&String::deserialize(deserializer)?).map_err(D::Error::custom)
     }
 }
 

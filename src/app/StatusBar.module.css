@@ -17,7 +17,7 @@
   min-width: 0;
 }
 
-.last {
+.step {
   overflow: hidden;
   text-overflow: ellipsis;
 }

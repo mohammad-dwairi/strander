@@ -8,7 +8,7 @@ import {
 } from "react-aria-components";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { ProjectMark } from "../features/projects/ProjectMark";
+import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import styles from "./Contents.module.css";
 
@@ -17,7 +17,7 @@ const PROJECTS = "projects";
 
 export interface ContentsProps {
   readonly projects: readonly Project[];
-  /** The id of the project on screen, or nothing for Home. */
+  /** The id of the project on screen, or nothing for the workspace's home. */
   readonly openId?: string;
   readonly canCreate: boolean;
   readonly onGoTo: (id?: string) => void;
@@ -25,7 +25,7 @@ export interface ContentsProps {
   readonly onHide: () => void;
 }
 
-/** Everything there is, as a tree: one Tab stop, in which the arrow keys move and Return goes to a row. */
+/** Everything in the workspace, as a tree: one Tab stop, in which the arrow keys move and Return goes to a row. */
 export function Contents({
   projects,
   openId,
@@ -93,7 +93,11 @@ export function Contents({
               >
                 <TreeItemContent>
                   <span className={styles.chevron} />
-                  <ProjectMark project={project} size="small" />
+                  <Mark
+                    name={project.details.name}
+                    colour={project.colour}
+                    size="small"
+                  />
                   <span className={styles.name}>{project.details.name}</span>
                 </TreeItemContent>
               </TreeItem>

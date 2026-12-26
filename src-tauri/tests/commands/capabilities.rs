@@ -17,9 +17,12 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         DRAG,
         ZOOM,
         "allow-change-project",
+        "allow-change-workspace",
         "allow-create-project",
+        "allow-create-workspace",
         "allow-delete-project",
         "allow-list-projects",
+        "allow-list-workspaces",
         "allow-write-log",
     ],
 )];

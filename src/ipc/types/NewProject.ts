@@ -4,4 +4,4 @@ import type { ProjectDetails } from "./ProjectDetails";
 /**
  * A project to create. The page makes the id and keeps it for "Try again", so one intent makes one project.
  */
-export type NewProject = { id: string, details: ProjectDetails, };
+export type NewProject = { workspaceId: string, id: string, details: ProjectDetails, };

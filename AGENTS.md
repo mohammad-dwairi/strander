@@ -33,7 +33,7 @@ root ignores the read-only folders that some of them need. See a change working 
 ```
 crates/core/        rover-core: everything Rover does without a window. It never depends on Tauri
   src/config/       the build's configuration and the checked environment
-  src/projects/     the projects: what one is, and where they are kept
+  src/records/      workspaces and their projects: what each is, and where they are kept
   src/local/        files, written atomically
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
@@ -56,19 +56,22 @@ src/                the page
 
 ## 3. Conventions
 
-- **Where records are kept.** `rover_core::projects::Projects` is the only way to the projects. Its functions are what
-  a service would offer: async, with the id of a new record from the caller and the revision that a change was made on.
-  Today a file is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
+- **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
+  a record of another workspace is not found. Rover starts in the workspace that was open last. The page keeps only that
+  id, in `src/app/lastWorkspace.ts`. A workspace and a project each have a home page.
+- **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
+  would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
+  is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
-- **A rule is checked once**, by the type that is read: see `values.rs` and `projects/model.rs`. The same type reads what
+- **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **A change of the file's shape** raises `VERSION` in `projects/file.rs` and reads the older one.
+- **A change of the file's shape** raises `VERSION` in `records/file.rs` and reads the older one.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.
 - **A type that crosses to the page** derives `TS` with `#[ts(export)]`. Commit what `pnpm types` writes.
 - **An error** reaches the page as a kind, a stable code and a message. The page words it from the code, in
-  `features/projects/words.ts`.
+  `features/words.ts`.
 - **Colours** come from `src/styles/tokens.css` alone. A new pair of ink and ground goes into `contrast.test.ts`. The
   design has one theme, dark.
 - **Behaviour of controls** comes from React Aria Components.

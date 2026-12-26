@@ -4,33 +4,57 @@ import { Button, IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { DeleteProject } from "../features/projects/DeleteProject";
 import { EditProject, NewProject } from "../features/projects/ProjectForm";
-import { ProjectView } from "../features/projects/ProjectView";
+import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
-import { Today } from "../features/projects/Today";
-import { errorWords } from "../features/projects/words";
+import { errorWords } from "../features/words";
+import { useWorkspaces } from "../features/workspaces/queries";
+import {
+  FirstWorkspace,
+  NewWorkspace,
+  RenameWorkspace,
+} from "../features/workspaces/WorkspaceForm";
+import { WorkspaceHome } from "../features/workspaces/WorkspaceHome";
 import { Contents } from "./Contents";
 import styles from "./Frame.module.css";
+import { keepLastWorkspace, lastWorkspace } from "./lastWorkspace";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
 import { useNow } from "./useNow";
 
-type OpenDialog = "new" | "edit" | "delete";
+type OpenDialog =
+  | "new-workspace"
+  | "rename-workspace"
+  | "new-project"
+  | "edit-project"
+  | "delete-project";
 
-/** The window: its bars, the contents, and Home or one project in the middle. */
+/** The window: its bars, the contents of the open workspace, and the home of the workspace or of one of its projects. */
 export function Frame() {
-  const { data: projects, error, refetch } = useProjects();
+  const workspaces = useWorkspaces();
+  const [workspaceId, setWorkspaceId] = useState(lastWorkspace);
+  const workspace =
+    workspaces.data?.find(({ id }) => id === workspaceId) ??
+    workspaces.data?.[0];
+  const projects = useProjects(workspace?.id);
   const now = useNow();
-  /** The id of the project on screen, or nothing for Home. */
+  /** The id of the project on screen, or nothing for the workspace's home. */
   const [openId, setOpenId] = useState<string>();
   const [dialog, setDialog] = useState<OpenDialog>();
   const [isContentsShown, setContentsShown] = useState(true);
-  const list = projects ?? [];
+  const list = projects.data ?? [];
   const project = list.find(({ id }) => id === openId);
   // Nothing is created while the list cannot be read: the core would refuse it too.
-  const canCreate = projects !== undefined;
-  const create = () => setDialog("new");
+  const canCreate = projects.data !== undefined;
+  const failed = [workspaces, projects].find(({ error }) => error);
+  const create = () => setDialog("new-project");
   const close = () => setDialog(undefined);
   const goTo = (id?: string) => setOpenId(id);
+  const openWorkspace = (id: string) => {
+    setWorkspaceId(id);
+    keepLastWorkspace(id);
+    goTo();
+    close();
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -42,7 +66,7 @@ export function Frame() {
       if (!isNew) return;
       event.preventDefault();
       // A dialog that is open stays: what is typed in it would be lost.
-      if (canCreate) setDialog((open) => open ?? "new");
+      if (canCreate) setDialog((open) => open ?? "new-project");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -51,25 +75,31 @@ export function Frame() {
   return (
     <div className={styles.window}>
       <TitleBar
+        workspaces={workspaces.data ?? []}
+        workspace={workspace}
         projects={list}
         project={project}
         canCreate={canCreate}
+        onOpenWorkspace={openWorkspace}
+        onCreateWorkspace={() => setDialog("new-workspace")}
         onGoTo={goTo}
         onCreate={create}
       />
       <div className={styles.middle}>
         <div className={styles.stripe}>
-          <button
-            type="button"
-            aria-label="Contents"
-            aria-pressed={isContentsShown}
-            className={styles.switch}
-            onClick={() => setContentsShown(!isContentsShown)}
-          >
-            <Icon name="folder" />
-          </button>
+          {workspace && (
+            <button
+              type="button"
+              aria-label="Contents"
+              aria-pressed={isContentsShown}
+              className={styles.switch}
+              onClick={() => setContentsShown(!isContentsShown)}
+            >
+              <Icon name="folder" />
+            </button>
+          )}
         </div>
-        {isContentsShown && (
+        {workspace && isContentsShown && (
           <Contents
             projects={list}
             openId={project?.id}
@@ -80,63 +110,90 @@ export function Frame() {
           />
         )}
         <main className={styles.panel}>
-          <header className={styles.tabs}>
-            <span className={styles.tab}>
-              <Icon name={project ? "goal" : "home"} />
-              {project ? "Goal" : "Today"}
-            </span>
-            <span className={styles.actions}>
-              {project ? (
-                <>
-                  <IconButton
-                    icon="pencil"
-                    label="Edit project"
-                    onPress={() => setDialog("edit")}
-                  />
-                  <IconButton
-                    icon="trash"
-                    label="Delete project"
-                    onPress={() => setDialog("delete")}
-                  />
-                </>
-              ) : (
-                <Button icon="plus" onPress={create} isDisabled={!canCreate}>
-                  New project
-                </Button>
-              )}
-            </span>
-          </header>
+          {workspace && (
+            <header className={styles.tabs}>
+              <span className={styles.tab}>
+                <Icon name="home" />
+                Home
+              </span>
+              <span className={styles.actions}>
+                {project ? (
+                  <>
+                    <IconButton
+                      icon="pencil"
+                      label="Edit project"
+                      onPress={() => setDialog("edit-project")}
+                    />
+                    <IconButton
+                      icon="trash"
+                      label="Delete project"
+                      onPress={() => setDialog("delete-project")}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <IconButton
+                      icon="pencil"
+                      label="Rename workspace"
+                      onPress={() => setDialog("rename-workspace")}
+                    />
+                    <Button
+                      icon="plus"
+                      onPress={create}
+                      isDisabled={!canCreate}
+                    >
+                      New project
+                    </Button>
+                  </>
+                )}
+              </span>
+            </header>
+          )}
           <div className={styles.content}>
-            {error && (
+            {failed?.error && (
               <div className={styles.failure}>
-                <Banner onRetry={() => void refetch()}>
-                  {errorWords(error)}
+                <Banner onRetry={() => void failed.refetch()}>
+                  {errorWords(failed.error)}
                 </Banner>
               </div>
             )}
-            {project ? (
-              <ProjectView
-                key={project.id}
-                project={project}
+            {workspaces.data?.length === 0 && (
+              <FirstWorkspace onCreated={({ id }) => openWorkspace(id)} />
+            )}
+            {project && (
+              <ProjectHome key={project.id} project={project} now={now} />
+            )}
+            {workspace && !project && (
+              <WorkspaceHome
+                key={workspace.id}
+                workspace={workspace}
+                projects={projects.data}
                 now={now}
-                onEdit={() => setDialog("edit")}
+                onOpen={goTo}
+                onCreate={create}
               />
-            ) : (
-              projects && (
-                <Today
-                  projects={projects}
-                  now={now}
-                  onOpen={goTo}
-                  onCreate={create}
-                />
-              )
             )}
           </div>
         </main>
       </div>
-      <StatusBar projects={list} project={project} now={now} />
-      {dialog === "new" && (
+      <StatusBar
+        workspace={workspace}
+        projects={list}
+        project={project}
+        now={now}
+      />
+      {dialog === "new-workspace" && (
+        <NewWorkspace
+          onCreated={({ id }) => openWorkspace(id)}
+          onClose={close}
+        />
+      )}
+      {dialog === "rename-workspace" && workspace && (
+        <RenameWorkspace workspace={workspace} onClose={close} />
+      )}
+      {dialog === "new-project" && workspace && (
         <NewProject
+          workspaceId={workspace.id}
           onCreated={({ id }) => {
             goTo(id);
             close();
@@ -144,10 +201,10 @@ export function Frame() {
           onClose={close}
         />
       )}
-      {dialog === "edit" && project && (
+      {dialog === "edit-project" && project && (
         <EditProject project={project} onClose={close} />
       )}
-      {dialog === "delete" && project && (
+      {dialog === "delete-project" && project && (
         <DeleteProject project={project} onDeleted={close} onClose={close} />
       )}
     </div>

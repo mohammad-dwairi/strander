@@ -10,7 +10,7 @@ fn should_answer_each_command_from_the_main_window() {
     let window = open(&app);
     for command in COMMANDS.iter().rev() {
         let args: Value = serde_json::from_str(command.valid_args).unwrap();
-        // Each is called on an app without a project.
+        // Each is called on an app without a workspace.
         let _ = fs::remove_file(folder.path().join("projects.json"));
 
         let reply = call(&window, command.name, json!({ "args": args }));

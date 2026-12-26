@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -10,21 +11,28 @@ import type { Project } from "../../ipc/types/Project";
 import type { ProjectChange } from "../../ipc/types/ProjectChange";
 import type { ProjectDeletion } from "../../ipc/types/ProjectDeletion";
 
-const key = ["projects"];
+const keyOf = (workspaceId: string) => ["projects", workspaceId];
 
-/** Every project, the oldest first. */
-export function useProjects() {
-  return useQuery({ queryKey: key, queryFn: () => call("list_projects", {}) });
+/** Every project of a workspace, the oldest first. Nothing is read while no workspace is open. */
+export function useProjects(workspaceId?: string) {
+  return useQuery({
+    queryKey: keyOf(workspaceId ?? ""),
+    queryFn: workspaceId
+      ? () => call("list_projects", { workspaceId })
+      : skipToken,
+  });
 }
 
 /** Writes what a command answered into the list. A read under way can be older than it, so it is stopped first. */
 async function write(
   cache: QueryClient,
+  workspaceId: string,
   change: (projects: Project[]) => Project[],
 ) {
-  await cache.cancelQueries({ queryKey: key });
+  const queryKey = keyOf(workspaceId);
+  await cache.cancelQueries({ queryKey });
   cache.setQueryData<Project[]>(
-    key,
+    queryKey,
     (projects) => projects && change(projects),
   );
 }
@@ -35,7 +43,7 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: (project: NewProject) => call("create_project", project),
     onSuccess: (created) =>
-      write(cache, (projects) => [
+      write(cache, created.workspaceId, (projects) => [
         ...projects.filter(({ id }) => id !== created.id),
         created,
       ]),
@@ -48,12 +56,13 @@ export function useChangeProject() {
   return useMutation({
     mutationFn: (change: ProjectChange) => call("change_project", change),
     onSuccess: (changed) =>
-      write(cache, (projects) =>
+      write(cache, changed.workspaceId, (projects) =>
         projects.map((project) =>
           project.id === changed.id ? changed : project,
         ),
       ),
-    onError: () => cache.invalidateQueries({ queryKey: key }),
+    onError: (_, { workspaceId }) =>
+      cache.invalidateQueries({ queryKey: keyOf(workspaceId) }),
   });
 }
 
@@ -62,8 +71,11 @@ export function useDeleteProject() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (deletion: ProjectDeletion) => call("delete_project", deletion),
-    onSuccess: (_, { id }) =>
-      write(cache, (projects) => projects.filter((p) => p.id !== id)),
-    onError: () => cache.invalidateQueries({ queryKey: key }),
+    onSuccess: (_, { workspaceId, id }) =>
+      write(cache, workspaceId, (projects) =>
+        projects.filter((project) => project.id !== id),
+      ),
+    onError: (_, { workspaceId }) =>
+      cache.invalidateQueries({ queryKey: keyOf(workspaceId) }),
   });
 }

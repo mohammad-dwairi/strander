@@ -1,10 +1,11 @@
 # Rover
 
-A desktop home for a person's knowledge and projects. Each project has one goal, and everything in Rover can be worked
-on by the person or by an AI session.
+A desktop home for a person's knowledge and projects. It starts in a workspace. A workspace has projects, and each
+project has one goal. Everything in Rover can be worked on by the person or by an AI session.
 
 Rover is built with Tauri 2: a Rust core, and a React and TypeScript page in the system webview. It is built for macOS
-first. This version has Home and projects. It keeps them in a file on the Mac, and signs nobody in yet.
+first. This version has workspaces and projects, each with a home page. It keeps them in a file on the Mac, and signs nobody in
+yet.
 
 Read [AGENTS.md](AGENTS.md) before changing anything.
 
@@ -20,7 +21,7 @@ pnpm tauri dev                               # the app, with hot reload for the 
 pnpm tauri build --debug --bundles app       # an app to open: target/debug/bundle/macos/Rover.app
 ```
 
-Start it with `ROVER_PROFILE=<name>` to keep that launch's projects apart from your own.
+Start it with `ROVER_PROFILE=<name>` to keep that launch's workspaces apart from your own.
 
-Your projects are in `~/Library/Application Support/io.dwairi.rover/projects.json`, and the log is in
+Your workspaces and projects are in `~/Library/Application Support/io.dwairi.rover/projects.json`, and the log is in
 `~/Library/Logs/io.dwairi.rover/`.

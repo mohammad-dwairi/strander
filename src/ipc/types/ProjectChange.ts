@@ -4,4 +4,4 @@ import type { ProjectDetails } from "./ProjectDetails";
 /**
  * New details for a project, and the revision they were written on.
  */
-export type ProjectChange = { id: string, revision: number, details: ProjectDetails, };
+export type ProjectChange = { workspaceId: string, id: string, revision: number, details: ProjectDetails, };

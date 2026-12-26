@@ -49,6 +49,7 @@ it.each([
     "on-colour",
     4.5,
     [
+      "mark-workspace",
       "mark-teal",
       "mark-purple",
       "mark-red",
@@ -61,7 +62,6 @@ it.each([
   ],
   ["line-field", 3, ["bg-field", "bg-raised"]],
   ["accent", 3, grounds],
-  ["progress", 3, ["bg-track", "bg-panel", "bg-frame"]],
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",
   (ink, least, on) => {

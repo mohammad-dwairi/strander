@@ -14,9 +14,9 @@ describe("call", () => {
   it("should send the arguments as `args` and return the reply", async () => {
     mockIPC((command, payload) => [command, payload]);
 
-    const reply = await call("list_projects", {});
+    const reply = await call("list_workspaces", {});
 
-    expect(reply).toEqual(["list_projects", { args: {} }]);
+    expect(reply).toEqual(["list_workspaces", { args: {} }]);
   });
 
   it("should reject with the core's error as it came", async () => {
@@ -25,18 +25,18 @@ describe("call", () => {
       throw error;
     });
 
-    await expect(call("list_projects", {})).rejects.toEqual(error);
+    await expect(call("list_workspaces", {})).rejects.toEqual(error);
   });
 
   it("should reject with an internal error when Tauri refuses the call with a text", async () => {
     mockIPC(() => {
-      throw "list_projects not allowed by ACL";
+      throw "list_workspaces not allowed by ACL";
     });
 
-    await expect(call("list_projects", {})).rejects.toEqual({
+    await expect(call("list_workspaces", {})).rejects.toEqual({
       kind: "internal",
       code: "app.internal",
-      message: "list_projects not allowed by ACL",
+      message: "list_workspaces not allowed by ACL",
     });
   });
 });

@@ -1,35 +1,6 @@
-import type { CommandError } from "../../ipc/types/CommandError";
-import type { Measure } from "../../ipc/types/Measure";
+import type { CommandError } from "../ipc/types/CommandError";
 
-const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 6 });
-
-export const numberWords = (value: number) => numbers.format(value);
-
-/** How much of the way from its start to its target a measure has gone, from 0 to 1. */
-export function progressOf({ start, current, target }: Measure) {
-  const gone = (current - start) / (target - start);
-  return Math.min(1, Math.max(0, gone));
-}
-
-const withUnit = (value: number, unit: string | null) =>
-  [numberWords(value), unit].filter(Boolean).join(" ");
-
-/** Where a measure is now: "4 of 9 steps ready" when it counts up from nothing, "610 ms" otherwise. */
-export function measureWords({ start, current, target, unit }: Measure) {
-  return start === 0 && target > 0
-    ? `${numberWords(current)} of ${withUnit(target, unit)}`
-    : withUnit(current, unit);
-}
-
-/** The same, with where it came from: "610 ms, from 940". */
-export function measureStory(measure: Measure) {
-  const words = measureWords(measure);
-  return measure.start === 0 && measure.target > 0
-    ? words
-    : `${words}, from ${numberWords(measure.start)}`;
-}
-
-/** The letters of a project's mark: the first of its first two words, or the first two of its only one. */
+/** The letters of a mark: the first of its first two words, or the first two of its only one. */
 export function initialsOf(name: string) {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [name];
   const letters =
@@ -70,15 +41,19 @@ export function sentenceMoment(moment: string, now: Date) {
 }
 
 const reasons: Record<string, string> = {
+  "workspace.not-found": "This workspace does not exist any more.",
+  "workspace.changed":
+    "This workspace changed after you opened it. Save again to keep what you wrote here.",
+  "workspace.too-many": "Rover keeps 50 workspaces at most.",
   "project.not-found": "This project does not exist any more.",
   "project.changed":
     "This project changed after you opened it. Save again to keep what you wrote here.",
   "project.too-many":
-    "Rover keeps 500 projects at most. Delete one that you no longer need first.",
-  "project.newer-version":
-    "A newer version of Rover saved your projects. Update Rover to open them.",
-  "project.damaged":
-    "The file with your projects is damaged, so Rover left it untouched. Restore projects.json from a backup, then try again.",
+    "A workspace has 500 projects at most. Delete one that you no longer need first.",
+  "records.newer-version":
+    "A newer version of Rover saved your workspaces. Update Rover to open them.",
+  "records.damaged":
+    "The file with your workspaces is damaged, so Rover left it untouched. Restore projects.json from a backup, then try again.",
   "arguments.invalid":
     "Rover did not accept what you wrote. Check each field and try again.",
 };

@@ -7,6 +7,7 @@ pub mod arguments;
 pub mod error;
 pub mod logging;
 pub mod projects;
+pub mod workspaces;
 
 use tauri::Runtime;
 use tauri::ipc::Invoke;
@@ -18,6 +19,9 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         projects::change_project,
         projects::create_project,
         projects::delete_project,
-        projects::list_projects
+        projects::list_projects,
+        workspaces::change_workspace,
+        workspaces::create_workspace,
+        workspaces::list_workspaces
     ]
 }

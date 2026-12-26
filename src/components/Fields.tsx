@@ -2,8 +2,6 @@ import {
   FieldError,
   Input,
   Label,
-  NumberField as AriaNumberField,
-  type NumberFieldProps as AriaNumberFieldProps,
   Text,
   TextField as AriaTextField,
   type TextFieldProps as AriaTextFieldProps,
@@ -45,31 +43,5 @@ export function TextField({
     <AriaTextField {...props} className={styles.field}>
       <Parts label={label} help={help} placeholder={placeholder} />
     </AriaTextField>
-  );
-}
-
-export type NumberFieldProps = OwnProps &
-  Omit<
-    AriaNumberFieldProps,
-    "children" | "className" | "style" | "formatOptions"
-  >;
-
-const formatOptions = { maximumFractionDigits: 6 };
-
-/** A number. An empty field is `NaN`. */
-export function NumberField({
-  label,
-  help,
-  placeholder,
-  ...props
-}: NumberFieldProps) {
-  return (
-    <AriaNumberField
-      {...props}
-      formatOptions={formatOptions}
-      className={styles.field}
-    >
-      <Parts label={label} help={help} placeholder={placeholder} />
-    </AriaNumberField>
   );
 }

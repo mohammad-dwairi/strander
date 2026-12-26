@@ -5,7 +5,7 @@ import type { ProjectDetails } from "./ProjectDetails";
 /**
  * A project as it is kept, and as the page gets it.
  */
-export type Project = { id: string, 
+export type Project = { id: string, workspaceId: string, 
 /**
  * Counts the changes, from 1. A change names the revision it was made on.
  */

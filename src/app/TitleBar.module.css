@@ -30,12 +30,25 @@
   --glow: var(--glow-blue);
 }
 
+.place {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.slash {
+  color: var(--text-default);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
 .switcher {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  max-width: 280px;
+  max-width: 240px;
   height: 30px;
   padding: 0 8px;
   border: 0;
@@ -85,26 +98,9 @@
   white-space: nowrap;
 }
 
-.progress {
-  flex: none;
-  width: 84px;
-}
-
-.measure {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
 .space {
   flex: 1;
   align-self: stretch;
-}
-
-@media (max-width: 1000px) {
-  .progress,
-  .measure {
-    display: none;
-  }
 }
 
 .popover {
@@ -133,6 +129,11 @@
 
 .item > svg {
   flex: none;
+}
+
+.current {
+  display: flex;
+  margin-left: auto;
 }
 
 .item[data-focused] {

@@ -1,6 +1,6 @@
 use rover_core::config::Config;
 use rover_core::logging::{Masker, PageLimit, Secrets};
-use rover_core::projects::Projects;
+use rover_core::records::Records;
 use tauri::{Manager, Runtime};
 
 const CONFIGURATION: &str = include_str!("../config/local.json");
@@ -31,7 +31,7 @@ pub fn run() {
                 masker,
             );
             let folder = config.data_folder(&app.path().app_data_dir()?);
-            app.manage(Projects::new(&folder));
+            app.manage(Records::new(&folder));
             window::create(app.handle())?;
             Ok(())
         })

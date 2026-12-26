@@ -1,24 +1,44 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewProject } from "../ipc/types/NewProject";
+import type { NewWorkspace } from "../ipc/types/NewWorkspace";
 import type { Project } from "../ipc/types/Project";
 import type { ProjectChange } from "../ipc/types/ProjectChange";
 import type { ProjectDeletion } from "../ipc/types/ProjectDeletion";
+import type { ProjectsOfWorkspace } from "../ipc/types/ProjectsOfWorkspace";
+import type { Workspace } from "../ipc/types/Workspace";
+import type { WorkspaceChange } from "../ipc/types/WorkspaceChange";
 import { App } from "./App";
 
+const acme: Workspace = {
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1",
+  revision: 1,
+  name: "Acme",
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+};
+const personal: Workspace = {
+  ...acme,
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea2",
+  name: "Personal",
+};
 const checkout: Project = {
   id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01",
+  workspaceId: acme.id,
   revision: 1,
   colour: "teal",
   details: {
     name: "Checkout speed",
-    goal: {
-      statement: "Checkout answers in under 400 ms by 26 February",
-      measure: { start: 940, current: 610, target: 400, unit: "ms" },
-    },
+    goal: "Checkout answers in under 400 ms",
   },
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-20T08:00:00Z",
@@ -29,24 +49,38 @@ const teach: Project = {
   colour: "red",
   details: {
     name: "Teach consensus",
-    goal: { statement: "I can teach Raft without slides", measure: null },
+    goal: "I can teach Raft without slides",
   },
 };
 
+const garden: Project = {
+  ...checkout,
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e03",
+  workspaceId: personal.id,
+  details: { name: "Garden", goal: "Eat our own tomatoes in July" },
+};
+
 /** What the core holds, and the failure that the next call of a command meets. */
+let workspaces: Workspace[];
 let kept: Project[];
 let failures: Record<string, string>;
 let created: NewProject[];
 
 beforeEach(() => {
-  kept = [checkout, teach];
+  localStorage.clear();
+  workspaces = [acme, personal];
+  kept = [checkout, teach, garden];
   failures = {};
   created = [];
-  const at = ({ id, revision }: { id: string; revision: number }) => {
-    const found = kept.find((project) => project.id === id);
+  const at = <Kept extends { id: string; revision: number }>(
+    list: Kept[],
+    kind: string,
+    { id, revision }: { id: string; revision: number },
+  ) => {
+    const found = list.find((record) => record.id === id);
     const code = !found
-      ? "project.not-found"
-      : found.revision !== revision && "project.changed";
+      ? `${kind}.not-found`
+      : found.revision !== revision && `${kind}.changed`;
     if (code) throw { kind: "user", code, message: code };
     return found!;
   };
@@ -57,17 +91,43 @@ beforeEach(() => {
     if (code) throw { kind: "user", code, message: code };
     switch (command) {
       case "list_projects":
-        return kept;
+        return kept.filter(
+          ({ workspaceId }) =>
+            workspaceId === (args as ProjectsOfWorkspace).workspaceId,
+        );
+      case "list_workspaces":
+        return workspaces;
+      case "create_workspace": {
+        const workspace = { ...acme, ...(args as NewWorkspace) };
+        workspaces = [...workspaces, workspace];
+        return workspace;
+      }
+      case "change_workspace": {
+        const { name, ...change } = args as WorkspaceChange;
+        const workspace = at(workspaces, "workspace", change);
+        const changed = {
+          ...workspace,
+          name,
+          revision: workspace.revision + 1,
+        };
+        workspaces = workspaces.map((other) =>
+          other === workspace ? changed : other,
+        );
+        return changed;
+      }
       case "create_project": {
-        const { id, details } = args as NewProject;
-        created.push({ id, details });
-        const project: Project = { ...checkout, id, details, colour: "blue" };
+        const project: Project = {
+          ...checkout,
+          ...(args as NewProject),
+          colour: "blue",
+        };
+        created.push(args as NewProject);
         kept = [...kept, project];
         return project;
       }
       case "change_project": {
         const change = args as ProjectChange;
-        const project = at(change);
+        const project = at(kept, "project", change);
         const changed = {
           ...project,
           revision: project.revision + 1,
@@ -77,7 +137,7 @@ beforeEach(() => {
         return changed;
       }
       case "delete_project": {
-        const project = at(args as ProjectDeletion);
+        const project = at(kept, "project", args as ProjectDeletion);
         kept = kept.filter((other) => other !== project);
         return null;
       }
@@ -95,7 +155,10 @@ const field = (name: string) => screen.getByRole("textbox", { name });
 async function show(row?: string) {
   render(<App />);
   await main().findByRole("heading", { level: 1 });
-  if (row) await user.click(button(new RegExp(row)));
+  if (row)
+    await user.click(
+      await main().findByRole("button", { name: new RegExp(row) }),
+    );
 }
 
 async function expectAccessible() {
@@ -105,43 +168,130 @@ async function expectAccessible() {
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 }
 
-describe("Home", () => {
-  it("should show the day, and the goal of each project with how far it is", async () => {
+const openMenu = (of: "workspace" | "project") =>
+  user.click(
+    screen.getByRole("button", { name: new RegExp(`go to another ${of}`) }),
+  );
+const title = () => main().getByRole("heading", { level: 1 }).textContent;
+
+describe("the first launch", () => {
+  beforeEach(() => {
+    workspaces = [];
+    kept = [];
+  });
+
+  it("should start with a workspace to create, and then be at its home", async () => {
+    await show();
+    expect(title()).toBe("Create your workspace");
+    expect(screen.queryByRole("treegrid")).toBeNull();
+    await user.keyboard("{Meta>}n{/Meta}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await expectAccessible();
+    await user.click(button("Create workspace"));
+    expect(screen.getByText("Give the workspace a name.")).toBeTruthy();
+
+    await user.type(field("Name"), " Acme {Enter}");
+
+    await main().findByRole("heading", { name: "Acme" });
+    expect(workspaces.map(({ name }) => name)).toEqual(["Acme"]);
+    await user.click(
+      await main().findByRole("button", { name: "Create the first project" }),
+    );
+    expect(screen.getByRole("dialog", { name: "New project" })).toBeTruthy();
+  });
+
+  it("should keep the name when the workspace is not created", async () => {
+    failures.create_workspace = "app.internal";
+    await show();
+    await user.type(field("Name"), "Acme{Enter}");
+    await screen.findByRole("alert");
+
+    await user.click(button("Create workspace"));
+
+    await main().findByRole("heading", { name: "Acme" });
+    expect(workspaces).toHaveLength(1);
+  });
+});
+
+describe("a workspace", () => {
+  it("should have a home with the day and its own projects, each with its goal", async () => {
     await show();
 
-    const rows = within(screen.getByRole("list", { name: "Projects" }));
+    const rows = within(await main().findByRole("list", { name: "Projects" }));
+    expect(title()).toBe("Acme");
     expect(
       rows.getAllByRole("button").map(({ textContent }) => textContent),
     ).toEqual([
-      "CSCheckout answers in under 400 ms by 26 FebruaryCheckout speed610 ms, from 940",
-      "TCI can teach Raft without slidesTeach consensus",
+      "CSCheckout speedCheckout answers in under 400 ms",
+      "TCTeach consensusI can teach Raft without slides",
     ]);
     await expectAccessible();
   });
 
-  it("should offer the first project when there is none", async () => {
-    kept = [];
+  it("should be left for another, which the next launch starts in", async () => {
+    await show("Checkout speed");
+    await openMenu("workspace");
+
+    await user.click(screen.getByRole("menuitem", { name: "Personal" }));
+
+    await main().findByRole("button", { name: /Garden/ });
+    expect(title()).toBe("Personal");
+    expect(main().queryByText("Checkout speed")).toBeNull();
+    cleanup();
+    await show();
+    expect(title()).toBe("Personal");
+  });
+
+  it("should be created beside the others, and open", async () => {
+    await show();
+    await openMenu("workspace");
+    await user.click(screen.getByRole("menuitem", { name: "New workspace" }));
+
+    await user.type(field("Name"), "Studio{Enter}");
+
+    await (await mainAgain()).findByRole("heading", { name: "Studio" });
+    await main().findByText(/no projects yet/);
+    expect(workspaces).toHaveLength(3);
+  });
+
+  it("should be renamed, also after a change from elsewhere, which is told first", async () => {
+    await show();
+    await user.click(button("Rename workspace"));
+    workspaces = [{ ...acme, revision: 4 }, personal];
+    await user.clear(field("Name"));
+    await user.type(field("Name"), "Acme Labs{Enter}");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("changed after you opened it");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await (await mainAgain()).findByRole("heading", { name: "Acme Labs" });
+  });
+
+  it("should start in the oldest one when the last one is not there", async () => {
+    localStorage.setItem("last-workspace", garden.id);
+
     await show();
 
-    await user.click(button("Create your first project"));
-
-    expect(screen.getByRole("dialog", { name: "New project" })).toBeTruthy();
+    expect(title()).toBe("Acme");
   });
 
-  it("should say why the projects cannot be read, create nothing meanwhile, and try again", async () => {
-    failures.list_projects = "project.damaged";
-    render(<App />);
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Rover left it untouched");
-    expect(button("New project").hasAttribute("disabled")).toBe(true);
-    await user.keyboard("{Meta>}n{/Meta}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+  it.each(["list_workspaces", "list_projects"])(
+    "should say why %s failed, create nothing meanwhile, and try again",
+    async (command) => {
+      failures[command] = "records.damaged";
+      render(<App />);
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toContain("Rover left it untouched");
+      await user.keyboard("{Meta>}n{/Meta}");
+      expect(screen.queryByRole("dialog")).toBeNull();
 
-    await user.click(button("Try again"));
+      await user.click(button("Try again"));
 
-    await main().findByText("Teach consensus");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
+      await main().findByText("Teach consensus");
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
 
   it("should show the new day once midnight has passed", async () => {
     vi.useFakeTimers({
@@ -162,41 +312,35 @@ describe("Home", () => {
 });
 
 describe("a new project", () => {
-  it("should be created with one goal and its number, and then open", async () => {
+  it("should be created in the open workspace with one goal, and then be at its home", async () => {
     await show();
+    await main().findByRole("list", { name: "Projects" });
     await user.keyboard("{Meta>}n{/Meta}");
     await user.type(field("Name"), "First week");
     await user.type(field("Goal"), "A new engineer ships in a week");
-    await user.click(screen.getByRole("checkbox"));
-    await user.type(field("Target"), "9");
-    await user.type(field("Unit"), "steps ready");
     await expectAccessible();
 
     await user.keyboard("{Enter}");
 
-    await (
-      await mainAgain()
-    ).findByRole("heading", {
-      name: "A new engineer ships in a week",
-    });
-    expect(created.map(({ details }) => details)).toEqual([
+    await (await mainAgain()).findByRole("heading", { name: "First week" });
+    expect(main().getByText("A new engineer ships in a week")).toBeTruthy();
+    expect(created).toEqual([
       {
-        name: "First week",
-        goal: {
-          statement: "A new engineer ships in a week",
-          measure: { start: 0, current: 0, target: 9, unit: "steps ready" },
+        workspaceId: acme.id,
+        id: expect.any(String),
+        details: {
+          name: "First week",
+          goal: "A new engineer ships in a week",
         },
       },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(main().getByText("0 of 9 steps ready")).toBeTruthy();
   });
 
-  it("should need a name, a goal and a target away from the start", async () => {
+  it("should need a name and a goal", async () => {
     await show();
+    await main().findByRole("list", { name: "Projects" });
     await user.click(button("New project"));
-    await user.click(screen.getByRole("checkbox"));
-    await user.type(field("Target"), "0");
 
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
@@ -204,13 +348,13 @@ describe("a new project", () => {
     expect(
       screen.getByText("Every project has one goal. Write it here."),
     ).toBeTruthy();
-    expect(screen.getByText("The target is where it started.")).toBeTruthy();
     expect(created).toEqual([]);
   });
 
   it("should keep what was typed when it fails", async () => {
     failures.create_project = "app.internal";
     await show();
+    await main().findByRole("list", { name: "Projects" });
     await user.click(button("New project"));
     await user.type(field("Name"), "First week");
     await user.type(field("Goal"), "Ship{Enter}");
@@ -218,31 +362,24 @@ describe("a new project", () => {
 
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
-    await (await mainAgain()).findByRole("heading", { name: "Ship" });
+    await (await mainAgain()).findByRole("heading", { name: "First week" });
     expect(created).toHaveLength(1);
   });
 });
 
 describe("a project", () => {
-  it("should say where its goal is now, and take a new number", async () => {
+  it("should have a home with its name and its goal", async () => {
     await show("Checkout speed");
-    await expectAccessible();
-    const now = field("Now at");
-    await user.clear(now);
-    await user.type(now, "480.5{Enter}");
 
-    await (await mainAgain()).findByText("480.5 ms, from 940");
-    expect(kept[0].details.goal.measure?.current).toBe(480.5);
-    // The next number is on the revision that this one made.
-    await user.clear(field("Now at"));
-    await user.type(field("Now at"), "390{Enter}");
-    await (await mainAgain()).findByText("390 ms, from 940");
+    expect(title()).toBe("Checkout speed");
+    expect(main().getByText("Checkout answers in under 400 ms")).toBeTruthy();
+    await expectAccessible();
   });
 
   it("should be edited, also after a change from elsewhere, which is told first", async () => {
     await show("Teach consensus");
     await user.click(button("Edit project"));
-    kept = [checkout, { ...teach, revision: 7 }];
+    kept = [checkout, { ...teach, revision: 7 }, garden];
     await user.clear(field("Name"));
     await user.type(field("Name"), "Teach Raft{Enter}");
     const alert = await screen.findByRole("alert");
@@ -255,44 +392,45 @@ describe("a project", () => {
     expect(kept[1].details.name).toBe("Teach Raft");
   });
 
-  it("should be deleted after a question, and lead back to Home", async () => {
+  it("should be deleted after a question, and lead back to the workspace", async () => {
     await show("Teach consensus");
     await user.click(button("Delete project"));
     const dialog = screen.getByRole("dialog", {
       name: "Delete “Teach consensus”?",
     });
-    expect(kept).toHaveLength(2);
+    expect(kept).toHaveLength(3);
 
     await user.click(
       within(dialog).getByRole("button", { name: "Delete project" }),
     );
 
     await (await mainAgain()).findByRole("list", { name: "Projects" });
-    expect(kept).toEqual([checkout]);
+    expect(kept).toEqual([checkout, garden]);
     expect(main().queryByText("Teach consensus")).toBeNull();
   });
 });
 
 describe("the frame", () => {
-  it("should go to a project and Home from the contents and from the title bar", async () => {
+  it("should go to a project and back from the contents, and to another from the title bar", async () => {
     await show();
     const tree = within(screen.getByRole("treegrid", { name: "Contents" }));
 
-    await user.click(tree.getByRole("row", { name: "Teach consensus" }));
-    expect(main().getByRole("heading").textContent).toBe(
-      "I can teach Raft without slides",
-    );
+    await user.click(await tree.findByRole("row", { name: "Teach consensus" }));
+    expect(title()).toBe("Teach consensus");
 
-    await user.click(screen.getByRole("button", { name: /go to another/ }));
-    await user.click(screen.getByRole("menuitem", { name: "Home" }));
-    expect(main().getByRole("list", { name: "Projects" })).toBeTruthy();
+    await openMenu("project");
+    await user.click(screen.getByRole("menuitem", { name: "Checkout speed" }));
+    expect(title()).toBe("Checkout speed");
+
+    await user.click(tree.getByRole("row", { name: "Home" }));
+    expect(title()).toBe("Acme");
   });
 
   it("should fold the projects, and hide the contents and bring them back", async () => {
     await show();
     const row = (name: string) => screen.queryByRole("row", { name });
 
-    await user.click(row("Projects")!);
+    await user.click(await screen.findByRole("row", { name: "Projects" }));
     expect(row("Teach consensus")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Hide contents" }));
     expect(row("Home")).toBeNull();
@@ -305,7 +443,7 @@ describe("the frame", () => {
     await show("Checkout speed");
 
     const regions = [...document.querySelectorAll("[data-tauri-drag-region]")];
-    expect(regions).toHaveLength(3);
+    expect(regions).toHaveLength(4);
     expect(regions.filter((region) => region.matches("button"))).toEqual([]);
   });
 });
@@ -315,7 +453,7 @@ it("should say that the window failed, and log the kind of the error alone", asy
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockIPC((command, payload) => {
     if (command === "write_log") lines.push(payload);
-    // A list that is none breaks the drawing.
+    // A workspace without its dates breaks the drawing.
     return [{ details: null, name: "What a person wrote" }];
   });
 
@@ -327,7 +465,7 @@ it("should say that the window failed, and log the kind of the error alone", asy
   expect(lines[0]).toEqual({
     args: {
       level: "error",
-      message: "The window could not be drawn: TypeError",
+      message: "The window could not be drawn: RangeError",
     },
   });
 });

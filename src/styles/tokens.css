@@ -14,7 +14,6 @@
   --bg-frame-hover: #383a41;
   --bg-frame-selected: #3b3d44;
   --bg-button-hover: #2b2d33;
-  --bg-track: #43454d;
   --bg-scrim: rgb(10 10 12 / 55%);
 
   --text-strong: #eef0f4;
@@ -33,9 +32,8 @@
   --danger-hover: #b84a35;
   --on-colour: #ffffff;
 
-  --progress: #5cc3a1;
-
-  /* A project's mark, and its glow in the title bar. */
+  /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
+  --mark-workspace: #565963;
   --mark-teal: #23757a;
   --mark-purple: #7d4f9e;
   --mark-red: #a24b3d;
