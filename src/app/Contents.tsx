@@ -1,26 +1,29 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Button,
-  ListLayout,
   ToggleButton,
   ToggleButtonGroup,
   Tree,
   TreeItem,
   TreeItemContent,
-  useDragAndDrop,
   Virtualizer,
 } from "react-aria-components";
 import { Banner } from "../components/Banner";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../components/Menu";
+import { Menu, MenuLine } from "../components/Menu";
 import {
-  canMoveTo,
-  folderToMove,
-  itemToMove,
-  type Level,
   type Movable,
   pathTo,
+  type Row,
+  type Spot,
   treeOf,
 } from "../features/folders/tree";
 import { KindIcon } from "../features/items/KindIcon";
@@ -31,15 +34,23 @@ import type { Folder } from "../ipc/types/Folder";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import styles from "./Contents.module.css";
-import type { FolderTask } from "./FolderDialogs";
+import {
+  type ContentsActions,
+  ContentsMenu,
+  type MenuTarget,
+  newItems,
+  newScratch,
+} from "./ContentsMenu";
 import { type Listed, listId } from "./lists";
 import { SCRATCHES } from "./openRows";
-import { rowType } from "./useRefusedDrops";
+import { ROW_HEIGHT, RowLayout } from "./RowLayout";
+import { useRowDrag } from "./useRowDrag";
 
 const HOME = "home";
-const ROW_HEIGHT = 26;
+const PROJECTS = listId("project");
+const NONE: readonly never[] = [];
 
-export interface ContentsProps {
+export interface ContentsProps extends ContentsActions {
   /** Whether they are the contents of a project, or else of the workspace itself. */
   readonly isOfProject: boolean;
   /** What the open project holds, or the workspace outside its projects. Nothing until both are read. */
@@ -59,14 +70,14 @@ export interface ContentsProps {
   /** Reads the folders again. */
   readonly onRetry: () => void;
   readonly onHome: () => void;
-  /** Goes to an item, or to the page with all of a kind. */
-  readonly onOpen: (id: string) => void;
-  /** Creates a plan or a note in what is open, in a folder of it, and a scratch or a project in the workspace. */
-  readonly onCreate: (what: Listed, folder?: Folder) => void;
-  readonly onTask: (task: FolderTask) => void;
-  readonly onMove: (what: Movable, to: string | null) => void;
-  readonly onDelete: (item: ItemSummary) => void;
+  readonly onMove: (what: Movable, spot: Spot) => void;
   readonly onHide: () => void;
+}
+
+/** A menu that is open, and the row it is about. */
+interface OpenMenu {
+  readonly id?: string;
+  readonly at: { readonly x: number; readonly y: number };
 }
 
 /**
@@ -76,7 +87,7 @@ export interface ContentsProps {
  */
 export function Contents({
   isOfProject,
-  items,
+  items = NONE,
   folders,
   openId,
   openRows,
@@ -86,26 +97,28 @@ export function Contents({
   error,
   onRetry,
   onHome,
-  onOpen,
-  onCreate,
-  onTask,
   onMove,
-  onDelete,
   onHide,
+  ...on
 }: ContentsProps) {
+  const { onOpen, onTask, onItem } = on;
   const [chosenKind, setKind] = useState<ItemKind>();
   // What is folded among the few that a filter leaves, which are all open at first.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const [menuOf, setMenuOf] = useState<string>();
-  const dragged = useRef<Movable>(undefined);
+  const [menu, setMenu] = useState<OpenMenu>();
+  const list = useRef<HTMLDivElement>(null);
+  /** The row to bring into sight, once its folders are open. */
+  const wanted = useRef<string>(undefined);
 
-  const own = items?.filter(({ kind }) => kind !== "scratch") ?? [];
-  const scratches = items?.filter(({ kind }) => kind === "scratch") ?? [];
+  const own = items.filter(({ kind }) => kind !== "scratch");
+  const scratches = items.filter(({ kind }) => kind === "scratch");
   const canFilter =
     isOfProject &&
     projectKinds.every((kind) => own.some((item) => item.kind === kind));
   const kind = canFilter ? chosenKind : undefined;
-  const tree = folders && items && treeOf(folders, own, kind);
+  const rows = folders ? treeOf(folders, own, kind) : NONE;
+  const scratchRows = treeOf([], scratches);
+  const first = isOfProject ? [HOME] : [HOME, PROJECTS];
   const folderIds = [...(folders ?? []).map(({ id }) => id), SCRATCHES];
   const isFolder = (id: string) => folderIds.includes(id);
   const isOpen = (id: string) => (kind ? !folded.has(id) : openRows.has(id));
@@ -114,104 +127,134 @@ export function Contents({
     // The ids of folders that are gone are kept no longer.
     else onOpenRows(new Set(folderIds.filter((id) => ids.has(id))));
   };
-
-  // The item on screen is always in sight here once it is opened or moved. The person can fold its folder after that.
-  const item = own.find(({ id }) => id === openId);
-  const way = pathTo(folders ?? [], item?.folderId)
-    .map(({ id }) => id)
-    .join(" ");
-  const itemId = item?.id;
-  useEffect(() => {
-    if (itemId && way) onReveal(way.split(" "));
-  }, [itemId, way, onReveal]);
-
-  /** Where a drop on a row leads to: a folder, or the top level on "Home". Nothing for any other row. */
-  const placeAt = (key: unknown) =>
-    key === HOME
-      ? null
-      : folders?.some(({ id }) => id === key)
-        ? (key as string)
-        : undefined;
-  const drop = (to: string | null | undefined) => {
-    if (dragged.current && to !== undefined) onMove(dragged.current, to);
+  const setOpenIn = (some: readonly string[], isOpening: boolean) => {
+    const others = folderIds.filter((id) => isOpen(id) && !some.includes(id));
+    setOpen(new Set(isOpening ? [...others, ...some] : others));
   };
-  const { dragAndDropHooks } = useDragAndDrop({
-    getItems: (keys) => {
-      const [key] = keys;
-      const folder = folders?.find(({ id }) => id === key);
-      const item = own.find(({ id }) => id === key);
-      dragged.current = folder
-        ? folderToMove(folder)
-        : item && itemToMove(item);
-      return dragged.current ? [{ [rowType]: dragged.current.name }] : [];
-    },
-    renderDragPreview: ([{ [rowType]: name }]) => (
-      <div className={styles.preview}>{name}</div>
-    ),
-    acceptedDragTypes: [rowType],
-    getDropOperation: (target) => {
-      const to =
-        target.type === "root"
-          ? null
-          : target.dropPosition === "on"
-            ? placeAt(target.key)
-            : undefined;
-      const can =
-        dragged.current &&
-        to !== undefined &&
-        canMoveTo(folders ?? [], dragged.current, to);
-      return can ? "move" : "cancel";
-    },
-    onItemDrop: ({ target }) => drop(placeAt(target.key)),
-    onRootDrop: () => drop(null),
+  const dragAndDropHooks = useRowDrag({
+    folders: folders ?? NONE,
+    items,
+    first,
+    onMove,
   });
 
-  const newItem = (kind: ItemKind, folder?: Folder) => (
-    <MenuItem
-      icon={<KindIcon kind={kind} />}
-      name={`New ${kindWords[kind].one}`}
-      isDisabled={blocked.includes(kind)}
-      onAction={() => onCreate(kind, folder)}
-    />
-  );
-  const newFolder = (parentId?: string) => (
-    <MenuItem
-      icon={<Icon name="folder-plus" />}
-      name="New folder"
-      isDisabled={!folders}
-      onAction={() => onTask({ do: "create", parentId })}
-    />
-  );
-  const moveTo = (what: Movable) => (
-    <MenuItem
-      icon={<Icon name="move" />}
-      name="Move to…"
-      isDisabled={
-        what.from === null &&
-        !folders?.some(({ id }) => canMoveTo(folders, what, id))
-      }
-      onAction={() => onTask({ do: "move", what })}
-    />
-  );
+  // The item on screen is always in sight here once it is opened or moved. The person can fold its folder after that.
+  const item = items.find(({ id }) => id === openId);
+  const way =
+    item?.kind === "scratch"
+      ? SCRATCHES
+      : pathTo(folders ?? [], item?.folderId)
+          .map(({ id }) => id)
+          .join(" ");
+  const itemId = item?.id;
+  useEffect(() => {
+    if (!itemId) return;
+    wanted.current = itemId;
+    if (way) onReveal(way.split(" "));
+  }, [itemId, way, onReveal]);
 
+  /** The rows that are not in a folded folder, from the top. */
+  const inSight = (rows: readonly Row[]): readonly string[] =>
+    rows.flatMap((row) => [
+      row.id,
+      ...(row.folder && isOpen(row.id) ? inSight(row.rows) : []),
+    ]);
+  const scrollToWanted = () => {
+    const box = list.current;
+    if (!box || !wanted.current) return;
+    const at = [
+      ...first,
+      ...inSight(rows),
+      ...(scratchRows.length > 0 ? [SCRATCHES] : []),
+      ...(isOpen(SCRATCHES) ? inSight(scratchRows) : []),
+    ].indexOf(wanted.current);
+    if (at < 0) return;
+    wanted.current = undefined;
+    const top = at * ROW_HEIGHT;
+    const isSeen =
+      top >= box.scrollTop &&
+      top + ROW_HEIGHT <= box.scrollTop + box.clientHeight;
+    if (!isSeen) box.scrollTop = top - (box.clientHeight - ROW_HEIGHT) / 2;
+  };
+  useEffect(scrollToWanted);
+  const showOpenItem = () => {
+    wanted.current = itemId;
+    if (item && kind && item.kind !== kind) setKind(undefined);
+    if (way && kind) setFolded(new Set());
+    if (way) onReveal(way.split(" "));
+    scrollToWanted();
+  };
+
+  const targetOf = (id?: string): MenuTarget | undefined => {
+    if (id === undefined || id === HOME) return "all";
+    if (id === SCRATCHES) return "scratches";
+    const folder = folders?.find((one) => one.id === id);
+    if (folder) return { folder };
+    const item = items.find((one) => one.id === id);
+    return item && { item };
+  };
+  /** What "Expand all" and "Collapse all" of a menu are about: the folder and all in it, or everything. */
+  const foldersOf = (target: MenuTarget) => {
+    if (target === "all") return folderIds;
+    if (target === "scratches" || "item" in target) return [];
+    const { id } = target.folder;
+    return (folders ?? NONE)
+      .filter((one) => pathTo(folders ?? [], one.id).some((up) => up.id === id))
+      .map((one) => one.id);
+  };
+  const target = menu && targetOf(menu.id);
+  const menuFolders = target ? foldersOf(target) : NONE;
+
+  const onContextMenu = (event: MouseEvent) => {
+    event.preventDefault();
+    const row = rowOf(event.target);
+    if (row === undefined || targetOf(row.id)) {
+      row?.element.focus({ preventScroll: true });
+      setMenu({ id: row?.id, at: { x: event.clientX, y: event.clientY } });
+    }
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const row = rowOf(event.target);
+    const target = row && targetOf(row.id);
+    if (!row || !target) return;
+    const task = taskOf(event);
+    if (!task) return;
+    if (task === "menu") {
+      const { left, bottom } = row.element.getBoundingClientRect();
+      setMenu({ id: row.id, at: { x: left + 24, y: bottom } });
+    } else if (typeof target === "string") return;
+    else if ("item" in target) onItem(task, target.item);
+    else if (task !== "copy") onTask({ do: task, id: target.folder.id });
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const place = { isOfProject, folders, blocked, on };
   return (
     <section aria-label="Contents" className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>Contents</h2>
         <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
-          {isOfProject && newItem("plan")}
-          {newItem("note")}
-          {newFolder()}
+          {newItems(place, true)}
           <MenuLine />
-          {newItem("scratch")}
-          <MenuItem
-            icon={<Icon name="folder" />}
-            name="New project"
-            shortcut="⌘N"
-            isDisabled={blocked.includes("project")}
-            onAction={() => onCreate("project")}
-          />
+          {newScratch(place)}
         </Menu>
+        <IconButton
+          icon="target"
+          label="Show the open item"
+          isDisabled={!item}
+          onPress={showOpenItem}
+        />
+        <IconButton
+          icon="expand"
+          label="Expand all"
+          onPress={() => setOpen(new Set(folderIds))}
+        />
+        <IconButton
+          icon="collapse"
+          label="Collapse all"
+          onPress={() => setOpen(new Set())}
+        />
         <IconButton icon="minus" label="Hide contents" onPress={onHide} />
       </header>
       {canFilter && (
@@ -243,17 +286,21 @@ export function Contents({
       )}
       <div
         className={styles.rows}
+        onContextMenu={onContextMenu}
+        onKeyDownCapture={onKeyDown}
+        // On a Mac, a press with the Control key asks for the menu, and opens nothing.
+        onPointerDownCapture={(event) => {
+          if (event.ctrlKey) event.stopPropagation();
+        }}
         onDragStartCapture={(event) => {
           // Rover's own rows stay where they are.
           const row = (event.target as Element).closest("[role=row]");
           if (row?.hasAttribute("data-fixed")) event.preventDefault();
         }}
       >
-        <Virtualizer
-          layout={ListLayout}
-          layoutOptions={{ rowSize: ROW_HEIGHT }}
-        >
+        <Virtualizer layout={RowLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
           <Tree
+            ref={list}
             aria-label="Contents"
             className={styles.tree}
             selectionMode="single"
@@ -262,7 +309,7 @@ export function Contents({
             onSelectionChange={(keys) => {
               for (const key of keys) {
                 const id = String(key);
-                if (isFolder(id)) toggle(id);
+                if (isFolder(id)) setOpenIn([id], !isOpen(id));
                 else if (id === HOME) onHome();
                 else onOpen(id);
               }
@@ -273,18 +320,31 @@ export function Contents({
           >
             {fixedRow(HOME, "Home", <Icon name="home" />)}
             {!isOfProject &&
-              fixedRow(listId("project"), "Projects", <Icon name="folder" />)}
-            {tree && rowsOf(tree)}
+              fixedRow(PROJECTS, "Projects", <Icon name="folder" />)}
+            {rows.map(drawRow)}
             {scratches.length > 0 &&
               fixedRow(
                 SCRATCHES,
                 kindWords.scratch.many,
                 <KindIcon kind="scratch" />,
-                rowsOf(treeOf([], scratches)),
+                scratchRows.map(drawRow),
               )}
           </Tree>
         </Virtualizer>
       </div>
+      {menu && target && (
+        <ContentsMenu
+          {...place}
+          target={target}
+          at={menu.at}
+          onFold={
+            menuFolders.length > 0
+              ? (isOpening) => setOpenIn(menuFolders, isOpening)
+              : undefined
+          }
+          onClose={() => setMenu(undefined)}
+        />
+      )}
     </section>
   );
 
@@ -301,6 +361,7 @@ export function Contents({
         id={id}
         textValue={name}
         data-fixed
+        data-menu={menu?.id === id || undefined}
         className={styles.row}
       >
         <TreeItemContent>
@@ -317,133 +378,71 @@ export function Contents({
     );
   }
 
-  function rowsOf(level: Level): ReactNode {
-    return [
-      ...level.folders.map((inner) => {
-        const { folder } = inner;
-        const { id, name } = folder;
-        const hasRows = inner.folders.length + inner.items.length > 0;
-        return (
-          <TreeItem
-            key={id}
-            id={id}
-            textValue={name}
-            hasChildItems={hasRows}
-            className={styles.row}
-            onContextMenu={(event) => openMenu(event, id)}
-          >
-            <TreeItemContent>
-              {hasRows ? (
-                <Chevron isOpen={isOpen(id)} />
-              ) : (
-                <span className={styles.chevron} />
-              )}
-              <Icon name="folder" />
-              <span className={styles.name}>{name}</span>
-              {actions(
-                id,
-                name,
-                <>
-                  {isOfProject && newItem("plan", folder)}
-                  {newItem("note", folder)}
-                  {newFolder(id)}
-                  <MenuLine />
-                  <MenuItem
-                    icon={<Icon name="pencil" />}
-                    name="Rename"
-                    onAction={() => onTask({ do: "rename", id })}
-                  />
-                  {moveTo(folderToMove(folder))}
-                  <MenuItem
-                    icon={<Icon name="trash" />}
-                    name="Delete"
-                    onAction={() => onTask({ do: "delete", id })}
-                  />
-                </>,
-              )}
-            </TreeItemContent>
-            {rowsOf(inner)}
-          </TreeItem>
-        );
-      }),
-      ...level.items.map((item) => {
-        const { id, kind, title } = item;
-        const isScratch = kind === "scratch";
-        return (
-          <TreeItem
-            key={id}
-            id={id}
-            textValue={title}
-            data-fixed={isScratch || undefined}
-            className={styles.row}
-            onContextMenu={(event) => openMenu(event, id)}
-          >
-            <TreeItemContent>
-              <span className={styles.chevron} />
-              <KindIcon kind={kind} />
-              <span className={styles.name}>{title}</span>
-              {actions(
-                id,
-                title,
-                <>
-                  {!isScratch && moveTo(itemToMove(item))}
-                  <MenuItem
-                    icon={<Icon name="trash" />}
-                    name="Delete"
-                    onAction={() => onDelete(item)}
-                  />
-                </>,
-                !isScratch,
-              )}
-            </TreeItemContent>
-          </TreeItem>
-        );
-      }),
-    ];
-  }
-
-  /** What stands at the end of a row for the pointer that is on it, and for the arrow keys. */
-  function actions(id: string, name: string, menu: ReactNode, canDrag = true) {
+  function drawRow(row: Row): ReactNode {
+    const { id } = row;
+    const name = row.folder ? row.folder.name : row.item.title;
+    const inner = row.folder ? row.rows : NONE;
     return (
-      <span className={styles.actions} data-open={menuOf === id || undefined}>
-        {canDrag && (
-          <Button
-            slot="drag"
-            aria-label={`Drag ${name}`}
-            className={`${styles.action} ${styles.grip}`}
-          >
-            <Icon name="grip" />
-          </Button>
-        )}
-        <Menu
-          label={`Actions for ${name}`}
-          isOpen={menuOf === id}
-          onOpenChange={(isOpen) => setMenuOf(isOpen ? id : undefined)}
-          trigger={
+      <TreeItem
+        key={id}
+        id={id}
+        textValue={name}
+        hasChildItems={inner.length > 0}
+        data-menu={menu?.id === id || undefined}
+        className={styles.row}
+      >
+        <TreeItemContent>
+          {inner.length > 0 ? (
+            <Chevron isOpen={isOpen(id)} />
+          ) : (
+            <span className={styles.chevron} />
+          )}
+          {row.folder ? (
+            <Icon name="folder" />
+          ) : (
+            <KindIcon kind={row.item.kind} />
+          )}
+          <span className={styles.name}>{name}</span>
+          <span className={styles.actions}>
+            <Button
+              slot="drag"
+              aria-label={`Drag ${name}`}
+              className={`${styles.action} ${styles.grip}`}
+            >
+              <Icon name="grip" />
+            </Button>
             <Button
               aria-label={`Actions for ${name}`}
+              aria-haspopup="menu"
               className={styles.action}
+              onPress={({ target }) => {
+                const { left, bottom } = target.getBoundingClientRect();
+                setMenu({ id, at: { x: left, y: bottom } });
+              }}
             >
               <Icon name="more" />
             </Button>
-          }
-        >
-          {menu}
-        </Menu>
-      </span>
+          </span>
+        </TreeItemContent>
+        {inner.map(drawRow)}
+      </TreeItem>
     );
   }
+}
 
-  function openMenu(event: { preventDefault: () => void }, id: string) {
-    event.preventDefault();
-    setMenuOf(id);
-  }
+/** The row that something is in, with its id. Nothing for the space under the rows. */
+function rowOf(target: EventTarget) {
+  const element = (target as Element).closest<HTMLElement>("[data-key]");
+  return element ? { element, id: element.dataset.key! } : undefined;
+}
 
-  function toggle(id: string) {
-    const next = new Set(folderIds.filter(isOpen));
-    if (!next.delete(id)) next.add(id);
-    setOpen(next);
-  }
+/** What a key does with the row that has the focus. */
+function taskOf({ key, shiftKey, metaKey, ctrlKey, altKey }: KeyboardEvent) {
+  const isCommand = (metaKey || ctrlKey) && !shiftKey && !altKey;
+  if (key === "ContextMenu" || (key === "F10" && shiftKey)) return "menu";
+  if (key === "F6" && shiftKey) return "rename";
+  if (isCommand && key === "Backspace") return "delete";
+  if (isCommand && key.toLowerCase() === "d") return "copy";
 }
 
 function Chevron({ isOpen }: { readonly isOpen: boolean }) {

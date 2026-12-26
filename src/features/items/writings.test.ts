@@ -11,6 +11,7 @@ const note = (text: string, revision = 1): Item => ({
   id,
   projectId: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01",
   folderId: null,
+  place: 1,
   revision,
   details: { title: "Raft", content: { kind: "note", text } },
   format: [{ section: "text", state: "written" }],

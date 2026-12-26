@@ -78,7 +78,13 @@ impl Place {
 
     async fn move_to(&self, folder: usize, parent: Option<usize>) -> Result<(), RecordError> {
         (self.records)
-            .move_folder(id(WORKSPACE), self.project, id(folder), parent.map(id))
+            .move_folder(
+                id(WORKSPACE),
+                self.project,
+                id(folder),
+                parent.map(id),
+                None,
+            )
             .await
     }
 
@@ -103,8 +109,47 @@ impl Place {
 
     async fn move_item(&self, item: usize, folder: Option<usize>) -> Result<(), RecordError> {
         (self.records)
-            .move_item(id(WORKSPACE), self.project, id(item), folder.map(id))
+            .move_item(id(WORKSPACE), self.project, id(item), folder.map(id), None)
             .await
+    }
+
+    /// Moves an item or a folder right before another one.
+    async fn move_before(&self, one: usize, parent: Option<usize>, before: usize) {
+        let (parent, before) = (parent.map(id), Some(id(before)));
+        let (workspace, project, one) = (id(WORKSPACE), self.project, id(one));
+        let records = &self.records;
+        match records
+            .move_folder(workspace, project, one, parent, before)
+            .await
+        {
+            Err(RecordError::FolderNotFound) => {
+                (records
+                    .move_item(workspace, project, one, parent, before)
+                    .await)
+                    .unwrap();
+            }
+            moved => moved.unwrap(),
+        }
+    }
+
+    async fn sort(&self, folder: Option<usize>) -> Result<(), RecordError> {
+        (self.records)
+            .sort_folder(id(WORKSPACE), self.project, folder.map(id))
+            .await
+    }
+
+    /// What is in a folder in its order, as another launch reads it.
+    async fn order(&self, folder: Option<usize>) -> Vec<Id> {
+        let records = Records::new(self.folder.path());
+        let folders = records.list_folders(id(WORKSPACE), self.project).await;
+        let items = records.list_items(id(WORKSPACE), self.project).await;
+        let mut rows: Vec<_> = (folders.unwrap().iter())
+            .map(|one| (one.parent_id, one.place, one.id))
+            .chain((items.unwrap().iter()).map(|one| (one.folder_id, one.place, one.id)))
+            .filter(|(parent, ..)| *parent == folder.map(id))
+            .collect();
+        rows.sort_unstable_by_key(|(_, place, _)| *place);
+        rows.into_iter().map(|(.., id)| id).collect()
     }
 
     /// Each folder and the one it is in, as another launch reads them.
@@ -199,6 +244,93 @@ async fn should_move_an_item_without_changing_it_or_its_links() {
         place.move_item(19, Some(1)).await,
         Err(RecordError::ItemNotFound)
     );
+}
+
+#[tokio::test]
+async fn should_keep_folders_and_items_in_the_order_they_are_put_in() {
+    for project in [Some(PROJECT), None] {
+        let place = Place::new(project).await;
+        place.create(1, None, "Payments").await.unwrap();
+        place.write(11, None, "note").await.unwrap();
+        place.create(2, None, "API").await.unwrap();
+        place.write(12, None, "note").await.unwrap();
+        // What is new comes last.
+        assert_eq!(place.order(None).await, [1, 11, 2, 12].map(id));
+
+        place.move_before(12, None, 1).await;
+        place.move_before(1, None, 2).await;
+        assert_eq!(place.order(None).await, [12, 11, 1, 2].map(id));
+        place.move_before(11, None, 11).await;
+        assert_eq!(place.order(None).await, [12, 11, 1, 2].map(id));
+
+        place.move_item(11, Some(2)).await.unwrap();
+        place.move_before(12, Some(2), 11).await;
+        place.move_before(1, Some(2), 11).await;
+        assert_eq!(place.order(Some(2)).await, [12, 1, 11].map(id));
+        // What it would go before is somewhere else.
+        place.move_before(12, None, 11).await;
+        assert_eq!(place.order(None).await, [2, 12].map(id));
+        assert_eq!(place.order(Some(2)).await, [1, 11].map(id));
+    }
+}
+
+#[tokio::test]
+async fn should_leave_what_was_in_a_deleted_folder_in_its_place() {
+    let place = Place::project().await;
+    place.write(11, None, "note").await.unwrap();
+    place.create(1, None, "Payments").await.unwrap();
+    place.write(12, None, "note").await.unwrap();
+    place.create(2, Some(1), "API").await.unwrap();
+    place.write(13, Some(1), "note").await.unwrap();
+    place.move_before(13, Some(1), 2).await;
+
+    place.delete(1, 1).await.unwrap();
+
+    assert_eq!(place.order(None).await, [11, 13, 2, 12].map(id));
+}
+
+#[tokio::test]
+async fn should_sort_what_is_in_a_folder_by_name() {
+    let place = Place::new(None).await;
+    place.write(11, None, "scratch").await.unwrap();
+    place.write(12, None, "note").await.unwrap();
+    for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
+        place.create(folder, None, name).await.unwrap();
+    }
+    place.create(4, Some(1), "Second").await.unwrap();
+    place.create(5, Some(1), "First").await.unwrap();
+
+    place.sort(None).await.unwrap();
+
+    // The scratch stays where it is, and so does what is in a folder.
+    assert_eq!(place.order(None).await, [11, 3, 2, 1, 12].map(id));
+    assert_eq!(place.order(Some(1)).await, [4, 5].map(id));
+    place.sort(Some(1)).await.unwrap();
+    assert_eq!(place.order(Some(1)).await, [5, 4].map(id));
+    assert_eq!(place.sort(Some(9)).await, Err(RecordError::FolderNotFound));
+}
+
+#[tokio::test]
+async fn should_show_what_was_kept_before_there_was_an_order_as_it_was_shown() {
+    for (project, version) in [(Some(PROJECT), 2), (None, 3)] {
+        let place = Place::new(project).await;
+        place.write(11, None, "note").await.unwrap();
+        for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
+            place.create(folder, None, name).await.unwrap();
+        }
+        let mut file: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
+        file["version"] = json!(version);
+        for list in ["folders", "items"] {
+            for row in file[list].as_array_mut().unwrap() {
+                row.as_object_mut().unwrap().remove("place");
+            }
+        }
+        fs::write(place.file(), file.to_string()).unwrap();
+
+        assert_eq!(place.order(None).await, [3, 2, 1, 11].map(id));
+        place.write(12, None, "note").await.unwrap();
+        assert_eq!(place.order(None).await, [3, 2, 1, 11, 12].map(id));
+    }
 }
 
 #[tokio::test]

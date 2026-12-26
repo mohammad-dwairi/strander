@@ -22,6 +22,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         folders::delete_folder,
         folders::list_folders,
         folders::move_folder,
+        folders::sort_folder,
         items::change_item,
         items::create_item,
         items::delete_item,

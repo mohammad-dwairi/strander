@@ -62,6 +62,25 @@ pub struct FolderMove {
     #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     parent_id: Option<Id>,
+    /// What it goes right before there, or after everything when it is null.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    before_id: Option<Id>,
+}
+
+/// What is put into the order of its names: what is in a folder, or at the top level when `id` is null.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FolderSort {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    id: Option<Id>,
 }
 
 /// A folder to delete, at the revision the person saw.
@@ -135,7 +154,25 @@ pub async fn move_folder(
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
     Ok(records
-        .move_folder(args.workspace_id, args.project_id, args.id, args.parent_id)
+        .move_folder(
+            args.workspace_id,
+            args.project_id,
+            args.id,
+            args.parent_id,
+            args.before_id,
+        )
+        .await?)
+}
+
+/// Puts what is in a folder into the order of its names.
+#[tauri::command]
+pub async fn sort_folder(
+    records: State<'_, Records>,
+    args: Checked<FolderSort>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .sort_folder(args.workspace_id, args.project_id, args.id)
         .await?)
 }
 

@@ -35,7 +35,7 @@ fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
         call("change_folder", change).unwrap_err()["code"],
         "folder.changed"
     );
-    let into = |id, parent: &str| json!({"id": id, "parentId": parent});
+    let into = |id, parent: &str| json!({"id": id, "parentId": parent, "beforeId": null});
     assert_eq!(call("move_folder", into(INNER, FOLDER)), Ok(Value::Null));
     assert_eq!(
         call("move_folder", into(FOLDER, INNER)).unwrap_err()["code"],
@@ -48,12 +48,16 @@ fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
     assert_eq!(call("delete_folder", deletion), Ok(Value::Null));
     let items = call("list_items", json!({})).unwrap();
     assert_eq!(items[0]["folderId"], json!(FOLDER));
-    let out = json!({"id": NOTE, "folderId": null});
+    let out = json!({"id": NOTE, "folderId": null, "beforeId": FOLDER});
     assert_eq!(call("move_item", out), Ok(Value::Null));
     assert_eq!(
         call("list_items", json!({})).unwrap()[0]["folderId"],
         Value::Null
     );
+    let place = |list: &str| call(list, json!({})).unwrap()[0]["place"].as_u64();
+    assert!(place("list_items") < place("list_folders"));
+    assert_eq!(call("sort_folder", json!({"id": null})), Ok(Value::Null));
+    assert!(place("list_items") > place("list_folders"));
 }
 
 #[test]
@@ -65,8 +69,10 @@ fn should_take_the_top_level_only_when_the_page_says_so() {
     for (command, more) in [
         ("create_folder", json!({"name": "Payments"})),
         ("create_folder", json!({"name": " ", "parentId": null})),
-        ("move_folder", json!({})),
-        ("move_item", json!({})),
+        ("move_folder", json!({"beforeId": null})),
+        ("move_folder", json!({"parentId": null})),
+        ("move_item", json!({"beforeId": null})),
+        ("move_item", json!({"folderId": null})),
     ] {
         let mut args = place.clone();
         let fields = args.as_object_mut().unwrap();

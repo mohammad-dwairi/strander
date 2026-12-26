@@ -266,7 +266,8 @@ impl Records {
             .await
     }
 
-    /// Puts the item `id` into `folder`, or at the top level without one. Where an item is says nothing of what is
+    /// Puts the item `id` into `folder`, or at the top level without one: right before the folder or item `before` there,
+    /// or after everything without one or when it is somewhere else by now. Where an item is says nothing of what is
     /// written in it, so its revision and its links stay, and the last move wins.
     ///
     /// # Errors
@@ -279,8 +280,9 @@ impl Records {
         project: Option<Id>,
         id: Id,
         folder: Option<Id>,
+        before: Option<Id>,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.move_item(workspace, project, id, folder))
+        self.on_disk(move |file| file.move_item(workspace, project, id, folder, before))
             .await
     }
 
@@ -335,8 +337,8 @@ impl Records {
             .await
     }
 
-    /// Puts the folder `id`, with all that is in it, into `parent`, or at the top level without one. Its revision
-    /// stays, and the last move wins.
+    /// Puts the folder `id`, with all that is in it, into `parent`, or at the top level without one, before `before` as
+    /// [`Records::move_item`] does. Its revision stays, and the last move wins.
     ///
     /// # Errors
     ///
@@ -348,8 +350,9 @@ impl Records {
         project: Option<Id>,
         id: Id,
         parent: Option<Id>,
+        before: Option<Id>,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.move_folder(workspace, project, id, parent))
+        self.on_disk(move |file| file.move_folder(workspace, project, id, parent, before))
             .await
     }
 
@@ -368,6 +371,22 @@ impl Records {
         revision: u32,
     ) -> Result<(), RecordError> {
         self.on_disk(move |file| file.delete_folder(workspace, project, id, revision))
+            .await
+    }
+
+    /// Puts what is in the folder `id`, or at the top level without one, into the order of its names, the folders first.
+    /// What is in an inner folder keeps its order, and so do the scratches of a workspace.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the folder in it does not exist, and when the records cannot be read or written.
+    pub async fn sort_folder(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Option<Id>,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |file| file.sort_folder(workspace, project, id))
             .await
     }
 

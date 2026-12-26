@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
+import { useContextMenu } from "./useContextMenu";
 import { usePressAfterDrag } from "./usePressAfterDrag";
 import { useRefusedDrops } from "./useRefusedDrops";
 import { Window } from "./Window";
@@ -18,6 +19,7 @@ const createCache = () =>
 export function App() {
   const [cache] = useState(createCache);
   // Here, so that they hold also while an error stands in for the window.
+  useContextMenu();
   useRefusedDrops();
   usePressAfterDrag();
   return (

@@ -3,4 +3,8 @@
 /**
  * Where an item goes: into a folder of its place, or to the top level when `folderId` is null.
  */
-export type ItemMove = { workspaceId: string, projectId: string | null, id: string, folderId: string | null, };
+export type ItemMove = { workspaceId: string, projectId: string | null, id: string, folderId: string | null, 
+/**
+ * What it goes right before there, or after everything when it is null.
+ */
+beforeId: string | null, };

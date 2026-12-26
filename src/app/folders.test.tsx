@@ -14,7 +14,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Folder } from "../ipc/types/Folder";
 import type { FolderChange } from "../ipc/types/FolderChange";
 import type { FolderDeletion } from "../ipc/types/FolderDeletion";
+import { withMove } from "../features/folders/tree";
 import type { FolderMove } from "../ipc/types/FolderMove";
+import type { FolderSort } from "../ipc/types/FolderSort";
+import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemMove } from "../ipc/types/ItemMove";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
@@ -36,9 +39,12 @@ const project = {
   details: { name: "Checkout speed", description: "" },
   ...dates,
 };
+/** Each new one stands after the ones before it. */
+let count = 0;
 const folder = (last: string, name: string, parent?: string): Folder => ({
   id: id(last),
   parentId: parent ? id(parent) : null,
+  place: ++count,
   revision: 1,
   name,
   ...dates,
@@ -51,6 +57,7 @@ const item = (
 ): ItemSummary => ({
   id: id(last),
   folderId: parent ? id(parent) : null,
+  place: ++count,
   kind,
   title,
   revision: 1,
@@ -63,6 +70,16 @@ let folders: Folder[];
 let items: ItemSummary[];
 let own: ItemSummary[];
 let failures: Record<string, string>;
+/** The folders that were sorted, or null for the top level. */
+let sorted: (string | null)[];
+
+/** Moves something as the core does it. */
+function moveTo(
+  move: { id: string; beforeId: string | null },
+  to: string | null,
+) {
+  ({ folders, items } = withMove(folders, items, move, { ...move, to }));
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -78,6 +95,7 @@ beforeEach(() => {
   ];
   own = [item("eb8", "scratch", "scratch1")];
   failures = {};
+  sorted = [];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
     const code = failures[command];
@@ -119,6 +137,7 @@ beforeEach(() => {
           id,
           projectId: isOfProject ?? null,
           folderId: known?.folderId ?? folderId ?? null,
+          place: known?.place ?? items.at(-1)!.place,
           revision: 1,
           details: { title: known?.title ?? details.title, content },
           format: [],
@@ -126,8 +145,9 @@ beforeEach(() => {
         };
       }
       case "move_item": {
-        const { id, folderId } = args as ItemMove;
-        items = items.map((i) => (i.id === id ? { ...i, folderId } : i));
+        const move = args as ItemMove;
+        if (isOfProject) moveTo(move, move.folderId);
+        else own = withMove([], own, move, { ...move, to: null }).items;
         return null;
       }
       case "create_folder": {
@@ -144,9 +164,19 @@ beforeEach(() => {
         return changed;
       }
       case "move_folder": {
-        const { id, parentId } = args as FolderMove;
-        folders = folders.map((f) => (f.id === id ? { ...f, parentId } : f));
+        const move = args as FolderMove;
+        moveTo(move, move.parentId);
         return null;
+      }
+      case "sort_folder":
+        sorted.push((args as FolderSort).id);
+        return null;
+      case "change_item": {
+        const { id, details, revision } = args as ItemChange;
+        const { title } = details;
+        items = items.map((i) => (i.id === id ? { ...i, title } : i));
+        const next = { revision: revision + 1, format: [], ...dates };
+        return { id, projectId: project.id, folderId: null, details, ...next };
       }
       case "delete_folder": {
         const { id } = args as FolderDeletion;
@@ -174,6 +204,9 @@ const rows = () =>
 const row = (name: string) => contents().getByRole("row", { name });
 const choose = async (name: string) =>
   user.click(await screen.findByRole("menuitem", { name }));
+/** The items of the menu that is open, each with its keys. */
+const actions = () =>
+  screen.getAllByRole("menuitem").map(({ textContent }) => textContent);
 const actionsOf = (name: string) =>
   user.click(contents().getByRole("button", { name: `Actions for ${name}` }));
 
@@ -269,9 +302,13 @@ describe("the contents", () => {
 
     await actionsOf("scratch1");
 
-    expect(
-      screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-    ).toEqual(["Delete"]);
+    expect(actions()).toEqual([
+      "Open",
+      "New scratch",
+      "Rename…⇧F6",
+      "Duplicate⌘D",
+      "Delete…⌘⌫",
+    ]);
   });
 
   it("should say why the folders cannot be read, and try again", async () => {
@@ -291,7 +328,8 @@ describe("a folder", () => {
   it("should be created in another one, which opens", async () => {
     await showProject();
     await actionsOf("Research");
-    await choose("New folder");
+    await choose("New");
+    await choose("Folder");
     await user.keyboard("Papers{Enter}");
 
     await waitFor(() => expect(rows()).toContain("2 Papers"));
@@ -319,7 +357,7 @@ describe("a folder", () => {
   it("should be renamed", async () => {
     await showProject();
     await actionsOf("Research");
-    await choose("Rename");
+    await choose("Rename…");
     await user.clear(screen.getByRole("textbox", { name: "Name" }));
     await user.keyboard("Reading{Enter}");
 
@@ -329,7 +367,7 @@ describe("a folder", () => {
   it("should be deleted after a question, and leave what was in it", async () => {
     await showProject();
     await actionsOf("Research");
-    await choose("Delete");
+    await choose("Delete…");
     const question = within(screen.getByRole("dialog"));
     question.getByText(/What is in it moves to the top level/);
     await user.click(question.getByRole("button", { name: "Delete folder" }));
@@ -342,7 +380,8 @@ describe("a folder", () => {
   it("should get a new note, which is then on screen", async () => {
     await showProject();
     await actionsOf("Payments");
-    await choose("New note");
+    await choose("New");
+    await choose("Note");
     screen.getByRole("heading", { name: "New note in “Payments”" });
     await user.keyboard("Timeouts{Enter}");
 
@@ -356,11 +395,7 @@ describe("a move", () => {
     await actionsOf("Under 400 ms");
     await choose("Move to…");
     await user.keyboard("api");
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-      ).toEqual(["Payments / API"]),
-    );
+    await waitFor(() => expect(actions()).toEqual(["Payments / API"]));
     await user.keyboard("{Enter}");
 
     await waitFor(() =>
@@ -368,7 +403,7 @@ describe("a move", () => {
         id("ec2"),
       ),
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("should offer a folder neither itself nor what is in it", async () => {
@@ -376,9 +411,7 @@ describe("a move", () => {
     await actionsOf("Payments");
     await choose("Move to…");
 
-    expect(
-      screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-    ).toEqual(["Research"]);
+    expect(actions()).toEqual(["Research"]);
   });
 
   it("should go back and say why when it is refused", async () => {
@@ -388,7 +421,7 @@ describe("a move", () => {
     await choose("Move to…");
     await user.keyboard("api{Enter}");
 
-    await main().findByRole("alert");
+    await waitFor(() => main().getByRole("alert"));
     await waitFor(() => expect(rows()).toContain("1 Research"));
   });
 
@@ -412,6 +445,179 @@ describe("a move", () => {
     await waitFor(() =>
       expect(items.find(({ id: one }) => one === id("eb1"))!.folderId).toBe(to),
     );
+  });
+});
+
+describe("the order", () => {
+  it("should be changed with the keys, to a spot between two rows", async () => {
+    await showProject();
+    act(() => row("Home").focus());
+    await user.keyboard("{End}{ArrowRight}{Enter}");
+    const target = () => document.activeElement?.getAttribute("aria-label");
+    await waitFor(() => expect(target()).toMatch(/^(Drop on|Insert)/));
+    for (
+      let press = 0;
+      press < 9 && !/^Insert.*Payments/.test(target()!);
+      press++
+    )
+      await user.keyboard("{ArrowDown}");
+    expect(target()).toMatch(/^Insert.*Payments/);
+    await user.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(rows().slice(0, 3)).toEqual([
+        "1 Home",
+        "1 Under 400 ms",
+        "1 Payments",
+      ]),
+    );
+    expect(items[0].folderId).toBeNull();
+  });
+
+  it("should be by name when the person asks for it", async () => {
+    await showProject();
+    await actionsOf("Payments");
+    await choose("Sort by name");
+    fireEvent.contextMenu(row("Home"));
+    await choose("Sort by name");
+
+    await waitFor(() => expect(sorted).toEqual([id("ec1"), null]));
+  });
+});
+
+describe("the menu of a row", () => {
+  it("should open with the right button on the row, and on the space under the rows", async () => {
+    await showProject();
+    expect(fireEvent.contextMenu(row("Under 400 ms"))).toBe(false);
+    await screen.findByRole("menu", { name: "Actions for Under 400 ms" });
+    expect(actions()).toEqual([
+      "Open",
+      "New",
+      "Rename…⇧F6",
+      "Duplicate⌘D",
+      "Move to…",
+      "Delete…⌘⌫",
+    ]);
+    await user.keyboard("{Escape}");
+    // The press of the right button opened nothing.
+    expect(row("Home").getAttribute("aria-selected")).toBe("true");
+
+    fireEvent.contextMenu(screen.getByRole("treegrid").parentElement!);
+    await screen.findByRole("menu", { name: "Contents" });
+    expect(actions()).toEqual([
+      "New",
+      "Sort by name",
+      "Expand all",
+      "Collapse all",
+    ]);
+  });
+
+  it("should rename an item, also by its keys", async () => {
+    await showProject();
+    act(() => row("Under 400 ms").focus());
+    await user.keyboard("{Shift>}{F6}{/Shift}");
+    await screen.findByRole("textbox", { name: "Name" });
+    // The name it has is selected, so that typing replaces it.
+    await user.keyboard("Under 300 ms{Enter}");
+
+    await waitFor(() => expect(rows()).toContain("1 Under 300 ms"));
+  });
+
+  it("should duplicate an item under a name of its own, and show it", async () => {
+    await showProject();
+    await actionsOf("Under 400 ms");
+    await choose("Duplicate");
+
+    await waitFor(() => expect(rows()).toContain("1 Under 400 ms copy"));
+    await waitFor(() =>
+      expect(row("Under 400 ms copy").getAttribute("aria-selected")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("should ask before it deletes an item", async () => {
+    await showProject();
+    act(() => row("Under 400 ms").focus());
+    await user.keyboard("{Meta>}{Backspace}{/Meta}");
+
+    const question = await screen.findByRole("dialog");
+    expect(question.textContent).toContain("Under 400 ms");
+  });
+});
+
+describe("the controls of the contents", () => {
+  const press = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
+
+  it("should open and fold every folder", async () => {
+    await showProject();
+    await press("Expand all");
+    expect(rows()).toEqual([
+      "1 Home",
+      "1 Payments",
+      "2 API",
+      "3 Errors",
+      "1 Research",
+      "2 Raft in one page",
+      "1 Under 400 ms",
+    ]);
+
+    await press("Collapse all");
+    expect(rows()).toHaveLength(4);
+  });
+
+  it("should show the open item again, whatever is folded or left out", async () => {
+    await showProject();
+    const show = "Show the open item";
+    expect(
+      screen.getByRole("button", { name: show }).hasAttribute("disabled"),
+    ).toBe(true);
+    await user.click(main().getByRole("button", { name: /Errors/ }));
+    await waitFor(() => expect(rows()).toContain("3 Errors"));
+    await press("Collapse all");
+    await user.click(screen.getByRole("radio", { name: "Plans" }));
+
+    await press(show);
+
+    await waitFor(() => expect(rows()).toContain("3 Errors"));
+  });
+
+  it("should never offer a new project beside what is in one", async () => {
+    await showProject();
+    await press("New");
+    expect(actions()).toEqual([
+      "New plan",
+      "New note",
+      "New folder",
+      "New scratch",
+    ]);
+  });
+});
+
+describe("the web page's own menu", () => {
+  const isKept = (target: Element) =>
+    fireEvent.contextMenu(target, { clientX: 5, clientY: 5 });
+
+  it("should never open, but where text is written or selected", async () => {
+    await showProject();
+    expect(isKept(screen.getByRole("main"))).toBe(false);
+    expect(isKept(screen.getByRole("contentinfo"))).toBe(false);
+
+    const heading = main().getByRole("heading", { level: 1 });
+    const rects = [new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList;
+    Range.prototype.getClientRects = () => rects;
+    getSelection()!.selectAllChildren(heading);
+    expect(isKept(heading)).toBe(true);
+    // Beside the words that are selected it would have "Reload" in it.
+    expect(fireEvent.contextMenu(heading, { clientX: 50, clientY: 5 })).toBe(
+      false,
+    );
+    getSelection()!.removeAllRanges();
+
+    await user.click(screen.getByRole("button", { name: "New" }));
+    await choose("New folder");
+    expect(isKept(screen.getByRole("textbox", { name: "Name" }))).toBe(true);
   });
 });
 

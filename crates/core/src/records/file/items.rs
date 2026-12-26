@@ -16,9 +16,9 @@ use crate::values::{Id, Line};
 
 const FOLDER: &str = "items";
 /// The versions of the two files. Raise one with every change of its shape or of what it says. Each was raised last when
-/// folders came: what an older file holds is at the top level.
-const PROJECT_VERSION: u64 = 2;
-const WORKSPACE_VERSION: u64 = 3;
+/// what is beside each other got an order, and before that when folders came: what an older file holds is at the top level.
+const PROJECT_VERSION: u64 = 3;
+const WORKSPACE_VERSION: u64 = 4;
 /// The file of a workspace since a scratch has a name of its own, where the version before had the first line of its text.
 const NAMED_SCRATCHES: u64 = 2;
 
@@ -44,10 +44,12 @@ pub(super) struct Document {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Kept {
-    id: Id,
+    pub(super) id: Id,
     /// The folder it is in, or nothing at the top level.
     #[serde(default)]
     pub(super) folder_id: Option<Id>,
+    #[serde(default)]
+    pub(super) place: u32,
     revision: u32,
     pub(super) details: ItemDetails,
     #[serde(with = "time::serde::rfc3339")]
@@ -62,6 +64,7 @@ impl Kept {
             id: self.id,
             project_id: project,
             folder_id: self.folder_id,
+            place: self.place,
             revision: self.revision,
             format: self.details.content.format(),
             details: self.details.clone(),
@@ -138,6 +141,7 @@ impl RecordsFile {
             let summary = |item: &Kept| ItemSummary {
                 id: item.id,
                 folder_id: item.folder_id,
+                place: item.place,
                 kind: item.details.content.kind(),
                 title: item.details.title.clone(),
                 revision: item.revision,
@@ -185,6 +189,7 @@ impl RecordsFile {
             let kept = Kept {
                 id,
                 folder_id: folder,
+                place: document.place_for(folder, None),
                 revision: 1,
                 details,
                 created_at: now,
@@ -304,6 +309,9 @@ impl RecordsFile {
             }
             if project.is_none() && document.version < NAMED_SCRATCHES {
                 document.name_scratches()?;
+            }
+            if document.version < version(project) {
+                document.order_by_name();
             }
             work(&mut document)
         })

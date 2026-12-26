@@ -39,6 +39,7 @@ const item = (last: number, details: ItemDetails): Item => ({
   id: `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb${last}`,
   projectId: checkout.id,
   folderId: null,
+  place: last,
   revision: 1,
   details,
   format:
@@ -109,9 +110,10 @@ beforeEach(() => {
       case "list_items":
         return kept
           .filter((i) => i.projectId === (args as ItemOfPlace).projectId)
-          .map(({ id, folderId, revision, details, updatedAt }) => ({
+          .map(({ id, folderId, place, revision, details, updatedAt }) => ({
             id,
             folderId,
+            place,
             revision,
             updatedAt,
             kind: details.content.kind,

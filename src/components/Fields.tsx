@@ -46,15 +46,27 @@ function Parts({
 export type TextFieldProps = OwnProps &
   Omit<AriaTextFieldProps, "children" | "className" | "style">;
 
+export interface LineFieldProps extends TextFieldProps {
+  /** Whether typing replaces what is there, as for another name. */
+  readonly isSelectedOnFocus?: boolean;
+}
+
 /** One line of text. Its form shows a problem once the person submits. */
 export function TextField({
   label,
   help,
   placeholder,
+  isSelectedOnFocus,
   ...props
-}: TextFieldProps) {
+}: LineFieldProps) {
   return (
-    <AriaTextField {...props} className={styles.field}>
+    <AriaTextField
+      {...props}
+      className={styles.field}
+      onFocus={({ target }) => {
+        if (isSelectedOnFocus) (target as HTMLInputElement).select();
+      }}
+    >
       <Parts label={label} help={help} placeholder={placeholder} />
     </AriaTextField>
   );

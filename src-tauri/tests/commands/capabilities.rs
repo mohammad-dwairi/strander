@@ -36,6 +36,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-move-item",
         "allow-read-item",
         "allow-read-last-saved",
+        "allow-sort-folder",
         "allow-unlink-items",
         "allow-write-log",
     ],

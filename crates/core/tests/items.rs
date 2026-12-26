@@ -300,7 +300,7 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
             "{\"version\": 1, \"items\": [], \"links\": [], \"more\": 1}",
             false,
         ),
-        ("{\"version\": 3}", true),
+        ("{\"version\": 4}", true),
     ] {
         fs::write(&path, text).unwrap();
 

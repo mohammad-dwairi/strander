@@ -97,6 +97,17 @@ export function nextScratchName(items: readonly ItemSummary[]) {
   return `scratch${number}`;
 }
 
+/** The name of a copy: "Raft copy", or the first after it that is free. */
+export function copyName(title: string, items: readonly ItemSummary[]) {
+  const taken = new Set(items.map(({ title }) => title));
+  for (let number = 1; ; number++) {
+    const end = number === 1 ? " copy" : ` copy ${number}`;
+    // A name has 120 characters at most.
+    const name = [...title].slice(0, 120 - end.length).join("") + end;
+    if (!taken.has(name)) return name;
+  }
+}
+
 /** A new item of a kind, in its format and with nothing written in it. */
 export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
   return {

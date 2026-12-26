@@ -9,8 +9,8 @@ import { useState } from "react";
 import { call } from "../../ipc/commands";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
+import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemLink } from "../../ipc/types/ItemLink";
-import type { ItemMove } from "../../ipc/types/ItemMove";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
@@ -18,7 +18,7 @@ import type { NewItem } from "../../ipc/types/NewItem";
 import { noteSaved } from "../lastSaved";
 import { createWritings } from "./writings";
 
-const listKey = ({ workspaceId, projectId }: ItemsOfPlace) => [
+export const itemsKey = ({ workspaceId, projectId }: ItemsOfPlace) => [
   "items",
   workspaceId,
   projectId,
@@ -36,7 +36,7 @@ const itemKey = ({ workspaceId, projectId, id }: ItemOfPlace) => [
  */
 export function useItems(workspaceId: string, projectId?: string | null) {
   return useQuery({
-    queryKey: listKey({ workspaceId, projectId: projectId ?? null }),
+    queryKey: itemsKey({ workspaceId, projectId: projectId ?? null }),
     queryFn:
       projectId === undefined
         ? skipToken
@@ -55,7 +55,7 @@ export function useItem(place: ItemOfPlace) {
 /** Writes an item that the core answered with into what is read already. A read under way can be older than it. */
 async function write(cache: QueryClient, workspaceId: string, item: Item) {
   const place = { workspaceId, projectId: item.projectId, id: item.id };
-  const queryKey = listKey(place);
+  const queryKey = itemsKey(place);
   await cache.cancelQueries({ queryKey });
   await cache.cancelQueries({ queryKey: itemKey(place) });
   cache.setQueryData(itemKey(place), item);
@@ -65,6 +65,7 @@ async function write(cache: QueryClient, workspaceId: string, item: Item) {
       id: item.id,
       // A move that is under way is newer than the answer to a save.
       folderId: before ? before.folderId : item.folderId,
+      place: before ? before.place : item.place,
       kind: item.details.content.kind,
       title: item.details.title,
       revision: item.revision,
@@ -98,7 +99,7 @@ function readAfterDeletion(
   const queryKey = itemKey(item);
   if (isDeleted) cache.removeQueries({ queryKey });
   return Promise.all([
-    cache.invalidateQueries({ queryKey: listKey(item) }),
+    cache.invalidateQueries({ queryKey: itemsKey(item) }),
     !isDeleted && cache.invalidateQueries({ queryKey }),
   ]);
 }
@@ -113,29 +114,36 @@ export function useDeleteItem() {
   });
 }
 
-/** Puts an item into a folder, or at the top level. It is there at once, and goes back when the core refuses. */
-export function useMoveItem() {
+/** What is copied: an item, and what is typed in it when that is newer than what the core has. */
+export interface Copy {
+  readonly from: ItemOfPlace;
+  readonly typed?: ItemDetails;
+  /** The id and the name of the copy. */
+  readonly id: string;
+  readonly title: string;
+  readonly folderId: string | null;
+}
+
+/** Creates another item that says the same. Its links are its own, so it starts without any. */
+export function useCopyItem() {
   const cache = useQueryClient();
   return useMutation({
-    mutationKey: ["move-item"],
-    // One after another, so that the last one wins.
-    scope: { id: "move" },
-    mutationFn: (move: ItemMove) => call("move_item", move),
-    onMutate: async (move) => {
-      const queryKey = listKey(move);
-      await cache.cancelQueries({ queryKey });
-      cache.setQueryData<ItemSummary[]>(queryKey, (items) =>
-        items?.map((item) =>
-          item.id === move.id ? { ...item, folderId: move.folderId } : item,
-        ),
-      );
+    mutationFn: async ({ from, typed, id, title, folderId }: Copy) => {
+      const { content } = typed ?? (await call("read_item", from)).details;
+      const { workspaceId, projectId } = from;
+      const details = { title, content };
+      return call("create_item", {
+        workspaceId,
+        projectId,
+        id,
+        folderId,
+        details,
+      });
     },
-    onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
-    onSettled: (_, __, move) =>
-      // Until the last of them is made, a read would show the one before.
-      cache.isMutating({ mutationKey: ["move-item"] }) === 1
-        ? cache.invalidateQueries({ queryKey: listKey(move) })
-        : undefined,
+    onSuccess: (created, { from: { workspaceId } }) => {
+      noteSaved(cache, workspaceId);
+      return write(cache, workspaceId, created);
+    },
   });
 }
 
@@ -147,7 +155,7 @@ export function useChangeLink() {
       call(isLinked ? "link_items" : "unlink_items", link),
     onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
     onSettled: (_, __, link) =>
-      cache.invalidateQueries({ queryKey: listKey(link) }),
+      cache.invalidateQueries({ queryKey: itemsKey(link) }),
   });
 }
 
@@ -178,4 +186,4 @@ export function useCreateWritings() {
 
 /** Reads the items of a place again after something else than an item changed where they are. */
 export const readItemsAgain = (cache: QueryClient, place: ItemsOfPlace) =>
-  cache.invalidateQueries({ queryKey: listKey(place) });
+  cache.invalidateQueries({ queryKey: itemsKey(place) });
