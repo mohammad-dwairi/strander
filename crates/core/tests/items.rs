@@ -1,0 +1,260 @@
+//! The items of a project, kept in a real folder.
+
+use std::fs;
+
+use rover_core::records::{
+    Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
+};
+use rover_core::values::{Id, Line};
+use serde_json::{Value, from_value, json};
+
+fn id(last: usize) -> Id {
+    Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
+}
+
+const WORKSPACE: usize = 0xa1;
+const PROJECT: usize = 0xb1;
+
+fn note(title: &str) -> ItemDetails {
+    from_value(json!({"title": title, "content": {"kind": "note", "text": "One leader."}})).unwrap()
+}
+
+fn plan(title: &str) -> ItemDetails {
+    from_value(
+        json!({"title": title, "content": {"kind": "plan", "goal": "Under 400 ms", "approach": "",
+        "decisions": [{"title": "Send receipts later", "why": "Nobody waits", "insteadOf": ""}],
+        "steps": ["Keep the connection warm"], "openQuestions": ""}}),
+    )
+    .unwrap()
+}
+
+/// A folder with one workspace and one project in it.
+async fn records() -> (tempfile::TempDir, Records) {
+    let folder = tempfile::tempdir().unwrap();
+    let records = Records::new(folder.path());
+    let name = Line::parse("Acme").unwrap();
+    (records.create_workspace(id(WORKSPACE), name).await).unwrap();
+    create_project(&records, PROJECT).await;
+    (folder, records)
+}
+
+async fn create_project(records: &Records, project: usize) {
+    let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
+    (records
+        .create_project(id(WORKSPACE), id(project), details)
+        .await)
+        .unwrap();
+}
+
+async fn create(records: &Records, item: usize, details: ItemDetails) -> Item {
+    (records
+        .create_item(id(WORKSPACE), id(PROJECT), id(item), details)
+        .await)
+        .unwrap()
+}
+
+async fn list(records: &Records) -> Vec<ItemSummary> {
+    (records.list_items(id(WORKSPACE), id(PROJECT)).await).unwrap()
+}
+
+#[tokio::test]
+async fn should_keep_plans_and_notes_for_the_next_launch() {
+    let (folder, records) = records().await;
+    assert_eq!(list(&records).await, []);
+    let first = create(&records, 1, plan("Under 400 ms")).await;
+    create(&records, 2, note("Raft in one page")).await;
+
+    let records = Records::new(folder.path());
+
+    let kinds: Vec<_> = (list(&records).await.into_iter())
+        .map(|item| (item.id, item.kind, item.title.as_str().to_owned()))
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            (id(1), ItemKind::Plan, "Under 400 ms".into()),
+            (id(2), ItemKind::Note, "Raft in one page".into())
+        ]
+    );
+    let read = records.read_item(id(WORKSPACE), id(PROJECT), id(1)).await;
+    assert_eq!(read, Ok(first));
+}
+
+#[tokio::test]
+async fn should_create_an_item_once_however_often_it_is_asked() {
+    let (_folder, records) = records().await;
+    let first = create(&records, 1, note("First")).await;
+
+    let again = create(&records, 1, note("Second")).await;
+
+    assert_eq!(again, first);
+    assert_eq!(list(&records).await.len(), 1);
+}
+
+#[tokio::test]
+async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
+    let (_folder, records) = records().await;
+    create(&records, 1, note("Before")).await;
+    let change = |revision, details| {
+        records.change_item(id(WORKSPACE), id(PROJECT), id(1), revision, details)
+    };
+
+    let changed = change(1, note("After")).await.unwrap();
+
+    assert_eq!(changed.revision, 2);
+    assert_eq!(changed.details, note("After"));
+    assert_eq!(change(1, note("Late")).await, Err(RecordError::ItemChanged));
+    assert_eq!(
+        change(2, plan("After")).await,
+        Err(RecordError::ItemOfOtherKind)
+    );
+    let read = records.read_item(id(WORKSPACE), id(PROJECT), id(1)).await;
+    assert_eq!(read, Ok(changed));
+}
+
+#[tokio::test]
+async fn should_link_two_items_both_ways_and_once_without_changing_either() {
+    let (_folder, records) = records().await;
+    for item in 1..=3 {
+        create(&records, item, note("A note")).await;
+    }
+    let (workspace, project) = (id(WORKSPACE), id(PROJECT));
+    let link = |one, other| records.link_items(workspace, project, id(one), id(other));
+    link(1, 2).await.unwrap();
+    link(2, 1).await.unwrap();
+    link(3, 1).await.unwrap();
+
+    let links = |items: Vec<ItemSummary>| -> Vec<_> {
+        items.into_iter().map(|i| (i.revision, i.linked)).collect()
+    };
+    assert_eq!(
+        links(list(&records).await),
+        [(1, vec![id(2), id(3)]), (1, vec![id(1)]), (1, vec![id(1)])]
+    );
+    assert_eq!(link(1, 1).await, Err(RecordError::LinkToItself));
+    assert_eq!(link(1, 9).await, Err(RecordError::ItemNotFound));
+
+    // From the other end than the one it was made from.
+    let unlink = |one, other| records.unlink_items(workspace, project, id(one), id(other));
+    unlink(2, 1).await.unwrap();
+    unlink(2, 1).await.unwrap();
+    assert_eq!(
+        links(list(&records).await),
+        [(1, vec![id(3)]), (1, vec![]), (1, vec![id(1)])]
+    );
+}
+
+#[tokio::test]
+async fn should_delete_an_item_with_its_links_only_at_its_revision() {
+    let (_folder, records) = records().await;
+    create(&records, 1, note("Stays")).await;
+    create(&records, 2, note("Goes")).await;
+    let (workspace, project) = (id(WORKSPACE), id(PROJECT));
+    (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
+    let delete = |revision| records.delete_item(workspace, project, id(2), revision);
+
+    assert_eq!(delete(2).await, Err(RecordError::ItemChanged));
+    assert_eq!(delete(1).await, Ok(()));
+
+    assert_eq!(delete(1).await, Err(RecordError::ItemNotFound));
+    let left = list(&records).await;
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].linked, []);
+}
+
+#[tokio::test]
+async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
+    let (_folder, records) = records().await;
+    let other = id(0xa2);
+    (records
+        .create_workspace(other, Line::parse("Personal").unwrap())
+        .await)
+        .unwrap();
+    create_project(&records, 0xb2).await;
+    create(&records, 1, note("Ours")).await;
+
+    assert_eq!(
+        records.list_items(other, id(PROJECT)).await,
+        Err(RecordError::ProjectNotFound)
+    );
+    assert_eq!(
+        records.read_item(other, id(PROJECT), id(1)).await,
+        Err(RecordError::ProjectNotFound)
+    );
+    assert_eq!(
+        records.read_item(id(WORKSPACE), id(0xb2), id(1)).await,
+        Err(RecordError::ItemNotFound)
+    );
+}
+
+#[tokio::test]
+async fn should_delete_the_items_of_a_deleted_project_alone() {
+    let (folder, records) = records().await;
+    create(&records, 1, note("Goes")).await;
+    create_project(&records, 0xb2).await;
+    (records
+        .create_item(id(WORKSPACE), id(0xb2), id(2), note("Stays"))
+        .await)
+        .unwrap();
+
+    (records.delete_project(id(WORKSPACE), id(PROJECT), 1).await).unwrap();
+
+    let files: Vec<_> = fs::read_dir(folder.path().join("items"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(files, [format!("{}.json", id(0xb2))]);
+}
+
+#[tokio::test]
+async fn should_refuse_one_item_too_many() {
+    let (folder, records) = records().await;
+    create(&records, 1, note("One")).await;
+    let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
+    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let one = file["items"][0].clone();
+    file["items"] = (0..MOST_ITEMS)
+        .map(|number| {
+            let mut item = one.clone();
+            item["id"] = json!(id(0x1000 + number));
+            item
+        })
+        .collect();
+    fs::write(&path, file.to_string()).unwrap();
+
+    let refused = records
+        .create_item(id(WORKSPACE), id(PROJECT), id(2), note("One more"))
+        .await;
+
+    assert_eq!(refused, Err(RecordError::TooManyItems));
+}
+
+#[tokio::test]
+async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_them() {
+    let (folder, records) = records().await;
+    create(&records, 1, note("One")).await;
+    let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
+    for (text, is_newer) in [
+        ("{\"version\": 1, \"items\": [", false),
+        (
+            "{\"version\": 1, \"items\": [], \"links\": [], \"more\": 1}",
+            false,
+        ),
+        ("{\"version\": 2}", true),
+    ] {
+        fs::write(&path, text).unwrap();
+
+        let refused = records
+            .create_item(id(WORKSPACE), id(PROJECT), id(2), note("Two"))
+            .await
+            .unwrap_err();
+
+        match refused {
+            RecordError::NewerVersion => assert!(is_newer, "{text}"),
+            RecordError::ItemsDamaged(_) => assert!(!is_newer, "{text}"),
+            other => panic!("{text}: {other:?}"),
+        }
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        assert_eq!(records.list_projects(id(WORKSPACE)).await.unwrap().len(), 1);
+    }
+}

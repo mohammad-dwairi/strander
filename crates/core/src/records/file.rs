@@ -10,6 +10,7 @@ use super::{
 use crate::local;
 use crate::values::{Id, Line};
 
+mod items;
 mod version_1;
 mod version_2;
 
@@ -60,7 +61,7 @@ impl From<Written> for Document {
     }
 }
 
-/// The file that holds every record. Its reads and writes run one at a time, and each blocks on the disk.
+/// The files that hold every record: this one, and one for the items of each project. Their reads and writes run one at a time, and each blocks on the disk.
 #[derive(Debug)]
 pub(super) struct RecordsFile {
     path: PathBuf,
@@ -200,7 +201,12 @@ impl RecordsFile {
         self.within(workspace, |document| {
             let place = place_of(&document.projects, workspace, id, revision)?;
             document.projects.remove(place);
-            self.write(document)
+            self.write(document)?;
+            // The project is gone. What stays of its items can be reached no more.
+            if let Err(error) = local::remove(&self.items_path(id)) {
+                log::warn!("The items of a deleted project were not removed: {error}");
+            }
+            Ok(())
         })
     }
 

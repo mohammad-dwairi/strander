@@ -1,0 +1,54 @@
+import type { Root } from "hast";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import { easeWords } from "./easeWords";
+
+/** The deepest a text may nest, in elements: the page's engine lays elements out one inside the other. */
+const DEEPEST = 100;
+/**
+ * The most elements and pieces of text that are drawn: two for each character, where people's text makes a fraction of
+ * one, because a table is filled up to its widest row and a few characters make thousands of cells.
+ */
+const most = (text: string) => 1000 + 2 * text.length;
+
+interface Node {
+  readonly type: string;
+  readonly children?: readonly Node[];
+  /** The columns of a table, which each of its rows is filled up to. */
+  readonly align?: readonly unknown[] | null;
+}
+
+/** Refuses a tree that is made to be too much to draw, before the next step makes more of it. */
+const limits = (most: number) => (tree: Node) => {
+  let count = 0;
+  const open = [{ node: tree, depth: 0 }];
+  for (let next = open.pop(); next; next = open.pop()) {
+    const { node, depth } = next;
+    const { children = [], align } = node;
+    count += 1 + children.length * (align?.length ?? 0);
+    if (depth > DEEPEST || count > most)
+      throw new RangeError("The text is too much to draw.");
+    for (const child of children) open.push({ node: child, depth: depth + 1 });
+  }
+};
+
+/**
+ * Reads Markdown into the tree of what is drawn, as react-markdown itself does with the same plugins: HTML in the text
+ * is a `raw` node, which react-markdown turns into text. `prefix` starts the ids of the footnotes, so that two texts on
+ * one screen do not share them. Throws when the text is too much to draw.
+ */
+export function readTree(text: string, prefix: string): Root {
+  const keepWithin = limits(most(text));
+  // unified takes one plugin once, so each check is a function of its own.
+  const reader = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(() => keepWithin)
+    .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: prefix })
+    .use(() => keepWithin);
+  const tree = reader.runSync(reader.parse(text));
+  easeWords(tree);
+  return tree;
+}

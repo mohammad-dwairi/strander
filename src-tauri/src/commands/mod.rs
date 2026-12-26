@@ -5,6 +5,7 @@
 
 pub mod arguments;
 pub mod error;
+pub mod items;
 pub mod logging;
 pub mod projects;
 pub mod workspaces;
@@ -15,6 +16,13 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        items::change_item,
+        items::create_item,
+        items::delete_item,
+        items::link_items,
+        items::list_items,
+        items::read_item,
+        items::unlink_items,
         logging::write_log,
         projects::change_project,
         projects::create_project,

@@ -1,0 +1,12 @@
+.icon {
+  display: flex;
+  flex: none;
+}
+
+.icon[data-kind="plan"] svg {
+  color: var(--kind-plan);
+}
+
+.icon[data-kind="note"] svg {
+  color: var(--kind-note);
+}

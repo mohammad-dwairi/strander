@@ -29,12 +29,12 @@ it("should tell a moment by its time today and by its day before", () => {
 it("should have words of its own for every code that a person can act on", () => {
   const codes = [
     ...source.matchAll(
-      /"((?:workspace|project|records)\.[a-z-]+|arguments\.invalid)"/g,
+      /"((?:workspace|project|item|records)\.[a-z-]+|arguments\.invalid)"/g,
     ),
   ];
   const other = errorWords({ kind: "internal", code: "other", message: "" });
 
-  expect(codes.length).toBeGreaterThan(8);
+  expect(codes.length).toBeGreaterThan(14);
   for (const [, code] of codes)
     expect(errorWords({ kind: "user", code, message: "" })).not.toBe(other);
   expect(

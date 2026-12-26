@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "../../components/Button";
 import type { Project } from "../../ipc/types/Project";
 import { Mark } from "../Mark";
@@ -8,10 +9,17 @@ export interface ProjectHomeProps {
   readonly project: Project;
   readonly now: Date;
   readonly onEdit: () => void;
+  /** What the project holds. */
+  readonly children: ReactNode;
 }
 
-/** The home page of a project: its name, and what it is about. */
-export function ProjectHome({ project, now, onEdit }: ProjectHomeProps) {
+/** The home page of a project: its name, what it is about, and what it holds. */
+export function ProjectHome({
+  project,
+  now,
+  onEdit,
+  children,
+}: ProjectHomeProps) {
   const { name, description } = project.details;
   return (
     <div className={styles.page}>
@@ -28,6 +36,7 @@ export function ProjectHome({ project, now, onEdit }: ProjectHomeProps) {
           </Button>
         </div>
       )}
+      {children}
       <p className={styles.dates}>
         Started {sentenceMoment(project.createdAt, now)}, last changed{" "}
         {sentenceMoment(project.updatedAt, now)}

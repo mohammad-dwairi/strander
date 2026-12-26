@@ -1,0 +1,156 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandError } from "../../ipc/types/CommandError";
+import type { Item } from "../../ipc/types/Item";
+import type { ItemChange } from "../../ipc/types/ItemChange";
+import { createWritings, REST } from "./writings";
+
+const id = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb2";
+const note = (text: string, revision = 1): Item => ({
+  id,
+  projectId: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01",
+  revision,
+  details: { title: "Raft", content: { kind: "note", text } },
+  format: [{ section: "text", state: "written" }],
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+});
+
+/** The saves that wait for an answer, the oldest first. */
+let saves: {
+  readonly change: ItemChange;
+  readonly answer: (item: Item) => void;
+  readonly refuse: (error: CommandError) => void;
+}[];
+let elsewhere: Item;
+let writings: ReturnType<typeof createWritings>;
+
+const type = (text: string) =>
+  writings.change(id, { title: "Raft", content: { kind: "note", text } });
+const refusal = (code: string): CommandError => ({
+  kind: "user",
+  code,
+  message: "",
+});
+const sent = () =>
+  saves.map(({ change: { revision, details } }) => [
+    revision,
+    details.content.kind === "note" && details.content.text,
+  ]);
+const settle = () => vi.advanceTimersByTimeAsync(0);
+const rest = () => vi.advanceTimersByTimeAsync(REST);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  saves = [];
+  writings = createWritings({
+    read: () => Promise.resolve(elsewhere),
+    save: (change) =>
+      new Promise((answer, refuse) => saves.push({ change, answer, refuse })),
+  });
+  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("what is typed", () => {
+  it("should be sent once the person rests, and not before", async () => {
+    type("ab");
+    await vi.advanceTimersByTimeAsync(REST - 1);
+    type("abc");
+    await vi.advanceTimersByTimeAsync(REST - 1);
+    expect(sent()).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(sent()).toEqual([[1, "abc"]]);
+  });
+
+  it("should wait for the save under way, and go on its revision", async () => {
+    type("ab");
+    await rest();
+    type("abc");
+    await rest();
+    expect(saves).toHaveLength(1);
+
+    saves[0].answer(note("ab", 2));
+    await rest();
+
+    expect(sent()).toEqual([
+      [1, "ab"],
+      [2, "abc"],
+    ]);
+  });
+
+  it("should not be sent when it is what the core has", async () => {
+    type("ab");
+    type("a");
+    await rest();
+
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe("the end", () => {
+  it("should come at once for what is saved, and after the last save for the rest", async () => {
+    type("ab");
+    writings.end(id);
+    expect(sent()).toEqual([[1, "ab"]]);
+    expect(writings.all().has(id)).toBe(true);
+
+    saves[0].answer(note("ab", 2));
+    await settle();
+
+    expect(writings.all().has(id)).toBe(false);
+  });
+
+  it("should not come while something is not saved", async () => {
+    type("ab");
+    writings.end(id);
+    saves[0].refuse(refusal("app.internal"));
+    await settle();
+
+    expect(writings.all().get(id)).toMatchObject({
+      isEnding: false,
+      error: { code: "app.internal" },
+    });
+  });
+});
+
+describe("a failure", () => {
+  it("should be healed by the next save", async () => {
+    type("ab");
+    await rest();
+    saves[0].refuse(refusal("app.internal"));
+    await settle();
+    type("abc");
+    await rest();
+    saves[1].answer(note("abc", 2));
+    await settle();
+
+    expect(writings.all().get(id)?.error).toBeUndefined();
+  });
+
+  it("should hold what is typed when the item changed elsewhere, until another try", async () => {
+    type("ab");
+    await rest();
+    saves[0].refuse(refusal("item.changed"));
+    await settle();
+    type("abc");
+    await rest();
+    writings.saveAll();
+    expect(saves).toHaveLength(1);
+
+    elsewhere = note("other", 7);
+    void writings.retry(id);
+    await settle();
+
+    expect(sent()[1]).toEqual([7, "abc"]);
+  });
+});
+
+it("should send nothing for an item that was dropped", async () => {
+  type("ab");
+  writings.drop(id);
+  await rest();
+
+  expect(sent()).toEqual([]);
+});

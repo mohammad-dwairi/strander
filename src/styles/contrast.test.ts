@@ -44,7 +44,7 @@ it.each([
   ["text-strong", 4.5, [...grounds, ...glows]],
   ["text-default", 4.5, [...grounds, ...glows]],
   ["text-muted", 4.5, ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover"]],
-  ["text-danger", 4.5, ["bg-panel", "bg-raised"]],
+  ["text-danger", 4.5, ["bg-frame", "bg-panel", "bg-raised"]],
   [
     "on-colour",
     4.5,
@@ -62,6 +62,8 @@ it.each([
   ],
   ["line-field", 3, ["bg-field", "bg-raised"]],
   ["accent", 3, grounds],
+  ["kind-plan", 3, grounds],
+  ["kind-note", 3, grounds],
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",
   (ink, least, on) => {

@@ -1,9 +1,19 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
 
+  // For a browser this package gives a build that needs a document, which the worker that reads long texts has not: the
+  // one for Node is plain.
+  resolve: {
+    alias: {
+      "decode-named-character-reference": fileURLToPath(
+        import.meta.resolve("decode-named-character-reference"),
+      ),
+    },
+  },
   // Tauri replaces this placeholder in the served page with the nonce its content policy gives to styles, so styles
   // added while the app runs can carry it. Vite writes it into a `<meta property="csp-nonce">` tag.
   html: { cspNonce: "__TAURI_STYLE_NONCE__" },
@@ -27,6 +37,7 @@ export default defineConfig({
       "src/**/*.test.{ts,tsx}",
       "eslint.config.test.ts",
       "workflows.test.ts",
+      "dependencies.test.ts",
     ],
   },
 });

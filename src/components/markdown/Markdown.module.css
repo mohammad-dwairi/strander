@@ -1,0 +1,142 @@
+.text {
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+
+  /* The text reads as it was written, and a long word of signs takes a fraction of the time. */
+  font-variant-ligatures: none;
+}
+
+.text :is(p, ul, ol, blockquote, pre, h2, h3, hr) {
+  margin: 0 0 12px;
+}
+
+.text :is(h2, h3) {
+  color: var(--text-strong);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.text h2 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.text h3 {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.text h2:not(:first-child) {
+  margin-top: 26px;
+}
+
+.text h3:not(:first-child) {
+  margin-top: 18px;
+}
+
+.text > :last-child,
+.text :is(li, blockquote, section) > :last-child {
+  margin-bottom: 0;
+}
+
+.text :is(ul, ol) {
+  padding-left: 22px;
+}
+
+.text li:not(:first-child) {
+  margin-top: 4px;
+}
+
+.text li > :is(ul, ol) {
+  margin: 4px 0 0;
+}
+
+.text :global(.task-list-item) {
+  list-style: none;
+}
+
+/* The mark stands where a bullet would, on the first line of its task. */
+.task {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin: 0 6px 0 -19px;
+  border: 1.5px solid var(--line-field);
+  border-radius: 4px;
+  vertical-align: -1px;
+}
+
+.task[data-checked] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.text blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--line-control);
+}
+
+.text hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.text :is(code, pre) {
+  border-radius: 5px;
+  background: var(--bg-raised);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+}
+
+.text code {
+  padding: 2px 5px;
+}
+
+/* A long line of code wraps: a block that scrolled would be a stop of its own for the keyboard. */
+.text pre {
+  padding: 12px 14px;
+  border-radius: 8px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.text pre code {
+  padding: 0;
+}
+
+.table {
+  max-width: 100%;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  overflow-wrap: normal;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table :is(th, td) {
+  padding: 7px 12px;
+  text-align: start;
+}
+
+.table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.table td {
+  border-top: 1px solid var(--line-soft);
+}
+
+.address {
+  color: var(--text-muted);
+}

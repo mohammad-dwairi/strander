@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-item"
+description = "Enables the change_item command without any pre-configured scope."
+commands.allow = ["change_item"]
+
+[[permission]]
+identifier = "deny-change-item"
+description = "Denies the change_item command without any pre-configured scope."
+commands.deny = ["change_item"]

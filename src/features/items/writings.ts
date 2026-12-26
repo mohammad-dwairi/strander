@@ -1,0 +1,170 @@
+import type { CommandError } from "../../ipc/types/CommandError";
+import type { Item } from "../../ipc/types/Item";
+import type { ItemChange } from "../../ipc/types/ItemChange";
+import type { ItemDetails } from "../../ipc/types/ItemDetails";
+import type { ItemOfProject } from "../../ipc/types/ItemOfProject";
+import { detailsOf, type Draft, draftOf } from "./draft";
+
+/** How long the person rests until what they typed is saved, in milliseconds. */
+export const REST = 500;
+
+/** An item that is being written. Each change makes another one. */
+export interface Writing {
+  readonly place: ItemOfProject;
+  readonly draft: Draft;
+  /** What the core has, and the revision it is at. */
+  readonly saved: ItemDetails;
+  readonly revision: number;
+  readonly isSaving: boolean;
+  /** Why the last save failed. Nothing is saved after it until the person types on or tries again. */
+  readonly error?: CommandError;
+  /** The person is done, so it ends once it is saved. */
+  readonly isEnding: boolean;
+}
+
+interface Core {
+  readonly read: (place: ItemOfProject) => Promise<Item>;
+  readonly save: (change: ItemChange) => Promise<Item>;
+}
+
+export const isUnsaved = ({ draft, saved }: Writing) =>
+  JSON.stringify(detailsOf(draft, saved.title)) !== JSON.stringify(saved);
+
+/** Two refusals that typing on cannot heal: another try has to be asked for. */
+const isHeld = (error?: CommandError) =>
+  error?.code === "item.changed" || error?.code === "item.not-found";
+
+/**
+ * What is being written in the window. It saves itself: once the person rests, and at once when they leave. One save of
+ * an item is under way at a time, on the revision that the one before gave. What could not be saved stays here, also
+ * when its view is gone, until it is.
+ */
+export function createWritings(core: Core) {
+  let all: ReadonlyMap<string, Writing> = new Map();
+  const listeners = new Set<() => void>();
+  const rests = new Map<string, ReturnType<typeof setTimeout>>();
+
+  function put(id: string, writing?: Writing) {
+    const next = new Map(all);
+    if (writing) next.set(id, writing);
+    else next.delete(id);
+    all = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  function update(id: string, change: Partial<Writing>) {
+    const writing = all.get(id);
+    if (writing) put(id, { ...writing, ...change });
+  }
+
+  function rest(id: string) {
+    clearTimeout(rests.get(id));
+    rests.set(
+      id,
+      setTimeout(() => void save(id), REST),
+    );
+  }
+
+  async function save(id: string): Promise<void> {
+    clearTimeout(rests.get(id));
+    rests.delete(id);
+    const writing = all.get(id);
+    if (!writing || writing.isSaving) return;
+    if (!isUnsaved(writing)) {
+      if (writing.isEnding) put(id);
+      else if (writing.error) update(id, { error: undefined });
+      return;
+    }
+    if (isHeld(writing.error)) return update(id, { isEnding: false });
+    const { place, draft, saved, revision } = writing;
+    const details = detailsOf(draft, saved.title);
+    update(id, { isSaving: true });
+    try {
+      const item = await core.save({ ...place, revision, details });
+      update(id, {
+        isSaving: false,
+        error: undefined,
+        // What was sent and not what came back, so that a blank the core cuts is no change.
+        saved: details,
+        revision: item.revision,
+      });
+    } catch (error) {
+      return update(id, {
+        isSaving: false,
+        isEnding: false,
+        error: error as CommandError,
+      });
+    }
+    // What was typed meanwhile waits for its own rest, unless that is over already or the person has left.
+    if (!rests.has(id) || all.get(id)?.isEnding) return save(id);
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    all: () => all,
+
+    /** Starts to write an item, or goes on with what was not saved of it. */
+    start(workspaceId: string, { id, projectId, revision, details }: Item) {
+      if (all.has(id)) return update(id, { isEnding: false });
+      put(id, {
+        place: { workspaceId, projectId, id },
+        draft: draftOf(details),
+        saved: details,
+        revision,
+        isSaving: false,
+        isEnding: false,
+      });
+    },
+
+    change(id: string, draft: Draft) {
+      update(id, { draft });
+      rest(id);
+    },
+
+    /** Saves at once what is typed anywhere. */
+    saveAll: () => [...all.keys()].forEach((id) => void save(id)),
+
+    /** Saves what is typed and ends each writing that is saved. */
+    end(id?: string) {
+      for (const each of id ? [id] : [...all.keys()]) {
+        update(each, { isEnding: true });
+        void save(each);
+      }
+    },
+
+    /** Saves again after a failure. Over a change from elsewhere it saves what is written here. */
+    async retry(id: string) {
+      const writing = all.get(id);
+      if (!writing || writing.isSaving) return;
+      if (isHeld(writing.error)) {
+        update(id, { isSaving: true });
+        try {
+          const { revision, details } = await core.read(writing.place);
+          update(id, {
+            revision,
+            saved: details,
+            isSaving: false,
+            error: undefined,
+          });
+        } catch (error) {
+          return update(id, { isSaving: false, error: error as CommandError });
+        }
+      }
+      return save(id);
+    },
+
+    /** Drops what is written in an item that was deleted, or in every item of a deleted project. */
+    drop(deleted: string) {
+      for (const [id, { place }] of all)
+        if (id === deleted || place.projectId === deleted) {
+          clearTimeout(rests.get(id));
+          put(id);
+        }
+    },
+  };
+}
+
+export type Writings = ReturnType<typeof createWritings>;

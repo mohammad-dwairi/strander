@@ -1,5 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CommandError } from "./types/CommandError";
+import type { Item } from "./types/Item";
+import type { ItemChange } from "./types/ItemChange";
+import type { ItemDeletion } from "./types/ItemDeletion";
+import type { ItemLink } from "./types/ItemLink";
+import type { ItemOfProject } from "./types/ItemOfProject";
+import type { ItemsOfProject } from "./types/ItemsOfProject";
+import type { ItemSummary } from "./types/ItemSummary";
+import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewWorkspace } from "./types/NewWorkspace";
 import type { PageLine } from "./types/PageLine";
@@ -12,13 +20,20 @@ import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 interface Commands {
+  change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
   change_workspace: { args: WorkspaceChange; result: Workspace };
+  create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
   create_workspace: { args: NewWorkspace; result: Workspace };
+  delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
+  link_items: { args: ItemLink; result: null };
+  list_items: { args: ItemsOfProject; result: ItemSummary[] };
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
+  read_item: { args: ItemOfProject; result: Item };
+  unlink_items: { args: ItemLink; result: null };
   write_log: { args: PageLine; result: null };
 }
 
@@ -26,13 +41,20 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  change_item: true,
   change_project: true,
   change_workspace: true,
+  create_item: true,
   create_project: true,
   create_workspace: true,
+  delete_item: true,
   delete_project: true,
+  link_items: true,
+  list_items: true,
   list_projects: true,
   list_workspaces: true,
+  read_item: true,
+  unlink_items: true,
   write_log: true,
 } satisfies Record<CommandName, true>);
 

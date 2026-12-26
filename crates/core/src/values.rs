@@ -1,6 +1,8 @@
 //! Values that hold a rule of their own. Each refuses what breaks its rule while it is read, whether the page sent it or
 //! a file holds it, so no other code checks it again.
 
+use std::fmt::{self, Display};
+
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 use uuid::{Uuid, Variant};
@@ -17,6 +19,12 @@ impl Id {
             .filter(|id| id.get_version_num() == 7 && id.get_variant() == Variant::RFC4122)
             .filter(|id| id.hyphenated().to_string() == text)
             .map(Self)
+    }
+}
+
+impl Display for Id {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.hyphenated().fmt(formatter)
     }
 }
 
@@ -96,6 +104,34 @@ impl<'de, const MAX: usize> Deserialize<'de> for Text<MAX> {
     }
 }
 
+/// A list of at most `MAX` things.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct List<T, const MAX: usize>(Vec<T>);
+
+impl<T, const MAX: usize> List<T, MAX> {
+    pub fn as_slice(&self) -> &[T] {
+        &self.0
+    }
+}
+
+impl<T, const MAX: usize> Default for List<T, MAX> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<'de, T: Deserialize<'de>, const MAX: usize> Deserialize<'de> for List<T, MAX> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let list = Vec::deserialize(deserializer)?;
+        if list.len() > MAX {
+            return Err(D::Error::custom(format!(
+                "a list has more than {MAX} entries"
+            )));
+        }
+        Ok(Self(list))
+    }
+}
+
 /// A line is a text that is at least as long.
 impl<const LINE: usize, const MAX: usize> From<Line<LINE>> for Text<MAX> {
     fn from(line: Line<LINE>) -> Self {
@@ -158,6 +194,16 @@ mod tests {
         assert_eq!(read("abcdef"), None);
         assert_eq!(read("a\u{0}b"), None);
         assert_eq!(read("a\rb"), None);
+    }
+
+    #[test]
+    fn should_take_a_list_up_to_its_limit() {
+        let read = |list| from_value::<List<u8, 2>>(list).ok().map(|list| list.0);
+
+        assert_eq!(read(json!([])), Some(vec![]));
+        assert_eq!(read(json!([1, 2])), Some(vec![1, 2]));
+        assert_eq!(read(json!([1, 2, 3])), None);
+        assert_eq!(read(json!([1, "2"])), None);
     }
 
     #[test]

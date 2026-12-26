@@ -48,6 +48,10 @@
 
 .row svg {
   flex: none;
+}
+
+.row [role="gridcell"] > svg,
+.chevron svg {
   color: var(--text-muted);
 }
 

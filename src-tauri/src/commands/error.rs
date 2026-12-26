@@ -90,6 +90,15 @@ impl From<RecordError> for CommandError {
             RecordError::ProjectNotFound => "project.not-found",
             RecordError::ProjectChanged => "project.changed",
             RecordError::TooManyProjects => "project.too-many",
+            RecordError::ItemNotFound => "item.not-found",
+            RecordError::ItemChanged => "item.changed",
+            RecordError::ItemOfOtherKind => "item.other-kind",
+            RecordError::LinkToItself => "item.link-to-itself",
+            RecordError::TooManyItems => "item.too-many",
+            RecordError::ItemsDamaged(place) => {
+                log::error!("The file of a project's items does not parse: {place}");
+                return Self::user("item.damaged", "The file of the items is damaged.");
+            }
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
                 log::error!("The file of the records does not parse: {place}");

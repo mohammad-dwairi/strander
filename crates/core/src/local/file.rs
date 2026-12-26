@@ -44,6 +44,14 @@ pub(crate) fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalErr
     Ok(())
 }
 
+/// Removes the file at `path`. One that is not there is removed already.
+pub(crate) fn remove(path: &Path) -> Result<(), LocalError> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
 /// Writes `value` to a temporary file in the folder of `path`. Its `commit` flushes it to the disk, renames it over
 /// `path` and flushes the folder; dropping it removes the temporary file.
 fn stage<T: Serialize>(path: &Path, value: &T) -> io::Result<AtomicWriteFile> {

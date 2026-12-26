@@ -1,14 +1,8 @@
 import type { ReactNode } from "react";
-import {
-  Button,
-  Menu,
-  MenuItem,
-  MenuTrigger,
-  Popover,
-  Separator,
-} from "react-aria-components";
+import { Button } from "react-aria-components";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { Menu, MenuItem, MenuLine } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
@@ -58,10 +52,11 @@ export function TitleBar({
             others={workspaces}
             onOpen={onOpenWorkspace}
           >
-            <MenuItem className={styles.item} onAction={onCreateWorkspace}>
-              <Icon name="plus" />
-              New workspace
-            </MenuItem>
+            <MenuItem
+              icon={<Icon name="plus" />}
+              name="New workspace"
+              onAction={onCreateWorkspace}
+            />
           </Switcher>
           {project && (
             <>
@@ -76,13 +71,11 @@ export function TitleBar({
                 onOpen={onGoTo}
               >
                 <MenuItem
-                  className={styles.item}
+                  icon={<Icon name="plus" />}
+                  name="New project"
                   isDisabled={!canCreate}
                   onAction={onCreate}
-                >
-                  <Icon name="plus" />
-                  New project
-                </MenuItem>
+                />
               </Switcher>
             </>
           )}
@@ -136,35 +129,28 @@ function Switcher({
   children,
 }: SwitcherProps) {
   return (
-    <MenuTrigger>
-      <Button className={styles.switcher} aria-label={label}>
-        <Mark name={open.name} colour={open.colour} size="medium" />
-        <span className={styles.name}>{open.name}</span>
-        <Icon name="chevron-down" />
-      </Button>
-      <Popover className={styles.popover} placement="bottom start">
-        <Menu aria-label={menu} className={styles.menu}>
-          {others.map(({ id, name, colour }) => (
-            <MenuItem
-              key={id}
-              id={id}
-              textValue={name}
-              className={styles.item}
-              onAction={() => onOpen(id)}
-            >
-              <Mark name={name} colour={colour} size="small" />
-              <span className={styles.cut}>{name}</span>
-              {id === open.id && (
-                <span className={styles.current}>
-                  <Icon name="check" />
-                </span>
-              )}
-            </MenuItem>
-          ))}
-          <Separator className={styles.separator} />
-          {children}
-        </Menu>
-      </Popover>
-    </MenuTrigger>
+    <Menu
+      label={menu}
+      trigger={
+        <Button className={styles.switcher} aria-label={label}>
+          <Mark name={open.name} colour={open.colour} size="medium" />
+          <span className={styles.name}>{open.name}</span>
+          <Icon name="chevron-down" />
+        </Button>
+      }
+    >
+      {others.map(({ id, name, colour }) => (
+        <MenuItem
+          key={id}
+          id={id}
+          icon={<Mark name={name} colour={colour} size="small" />}
+          name={name}
+          isCurrent={id === open.id}
+          onAction={() => onOpen(id)}
+        />
+      ))}
+      <MenuLine />
+      {children}
+    </Menu>
   );
 }

@@ -23,6 +23,7 @@
     "src",
     "vite.config.ts",
     "eslint.config.test.ts",
-    "workflows.test.ts"
+    "workflows.test.ts",
+    "dependencies.test.ts"
   ]
 }

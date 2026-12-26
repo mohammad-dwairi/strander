@@ -33,7 +33,7 @@ export function DeleteProject({
       }
       onClose={onClose}
     >
-      <p>The project is deleted for good.</p>
+      <p>The project and its plans and notes are deleted for good.</p>
     </Dialog>
   );
 }

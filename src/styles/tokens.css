@@ -32,6 +32,10 @@
   --danger-hover: #b84a35;
   --on-colour: #ffffff;
 
+  /* The icon of each kind of item. */
+  --kind-plan: #7fa8ff;
+  --kind-note: #d8b56f;
+
   /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
   --mark-workspace: #565963;
   --mark-teal: #23757a;
