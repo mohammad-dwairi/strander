@@ -52,9 +52,33 @@ beforeEach(() => {
       new Promise((answer, refuse) => saves.push({ change, answer, refuse })),
     discard: (scratch) => discarded.push(scratch),
   });
-  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
+  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
 });
 afterEach(() => vi.useRealTimers());
+
+describe("an item that is open", () => {
+  const workspaceId = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1";
+  const draft = () => writings.all().get(id)!.draft.content;
+
+  it("should follow a later revision while nothing is typed", () => {
+    writings.open(workspaceId, note("b", 2));
+    expect(draft()).toMatchObject({ text: "b" });
+
+    writings.open(workspaceId, note("a", 1));
+    expect(draft()).toMatchObject({ text: "b" });
+  });
+
+  it("should keep what is typed and not saved", async () => {
+    type("ab");
+    writings.open(workspaceId, note("b", 2));
+    expect(draft()).toMatchObject({ text: "ab" });
+
+    await rest();
+    writings.open(workspaceId, note("b", 2));
+
+    expect(draft()).toMatchObject({ text: "ab" });
+  });
+});
 
 describe("what is typed", () => {
   it("should be sent once the person rests, and not before", async () => {
@@ -173,7 +197,7 @@ it("should discard a scratch without a word once it is left, after the save unde
       title: "",
       content: { kind: "scratch", text },
     });
-  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
+  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
   write("Ask Lina");
   await rest();
   write(" ");

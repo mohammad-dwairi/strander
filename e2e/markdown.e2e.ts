@@ -61,7 +61,7 @@ describe("a hostile note in the built app", () => {
       path: location.pathname,
       elements: [
         ...document.querySelectorAll(
-          "main :is(a, img, script, iframe, form, svg[onload], meta, style, [style*=fixed])",
+          "main :is(a, img, script, iframe, form, svg[onload], meta, style, [style*=fixed]):not(.ProseMirror-separator)",
         ),
       ].map(({ outerHTML }) => outerHTML),
       display: getComputedStyle(document.body).display,

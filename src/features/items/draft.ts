@@ -33,6 +33,15 @@ export interface Draft {
   readonly content: PlanDraft | NoteDraft | ScratchDraft;
 }
 
+/** Whether nothing is written in it but its title. */
+export const isBlank = (content: Draft["content"]) =>
+  content.kind === "plan"
+    ? !content.goal &&
+      !content.approach &&
+      !content.openQuestions &&
+      content.decisions.length + content.steps.length === 0
+    : !content.text;
+
 export function draftOf({ title, content }: ItemDetails): Draft {
   if (content.kind !== "plan") return { title, content };
   const decisions = content.decisions.map((decision) => ({

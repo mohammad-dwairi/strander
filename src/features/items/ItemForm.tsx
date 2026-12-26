@@ -1,7 +1,13 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { Button, IconButton } from "../../components/Button";
+import { Editor } from "../../components/editor/Editor";
 import { WritingField } from "../../components/WritingField";
-import type { DecisionDraft, Draft, PlanDraft } from "./draft";
+import {
+  type DecisionDraft,
+  type Draft,
+  isBlank,
+  type PlanDraft,
+} from "./draft";
 import styles from "./ItemPage.module.css";
 import { sectionWords } from "./kindWords";
 
@@ -10,32 +16,38 @@ export interface ItemFormProps {
   readonly onChange: (draft: Draft) => void;
 }
 
-/** What an item says, to write in the places where it is read. Nothing has to be saved by the person. */
+/** What an item says, as it reads and to write in. Nothing has to be saved by the person. */
 export function ItemForm({ draft, onChange }: ItemFormProps) {
   const { title, content } = draft;
+  const isScratch = content.kind === "scratch";
+  // One that has nothing written in it is there to be written.
+  const [wasBlank] = useState(() => isBlank(content));
   const form = useRef<HTMLDivElement>(null);
-
-  // The text takes the focus in the next frame, after a dialog that closes has given it back to what opened it,
-  // unless the person has gone to another field by then.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      if (!form.current?.contains(document.activeElement))
-        form.current?.querySelector("textarea")?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   return (
     <div ref={form} className={styles.form}>
       <div>
-        <WritingField
-          label="Name"
-          labelled="unseen"
-          size="title"
-          value={title}
-          onChange={(title) => onChange({ ...draft, title })}
-          maxLength={120}
-        />
+        <div
+          role="heading"
+          aria-level={1}
+          aria-label={title.trim() || "No name"}
+          className={styles.title}
+        >
+          <WritingField
+            label="Name"
+            isLine
+            value={title}
+            onChange={(title) => onChange({ ...draft, title })}
+            maxLength={120}
+            placeholder="Name"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                form.current
+                  ?.querySelector<HTMLElement>("[contenteditable=true]")
+                  ?.focus();
+            }}
+          />
+        </div>
         {!title.trim() && (
           <p role="status" className={styles.hint}>
             It keeps its last name until you give it another.
@@ -45,23 +57,22 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
       {content.kind === "plan" ? (
         <PlanForm
           plan={content}
+          wasBlank={wasBlank}
           onChange={(content) => onChange({ ...draft, content })}
         />
       ) : (
-        <WritingField
-          label={content.kind === "scratch" ? "Scratch" : sectionWords.text}
-          labelled="unseen"
-          rows={12}
-          value={content.text}
+        <Editor
+          label={isScratch ? "Scratch" : sectionWords.text}
+          text={content.text}
           onChange={(text) =>
             onChange({ ...draft, content: { ...content, text } })
           }
+          level={2}
+          placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
           maxLength={50_000}
-          placeholder={
-            content.kind === "scratch"
-              ? "Write anything."
-              : "Write in Markdown: ## for a heading, - for a list."
-          }
+          keepsLines={isScratch}
+          isPage
+          autoFocus={wasBlank || isScratch}
         />
       )}
     </div>
@@ -70,21 +81,28 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
 
 interface PlanFormProps {
   readonly plan: PlanDraft;
+  readonly wasBlank: boolean;
   readonly onChange: (plan: PlanDraft) => void;
 }
 
-function PlanForm({ plan, onChange }: PlanFormProps) {
+/** Every plan has the same sections in the same order, also the ones without words so far. */
+function PlanForm({ plan, wasBlank, onChange }: PlanFormProps) {
   const text = (
     name: "goal" | "approach" | "openQuestions",
     placeholder: string,
   ) => (
-    <WritingField
-      label={sectionWords[name]}
-      value={plan[name]}
-      onChange={(text) => onChange({ ...plan, [name]: text })}
-      maxLength={10_000}
-      placeholder={placeholder}
-    />
+    <section>
+      <h2 className={styles.heading}>{sectionWords[name]}</h2>
+      <Editor
+        label={sectionWords[name]}
+        text={plan[name]}
+        onChange={(text) => onChange({ ...plan, [name]: text })}
+        level={3}
+        placeholder={placeholder}
+        maxLength={10_000}
+        autoFocus={wasBlank && name === "goal"}
+      />
+    </section>
   );
   return (
     <>
@@ -113,75 +131,102 @@ function Decisions({
   readonly decisions: readonly DecisionDraft[];
   readonly onChange: (decisions: readonly DecisionDraft[]) => void;
 }) {
-  // The row that was added last takes the focus, and none does when the form opens.
+  // The row that was added last takes the focus, and none does when the page opens.
   const [added, setAdded] = useState(-1);
   return (
     <section>
       <h2 className={styles.heading}>{sectionWords.decisions}</h2>
-      <div className={styles.decisions}>
-        {decisions.map((decision, place) => {
-          const change = (part: Partial<DecisionDraft>) =>
-            onChange(decisions.with(place, { ...decision, ...part }));
-          return (
-            <div
-              key={place}
-              role="group"
-              aria-label={`Decision ${place + 1}`}
-              className={styles.decision}
-            >
-              <div className={styles.row}>
-                <WritingField
-                  label="What was decided"
-                  labelled="unseen"
-                  size="line"
-                  value={decision.title}
-                  onChange={(title) => change({ title })}
-                  maxLength={200}
-                  placeholder="What was decided?"
-                  autoFocus={place === added}
+      {decisions.length > 0 && (
+        <ul className={styles.decisions}>
+          {decisions.map((decision, place) => {
+            const change = (part: Partial<DecisionDraft>) =>
+              onChange(decisions.with(place, { ...decision, ...part }));
+            return (
+              <li
+                key={place}
+                aria-label={`Decision ${place + 1}`}
+                className={styles.decision}
+              >
+                <div className={styles.decided}>
+                  <WritingField
+                    label="What was decided"
+                    isLine
+                    value={decision.title}
+                    onChange={(title) => change({ title })}
+                    maxLength={200}
+                    placeholder="What was decided?"
+                    autoFocus={place === added}
+                  />
+                  <span className={styles.remove}>
+                    <IconButton
+                      icon="close"
+                      label="Remove decision"
+                      onPress={() => {
+                        setAdded(-1);
+                        onChange(without(decisions, place));
+                      }}
+                    />
+                  </span>
+                </div>
+                <Reason
+                  name="Why"
+                  text={decision.why}
+                  onChange={(why) => change({ why })}
+                  placeholder="No reason yet."
                 />
-                <IconButton
-                  icon="close"
-                  label="Remove decision"
-                  onPress={() => {
-                    setAdded(-1);
-                    onChange(without(decisions, place));
-                  }}
+                <Reason
+                  name="Instead of"
+                  text={decision.insteadOf}
+                  onChange={(insteadOf) => change({ insteadOf })}
+                  placeholder="What else was there?"
+                  isSeldom
                 />
-              </div>
-              <WritingField
-                label="Why"
-                labelled="beside"
-                rows={1}
-                value={decision.why}
-                onChange={(why) => change({ why })}
-                maxLength={2000}
-              />
-              <WritingField
-                label="Instead of"
-                labelled="beside"
-                rows={1}
-                value={decision.insteadOf}
-                onChange={(insteadOf) => change({ insteadOf })}
-                maxLength={2000}
-              />
-            </div>
-          );
-        })}
-        <div>
-          <Button
-            icon="plus"
-            isDisabled={decisions.length >= 50}
-            onPress={() => {
-              setAdded(decisions.length);
-              onChange([...decisions, { title: "", why: "", insteadOf: "" }]);
-            }}
-          >
-            Add a decision
-          </Button>
-        </div>
-      </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Button
+        kind="quiet"
+        icon="plus"
+        isDisabled={decisions.length >= 50}
+        onPress={() => {
+          setAdded(decisions.length);
+          onChange([...decisions, { title: "", why: "", insteadOf: "" }]);
+        }}
+      >
+        Add a decision
+      </Button>
     </section>
+  );
+}
+
+interface ReasonProps {
+  readonly name: string;
+  readonly text: string;
+  readonly onChange: (text: string) => void;
+  readonly placeholder: string;
+  /** Whether it is out of sight while it is blank and nobody writes in its decision. */
+  readonly isSeldom?: boolean;
+}
+
+function Reason({ name, text, onChange, placeholder, isSeldom }: ReasonProps) {
+  return (
+    <div
+      className={styles.reason}
+      data-hidden={(isSeldom && !text) || undefined}
+    >
+      <span aria-hidden className={styles.reasonName}>
+        {name}
+      </span>
+      <WritingField
+        label={name}
+        value={text}
+        onChange={onChange}
+        maxLength={2000}
+        placeholder={placeholder}
+      />
+    </div>
   );
 }
 
@@ -211,7 +256,7 @@ function Steps({
     onChange(without(steps, place));
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>, place: number) {
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, place: number) {
     // Return also ends a word that an input method is composing.
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
@@ -221,38 +266,47 @@ function Steps({
       event.preventDefault();
       const rows = event.currentTarget.closest("ol")!;
       remove(place);
-      rows.querySelectorAll("input")[Math.max(0, place - 1)]?.focus();
+      rows.querySelectorAll("textarea")[Math.max(0, place - 1)]?.focus();
     }
   }
 
   return (
     <section>
       <h2 className={styles.heading}>{sectionWords.steps}</h2>
-      <ol className={styles.writtenSteps}>
-        {steps.map((step, place) => (
-          <li key={keys[place]} className={styles.row}>
-            <span aria-hidden className={styles.number}>
-              {place + 1}
-            </span>
-            <WritingField
-              label={`Step ${place + 1}`}
-              labelled="unseen"
-              size="line"
-              value={step}
-              onChange={(step) => onChange(steps.with(place, step))}
-              maxLength={300}
-              autoFocus={keys[place] === focused}
-              onKeyDown={(event) => onKeyDown(event, place)}
-            />
-            <IconButton
-              icon="close"
-              label="Remove step"
-              onPress={() => remove(place)}
-            />
-          </li>
-        ))}
-      </ol>
-      <Button icon="plus" isDisabled={isFull} onPress={() => add(steps.length)}>
+      {steps.length > 0 && (
+        <ol className={styles.steps}>
+          {steps.map((step, place) => (
+            <li key={keys[place]} className={styles.step}>
+              <span aria-hidden className={styles.number}>
+                {place + 1}
+              </span>
+              <WritingField
+                label={`Step ${place + 1}`}
+                isLine
+                value={step}
+                onChange={(step) => onChange(steps.with(place, step))}
+                maxLength={300}
+                placeholder="What is done in this step?"
+                autoFocus={keys[place] === focused}
+                onKeyDown={(event) => onKeyDown(event, place)}
+              />
+              <span className={styles.remove}>
+                <IconButton
+                  icon="close"
+                  label="Remove step"
+                  onPress={() => remove(place)}
+                />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Button
+        kind="quiet"
+        icon="plus"
+        isDisabled={isFull}
+        onPress={() => add(steps.length)}
+      >
         Add a step
       </Button>
     </section>

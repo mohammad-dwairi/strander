@@ -21,6 +21,18 @@
   background: var(--bg-button-hover);
 }
 
+.quiet {
+  margin-left: -8px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.quiet[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-default);
+}
+
 .primary {
   background: var(--action);
   color: var(--on-colour);

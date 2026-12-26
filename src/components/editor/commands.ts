@@ -1,0 +1,490 @@
+import {
+  chainCommands,
+  createParagraphNear,
+  exitCode,
+  liftEmptyBlock,
+  newlineInCode,
+  setBlockType,
+  splitBlock,
+  toggleMark,
+  wrapIn,
+} from "prosemirror-commands";
+import type { Attrs, Node, ResolvedPos } from "prosemirror-model";
+import {
+  liftListItem,
+  sinkListItem,
+  splitListItem,
+  wrapInList,
+} from "prosemirror-schema-list";
+import {
+  type Command,
+  type EditorState,
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
+import {
+  cut,
+  isTextLine,
+  move,
+  stepOf,
+  type Unit,
+  unitOf,
+  unitsOf,
+} from "./blocks";
+import { isList, marks, nodes, taskAttrs } from "./schema";
+
+/** What a block can be turned into, and what can be put in with "/". */
+export type BlockKind =
+  | "text"
+  | "heading"
+  | "small-heading"
+  | "bullets"
+  | "numbers"
+  | "tasks"
+  | "quote"
+  | "code"
+  | "line";
+
+/** Runs commands one after another as one change. One that does not apply is passed over. */
+export const inTurn =
+  (...commands: readonly Command[]): Command =>
+  (state, dispatch) => {
+    const { tr } = state;
+    let now = state;
+    for (const command of commands)
+      command(now, (step) => {
+        step.steps.forEach((each) => tr.step(each));
+        now = now.apply(step);
+      });
+    tr.setSelection(Selection.fromJSON(tr.doc, now.selection.toJSON()));
+    if (!tr.docChanged) return false;
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+
+/** The item that a place is in, with its depth. */
+function itemAround($at: ResolvedPos) {
+  for (let depth = $at.depth; depth > 0; depth -= 1)
+    if ($at.node(depth).type === nodes.list_item)
+      return { depth, item: $at.node(depth), at: $at.before(depth) };
+  return undefined;
+}
+
+/** Takes a line out of every list and quote. */
+const flatten: Command = (state, dispatch) => {
+  let isChanged = false;
+  const { tr } = state;
+  let now = state;
+  const step = (change: Transaction) => {
+    change.steps.forEach((each) => tr.step(each));
+    now = now.apply(change);
+    isChanged = true;
+  };
+  while (now.selection.$from.depth > 1) {
+    const { doc, selection } = now;
+    const isLifted = itemAround(selection.$from)
+      ? liftListItem(nodes.list_item)(now, step)
+      : liftOut(now, step);
+    if (!isLifted || now.doc.eq(doc)) break;
+  }
+  if (!isChanged) return false;
+  tr.setSelection(Selection.fromJSON(tr.doc, now.selection.toJSON()));
+  dispatch?.(tr);
+  return true;
+};
+
+const liftOut: Command = (state, dispatch) => {
+  const { $from, $to } = state.selection;
+  const range = $from.blockRange($to, (node) => node.type === nodes.blockquote);
+  if (!range) return false;
+  dispatch?.(state.tr.lift(range, range.depth - 1));
+  return true;
+};
+
+const setTask =
+  (isDone: boolean | null): Command =>
+  (state, dispatch) => {
+    const { $from, $to } = state.selection;
+    const { tr } = state;
+    const range = $from.blockRange($to, isList);
+    if (!range) return false;
+    let at = range.start;
+    for (let place = range.startIndex; place < range.endIndex; place += 1) {
+      tr.setNodeMarkup(at, null, taskAttrs(isDone));
+      at += range.parent.child(place).nodeSize;
+    }
+    dispatch?.(tr);
+    return true;
+  };
+
+/** Makes the list around the selection one of another kind, or puts lines without a list into one. */
+const inList =
+  (kind: "bullet_list" | "ordered_list"): Command =>
+  (state, dispatch) => {
+    const { $from, $to } = state.selection;
+    const range = $from.blockRange($to, isList);
+    if (!range) return wrapInList(nodes[kind])(state, dispatch);
+    if (range.parent.type === nodes[kind]) return false;
+    const { isLoose } = range.parent.attrs;
+    const at = $from.before(range.depth);
+    dispatch?.(state.tr.setNodeMarkup(at, nodes[kind], { isLoose }));
+    return true;
+  };
+
+const line = (type: "paragraph" | "heading", attrs?: Attrs) =>
+  inTurn(flatten, setBlockType(nodes[type], attrs));
+
+/** Puts a line across the page in the place of an empty block, or after one with words, and goes on under it. */
+const insertRule: Command = (state, dispatch) => {
+  const { $from } = state.selection;
+  const { tr } = state;
+  if ($from.depth === 0) return false;
+  const top = $from.node(1);
+  const isEmpty = isTextLine(top.type) && top.content.size === 0;
+  const [from, to] = isEmpty
+    ? [$from.before(1), $from.after(1)]
+    : [$from.after(1), $from.after(1)];
+  tr.replaceWith(from, to, [nodes.rule.create(), nodes.paragraph.create()]);
+  tr.setSelection(TextSelection.create(tr.doc, from + 2));
+  dispatch?.(tr.scrollIntoView());
+  return true;
+};
+
+/** A block that is no line of words stays what it is. */
+const onLines =
+  (command: Command): Command =>
+  (state, dispatch, view) =>
+    isTextLine(state.selection.$from.parent.type) &&
+    command(state, dispatch, view);
+
+export const turnInto: Record<BlockKind, Command> = {
+  text: chainCommands(
+    onLines(line("paragraph")),
+    setBlockType(nodes.paragraph),
+  ),
+  heading: onLines(line("heading", { level: 2 })),
+  "small-heading": onLines(line("heading", { level: 3 })),
+  bullets: onLines(
+    inTurn(setBlockType(nodes.paragraph), inList("bullet_list"), setTask(null)),
+  ),
+  numbers: onLines(
+    inTurn(
+      setBlockType(nodes.paragraph),
+      inList("ordered_list"),
+      setTask(null),
+    ),
+  ),
+  tasks: onLines(
+    inTurn(
+      setBlockType(nodes.paragraph),
+      inList("bullet_list"),
+      setTask(false),
+    ),
+  ),
+  quote: onLines(
+    inTurn(flatten, setBlockType(nodes.paragraph), wrapIn(nodes.blockquote)),
+  ),
+  code: onLines(inTurn(flatten, setBlockType(nodes.code_block))),
+  line: insertRule,
+};
+
+export const toggle = (name: Exclude<keyof typeof marks, "link" | "literal">) =>
+  toggleMark(marks[name]);
+
+/** The link that the selection is in or starts in, with where it is. */
+export function linkAt(state: EditorState) {
+  const { $from, from, to, empty } = state.selection;
+  const { parent } = $from;
+  const start = $from.start();
+  let found: { from: number; to: number; href: string } | undefined;
+  parent.forEach((node, offset) => {
+    const link = marks.link.isInSet(node.marks);
+    const at = start + offset;
+    const end = at + node.nodeSize;
+    const isIn = empty ? at <= from && end >= from : at < to && end > from;
+    if (!link || !isIn) return;
+    const href = link.attrs.href as string;
+    if (found?.href === href && found.to === at) found.to = end;
+    else found ??= { from: at, to: end, href };
+  });
+  return found;
+}
+
+/** Gives the selected words an address, or takes it away when there is none. */
+export const setLink =
+  (href: string): Command =>
+  (state, dispatch) => {
+    const { from, to } = linkAt(state) ?? state.selection;
+    if (from === to) return false;
+    const { tr } = state;
+    tr.removeMark(from, to, marks.link);
+    if (href) tr.addMark(from, to, marks.link.create({ href }));
+    dispatch?.(tr);
+    return true;
+  };
+
+/** Marks a task as done, or as open again. */
+export function toggleTask(state: EditorState, at: number): Transaction {
+  const { isDone } = state.doc.nodeAt(at)!.attrs;
+  return state.tr.setNodeMarkup(at, null, taskAttrs(!isDone));
+}
+
+export const toggleTaskAround: Command = (state, dispatch) => {
+  const around = itemAround(state.selection.$from);
+  if (!around || around.item.attrs.isDone === null) return false;
+  dispatch?.(toggleTask(state, around.at));
+  return true;
+};
+
+/** Selects a block that was moved or made, as it was: with the cursor in it, or as a whole. */
+function selectIn(
+  tr: Transaction,
+  node: Node,
+  was: { readonly selection: Selection; readonly at: number },
+) {
+  let at: number | undefined;
+  tr.doc.descendants((other, place) => {
+    if (other === node) at = place;
+    return at === undefined;
+  });
+  if (at === undefined) return tr;
+  const start = at;
+  const { selection } = was;
+  if (selection instanceof NodeSelection)
+    return tr.setSelection(NodeSelection.create(tr.doc, start));
+  const shift = start - was.at;
+  const end = start + node.nodeSize;
+  const within = (place: number) =>
+    Math.min(Math.max(place + shift, start + 1), end - 1);
+  return tr.setSelection(
+    TextSelection.between(
+      tr.doc.resolve(within(selection.anchor)),
+      tr.doc.resolve(within(selection.head)),
+    ),
+  );
+}
+
+/** Moves the block that the cursor is in one step up or down. */
+export const moveBlock =
+  (by: -1 | 1): Command =>
+  (state, dispatch) => {
+    const unit = unitOf(state);
+    const to = unit && stepOf(state.doc, unit, by);
+    // At the end of the way the keys do nothing, and never what they do elsewhere.
+    if (to === undefined) return unit !== undefined;
+    dispatch?.(moveTo(state, unit!, to));
+    return true;
+  };
+
+/** Moves a block to a place, and the cursor with it when it is in there. */
+export function moveTo(state: EditorState, unit: Unit, to: number) {
+  const { selection } = state;
+  const tr = move(state.tr, unit, to);
+  const { from } = selection;
+  const isIn = from >= unit.at && from <= unit.at + unit.node.nodeSize;
+  return (
+    isIn ? selectIn(tr, unit.node, { selection, at: unit.at }) : tr
+  ).scrollIntoView();
+}
+
+export function removeBlock(state: EditorState, unit: Unit): Transaction {
+  const { tr } = state;
+  const at = cut(tr, unit);
+  tr.setSelection(Selection.near(tr.doc.resolve(at), -1));
+  return tr.scrollIntoView();
+}
+
+export function duplicateBlock(state: EditorState, unit: Unit): Transaction {
+  // A copy of its own, so that it can be told from the first one.
+  const { type, attrs, content } = unit.node;
+  const copy = type.create(attrs, content);
+  const { tr, selection } = state;
+  tr.insert(unit.at + unit.node.nodeSize, copy);
+  return selectIn(tr, copy, { selection, at: unit.at }).scrollIntoView();
+}
+
+export const onBlock =
+  (change: (state: EditorState, unit: Unit) => Transaction): Command =>
+  (state, dispatch) => {
+    const unit = unitOf(state);
+    if (!unit) return false;
+    dispatch?.(change(state, unit));
+    return true;
+  };
+
+/** Selects the block that the cursor is in, for Escape. */
+export const selectBlock: Command = (state, dispatch) => {
+  if (state.selection instanceof NodeSelection) return false;
+  const unit = unitOf(state);
+  if (!unit) return false;
+  dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, unit.at)));
+  return true;
+};
+
+/** From a block that is selected to the one before or after it. */
+export const walk =
+  (by: -1 | 1): Command =>
+  (state, dispatch) => {
+    const { doc, selection, tr } = state;
+    if (!(selection instanceof NodeSelection)) return false;
+    const units = unitsOf(doc);
+    const next = units[units.findIndex(({ at }) => at === selection.from) + by];
+    if (!next) {
+      if (by > 0) goBelow(state, dispatch);
+      return true;
+    }
+    dispatch?.(
+      tr.setSelection(NodeSelection.create(doc, next.at)).scrollIntoView(),
+    );
+    return true;
+  };
+
+/** Goes on writing at the end of the block that is selected. */
+export const writeInBlock: Command = (state, dispatch) => {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.node.isAtom)
+    return false;
+  const { node, from, to } = selection;
+  // Of an item the words of its own, and not those of the items in it.
+  const isItem = node.type === nodes.list_item;
+  const last = isItem ? from + 1 + node.firstChild!.nodeSize : to;
+  const end = Selection.near(state.doc.resolve(last - 1), -1);
+  dispatch?.(state.tr.setSelection(end).scrollIntoView());
+  return true;
+};
+
+/** Ends code with an empty line at its end. */
+const endCode: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  const { parent } = $from;
+  const isAtEnd = empty && $from.parentOffset === parent.content.size;
+  if (parent.type !== nodes.code_block || !isAtEnd) return false;
+  if (!parent.textContent.endsWith("\n")) return false;
+  return inTurn(
+    (now, step) => {
+      step?.(now.tr.delete($from.pos - 1, $from.pos));
+      return true;
+    },
+    (now, step) => exitCode(now, step),
+  )(state, dispatch);
+};
+
+/** Makes code of "```", with its language after it, and a line across the page of "---". */
+const readSigns: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  const { parent } = $from;
+  if (!empty || parent.type !== nodes.paragraph) return false;
+  const text = parent.textContent;
+  if ($from.parentOffset !== text.length) return false;
+  const clear: Command = (now, step) => {
+    step?.(now.tr.delete($from.start(), $from.end()));
+    return true;
+  };
+  const code = /^```([\w+#.-]*)$/.exec(text);
+  if (code)
+    return inTurn(
+      clear,
+      flatten,
+      setBlockType(nodes.code_block, { language: code[1] || null }),
+    )(state, dispatch);
+  // macOS makes one long dash of the first two.
+  if ($from.depth !== 1 || !/^(---|—-)$/.test(text)) return false;
+  return inTurn(clear, insertRule)(state, dispatch);
+};
+
+/** Return within a paragraph of more lines: the one with the cursor is a block of its own after it. */
+const splitLine: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  const { parent } = $from;
+  if (!empty || $from.depth !== 1 || parent.type !== nodes.paragraph)
+    return false;
+  let end: number | undefined;
+  parent.forEach((node, offset) => {
+    if (node.type === nodes.line_end && offset >= $from.parentOffset)
+      end ??= $from.start() + offset;
+  });
+  if (end === undefined) return false;
+  const { tr } = state;
+  tr.delete(end, end + 1)
+    .split(end)
+    .split($from.pos);
+  tr.setSelection(TextSelection.create(tr.doc, $from.pos + 2));
+  dispatch?.(tr.scrollIntoView());
+  return true;
+};
+
+/** What Return does: another item, task or paragraph, and out of a list or a quote from an empty line. */
+export const enter = chainCommands(
+  writeInBlock,
+  readSigns,
+  endCode,
+  newlineInCode,
+  (state, dispatch) => {
+    const around = itemAround(state.selection.$from);
+    if (!around) return false;
+    // The next one is open, also after one that is done.
+    const attrs = around.item.attrs.isDone === null ? {} : taskAttrs(false);
+    return splitListItem(nodes.list_item, attrs)(state, dispatch);
+  },
+  liftListItem(nodes.list_item),
+  splitLine,
+  createParagraphNear,
+  liftEmptyBlock,
+  splitBlock,
+);
+
+/** What Backspace does at the start of a line that is more than text: it is text again. */
+export const backspace: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.parentOffset > 0) return false;
+  const { parent } = $from;
+  if (parent.type === nodes.heading || parent.type === nodes.code_block)
+    return setBlockType(nodes.paragraph)(state, dispatch);
+  const isFirst = $from.depth > 1 && $from.index($from.depth - 1) === 0;
+  if (!isFirst) return false;
+  const around = $from.node($from.depth - 1);
+  if (around.type === nodes.list_item)
+    return liftListItem(nodes.list_item)(state, dispatch);
+  return around.type === nodes.blockquote && liftOut(state, dispatch);
+};
+
+/** Tab in a list never leaves the text, also when the item cannot go deeper. Elsewhere it goes on to the next field. */
+export const indent: Command = (state, dispatch) => {
+  if (!itemAround(state.selection.$from)) return false;
+  sinkListItem(nodes.list_item)(state, dispatch);
+  return true;
+};
+
+export const outdent: Command = (state, dispatch) => {
+  const around = itemAround(state.selection.$from);
+  if (!around) return false;
+  // One that is not in another item stays in its list.
+  if (around.depth > 2) liftListItem(nodes.list_item)(state, dispatch);
+  return true;
+};
+
+export const breakLine: Command = chainCommands(
+  newlineInCode,
+  (state, dispatch) => {
+    if (!state.selection.$from.parent.inlineContent) return false;
+    dispatch?.(
+      state.tr.replaceSelectionWith(nodes.line_end.create()).scrollIntoView(),
+    );
+    return true;
+  },
+);
+
+/** Goes on below the last block when that is one that the cursor cannot leave, such as a table. */
+export const goBelow: Command = (state, dispatch) => {
+  const { doc, selection } = state;
+  const last = doc.lastChild!;
+  const isInLast = selection.$to.index(0) >= doc.childCount - 1;
+  if (!isInLast || isTextLine(last.type) || isList(last)) return false;
+  const { tr } = state;
+  tr.insert(doc.content.size, nodes.paragraph.create());
+  tr.setSelection(Selection.atEnd(tr.doc));
+  dispatch?.(tr.scrollIntoView());
+  return true;
+};

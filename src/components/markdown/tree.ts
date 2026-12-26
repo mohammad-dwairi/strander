@@ -1,9 +1,10 @@
 import type { Root } from "hast";
+import type { Root as Syntax } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
-import { easeWords } from "./easeWords";
+import { easeWords, isSlow } from "./easeWords";
 
 /** The deepest a text may nest, in elements: the page's engine lays elements out one inside the other. */
 const DEEPEST = 100;
@@ -50,5 +51,16 @@ export function readTree(text: string, prefix: string): Root {
     .use(() => keepWithin);
   const tree = reader.runSync(reader.parse(text));
   easeWords(tree);
+  return tree;
+}
+
+/**
+ * Reads Markdown into what its signs say, for the editor. Throws when the text is too much to draw, also when that is
+ * for its words alone: a line cannot end inside a word that a person writes in.
+ */
+export function readSyntax(text: string): Syntax {
+  if (isSlow(text)) throw new RangeError("The text takes too long to lay out.");
+  const tree = unified().use(remarkParse).use(remarkGfm).parse(text);
+  limits(most(text))(tree);
   return tree;
 }

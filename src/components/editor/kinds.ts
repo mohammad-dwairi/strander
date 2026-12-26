@@ -1,0 +1,94 @@
+import type { IconName } from "../Icon";
+import type { BlockKind } from "./commands";
+
+/** The level of the largest headings, as for the text that is drawn: under a title, or under the heading of a section. */
+export type Level = 2 | 3;
+
+export interface Kind {
+  readonly id: BlockKind;
+  readonly name: string;
+  readonly icon: IconName;
+  /** What makes the same when it is typed at the start of a line. */
+  readonly typed?: string;
+  /** Other words that a person may look for. */
+  readonly also: string;
+}
+
+const kinds: readonly Kind[] = [
+  { id: "text", name: "Text", icon: "text", also: "paragraph plain body" },
+  {
+    id: "heading",
+    name: "Heading",
+    icon: "heading",
+    typed: "##",
+    also: "title h1 h2",
+  },
+  {
+    id: "small-heading",
+    name: "Small heading",
+    icon: "small-heading",
+    typed: "###",
+    also: "subtitle h3",
+  },
+  {
+    id: "bullets",
+    name: "Bulleted list",
+    icon: "bullets",
+    typed: "-",
+    also: "bullets unordered points",
+  },
+  {
+    id: "numbers",
+    name: "Numbered list",
+    icon: "numbers",
+    typed: "1.",
+    also: "ordered",
+  },
+  {
+    id: "tasks",
+    name: "Task list",
+    icon: "task",
+    typed: "[]",
+    also: "todo to-do checkbox check",
+  },
+  {
+    id: "quote",
+    name: "Quote",
+    icon: "quote",
+    typed: ">",
+    also: "blockquote citation",
+  },
+  {
+    id: "code",
+    name: "Code",
+    icon: "code",
+    typed: "```",
+    also: "block snippet",
+  },
+  {
+    id: "line",
+    name: "Divider",
+    icon: "minus",
+    typed: "---",
+    also: "line rule separator",
+  },
+];
+
+/** Under the heading of a section, one size of heading is left. */
+const inSection = kinds
+  .filter(({ id }) => id !== "heading")
+  .map((kind) =>
+    kind.id === "small-heading"
+      ? { ...kind, name: "Heading", also: "title subtitle h3" }
+      : kind,
+  );
+
+export const kindsFor = (level: Level) => (level === 2 ? kinds : inSection);
+
+/** The kinds whose name, or another word for it, has a word that starts with what is typed. */
+export function findKinds(level: Level, query: string): readonly Kind[] {
+  const wanted = query.trim().toLowerCase();
+  return kindsFor(level).filter(({ name, also }) =>
+    ` ${name} ${also}`.toLowerCase().includes(` ${wanted}`),
+  );
+}

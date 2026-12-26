@@ -56,6 +56,13 @@ function effortOf(text: string) {
 }
 const MOST_EFFORT = 20_000;
 
+/** Whether WebKit would hold the window to lay a text out without the line ends that `easeWords` puts into it. */
+export const isSlow = (text: string) =>
+  effortOf(text) > MOST_EFFORT ||
+  text
+    .split(longWord)
+    .some((word, place) => place % 2 === 1 && partsOf(word).length > 1);
+
 const lineEnd: Element = {
   type: "element",
   tagName: "wbr",

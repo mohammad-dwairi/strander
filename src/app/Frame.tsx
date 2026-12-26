@@ -106,7 +106,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     places.openItem(id, projectId);
   };
   const closeItem = (id: string) => {
-    writings.end();
+    // Only this one: another can be on screen, where the person goes on.
+    writings.end(id);
     places.closeItem(id);
   };
   const createScratch = () => {
@@ -201,8 +202,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
               {place && (
                 <ItemActions
                   key={place.id}
-                  place={place}
-                  isScratch={!hasDetails}
+                  id={place.id}
                   writings={writings}
                   onDelete={() => setDialog("delete-item")}
                 />
@@ -382,7 +382,6 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           kind={dialog === "new-plan" ? "plan" : "note"}
           onCreated={(created) => {
             openItem(created.id, project?.id);
-            writings.start(workspace.id, created);
             close();
           }}
           onClose={close}

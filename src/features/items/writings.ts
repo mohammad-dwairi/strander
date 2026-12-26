@@ -21,6 +21,8 @@ export interface Writing {
   readonly error?: CommandError;
   /** The person is done, so it ends once it is saved. */
   readonly isEnding: boolean;
+  /** Whether anything was typed since it was opened. */
+  readonly isChanged: boolean;
 }
 
 interface Core {
@@ -113,9 +115,18 @@ export function createWritings(core: Core) {
     },
     all: () => all,
 
-    /** Starts to write an item, or goes on with what was not saved of it. */
-    start(workspaceId: string, { id, projectId, revision, details }: Item) {
-      if (all.has(id)) return update(id, { isEnding: false });
+    /**
+     * Opens an item to write in, or goes on with what was not saved of it. A later revision of one that is open takes
+     * its place while nothing is typed that is not saved.
+     */
+    open(workspaceId: string, { id, projectId, revision, details }: Item) {
+      const before = all.get(id);
+      if (before) {
+        const isHeldHere =
+          before.isSaving || before.error || isUnsaved(before) || rests.has(id);
+        if (isHeldHere || revision <= before.revision)
+          return update(id, { isEnding: false });
+      }
       put(id, {
         place: { workspaceId, projectId, id },
         draft: draftOf(details),
@@ -123,11 +134,12 @@ export function createWritings(core: Core) {
         revision,
         isSaving: false,
         isEnding: false,
+        isChanged: false,
       });
     },
 
     change(id: string, draft: Draft) {
-      update(id, { draft });
+      update(id, { draft, isChanged: true });
       rest(id);
     },
 
