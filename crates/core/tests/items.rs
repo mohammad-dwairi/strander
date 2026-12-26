@@ -49,7 +49,7 @@ async fn create_project(records: &Records, project: usize) {
 
 async fn create(records: &Records, item: usize, details: ItemDetails) -> Item {
     (records
-        .create_item(id(WORKSPACE), Some(id(PROJECT)), id(item), details)
+        .create_item(id(WORKSPACE), Some(id(PROJECT)), id(item), None, details)
         .await)
         .unwrap()
 }
@@ -206,8 +206,9 @@ async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_pro
         json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}}),
     )
     .unwrap();
-    let create =
-        |project, item, details| records.create_item(id(WORKSPACE), project, id(item), details);
+    let create = |project, item, details| {
+        records.create_item(id(WORKSPACE), project, id(item), None, details)
+    };
     let project = Some(id(PROJECT));
 
     let first = create(None, 1, scratch.clone()).await.unwrap();
@@ -246,7 +247,7 @@ async fn should_delete_the_items_of_a_deleted_project_alone() {
     create(&records, 1, note("Goes")).await;
     create_project(&records, 0xb2).await;
     (records
-        .create_item(id(WORKSPACE), Some(id(0xb2)), id(2), note("Stays"))
+        .create_item(id(WORKSPACE), Some(id(0xb2)), id(2), None, note("Stays"))
         .await)
         .unwrap();
 
@@ -276,7 +277,13 @@ async fn should_refuse_one_item_too_many() {
     fs::write(&path, file.to_string()).unwrap();
 
     let refused = records
-        .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), note("One more"))
+        .create_item(
+            id(WORKSPACE),
+            Some(id(PROJECT)),
+            id(2),
+            None,
+            note("One more"),
+        )
         .await;
 
     assert_eq!(refused, Err(RecordError::TooManyItems));
@@ -293,12 +300,12 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
             "{\"version\": 1, \"items\": [], \"links\": [], \"more\": 1}",
             false,
         ),
-        ("{\"version\": 2}", true),
+        ("{\"version\": 3}", true),
     ] {
         fs::write(&path, text).unwrap();
 
         let refused = records
-            .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), note("Two"))
+            .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), None, note("Two"))
             .await
             .unwrap_err();
 
@@ -329,7 +336,13 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
         .path()
         .join(format!("items/workspace-{workspace}.json"));
     (records
-        .create_item(workspace, None, id(3), note("Of the workspace itself"))
+        .create_item(
+            workspace,
+            None,
+            id(3),
+            None,
+            note("Of the workspace itself"),
+        )
         .await)
         .unwrap();
 
@@ -377,7 +390,7 @@ async fn should_name_the_scratches_that_had_the_first_line_of_their_text_and_lea
         (3, scratch("Milk", "Milk")),
     ] {
         (records
-            .create_item(workspace, None, id(item), details)
+            .create_item(workspace, None, id(item), None, details)
             .await)
             .unwrap();
     }

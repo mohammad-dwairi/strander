@@ -5,6 +5,7 @@ mod arguments;
 mod capabilities;
 mod command_list;
 mod error;
+mod folders;
 mod items;
 mod logging;
 mod projects;
@@ -35,6 +36,11 @@ struct Command {
 /// Every command of the app.
 const COMMANDS: &[Command] = &[
     Command {
+        name: "change_folder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "revision": 1, "name": "Payments"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "revision": 1, "details":
             {"title": "Raft in one page", "content": {"kind": "note", "text": "One leader"}}}"#,
@@ -52,8 +58,13 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "create_folder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null, "name": "Payments"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_item",
-        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "details":
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "folderId": null, "details":
             {"title": "Raft in one page", "content": {"kind": "note", "text": "One leader"}}}"#,
         fails_with: Some("workspace.not-found"),
     },
@@ -67,6 +78,11 @@ const COMMANDS: &[Command] = &[
         name: "create_workspace",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "name": "Acme"}"#,
         fails_with: None,
+    },
+    Command {
+        name: "delete_folder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "delete_item",
@@ -84,6 +100,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_folders",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}"#,
         fails_with: Some("workspace.not-found"),
@@ -97,6 +118,16 @@ const COMMANDS: &[Command] = &[
         name: "list_workspaces",
         valid_args: "{}",
         fails_with: None,
+    },
+    Command {
+        name: "move_folder",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "move_item",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "folderId": null}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "read_item",

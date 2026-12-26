@@ -17,6 +17,9 @@ pub struct Item {
     /// The project it is in, or nothing for one of the workspace itself.
     #[ts(type = "string | null")]
     pub project_id: Option<Id>,
+    /// The folder it is in, or nothing at the top level.
+    #[ts(type = "string | null")]
+    pub folder_id: Option<Id>,
     /// Counts the changes, from 1. A change names the revision it was made on.
     pub revision: u32,
     pub details: ItemDetails,
@@ -37,6 +40,9 @@ pub struct Item {
 pub struct ItemSummary {
     #[ts(type = "string")]
     pub id: Id,
+    /// The folder it is in, or nothing at the top level.
+    #[ts(type = "string | null")]
+    pub folder_id: Option<Id>,
     pub kind: ItemKind,
     #[ts(type = "string")]
     pub title: Line<120>,

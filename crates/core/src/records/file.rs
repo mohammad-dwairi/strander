@@ -10,6 +10,7 @@ use super::{
 use crate::local;
 use crate::values::{Id, Line};
 
+mod folders;
 mod items;
 mod version_1;
 mod version_2;

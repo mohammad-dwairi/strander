@@ -70,7 +70,8 @@ src/                the page
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
   hundreds of projects. So the contents, a menu and a home page show the few that the person needs now and lead to
   a page with all, `components/ListPage.tsx`, which is searched by typing. A choice among records is searched too. The
-  projects are never listed in the contents, which hold what is open alone. Show and count only what the core gave.
+  projects are never listed in the contents. These have every item of what is open, because a person looks for one where
+  they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.
 - **Always in sight is what a person uses often.** What is done seldom, such as to go to another workspace, to rename or
   to delete, is in the `MoreMenu` of the page that it is about.
@@ -78,6 +79,11 @@ src/                the page
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
   is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
+- **A folder** is made by a person, in a project or in a workspace itself, and can be in another one. An item and a folder
+  each name the one they are in, or null for the top level: that is the whole structure. The kind of an item is never told
+  by where it is, but by its icon, and Rover makes no folder. Two folders beside each other never have the same name. A
+  move changes no revision, so it never stands in the way of what is being written. A deleted folder leaves what was in it
+  where the folder was. A scratch is in no folder.
 - **An item** is a plan, a note or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
@@ -130,6 +136,8 @@ everything through commands, and never reads a file, starts a process, holds a s
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
+- A drag from outside is refused by `src/app/useRefusedDrops.ts`: files, links and text. Only a row of the contents can be
+  dropped, by its own type. Tauri's own handler of drags is off for it, because it takes every drag before the page.
 - `app.security.csp` is always set: no inline script, no `eval`, no remote content, and no network but the core's IPC.
   `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
   `csp-nonce` tag.

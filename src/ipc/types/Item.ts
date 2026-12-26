@@ -11,6 +11,10 @@ export type Item = { id: string,
  */
 projectId: string | null, 
 /**
+ * The folder it is in, or nothing at the top level.
+ */
+folderId: string | null, 
+/**
  * Counts the changes, from 1. A change names the revision it was made on.
  */
 revision: number, details: ItemDetails, 

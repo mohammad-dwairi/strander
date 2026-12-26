@@ -1,9 +1,11 @@
 import { Button } from "../components/Button";
 import { ListPage } from "../components/ListPage";
+import { pathWords } from "../features/folders/tree";
 import { KindIcon } from "../features/items/KindIcon";
 import { latest } from "../features/items/latest";
 import { Mark } from "../features/Mark";
 import { momentWords } from "../features/words";
+import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Project } from "../ipc/types/Project";
 import { type Listed, listWords } from "./lists";
@@ -13,6 +15,8 @@ export interface AllOfProps {
   /** What the core gave, or nothing until it did. */
   readonly projects?: readonly Project[];
   readonly items?: readonly ItemSummary[];
+  /** The folders that the items are in, which are named beside them. */
+  readonly folders: readonly Folder[];
   readonly now: Date;
   readonly onOpenProject: (id: string) => void;
   readonly onOpenItem: (id: string) => void;
@@ -26,6 +30,7 @@ export function AllOf({
   what,
   projects,
   items,
+  folders,
   now,
   onOpenProject,
   onOpenItem,
@@ -44,11 +49,13 @@ export function AllOf({
           about: description,
         }))
     : latest(items!.filter(({ kind }) => kind === what)).map(
-        ({ id, title, updatedAt }) => ({
+        ({ id, title, updatedAt, folderId }) => ({
           id,
           name: title,
           icon: <KindIcon kind={what} />,
-          end: momentWords(updatedAt, now),
+          end: [pathWords(folders, folderId), momentWords(updatedAt, now)]
+            .filter(Boolean)
+            .join(" · "),
         }),
       );
   return (

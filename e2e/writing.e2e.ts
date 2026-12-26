@@ -36,6 +36,7 @@ describe("a note that is written in the built app", () => {
       workspaceId,
       projectId,
       id,
+      folderId: null,
       details: { title: "Written note", content: { kind: "note", text } },
     });
     await browser.refresh();

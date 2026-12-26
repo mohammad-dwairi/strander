@@ -1,13 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CommandError } from "./types/CommandError";
+import type { Folder } from "./types/Folder";
+import type { FolderChange } from "./types/FolderChange";
+import type { FolderDeletion } from "./types/FolderDeletion";
+import type { FolderMove } from "./types/FolderMove";
 import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
 import type { ItemDeletion } from "./types/ItemDeletion";
 import type { ItemLink } from "./types/ItemLink";
+import type { ItemMove } from "./types/ItemMove";
 import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
+import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewWorkspace } from "./types/NewWorkspace";
@@ -22,18 +28,24 @@ import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 interface Commands {
+  change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
   change_workspace: { args: WorkspaceChange; result: Workspace };
+  create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
   create_workspace: { args: NewWorkspace; result: Workspace };
+  delete_folder: { args: FolderDeletion; result: null };
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
   link_items: { args: ItemLink; result: null };
+  list_folders: { args: ItemsOfPlace; result: Folder[] };
   list_items: { args: ItemsOfPlace; result: ItemSummary[] };
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
+  move_folder: { args: FolderMove; result: null };
+  move_item: { args: ItemMove; result: null };
   read_item: { args: ItemOfPlace; result: Item };
   read_last_saved: { args: SavedInWorkspace; result: LastSaved };
   unlink_items: { args: ItemLink; result: null };
@@ -44,18 +56,24 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  change_folder: true,
   change_item: true,
   change_project: true,
   change_workspace: true,
+  create_folder: true,
   create_item: true,
   create_project: true,
   create_workspace: true,
+  delete_folder: true,
   delete_item: true,
   delete_project: true,
   link_items: true,
+  list_folders: true,
   list_items: true,
   list_projects: true,
   list_workspaces: true,
+  move_folder: true,
+  move_item: true,
   read_item: true,
   read_last_saved: true,
   unlink_items: true,

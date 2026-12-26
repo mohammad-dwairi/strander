@@ -33,6 +33,9 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .theme(Some(Theme::Dark))
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 600.0)
+        // Tauri's own handler takes every drag before the page, also one that starts in it. Without it a drag from
+        // elsewhere reaches the page, which refuses it: see `useRefusedDrops.ts`.
+        .disable_drag_drop_handler()
         // The window-state plugin places the window first, so that it never jumps.
         .visible(false);
 

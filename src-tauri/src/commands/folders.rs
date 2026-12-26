@@ -1,0 +1,152 @@
+//! The folders that a person makes in a project or in a workspace itself.
+
+use rover_core::records::{Folder, Records};
+use rover_core::values::{Id, Line};
+use serde::Deserialize;
+use tauri::State;
+use ts_rs::TS;
+
+use super::arguments::Checked;
+use super::error::CommandError;
+use super::items::ItemsOfPlace;
+
+/// A folder to create, at the top level when `parentId` is null. The page makes the id and keeps it for "Try again", so one
+/// intent makes one folder.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewFolder {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    parent_id: Option<Id>,
+    #[ts(type = "string")]
+    name: Line<80>,
+}
+
+/// A folder's new name, and the revision it was typed on.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FolderChange {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    revision: u32,
+    #[ts(type = "string")]
+    name: Line<80>,
+}
+
+/// Where a folder goes: into another one, or to the top level when `parentId` is null.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FolderMove {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    parent_id: Option<Id>,
+}
+
+/// A folder to delete, at the revision the person saw.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FolderDeletion {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    revision: u32,
+}
+
+/// Every folder of a place, at any depth, the oldest first.
+#[tauri::command]
+pub async fn list_folders(
+    records: State<'_, Records>,
+    args: Checked<ItemsOfPlace>,
+) -> Result<Vec<Folder>, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .list_folders(args.workspace_id, args.project_id)
+        .await?)
+}
+
+/// Creates a folder, or gives the one that has the id already.
+#[tauri::command]
+pub async fn create_folder(
+    records: State<'_, Records>,
+    args: Checked<NewFolder>,
+) -> Result<Folder, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .create_folder(
+            args.workspace_id,
+            args.project_id,
+            args.id,
+            args.parent_id,
+            args.name,
+        )
+        .await?)
+}
+
+/// Renames a folder.
+#[tauri::command]
+pub async fn change_folder(
+    records: State<'_, Records>,
+    args: Checked<FolderChange>,
+) -> Result<Folder, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .change_folder(
+            args.workspace_id,
+            args.project_id,
+            args.id,
+            args.revision,
+            args.name,
+        )
+        .await?)
+}
+
+/// Puts a folder, with all that is in it, into another one or at the top level.
+#[tauri::command]
+pub async fn move_folder(
+    records: State<'_, Records>,
+    args: Checked<FolderMove>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .move_folder(args.workspace_id, args.project_id, args.id, args.parent_id)
+        .await?)
+}
+
+/// Deletes a folder. What is in it moves to where the folder was.
+#[tauri::command]
+pub async fn delete_folder(
+    records: State<'_, Records>,
+    args: Checked<FolderDeletion>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .delete_folder(args.workspace_id, args.project_id, args.id, args.revision)
+        .await?)
+}

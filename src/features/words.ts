@@ -62,6 +62,15 @@ const reasons: Record<string, string> = {
     "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
   "item.damaged":
     "The file with these plans and notes is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
+  "item.no-folder": "A scratch stays outside every folder.",
+  "folder.not-found": "This folder does not exist any more.",
+  "folder.changed":
+    "This folder was renamed after you opened it. Try again if you still want to.",
+  "folder.name-taken":
+    "There is a folder with that name in the same place already. Rename one of them first.",
+  "folder.in-itself": "A folder cannot go into itself.",
+  "folder.too-many":
+    "There are 200 folders here already, which is the most. Delete one that you no longer need first.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":

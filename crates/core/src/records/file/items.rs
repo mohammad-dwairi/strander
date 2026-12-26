@@ -1,4 +1,4 @@
-//! The items of each project, in a file of its own beside that of the projects: `items/<id of the project>.json`. Those
+//! The items of each project and the folders they are in, in a file beside that of the projects: `items/<id of the project>.json`. Those
 //! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape but at a version of their own. Reads and writes run
 //! under the lock of the projects' file, so a project is there as long as its items are written.
 
@@ -10,15 +10,17 @@ use time::OffsetDateTime;
 use super::RecordsFile;
 use crate::local;
 use crate::records::{
-    Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
+    Folder, Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
 };
 use crate::values::{Id, Line};
 
 const FOLDER: &str = "items";
-/// The versions of the two files. Raise one with every change of its shape or of what it says. That of a workspace is at
-/// 2 since a scratch has a name of its own, where version 1 had the first line of its text.
-const PROJECT_VERSION: u64 = 1;
-const WORKSPACE_VERSION: u64 = 2;
+/// The versions of the two files. Raise one with every change of its shape or of what it says. Each was raised last when
+/// folders came: what an older file holds is at the top level.
+const PROJECT_VERSION: u64 = 2;
+const WORKSPACE_VERSION: u64 = 3;
+/// The file of a workspace since a scratch has a name of its own, where the version before had the first line of its text.
+const NAMED_SCRATCHES: u64 = 2;
 
 const fn version(project: Option<Id>) -> u64 {
     match project {
@@ -29,9 +31,11 @@ const fn version(project: Option<Id>) -> u64 {
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Document {
+pub(super) struct Document {
     version: u64,
-    items: Vec<Kept>,
+    #[serde(default)]
+    pub(super) folders: Vec<Folder>,
+    pub(super) items: Vec<Kept>,
     /// The pairs of items that are linked, each once and in either order.
     links: Vec<(Id, Id)>,
 }
@@ -39,10 +43,13 @@ struct Document {
 /// An item as it is kept.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Kept {
+pub(super) struct Kept {
     id: Id,
+    /// The folder it is in, or nothing at the top level.
+    #[serde(default)]
+    pub(super) folder_id: Option<Id>,
     revision: u32,
-    details: ItemDetails,
+    pub(super) details: ItemDetails,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
     #[serde(with = "time::serde::rfc3339")]
@@ -54,6 +61,7 @@ impl Kept {
         Item {
             id: self.id,
             project_id: project,
+            folder_id: self.folder_id,
             revision: self.revision,
             format: self.details.content.format(),
             details: self.details.clone(),
@@ -76,7 +84,7 @@ impl Document {
         Ok(())
     }
 
-    fn place_of(&self, id: Id) -> Result<usize, RecordError> {
+    pub(super) fn place_of(&self, id: Id) -> Result<usize, RecordError> {
         (self.items.iter())
             .position(|item| item.id == id)
             .ok_or(RecordError::ItemNotFound)
@@ -129,6 +137,7 @@ impl RecordsFile {
         self.within_place(workspace, project, |document| {
             let summary = |item: &Kept| ItemSummary {
                 id: item.id,
+                folder_id: item.folder_id,
                 kind: item.details.content.kind(),
                 title: item.details.title.clone(),
                 revision: item.revision,
@@ -155,6 +164,7 @@ impl RecordsFile {
         workspace: Id,
         project: Option<Id>,
         id: Id,
+        folder: Option<Id>,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
         self.within_place(workspace, project, |document| {
@@ -164,12 +174,17 @@ impl RecordsFile {
             if !details.content.kind().is_in(project) {
                 return Err(RecordError::ItemElsewhere);
             }
+            if folder.is_some() && details.content.kind() == ItemKind::Scratch {
+                return Err(RecordError::ScratchInFolder);
+            }
+            document.check_folder(folder)?;
             if document.items.len() >= MOST_ITEMS {
                 return Err(RecordError::TooManyItems);
             }
             let now = OffsetDateTime::now_utc();
             let kept = Kept {
                 id,
+                folder_id: folder,
                 revision: 1,
                 details,
                 created_at: now,
@@ -267,7 +282,7 @@ impl RecordsFile {
 
     /// Gives `work` the items of a project that must exist, or those of the workspace itself, while nothing else reads
     /// or writes them.
-    fn within_place<T>(
+    pub(super) fn within_place<T>(
         &self,
         workspace: Id,
         project: Option<Id>,
@@ -282,14 +297,19 @@ impl RecordsFile {
             let read =
                 local::read::<Document>(&self.items_path(workspace, project), version(project));
             let mut document = read.map_err(damaged)?.unwrap_or_default();
-            if project.is_none() && document.version < WORKSPACE_VERSION {
+            if !document.is_whole() {
+                return Err(RecordError::ItemsDamaged(
+                    "something is in a folder that cannot be reached".into(),
+                ));
+            }
+            if project.is_none() && document.version < NAMED_SCRATCHES {
                 document.name_scratches()?;
             }
             work(&mut document)
         })
     }
 
-    fn write_items(
+    pub(super) fn write_items(
         &self,
         workspace: Id,
         project: Option<Id>,

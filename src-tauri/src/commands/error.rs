@@ -96,6 +96,12 @@ impl From<RecordError> for CommandError {
             RecordError::ItemElsewhere => "item.elsewhere",
             RecordError::LinkToItself => "item.link-to-itself",
             RecordError::TooManyItems => "item.too-many",
+            RecordError::ScratchInFolder => "item.no-folder",
+            RecordError::FolderNotFound => "folder.not-found",
+            RecordError::FolderChanged => "folder.changed",
+            RecordError::FolderNameTaken => "folder.name-taken",
+            RecordError::FolderInItself => "folder.in-itself",
+            RecordError::TooManyFolders => "folder.too-many",
             RecordError::ItemsDamaged(place) => {
                 log::error!("The file of a project's items does not parse: {place}");
                 return Self::user("item.damaged", "The file of the items is damaged.");

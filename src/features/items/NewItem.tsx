@@ -2,6 +2,7 @@ import { useState } from "react";
 import { v7 as newId } from "uuid";
 import { Dialog } from "../../components/Dialog";
 import { TextField } from "../../components/Fields";
+import type { Folder } from "../../ipc/types/Folder";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemKind } from "../../ipc/types/ItemKind";
 import { errorWords } from "../words";
@@ -14,6 +15,8 @@ export interface NewItemProps {
   /** Nothing for the workspace itself. */
   readonly projectId: string | null;
   readonly kind: ItemKind;
+  /** The folder it goes into, or nothing for the top level. */
+  readonly folder?: Folder;
   readonly onCreated: (item: Item) => void;
   readonly onClose: () => void;
 }
@@ -23,6 +26,7 @@ export function NewItem({
   workspaceId,
   projectId,
   kind,
+  folder,
   onCreated,
   onClose,
 }: NewItemProps) {
@@ -32,7 +36,7 @@ export function NewItem({
   const { one } = kindWords[kind];
   return (
     <Dialog
-      title={`New ${one}`}
+      title={folder ? `New ${one} in “${folder.name}”` : `New ${one}`}
       action={`Create ${one}`}
       isPending={create.isPending}
       problem={create.error ? errorWords(create.error) : undefined}
@@ -42,6 +46,7 @@ export function NewItem({
             workspaceId,
             projectId,
             id,
+            folderId: folder?.id ?? null,
             details: emptyDetails(title.trim(), kind),
           },
           { onSuccess: onCreated },
