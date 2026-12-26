@@ -49,5 +49,11 @@
   --glow-red: #5f362f;
   --glow-blue: #35426d;
 
+  /* The window's own buttons, as the Mac draws them. */
+  --window-close: #ff5f57;
+  --window-zoom: #28c840;
+  --window-disabled: #5a5c63;
+  --window-sign: #26272b;
+
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
 }

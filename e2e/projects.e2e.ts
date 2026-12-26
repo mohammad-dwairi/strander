@@ -28,6 +28,8 @@ describe("projects that are open in the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
     for (const name of names)
       await call("create_project", {
         workspaceId,
@@ -42,7 +44,7 @@ describe("projects that are open in the built app", () => {
     for (const name of names) {
       await $("main").$(`button*=${name}`).click();
       await expect(title()).toHaveText(name);
-      await tab(workspace).click();
+      await $("header button[aria-label=Home]").click();
       await expect(title()).toHaveText(workspace);
     }
 
@@ -53,6 +55,7 @@ describe("projects that are open in the built app", () => {
     await expect(title()).toHaveText(names[0]);
     await $(`button[aria-label='Close ${names[0]}']`).click();
     await expect(title()).toHaveText(names[1]);
-    expect(await $$("nav [aria-label^='Close ']").length).toBe(1);
+    // The title bar alone names the one that is left.
+    expect(await $$("nav [aria-label^='Close ']").length).toBe(0);
   });
 });

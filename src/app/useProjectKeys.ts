@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import type { Project } from "../ipc/types/Project";
 
-/** Goes to the next tab with ⌥⌘] and to the one before with ⌥⌘[, around the ends. The workspace has the first tab. */
+/** Goes to the next tab with ⌥⌘] and to the one before with ⌥⌘[, around the ends. Home has no tab, and is before the first. */
 export function useProjectKeys(
   projects: readonly Project[],
   openId: string | undefined,
-  onGoTo: (id?: string) => void,
+  onGoTo: (id: string) => void,
 ) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -20,8 +20,9 @@ export function useProjectKeys(
       )
         return;
       event.preventDefault();
-      const tabs = [undefined, ...projects.map(({ id }) => id)];
-      onGoTo(tabs.at((tabs.indexOf(openId) + step) % tabs.length));
+      const at = projects.findIndex(({ id }) => id === openId);
+      const next = at < 0 && step < 0 ? -1 : (at + step) % projects.length;
+      onGoTo(projects.at(next)!.id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

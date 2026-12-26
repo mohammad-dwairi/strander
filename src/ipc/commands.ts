@@ -98,6 +98,27 @@ export async function call<Name extends CommandName>(
   }
 }
 
+/** Whether the window fills the screen. An answer that does not come counts as no. */
+export const isFullScreen = () =>
+  invoke<unknown>("plugin:window|is_fullscreen").then(
+    (isFull) => isFull === true,
+    () => false,
+  );
+
+/** Gives the window its size and the Mac's own frame back. */
+export function leaveFullScreen() {
+  invoke("plugin:window|set_fullscreen", { value: false }).catch(() =>
+    logError("The window could not leave full screen"),
+  );
+}
+
+/** Closes the window as its own button does. */
+export function closeWindow() {
+  invoke("plugin:window|close").catch(() =>
+    logError("The window could not be closed"),
+  );
+}
+
 /** Writes an error of the page to the log, never with what a person wrote. A line that cannot be written is lost. */
 export function logError(message: string) {
   call("write_log", { level: "error", message: message.slice(0, 2000) }).catch(

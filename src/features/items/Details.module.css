@@ -2,7 +2,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 264px;
+  width: var(--width-details);
+  max-width: 30%;
   overflow: hidden;
   border-radius: 10px;
   background: var(--bg-panel);

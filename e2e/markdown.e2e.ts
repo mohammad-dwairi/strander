@@ -32,6 +32,8 @@ describe("a hostile document in the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,

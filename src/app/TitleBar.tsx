@@ -8,6 +8,7 @@ import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
 import { type Listed, ListedIcon, listWords } from "./lists";
 import styles from "./TitleBar.module.css";
+import { WindowControls } from "./WindowControls";
 
 export interface TitleBarProps {
   /** The colour of the project on screen, which the bar glows in. */
@@ -26,6 +27,7 @@ export function TitleBar({ project, children, tabs }: TitleBarProps) {
   return (
     <header data-glow={project?.colour ?? "home"} className={styles.top}>
       <div data-tauri-drag-region className={styles.bar}>
+        <WindowControls />
         {children}
       </div>
       {tabs}
@@ -35,7 +37,7 @@ export function TitleBar({ project, children, tabs }: TitleBarProps) {
 
 export interface ToolbarProps {
   readonly workspace: Workspace;
-  /** The project on screen, or nothing for the workspace itself. */
+  /** The project on screen, or nothing for Home. */
   readonly project?: Project;
   /** The projects that have a tab, in the order of the tabs. */
   readonly open: readonly Project[];
@@ -47,12 +49,19 @@ export interface ToolbarProps {
   /** Whether something is in front of the window, so that ⌘N opens nothing over it. */
   readonly isCovered: boolean;
   readonly onGoTo: (id: string) => void;
+  /** Goes to Home where the person left it, or from there to its page. */
+  readonly onHome: () => void;
+  /** Closes the project on screen. */
+  readonly onCloseProject: () => void;
   /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
   readonly onCreate: (what: Listed) => void;
+  readonly onRenameWorkspace: () => void;
+  /** Goes back to the choice of a workspace. */
+  readonly onSwitchWorkspace: () => void;
 }
 
-/** The title bar's controls: where the window is, with the way to other projects, and what is new. */
+/** The title bar's controls: where the window is, with the way to other projects, what is new, and the settings. */
 export function Toolbar({
   workspace,
   project,
@@ -62,10 +71,15 @@ export function Toolbar({
   blocked,
   isCovered,
   onGoTo,
+  onHome,
+  onCloseProject,
   onShowAll,
   onCreate,
+  onRenameWorkspace,
+  onSwitchWorkspace,
 }: ToolbarProps) {
-  const name = project?.details.name ?? workspace.name;
+  const name = project?.details.name;
+  useCommandKey("h", { isShift: true, isCovered }, onHome);
   const row = ({ id, colour, details }: Project) => (
     <MenuItem
       key={id}
@@ -78,15 +92,28 @@ export function Toolbar({
   );
   return (
     <>
+      <IconButton
+        icon="home"
+        label="Home"
+        shortcut="⇧⌘H"
+        aria-current={project ? undefined : "page"}
+        onPress={onHome}
+      />
       <Menu
         label="Projects"
         trigger={
           <Button
             className={styles.switcher}
-            aria-label={`${name}, go to another project`}
+            aria-label={name && `${name}, go to another project`}
           >
-            <Mark name={name} colour={project?.colour} size="medium" />
-            <span className={styles.name}>{name}</span>
+            {project && (
+              <Mark
+                name={project.details.name}
+                colour={project.colour}
+                size="medium"
+              />
+            )}
+            <span className={styles.name}>{name ?? "Choose a project"}</span>
             <Icon name="chevron-down" />
           </Button>
         }
@@ -103,6 +130,13 @@ export function Toolbar({
           name="All projects"
           onAction={onShowAll}
         />
+        {project && (
+          <MenuItem
+            icon={<Icon name="close" />}
+            name="Close project"
+            onAction={onCloseProject}
+          />
+        )}
       </Menu>
       <span data-tauri-drag-region className={styles.space} />
       <NewMenu
@@ -111,6 +145,23 @@ export function Toolbar({
         isCovered={isCovered}
         onCreate={onCreate}
       />
+      <Menu
+        label="Settings"
+        trigger={<IconButton icon="gear" label="Settings" />}
+      >
+        <MenuSection title={`Workspace: ${workspace.name}`}>
+          <MenuItem
+            icon={<Icon name="switch" />}
+            name="Switch workspace"
+            onAction={onSwitchWorkspace}
+          />
+          <MenuItem
+            icon={<Icon name="pencil" />}
+            name="Rename workspace"
+            onAction={onRenameWorkspace}
+          />
+        </MenuSection>
+      </Menu>
     </>
   );
 }
@@ -124,21 +175,7 @@ function NewMenu({
 }: Pick<ToolbarProps, "creatable" | "blocked" | "isCovered" | "onCreate">) {
   const [isOpen, setOpen] = useState(false);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const isNew =
-        event.key.toLowerCase() === "n" &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey;
-      if (!isNew) return;
-      event.preventDefault();
-      // What is typed in a dialog would be behind the menu.
-      if (!isCovered) setOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isCovered]);
+  useCommandKey("n", { isCovered }, () => setOpen(true));
 
   return (
     <Menu
@@ -158,4 +195,29 @@ function NewMenu({
       ))}
     </Menu>
   );
+}
+
+/** Does what a key does with ⌘, and nothing while a dialog is in front of the window: what is typed there would be lost. */
+function useCommandKey(
+  key: string,
+  {
+    isShift = false,
+    isCovered,
+  }: { readonly isShift?: boolean; readonly isCovered: boolean },
+  onPress: () => void,
+) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const isIt =
+        event.key.toLowerCase() === key &&
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey === isShift &&
+        !event.altKey;
+      if (!isIt) return;
+      event.preventDefault();
+      if (!isCovered) onPress();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [key, isShift, isCovered, onPress]);
 }

@@ -65,6 +65,7 @@ let workspaces: Workspace[];
 let kept: Project[];
 let failures: Record<string, string>;
 let created: NewProject[];
+let isFull: boolean;
 
 beforeEach(() => {
   localStorage.clear();
@@ -72,6 +73,7 @@ beforeEach(() => {
   kept = [checkout, teach, garden];
   failures = {};
   created = [];
+  isFull = false;
   const at = <Kept extends { id: string; revision: number }>(
     list: Kept[],
     kind: string,
@@ -85,6 +87,11 @@ beforeEach(() => {
     return found!;
   };
   mockIPC((command, payload) => {
+    if (command === "plugin:window|is_fullscreen") return isFull;
+    if (command === "plugin:window|set_fullscreen") {
+      isFull = (payload as { value: boolean }).value;
+      return null;
+    }
     const { args } = payload as { args: unknown };
     const code = failures[command];
     delete failures[command];
@@ -182,16 +189,29 @@ const projectTab = (name: string) =>
     "button",
     { name },
   );
-/** Goes to the workspace's home from a project, whose tab stays. */
+/** The title bar's way to Home. */
+const homeButton = () =>
+  within(screen.getAllByRole("banner")[0]).getByRole("button", {
+    name: "Home",
+  });
+/** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
-  await user.click(projectTab("Acme")!);
+  await user.click(homeButton());
   await user.click(screen.getByRole("row", { name: "Home" }));
 };
 const openProjects = () =>
-  user.click(screen.getByRole("button", { name: /go to another project/ }));
+  user.click(
+    screen.getByRole("button", {
+      name: /^Choose a project$|go to another project$/,
+    }),
+  );
 /** Picks what is done seldom with the home page on screen. */
 async function pickMore(name: string) {
   await user.click(button("More"));
+  await user.click(screen.getByRole("menuitem", { name }));
+}
+async function pickSetting(name: string) {
+  await user.click(screen.getByRole("button", { name: "Settings" }));
   await user.click(screen.getByRole("menuitem", { name }));
 }
 const title = () => main().getByRole("heading", { level: 1 }).textContent;
@@ -266,18 +286,25 @@ describe("the choice of a workspace", () => {
     expect(document.activeElement).toBe(button(/Acme/));
   });
 
-  it("should be reached from the home of the open one alone", async () => {
+  it("should be reached from the settings", async () => {
     await show("Checkout speed");
-    await user.click(button("More"));
-    expect(screen.queryByRole("menuitem", { name: /workspace/ })).toBeNull();
-    await user.keyboard("{Escape}");
-    await goHome();
 
-    await pickMore("Switch workspace");
+    await pickSetting("Switch workspace");
     await user.click(await main().findByRole("button", { name: /Personal/ }));
 
     await main().findByRole("button", { name: /Garden/ });
     expect(main().queryByText("Checkout speed")).toBeNull();
+  });
+
+  it("should not be asked for when there is only one, and be there for who wants another", async () => {
+    workspaces = [acme];
+    render(<App />);
+    await screen.findByRole("heading", { name: "Acme" });
+
+    await pickSetting("Switch workspace");
+
+    expect(await rows()).toEqual(["ACAcme"]);
+    expect(button("New workspace")).toBeTruthy();
   });
 
   it("should create one beside the others, and enter it", async () => {
@@ -322,7 +349,7 @@ describe("a workspace", () => {
 
   it("should be renamed, also after a change from elsewhere, which is told first", async () => {
     await show();
-    await pickMore("Rename workspace");
+    await pickSetting("Rename workspace");
     workspaces = [{ ...acme, revision: 4 }, personal];
     await user.clear(field("Name"));
     await user.type(field("Name"), "Acme Labs{Enter}");
@@ -570,34 +597,37 @@ describe("the projects that are open", () => {
     within(screen.getByRole("navigation", { name: "Open projects" }))
       .getAllByRole("button")
       .filter((tab) => !tab.getAttribute("aria-label"))
-      .map(({ textContent }) => textContent?.slice(2));
+      .map(({ textContent }) => textContent?.replace(/^[A-Z]{2}/, ""));
   const current = () =>
     within(screen.getByRole("navigation", { name: "Open projects" }))
       .getAllByRole("button")
       .find((tab) => tab.getAttribute("aria-current"))
-      ?.textContent?.slice(2);
+      ?.textContent?.replace(/^[A-Z]{2}/, "");
   const openBoth = async () => {
     await show("Checkout speed");
     await openProjects();
     await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
   };
 
-  it("should each have one tab after the workspace's, which leads to it", async () => {
+  it("should each have one tab from the second one on, which leads to it", async () => {
     await show();
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    expect(homeButton().getAttribute("aria-current")).toBe("page");
     await user.click(button(/Checkout speed/));
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    expect(homeButton().getAttribute("aria-current")).toBeNull();
     await openProjects();
     await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
-    expect(tabs()).toEqual(["Acme", "Checkout speed", "Teach consensus"]);
+    expect(tabs()).toEqual(["Checkout speed", "Teach consensus"]);
     expect(current()).toBe("Teach consensus");
     await expectAccessible();
 
-    await user.click(projectTab("Acme")!);
+    await user.click(homeButton());
     expect(title()).toBe("Acme");
     await user.click(button(/Checkout speed/));
 
     expect(title()).toBe("Checkout speed");
-    expect(tabs()).toEqual(["Acme", "Checkout speed", "Teach consensus"]);
+    expect(tabs()).toEqual(["Checkout speed", "Teach consensus"]);
   });
 
   it("should give their place to a neighbour when they are closed, and at last to the workspace", async () => {
@@ -605,9 +635,16 @@ describe("the projects that are open", () => {
     await user.click(projectTab("Close Teach consensus")!);
     expect(title()).toBe("Checkout speed");
 
-    await user.click(projectTab("Close Checkout speed")!);
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "Close project" }));
 
     expect(title()).toBe("Acme");
+    await openProjects();
+    expect(screen.queryByRole("group", { name: "Open projects" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Close project" }),
+    ).toBeNull();
+    await user.keyboard("{Escape}");
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
     expect(kept).toHaveLength(3);
   });
@@ -618,7 +655,7 @@ describe("the projects that are open", () => {
     await user.click(projectTab("Close Checkout speed")!);
 
     expect(title()).toBe("Teach consensus");
-    expect(tabs()).toEqual(["Acme", "Teach consensus"]);
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
   });
 
   it("should be reached with ⌥⌘] and ⌥⌘[, around the ends", async () => {
@@ -626,11 +663,38 @@ describe("the projects that are open", () => {
     const next = () =>
       user.keyboard("{Meta>}{Alt>}[BracketRight]{/Alt}{/Meta}");
 
-    await next();
-    expect(title()).toBe("Acme");
+    const previous = () =>
+      user.keyboard("{Meta>}{Alt>}[BracketLeft]{/Alt}{/Meta}");
+
     await next();
     expect(title()).toBe("Checkout speed");
-    await user.keyboard("{Meta>}{Alt>}[BracketLeft]{/Alt}{/Meta}");
+    await previous();
+    expect(title()).toBe("Teach consensus");
+    await user.click(homeButton());
+    await previous();
+    expect(title()).toBe("Teach consensus");
+    await user.click(homeButton());
+    await next();
+    expect(title()).toBe("Checkout speed");
+  });
+
+  it("should give way to Home with ⇧⌘H, but not behind a dialog", async () => {
+    const home = () => user.keyboard("{Meta>}{Shift>}h{/Shift}{/Meta}");
+    await show("Checkout speed");
+    await pickMore("Edit project");
+    await home();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(title()).toBe("Checkout speed");
+
+    await home();
+
+    expect(title()).toBe("Acme");
+    // From a page of Home it leads to its first one.
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "All projects" }));
+    expect(title()).toBe("Projects");
+    await home();
     expect(title()).toBe("Acme");
   });
 
@@ -642,7 +706,12 @@ describe("the projects that are open", () => {
     await show();
 
     expect(title()).toBe("Acme");
-    expect(tabs()).toEqual(["Acme", "Teach consensus"]);
+    await openProjects();
+    expect(
+      within(screen.getByRole("group", { name: "Open projects" })).getAllByRole(
+        "menuitem",
+      ),
+    ).toHaveLength(1);
   });
 
   it("should never offer to create another from inside one", async () => {
@@ -659,6 +728,61 @@ describe("the projects that are open", () => {
 });
 
 describe("the frame", () => {
+  it("should keep the workspace out of sight, but for its settings", async () => {
+    await show("Checkout speed");
+
+    expect(screen.queryByText(/Acme/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(screen.getByText("Workspace: Acme")).toBeTruthy();
+    await expectAccessible();
+  });
+
+  it("should make the contents wider and narrower, within limits, and keep their width", async () => {
+    const edge = () =>
+      screen.getByRole("separator", { name: "Resize contents" });
+    const width = () => edge().getAttribute("aria-valuenow");
+    const drag = (to: number) =>
+      user.pointer([
+        { keys: "[MouseLeft>]", target: edge(), coords: { clientX: 300 } },
+        { target: edge(), coords: { clientX: to } },
+        { keys: "[/MouseLeft]", target: edge(), coords: { clientX: to } },
+      ]);
+    await show();
+    expect(width()).toBe("298");
+    await drag(350);
+    expect(width()).toBe("348");
+    edge().focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}{ArrowLeft}");
+    expect(width()).toBe("364");
+
+    cleanup();
+    await show();
+
+    expect(width()).toBe("364");
+    await drag(-900);
+    expect(width()).toBe("220");
+    await drag(9000);
+    expect(width()).toBe("640");
+    await user.dblClick(edge());
+    expect(width()).toBe("298");
+  });
+
+  it("should draw the window's buttons in full screen alone, where the Mac hides its own", async () => {
+    await show();
+    const close = () => screen.queryByRole("button", { name: "Close window" });
+    expect(close()).toBeNull();
+
+    isFull = true;
+    window.dispatchEvent(new Event("resize"));
+    await waitFor(() => expect(close()).toBeTruthy());
+    await expectAccessible();
+    await user.click(screen.getByRole("button", { name: "Leave full screen" }));
+    window.dispatchEvent(new Event("resize"));
+
+    await waitFor(() => expect(close()).toBeNull());
+  });
+
   it("should have the contents of what is open alone, and lead home and to other projects from the title bar", async () => {
     await show("Teach consensus");
     const rows = () =>
