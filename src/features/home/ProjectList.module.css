@@ -1,0 +1,42 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.header > h2 {
+  margin: 0;
+}
+
+/* What is under the pointer or the keys reaches a little beyond the column, whose words stay in line. */
+.list {
+  margin: 0 -10px;
+  overflow: auto;
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.row[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.row[data-focus-visible] {
+  background: var(--bg-row-selected);
+}
+
+/* The sign of the button ends where the column does, and not its ground. */
+.header > button {
+  margin-right: -7px;
+}

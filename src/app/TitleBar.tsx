@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
@@ -6,8 +6,8 @@ import { Menu, MenuItem, MenuLine, MenuSection } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
-import { type Listed, ListedIcon, listWords } from "./lists";
 import styles from "./TitleBar.module.css";
+import { useCommandKey } from "./useCommandKey";
 import { WindowControls } from "./WindowControls";
 
 export interface TitleBarProps {
@@ -43,10 +43,7 @@ export interface ToolbarProps {
   readonly open: readonly Project[];
   /** The others that the person opened last. */
   readonly recent: readonly Project[];
-  /** What can be created where the person is, and what of it cannot be now. */
-  readonly creatable: readonly Listed[];
-  readonly blocked: readonly Listed[];
-  /** Whether something is in front of the window, so that ⌘N opens nothing over it. */
+  /** Whether something is in front of the window, so that a key does nothing behind it. */
   readonly isCovered: boolean;
   readonly onGoTo: (id: string) => void;
   /** Goes to Home where the person left it, or from there to its page. */
@@ -55,26 +52,22 @@ export interface ToolbarProps {
   readonly onCloseProject: () => void;
   /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
-  readonly onCreate: (what: Listed) => void;
   readonly onRenameWorkspace: () => void;
   /** Goes back to the choice of a workspace. */
   readonly onSwitchWorkspace: () => void;
 }
 
-/** The title bar's controls: where the window is, with the way to other projects, what is new, and the settings. */
+/** The title bar's controls: where the window is, with the way to other projects, and the settings. */
 export function Toolbar({
   workspace,
   project,
   open,
   recent,
-  creatable,
-  blocked,
   isCovered,
   onGoTo,
   onHome,
   onCloseProject,
   onShowAll,
-  onCreate,
   onRenameWorkspace,
   onSwitchWorkspace,
 }: ToolbarProps) {
@@ -139,12 +132,6 @@ export function Toolbar({
         )}
       </Menu>
       <span data-tauri-drag-region className={styles.space} />
-      <NewMenu
-        creatable={creatable}
-        blocked={blocked}
-        isCovered={isCovered}
-        onCreate={onCreate}
-      />
       <Menu
         label="Settings"
         trigger={<IconButton icon="gear" label="Settings" />}
@@ -164,60 +151,4 @@ export function Toolbar({
       </Menu>
     </>
   );
-}
-
-/** What can be created where the person is. The keys open it too. */
-function NewMenu({
-  creatable,
-  blocked,
-  isCovered,
-  onCreate,
-}: Pick<ToolbarProps, "creatable" | "blocked" | "isCovered" | "onCreate">) {
-  const [isOpen, setOpen] = useState(false);
-
-  useCommandKey("n", { isCovered }, () => setOpen(true));
-
-  return (
-    <Menu
-      label="Create"
-      isOpen={isOpen}
-      onOpenChange={setOpen}
-      trigger={<IconButton icon="plus" label="Create" shortcut="⌘N" />}
-    >
-      {creatable.map((what) => (
-        <MenuItem
-          key={what}
-          icon={<ListedIcon what={what} />}
-          name={`New ${listWords(what).one}`}
-          isDisabled={blocked.includes(what)}
-          onAction={() => onCreate(what)}
-        />
-      ))}
-    </Menu>
-  );
-}
-
-/** Does what a key does with ⌘, and nothing while a dialog is in front of the window: what is typed there would be lost. */
-function useCommandKey(
-  key: string,
-  {
-    isShift = false,
-    isCovered,
-  }: { readonly isShift?: boolean; readonly isCovered: boolean },
-  onPress: () => void,
-) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const isIt =
-        event.key.toLowerCase() === key &&
-        (event.metaKey || event.ctrlKey) &&
-        event.shiftKey === isShift &&
-        !event.altKey;
-      if (!isIt) return;
-      event.preventDefault();
-      if (!isCovered) onPress();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [key, isShift, isCovered, onPress]);
 }

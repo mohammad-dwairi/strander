@@ -220,8 +220,8 @@ async function enter() {
 
 async function showProject() {
   await enter();
-  // The page has its link to them once they are read.
-  await main().findByRole("button", { name: "Projects" });
+  // The page lists them once they are read.
+  await main().findByRole("listbox", { name: "Projects" });
   await user.click(screen.getByRole("button", { name: "Choose a project" }));
   await choose("Checkout speed");
   await contents().findByRole("row", { name: "Payments" });
