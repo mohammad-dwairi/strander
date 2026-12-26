@@ -1,8 +1,10 @@
-# Runs every test on each pull request, on Linux and on a Mac.
+# Runs every test: on Linux at each push, and on a Mac too once a pull request is ready to merge, which is when it is
+# no draft. Rover is for the Mac alone. Linux is there because its minutes cost much less.
 name: Check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -16,18 +18,13 @@ concurrency:
 
 jobs:
   check:
-    name: Check on ${{ matrix.name }}
+    name: Check on ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Linux
-            os: ubuntu-24.04
-            # The built app needs a screen, which a Linux runner has not.
-            screen: xvfb-run --auto-servernum
-          - name: Mac
-            os: macos-26
-    runs-on: ${{ matrix.os }}
+        # A push to main has no pull request: its commit was checked on a Mac before it was merged.
+        system: ${{ fromJSON(github.event.pull_request.draft == false && '["Linux", "Mac"]' || '["Linux"]') }}
+    runs-on: ${{ matrix.system == 'Mac' && 'macos-26' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,4 +45,5 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
       - run: pnpm check
-      - run: ${{ matrix.screen }} pnpm check:app
+      # The built app needs a screen, which a Linux runner has not.
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum' || '' }} pnpm check:app
