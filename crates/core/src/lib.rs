@@ -1,0 +1,8 @@
+//! What Rover does without a window. This crate never depends on Tauri, so its logic is tested without starting the
+//! app.
+
+pub mod config;
+mod local;
+pub mod logging;
+pub mod records;
+pub mod values;

@@ -1,0 +1,153 @@
+//! Tests of the commands through Tauri's own message path, with the app's real handler, manifest and capability.
+
+mod access;
+mod arguments;
+mod capabilities;
+mod command_list;
+mod error;
+mod logging;
+mod projects;
+mod workspaces;
+
+use std::fs;
+use std::path::Path;
+use std::sync::{LazyLock, OnceLock};
+
+use rover_core::config::LogLevel;
+use rover_core::logging::{Masker, PageLimit, Secrets};
+use rover_core::records::Records;
+use rover_lib::window;
+use serde_json::Value;
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
+use tauri::webview::InvokeRequest;
+use tauri::{App, WebviewWindow};
+
+/// A command, and arguments it accepts.
+struct Command {
+    name: &'static str,
+    valid_args: &'static str,
+    /// The code of the error it answers those with in [`app`], which has no workspace; `None` when it succeeds.
+    fails_with: Option<&'static str>,
+}
+
+/// Every command of the app.
+const COMMANDS: &[Command] = &[
+    Command {
+        name: "change_project",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "details":
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_workspace",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "revision": 1, "name": "Acme"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_project",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_workspace",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "name": "Acme"}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "delete_project",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_projects",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_workspaces",
+        valid_args: "{}",
+        fails_with: None,
+    },
+    Command {
+        name: "write_log",
+        valid_args: r#"{"level": "info", "message": "The view opened"}"#,
+        fails_with: None,
+    },
+];
+
+/// The home folder the log writes as `~`.
+const HOME: &str = "/Users/someone";
+
+/// The secrets the log masks.
+static SECRETS: LazyLock<Secrets> = LazyLock::new(Secrets::default);
+
+/// The folder of the process's log: the app's log, at `debug`, installed once for all the tests here.
+fn log_folder() -> &'static Path {
+    static FOLDER: OnceLock<tempfile::TempDir> = OnceLock::new();
+    FOLDER
+        .get_or_init(|| {
+            let folder = tempfile::tempdir().unwrap();
+            let app = mock_builder()
+                .build(rover_lib::context())
+                .expect("the app builds");
+            let masker = Masker::new(Some(Path::new(HOME)), SECRETS.clone());
+            let (_, level, logger) =
+                rover_lib::logging::builder(folder.path().to_path_buf(), LogLevel::Debug, masker)
+                    .split(app.handle())
+                    .expect("the log opens");
+            tauri_plugin_log::attach_logger(level, logger).expect("no other logger is installed");
+            folder
+        })
+        .path()
+}
+
+/// Every line of the process's log so far, read as JSON.
+fn logged() -> Vec<Value> {
+    fs::read_dir(log_folder())
+        .unwrap()
+        .flat_map(|entry| {
+            fs::read_to_string(entry.unwrap().path())
+                .unwrap()
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .map(|line| serde_json::from_str(&line).expect("each line is JSON"))
+        .collect()
+}
+
+/// The app with its files in `folder`, writing to the process's log.
+fn app(folder: &Path) -> App<MockRuntime> {
+    log_folder();
+    mock_builder()
+        .manage(PageLimit::default())
+        .manage(Records::new(folder))
+        .invoke_handler(rover_lib::commands::handler())
+        .build(rover_lib::context())
+        .expect("the app builds")
+}
+
+fn open(app: &App<MockRuntime>) -> WebviewWindow<MockRuntime> {
+    window::create(app.handle()).expect("the window opens")
+}
+
+/// Calls `command` with `body` as the bundled page in `window` does.
+fn call(window: &WebviewWindow<MockRuntime>, command: &str, body: Value) -> Result<Value, Value> {
+    let request = InvokeRequest {
+        cmd: command.into(),
+        callback: CallbackFn(0),
+        error: CallbackFn(1),
+        url: "tauri://localhost".parse().unwrap(),
+        body: InvokeBody::Json(body),
+        headers: Default::default(),
+        invoke_key: INVOKE_KEY.into(),
+    };
+    get_ipc_response(window, request).map(|reply| reply.deserialize().expect("the reply is JSON"))
+}
+
+/// Whether Tauri refused the call because no capability of the window grants it.
+fn is_refused(reply: &Result<Value, Value>) -> bool {
+    matches!(reply, Err(Value::String(message)) if message.contains("not allowed"))
+}

@@ -1,0 +1,48 @@
+/*
+ * Every colour of the app. A token is named for what it is used for, and `contrast.test.ts` checks each pair of text
+ * and ground. The design has one theme, dark.
+ */
+:root {
+  /* The window behind the panels, the panels, and what lies over them. */
+  --bg-frame: #26272b;
+  --bg-panel: #191a1d;
+  --bg-raised: #212328;
+  --bg-field: #191a1d;
+  --bg-tab: #25272c;
+  --bg-row-hover: #24262b;
+  --bg-row-selected: #34363c;
+  --bg-frame-hover: #383a41;
+  --bg-frame-selected: #3b3d44;
+  --bg-button-hover: #2b2d33;
+  --bg-scrim: rgb(10 10 12 / 55%);
+
+  --text-strong: #eef0f4;
+  --text-default: #d3d5db;
+  --text-muted: #9c9ea8;
+  --text-danger: #ef9280;
+
+  --line-soft: #2b2c31;
+  --line-control: #45474f;
+  --line-field: #75777f;
+
+  --accent: #7fa8ff;
+  --action: #3a66cc;
+  --action-hover: #3f6dd6;
+  --danger: #b0432f;
+  --danger-hover: #b84a35;
+  --on-colour: #ffffff;
+
+  /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
+  --mark-workspace: #565963;
+  --mark-teal: #23757a;
+  --mark-purple: #7d4f9e;
+  --mark-red: #a24b3d;
+  --mark-blue: #4a62b0;
+  --glow-home: #3a3c45;
+  --glow-teal: #1f4e53;
+  --glow-purple: #4d3860;
+  --glow-red: #5f362f;
+  --glow-blue: #35426d;
+
+  --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
+}

@@ -1,0 +1,49 @@
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-colour);
+  font-weight: 600;
+}
+
+.mark[data-colour="workspace"] {
+  background: var(--mark-workspace);
+}
+
+.mark[data-colour="teal"] {
+  background: var(--mark-teal);
+}
+
+.mark[data-colour="purple"] {
+  background: var(--mark-purple);
+}
+
+.mark[data-colour="red"] {
+  background: var(--mark-red);
+}
+
+.mark[data-colour="blue"] {
+  background: var(--mark-blue);
+}
+
+.small {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  font-size: 7px;
+}
+
+.medium {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.large {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  font-size: 17px;
+}

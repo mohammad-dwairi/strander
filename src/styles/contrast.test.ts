@@ -1,0 +1,74 @@
+import { expect, it } from "vitest";
+import css from "./tokens.css?raw";
+
+const tokens = Object.fromEntries(
+  [...css.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]),
+);
+
+function luminance(name: string) {
+  const hex = tokens[name];
+  if (!hex) throw new Error(`There is no colour token ${name}.`);
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const part = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(one: string, other: string) {
+  const [dark, light] = [luminance(one), luminance(other)].sort(
+    (a, b) => a - b,
+  );
+  return (light + 0.05) / (dark + 0.05);
+}
+
+const grounds = [
+  "bg-frame",
+  "bg-panel",
+  "bg-raised",
+  "bg-tab",
+  "bg-row-hover",
+  "bg-row-selected",
+  "bg-frame-hover",
+  "bg-button-hover",
+];
+const glows = [
+  "glow-home",
+  "glow-teal",
+  "glow-purple",
+  "glow-red",
+  "glow-blue",
+];
+
+it.each([
+  ["text-strong", 4.5, [...grounds, ...glows]],
+  ["text-default", 4.5, [...grounds, ...glows]],
+  ["text-muted", 4.5, ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover"]],
+  ["text-danger", 4.5, ["bg-panel", "bg-raised"]],
+  [
+    "on-colour",
+    4.5,
+    [
+      "mark-workspace",
+      "mark-teal",
+      "mark-purple",
+      "mark-red",
+      "mark-blue",
+      "action",
+      "action-hover",
+      "danger",
+      "danger-hover",
+    ],
+  ],
+  ["line-field", 3, ["bg-field", "bg-raised"]],
+  ["accent", 3, grounds],
+])(
+  "should give %s at least %d:1 on every ground it is drawn on",
+  (ink, least, on) => {
+    const failing = on.filter((ground) => contrast(ink, ground) < least);
+
+    expect(failing.map((g) => `${g}: ${contrast(ink, g).toFixed(2)}`)).toEqual(
+      [],
+    );
+  },
+);

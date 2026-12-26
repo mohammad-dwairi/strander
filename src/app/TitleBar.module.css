@@ -1,0 +1,134 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  height: 44px;
+
+  /* The start leaves room for the window's controls, which the Mac draws over the bar. */
+  padding: 0 12px 0 88px;
+  background: radial-gradient(420px 90px at 150px 0, var(--glow), transparent);
+}
+
+.bar[data-glow="home"] {
+  --glow: var(--glow-home);
+}
+
+.bar[data-glow="teal"] {
+  --glow: var(--glow-teal);
+}
+
+.bar[data-glow="purple"] {
+  --glow: var(--glow-purple);
+}
+
+.bar[data-glow="red"] {
+  --glow: var(--glow-red);
+}
+
+.bar[data-glow="blue"] {
+  --glow: var(--glow-blue);
+}
+
+.place {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.slash {
+  color: var(--text-default);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.switcher {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.switcher[data-hovered],
+.switcher[aria-expanded="true"] {
+  background: var(--bg-frame-hover);
+}
+
+.switcher > svg {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cut {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.space {
+  flex: 1;
+  align-self: stretch;
+}
+
+.popover {
+  overflow: auto;
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.menu {
+  min-width: 220px;
+  max-width: 320px;
+  padding: 5px;
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.item > svg {
+  flex: none;
+}
+
+.current {
+  display: flex;
+  margin-left: auto;
+}
+
+.item[data-focused] {
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.item[data-disabled] {
+  opacity: 0.5;
+}
+
+.separator {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--line-control);
+}

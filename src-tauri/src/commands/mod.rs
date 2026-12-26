@@ -1,0 +1,27 @@
+//! The commands the page may call, one file per area.
+//!
+//! A command is added in five places at once: its function here, [`handler`], the list in `build.rs`, the
+//! capability of the window, and the page's list in `src/ipc/commands.ts`.
+
+pub mod arguments;
+pub mod error;
+pub mod logging;
+pub mod projects;
+pub mod workspaces;
+
+use tauri::Runtime;
+use tauri::ipc::Invoke;
+
+/// Every command of the app, for `tauri::Builder::invoke_handler`.
+pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        logging::write_log,
+        projects::change_project,
+        projects::create_project,
+        projects::delete_project,
+        projects::list_projects,
+        workspaces::change_workspace,
+        workspaces::create_workspace,
+        workspaces::list_workspaces
+    ]
+}
