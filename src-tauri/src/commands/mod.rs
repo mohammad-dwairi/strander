@@ -10,6 +10,7 @@ pub mod items;
 pub mod logging;
 pub mod projects;
 pub mod reminders;
+pub mod terminals;
 pub mod workspaces;
 
 use tauri::Runtime;
@@ -42,6 +43,12 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         reminders::create_reminder,
         reminders::delete_reminder,
         reminders::list_reminders,
+        terminals::close_terminal,
+        terminals::is_terminal_busy,
+        terminals::open_terminal,
+        terminals::read_terminal,
+        terminals::resize_terminal,
+        terminals::write_terminal,
         workspaces::change_workspace,
         workspaces::create_workspace,
         workspaces::list_workspaces,

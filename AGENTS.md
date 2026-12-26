@@ -39,6 +39,7 @@ crates/core/        rover-core: everything Rover does without a window. It never
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is, and where they are kept
   src/local/        files, written atomically
+  src/terminals/    the terminals, each with the person's shell
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
 src-tauri/          the app crate: the window and the commands
@@ -50,7 +51,7 @@ src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
-                    writes it
+                    writes it, `terminal/` is the screen of a terminal
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -95,6 +96,14 @@ src/                the page
 - **Always in sight is what a person uses often.** What is done seldom, such as to rename or to delete, is in the
   `MoreMenu` of the page that it is about. What is about the workspace is in the menu of the gear.
 - **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
+- **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
+  shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
+  one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
+  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Rover asks
+  before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
+- **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
+  without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
+  once can come in either order.
 - **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
   is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
@@ -164,7 +173,8 @@ src/                the page
 ## 4. Security
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
-everything through commands, and never reads a file, starts a process, holds a secret or reaches the network.
+everything through commands, and never reads a file, holds a secret or reaches the network. The one process that it can
+ask for is the person's shell in a terminal.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
@@ -188,8 +198,18 @@ everything through commands, and never reads a file, starts a process, holds a s
   refuses a package that would parse the HTML.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
   because it is a page that somebody else wrote. Nothing can be dropped into a text.
-- The environment is read in `rover_core::config` alone, which refuses a value it does not know. Launch arguments are not
-  read.
+- A terminal is the most that the page can reach: whoever runs a script in the page can type into a shell. So the content
+  policy, `freezePrototype` and the rules on text above are what stands before it, and none is loosened for it: what
+  xterm.js does against them is changed by `vite.config.ts` when the page is built, which fails when a new version does
+  more.
+- The core alone decides what a terminal starts, and where. No command takes a program, a folder or a variable. A terminal
+  opens only when the person asks for one, never from a text, a link or a launch, and nothing but the keys and the
+  clipboard of the person types into it, beside the answers that a program asks its terminal for. A page that is loaded again ends the terminals of the one before.
+- What a program writes in a terminal is drawn as text. It cannot reach the clipboard, name the window or open a link. What
+  is pasted loses every sign that acts on a terminal, so it cannot end its own paste and run.
+- What is typed in a terminal and what it answers never gets into the log.
+- The environment is read in `rover_core::config` alone, which refuses a value it does not know. A shell inherits it
+  without Rover's own variables. Launch arguments are not read.
 - A file that a newer Rover wrote, or that does not parse, is refused and never written over.
 - The log never gets what a person wrote, nor a secret. It masks secrets as a net under that rule, and limits how much
   the page and the core can write.

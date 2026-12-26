@@ -1,7 +1,12 @@
 //! The one function that creates the app's window, and the locks it sets.
 
-use tauri::webview::{NewWindowResponse, PermissionResponse};
-use tauri::{AppHandle, Runtime, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use std::sync::Arc;
+
+use rover_core::terminals::Terminals;
+use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
+use tauri::{
+    AppHandle, Manager, Runtime, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 
 /// The label of the main window, which its capability names.
 pub const MAIN: &str = "main";
@@ -29,6 +34,12 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .on_navigation(move |url| is_same_origin(url, &origin))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
+        // A page that is loaded again does not know the terminals of the one before, which nobody could close then.
+        .on_page_load(|window, load| {
+            if load.event() == PageLoadEvent::Started {
+                window.state::<Arc<Terminals>>().close_all();
+            }
+        })
         // The design has one theme so far, and the window's own controls follow it.
         .theme(Some(Theme::Dark))
         .inner_size(1440.0, 900.0)

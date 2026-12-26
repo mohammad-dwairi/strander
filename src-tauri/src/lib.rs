@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use rover_core::config::Config;
 use rover_core::logging::{Masker, PageLimit, Secrets};
 use rover_core::records::Records;
+use rover_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -44,6 +47,10 @@ pub fn run() {
             );
             let folder = config.data_folder(&app.path().app_data_dir()?);
             app.manage(Records::new(&folder));
+            app.manage(Arc::new(Terminals::new(
+                &app.path().home_dir()?,
+                config.environment.has_locale,
+            )));
             window::create(app.handle())?;
             Ok(())
         })

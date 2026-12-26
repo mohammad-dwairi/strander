@@ -1,10 +1,12 @@
 import { useState } from "react";
 
 /** The narrowest and the widest a panel at a side can be made. In a narrow window it is drawn narrower than it was made. */
-export const NARROWEST = 220;
-export const WIDEST = 640;
+const NARROWEST = 220;
+const WIDEST = 640;
 
-const keyOf = (panel: string) => `width-${panel}`;
+/** The same for the height of a panel at the bottom. */
+const LOWEST = 120;
+const HIGHEST = 1200;
 
 const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
@@ -32,28 +34,36 @@ export function usePanelShown(panel: "contents" | "activity", first = true) {
   ] as const;
 }
 
-/** How wide the person made a panel on this Mac, or its first width. */
-export function usePanelWidth(
+/** How wide the person made a panel at a side on this Mac, or its first width. */
+export const usePanelWidth = (
   panel: "contents" | "details" | "activity",
   first: number,
-) {
-  const [width, setWidth] = useState(() => {
+) => useKeptSize(`width-${panel}`, first, NARROWEST, WIDEST);
+
+/** How high the person made the panel at the bottom on this Mac, or its first height. */
+export const usePanelHeight = (panel: "terminal", first: number) =>
+  useKeptSize(`height-${panel}`, first, LOWEST, HIGHEST);
+
+function useKeptSize(key: string, first: number, least: number, most: number) {
+  const [size, setSize] = useState(() => {
     try {
-      const kept = Number(localStorage.getItem(keyOf(panel)) ?? first);
-      return kept >= NARROWEST && kept <= WIDEST ? kept : first;
+      const kept = Number(localStorage.getItem(key) ?? first);
+      return kept >= least && kept <= most ? kept : first;
     } catch {
       return first;
     }
   });
   return {
-    width,
+    size,
     first,
-    setWidth(width: number) {
-      setWidth(width);
+    least,
+    most,
+    onChange(size: number) {
+      setSize(size);
       try {
-        localStorage.setItem(keyOf(panel), String(width));
+        localStorage.setItem(key, String(size));
       } catch {
-        // Storage that is refused or full changes only how wide the next launch draws it.
+        // Storage that is refused or full changes only how large the next launch draws it.
       }
     },
   };

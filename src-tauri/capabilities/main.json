@@ -14,6 +14,7 @@
     "allow-change-project",
     "allow-change-reminder",
     "allow-change-workspace",
+    "allow-close-terminal",
     "allow-create-folder",
     "allow-create-item",
     "allow-create-project",
@@ -23,6 +24,7 @@
     "allow-delete-item",
     "allow-delete-project",
     "allow-delete-reminder",
+    "allow-is-terminal-busy",
     "allow-link-items",
     "allow-list-folders",
     "allow-list-items",
@@ -32,10 +34,14 @@
     "allow-list-workspaces",
     "allow-move-folder",
     "allow-move-item",
+    "allow-open-terminal",
     "allow-read-item",
     "allow-read-last-saved",
+    "allow-read-terminal",
+    "allow-resize-terminal",
     "allow-sort-folder",
     "allow-unlink-items",
-    "allow-write-log"
+    "allow-write-log",
+    "allow-write-terminal"
   ]
 }

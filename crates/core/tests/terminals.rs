@@ -1,0 +1,198 @@
+//! Terminals with a real shell, the one of the account that runs the tests.
+#![cfg(unix)]
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use rover_core::terminals::{Size, TerminalError, Terminals};
+use rover_core::values::Id;
+use serde_json::{from_value, json};
+use tokio::time::timeout;
+
+const LONG: Duration = Duration::from_secs(20);
+
+fn id(last: u8) -> Id {
+    Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e{last:02x}")).unwrap()
+}
+
+fn size(columns: u16, rows: u16) -> Size {
+    Size {
+        columns: from_value(json!(columns)).unwrap(),
+        rows: from_value(json!(rows)).unwrap(),
+    }
+}
+
+fn terminals(folder: &Path) -> Arc<Terminals> {
+    Arc::new(Terminals::new(folder, false))
+}
+
+async fn write(terminals: &Terminals, id: Id, text: &str) {
+    terminals.write(id, text.into()).await.unwrap();
+}
+
+/// Reads until the terminal shows `expected`. A line that is typed shows too, so a test looks for what only the answer has.
+async fn read_until(terminals: &Terminals, id: Id, expected: &str) -> String {
+    let mut shown = String::new();
+    let read = timeout(LONG, async {
+        while !shown.contains(expected) {
+            let bytes = terminals.read(id).await.unwrap();
+            assert!(!bytes.is_empty(), "the shell ended: {shown}");
+            shown.push_str(&String::from_utf8_lossy(&bytes));
+        }
+    });
+    let is_there = read.await.is_ok();
+    assert!(is_there, "{expected:?} did not come: {shown}");
+    shown
+}
+
+async fn read_to_end(terminals: &Terminals, id: Id) {
+    let read = timeout(LONG, async {
+        while !terminals.read(id).await.unwrap().is_empty() {}
+    });
+    read.await.expect("the shell ends");
+}
+
+#[tokio::test]
+async fn should_run_the_shell_in_the_folder_with_a_terminal_and_letters_of_every_language() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().canonicalize().unwrap();
+    let terminals = terminals(&path);
+    terminals.open(id(1), size(97, 31)).await.unwrap();
+
+    write(
+        &terminals,
+        id(1),
+        "echo \"in=$(pwd -P)=\" \"on=$(stty size)=\" \"as=$TERM=$TERM_PROGRAM=$LC_CTYPE=\"\n",
+    )
+    .await;
+    let shown = read_until(&terminals, id(1), "UTF-8=").await;
+
+    assert!(shown.contains("on=31 97="), "{shown}");
+    assert!(shown.contains("as=xterm-256color=Rover="), "{shown}");
+    let name = path.file_name().unwrap().to_str().unwrap();
+    let shown: String = shown.split_whitespace().collect();
+    assert!(shown.contains(&format!("{name}=on=")), "{shown}");
+    terminals.close(id(1));
+}
+
+#[tokio::test]
+async fn should_tell_a_program_of_a_new_size() {
+    let folder = tempfile::tempdir().unwrap();
+    let terminals = terminals(folder.path());
+    terminals.open(id(1), size(80, 24)).await.unwrap();
+
+    terminals.resize(id(1), size(120, 40)).await.unwrap();
+    write(&terminals, id(1), "echo \"on=$(stty size)=\"\n").await;
+
+    read_until(&terminals, id(1), "on=40 120=").await;
+    terminals.close(id(1));
+}
+
+#[tokio::test]
+async fn should_end_with_the_shell_also_when_it_leaves_a_program_behind() {
+    let folder = tempfile::tempdir().unwrap();
+    let terminals = terminals(folder.path());
+    terminals.open(id(1), size(80, 24)).await.unwrap();
+
+    write(&terminals, id(1), "(trap '' HUP; sleep 5) &\n").await;
+    write(&terminals, id(1), "exit\n").await;
+    // Bash and zsh warn of the program at the first try.
+    write(&terminals, id(1), "exit\n").await;
+    let start = Instant::now();
+    read_to_end(&terminals, id(1)).await;
+
+    assert!(start.elapsed() < Duration::from_secs(4));
+    let after = terminals.write(id(1), "echo\n".into()).await;
+    assert!(matches!(after, Err(TerminalError::NotFound)));
+}
+
+#[tokio::test]
+async fn should_never_run_a_line_that_is_half_typed_when_it_is_closed() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().canonicalize().unwrap();
+    let terminals = terminals(&path);
+    for turn in 1..=5 {
+        terminals.open(id(turn), size(80, 24)).await.unwrap();
+        write(&terminals, id(turn), "echo rea\"\"dy\n").await;
+        read_until(&terminals, id(turn), "ready").await;
+
+        write(&terminals, id(turn), "touch ran").await;
+        read_until(&terminals, id(turn), "ran").await;
+        terminals.close(id(turn));
+    }
+
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(!path.join("ran").exists());
+}
+
+#[tokio::test]
+async fn should_end_the_shell_and_its_program_when_it_is_closed() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().canonicalize().unwrap();
+    let terminals = terminals(&path);
+    // The second shell does not listen when it is told to end.
+    for (turn, first) in [(1, ""), (2, "trap '' HUP\n")] {
+        terminals.open(id(turn), size(80, 24)).await.unwrap();
+        write(&terminals, id(turn), first).await;
+        write(&terminals, id(turn), "echo $$ > shell; echo sto\"\"red\n").await;
+        read_until(&terminals, id(turn), "stored").await;
+        let shell = std::fs::read_to_string(path.join("shell")).unwrap();
+
+        terminals.close(id(turn));
+
+        let start = Instant::now();
+        while is_running(shell.trim()) {
+            assert!(start.elapsed() < Duration::from_secs(6), "{turn} runs on");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let read = terminals.read(id(turn)).await;
+        assert!(matches!(read, Err(TerminalError::NotFound)));
+    }
+}
+
+fn is_running(process: &str) -> bool {
+    let answer = std::process::Command::new("kill")
+        .args(["-0", process])
+        .output();
+    answer.unwrap().status.success()
+}
+
+#[tokio::test]
+async fn should_know_whether_a_program_runs() {
+    let folder = tempfile::tempdir().unwrap();
+    let terminals = terminals(folder.path());
+    assert!(!terminals.is_busy(id(1)).await.unwrap());
+    terminals.open(id(1), size(80, 24)).await.unwrap();
+    write(&terminals, id(1), "echo rea\"\"dy\n").await;
+    read_until(&terminals, id(1), "ready").await;
+
+    for (typed, expected) in [("", false), ("sleep 60\n", true), ("\u{3}", false)] {
+        write(&terminals, id(1), typed).await;
+        let start = Instant::now();
+        while terminals.is_busy(id(1)).await.unwrap() != expected {
+            assert!(start.elapsed() < LONG, "after {typed:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+    terminals.close(id(1));
+}
+
+#[tokio::test]
+async fn should_open_one_terminal_for_an_id_and_twenty_at_most() {
+    let folder = tempfile::tempdir().unwrap();
+    let terminals = terminals(folder.path());
+    for last in 1..=20 {
+        terminals.open(id(last), size(80, 24)).await.unwrap();
+    }
+
+    let again = terminals.open(id(1), size(80, 24)).await;
+    let another = terminals.open(id(21), size(80, 24)).await;
+    terminals.close_all();
+    let after = terminals.open(id(21), size(80, 24)).await;
+
+    assert!(again.is_ok());
+    assert!(matches!(another, Err(TerminalError::TooMany)));
+    assert!(after.is_ok());
+    terminals.close_all();
+}

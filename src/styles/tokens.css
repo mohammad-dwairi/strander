@@ -36,6 +36,24 @@
   --kind-document: #d8b56f;
   --kind-scratch: #7cc2a3;
 
+  /* What a program in the terminal means by the name of a colour. */
+  --term-black: #000000;
+  --term-red: #f0524f;
+  --term-green: #5c962c;
+  --term-yellow: #a68a0d;
+  --term-blue: #3993d4;
+  --term-magenta: #a771bf;
+  --term-cyan: #00a3a3;
+  --term-white: #bcbec4;
+  --term-bright-black: #868a93;
+  --term-bright-red: #ff5a68;
+  --term-bright-green: #4fc414;
+  --term-bright-yellow: #e5bf00;
+  --term-bright-blue: #1fb0ff;
+  --term-bright-magenta: #ed7eed;
+  --term-bright-cyan: #00e5e5;
+  --term-bright-white: #ffffff;
+
   /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
   --mark-workspace: #565963;
   --mark-teal: #23757a;

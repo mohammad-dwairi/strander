@@ -6,6 +6,7 @@ mod environment;
 use std::path::{Path, PathBuf};
 
 pub use configuration::Configuration;
+pub(crate) use environment::OWN_VARIABLES;
 pub use environment::{Environment, LogLevel, Profile};
 
 /// What a launch of the app was built for and started with.

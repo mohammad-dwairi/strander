@@ -10,15 +10,17 @@ mod items;
 mod logging;
 mod projects;
 mod reminders;
+mod terminals;
 mod workspaces;
 
 use std::fs;
 use std::path::Path;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use rover_core::config::LogLevel;
 use rover_core::logging::{Masker, PageLimit, Secrets};
 use rover_core::records::Records;
+use rover_core::terminals::Terminals;
 use rover_lib::window;
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -63,6 +65,11 @@ const COMMANDS: &[Command] = &[
         name: "change_workspace",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "revision": 1, "name": "Acme"}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "close_terminal",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
+        fails_with: None,
     },
     Command {
         name: "create_folder",
@@ -113,6 +120,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "is_terminal_busy",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
+        fails_with: None,
+    },
+    Command {
         name: "link_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
         fails_with: Some("workspace.not-found"),
@@ -158,6 +170,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "open_terminal",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24}"#,
+        fails_with: None,
+    },
+    Command {
         name: "read_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}"#,
         fails_with: Some("workspace.not-found"),
@@ -166,6 +183,16 @@ const COMMANDS: &[Command] = &[
         name: "read_last_saved",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_terminal",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
+        fails_with: Some("terminal.not-found"),
+    },
+    Command {
+        name: "resize_terminal",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24}"#,
+        fails_with: Some("terminal.not-found"),
     },
     Command {
         name: "sort_folder",
@@ -181,6 +208,11 @@ const COMMANDS: &[Command] = &[
         name: "write_log",
         valid_args: r#"{"level": "info", "message": "The view opened"}"#,
         fails_with: None,
+    },
+    Command {
+        name: "write_terminal",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "text": "ls"}"#,
+        fails_with: Some("terminal.not-found"),
     },
 ];
 
@@ -231,6 +263,7 @@ fn app(folder: &Path) -> App<MockRuntime> {
     mock_builder()
         .manage(PageLimit::default())
         .manage(Records::new(folder))
+        .manage(Arc::new(Terminals::new(folder, false)))
         .invoke_handler(rover_lib::commands::handler())
         .build(rover_lib::context())
         .expect("the app builds")

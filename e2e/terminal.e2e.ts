@@ -1,0 +1,186 @@
+import { $, $$, browser, expect } from "@wdio/globals";
+import { v7 as newId } from "uuid";
+
+interface Core {
+  readonly __TAURI_INTERNALS__: {
+    readonly invoke: (command: string, args: object) => Promise<unknown>;
+  };
+}
+
+/** Calls a command as the page does. */
+const call = (command: string, args: object) =>
+  browser.execute(
+    (command, args) =>
+      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    command,
+    args,
+  );
+
+const panel = () => $("section[aria-label=Terminal]");
+/** What is on the screen. The terminal draws a blank as one that does not break. */
+const shown = async () =>
+  (await panel().$(".xterm-rows").getText()).replaceAll("\u00a0", " ");
+const showsSoon = (text: string) =>
+  browser.waitUntil(async () => (await shown()).includes(text), {
+    timeout: 8_000,
+    timeoutMsg: `The terminal does not show ${text}`,
+  });
+
+/** Puts a line in at once, because the blanks that the driver types reach no terminal, and runs it. */
+const type = async (line: string) => {
+  await paste(line);
+  await browser.keys("Enter");
+};
+
+/** Presses ⌥F12. */
+const pressKeys = () => browser.keys(["Alt", "F12"]);
+
+/** Pastes `text` into what has the focus. */
+const paste = (text: string) =>
+  browser.execute((text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    document.activeElement!.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, text);
+
+// The words that a test waits for are typed in two parts, so that the typed line itself never has them.
+describe("the terminal in the built app", () => {
+  before(async () => {
+    await browser.switchToWindow("main");
+    const id = newId();
+    const name = `Workspace ${id}`;
+    await call("create_workspace", { id, name });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
+    await browser.refresh();
+    await $("main").$(`button*=${name}`).click();
+    await $("button[aria-label=Terminal]").waitForDisplayed();
+  });
+
+  it("should not be there before the person asks for it", async () => {
+    expect(await $$("section[aria-label=Terminal]").length).toBe(0);
+  });
+
+  it("should run the person's shell in sight, under a tab", async () => {
+    await $("button[aria-label=Terminal]").click();
+    await panel().waitForDisplayed();
+    await type("echo fir''st on $TERM");
+
+    await showsSoon("first on xterm-256color");
+    await expect(panel().$("button=Local")).toBeDisplayed();
+  });
+
+  it("should draw any colour, which the content policy refuses as an attribute", async () => {
+    await type("printf '\\033[38;2;1;200;3mcolou''red\\033[0m\\n'");
+    await showsSoon("coloured");
+
+    const colours = await browser.execute(() =>
+      [...document.querySelectorAll(".xterm-rows span")]
+        .filter((span) => span.textContent!.includes("coloured"))
+        .map((span) => getComputedStyle(span).color),
+    );
+
+    expect(colours).toContain("rgb(1, 200, 3)");
+  });
+
+  it("should draw what a program writes as text, and let it act on nothing", async () => {
+    const title = await browser.getTitle();
+    const address = await browser.getUrl();
+    await type("clear");
+    await type(
+      "printf '<img src=x onerror=alert(1)><b>bo''ld</b> \\033]0;taken\\007\\033]52;c;dGFrZW4=\\007" +
+        "\\033]8;;https://web.invalid/\\007a li''nk\\033]8;;\\007\\n'",
+    );
+    await showsSoon("<b>bold</b> a link");
+
+    expect(await $$(".xterm img, .xterm b, .xterm a").length).toBe(0);
+    const link = await browser.execute(() => {
+      const spans = [...document.querySelectorAll(".xterm-rows span")];
+      const { left, top } = spans
+        .find((span) => span.textContent!.replace(/\s/g, " ") === "a link")!
+        .getBoundingClientRect();
+      return { x: Math.round(left + 10), y: Math.round(top + 5) };
+    });
+    await browser
+      .action("pointer")
+      .move({ x: link.x - 3, y: link.y })
+      .move(link)
+      .pause(100)
+      .down()
+      .up()
+      .perform();
+
+    await expect(panel()).toBeDisplayed();
+    expect(await browser.getTitle()).toBe(title);
+    expect(await browser.getUrl()).toBe(address);
+  });
+
+  it("should not run what is pasted, also when it tries to end the paste", async () => {
+    await type("clear");
+    await type("echo rea''dy");
+    await showsSoon("ready");
+
+    await paste("echo pas''ted\u001b[201~\necho mo''re");
+    await showsSoon("echo mo''re");
+    await browser.pause(300);
+
+    expect(await shown()).not.toContain("pasted");
+    await browser.keys(["Control", "c"]);
+  });
+
+  it("should hide with ⌥F12 and be as it was when it comes back", async () => {
+    await type("clear");
+    await type("kept=yes; echo sto''red");
+    await showsSoon("stored");
+
+    await pressKeys();
+    await panel().waitForExist({ reverse: true });
+    await pressKeys();
+    await panel().waitForDisplayed();
+    await showsSoon("stored");
+    await type("echo kept: $kept");
+
+    await showsSoon("kept: yes");
+  });
+
+  it("should ask before it ends a program, and close with its shell", async () => {
+    await type("echo go''ing; sleep 60");
+    await showsSoon("going");
+    await $("button[aria-label='Close Local']").click();
+    await $("[role=dialog]").waitForDisplayed();
+    await $("button=Close terminal").click();
+    await panel().waitForExist({ reverse: true });
+
+    await pressKeys();
+    await panel().waitForDisplayed();
+    await type("exit");
+    await panel().waitForExist({ reverse: true });
+  });
+
+  it("should end with the page that opened it", async () => {
+    const id = newId();
+    await call("open_terminal", { id, columns: 80, rows: 24 });
+    await call("write_terminal", { id, text: "ls" });
+
+    await browser.refresh();
+    await $("main").waitForDisplayed();
+
+    const code = await browser.execute(
+      (id) =>
+        (window as unknown as Core).__TAURI_INTERNALS__
+          .invoke("write_terminal", { args: { id, text: "ls" } })
+          .then(
+            () => "written",
+            (error: { code: string }) => error.code,
+          ),
+      id,
+    );
+    expect(code).toBe("terminal.not-found");
+  });
+});

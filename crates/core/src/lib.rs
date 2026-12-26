@@ -5,4 +5,5 @@ pub mod config;
 mod local;
 pub mod logging;
 pub mod records;
+pub mod terminals;
 pub mod values;
