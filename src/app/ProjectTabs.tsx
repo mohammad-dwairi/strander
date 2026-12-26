@@ -9,12 +9,12 @@ export interface ProjectTabsProps {
   readonly projects: readonly Project[];
   /** The one on screen, or nothing for Home. */
   readonly openId?: string;
-  /** Goes to a project where the person left it, or to Home. */
-  readonly onGoTo: (id?: string) => void;
+  /** Goes to a project where the person left it. */
+  readonly onGoTo: (id: string) => void;
   readonly onClose: (id: string) => void;
 }
 
-/** The projects that are open in the window, side by side under the title bar, after Home. */
+/** The projects that are open in the window, side by side under the title bar. */
 export function ProjectTabs({
   projects,
   openId,
@@ -23,16 +23,6 @@ export function ProjectTabs({
 }: ProjectTabsProps) {
   return (
     <nav aria-label="Open projects" className={styles.tabs}>
-      <span className={styles.tab} data-home data-open={!openId || undefined}>
-        <Button
-          aria-current={openId ? undefined : "page"}
-          className={styles.name}
-          onPress={() => onGoTo()}
-        >
-          <Icon name="home" />
-          <span className={styles.title}>Home</span>
-        </Button>
-      </span>
       {projects.map(({ id, colour, details: { name } }) => (
         <span
           key={id}

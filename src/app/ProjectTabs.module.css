@@ -19,12 +19,6 @@
   border-radius: 7px;
 }
 
-.tab[data-home] {
-  flex: none;
-  min-width: 0;
-  max-width: 200px;
-}
-
 .tab:hover {
   background: var(--bg-frame-hover);
 }
@@ -49,10 +43,6 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-}
-
-.tab[data-home] .name {
-  padding: 0 12px;
 }
 
 .tab[data-open] .name {

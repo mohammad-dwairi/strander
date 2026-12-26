@@ -44,7 +44,7 @@ describe("projects that are open in the built app", () => {
     for (const name of names) {
       await $("main").$(`button*=${name}`).click();
       await expect(title()).toHaveText(name);
-      await tab("Home").click();
+      await $("header button[aria-label=Home]").click();
       await expect(title()).toHaveText(workspace);
     }
 
@@ -55,6 +55,7 @@ describe("projects that are open in the built app", () => {
     await expect(title()).toHaveText(names[0]);
     await $(`button[aria-label='Close ${names[0]}']`).click();
     await expect(title()).toHaveText(names[1]);
-    expect(await $$("nav [aria-label^='Close ']").length).toBe(1);
+    // The title bar alone names the one that is left.
+    expect(await $$("nav [aria-label^='Close ']").length).toBe(0);
   });
 });

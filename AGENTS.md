@@ -70,8 +70,8 @@ src/                the page
   project each have a home page. From one launch to the next the page keeps the widths of the panels, and of records
   their ids alone: that of the last workspace, and those of the projects that were open last in each, and that have a
   tab.
-- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, after the tab "Home", which is the home page
-  of the workspace. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
+- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight from the second one on.
+  Home, the page of the workspace, has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
 - **A new project is made in the workspace**, never from inside a project. What the title bar's "+" and ⌘N offer is what
   can be created where the person is.

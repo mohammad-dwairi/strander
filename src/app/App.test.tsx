@@ -189,13 +189,22 @@ const projectTab = (name: string) =>
     "button",
     { name },
   );
-/** Goes to the workspace's home from a project, whose tab stays. */
+/** The title bar's way to Home. */
+const homeButton = () =>
+  within(screen.getAllByRole("banner")[0]).getByRole("button", {
+    name: "Home",
+  });
+/** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
-  await user.click(projectTab("Home")!);
+  await user.click(homeButton());
   await user.click(screen.getByRole("row", { name: "Home" }));
 };
 const openProjects = () =>
-  user.click(screen.getByRole("button", { name: /go to another project/ }));
+  user.click(
+    screen.getByRole("button", {
+      name: /^Choose a project$|go to another project$/,
+    }),
+  );
 /** Picks what is done seldom with the home page on screen. */
 async function pickMore(name: string) {
   await user.click(button("More"));
@@ -600,22 +609,25 @@ describe("the projects that are open", () => {
     await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
   };
 
-  it("should each have one tab after the workspace's, which leads to it", async () => {
+  it("should each have one tab from the second one on, which leads to it", async () => {
     await show();
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    expect(homeButton().getAttribute("aria-current")).toBe("page");
     await user.click(button(/Checkout speed/));
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    expect(homeButton().getAttribute("aria-current")).toBeNull();
     await openProjects();
     await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
-    expect(tabs()).toEqual(["Home", "Checkout speed", "Teach consensus"]);
+    expect(tabs()).toEqual(["Checkout speed", "Teach consensus"]);
     expect(current()).toBe("Teach consensus");
     await expectAccessible();
 
-    await user.click(projectTab("Home")!);
+    await user.click(homeButton());
     expect(title()).toBe("Acme");
     await user.click(button(/Checkout speed/));
 
     expect(title()).toBe("Checkout speed");
-    expect(tabs()).toEqual(["Home", "Checkout speed", "Teach consensus"]);
+    expect(tabs()).toEqual(["Checkout speed", "Teach consensus"]);
   });
 
   it("should give their place to a neighbour when they are closed, and at last to the workspace", async () => {
@@ -623,9 +635,16 @@ describe("the projects that are open", () => {
     await user.click(projectTab("Close Teach consensus")!);
     expect(title()).toBe("Checkout speed");
 
-    await user.click(projectTab("Close Checkout speed")!);
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "Close project" }));
 
     expect(title()).toBe("Acme");
+    await openProjects();
+    expect(screen.queryByRole("group", { name: "Open projects" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Close project" }),
+    ).toBeNull();
+    await user.keyboard("{Escape}");
     expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
     expect(kept).toHaveLength(3);
   });
@@ -636,7 +655,7 @@ describe("the projects that are open", () => {
     await user.click(projectTab("Close Checkout speed")!);
 
     expect(title()).toBe("Teach consensus");
-    expect(tabs()).toEqual(["Home", "Teach consensus"]);
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
   });
 
   it("should be reached with ⌥⌘] and ⌥⌘[, around the ends", async () => {
@@ -644,11 +663,38 @@ describe("the projects that are open", () => {
     const next = () =>
       user.keyboard("{Meta>}{Alt>}[BracketRight]{/Alt}{/Meta}");
 
-    await next();
-    expect(title()).toBe("Acme");
+    const previous = () =>
+      user.keyboard("{Meta>}{Alt>}[BracketLeft]{/Alt}{/Meta}");
+
     await next();
     expect(title()).toBe("Checkout speed");
-    await user.keyboard("{Meta>}{Alt>}[BracketLeft]{/Alt}{/Meta}");
+    await previous();
+    expect(title()).toBe("Teach consensus");
+    await user.click(homeButton());
+    await previous();
+    expect(title()).toBe("Teach consensus");
+    await user.click(homeButton());
+    await next();
+    expect(title()).toBe("Checkout speed");
+  });
+
+  it("should give way to Home with ⇧⌘H, but not behind a dialog", async () => {
+    const home = () => user.keyboard("{Meta>}{Shift>}h{/Shift}{/Meta}");
+    await show("Checkout speed");
+    await pickMore("Edit project");
+    await home();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(title()).toBe("Checkout speed");
+
+    await home();
+
+    expect(title()).toBe("Acme");
+    // From a page of Home it leads to its first one.
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "All projects" }));
+    expect(title()).toBe("Projects");
+    await home();
     expect(title()).toBe("Acme");
   });
 
@@ -660,7 +706,12 @@ describe("the projects that are open", () => {
     await show();
 
     expect(title()).toBe("Acme");
-    expect(tabs()).toEqual(["Home", "Teach consensus"]);
+    await openProjects();
+    expect(
+      within(screen.getByRole("group", { name: "Open projects" })).getAllByRole(
+        "menuitem",
+      ),
+    ).toHaveLength(1);
   });
 
   it("should never offer to create another from inside one", async () => {

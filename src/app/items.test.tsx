@@ -180,14 +180,14 @@ const tab = (name: string) =>
     "button",
     { name },
   );
-const projectTab = (name: string) =>
-  within(screen.getByRole("navigation", { name: "Open projects" })).queryByRole(
-    "button",
-    { name },
-  );
-/** Goes to the workspace's home from a project, whose tab stays. */
+/** The title bar's way to Home. */
+const homeButton = () =>
+  within(screen.getAllByRole("banner")[0]).getByRole("button", {
+    name: "Home",
+  });
+/** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
-  await user.click(projectTab("Home")!);
+  await user.click(homeButton());
   await user.click(screen.getByRole("row", { name: "Home" }));
 };
 const textOf = (id: string) => {
@@ -512,12 +512,13 @@ describe("the time of the last save", () => {
 describe("a project that the person comes back to", () => {
   it("should be where they left it, with its tabs", async () => {
     await show("Raft in one page");
-    await user.click(projectTab("Home")!);
+    await user.click(homeButton());
     expect(
       main().getByRole("heading", { level: 1, name: "Acme" }),
     ).toBeTruthy();
 
-    await user.click(projectTab("Checkout speed")!);
+    await user.click(screen.getByRole("button", { name: "Choose a project" }));
+    await user.click(screen.getByRole("menuitem", { name: "Checkout speed" }));
 
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     expect(tab("Raft in one page")).toBeTruthy();

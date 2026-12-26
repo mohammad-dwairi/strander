@@ -245,7 +245,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
       <TitleBar
         project={project}
         tabs={
-          openProjects.length > 0 && (
+          // The title bar names a project that is open alone.
+          openProjects.length > 1 && (
             <ProjectTabs
               projects={openProjects}
               openId={project?.id}
@@ -270,6 +271,8 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
           blocked={blocked}
           isCovered={dialog !== undefined || task !== undefined}
           onGoTo={goTo}
+          onHome={() => (project ? goTo() : goHome())}
+          onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
           onCreate={create}
           onRenameWorkspace={() => setDialog("rename-workspace")}

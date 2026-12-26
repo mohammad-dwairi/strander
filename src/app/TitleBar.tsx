@@ -49,6 +49,10 @@ export interface ToolbarProps {
   /** Whether something is in front of the window, so that ⌘N opens nothing over it. */
   readonly isCovered: boolean;
   readonly onGoTo: (id: string) => void;
+  /** Goes to Home where the person left it, or from there to its page. */
+  readonly onHome: () => void;
+  /** Closes the project on screen. */
+  readonly onCloseProject: () => void;
   /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
   readonly onCreate: (what: Listed) => void;
@@ -67,12 +71,15 @@ export function Toolbar({
   blocked,
   isCovered,
   onGoTo,
+  onHome,
+  onCloseProject,
   onShowAll,
   onCreate,
   onRenameWorkspace,
   onSwitchWorkspace,
 }: ToolbarProps) {
-  const name = project?.details.name ?? "Home";
+  const name = project?.details.name;
+  useCommandKey("h", { isShift: true, isCovered }, onHome);
   const row = ({ id, colour, details }: Project) => (
     <MenuItem
       key={id}
@@ -85,19 +92,28 @@ export function Toolbar({
   );
   return (
     <>
+      <IconButton
+        icon="home"
+        label="Home"
+        shortcut="⇧⌘H"
+        aria-current={project ? undefined : "page"}
+        onPress={onHome}
+      />
       <Menu
         label="Projects"
         trigger={
           <Button
             className={styles.switcher}
-            aria-label={`${name}, go to another project`}
+            aria-label={name && `${name}, go to another project`}
           >
-            {project ? (
-              <Mark name={name} colour={project.colour} size="medium" />
-            ) : (
-              <Icon name="home" />
+            {project && (
+              <Mark
+                name={project.details.name}
+                colour={project.colour}
+                size="medium"
+              />
             )}
-            <span className={styles.name}>{name}</span>
+            <span className={styles.name}>{name ?? "Choose a project"}</span>
             <Icon name="chevron-down" />
           </Button>
         }
@@ -114,6 +130,13 @@ export function Toolbar({
           name="All projects"
           onAction={onShowAll}
         />
+        {project && (
+          <MenuItem
+            icon={<Icon name="close" />}
+            name="Close project"
+            onAction={onCloseProject}
+          />
+        )}
       </Menu>
       <span data-tauri-drag-region className={styles.space} />
       <NewMenu
@@ -152,21 +175,7 @@ function NewMenu({
 }: Pick<ToolbarProps, "creatable" | "blocked" | "isCovered" | "onCreate">) {
   const [isOpen, setOpen] = useState(false);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const isNew =
-        event.key.toLowerCase() === "n" &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey;
-      if (!isNew) return;
-      event.preventDefault();
-      // What is typed in a dialog would be behind the menu.
-      if (!isCovered) setOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isCovered]);
+  useCommandKey("n", { isCovered }, () => setOpen(true));
 
   return (
     <Menu
@@ -186,4 +195,29 @@ function NewMenu({
       ))}
     </Menu>
   );
+}
+
+/** Does what a key does with ⌘, and nothing while a dialog is in front of the window: what is typed there would be lost. */
+function useCommandKey(
+  key: string,
+  {
+    isShift = false,
+    isCovered,
+  }: { readonly isShift?: boolean; readonly isCovered: boolean },
+  onPress: () => void,
+) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const isIt =
+        event.key.toLowerCase() === key &&
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey === isShift &&
+        !event.altKey;
+      if (!isIt) return;
+      event.preventDefault();
+      if (!isCovered) onPress();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [key, isShift, isCovered, onPress]);
 }
