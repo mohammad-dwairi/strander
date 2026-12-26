@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         # A push to main has no pull request: its commit was checked on a Mac before it was merged.
-        system: ${{ fromJSON(github.event.pull_request.draft == false && '["Linux", "Mac"]' || '["Linux"]') }}
+        system: ${{ fromJSON(github.event_name == 'pull_request' && !github.event.pull_request.draft && '["Linux", "Mac"]' || '["Linux"]') }}
     runs-on: ${{ matrix.system == 'Mac' && 'macos-26' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
