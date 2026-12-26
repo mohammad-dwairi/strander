@@ -22,8 +22,15 @@ import { errorWords } from "../features/words";
 import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
 import { WorkspaceHome } from "../features/workspaces/WorkspaceHome";
 import type { Workspace } from "../ipc/types/Workspace";
-import { Contents, type Creation } from "./Contents";
+import { AllOf } from "./AllOf";
+import { Contents } from "./Contents";
 import styles from "./Frame.module.css";
+import { type Listed, listedAt, listId, listWords } from "./lists";
+import {
+  keepRecentProject,
+  recentFirst,
+  recentProjects,
+} from "./recentProjects";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar } from "./TitleBar";
@@ -46,9 +53,12 @@ export interface FrameProps {
   readonly onLeave: () => void;
 }
 
+/** How many projects the landing page and the title bar offer. All of them are on a page of their own. */
+const RECENT = 6;
+
 /**
- * An open workspace: the bars, its contents, and the home of the workspace or of one of its projects, or an item with
- * its details.
+ * An open workspace: the bars, the contents of what is open in it, and the home of the workspace or of one of its
+ * projects, a page with all of a kind, or an item with its details.
  */
 export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const projects = useProjects(workspace.id);
@@ -60,18 +70,23 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   const [isDetailsShown, setDetailsShown] = useState(
     () => window.innerWidth >= 1180,
   );
+  const [recent, setRecent] = useState(() => recentProjects(workspace.id));
   const list = projects.data ?? [];
+  const recentList = recentFirst(list, recent).slice(0, RECENT);
   const project = list.find(({ id }) => id === places.projectId);
   const ofProject = useItems(workspace.id, project?.id);
   const own = useItems(workspace.id, null);
   const items = project ? ofProject : own;
   const itemList = items.data ?? [];
+  const listed = listedAt(places.itemId);
+  const isHome = !listed && !itemList.some(({ id }) => id === places.itemId);
   const item = itemList.find(({ id }) => id === places.itemId);
   const place = item && {
     workspaceId: workspace.id,
     projectId: project?.id ?? null,
     id: item.id,
   };
+  const openId = item?.id ?? (listed && listId(listed));
   const hasDetails = item && item.kind !== "scratch";
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
@@ -80,11 +95,13 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
   // What is written is saved, and ends, wherever the person goes.
   const goTo = (id?: string) => {
     writings.end();
+    if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
   };
+  /** Goes to an item, or to the page with all of a kind. */
   const openItem = (id: string, projectId?: string) => {
     // Its own tab leads nowhere else, so what is written in it goes on.
-    if (id === item?.id) return;
+    if (id === openId) return;
     writings.end();
     places.openItem(id, projectId);
   };
@@ -104,8 +121,10 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
       { onSuccess: ({ id }) => openItem(id) },
     );
   };
-  const create = (what: Creation) =>
+  const create = (what: Listed) =>
     what === "scratch" ? createScratch() : setDialog(`new-${what}`);
+  const showAll = (what: Listed) =>
+    openItem(listId(what), what === "project" ? undefined : project?.id);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -127,9 +146,10 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
     <div className={styles.window}>
       <TitleBar
         workspace={workspace}
-        projects={list}
+        projects={recentList}
         project={project}
         onGoTo={goTo}
+        onShowAll={() => showAll("project")}
       />
       <div className={styles.middle}>
         <div className={styles.stripe}>
@@ -145,18 +165,16 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         </div>
         {isContentsShown && (
           <Contents
-            projects={list}
-            openId={project?.id}
-            items={project ? itemList : []}
-            ownItems={own.data ?? []}
-            itemId={item?.id}
+            project={project}
+            items={itemList}
+            openId={openId}
             blocked={[
               ...(items.data ? [] : (["plan", "note"] as const)),
               ...(own.data ? [] : (["scratch"] as const)),
               ...(canCreate ? [] : (["project"] as const)),
             ]}
-            onGoTo={goTo}
-            onOpenItem={openItem}
+            onHome={() => goTo(project?.id)}
+            onOpen={(id) => openItem(id, project?.id)}
             onCreate={create}
             onHide={() => setContentsShown(false)}
           />
@@ -164,10 +182,13 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         <main className={styles.panel}>
           <header className={styles.tabs}>
             <Tabs
-              items={places.tabs.flatMap(
-                (tab) => itemList.find(({ id }) => id === tab) ?? [],
-              )}
-              openId={item?.id}
+              tabs={places.tabs.flatMap((id) => {
+                const what = listedAt(id);
+                if (what) return { id, what, title: listWords(what).many };
+                const open = itemList.find((other) => other.id === id);
+                return open ? { id, what: open.kind, title: open.title } : [];
+              })}
+              openId={openId}
               onHome={() => goTo(project?.id)}
               onOpen={(id) => openItem(id, project?.id)}
               onClose={closeItem}
@@ -186,7 +207,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   onDelete={() => setDialog("delete-item")}
                 />
               )}
-              {project && !item && (
+              {project && isHome && (
                 <MoreMenu>
                   <MenuItem
                     icon={<Icon name="pencil" />}
@@ -200,7 +221,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   />
                 </MoreMenu>
               )}
-              {!project && !item && (
+              {!project && isHome && (
                 <MoreMenu>
                   <MenuItem
                     icon={<Icon name="pencil" />}
@@ -234,7 +255,19 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
             {place && (
               <ItemPage key={place.id} place={place} writings={writings} />
             )}
-            {project && !item && (
+            {listed && (
+              <AllOf
+                key={`${project?.id} ${listed}`}
+                what={listed}
+                projects={projects.data}
+                items={items.data}
+                now={now}
+                onOpenProject={goTo}
+                onOpenItem={(id) => openItem(id, project?.id)}
+                onCreate={create}
+              />
+            )}
+            {project && isHome && (
               <ProjectHome
                 key={project.id}
                 project={project}
@@ -248,16 +281,19 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   now={now}
                   onOpen={(id) => openItem(id, project.id)}
                   onCreate={create}
+                  onShowAll={showAll}
                   onRetry={() => void items.refetch()}
                 />
               </ProjectHome>
             )}
-            {!project && !item && (
+            {!project && isHome && (
               <WorkspaceHome
                 workspace={workspace}
-                projects={projects.data}
+                projects={projects.data && recentList}
+                count={list.length}
                 now={now}
                 onOpen={goTo}
+                onShowAll={() => showAll("project")}
                 onCreateScratch={own.data && createScratch}
                 onCreateNote={own.data && (() => create("note"))}
                 onCreateProject={
@@ -270,7 +306,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
                   error={own.error}
                   now={now}
                   onOpen={(id) => openItem(id)}
-                  isShort
+                  onShowAll={showAll}
                   onRetry={() => void own.refetch()}
                 />
               </WorkspaceHome>
@@ -308,6 +344,7 @@ export function Frame({ workspace, writings, onLeave }: FrameProps) {
         project={project}
         items={[...(own.data ?? []), ...(ofProject.data ?? [])]}
         item={item}
+        list={listed && listWords(listed).many}
         writings={writings}
         now={now}
       />

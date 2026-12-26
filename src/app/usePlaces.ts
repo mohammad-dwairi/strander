@@ -3,14 +3,14 @@ import { useState } from "react";
 interface Place {
   /** The id of the project on screen, or nothing for the workspace itself. */
   readonly projectId?: string;
-  /** The id of the item on screen, or nothing for a home page. */
+  /** The id of the item on screen, or of the page with all of a kind, or nothing for a home page. */
   readonly itemId?: string;
 }
 
 /** The key of the workspace's own tabs, which no project has as its id. */
 const WORKSPACE = "";
 
-/** Where the window is in a workspace, and the items that have a tab in each project and in the workspace itself. */
+/** Where the window is in a workspace, and the items and lists that have a tab in each project and in the workspace itself. */
 export function usePlaces() {
   const [place, setPlace] = useState<Place>({});
   const [tabs, setTabs] = useState<Readonly<Record<string, readonly string[]>>>(

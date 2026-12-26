@@ -18,6 +18,8 @@ export interface StatusBarProps {
   readonly items?: readonly ItemSummary[];
   /** The item on screen, or nothing for a home page. */
   readonly item?: ItemSummary;
+  /** What the page on screen has all of, such as "Notes". */
+  readonly list?: string;
   readonly writings: Writings;
   readonly now: Date;
 }
@@ -29,6 +31,7 @@ export function StatusBar({
   project,
   items = [],
   item,
+  list,
   writings,
   now,
 }: StatusBarProps) {
@@ -43,7 +46,7 @@ export function StatusBar({
     ? [
         workspace.name,
         project?.details.name,
-        ...(item ? [kindWords[item.kind].many, item.title] : ["Home"]),
+        ...(item ? [kindWords[item.kind].many, item.title] : [list ?? "Home"]),
       ].filter(Boolean)
     : [];
   return (
