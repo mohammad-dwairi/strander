@@ -177,9 +177,16 @@ async function expectAccessible() {
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 }
 
-/** Goes to the workspace's home from wherever the window is. */
-const goHome = () =>
-  user.click(screen.getByRole("button", { name: /, go to its home/ }));
+const projectTab = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Open projects" })).queryByRole(
+    "button",
+    { name },
+  );
+/** Goes to the workspace's home from a project, whose tab stays. */
+const goHome = async () => {
+  await user.click(projectTab("Acme")!);
+  await user.click(screen.getByRole("row", { name: "Home" }));
+};
 const openProjects = () =>
   user.click(screen.getByRole("button", { name: /go to another project/ }));
 /** Picks what is done seldom with the home page on screen. */
@@ -333,7 +340,12 @@ describe("a workspace", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Rover left it untouched");
     await user.keyboard("{Meta>}n{/Meta}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen
+        .getByRole("menuitem", { name: "New project" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    await user.keyboard("{Escape}");
 
     await user.click(button("Try again"));
 
@@ -364,6 +376,7 @@ describe("a new project", () => {
     await show();
     await main().findByRole("list", { name: "Projects" });
     await user.keyboard("{Meta>}n{/Meta}");
+    await user.click(screen.getByRole("menuitem", { name: "New project" }));
     await user.type(field("Name"), "First week");
     await user.type(description(), "For new people.{Enter}{Enter}They ship.");
     await expectAccessible();
@@ -525,7 +538,15 @@ describe("hundreds of projects", () => {
   it("should be reached from the title bar, whose menu has only the last ones", async () => {
     await show("Project 299");
     await openProjects();
-    expect(screen.getAllByRole("menuitem")).toHaveLength(7);
+    const group = (name: string) =>
+      within(screen.getByRole("group", { name }))
+        .getAllByRole("menuitem")
+        .map(({ textContent }) => textContent?.slice(2));
+    expect(group("Open projects")).toEqual(["Project 299"]);
+    expect(group("Recent projects")).toEqual(
+      [298, 297, 296, 295, 294, 293].map(nameOf),
+    );
+    await expectAccessible();
 
     await user.click(screen.getByRole("menuitem", { name: "All projects" }));
 
@@ -541,6 +562,99 @@ describe("hundreds of projects", () => {
     await show();
 
     expect((await recents())[0]).toBe("Project 299");
+  });
+});
+
+describe("the projects that are open", () => {
+  const tabs = () =>
+    within(screen.getByRole("navigation", { name: "Open projects" }))
+      .getAllByRole("button")
+      .filter((tab) => !tab.getAttribute("aria-label"))
+      .map(({ textContent }) => textContent?.slice(2));
+  const current = () =>
+    within(screen.getByRole("navigation", { name: "Open projects" }))
+      .getAllByRole("button")
+      .find((tab) => tab.getAttribute("aria-current"))
+      ?.textContent?.slice(2);
+  const openBoth = async () => {
+    await show("Checkout speed");
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
+  };
+
+  it("should each have one tab after the workspace's, which leads to it", async () => {
+    await show();
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    await user.click(button(/Checkout speed/));
+    await openProjects();
+    await user.click(screen.getByRole("menuitem", { name: "Teach consensus" }));
+    expect(tabs()).toEqual(["Acme", "Checkout speed", "Teach consensus"]);
+    expect(current()).toBe("Teach consensus");
+    await expectAccessible();
+
+    await user.click(projectTab("Acme")!);
+    expect(title()).toBe("Acme");
+    await user.click(button(/Checkout speed/));
+
+    expect(title()).toBe("Checkout speed");
+    expect(tabs()).toEqual(["Acme", "Checkout speed", "Teach consensus"]);
+  });
+
+  it("should give their place to a neighbour when they are closed, and at last to the workspace", async () => {
+    await openBoth();
+    await user.click(projectTab("Close Teach consensus")!);
+    expect(title()).toBe("Checkout speed");
+
+    await user.click(projectTab("Close Checkout speed")!);
+
+    expect(title()).toBe("Acme");
+    expect(screen.queryByRole("navigation", { name: /Open/ })).toBeNull();
+    expect(kept).toHaveLength(3);
+  });
+
+  it("should leave the one on screen when another is closed", async () => {
+    await openBoth();
+
+    await user.click(projectTab("Close Checkout speed")!);
+
+    expect(title()).toBe("Teach consensus");
+    expect(tabs()).toEqual(["Acme", "Teach consensus"]);
+  });
+
+  it("should be reached with ⌥⌘] and ⌥⌘[, around the ends", async () => {
+    await openBoth();
+    const next = () =>
+      user.keyboard("{Meta>}{Alt>}[BracketRight]{/Alt}{/Meta}");
+
+    await next();
+    expect(title()).toBe("Acme");
+    await next();
+    expect(title()).toBe("Checkout speed");
+    await user.keyboard("{Meta>}{Alt>}[BracketLeft]{/Alt}{/Meta}");
+    expect(title()).toBe("Acme");
+  });
+
+  it("should be open again at the next launch, which starts at the workspace's home, without one that is gone", async () => {
+    await openBoth();
+    cleanup();
+    kept = [teach, garden];
+
+    await show();
+
+    expect(title()).toBe("Acme");
+    expect(tabs()).toEqual(["Acme", "Teach consensus"]);
+  });
+
+  it("should never offer to create another from inside one", async () => {
+    await show("Checkout speed");
+
+    await user.keyboard("{Meta>}n{/Meta}");
+
+    expect(
+      within(screen.getByRole("menu", { name: "Create" }))
+        .getAllByRole("menuitem")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["New plan", "New note", "New scratch"]);
   });
 });
 
@@ -577,7 +691,7 @@ describe("the frame", () => {
     await show("Checkout speed");
 
     const regions = [...document.querySelectorAll("[data-tauri-drag-region]")];
-    expect(regions).toHaveLength(3);
+    expect(regions).toHaveLength(2);
     expect(regions.filter((region) => region.matches("button"))).toEqual([]);
   });
 });

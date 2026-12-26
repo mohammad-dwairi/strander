@@ -1,46 +1,37 @@
+/* One glow lies behind the bar and the tabs under it. */
+.top {
+  flex: none;
+  background: radial-gradient(520px 110px at 150px 0, var(--glow), transparent);
+}
+
 .bar {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 20px;
+  gap: 6px;
   height: 44px;
 
   /* The start leaves room for the window's controls, which the Mac draws over the bar. */
   padding: 0 12px 0 88px;
-  background: radial-gradient(420px 90px at 150px 0, var(--glow), transparent);
 }
 
-.bar[data-glow="home"] {
+.top[data-glow="home"] {
   --glow: var(--glow-home);
 }
 
-.bar[data-glow="teal"] {
+.top[data-glow="teal"] {
   --glow: var(--glow-teal);
 }
 
-.bar[data-glow="purple"] {
+.top[data-glow="purple"] {
   --glow: var(--glow-purple);
 }
 
-.bar[data-glow="red"] {
+.top[data-glow="red"] {
   --glow: var(--glow-red);
 }
 
-.bar[data-glow="blue"] {
+.top[data-glow="blue"] {
   --glow: var(--glow-blue);
-}
-
-.place {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-}
-
-.slash {
-  color: var(--text-default);
-  opacity: 0.8;
-  pointer-events: none;
 }
 
 .switcher {

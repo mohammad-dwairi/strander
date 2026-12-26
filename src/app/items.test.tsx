@@ -178,9 +178,16 @@ const tab = (name: string) =>
     "button",
     { name },
   );
-/** Goes to the workspace's home from wherever the window is. */
-const goHome = () =>
-  user.click(screen.getByRole("button", { name: /, go to its home/ }));
+const projectTab = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Open projects" })).queryByRole(
+    "button",
+    { name },
+  );
+/** Goes to the workspace's home from a project, whose tab stays. */
+const goHome = async () => {
+  await user.click(projectTab("Acme")!);
+  await user.click(screen.getByRole("row", { name: "Home" }));
+};
 const textOf = (id: string) => {
   const { content } = kept.find((item) => item.id === id)!.details;
   return content.kind === "plan" ? content : content.text;
@@ -502,6 +509,21 @@ describe("the time of the last save", () => {
   });
 });
 
+describe("a project that the person comes back to", () => {
+  it("should be where they left it, with its tabs", async () => {
+    await show("Raft in one page");
+    await user.click(projectTab("Acme")!);
+    expect(
+      main().getByRole("heading", { level: 1, name: "Acme" }),
+    ).toBeTruthy();
+
+    await user.click(projectTab("Checkout speed")!);
+
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+    expect(tab("Raft in one page")).toBeTruthy();
+  });
+});
+
 describe("links", () => {
   it("should be made by title, seen from both ends, and taken away", async () => {
     await show("Under 400 ms");
@@ -594,7 +616,7 @@ describe("what a workspace has of its own", () => {
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     expect(kept.at(-1)).toMatchObject({ projectId: null });
 
-    await goHome();
+    await user.click(screen.getByRole("row", { name: "Home" }));
     await user.click(button(/Checkout speed/));
 
     const notes = await main().findByRole("list", { name: "Notes" });

@@ -1,47 +1,97 @@
 import { useState } from "react";
+import { keepIds, keptIds } from "./keptIds";
 
+/** What a project, or the workspace itself, has open. It stays while the person is in another project. */
 interface Place {
-  /** The id of the project on screen, or nothing for the workspace itself. */
-  readonly projectId?: string;
-  /** The id of the item on screen, or of the page with all of a kind, or nothing for a home page. */
+  /** The ids of the items and of the pages with all of a kind that have a tab, in their order. */
+  readonly tabs: readonly string[];
+  /** The one of them on screen, or nothing for the home page. */
   readonly itemId?: string;
 }
 
-/** The key of the workspace's own tabs, which no project has as its id. */
+/** The key of the workspace's own place, which no project has as its id. */
 const WORKSPACE = "";
+const nowhere: Place = { tabs: [] };
+const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
 
-/** Where the window is in a workspace, and the items and lists that have a tab in each project and in the workspace itself. */
-export function usePlaces() {
-  const [place, setPlace] = useState<Place>({});
-  const [tabs, setTabs] = useState<Readonly<Record<string, readonly string[]>>>(
-    {},
+/**
+ * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
+ * workspace itself. The projects are open again at the next launch.
+ */
+export function usePlaces(workspaceId: string) {
+  /** The id of the project on screen, or nothing for the workspace itself. */
+  const [projectId, setProjectId] = useState<string>();
+  const [projectIds, setProjectIds] = useState(() =>
+    keptIds(keyOf(workspaceId)),
   );
-  const { projectId } = place;
-  const tabsOf = (project = WORKSPACE) => tabs[project] ?? [];
+  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>({});
+  const placeOf = (project = WORKSPACE) => places[project] ?? nowhere;
+  const change = (project = WORKSPACE, to: (place: Place) => Place) =>
+    setPlaces((places) => ({
+      ...places,
+      [project]: to(places[project] ?? nowhere),
+    }));
+  const keep = (ids: readonly string[]) => {
+    setProjectIds(ids);
+    keepIds(keyOf(workspaceId), ids);
+  };
+  /** Shows a project, in a tab at the end when it has none yet, or the workspace itself. */
+  const show = (project?: string) => {
+    if (project && !projectIds.includes(project))
+      keep([...projectIds, project]);
+    setProjectId(project);
+  };
 
   return {
-    ...place,
-    /** The ids of the tabs of the open project, or of the workspace itself, in their order. */
-    tabs: tabsOf(projectId),
+    projectId,
+    /** The projects that have a tab, in the order of the tabs. */
+    projectIds,
+    ...placeOf(projectId),
 
-    goTo: (projectId?: string) => setPlace({ projectId }),
+    /** Goes to a project, or to the workspace itself, where the person left it. */
+    goTo: show,
+
+    /** Goes to the home page of what is on screen. */
+    goHome: () => change(projectId, ({ tabs }) => ({ tabs })),
 
     /** Goes to an item of a project, or to one of the workspace itself, in a tab of its own. */
-    openItem(itemId: string, projectId?: string) {
-      const open = tabsOf(projectId);
-      if (!open.includes(itemId))
-        setTabs({ ...tabs, [projectId ?? WORKSPACE]: [...open, itemId] });
-      setPlace({ projectId, itemId });
+    openItem(itemId: string, project?: string) {
+      change(project, ({ tabs }) => ({
+        tabs: tabs.includes(itemId) ? tabs : [...tabs, itemId],
+        itemId,
+      }));
+      show(project);
     },
 
     /** Closes a tab. The one on screen gives its place to its neighbour, or to the home page. */
-    closeItem(itemId: string) {
-      const open = tabsOf(projectId);
-      const at = open.indexOf(itemId);
-      const left = open.filter((other) => other !== itemId);
-      setTabs({ ...tabs, [projectId ?? WORKSPACE]: left });
-      if (place.itemId === itemId)
-        setPlace({ projectId, itemId: left[Math.min(at, left.length - 1)] });
+    closeItem: (id: string) =>
+      change(projectId, ({ tabs, itemId }) => {
+        const left = tabs.filter((other) => other !== id);
+        return {
+          tabs: left,
+          itemId: itemId === id ? neighbour(tabs, left, id) : itemId,
+        };
+      }),
+
+    /**
+     * Closes the tab of a project, with all that is open in it. The one on screen gives its place to its neighbour, or
+     * to the workspace itself. Gives the id of the project that is then on screen.
+     */
+    closeProject(id: string) {
+      const left = projectIds.filter((other) => other !== id);
+      const next =
+        projectId === id ? neighbour(projectIds, left, id) : projectId;
+      keep(left);
+      change(id, () => nowhere);
+      setProjectId(next);
+      return next;
     },
   };
 }
+
+/** The tab that takes the place of a closed one: the next one, or else the one before it. */
+const neighbour = (
+  tabs: readonly string[],
+  left: readonly string[],
+  closed: string,
+): string | undefined => left[Math.min(tabs.indexOf(closed), left.length - 1)];
