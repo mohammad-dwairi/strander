@@ -10,3 +10,7 @@
 .icon[data-kind="note"] svg {
   color: var(--kind-note);
 }
+
+.icon[data-kind="scratch"] svg {
+  color: var(--kind-scratch);
+}

@@ -6,7 +6,8 @@ import { useDeleteItem } from "./queries";
 
 export interface DeleteItemProps {
   readonly workspaceId: string;
-  readonly projectId: string;
+  /** Nothing for the workspace itself. */
+  readonly projectId: string | null;
   readonly item: ItemSummary;
   readonly onDeleted: () => void;
   readonly onClose: () => void;

@@ -97,6 +97,8 @@ beforeEach(() => {
         );
       case "list_workspaces":
         return workspaces;
+      case "list_items":
+        return [];
       case "create_workspace": {
         const workspace = { ...acme, ...(args as NewWorkspace) };
         workspaces = [...workspaces, workspace];
@@ -153,9 +155,12 @@ const button = (name: string | RegExp) => main().getByRole("button", { name });
 const description = () => field("Description (optional)");
 const field = (name: string) => screen.getByRole("textbox", { name });
 
+/** Starts Rover and enters the workspace that has the focus, then goes to a project of it. */
 async function show(row?: string) {
   render(<App />);
-  await main().findByRole("heading", { level: 1 });
+  await main().findByRole("heading", { name: "Choose a workspace" });
+  await user.keyboard("{Enter}");
+  await main().findByRole("group", { name: "Quick actions" });
   if (row)
     await user.click(
       await main().findByRole("button", { name: new RegExp(row) }),
@@ -169,10 +174,13 @@ async function expectAccessible() {
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 }
 
-const openMenu = (of: "workspace" | "project") =>
-  user.click(
-    screen.getByRole("button", { name: new RegExp(`go to another ${of}`) }),
-  );
+const openProjects = () =>
+  user.click(screen.getByRole("button", { name: /go to another project/ }));
+/** Picks what is done seldom with the home page on screen. */
+async function pickMore(name: string) {
+  await user.click(button("More"));
+  await user.click(screen.getByRole("menuitem", { name }));
+}
 const title = () => main().getByRole("heading", { level: 1 }).textContent;
 
 describe("the first launch", () => {
@@ -182,11 +190,10 @@ describe("the first launch", () => {
   });
 
   it("should start with a workspace to create, and then be at its home", async () => {
-    await show();
+    render(<App />);
+    await main().findByRole("heading", { level: 1 });
     expect(title()).toBe("Create your workspace");
     expect(screen.queryByRole("treegrid")).toBeNull();
-    await user.keyboard("{Meta>}n{/Meta}");
-    expect(screen.queryByRole("dialog")).toBeNull();
     await expectAccessible();
     await user.click(button("Create workspace"));
     expect(screen.getByText("Give the workspace a name.")).toBeTruthy();
@@ -195,15 +202,15 @@ describe("the first launch", () => {
 
     await main().findByRole("heading", { name: "Acme" });
     expect(workspaces.map(({ name }) => name)).toEqual(["Acme"]);
-    await user.click(
-      await main().findByRole("button", { name: "Create the first project" }),
-    );
+    await main().findByText("No projects yet.");
+    await user.click(button("New project"));
     expect(screen.getByRole("dialog", { name: "New project" })).toBeTruthy();
   });
 
   it("should keep the name when the workspace is not created", async () => {
     failures.create_workspace = "app.internal";
-    await show();
+    render(<App />);
+    await main().findByRole("heading", { level: 1 });
     await user.type(field("Name"), "Acme{Enter}");
     await screen.findByRole("alert");
 
@@ -211,6 +218,77 @@ describe("the first launch", () => {
 
     await main().findByRole("heading", { name: "Acme" });
     expect(workspaces).toHaveLength(1);
+  });
+});
+
+describe("the choice of a workspace", () => {
+  const rows = async () =>
+    within(await main().findByRole("list", { name: "Workspaces" }))
+      .getAllByRole("button")
+      .map(({ textContent }) => textContent);
+
+  it("should come before anything else, also after one was open", async () => {
+    render(<App />);
+    expect(await rows()).toEqual(["ACAcme", "PEPersonal"]);
+    expect(screen.queryByRole("treegrid")).toBeNull();
+    await user.keyboard("{Meta>}n{/Meta}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await expectAccessible();
+
+    await user.click(button(/Personal/));
+
+    await main().findByRole("button", { name: /Garden/ });
+    expect(title()).toBe("Personal");
+    cleanup();
+    render(<App />);
+    expect(await rows()).toEqual(["ACAcme", "PEPersonalOpened last"]);
+    expect(document.activeElement).toBe(button(/Personal/));
+  });
+
+  it("should offer the oldest one first when the last one is not there", async () => {
+    localStorage.setItem("last-workspace", garden.id);
+    render(<App />);
+
+    expect(await rows()).toEqual(["ACAcme", "PEPersonal"]);
+    expect(document.activeElement).toBe(button(/Acme/));
+  });
+
+  it("should be reached from the home of the open one alone", async () => {
+    await show("Checkout speed");
+    await user.click(button("More"));
+    expect(screen.queryByRole("menuitem", { name: /workspace/ })).toBeNull();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("row", { name: "Home" }));
+
+    await pickMore("Switch workspace");
+    await user.click(await main().findByRole("button", { name: /Personal/ }));
+
+    await main().findByRole("button", { name: /Garden/ });
+    expect(main().queryByText("Checkout speed")).toBeNull();
+  });
+
+  it("should create one beside the others, and enter it", async () => {
+    render(<App />);
+    await rows();
+    await user.click(button("New workspace"));
+
+    await user.type(field("Name"), "Studio{Enter}");
+
+    await (await mainAgain()).findByRole("heading", { name: "Studio" });
+    await main().findByText("No projects yet.");
+    expect(workspaces).toHaveLength(3);
+  });
+
+  it("should say why the workspaces cannot be read, and try again", async () => {
+    failures.list_workspaces = "records.damaged";
+    render(<App />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Rover left it untouched");
+
+    await user.click(button("Try again"));
+
+    expect(await rows()).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -229,35 +307,9 @@ describe("a workspace", () => {
     await expectAccessible();
   });
 
-  it("should be left for another, which the next launch starts in", async () => {
-    await show("Checkout speed");
-    await openMenu("workspace");
-
-    await user.click(screen.getByRole("menuitem", { name: "Personal" }));
-
-    await main().findByRole("button", { name: /Garden/ });
-    expect(title()).toBe("Personal");
-    expect(main().queryByText("Checkout speed")).toBeNull();
-    cleanup();
-    await show();
-    expect(title()).toBe("Personal");
-  });
-
-  it("should be created beside the others, and open", async () => {
-    await show();
-    await openMenu("workspace");
-    await user.click(screen.getByRole("menuitem", { name: "New workspace" }));
-
-    await user.type(field("Name"), "Studio{Enter}");
-
-    await (await mainAgain()).findByRole("heading", { name: "Studio" });
-    await main().findByText(/no projects yet/);
-    expect(workspaces).toHaveLength(3);
-  });
-
   it("should be renamed, also after a change from elsewhere, which is told first", async () => {
     await show();
-    await user.click(button("Rename workspace"));
+    await pickMore("Rename workspace");
     workspaces = [{ ...acme, revision: 4 }, personal];
     await user.clear(field("Name"));
     await user.type(field("Name"), "Acme Labs{Enter}");
@@ -269,30 +321,19 @@ describe("a workspace", () => {
     await (await mainAgain()).findByRole("heading", { name: "Acme Labs" });
   });
 
-  it("should start in the oldest one when the last one is not there", async () => {
-    localStorage.setItem("last-workspace", garden.id);
-
+  it("should say why its projects cannot be read, create none meanwhile, and try again", async () => {
+    failures.list_projects = "records.damaged";
     await show();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Rover left it untouched");
+    await user.keyboard("{Meta>}n{/Meta}");
+    expect(screen.queryByRole("dialog")).toBeNull();
 
-    expect(title()).toBe("Acme");
+    await user.click(button("Try again"));
+
+    await main().findByText("Teach consensus");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
-
-  it.each(["list_workspaces", "list_projects"])(
-    "should say why %s failed, create nothing meanwhile, and try again",
-    async (command) => {
-      failures[command] = "records.damaged";
-      render(<App />);
-      const alert = await screen.findByRole("alert");
-      expect(alert.textContent).toContain("Rover left it untouched");
-      await user.keyboard("{Meta>}n{/Meta}");
-      expect(screen.queryByRole("dialog")).toBeNull();
-
-      await user.click(button("Try again"));
-
-      await main().findByText("Teach consensus");
-      expect(screen.queryByRole("alert")).toBeNull();
-    },
-  );
 
   it("should show the new day once midnight has passed", async () => {
     vi.useFakeTimers({
@@ -388,7 +429,7 @@ describe("a project", () => {
 
   it("should be edited, also after a change from elsewhere, which is told first", async () => {
     await show("Teach consensus");
-    await user.click(button("Edit project"));
+    await pickMore("Edit project");
     kept = [checkout, { ...teach, revision: 7 }, garden];
     await user.clear(field("Name"));
     await user.type(field("Name"), "Teach Raft{Enter}");
@@ -404,7 +445,7 @@ describe("a project", () => {
 
   it("should be deleted after a question, and lead back to the workspace", async () => {
     await show("Teach consensus");
-    await user.click(button("Delete project"));
+    await pickMore("Delete project");
     const dialog = screen.getByRole("dialog", {
       name: "Delete “Teach consensus”?",
     });
@@ -428,11 +469,15 @@ describe("the frame", () => {
     await user.click(await tree.findByRole("row", { name: "Teach consensus" }));
     expect(title()).toBe("Teach consensus");
 
-    await openMenu("project");
+    await openProjects();
     await user.click(screen.getByRole("menuitem", { name: "Checkout speed" }));
     expect(title()).toBe("Checkout speed");
 
     await user.click(tree.getByRole("row", { name: "Home" }));
+    expect(title()).toBe("Acme");
+
+    await user.click(tree.getByRole("row", { name: "Checkout speed" }));
+    await user.click(screen.getByRole("button", { name: /go to its home/ }));
     expect(title()).toBe("Acme");
   });
 

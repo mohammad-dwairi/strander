@@ -20,6 +20,7 @@ const call = (command: string, args: object) =>
 describe("a hostile note in the built app", () => {
   const workspaceId = newId();
   const projectId = newId();
+  const workspace = `Workspace ${workspaceId}`;
   const name = `Project ${projectId}`;
   const text = [
     ...hostileSamples.map(({ text }) => text),
@@ -30,7 +31,7 @@ describe("a hostile note in the built app", () => {
 
   before(async () => {
     await browser.switchToWindow("main");
-    await call("create_workspace", { id: workspaceId, name: "Hostile" });
+    await call("create_workspace", { id: workspaceId, name: workspace });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -42,11 +43,8 @@ describe("a hostile note in the built app", () => {
       id: newId(),
       details: { title: "Hostile note", content: { kind: "note", text } },
     });
-    await browser.execute(
-      (id) => localStorage.setItem("last-workspace", id),
-      workspaceId,
-    );
     await browser.refresh();
+    await $("main").$(`button*=${workspace}`).click();
     await $("main").$(`button*=${name}`).click();
     await $("main").$("button*=Hostile note").click();
   });

@@ -1,4 +1,4 @@
-//! The items of a project, kept in a real folder.
+//! The items of a project and of a workspace, kept in a real folder.
 
 use std::fs;
 
@@ -48,13 +48,13 @@ async fn create_project(records: &Records, project: usize) {
 
 async fn create(records: &Records, item: usize, details: ItemDetails) -> Item {
     (records
-        .create_item(id(WORKSPACE), id(PROJECT), id(item), details)
+        .create_item(id(WORKSPACE), Some(id(PROJECT)), id(item), details)
         .await)
         .unwrap()
 }
 
 async fn list(records: &Records) -> Vec<ItemSummary> {
-    (records.list_items(id(WORKSPACE), id(PROJECT)).await).unwrap()
+    (records.list_items(id(WORKSPACE), Some(id(PROJECT))).await).unwrap()
 }
 
 #[tokio::test]
@@ -76,7 +76,9 @@ async fn should_keep_plans_and_notes_for_the_next_launch() {
             (id(2), ItemKind::Note, "Raft in one page".into())
         ]
     );
-    let read = records.read_item(id(WORKSPACE), id(PROJECT), id(1)).await;
+    let read = records
+        .read_item(id(WORKSPACE), Some(id(PROJECT)), id(1))
+        .await;
     assert_eq!(read, Ok(first));
 }
 
@@ -96,7 +98,7 @@ async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
     let (_folder, records) = records().await;
     create(&records, 1, note("Before")).await;
     let change = |revision, details| {
-        records.change_item(id(WORKSPACE), id(PROJECT), id(1), revision, details)
+        records.change_item(id(WORKSPACE), Some(id(PROJECT)), id(1), revision, details)
     };
 
     let changed = change(1, note("After")).await.unwrap();
@@ -108,7 +110,9 @@ async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
         change(2, plan("After")).await,
         Err(RecordError::ItemOfOtherKind)
     );
-    let read = records.read_item(id(WORKSPACE), id(PROJECT), id(1)).await;
+    let read = records
+        .read_item(id(WORKSPACE), Some(id(PROJECT)), id(1))
+        .await;
     assert_eq!(read, Ok(changed));
 }
 
@@ -118,7 +122,7 @@ async fn should_link_two_items_both_ways_and_once_without_changing_either() {
     for item in 1..=3 {
         create(&records, item, note("A note")).await;
     }
-    let (workspace, project) = (id(WORKSPACE), id(PROJECT));
+    let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     let link = |one, other| records.link_items(workspace, project, id(one), id(other));
     link(1, 2).await.unwrap();
     link(2, 1).await.unwrap();
@@ -149,7 +153,7 @@ async fn should_delete_an_item_with_its_links_only_at_its_revision() {
     let (_folder, records) = records().await;
     create(&records, 1, note("Stays")).await;
     create(&records, 2, note("Goes")).await;
-    let (workspace, project) = (id(WORKSPACE), id(PROJECT));
+    let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
     let delete = |revision| records.delete_item(workspace, project, id(2), revision);
 
@@ -174,17 +178,65 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
     create(&records, 1, note("Ours")).await;
 
     assert_eq!(
-        records.list_items(other, id(PROJECT)).await,
+        records.list_items(other, Some(id(PROJECT))).await,
         Err(RecordError::ProjectNotFound)
     );
     assert_eq!(
-        records.read_item(other, id(PROJECT), id(1)).await,
+        records.read_item(other, Some(id(PROJECT)), id(1)).await,
         Err(RecordError::ProjectNotFound)
     );
     assert_eq!(
-        records.read_item(id(WORKSPACE), id(0xb2), id(1)).await,
+        records
+            .read_item(id(WORKSPACE), Some(id(0xb2)), id(1))
+            .await,
         Err(RecordError::ItemNotFound)
     );
+}
+
+#[tokio::test]
+async fn should_keep_the_notes_and_scratches_of_a_workspace_apart_from_every_project() {
+    let (folder, records) = records().await;
+    let other = id(0xa2);
+    (records
+        .create_workspace(other, Line::parse("Personal").unwrap())
+        .await)
+        .unwrap();
+    let scratch: ItemDetails = from_value(
+        json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}}),
+    )
+    .unwrap();
+    let create =
+        |project, item, details| records.create_item(id(WORKSPACE), project, id(item), details);
+    let project = Some(id(PROJECT));
+
+    let first = create(None, 1, scratch.clone()).await.unwrap();
+    create(None, 2, note("Holidays")).await.unwrap();
+    create(project, 3, note("Raft in one page")).await.unwrap();
+    assert_eq!(
+        create(None, 4, plan("Under 400 ms")).await,
+        Err(RecordError::ItemElsewhere)
+    );
+    assert_eq!(
+        create(project, 4, scratch).await,
+        Err(RecordError::ItemElsewhere)
+    );
+
+    let records = Records::new(folder.path());
+    let kinds: Vec<_> = (records
+        .list_items(id(WORKSPACE), None)
+        .await
+        .unwrap()
+        .iter())
+    .map(|item| item.kind)
+    .collect();
+    assert_eq!(kinds, [ItemKind::Scratch, ItemKind::Note]);
+    assert_eq!(first.project_id, None);
+    assert_eq!(
+        records.read_item(id(WORKSPACE), None, id(1)).await,
+        Ok(first)
+    );
+    assert_eq!(list(&records).await.len(), 1);
+    assert_eq!(records.list_items(other, None).await, Ok(vec![]));
 }
 
 #[tokio::test]
@@ -193,7 +245,7 @@ async fn should_delete_the_items_of_a_deleted_project_alone() {
     create(&records, 1, note("Goes")).await;
     create_project(&records, 0xb2).await;
     (records
-        .create_item(id(WORKSPACE), id(0xb2), id(2), note("Stays"))
+        .create_item(id(WORKSPACE), Some(id(0xb2)), id(2), note("Stays"))
         .await)
         .unwrap();
 
@@ -223,7 +275,7 @@ async fn should_refuse_one_item_too_many() {
     fs::write(&path, file.to_string()).unwrap();
 
     let refused = records
-        .create_item(id(WORKSPACE), id(PROJECT), id(2), note("One more"))
+        .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), note("One more"))
         .await;
 
     assert_eq!(refused, Err(RecordError::TooManyItems));
@@ -245,7 +297,7 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
         fs::write(&path, text).unwrap();
 
         let refused = records
-            .create_item(id(WORKSPACE), id(PROJECT), id(2), note("Two"))
+            .create_item(id(WORKSPACE), Some(id(PROJECT)), id(2), note("Two"))
             .await
             .unwrap_err();
 

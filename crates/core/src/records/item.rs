@@ -1,4 +1,4 @@
-//! The items of a project and the house format: what each kind of item is made of. An item holds what each section says,
+//! The items of a project or of a workspace, and the house format: what each kind of item is made of. An item holds what each section says,
 //! never how it looks, so two of one kind look the same, whoever or whatever wrote them.
 
 use serde::{Deserialize, Serialize};
@@ -14,8 +14,9 @@ use crate::values::{Id, Line, List, Text};
 pub struct Item {
     #[ts(type = "string")]
     pub id: Id,
-    #[ts(type = "string")]
-    pub project_id: Id,
+    /// The project it is in, or nothing for one of the workspace itself.
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
     /// Counts the changes, from 1. A change names the revision it was made on.
     pub revision: u32,
     pub details: ItemDetails,
@@ -54,6 +55,7 @@ pub struct ItemSummary {
 pub enum ItemKind {
     Plan,
     Note,
+    Scratch,
 }
 
 /// What is written in an item. Its texts are Markdown.
@@ -73,6 +75,7 @@ pub struct ItemDetails {
 pub enum Content {
     Plan(Plan),
     Note(Note),
+    Scratch(Scratch),
 }
 
 /// A plan. Each section can be empty, so that what is written so far is always kept.
@@ -117,6 +120,15 @@ pub struct Note {
     pub text: Text<50_000>,
 }
 
+/// A text that is written down in a hurry, and thrown away as easily.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Scratch {
+    #[ts(type = "string")]
+    pub text: Text<50_000>,
+}
+
 /// A section of an item's format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
@@ -147,11 +159,23 @@ pub enum PartState {
     Written,
 }
 
+impl ItemKind {
+    /// Whether a project has items of this kind, or else a workspace itself.
+    pub(super) fn is_in(self, project: Option<Id>) -> bool {
+        match self {
+            Self::Plan => project.is_some(),
+            Self::Note => true,
+            Self::Scratch => project.is_none(),
+        }
+    }
+}
+
 impl Content {
     pub fn kind(&self) -> ItemKind {
         match self {
             Self::Plan(_) => ItemKind::Plan,
             Self::Note(_) => ItemKind::Note,
+            Self::Scratch(_) => ItemKind::Scratch,
         }
     }
 
@@ -183,7 +207,9 @@ impl Content {
                     written(!plan.open_questions.as_str().is_empty()),
                 ),
             ],
-            Self::Note(note) => vec![part(Section::Text, written(!note.text.as_str().is_empty()))],
+            Self::Note(Note { text }) | Self::Scratch(Scratch { text }) => {
+                vec![part(Section::Text, written(!text.as_str().is_empty()))]
+            }
         }
     }
 }
@@ -234,6 +260,8 @@ mod tests {
         more["risks"] = json!("None");
 
         assert!(read(json!({"kind": "note", "text": ""})).is_ok());
+        assert!(read(json!({"kind": "scratch", "text": ""})).is_ok());
+        assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "note", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "note"})).is_err());
         assert!(read(json!({"kind": "story", "text": ""})).is_err());

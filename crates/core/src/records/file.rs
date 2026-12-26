@@ -61,7 +61,8 @@ impl From<Written> for Document {
     }
 }
 
-/// The files that hold every record: this one, and one for the items of each project. Their reads and writes run one at a time, and each blocks on the disk.
+/// The files that hold every record: this one, and one for the items of each project and of each workspace
+/// itself. Their reads and writes run one at a time, and each blocks on the disk.
 #[derive(Debug)]
 pub(super) struct RecordsFile {
     path: PathBuf,
@@ -203,7 +204,7 @@ impl RecordsFile {
             document.projects.remove(place);
             self.write(document)?;
             // The project is gone. What stays of its items can be reached no more.
-            if let Err(error) = local::remove(&self.items_path(id)) {
+            if let Err(error) = local::remove(&self.items_path(workspace, Some(id))) {
                 log::warn!("The items of a deleted project were not removed: {error}");
             }
             Ok(())

@@ -1,7 +1,9 @@
 import type { ItemKind } from "../../ipc/types/ItemKind";
 import type { Section } from "../../ipc/types/Section";
 
-export const kinds: readonly ItemKind[] = ["plan", "note"];
+/** What a project has, and what a workspace has of its own. */
+export const projectKinds: readonly ItemKind[] = ["plan", "note"];
+export const workspaceKinds: readonly ItemKind[] = ["note", "scratch"];
 
 export const kindWords: Record<
   ItemKind,
@@ -9,6 +11,7 @@ export const kindWords: Record<
 > = {
   plan: { one: "plan", many: "Plans", format: "Plan format" },
   note: { one: "note", many: "Notes", format: "Note format" },
+  scratch: { one: "scratch", many: "Scratches", format: "Scratch format" },
 };
 
 /** The house format's name for each section, wherever it stands. */

@@ -64,6 +64,7 @@ it.each([
   ["accent", 3, grounds],
   ["kind-plan", 3, grounds],
   ["kind-note", 3, grounds],
+  ["kind-scratch", 3, grounds],
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",
   (ink, least, on) => {

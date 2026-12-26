@@ -11,9 +11,10 @@ import styles from "./StatusBar.module.css";
 
 export interface StatusBarProps {
   readonly workspace?: Workspace;
-  readonly projects: readonly Project[];
+  readonly projects?: readonly Project[];
   readonly project?: Project;
-  readonly items: readonly ItemSummary[];
+  /** Every item that is read, of the open project and of the workspace itself. */
+  readonly items?: readonly ItemSummary[];
   /** The item on screen, or nothing for a home page. */
   readonly item?: ItemSummary;
   readonly writings: Writings;
@@ -23,9 +24,9 @@ export interface StatusBarProps {
 /** Where the window is, and when something in the workspace was last saved. */
 export function StatusBar({
   workspace,
-  projects,
+  projects = [],
   project,
-  items,
+  items = [],
   item,
   writings,
   now,

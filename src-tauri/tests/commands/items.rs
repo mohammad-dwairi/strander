@@ -81,6 +81,27 @@ fn should_create_change_link_list_and_delete_items() {
 }
 
 #[test]
+fn should_reach_the_workspace_itself_only_when_the_page_says_so() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app(folder.path());
+    let window = open(&app);
+    with_project(&window);
+    let scratch = json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}});
+    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": NOTE, "details": scratch});
+
+    let created = call(&window, "create_item", json!({ "args": args })).unwrap();
+
+    assert_eq!(created["projectId"], Value::Null);
+    let list = |args: Value| call(&window, "list_items", json!({ "args": args }));
+    let of_workspace = list(json!({"workspaceId": WORKSPACE, "projectId": null})).unwrap();
+    assert_eq!(of_workspace[0]["kind"], "scratch");
+    assert_eq!(
+        list(json!({"workspaceId": WORKSPACE})).unwrap_err()["code"],
+        "arguments.invalid"
+    );
+}
+
+#[test]
 fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
     let folder = tempfile::tempdir().unwrap();
     let app = app(folder.path());

@@ -7,6 +7,7 @@ import {
   Popover,
   Separator,
 } from "react-aria-components";
+import { IconButton } from "./Button";
 import { Icon } from "./Icon";
 import styles from "./Menu.module.css";
 
@@ -40,9 +41,17 @@ export interface MenuItemProps extends Pick<
   readonly name: string;
   /** Whether it is the one that is open. */
   readonly isCurrent?: boolean;
+  /** The keys that do the same, such as "⌘N". */
+  readonly shortcut?: string;
 }
 
-export function MenuItem({ icon, name, isCurrent, ...props }: MenuItemProps) {
+export function MenuItem({
+  icon,
+  name,
+  isCurrent,
+  shortcut,
+  ...props
+}: MenuItemProps) {
   return (
     <AriaMenuItem {...props} textValue={name} className={styles.item}>
       {icon}
@@ -52,7 +61,17 @@ export function MenuItem({ icon, name, isCurrent, ...props }: MenuItemProps) {
           <Icon name="check" />
         </span>
       )}
+      {shortcut && <kbd className={styles.end}>{shortcut}</kbd>}
     </AriaMenuItem>
+  );
+}
+
+/** What is done seldom with what is on screen, behind one quiet button. */
+export function MoreMenu({ children }: { readonly children: ReactNode }) {
+  return (
+    <Menu label="More" trigger={<IconButton icon="more" label="More" />}>
+      {children}
+    </Menu>
   );
 }
 

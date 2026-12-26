@@ -10,40 +10,54 @@ import { call } from "../../ipc/commands";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemLink } from "../../ipc/types/ItemLink";
-import type { ItemOfProject } from "../../ipc/types/ItemOfProject";
+import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
+import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { NewItem } from "../../ipc/types/NewItem";
 import { noteSaved } from "../lastSaved";
 import { createWritings } from "./writings";
 
-const listKey = (projectId: string) => ["items", projectId];
-const itemKey = (projectId: string, id: string) => ["item", projectId, id];
+const listKey = ({ workspaceId, projectId }: ItemsOfPlace) => [
+  "items",
+  workspaceId,
+  projectId,
+];
+const itemKey = ({ workspaceId, projectId, id }: ItemOfPlace) => [
+  "item",
+  workspaceId,
+  projectId,
+  id,
+];
 
-/** Every item of a project, the oldest first, without what is written in it. Nothing is read while no project is open. */
-export function useItems(workspaceId?: string, projectId?: string) {
+/**
+ * Every item of a project, or of the workspace itself when the project is null, the oldest first and without what is
+ * written in it. Nothing is read while there is no place.
+ */
+export function useItems(workspaceId: string, projectId?: string | null) {
   return useQuery({
-    queryKey: listKey(projectId ?? ""),
+    queryKey: listKey({ workspaceId, projectId: projectId ?? null }),
     queryFn:
-      workspaceId && projectId
-        ? () => call("list_items", { workspaceId, projectId })
-        : skipToken,
+      projectId === undefined
+        ? skipToken
+        : () => call("list_items", { workspaceId, projectId }),
   });
 }
 
 /** One item, whole. */
-export function useItem(place: ItemOfProject) {
+export function useItem(place: ItemOfPlace) {
   return useQuery({
-    queryKey: itemKey(place.projectId, place.id),
+    queryKey: itemKey(place),
     queryFn: () => call("read_item", place),
   });
 }
 
 /** Writes an item that the core answered with into what is read already. A read under way can be older than it. */
-async function write(cache: QueryClient, item: Item) {
-  const queryKey = listKey(item.projectId);
+async function write(cache: QueryClient, workspaceId: string, item: Item) {
+  const place = { workspaceId, projectId: item.projectId, id: item.id };
+  const queryKey = listKey(place);
   await cache.cancelQueries({ queryKey });
-  await cache.cancelQueries({ queryKey: itemKey(item.projectId, item.id) });
-  cache.setQueryData(itemKey(item.projectId, item.id), item);
+  await cache.cancelQueries({ queryKey: itemKey(place) });
+  cache.setQueryData(itemKey(place), item);
   cache.setQueryData<ItemSummary[]>(queryKey, (items) => {
     const before = items?.find(({ id }) => id === item.id);
     const summary: ItemSummary = {
@@ -67,9 +81,23 @@ export function useCreateItem() {
     mutationFn: (item: NewItem) => call("create_item", item),
     onSuccess: (created, { workspaceId }) => {
       noteSaved(cache, workspaceId);
-      return write(cache, created);
+      return write(cache, workspaceId, created);
     },
   });
+}
+
+/** Reads again what a deletion touched, whether it was made or refused. */
+function readAfterDeletion(
+  cache: QueryClient,
+  item: ItemOfPlace,
+  isDeleted: boolean,
+) {
+  const queryKey = itemKey(item);
+  if (isDeleted) cache.removeQueries({ queryKey });
+  return Promise.all([
+    cache.invalidateQueries({ queryKey: listKey(item) }),
+    !isDeleted && cache.invalidateQueries({ queryKey }),
+  ]);
 }
 
 /** Deletes an item for good. The others are read again, because its links went with it. */
@@ -78,13 +106,7 @@ export function useDeleteItem() {
   return useMutation({
     mutationFn: (deletion: ItemDeletion) => call("delete_item", deletion),
     onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
-    onSettled: (_, error, { projectId, id }) => {
-      if (!error) cache.removeQueries({ queryKey: itemKey(projectId, id) });
-      return Promise.all([
-        cache.invalidateQueries({ queryKey: listKey(projectId) }),
-        error && cache.invalidateQueries({ queryKey: itemKey(projectId, id) }),
-      ]);
-    },
+    onSettled: (_, error, item) => readAfterDeletion(cache, item, !error),
   });
 }
 
@@ -95,8 +117,8 @@ export function useChangeLink() {
     mutationFn: ({ isLinked, ...link }: ItemLink & { isLinked: boolean }) =>
       call(isLinked ? "link_items" : "unlink_items", link),
     onSuccess: (_, { workspaceId }) => noteSaved(cache, workspaceId),
-    onSettled: (_, __, { projectId }) =>
-      cache.invalidateQueries({ queryKey: listKey(projectId) }),
+    onSettled: (_, __, link) =>
+      cache.invalidateQueries({ queryKey: listKey(link) }),
   });
 }
 
@@ -109,9 +131,17 @@ export function useCreateWritings() {
       save: async (change) => {
         const item = await call("change_item", change);
         noteSaved(cache, change.workspaceId);
-        await write(cache, item);
+        await write(cache, change.workspaceId, item);
         return item;
       },
+      discard: (scratch) =>
+        void call("delete_item", scratch).then(
+          () => {
+            noteSaved(cache, scratch.workspaceId);
+            return readAfterDeletion(cache, scratch, true);
+          },
+          () => readAfterDeletion(cache, scratch, false),
+        ),
     }),
   );
   return writings;

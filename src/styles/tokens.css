@@ -35,6 +35,7 @@
   /* The icon of each kind of item. */
   --kind-plan: #7fa8ff;
   --kind-note: #d8b56f;
+  --kind-scratch: #7cc2a3;
 
   /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
   --mark-workspace: #565963;

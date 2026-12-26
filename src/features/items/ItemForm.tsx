@@ -25,6 +25,22 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  if (content.kind === "scratch")
+    return (
+      <div ref={form} className={styles.form}>
+        <WritingField
+          label="Scratch"
+          labelled="unseen"
+          rows={16}
+          value={content.text}
+          onChange={(text) =>
+            onChange({ ...draft, content: { kind: "scratch", text } })
+          }
+          maxLength={50_000}
+          placeholder="Write anything."
+        />
+      </div>
+    );
   return (
     <div ref={form} className={styles.form}>
       <div>

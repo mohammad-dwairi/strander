@@ -11,7 +11,8 @@ import { useCreateItem } from "./queries";
 
 export interface NewItemProps {
   readonly workspaceId: string;
-  readonly projectId: string;
+  /** Nothing for the workspace itself. */
+  readonly projectId: string | null;
   readonly kind: ItemKind;
   readonly onCreated: (item: Item) => void;
   readonly onClose: () => void;

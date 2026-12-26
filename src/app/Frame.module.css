@@ -12,6 +12,11 @@
   padding-right: 6px;
 }
 
+/* Without the switches of panels at its sides. */
+.middle[data-alone] {
+  padding-left: 6px;
+}
+
 .stripe {
   display: flex;
   flex: none;

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { Item } from "../../ipc/types/Item";
+import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemChange } from "../../ipc/types/ItemChange";
+import { detailsOf } from "./draft";
 import { createWritings, REST } from "./writings";
 
 const id = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb2";
@@ -21,6 +23,7 @@ let saves: {
   readonly answer: (item: Item) => void;
   readonly refuse: (error: CommandError) => void;
 }[];
+let discarded: ItemDeletion[];
 let elsewhere: Item;
 let writings: ReturnType<typeof createWritings>;
 
@@ -42,10 +45,12 @@ const rest = () => vi.advanceTimersByTimeAsync(REST);
 beforeEach(() => {
   vi.useFakeTimers();
   saves = [];
+  discarded = [];
   writings = createWritings({
     read: () => Promise.resolve(elsewhere),
     save: (change) =>
       new Promise((answer, refuse) => saves.push({ change, answer, refuse })),
+    discard: (scratch) => discarded.push(scratch),
   });
   writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
 });
@@ -153,4 +158,44 @@ it("should send nothing for an item that was dropped", async () => {
   await rest();
 
   expect(sent()).toEqual([]);
+});
+
+it("should discard a scratch without a word once it is left, after the save under way", async () => {
+  const scratchId = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb3";
+  const scratch = (text: string, revision: number): Item => ({
+    ...note(text, revision),
+    id: scratchId,
+    projectId: null,
+    details: { title: text, content: { kind: "scratch", text } },
+  });
+  const write = (text: string) =>
+    writings.change(scratchId, {
+      title: "",
+      content: { kind: "scratch", text },
+    });
+  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
+  write("Ask Lina");
+  await rest();
+  write(" ");
+  writings.end(scratchId);
+  expect(discarded).toEqual([]);
+
+  saves[0].answer(scratch("Ask Lina", 2));
+  await settle();
+
+  expect(saves).toHaveLength(1);
+  expect(discarded).toMatchObject([
+    { projectId: null, id: scratchId, revision: 2 },
+  ]);
+  expect(writings.all().has(scratchId)).toBe(false);
+});
+
+it.each([
+  ["\n\n  Ask\tLina  \nMore", "Ask Lina"],
+  ["x".repeat(119) + "🚀", "x".repeat(119)],
+  ["  ", "Empty scratch"],
+])("should call the scratch %j by its first line", (text, title) => {
+  const draft = { title: "", content: { kind: "scratch", text } } as const;
+
+  expect(detailsOf(draft, "Before").title).toBe(title);
 });

@@ -1,9 +1,10 @@
-//! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and notes.
+//! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and notes. A
+//! workspace has items of its own too: the notes that belong to no project, and scratches.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
 //! through the id of that workspace. Today they keep everything in files on the Mac: the workspaces and the projects in one,
-//! and the items of each project in one of its own. A service takes their place behind the same functions.
+//! and the items of each project, and those of each workspace, in one of its own. A service takes their place behind the same functions.
 
 mod file;
 mod item;
@@ -19,7 +20,7 @@ use crate::values::{Id, Line};
 use file::RecordsFile;
 pub use item::{
     Content, Decision, Item, ItemDetails, ItemKind, ItemSummary, Note, Part, PartState, Plan,
-    Section,
+    Scratch, Section,
 };
 pub use model::{Colour, Project, ProjectDetails, Workspace};
 
@@ -28,7 +29,7 @@ pub const MOST_WORKSPACES: usize = 50;
 /// The most projects a workspace has, so that its list stays quick to read and to draw.
 pub const MOST_PROJECTS: usize = 500;
 
-/// The most items a project has, because each change writes all of them.
+/// The most items a project has, and a workspace of its own, because each change writes all of them.
 pub const MOST_ITEMS: usize = 500;
 
 /// The person's records. Clones share them.
@@ -134,7 +135,8 @@ impl Records {
             .await
     }
 
-    /// Every item of the project `project` of `workspace`, without what is written in it, the oldest first.
+    /// Every item of the project `project` of `workspace`, or of the workspace itself without a project, the oldest first
+    /// and without what is written in it. The other functions on items name their place the same way.
     ///
     /// # Errors
     ///
@@ -142,32 +144,37 @@ impl Records {
     pub async fn list_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
     ) -> Result<Vec<ItemSummary>, RecordError> {
         self.on_disk(move |file| file.list_items(workspace, project))
             .await
     }
 
-    /// The item `id` of the project, whole.
+    /// The item `id`, whole.
     ///
     /// # Errors
     ///
     /// Fails when the project or the item in it does not exist, and when the records cannot be read.
-    pub async fn read_item(&self, workspace: Id, project: Id, id: Id) -> Result<Item, RecordError> {
+    pub async fn read_item(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+    ) -> Result<Item, RecordError> {
         self.on_disk(move |file| file.read_item(workspace, project, id))
             .await
     }
 
-    /// Creates the item `id` in the project. A second call with the same ids gives the item that is there.
+    /// Creates the item `id`. A project has plans and notes, and a workspace itself notes and scratches. A second call with the same ids gives the item that is there.
     ///
     /// # Errors
     ///
-    /// Fails when the project does not exist or has [`MOST_ITEMS`] already, and when the records cannot be read or
-    /// written.
+    /// Fails when the project does not exist, when the place has [`MOST_ITEMS`] already or has no items of that kind, and
+    /// when the records cannot be read or written.
     pub async fn create_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
@@ -184,7 +191,7 @@ impl Records {
     pub async fn change_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         revision: u32,
         details: ItemDetails,
@@ -202,7 +209,7 @@ impl Records {
     pub async fn delete_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
@@ -210,7 +217,7 @@ impl Records {
             .await
     }
 
-    /// Links two items of one project to each other. A link has no direction, belongs to neither item and changes the
+    /// Links two items of one place to each other. A link has no direction, belongs to neither item and changes the
     /// revision of none. Two that are linked stay so.
     ///
     /// # Errors
@@ -220,7 +227,7 @@ impl Records {
     pub async fn link_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
@@ -236,7 +243,7 @@ impl Records {
     pub async fn unlink_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
@@ -271,17 +278,19 @@ pub enum RecordError {
     ProjectChanged,
     #[error("The workspace has {MOST_PROJECTS} projects already.")]
     TooManyProjects,
-    #[error("The item does not exist in this project.")]
+    #[error("The item does not exist in this place.")]
     ItemNotFound,
     #[error("The item was changed since it was read.")]
     ItemChanged,
     #[error("An item keeps its kind.")]
     ItemOfOtherKind,
+    #[error("A project has no scratches, and a workspace itself has no plans.")]
+    ItemElsewhere,
     #[error("An item cannot be linked to itself.")]
     LinkToItself,
-    #[error("The project has {MOST_ITEMS} items already.")]
+    #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
-    #[error("The file of the project's items is damaged: {0}")]
+    #[error("The file of these items is damaged: {0}")]
     ItemsDamaged(String),
     #[error("A newer version of Rover wrote the records.")]
     NewerVersion,

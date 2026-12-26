@@ -22,13 +22,19 @@ export interface NoteDraft {
   readonly text: string;
 }
 
+/** A scratch is asked for no title: its first words are it. */
+export interface ScratchDraft {
+  readonly kind: "scratch";
+  readonly text: string;
+}
+
 export interface Draft {
   readonly title: string;
-  readonly content: PlanDraft | NoteDraft;
+  readonly content: PlanDraft | NoteDraft | ScratchDraft;
 }
 
 export function draftOf({ title, content }: ItemDetails): Draft {
-  if (content.kind === "note") return { title, content };
+  if (content.kind !== "plan") return { title, content };
   const decisions = content.decisions.map((decision) => ({
     ...decision,
     title: decision.title ?? "",
@@ -36,11 +42,29 @@ export function draftOf({ title, content }: ItemDetails): Draft {
   return { title, content: { ...content, decisions } };
 }
 
+const NO_WORDS = "Empty scratch";
+
+/** The first line of a scratch that says something, as the core takes a title: in one line of 120 signs at most. */
+function firstLineOf(text: string) {
+  const line = text.trim().split("\n")[0].replace(/\s+/g, " ");
+  // A cut inside an emoji would leave half a sign, which is no text.
+  return (
+    line
+      .slice(0, 120)
+      .replace(/[\ud800-\udbff]$/, "")
+      .trim() || NO_WORDS
+  );
+}
+
 /** What the core takes of a draft: without its blank rows, and with the last title while it has none. */
 export function detailsOf(
   { title, content }: Draft,
   lastTitle: string,
 ): ItemDetails {
+  if (content.kind === "scratch") {
+    const text = content.text.trim();
+    return { title: firstLineOf(text), content: { kind: "scratch", text } };
+  }
   const named = title.trim() || lastTitle;
   if (content.kind === "note")
     return {
@@ -66,12 +90,18 @@ export function detailsOf(
   };
 }
 
+/** A new scratch, which needs nothing from the person. */
+export const emptyScratch: ItemDetails = {
+  title: NO_WORDS,
+  content: { kind: "scratch", text: "" },
+};
+
 /** A new item of a kind, in its format and with nothing written in it. */
 export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
   return {
     title,
     content:
-      kind === "note"
+      kind !== "plan"
         ? { kind, text: "" }
         : {
             kind,

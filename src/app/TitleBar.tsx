@@ -1,41 +1,30 @@
-import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
-import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../components/Menu";
+import { Menu, MenuItem } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./TitleBar.module.css";
 
 export interface TitleBarProps {
-  readonly workspaces: readonly Workspace[];
-  /** The open workspace, or nothing before there is one. */
+  /** The open workspace, or nothing before one was chosen. */
   readonly workspace?: Workspace;
-  readonly projects: readonly Project[];
-  /** The project on screen, or nothing for the workspace's home. */
+  readonly projects?: readonly Project[];
+  /** The project on screen, or nothing for the workspace itself. */
   readonly project?: Project;
-  readonly canCreate: boolean;
-  readonly onOpenWorkspace: (id: string) => void;
-  readonly onCreateWorkspace: () => void;
-  readonly onGoTo: (id?: string) => void;
-  readonly onCreate: () => void;
+  readonly onGoTo?: (id?: string) => void;
 }
 
 /**
- * The bar across the top, under the Mac's window controls: the workspace, the project in it, and the ways to
- * others. A press on what carries Tauri's drag-region attribute drags the window, so no control carries it.
+ * The bar across the top, under the Mac's window controls: the workspace, which leads to its home, and the project in
+ * it, with the way to others. A press on what carries Tauri's drag-region attribute drags the window, so no control
+ * carries it.
  */
 export function TitleBar({
-  workspaces,
   workspace,
-  projects,
+  projects = [],
   project,
-  canCreate,
-  onOpenWorkspace,
-  onCreateWorkspace,
   onGoTo,
-  onCreate,
 }: TitleBarProps) {
   return (
     <header
@@ -43,114 +32,69 @@ export function TitleBar({
       data-glow={project?.colour ?? "home"}
       className={styles.bar}
     >
-      {workspace && (
+      {workspace && onGoTo && (
         <div data-tauri-drag-region className={styles.place}>
-          <Switcher
-            label={`${workspace.name}, go to another workspace`}
-            menu="Workspaces"
-            open={{ id: workspace.id, name: workspace.name }}
-            others={workspaces}
-            onOpen={onOpenWorkspace}
+          <Button
+            aria-label={`${workspace.name}, go to its home`}
+            className={styles.switcher}
+            onPress={() => onGoTo()}
           >
-            <MenuItem
-              icon={<Icon name="plus" />}
-              name="New workspace"
-              onAction={onCreateWorkspace}
-            />
-          </Switcher>
+            <Mark name={workspace.name} size="medium" />
+            <span className={styles.name}>{workspace.name}</span>
+          </Button>
           {project && (
             <>
               <span aria-hidden className={styles.slash}>
                 /
               </span>
-              <Switcher
-                label={`${project.details.name}, go to another project`}
-                menu="Projects"
-                open={rowOf(project)}
-                others={projects.map(rowOf)}
+              <ProjectSwitcher
+                open={project}
+                projects={projects}
                 onOpen={onGoTo}
-              >
-                <MenuItem
-                  icon={<Icon name="plus" />}
-                  name="New project"
-                  isDisabled={!canCreate}
-                  onAction={onCreate}
-                />
-              </Switcher>
+              />
             </>
           )}
         </div>
       )}
       <span data-tauri-drag-region className={styles.space} />
-      {workspace && (
-        <IconButton
-          icon="plus"
-          label="New project"
-          shortcut="⌘N"
-          isDisabled={!canCreate}
-          onPress={onCreate}
-        />
-      )}
     </header>
   );
 }
 
-interface Row {
-  readonly id: string;
-  readonly name: string;
-  readonly colour?: Project["colour"];
-}
-
-const rowOf = ({ id, colour, details }: Project): Row => ({
-  id,
-  colour,
-  name: details.name,
-});
-
-interface SwitcherProps {
-  readonly label: string;
-  /** What the menu lists. */
-  readonly menu: string;
-  readonly open: Row;
-  /** Everything that can be open, with what is. */
-  readonly others: readonly Row[];
+interface ProjectSwitcherProps {
+  readonly open: Project;
+  /** Every project of the workspace, with the open one. */
+  readonly projects: readonly Project[];
   readonly onOpen: (id: string) => void;
-  /** The item that creates another. */
-  readonly children: ReactNode;
 }
 
-/** Names what is open, and has a menu of the others. */
-function Switcher({
-  label,
-  menu,
-  open,
-  others,
-  onOpen,
-  children,
-}: SwitcherProps) {
+/** Names the open project, and has a menu of the others. */
+function ProjectSwitcher({ open, projects, onOpen }: ProjectSwitcherProps) {
+  const { name } = open.details;
   return (
     <Menu
-      label={menu}
+      label="Projects"
       trigger={
-        <Button className={styles.switcher} aria-label={label}>
-          <Mark name={open.name} colour={open.colour} size="medium" />
-          <span className={styles.name}>{open.name}</span>
+        <Button
+          className={styles.switcher}
+          aria-label={`${name}, go to another project`}
+        >
+          <Mark name={name} colour={open.colour} size="medium" />
+          <span className={styles.name}>{name}</span>
           <Icon name="chevron-down" />
         </Button>
       }
     >
-      {others.map(({ id, name, colour }) => (
+      {projects.map(({ id, colour, details }) => (
         <MenuItem
           key={id}
           id={id}
-          icon={<Mark name={name} colour={colour} size="small" />}
-          name={name}
+          icon={<Mark name={details.name} colour={colour} size="small" />}
+          name={details.name}
           isCurrent={id === open.id}
           onAction={() => onOpen(id)}
         />
       ))}
-      <MenuLine />
-      {children}
     </Menu>
   );
 }

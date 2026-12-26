@@ -1,30 +1,29 @@
 import { useEffect, useState } from "react";
+import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
-import { Button, IconButton } from "../components/Button";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
+import { MenuItem, MoreMenu } from "../components/Menu";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
 import { ItemActions } from "../features/items/ItemActions";
 import { ItemList } from "../features/items/ItemList";
 import { ItemPage } from "../features/items/ItemPage";
 import { NewItem } from "../features/items/NewItem";
-import { useCreateWritings, useItems } from "../features/items/queries";
+import { emptyScratch } from "../features/items/draft";
+import { projectKinds, workspaceKinds } from "../features/items/kindWords";
+import { useCreateItem, useItems } from "../features/items/queries";
+import type { Writings } from "../features/items/writings";
 import { DeleteProject } from "../features/projects/DeleteProject";
 import { EditProject, NewProject } from "../features/projects/ProjectForm";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
 import { errorWords } from "../features/words";
-import { useWorkspaces } from "../features/workspaces/queries";
-import {
-  FirstWorkspace,
-  NewWorkspace,
-  RenameWorkspace,
-} from "../features/workspaces/WorkspaceForm";
+import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
 import { WorkspaceHome } from "../features/workspaces/WorkspaceHome";
-import { Contents } from "./Contents";
+import type { Workspace } from "../ipc/types/Workspace";
+import { Contents, type Creation } from "./Contents";
 import styles from "./Frame.module.css";
-import { keepLastWorkspace, lastWorkspace } from "./lastWorkspace";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar } from "./TitleBar";
@@ -32,7 +31,6 @@ import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
 
 type OpenDialog =
-  | "new-workspace"
   | "rename-workspace"
   | "new-project"
   | "edit-project"
@@ -41,20 +39,21 @@ type OpenDialog =
   | "new-note"
   | "delete-item";
 
+export interface FrameProps {
+  readonly workspace: Workspace;
+  readonly writings: Writings;
+  /** Goes back to the choice of a workspace. */
+  readonly onLeave: () => void;
+}
+
 /**
- * The window: its bars, the contents of the open workspace, and the home of the workspace or of one of its projects, or
- * an item with its details.
+ * An open workspace: the bars, its contents, and the home of the workspace or of one of its projects, or an item with
+ * its details.
  */
-export function Frame() {
-  const workspaces = useWorkspaces();
-  const [workspaceId, setWorkspaceId] = useState(lastWorkspace);
-  const workspace =
-    workspaces.data?.find(({ id }) => id === workspaceId) ??
-    workspaces.data?.[0];
-  const projects = useProjects(workspace?.id);
+export function Frame({ workspace, writings, onLeave }: FrameProps) {
+  const projects = useProjects(workspace.id);
   const now = useNow();
   const places = usePlaces();
-  const writings = useCreateWritings();
   const [dialog, setDialog] = useState<OpenDialog>();
   const [isContentsShown, setContentsShown] = useState(true);
   // Beside the contents, a narrow window would leave little of the item.
@@ -63,46 +62,50 @@ export function Frame() {
   );
   const list = projects.data ?? [];
   const project = list.find(({ id }) => id === places.projectId);
-  const items = useItems(workspace?.id, project?.id);
+  const ofProject = useItems(workspace.id, project?.id);
+  const own = useItems(workspace.id, null);
+  const items = project ? ofProject : own;
   const itemList = items.data ?? [];
   const item = itemList.find(({ id }) => id === places.itemId);
-  const place = workspace &&
-    project &&
-    item && { workspaceId: workspace.id, projectId: project.id, id: item.id };
-  // Nothing is created while the list cannot be read: the core would refuse it too.
+  const place = item && {
+    workspaceId: workspace.id,
+    projectId: project?.id ?? null,
+    id: item.id,
+  };
+  const hasDetails = item && item.kind !== "scratch";
+  // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
-  const failed = [workspaces, projects].find(({ error }) => error);
-  const create = () => setDialog("new-project");
+  const newScratch = useCreateItem();
   const close = () => setDialog(undefined);
   // What is written is saved, and ends, wherever the person goes.
   const goTo = (id?: string) => {
     writings.end();
     places.goTo(id);
   };
-  const openItem = (id: string) => {
+  const openItem = (id: string, projectId?: string) => {
+    // Its own tab leads nowhere else, so what is written in it goes on.
+    if (id === item?.id) return;
     writings.end();
-    places.openItem(id);
+    places.openItem(id, projectId);
   };
   const closeItem = (id: string) => {
     writings.end();
     places.closeItem(id);
   };
-  const openWorkspace = (id: string) => {
-    setWorkspaceId(id);
-    keepLastWorkspace(id);
-    goTo();
-    close();
+  const createScratch = () => {
+    if (newScratch.isPending) return;
+    newScratch.mutate(
+      {
+        workspaceId: workspace.id,
+        projectId: null,
+        id: newId(),
+        details: emptyScratch,
+      },
+      { onSuccess: ({ id }) => openItem(id) },
+    );
   };
-
-  // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
-  useEffect(() => {
-    window.addEventListener("blur", writings.saveAll);
-    window.addEventListener("pagehide", writings.saveAll);
-    return () => {
-      window.removeEventListener("blur", writings.saveAll);
-      window.removeEventListener("pagehide", writings.saveAll);
-    };
-  }, [writings]);
+  const create = (what: Creation) =>
+    what === "scratch" ? createScratch() : setDialog(`new-${what}`);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -123,116 +126,110 @@ export function Frame() {
   return (
     <div className={styles.window}>
       <TitleBar
-        workspaces={workspaces.data ?? []}
         workspace={workspace}
         projects={list}
         project={project}
-        canCreate={canCreate}
-        onOpenWorkspace={openWorkspace}
-        onCreateWorkspace={() => setDialog("new-workspace")}
         onGoTo={goTo}
-        onCreate={create}
       />
       <div className={styles.middle}>
         <div className={styles.stripe}>
-          {workspace && (
-            <button
-              type="button"
-              aria-label="Contents"
-              aria-pressed={isContentsShown}
-              className={styles.switch}
-              onClick={() => setContentsShown(!isContentsShown)}
-            >
-              <Icon name="folder" />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label="Contents"
+            aria-pressed={isContentsShown}
+            className={styles.switch}
+            onClick={() => setContentsShown(!isContentsShown)}
+          >
+            <Icon name="folder" />
+          </button>
         </div>
-        {workspace && isContentsShown && (
+        {isContentsShown && (
           <Contents
             projects={list}
             openId={project?.id}
-            items={itemList}
+            items={project ? itemList : []}
+            ownItems={own.data ?? []}
             itemId={item?.id}
-            canCreate={canCreate}
+            blocked={[
+              ...(items.data ? [] : (["plan", "note"] as const)),
+              ...(own.data ? [] : (["scratch"] as const)),
+              ...(canCreate ? [] : (["project"] as const)),
+            ]}
             onGoTo={goTo}
             onOpenItem={openItem}
             onCreate={create}
-            onCreateItem={
-              project && items.data
-                ? (kind) => setDialog(`new-${kind}`)
-                : undefined
-            }
             onHide={() => setContentsShown(false)}
           />
         )}
         <main className={styles.panel}>
-          {workspace && (
-            <header className={styles.tabs}>
-              <Tabs
-                items={places.tabs.flatMap(
-                  (tab) => itemList.find(({ id }) => id === tab) ?? [],
-                )}
-                openId={item?.id}
-                onHome={() => goTo(project?.id)}
-                onOpen={openItem}
-                onClose={closeItem}
-              />
-              <span
-                className={styles.actions}
-                onMouseDownCapture={dropRepeatedClick}
-                onClickCapture={dropRepeatedClick}
-              >
-                {place && (
-                  <ItemActions
-                    key={place.id}
-                    place={place}
-                    writings={writings}
-                    onDelete={() => setDialog("delete-item")}
+          <header className={styles.tabs}>
+            <Tabs
+              items={places.tabs.flatMap(
+                (tab) => itemList.find(({ id }) => id === tab) ?? [],
+              )}
+              openId={item?.id}
+              onHome={() => goTo(project?.id)}
+              onOpen={(id) => openItem(id, project?.id)}
+              onClose={closeItem}
+            />
+            <span
+              className={styles.actions}
+              onMouseDownCapture={dropRepeatedClick}
+              onClickCapture={dropRepeatedClick}
+            >
+              {place && (
+                <ItemActions
+                  key={place.id}
+                  place={place}
+                  isScratch={!hasDetails}
+                  writings={writings}
+                  onDelete={() => setDialog("delete-item")}
+                />
+              )}
+              {project && !item && (
+                <MoreMenu>
+                  <MenuItem
+                    icon={<Icon name="pencil" />}
+                    name="Edit project"
+                    onAction={() => setDialog("edit-project")}
                   />
-                )}
-                {project && !item && (
-                  <>
-                    <IconButton
-                      icon="pencil"
-                      label="Edit project"
-                      onPress={() => setDialog("edit-project")}
-                    />
-                    <IconButton
-                      icon="trash"
-                      label="Delete project"
-                      onPress={() => setDialog("delete-project")}
-                    />
-                  </>
-                )}
-                {!project && (
-                  <>
-                    <IconButton
-                      icon="pencil"
-                      label="Rename workspace"
-                      onPress={() => setDialog("rename-workspace")}
-                    />
-                    <Button
-                      icon="plus"
-                      onPress={create}
-                      isDisabled={!canCreate}
-                    >
-                      New project
-                    </Button>
-                  </>
-                )}
-              </span>
-            </header>
-          )}
+                  <MenuItem
+                    icon={<Icon name="trash" />}
+                    name="Delete project"
+                    onAction={() => setDialog("delete-project")}
+                  />
+                </MoreMenu>
+              )}
+              {!project && !item && (
+                <MoreMenu>
+                  <MenuItem
+                    icon={<Icon name="pencil" />}
+                    name="Rename workspace"
+                    onAction={() => setDialog("rename-workspace")}
+                  />
+                  <MenuItem
+                    icon={<Icon name="switch" />}
+                    name="Switch workspace"
+                    onAction={onLeave}
+                  />
+                </MoreMenu>
+              )}
+            </span>
+          </header>
           <div className={styles.content}>
-            {failed?.error && (
+            {projects.error && (
               <div className={styles.failure}>
-                <Banner onRetry={() => void failed.refetch()}>
-                  {errorWords(failed.error)}
+                <Banner onRetry={() => void projects.refetch()}>
+                  {errorWords(projects.error)}
                 </Banner>
               </div>
             )}
-            {workspaces.data?.length === 0 && (
-              <FirstWorkspace onCreated={({ id }) => openWorkspace(id)} />
+            {newScratch.error && (
+              <div className={styles.failure}>
+                <Banner onRetry={createScratch}>
+                  {errorWords(newScratch.error)}
+                </Banner>
+              </div>
             )}
             {place && (
               <ItemPage key={place.id} place={place} writings={writings} />
@@ -245,39 +242,53 @@ export function Frame() {
                 onEdit={() => setDialog("edit-project")}
               >
                 <ItemList
+                  kinds={projectKinds}
                   items={items.data}
                   error={items.error}
                   now={now}
-                  onOpen={openItem}
-                  onCreate={(kind) => setDialog(`new-${kind}`)}
+                  onOpen={(id) => openItem(id, project.id)}
+                  onCreate={create}
                   onRetry={() => void items.refetch()}
                 />
               </ProjectHome>
             )}
-            {workspace && !project && (
+            {!project && !item && (
               <WorkspaceHome
-                key={workspace.id}
                 workspace={workspace}
                 projects={projects.data}
                 now={now}
                 onOpen={goTo}
-                onCreate={create}
-              />
+                onCreateScratch={own.data && createScratch}
+                onCreateNote={own.data && (() => create("note"))}
+                onCreateProject={
+                  canCreate ? () => create("project") : undefined
+                }
+              >
+                <ItemList
+                  kinds={workspaceKinds}
+                  items={own.data}
+                  error={own.error}
+                  now={now}
+                  onOpen={(id) => openItem(id)}
+                  isShort
+                  onRetry={() => void own.refetch()}
+                />
+              </WorkspaceHome>
             )}
           </div>
         </main>
-        {place && item && isDetailsShown && (
+        {place && hasDetails && isDetailsShown && (
           <Details
             key={place.id}
             workspaceId={place.workspaceId}
             projectId={place.projectId}
             item={item}
             items={itemList}
-            onOpen={openItem}
+            onOpen={(id) => openItem(id, project?.id)}
             onHide={() => setDetailsShown(false)}
           />
         )}
-        {place && (
+        {hasDetails && (
           <div className={styles.stripe} data-side="right">
             <button
               type="button"
@@ -295,21 +306,15 @@ export function Frame() {
         workspace={workspace}
         projects={list}
         project={project}
-        items={itemList}
+        items={[...(own.data ?? []), ...(ofProject.data ?? [])]}
         item={item}
         writings={writings}
         now={now}
       />
-      {dialog === "new-workspace" && (
-        <NewWorkspace
-          onCreated={({ id }) => openWorkspace(id)}
-          onClose={close}
-        />
-      )}
-      {dialog === "rename-workspace" && workspace && (
+      {dialog === "rename-workspace" && (
         <RenameWorkspace workspace={workspace} onClose={close} />
       )}
-      {dialog === "new-project" && workspace && (
+      {dialog === "new-project" && (
         <NewProject
           workspaceId={workspace.id}
           onCreated={({ id }) => {
@@ -333,14 +338,14 @@ export function Frame() {
           onClose={close}
         />
       )}
-      {(dialog === "new-plan" || dialog === "new-note") && project && (
+      {(dialog === "new-plan" || dialog === "new-note") && (
         <NewItem
-          workspaceId={project.workspaceId}
-          projectId={project.id}
+          workspaceId={workspace.id}
+          projectId={project?.id ?? null}
           kind={dialog === "new-plan" ? "plan" : "note"}
           onCreated={(created) => {
-            openItem(created.id);
-            writings.start(project.workspaceId, created);
+            openItem(created.id, project?.id);
+            writings.start(workspace.id, created);
             close();
           }}
           onClose={close}

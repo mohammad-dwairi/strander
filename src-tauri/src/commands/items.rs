@@ -1,4 +1,4 @@
-//! The items of a project: its plans and notes, and the links between them.
+//! The items of a project or of a workspace itself, and the links between them.
 
 use rover_core::records::{Item, ItemDetails, ItemSummary, Records};
 use rover_core::values::Id;
@@ -9,26 +9,29 @@ use ts_rs::TS;
 use super::arguments::Checked;
 use super::error::CommandError;
 
-/// The project whose items are read.
+/// The place whose items are read: a project, or the workspace itself when `projectId` is null. The field is never left
+/// out, here and below, so that a project that was forgotten is not taken for the workspace.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
-pub struct ItemsOfProject {
+pub struct ItemsOfPlace {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
 }
 
-/// One item of a project.
+/// One item of a place.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
-pub struct ItemOfProject {
+pub struct ItemOfPlace {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
 }
@@ -40,8 +43,9 @@ pub struct ItemOfProject {
 pub struct NewItem {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
     details: ItemDetails,
@@ -54,8 +58,9 @@ pub struct NewItem {
 pub struct ItemChange {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
     revision: u32,
@@ -69,33 +74,35 @@ pub struct ItemChange {
 pub struct ItemDeletion {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
     revision: u32,
 }
 
-/// Two items of a project, in either order.
+/// Two items of a place, in either order.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct ItemLink {
     #[ts(type = "string")]
     workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
     #[ts(type = "string")]
     other_id: Id,
 }
 
-/// Every item of a project without what is written in it, the oldest first.
+/// Every item of a place without what is written in it, the oldest first.
 #[tauri::command]
 pub async fn list_items(
     records: State<'_, Records>,
-    args: Checked<ItemsOfProject>,
+    args: Checked<ItemsOfPlace>,
 ) -> Result<Vec<ItemSummary>, CommandError> {
     let Checked(args) = args;
     Ok(records
@@ -107,7 +114,7 @@ pub async fn list_items(
 #[tauri::command]
 pub async fn read_item(
     records: State<'_, Records>,
-    args: Checked<ItemOfProject>,
+    args: Checked<ItemOfPlace>,
 ) -> Result<Item, CommandError> {
     let Checked(args) = args;
     Ok(records

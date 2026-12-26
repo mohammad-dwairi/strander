@@ -10,7 +10,11 @@ import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../components/Menu";
 import { KindIcon } from "../features/items/KindIcon";
-import { kinds, kindWords } from "../features/items/kindWords";
+import {
+  kindWords,
+  projectKinds,
+  workspaceKinds,
+} from "../features/items/kindWords";
 import { Mark } from "../features/Mark";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
@@ -19,6 +23,11 @@ import styles from "./Contents.module.css";
 
 const HOME = "home";
 const PROJECTS = "projects";
+/** The key of a group of the workspace's own items, apart from those of the open project. */
+const ownGroup = (kind: ItemKind) => `own-${kind}`;
+
+/** What a person can create from the contents. */
+export type Creation = ItemKind | "project";
 
 export interface ContentsProps {
   readonly projects: readonly Project[];
@@ -26,14 +35,17 @@ export interface ContentsProps {
   readonly openId?: string;
   /** What the open project holds. */
   readonly items: readonly ItemSummary[];
+  /** What the workspace holds outside its projects. */
+  readonly ownItems: readonly ItemSummary[];
   /** The id of the item on screen, or nothing for a home page. */
   readonly itemId?: string;
-  readonly canCreate: boolean;
+  /** What cannot be created now, because the list it goes into is not read. */
+  readonly blocked: readonly Creation[];
   readonly onGoTo: (id?: string) => void;
-  readonly onOpenItem: (id: string) => void;
-  readonly onCreate: () => void;
-  /** Creates an item in the open project, or nothing while there is none to create it in. */
-  readonly onCreateItem?: (kind: ItemKind) => void;
+  /** Goes to an item of a project, or to one of the workspace itself. */
+  readonly onOpenItem: (id: string, projectId?: string) => void;
+  /** Creates a plan or a note in what is open, and a scratch or a project in the workspace. */
+  readonly onCreate: (what: Creation) => void;
   readonly onHide: () => void;
 }
 
@@ -42,52 +54,49 @@ export function Contents({
   projects,
   openId,
   items,
+  ownItems,
   itemId,
-  canCreate,
+  blocked,
   onGoTo,
   onOpenItem,
   onCreate,
-  onCreateItem,
   onHide,
 }: ContentsProps) {
   const [folded, setFolded] = useState<ReadonlySet<Key>>(() => new Set());
-  const groups = kinds.filter((kind) => items.some((i) => i.kind === kind));
-  const rows = [PROJECTS, ...projects.map(({ id }) => id), ...groups];
-  const isGroup = (key: Key): key is ItemKind =>
-    groups.some((kind) => kind === key);
-  const create = (
-    <IconButton
-      icon="plus"
-      label={onCreateItem ? "New" : "New project"}
-      shortcut={onCreateItem ? undefined : "⌘N"}
-      isDisabled={!canCreate}
-      onPress={onCreateItem ? undefined : onCreate}
+  const groups = projectKinds.filter((kind) => has(items, kind));
+  const ownGroups = workspaceKinds.filter((kind) => has(ownItems, kind));
+  const rows: Key[] = [
+    PROJECTS,
+    ...projects.map(({ id }) => id),
+    ...groups,
+    ...ownGroups.map(ownGroup),
+  ];
+  const folders: Key[] = [PROJECTS, ...groups, ...ownGroups.map(ownGroup)];
+  const newItem = (kind: ItemKind) => (
+    <MenuItem
+      icon={<KindIcon kind={kind} />}
+      name={`New ${kindWords[kind].one}`}
+      isDisabled={blocked.includes(kind)}
+      onAction={() => onCreate(kind)}
     />
   );
   return (
     <section aria-label="Contents" className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>Contents</h2>
-        {onCreateItem ? (
-          <Menu label="New" trigger={create}>
-            {kinds.map((kind) => (
-              <MenuItem
-                key={kind}
-                icon={<KindIcon kind={kind} />}
-                name={`New ${kindWords[kind].one}`}
-                onAction={() => onCreateItem(kind)}
-              />
-            ))}
-            <MenuLine />
-            <MenuItem
-              icon={<Icon name="folder" />}
-              name="New project"
-              onAction={onCreate}
-            />
-          </Menu>
-        ) : (
-          create
-        )}
+        <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
+          {openId && newItem("plan")}
+          {newItem("note")}
+          {openId && <MenuLine />}
+          {newItem("scratch")}
+          <MenuItem
+            icon={<Icon name="folder" />}
+            name="New project"
+            shortcut="⌘N"
+            isDisabled={blocked.includes("project")}
+            onAction={() => onCreate("project")}
+          />
+        </Menu>
         <IconButton icon="minus" label="Hide contents" onPress={onHide} />
       </header>
       <Tree
@@ -98,8 +107,10 @@ export function Contents({
         selectedKeys={[itemId ?? openId ?? HOME]}
         onSelectionChange={(keys) => {
           for (const key of keys) {
-            if (key === PROJECTS || isGroup(key)) toggle(key);
+            if (folders.includes(key)) toggle(key);
             else if (items.some(({ id }) => id === key))
+              onOpenItem(String(key), openId);
+            else if (ownItems.some(({ id }) => id === key))
               onOpenItem(String(key));
             else onGoTo(key === HOME ? undefined : String(key));
           }
@@ -143,21 +154,27 @@ export function Contents({
                   />
                   <span className={styles.name}>{project.details.name}</span>
                 </TreeItemContent>
-                {project.id === openId && groups.map(groupRow)}
+                {project.id === openId &&
+                  groups.map((kind) => groupRow(kind, kind, items))}
               </TreeItem>
             ))}
           </TreeItem>
         )}
+        {ownGroups.map((kind) => groupRow(ownGroup(kind), kind, ownItems))}
       </Tree>
     </section>
   );
 
-  function groupRow(kind: ItemKind) {
+  function groupRow(
+    key: string,
+    kind: ItemKind,
+    items: readonly ItemSummary[],
+  ) {
     const { many } = kindWords[kind];
     return (
-      <TreeItem key={kind} id={kind} textValue={many} className={styles.row}>
+      <TreeItem key={key} id={key} textValue={many} className={styles.row}>
         <TreeItemContent>
-          <Chevron isFolded={folded.has(kind)} />
+          <Chevron isFolded={folded.has(key)} />
           <Icon name="folder" />
           <span className={styles.name}>{many}</span>
         </TreeItemContent>
@@ -182,6 +199,9 @@ export function Contents({
     setFolded(next);
   }
 }
+
+const has = (items: readonly ItemSummary[], kind: ItemKind) =>
+  items.some((item) => item.kind === kind);
 
 function Chevron({ isFolded }: { readonly isFolded: boolean }) {
   return (

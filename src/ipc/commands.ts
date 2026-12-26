@@ -4,8 +4,8 @@ import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
 import type { ItemDeletion } from "./types/ItemDeletion";
 import type { ItemLink } from "./types/ItemLink";
-import type { ItemOfProject } from "./types/ItemOfProject";
-import type { ItemsOfProject } from "./types/ItemsOfProject";
+import type { ItemOfPlace } from "./types/ItemOfPlace";
+import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
@@ -29,10 +29,10 @@ interface Commands {
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
   link_items: { args: ItemLink; result: null };
-  list_items: { args: ItemsOfProject; result: ItemSummary[] };
+  list_items: { args: ItemsOfPlace; result: ItemSummary[] };
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
-  read_item: { args: ItemOfProject; result: Item };
+  read_item: { args: ItemOfPlace; result: Item };
   unlink_items: { args: ItemLink; result: null };
   write_log: { args: PageLine; result: null };
 }

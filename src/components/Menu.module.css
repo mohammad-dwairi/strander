@@ -32,6 +32,11 @@
   margin-left: auto;
 }
 
+kbd.end {
+  color: var(--text-muted);
+  font: inherit;
+}
+
 .item[data-focused] {
   background: var(--bg-row-selected);
   color: var(--text-strong);
