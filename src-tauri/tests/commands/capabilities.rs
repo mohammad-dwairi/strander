@@ -8,6 +8,9 @@ use std::path::Path;
 use serde_json::Value;
 
 const DRAG: &str = "core:window:allow-start-dragging";
+const CLOSE: &str = "core:window:allow-close";
+const IS_FULL: &str = "core:window:allow-is-fullscreen";
+const SET_FULL: &str = "core:window:allow-set-fullscreen";
 const ZOOM: &str = "core:window:allow-internal-toggle-maximize";
 
 /// Every capability file, by the window it names, with all it grants.
@@ -15,6 +18,9 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
     "main",
     &[
         DRAG,
+        CLOSE,
+        IS_FULL,
+        SET_FULL,
         ZOOM,
         "allow-change-folder",
         "allow-change-item",

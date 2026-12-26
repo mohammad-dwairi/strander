@@ -187,7 +187,7 @@ const projectTab = (name: string) =>
   );
 /** Goes to the workspace's home from a project, whose tab stays. */
 const goHome = async () => {
-  await user.click(projectTab("Acme")!);
+  await user.click(projectTab("Home")!);
   await user.click(screen.getByRole("row", { name: "Home" }));
 };
 const textOf = (id: string) => {
@@ -195,12 +195,10 @@ const textOf = (id: string) => {
   return content.kind === "plan" ? content : content.text;
 };
 
-/** Starts Rover and enters the workspace. */
+/** Starts Rover, which enters the only workspace. */
 async function enter() {
   render(<App />);
-  await main().findByRole("heading", { name: "Choose a workspace" });
-  await user.keyboard("{Enter}");
-  await main().findByRole("group", { name: "Quick actions" });
+  await screen.findByRole("group", { name: "Quick actions" });
 }
 
 /** Asks to delete the item on screen. */
@@ -514,7 +512,7 @@ describe("the time of the last save", () => {
 describe("a project that the person comes back to", () => {
   it("should be where they left it, with its tabs", async () => {
     await show("Raft in one page");
-    await user.click(projectTab("Acme")!);
+    await user.click(projectTab("Home")!);
     expect(
       main().getByRole("heading", { level: 1, name: "Acme" }),
     ).toBeTruthy();
@@ -761,7 +759,7 @@ describe("what a workspace has of its own", () => {
     failures.change_item = "app.internal";
     await write("Text", "July: ");
     await user.click(tab("Home")!);
-    await user.click(button("More"));
+    await user.click(screen.getByRole("button", { name: "Settings" }));
     await user.click(
       screen.getByRole("menuitem", { name: "Switch workspace" }),
     );

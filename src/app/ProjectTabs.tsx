@@ -2,23 +2,20 @@ import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
-import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./ProjectTabs.module.css";
 
 export interface ProjectTabsProps {
-  readonly workspace: Workspace;
   /** The projects that are open, in the order of their tabs. */
   readonly projects: readonly Project[];
-  /** The one on screen, or nothing for the workspace itself. */
+  /** The one on screen, or nothing for Home. */
   readonly openId?: string;
-  /** Goes to a project where the person left it, or to the workspace itself. */
+  /** Goes to a project where the person left it, or to Home. */
   readonly onGoTo: (id?: string) => void;
   readonly onClose: (id: string) => void;
 }
 
-/** The projects that are open in the window, side by side under the title bar, after the workspace that they are in. */
+/** The projects that are open in the window, side by side under the title bar, after Home. */
 export function ProjectTabs({
-  workspace,
   projects,
   openId,
   onGoTo,
@@ -26,18 +23,14 @@ export function ProjectTabs({
 }: ProjectTabsProps) {
   return (
     <nav aria-label="Open projects" className={styles.tabs}>
-      <span
-        className={styles.tab}
-        data-workspace
-        data-open={!openId || undefined}
-      >
+      <span className={styles.tab} data-home data-open={!openId || undefined}>
         <Button
           aria-current={openId ? undefined : "page"}
           className={styles.name}
           onPress={() => onGoTo()}
         >
-          <Mark name={workspace.name} size="small" />
-          <span className={styles.title}>{workspace.name}</span>
+          <Icon name="home" />
+          <span className={styles.title}>Home</span>
         </Button>
       </span>
       {projects.map(({ id, colour, details: { name } }) => (

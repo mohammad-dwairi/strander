@@ -1,0 +1,32 @@
+/* It lies in the gap beside the element that it stands in, and takes no room. */
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  border-radius: 4px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+
+.handle[data-side="left"] {
+  left: -7px;
+}
+
+.handle[data-side="right"] {
+  right: -7px;
+}
+
+.handle::after {
+  display: block;
+  width: 1px;
+  height: 100%;
+  margin: 0 auto;
+  content: "";
+}
+
+.handle:hover::after,
+.handle:active::after {
+  background: var(--line-field);
+}

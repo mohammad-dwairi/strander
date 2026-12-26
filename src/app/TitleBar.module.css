@@ -5,13 +5,14 @@
 }
 
 .bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 44px;
+  height: 40px;
 
   /* The start leaves room for the window's controls, which the Mac draws over the bar. */
-  padding: 0 12px 0 88px;
+  padding: 0 6px 0 85px;
 }
 
 .top[data-glow="home"] {
@@ -38,9 +39,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   max-width: 240px;
-  height: 30px;
+  height: 28px;
   padding: 0 8px;
   border: 0;
   border-radius: 7px;
@@ -58,8 +59,6 @@
 
 .name {
   overflow: hidden;
-  color: var(--text-strong);
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

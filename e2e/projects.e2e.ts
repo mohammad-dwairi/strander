@@ -28,6 +28,8 @@ describe("projects that are open in the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
     for (const name of names)
       await call("create_project", {
         workspaceId,
@@ -42,7 +44,7 @@ describe("projects that are open in the built app", () => {
     for (const name of names) {
       await $("main").$(`button*=${name}`).click();
       await expect(title()).toHaveText(name);
-      await tab(workspace).click();
+      await tab("Home").click();
       await expect(title()).toHaveText(workspace);
     }
 

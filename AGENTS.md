@@ -65,11 +65,13 @@ src/                the page
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
-  offers the one that was open last first. A workspace and a project each have a home page. The page keeps ids alone from
-  one launch to the next: that of the last workspace, and those of the projects that were open last in each, and that
-  have a tab.
-- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, after the tab of the workspace
-  they are in. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
+  offers the one that was open last first. The only one there is opens without the choice. After that a person need not
+  think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A workspace and a
+  project each have a home page. From one launch to the next the page keeps the widths of the panels, and of records
+  their ids alone: that of the last workspace, and those of the projects that were open last in each, and that have a
+  tab.
+- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, after the tab "Home", which is the home page
+  of the workspace. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
 - **A new project is made in the workspace**, never from inside a project. What the title bar's "+" and ⌘N offer is what
   can be created where the person is.
@@ -79,8 +81,9 @@ src/                the page
   projects are never listed in the contents. These have every item of what is open, because a person looks for one where
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.
-- **Always in sight is what a person uses often.** What is done seldom, such as to go to another workspace, to rename or
-  to delete, is in the `MoreMenu` of the page that it is about.
+- **Always in sight is what a person uses often.** What is done seldom, such as to rename or to delete, is in the
+  `MoreMenu` of the page that it is about. What is about the workspace is in the menu of the gear.
+- **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
 - **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
   is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
@@ -152,6 +155,9 @@ everything through commands, and never reads a file, starts a process, holds a s
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
+- Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
+  fills the screen. macOS hides the window's three buttons in full screen, so `src/app/WindowControls.tsx` draws them
+  there, and there alone.
 - A drag from outside is refused by `src/app/useRefusedDrops.ts`: files, links and text. Only a row of the contents can be
   dropped, by its own type. Tauri's own handler of drags is off for it, because it takes every drag before the page.
 - The web view's own menu has "Reload" in it, which loses what is typed. `src/app/useContextMenu.ts` keeps it from the

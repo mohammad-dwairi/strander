@@ -4,7 +4,7 @@
   gap: 2px;
 
   /* They start where the panels do, with room for the ring of the focus, which what scrolls would cut. */
-  padding: 2px 6px 5px 40px;
+  padding: 0 6px 5px 40px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -15,11 +15,11 @@
   display: flex;
   flex: 1 1 0;
   min-width: 150px;
-  height: 28px;
+  height: 30px;
   border-radius: 7px;
 }
 
-.tab[data-workspace] {
+.tab[data-home] {
   flex: none;
   min-width: 0;
   max-width: 200px;
@@ -51,7 +51,7 @@
   background: transparent;
 }
 
-.tab[data-workspace] .name {
+.tab[data-home] .name {
   padding: 0 12px;
 }
 
@@ -68,7 +68,7 @@
 /* In sight on the tab that is open and under the pointer, and for the keyboard when it gets there. */
 .close {
   position: absolute;
-  top: 4px;
+  top: 5px;
   right: 5px;
   display: flex;
   align-items: center;

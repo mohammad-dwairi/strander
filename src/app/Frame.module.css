@@ -55,6 +55,13 @@
   color: var(--text-strong);
 }
 
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .panel {
   display: flex;
   flex: 1;
