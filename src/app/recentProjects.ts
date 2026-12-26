@@ -1,20 +1,13 @@
 import type { Project } from "../ipc/types/Project";
+import { keepIds, keptIds } from "./keptIds";
 
 /** More than are ever shown, because some of them can be gone by then. */
 const MOST = 20;
 const keyOf = (workspaceId: string) => `recent-projects-${workspaceId}`;
 
 /** The ids of the projects that the person opened last in the workspace on this Mac, the last one first. */
-export function recentProjects(workspaceId: string): readonly string[] {
-  try {
-    const ids: unknown = JSON.parse(
-      localStorage.getItem(keyOf(workspaceId)) ?? "[]",
-    );
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
+export const recentProjects = (workspaceId: string) =>
+  keptIds(keyOf(workspaceId));
 
 /** Puts a project first among them, and keeps them for the next launch. */
 export function keepRecentProject(
@@ -23,11 +16,7 @@ export function keepRecentProject(
   id: string,
 ) {
   const ids = [id, ...recent.filter((other) => other !== id)].slice(0, MOST);
-  try {
-    localStorage.setItem(keyOf(workspaceId), JSON.stringify(ids));
-  } catch {
-    // Storage that is refused or full changes only which projects the next launch offers first.
-  }
+  keepIds(keyOf(workspaceId), ids);
   return ids;
 }
 

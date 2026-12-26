@@ -66,7 +66,13 @@ src/                the page
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
   offers the one that was open last first. A workspace and a project each have a home page. The page keeps ids alone from
-  one launch to the next: that of the last workspace, and those of the projects that were open last in each.
+  one launch to the next: that of the last workspace, and those of the projects that were open last in each, and that
+  have a tab.
+- **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, after the tab of the workspace
+  they are in. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
+  title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
+- **A new project is made in the workspace**, never from inside a project. What the title bar's "+" and ⌘N offer is what
+  can be created where the person is.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
   hundreds of projects. So the contents, a menu and a home page show the few that the person needs now and lead to
   a page with all, `components/ListPage.tsx`, which is searched by typing. A choice among records is searched too. The

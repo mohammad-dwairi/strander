@@ -1,117 +1,161 @@
+import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "react-aria-components";
+import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../components/Menu";
+import { Menu, MenuItem, MenuLine, MenuSection } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
+import { type Listed, ListedIcon, listWords } from "./lists";
 import styles from "./TitleBar.module.css";
 
 export interface TitleBarProps {
-  /** The open workspace, or nothing before one was chosen. */
-  readonly workspace?: Workspace;
-  /** The projects that the person opened last, with the open one. */
-  readonly projects?: readonly Project[];
-  /** The project on screen, or nothing for the workspace itself. */
+  /** The colour of the project on screen, which the bar glows in. */
   readonly project?: Project;
-  readonly onGoTo?: (id?: string) => void;
-  /** Goes to the page with all projects. */
-  readonly onShowAll?: () => void;
+  /** What the bar has in an open workspace. Before one was chosen it is empty. */
+  readonly children?: ReactNode;
+  /** The tabs of the open projects, in a row of their own under it. */
+  readonly tabs?: ReactNode;
 }
 
 /**
- * The bar across the top, under the Mac's window controls: the workspace, which leads to its home, and the project in
- * it, with the way to others. A press on what carries Tauri's drag-region attribute drags the window, so no control
- * carries it.
+ * The bar across the top, under the Mac's window controls. A press on what carries Tauri's drag-region attribute drags
+ * the window, so no control carries it.
  */
-export function TitleBar({
-  workspace,
-  projects = [],
-  project,
-  onGoTo,
-  onShowAll,
-}: TitleBarProps) {
+export function TitleBar({ project, children, tabs }: TitleBarProps) {
   return (
-    <header
-      data-tauri-drag-region
-      data-glow={project?.colour ?? "home"}
-      className={styles.bar}
-    >
-      {workspace && onGoTo && (
-        <div data-tauri-drag-region className={styles.place}>
-          <Button
-            aria-label={`${workspace.name}, go to its home`}
-            className={styles.switcher}
-            onPress={() => onGoTo()}
-          >
-            <Mark name={workspace.name} size="medium" />
-            <span className={styles.name}>{workspace.name}</span>
-          </Button>
-          {project && onShowAll && (
-            <>
-              <span aria-hidden className={styles.slash}>
-                /
-              </span>
-              <ProjectSwitcher
-                open={project}
-                projects={projects}
-                onOpen={onGoTo}
-                onShowAll={onShowAll}
-              />
-            </>
-          )}
-        </div>
-      )}
-      <span data-tauri-drag-region className={styles.space} />
+    <header data-glow={project?.colour ?? "home"} className={styles.top}>
+      <div data-tauri-drag-region className={styles.bar}>
+        {children}
+      </div>
+      {tabs}
     </header>
   );
 }
 
-interface ProjectSwitcherProps {
-  readonly open: Project;
-  /** The ones that the person opened last, with the open one. */
-  readonly projects: readonly Project[];
-  readonly onOpen: (id: string) => void;
+export interface ToolbarProps {
+  readonly workspace: Workspace;
+  /** The project on screen, or nothing for the workspace itself. */
+  readonly project?: Project;
+  /** The projects that have a tab, in the order of the tabs. */
+  readonly open: readonly Project[];
+  /** The others that the person opened last. */
+  readonly recent: readonly Project[];
+  /** What can be created where the person is, and what of it cannot be now. */
+  readonly creatable: readonly Listed[];
+  readonly blocked: readonly Listed[];
+  /** Whether something is in front of the window, so that ⌘N opens nothing over it. */
+  readonly isCovered: boolean;
+  readonly onGoTo: (id: string) => void;
+  /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
+  readonly onCreate: (what: Listed) => void;
 }
 
-/** Names the open project, and has a menu of the ones opened before it and the way to all. */
-function ProjectSwitcher({
+/** The title bar's controls: where the window is, with the way to other projects, and what is new. */
+export function Toolbar({
+  workspace,
+  project,
   open,
-  projects,
-  onOpen,
+  recent,
+  creatable,
+  blocked,
+  isCovered,
+  onGoTo,
   onShowAll,
-}: ProjectSwitcherProps) {
-  const { name } = open.details;
+  onCreate,
+}: ToolbarProps) {
+  const name = project?.details.name ?? workspace.name;
+  const row = ({ id, colour, details }: Project) => (
+    <MenuItem
+      key={id}
+      id={id}
+      icon={<Mark name={details.name} colour={colour} size="small" />}
+      name={details.name}
+      isCurrent={id === project?.id}
+      onAction={() => onGoTo(id)}
+    />
+  );
+  return (
+    <>
+      <Menu
+        label="Projects"
+        trigger={
+          <Button
+            className={styles.switcher}
+            aria-label={`${name}, go to another project`}
+          >
+            <Mark name={name} colour={project?.colour} size="medium" />
+            <span className={styles.name}>{name}</span>
+            <Icon name="chevron-down" />
+          </Button>
+        }
+      >
+        {open.length > 0 && (
+          <MenuSection title="Open projects">{open.map(row)}</MenuSection>
+        )}
+        {recent.length > 0 && (
+          <MenuSection title="Recent projects">{recent.map(row)}</MenuSection>
+        )}
+        {open.length + recent.length > 0 && <MenuLine />}
+        <MenuItem
+          icon={<Icon name="folder" />}
+          name="All projects"
+          onAction={onShowAll}
+        />
+      </Menu>
+      <span data-tauri-drag-region className={styles.space} />
+      <NewMenu
+        creatable={creatable}
+        blocked={blocked}
+        isCovered={isCovered}
+        onCreate={onCreate}
+      />
+    </>
+  );
+}
+
+/** What can be created where the person is. The keys open it too. */
+function NewMenu({
+  creatable,
+  blocked,
+  isCovered,
+  onCreate,
+}: Pick<ToolbarProps, "creatable" | "blocked" | "isCovered" | "onCreate">) {
+  const [isOpen, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const isNew =
+        event.key.toLowerCase() === "n" &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey;
+      if (!isNew) return;
+      event.preventDefault();
+      // What is typed in a dialog would be behind the menu.
+      if (!isCovered) setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isCovered]);
+
   return (
     <Menu
-      label="Projects"
-      trigger={
-        <Button
-          className={styles.switcher}
-          aria-label={`${name}, go to another project`}
-        >
-          <Mark name={name} colour={open.colour} size="medium" />
-          <span className={styles.name}>{name}</span>
-          <Icon name="chevron-down" />
-        </Button>
-      }
+      label="Create"
+      isOpen={isOpen}
+      onOpenChange={setOpen}
+      trigger={<IconButton icon="plus" label="Create" shortcut="⌘N" />}
     >
-      {projects.map(({ id, colour, details }) => (
+      {creatable.map((what) => (
         <MenuItem
-          key={id}
-          id={id}
-          icon={<Mark name={details.name} colour={colour} size="small" />}
-          name={details.name}
-          isCurrent={id === open.id}
-          onAction={() => onOpen(id)}
+          key={what}
+          icon={<ListedIcon what={what} />}
+          name={`New ${listWords(what).one}`}
+          isDisabled={blocked.includes(what)}
+          onAction={() => onCreate(what)}
         />
       ))}
-      <MenuLine />
-      <MenuItem
-        icon={<Icon name="folder" />}
-        name="All projects"
-        onAction={onShowAll}
-      />
     </Menu>
   );
 }
