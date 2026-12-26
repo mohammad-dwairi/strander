@@ -22,7 +22,7 @@ pub use item::{
     Content, Decision, Item, ItemDetails, ItemKind, ItemSummary, Note, Part, PartState, Plan,
     Scratch, Section,
 };
-pub use model::{Colour, Project, ProjectDetails, Workspace};
+pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 
 /// The most workspaces Rover keeps.
 pub const MOST_WORKSPACES: usize = 50;
@@ -75,6 +75,16 @@ impl Records {
     ) -> Result<Workspace, RecordError> {
         self.on_disk(move |file| file.change_workspace(id, revision, name))
             .await
+    }
+
+    /// When an item of `workspace` was last saved, of any of its projects or of the workspace itself. A link and a
+    /// deletion count too. The dates of the workspace and of its projects are in these.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, and when the records cannot be read.
+    pub async fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
+        self.on_disk(move |file| file.last_saved(workspace)).await
     }
 
     /// Every project of `workspace`, the oldest first.

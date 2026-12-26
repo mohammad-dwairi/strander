@@ -1,6 +1,6 @@
 //! The person's workspaces.
 
-use rover_core::records::{Records, Workspace};
+use rover_core::records::{LastSaved, Records, Workspace};
 use rover_core::values::{Id, Line};
 use serde::Deserialize;
 use tauri::State;
@@ -32,6 +32,15 @@ pub struct WorkspaceChange {
     name: Line<80>,
 }
 
+/// The workspace to ask about.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct SavedInWorkspace {
+    #[ts(type = "string")]
+    workspace_id: Id,
+}
+
 /// Every workspace, the oldest first.
 #[tauri::command]
 pub async fn list_workspaces(
@@ -60,4 +69,14 @@ pub async fn change_workspace(
 ) -> Result<Workspace, CommandError> {
     let Checked(WorkspaceChange { id, revision, name }) = args;
     Ok(records.change_workspace(id, revision, name).await?)
+}
+
+/// When an item of a workspace was last saved, in whichever of its projects.
+#[tauri::command]
+pub async fn read_last_saved(
+    records: State<'_, Records>,
+    args: Checked<SavedInWorkspace>,
+) -> Result<LastSaved, CommandError> {
+    let Checked(SavedInWorkspace { workspace_id }) = args;
+    Ok(records.last_saved(workspace_id).await?)
 }

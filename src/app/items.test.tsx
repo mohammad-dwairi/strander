@@ -82,6 +82,7 @@ let kept: Item[];
 let links: [string, string][];
 let changes: ItemDetails[];
 let failures: Record<string, string>;
+let savedBefore: string | null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -89,6 +90,7 @@ beforeEach(() => {
   links = [];
   changes = [];
   failures = {};
+  savedBefore = null;
   const at = ({ id, revision }: { id: string; revision?: number }) => {
     const found = kept.find((item) => item.id === id);
     const code = !found
@@ -106,6 +108,8 @@ beforeEach(() => {
         return [acme];
       case "list_projects":
         return [checkout, teach];
+      case "read_last_saved":
+        return { at: savedBefore };
       case "list_items":
         return kept
           .filter((i) => i.projectId === (args as ItemOfPlace).projectId)
@@ -461,6 +465,22 @@ describe("the time of the last save", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
 
     await status().findByText(/^Saved \d\d:\d\d$/);
+  });
+
+  it("should be at the workspace's home that of what an earlier launch saved in a project", async () => {
+    savedBefore = "2026-12-04T20:19:00Z";
+
+    await enter();
+
+    await status().findByText("Saved 4 December");
+  });
+
+  it("should be that of the records when the core cannot tell more", async () => {
+    failures.read_last_saved = "records.unavailable";
+
+    await enter();
+
+    expect(status().getByText("Saved 1 December")).toBeTruthy();
   });
 
   it("should be that of a deletion, also on another page", async () => {

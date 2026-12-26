@@ -97,6 +97,8 @@ beforeEach(() => {
         );
       case "list_workspaces":
         return workspaces;
+      case "read_last_saved":
+        return { at: null };
       case "list_items":
         return [];
       case "create_workspace": {

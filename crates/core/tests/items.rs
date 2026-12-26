@@ -1,6 +1,7 @@
 //! The items of a project and of a workspace, kept in a real folder.
 
 use std::fs;
+use std::time::{Duration, SystemTime};
 
 use rover_core::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
@@ -309,4 +310,55 @@ async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
         assert_eq!(records.list_projects(id(WORKSPACE)).await.unwrap().len(), 1);
     }
+}
+
+#[tokio::test]
+async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
+    let (folder, records) = records().await;
+    let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
+    let name = Line::parse("Personal").unwrap();
+    (records.create_workspace(id(0xa2), name).await).unwrap();
+    let saved = async |workspace| {
+        let again = Records::new(folder.path());
+        again.last_saved(workspace).await.unwrap().at
+    };
+    assert_eq!(saved(workspace).await, None);
+    create(&records, 1, note("Raft in one page")).await;
+    create(&records, 2, note("Leases")).await;
+    let own = folder
+        .path()
+        .join(format!("items/workspace-{workspace}.json"));
+    (records
+        .create_item(workspace, None, id(3), note("Of the workspace itself"))
+        .await)
+        .unwrap();
+
+    // Every file is made old before each step, so that only the step can have made one new.
+    let of_project = folder.path().join(format!("items/{}.json", id(PROJECT)));
+    let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+    let make_old = || {
+        for path in [&own, &of_project] {
+            let file = fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(old).unwrap();
+        }
+    };
+    make_old();
+    assert_eq!(saved(workspace).await, Some(old.into()));
+
+    (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
+    assert!(saved(workspace).await.unwrap() > old);
+
+    make_old();
+    (records.delete_item(workspace, project, id(1), 1).await).unwrap();
+    assert!(saved(workspace).await.unwrap() > old);
+
+    make_old();
+    (records.delete_item(workspace, None, id(3), 1).await).unwrap();
+    assert!(saved(workspace).await.unwrap() > old);
+
+    assert_eq!(saved(id(0xa2)).await, None);
+    assert_eq!(
+        records.last_saved(id(0xa3)).await,
+        Err(RecordError::WorkspaceNotFound)
+    );
 }

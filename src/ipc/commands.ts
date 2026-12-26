@@ -7,6 +7,7 @@ import type { ItemLink } from "./types/ItemLink";
 import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
+import type { LastSaved } from "./types/LastSaved";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewWorkspace } from "./types/NewWorkspace";
@@ -15,6 +16,7 @@ import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
+import type { SavedInWorkspace } from "./types/SavedInWorkspace";
 import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
 
@@ -33,6 +35,7 @@ interface Commands {
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   read_item: { args: ItemOfPlace; result: Item };
+  read_last_saved: { args: SavedInWorkspace; result: LastSaved };
   unlink_items: { args: ItemLink; result: null };
   write_log: { args: PageLine; result: null };
 }
@@ -54,6 +57,7 @@ export const commandNames = Object.keys({
   list_projects: true,
   list_workspaces: true,
   read_item: true,
+  read_last_saved: true,
   unlink_items: true,
   write_log: true,
 } satisfies Record<CommandName, true>);

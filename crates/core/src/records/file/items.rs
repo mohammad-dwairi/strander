@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 
 use super::RecordsFile;
 use crate::local;
-use crate::records::{Item, ItemDetails, ItemSummary, MOST_ITEMS, RecordError};
+use crate::records::{Item, ItemDetails, ItemSummary, LastSaved, MOST_ITEMS, RecordError};
 use crate::values::Id;
 
 const FOLDER: &str = "items";
@@ -82,6 +82,23 @@ impl Document {
 }
 
 impl RecordsFile {
+    /// The files tell it themselves: what was deleted has no date any more, a link never had one, and no file needs to
+    /// be read for it.
+    pub(in crate::records) fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
+        self.within(workspace, |document| {
+            let projects = (document.projects.iter())
+                .filter(|project| project.workspace_id == workspace)
+                .map(|project| Some(project.id));
+            let mut last = None;
+            for place in projects.chain([None]) {
+                last = last.max(local::written_at(&self.items_path(workspace, place))?);
+            }
+            Ok(LastSaved {
+                at: last.map(OffsetDateTime::from),
+            })
+        })
+    }
+
     pub(in crate::records) fn list_items(
         &self,
         workspace: Id,

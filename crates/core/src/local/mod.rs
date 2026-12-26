@@ -8,7 +8,7 @@
 
 mod file;
 
-pub(crate) use file::{read, remove, write};
+pub(crate) use file::{read, remove, write, written_at};
 
 /// Why a file Rover keeps could not be read or written.
 #[derive(Debug, thiserror::Error)]

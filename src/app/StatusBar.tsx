@@ -3,6 +3,7 @@ import { Unsaved } from "../features/items/ItemActions";
 import { kindWords } from "../features/items/kindWords";
 import type { Writings } from "../features/items/writings";
 import { useLastSaved } from "../features/lastSaved";
+import { useSavedBefore } from "../features/workspaces/queries";
 import { momentWords } from "../features/words";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Project } from "../ipc/types/Project";
@@ -32,10 +33,11 @@ export function StatusBar({
   now,
 }: StatusBarProps) {
   const lastSaved = useLastSaved(workspace?.id);
+  const savedBefore = useSavedBefore(workspace?.id);
   const saved = [workspace, ...projects, ...items]
     .filter((record) => record !== undefined)
     .map(({ updatedAt }) => updatedAt)
-    .concat(lastSaved ?? [])
+    .concat(lastSaved ?? [], savedBefore ?? [])
     .map((moment) => Date.parse(moment));
   const path = workspace
     ? [

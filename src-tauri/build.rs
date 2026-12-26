@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "list_projects",
     "list_workspaces",
     "read_item",
+    "read_last_saved",
     "unlink_items",
     "write_log",
 ];
