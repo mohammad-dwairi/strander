@@ -15,7 +15,7 @@ export interface WorkspaceHomeProps {
   readonly onCreate: () => void;
 }
 
-/** The home page of a workspace: the day, and each project with what it is for. */
+/** The home page of a workspace: the day, and each project with what it is about. */
 export function WorkspaceHome({
   workspace,
   projects,
@@ -31,10 +31,7 @@ export function WorkspaceHome({
       </header>
       {projects?.length === 0 && (
         <div className={styles.empty}>
-          <p>
-            This workspace has no projects yet. Each one starts with a single
-            goal.
-          </p>
+          <p>This workspace has no projects yet.</p>
           <Button kind="primary" icon="plus" onPress={onCreate}>
             Create the first project
           </Button>
@@ -63,13 +60,15 @@ function Row({
   readonly project: Project;
   readonly onOpen: (id: string) => void;
 }) {
-  const { name, goal } = project.details;
+  const { name, description } = project.details;
   return (
     <RowButton className={styles.row} onPress={() => onOpen(project.id)}>
       <Mark name={name} colour={project.colour} size="large" />
       <span className={styles.words}>
         <span className={styles.name}>{name}</span>
-        <span className={styles.goal}>{goal}</span>
+        {description && (
+          <span className={styles.description}>{description}</span>
+        )}
       </span>
     </RowButton>
   );

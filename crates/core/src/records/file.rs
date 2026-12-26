@@ -11,11 +11,12 @@ use crate::local;
 use crate::values::{Id, Line};
 
 mod version_1;
+mod version_2;
 
 /// The name is from the first version of the file, which held projects alone.
 const FILE_NAME: &str = "projects.json";
 /// Raise it with every change of the file's shape, so that an older Rover refuses the file instead of losing a part.
-const VERSION: u64 = 2;
+const VERSION: u64 = 3;
 
 /// Everything in the file. Every project is in one of the workspaces.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -30,13 +31,14 @@ struct Document {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Written {
-    Now(Version2),
+    Now(Version3),
+    Second(version_2::Document),
     First(version_1::Document),
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Version2 {
+struct Version3 {
     #[serde(rename = "version")]
     _version: u64,
     workspaces: Vec<Workspace>,
@@ -47,6 +49,7 @@ impl From<Written> for Document {
     fn from(written: Written) -> Self {
         let (workspaces, projects) = match written {
             Written::Now(now) => (now.workspaces, now.projects),
+            Written::Second(second) => second.upgrade(),
             Written::First(first) => first.upgrade(),
         };
         Self {

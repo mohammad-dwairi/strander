@@ -5,6 +5,6 @@
  */
 export type ProjectDetails = { name: string, 
 /**
- * The one thing the project is for, in a sentence.
+ * What the project is about, in the person's own words. It can be empty.
  */
-goal: string, };
+description: string, };

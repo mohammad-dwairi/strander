@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use crate::values::{Id, Line};
+use crate::values::{Id, Line, Text};
 
 /// A workspace as it is kept, and as the page gets it. Every project is in exactly one, and nothing is shared between
 /// two.
@@ -67,9 +67,9 @@ impl Colour {
 pub struct ProjectDetails {
     #[ts(type = "string")]
     pub name: Line<80>,
-    /// The one thing the project is for, in a sentence.
+    /// What the project is about, in the person's own words. It can be empty.
     #[ts(type = "string")]
-    pub goal: Line<200>,
+    pub description: Text<2000>,
 }
 
 #[cfg(test)]
@@ -79,13 +79,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_require_a_name_and_one_goal() {
+    fn should_require_a_name_and_take_a_description_that_is_empty() {
         let read = |details| from_value::<ProjectDetails>(details);
 
-        assert!(read(json!({"name": "First week", "goal": "A new engineer ships"})).is_ok());
-        assert!(read(json!({"name": " ", "goal": "A new engineer ships"})).is_err());
-        assert!(read(json!({"name": "First week", "goal": ""})).is_err());
+        assert!(
+            read(json!({"name": "First week", "description": "For new people.\nShip."})).is_ok()
+        );
+        assert!(read(json!({"name": "First week", "description": ""})).is_ok());
+        assert!(read(json!({"name": " ", "description": "For new people."})).is_err());
         assert!(read(json!({"name": "First week"})).is_err());
-        assert!(read(json!({"name": "First week", "goal": ["One", "Two"]})).is_err());
+        assert!(read(json!({"name": "First week", "description": ["One"]})).is_err());
     }
 }

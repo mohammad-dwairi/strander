@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { v7 as newId } from "uuid";
 import { Dialog } from "../../components/Dialog";
-import { TextField } from "../../components/Fields";
+import { TextArea, TextField } from "../../components/Fields";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { Project } from "../../ipc/types/Project";
 import type { ProjectDetails } from "../../ipc/types/ProjectDetails";
@@ -18,33 +18,31 @@ interface FormProps {
   readonly onClose: () => void;
 }
 
-const required = (what: string) => (value: string) =>
-  value.trim() ? null : what;
-
 function Form({ details, error, onSubmit, ...dialog }: FormProps) {
   const [name, setName] = useState(details?.name ?? "");
-  const [goal, setGoal] = useState(details?.goal ?? "");
+  const [description, setDescription] = useState(details?.description ?? "");
   return (
     <Dialog
       {...dialog}
       problem={error ? errorWords(error) : undefined}
-      onSubmit={() => onSubmit({ name: name.trim(), goal: goal.trim() })}
+      onSubmit={() =>
+        onSubmit({ name: name.trim(), description: description.trim() })
+      }
     >
       <TextField
         label="Name"
         value={name}
         onChange={setName}
-        validate={required("Give the project a name.")}
+        validate={(name) => (name.trim() ? null : "Give the project a name.")}
         maxLength={80}
         autoFocus
       />
-      <TextField
-        label="Goal"
-        help="One sentence that says when the project is done."
-        value={goal}
-        onChange={setGoal}
-        validate={required("Every project has one goal. Write it here.")}
-        maxLength={200}
+      <TextArea
+        label="Description (optional)"
+        placeholder="What is this project about?"
+        value={description}
+        onChange={setDescription}
+        maxLength={2000}
       />
     </Dialog>
   );
@@ -56,7 +54,7 @@ export interface NewProjectProps {
   readonly onClose: () => void;
 }
 
-/** Asks for a new project and its goal. */
+/** Asks for a new project. */
 export function NewProject({
   workspaceId,
   onCreated,
@@ -84,7 +82,7 @@ export interface EditProjectProps {
   readonly onClose: () => void;
 }
 
-/** Changes the name and the goal. */
+/** Changes the name and the description. */
 export function EditProject({ project, onClose }: EditProjectProps) {
   const change = useChangeProject();
   const { workspaceId, id, revision } = project;

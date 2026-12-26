@@ -22,19 +22,12 @@
   overflow-wrap: anywhere;
 }
 
-.label {
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.goal {
-  color: var(--text-strong);
-  font-size: 19px;
-  line-height: 1.4;
+.description {
+  color: var(--text-default);
+  font-size: 15px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
-  text-wrap: pretty;
+  white-space: pre-wrap;
 }
 
 .dates {

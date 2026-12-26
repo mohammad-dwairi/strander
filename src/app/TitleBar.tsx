@@ -29,8 +29,8 @@ export interface TitleBarProps {
 }
 
 /**
- * The bar across the top, under the Mac's window controls: the workspace, the project in it, the ways to others, and the
- * goal. A press on what carries Tauri's drag-region attribute drags the window, so no control carries it.
+ * The bar across the top, under the Mac's window controls: the workspace, the project in it, and the ways to
+ * others. A press on what carries Tauri's drag-region attribute drags the window, so no control carries it.
  */
 export function TitleBar({
   workspaces,
@@ -86,12 +86,6 @@ export function TitleBar({
               </Switcher>
             </>
           )}
-        </div>
-      )}
-      {project && (
-        <div data-tauri-drag-region className={styles.goal}>
-          <span className={styles.label}>Goal</span>
-          <span className={styles.cut}>{project.details.goal}</span>
         </div>
       )}
       <span data-tauri-drag-region className={styles.space} />

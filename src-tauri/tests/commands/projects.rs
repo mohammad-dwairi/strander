@@ -8,7 +8,7 @@ const ID: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
 fn details(name: &str) -> Value {
     json!({
         "name": name,
-        "goal": "Checkout answers in under 400 ms",
+        "description": "Checkout answers in under 400 ms.\n\nThe rest can wait.",
     })
 }
 
@@ -71,10 +71,10 @@ fn should_refuse_details_that_break_a_rule_and_create_nothing() {
     for details in [
         with("/name", json!("  ")),
         with("/name", json!("x".repeat(81))),
-        with("/goal", json!("")),
-        with("/goal", json!("x".repeat(201))),
-        with("/goal", json!(["A goal", "Another goal"])),
-        json!({"name": "Checkout speed", "goal": "A goal", "second": "Another goal"}),
+        with("/description", json!("x".repeat(2001))),
+        with("/description", json!("a\u{0}b")),
+        with("/description", json!(null)),
+        json!({"name": "Checkout speed", "description": "", "goal": "Another field"}),
     ] {
         let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details} });
 

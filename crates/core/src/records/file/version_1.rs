@@ -43,13 +43,13 @@ struct Details {
 #[serde(deny_unknown_fields)]
 struct Goal {
     statement: Line<200>,
-    /// The number to reach, which a goal does not have any more.
+    /// The number to reach, which a project does not have any more.
     #[serde(rename = "measure")]
     _measure: IgnoredAny,
 }
 
 impl Document {
-    /// Puts every project into one workspace. Its id is that of the oldest project, so that each read before the next
+    /// Puts every project into one workspace, with its goal as the description. Its id is that of the oldest project, so that each read before the next
     /// write gives the same one.
     pub(super) fn upgrade(self) -> (Vec<records::Workspace>, Vec<records::Project>) {
         let Some(oldest) = self.projects.first() else {
@@ -70,7 +70,7 @@ impl Document {
                 colour: project.colour,
                 details: ProjectDetails {
                     name: project.details.name,
-                    goal: project.details.goal.statement,
+                    description: project.details.goal.statement.into(),
                 },
                 created_at: project.created_at,
                 updated_at: project.updated_at,

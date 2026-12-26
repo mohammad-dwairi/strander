@@ -22,7 +22,7 @@ fn line(text: &str) -> Line<80> {
 }
 
 fn details(name: &str) -> ProjectDetails {
-    from_value(json!({"name": name, "goal": "Checkout answers in under 400 ms"}))
+    from_value(json!({"name": name, "description": "Checkout answers in under 400 ms"}))
         .expect("the details are valid")
 }
 
@@ -267,7 +267,31 @@ async fn should_put_the_projects_of_the_first_version_into_one_workspace() {
     let left = records.list_projects(workspace).await.unwrap();
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].revision, 3);
-    assert_eq!(left[0].details.goal.as_str(), "Ship it");
+    assert_eq!(left[0].details.description.as_str(), "Ship it");
+}
+
+#[tokio::test]
+async fn should_make_the_goals_of_the_second_version_descriptions() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("projects.json");
+    let (created, updated) = ("2026-12-01T08:00:00Z", "2026-12-20T08:00:00Z");
+    let workspace = json!({
+        "id": acme(), "revision": 2, "name": "Acme", "createdAt": created, "updatedAt": updated,
+    });
+    let project = json!({
+        "id": id(1), "workspaceId": acme(), "revision": 3, "colour": "red",
+        "details": {"name": "One", "goal": "Ship it"}, "createdAt": created, "updatedAt": updated,
+    });
+    let text = json!({"version": 2, "workspaces": [workspace], "projects": [project]});
+    fs::write(&path, text.to_string()).unwrap();
+    let records = Records::new(folder.path());
+
+    let workspaces = records.list_workspaces().await.expect("they are read");
+    let projects = records.list_projects(acme()).await.expect("they are read");
+
+    assert_eq!((workspaces.len(), workspaces[0].revision), (1, 2));
+    assert_eq!((projects.len(), projects[0].revision), (1, 3));
+    assert_eq!(projects[0].details.description.as_str(), "Ship it");
 }
 
 #[tokio::test]
@@ -275,9 +299,9 @@ async fn should_never_write_over_a_file_it_cannot_read() {
     let (folder, records) = records().await;
     let path = folder.path().join("projects.json");
     for (text, is_newer) in [
-        (r#"{"version": 2, "workspaces": [{"name": "half"#, false),
-        (r#"{"version": 2, "projects": {}}"#, false),
-        (r#"{"version": 3, "projects": {}}"#, true),
+        (r#"{"version": 3, "workspaces": [{"name": "half"#, false),
+        (r#"{"version": 3, "projects": {}}"#, false),
+        (r#"{"version": 4, "projects": {}}"#, true),
     ] {
         fs::write(&path, text).unwrap();
 

@@ -79,7 +79,13 @@
   overflow-wrap: anywhere;
 }
 
-.goal {
+/* The start of a long one, over two lines at most. */
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 720px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-muted);
   overflow-wrap: anywhere;
   text-wrap: pretty;

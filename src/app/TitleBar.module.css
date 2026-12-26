@@ -73,24 +73,6 @@
   white-space: nowrap;
 }
 
-.goal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-/* A press on the words reaches the bar under them, so they drag the window too. */
-.goal > * {
-  pointer-events: none;
-}
-
-.label {
-  color: var(--text-default);
-  opacity: 0.8;
-}
-
 .cut {
   overflow: hidden;
   min-width: 0;

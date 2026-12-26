@@ -161,7 +161,12 @@ export function Frame() {
               <FirstWorkspace onCreated={({ id }) => openWorkspace(id)} />
             )}
             {project && (
-              <ProjectHome key={project.id} project={project} now={now} />
+              <ProjectHome
+                key={project.id}
+                project={project}
+                now={now}
+                onEdit={() => setDialog("edit-project")}
+              />
             )}
             {workspace && !project && (
               <WorkspaceHome

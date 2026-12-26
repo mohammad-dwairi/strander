@@ -38,7 +38,7 @@ const checkout: Project = {
   colour: "teal",
   details: {
     name: "Checkout speed",
-    goal: "Checkout answers in under 400 ms",
+    description: "Checkout answers in under 400 ms",
   },
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-20T08:00:00Z",
@@ -49,7 +49,7 @@ const teach: Project = {
   colour: "red",
   details: {
     name: "Teach consensus",
-    goal: "I can teach Raft without slides",
+    description: "I can teach Raft without slides",
   },
 };
 
@@ -57,7 +57,7 @@ const garden: Project = {
   ...checkout,
   id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e03",
   workspaceId: personal.id,
-  details: { name: "Garden", goal: "Eat our own tomatoes in July" },
+  details: { name: "Garden", description: "Eat our own tomatoes in July" },
 };
 
 /** What the core holds, and the failure that the next call of a command meets. */
@@ -150,6 +150,7 @@ const main = () => within(screen.getByRole("main"));
 /** What is under a dialog cannot be reached until it closes. */
 const mainAgain = async () => within(await screen.findByRole("main"));
 const button = (name: string | RegExp) => main().getByRole("button", { name });
+const description = () => field("Description (optional)");
 const field = (name: string) => screen.getByRole("textbox", { name });
 
 async function show(row?: string) {
@@ -214,7 +215,7 @@ describe("the first launch", () => {
 });
 
 describe("a workspace", () => {
-  it("should have a home with the day and its own projects, each with its goal", async () => {
+  it("should have a home with the day and its own projects, each with what it is about", async () => {
     await show();
 
     const rows = within(await main().findByRole("list", { name: "Projects" }));
@@ -312,32 +313,32 @@ describe("a workspace", () => {
 });
 
 describe("a new project", () => {
-  it("should be created in the open workspace with one goal, and then be at its home", async () => {
+  it("should be created in the open workspace, and then be at its home", async () => {
     await show();
     await main().findByRole("list", { name: "Projects" });
     await user.keyboard("{Meta>}n{/Meta}");
     await user.type(field("Name"), "First week");
-    await user.type(field("Goal"), "A new engineer ships in a week");
+    await user.type(description(), "For new people.{Enter}{Enter}They ship.");
     await expectAccessible();
 
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Create project" }));
 
     await (await mainAgain()).findByRole("heading", { name: "First week" });
-    expect(main().getByText("A new engineer ships in a week")).toBeTruthy();
+    expect(main().getByText(/For new people/)).toBeTruthy();
     expect(created).toEqual([
       {
         workspaceId: acme.id,
         id: expect.any(String),
         details: {
           name: "First week",
-          goal: "A new engineer ships in a week",
+          description: "For new people.\n\nThey ship.",
         },
       },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("should need a name and a goal", async () => {
+  it("should need a name", async () => {
     await show();
     await main().findByRole("list", { name: "Projects" });
     await user.click(button("New project"));
@@ -345,9 +346,6 @@ describe("a new project", () => {
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
     expect(screen.getByText("Give the project a name.")).toBeTruthy();
-    expect(
-      screen.getByText("Every project has one goal. Write it here."),
-    ).toBeTruthy();
     expect(created).toEqual([]);
   });
 
@@ -356,8 +354,7 @@ describe("a new project", () => {
     await show();
     await main().findByRole("list", { name: "Projects" });
     await user.click(button("New project"));
-    await user.type(field("Name"), "First week");
-    await user.type(field("Goal"), "Ship{Enter}");
+    await user.type(field("Name"), "First week{Enter}");
     await screen.findByRole("alert");
 
     await user.click(screen.getByRole("button", { name: "Create project" }));
@@ -368,7 +365,20 @@ describe("a new project", () => {
 });
 
 describe("a project", () => {
-  it("should have a home with its name and its goal", async () => {
+  it("should ask for a description when it has none, and then show it", async () => {
+    kept = [{ ...teach, details: { ...teach.details, description: "" } }];
+    await show("Teach consensus");
+    await expectAccessible();
+    await user.click(button("Add a description"));
+    await user.type(description(), "Raft, by hand.");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await (await mainAgain()).findByText("Raft, by hand.");
+    expect(main().queryByRole("button", { name: /Add a/ })).toBeNull();
+  });
+
+  it("should have a home with its name and what it is about", async () => {
     await show("Checkout speed");
 
     expect(title()).toBe("Checkout speed");
@@ -443,7 +453,7 @@ describe("the frame", () => {
     await show("Checkout speed");
 
     const regions = [...document.querySelectorAll("[data-tauri-drag-region]")];
-    expect(regions).toHaveLength(4);
+    expect(regions).toHaveLength(3);
     expect(regions.filter((region) => region.matches("button"))).toEqual([]);
   });
 });
