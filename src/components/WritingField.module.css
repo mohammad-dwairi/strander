@@ -1,99 +1,43 @@
 .field {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-
-.above {
-  flex-direction: column;
-  gap: 6px;
-}
-
-.beside {
-  align-items: baseline;
-  gap: 12px;
-}
-
-.label {
-  flex: none;
-  color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.beside .label {
-  width: 78px;
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.grow {
   display: grid;
   flex: 1;
   min-width: 0;
 }
 
-.grow > *,
-.grow::after {
+.field > *,
+.field::after {
   grid-area: 1 / 1;
 }
 
-.grow::after {
+.field::after {
   visibility: hidden;
   content: attr(data-text);
   white-space: pre-wrap;
 }
 
 .input,
-.grow::after {
+.field::after {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line-control);
-  border-radius: 8px;
-  font-size: 15px;
-  line-height: 1.6;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
   overflow-wrap: anywhere;
 }
 
+/* The cursor says where the person writes, as it does in the text around it. */
 .input {
-  margin: 0;
   overflow: hidden;
-  background: var(--bg-field);
-  color: var(--text-default);
+  outline: none;
+  background: transparent;
+  color: inherit;
   resize: none;
   user-select: text;
 }
 
-.beside .input,
-.beside .grow::after {
-  padding: 5px 10px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.line {
-  height: 36px;
-  padding: 0 12px;
-}
-
-.title {
-  height: 46px;
-  color: var(--text-strong);
-  font-size: 27px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
 .input::placeholder {
   color: var(--text-muted);
-}
-
-.input[data-focused] {
-  border-color: transparent;
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
 }

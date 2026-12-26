@@ -52,7 +52,7 @@ beforeEach(() => {
       new Promise((answer, refuse) => saves.push({ change, answer, refuse })),
     discard: (scratch) => discarded.push(scratch),
   });
-  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
+  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", note("a"));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -173,7 +173,7 @@ it("should discard a scratch without a word once it is left, after the save unde
       title: "",
       content: { kind: "scratch", text },
     });
-  writings.start("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
+  writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
   write("Ask Lina");
   await rest();
   write(" ");

@@ -1,0 +1,273 @@
+import type { Node } from "prosemirror-model";
+import { describe, expect, it } from "vitest";
+import { hostileSamples } from "../markdown/hostile";
+import { readSyntax } from "../markdown/tree";
+import { open } from "./read";
+import { marks, nodes, schema, taskAttrs } from "./schema";
+import { createWriter } from "./write";
+
+const read = (text: string, keepsLines = false) =>
+  open(text, readSyntax(text), { keepsLines });
+const write = (doc: Node) => createWriter(new Map())(doc);
+
+const everything = `# A title
+
+Setext
+------
+
+Some *emphasis*, __strong__, ~~gone~~ and \`code\`, \\*not a sign\\*.
+The same paragraph, a [link](https://raft.github.io "Raft") and <https://web.invalid>
+with an ![image](https://web.invalid/a.png), a <b>tag</b>, Vec<T> and a [named][raft] link[^1].
+
+* one
+* two
+    1. deep
+    2. deeper
+
+      more of it
+- another list
++ [ ] open
++ [x] done
++ [ ]
+
+7) seven
+8) eight
+
+> quoted
+lazily
+
+    indented code
+
+~~~ts title="x"
+fenced
+~~~
+***
+
+| a | b |
+|---|:-:|
+| 1 | 2 \\| 3 |
+
+<div>
+  html
+</div>
+
+- a list with a table
+
+  | a |
+  |---|
+  | 1 |
+
+[raft]: https://raft.github.io
+[^1]: A note
+    of two lines`;
+
+describe("a text that is opened", () => {
+  it.each([
+    ["everything", everything],
+    ["one that nobody closed", "text\n\n```\ncode\n\nmore code"],
+    ["indented code", "    one\n\n    two"],
+    ["lines", "one\ntwo  \nthree\n\n\n\nfour\t five"],
+    ...hostileSamples.map(({ name, text }) => [name, text]),
+  ])("should be written back sign for sign: %s", (_, text) => {
+    for (const keepsLines of [true, false]) {
+      const { doc, origins } = read(text, keepsLines);
+      doc.check();
+      expect(createWriter(origins)(doc)).toBe(text);
+    }
+  });
+
+  it("should keep every other block as it was written when one is changed", () => {
+    const { doc, origins } = read(everything);
+    const write = createWriter(origins);
+    const blocks = doc.content.content;
+    const source = (node: Node) => origins.get(node)!.source;
+
+    blocks.forEach((changed, place) => {
+      const other = nodes.paragraph.create(null, schema.text("Changed."));
+      const text = write(nodes.doc.create(null, blocks.with(place, other)));
+
+      expect(text).toContain("Changed.");
+      for (const block of blocks)
+        if (block !== changed && block.type !== nodes.code_block)
+          expect(text).toContain(source(block));
+    });
+  });
+
+  it("should say the same when every block is written anew", () => {
+    const { doc } = read(everything);
+
+    const again = read(write(doc)).doc;
+
+    expect(plain(again)).toEqual(plain(doc));
+  });
+
+  it("should be as it was once a change is taken back", () => {
+    const { doc, origins } = read("Some *words*\nof two lines");
+    const same = schema.nodeFromJSON(doc.toJSON());
+
+    expect(createWriter(origins)(same)).toBe("Some *words*\nof two lines");
+  });
+
+  it("should not take in what is written after code that has no end", () => {
+    const { doc, origins } = read("```\ncode");
+    const after = nodes.paragraph.create(null, schema.text("after"));
+
+    const text = createWriter(origins)(doc.copy(doc.content.addToEnd(after)));
+
+    expect(text).toBe("```\ncode\n```\n\nafter");
+  });
+});
+
+describe("what is written", () => {
+  const p = (...content: (Node | Node[])[]) =>
+    nodes.paragraph.create(null, content.flat());
+  const t = (text: string, ...names: (keyof typeof marks)[]) =>
+    schema.text(
+      text,
+      names.map((name) => marks[name].create()),
+    );
+  const li = (text: string, isDone: boolean | null = null) =>
+    nodes.list_item.create(taskAttrs(isDone), p(text ? t(text) : []));
+  const doc = (...blocks: Node[]) => nodes.doc.create(null, blocks);
+
+  it.each([
+    [
+      "the house signs",
+      doc(
+        nodes.heading.create({ level: 2 }, t("Plan")),
+        p(t("A "), t("bold", "strong"), t(" and "), t("light", "emphasis")),
+        nodes.bullet_list.create(null, [li("one"), li("two")]),
+        nodes.bullet_list.create(null, [li("open", false), li("done", true)]),
+        nodes.ordered_list.create(null, [li("first"), li("second")]),
+        nodes.blockquote.create(null, p(t("quote"))),
+        nodes.rule.create(),
+        nodes.code_block.create({ language: "ts" }, t("let a;")),
+      ),
+      "## Plan\n\nA **bold** and *light*\n\n- one\n- two\n\n* [ ] open\n* [x] done\n\n1. first\n2. second\n\n> quote\n\n---\n\n```ts\nlet a;\n```",
+    ],
+    [
+      "blanks outside of the marks",
+      doc(p(t("so "), t(" bold ", "strong"), t("it is "))),
+      "so  **bold** it is",
+    ],
+    [
+      "names and addresses without needless signs",
+      doc(p(t("read_item at https://web.invalid/a_b?c=1&d=*2 is *it*"))),
+      "read_item at https://web.invalid/a_b?c=1&d=*2 is \\*it\\*",
+    ],
+    [
+      "no empty blocks",
+      doc(p(), p(t("one")), p(), p(t("two")), p()),
+      "one\n\ntwo",
+    ],
+    [
+      "a task without words",
+      doc(nodes.bullet_list.create(null, [li("", false), li("", true)])),
+      "- [ ]\n- [x]",
+    ],
+  ])("should have %s", (_, doc, text) => {
+    expect(write(doc)).toBe(text);
+  });
+
+  it("should be read as it was meant, whatever is typed", () => {
+    // A small generator, always with the same numbers, so that a failure comes again.
+    let seed = 7;
+    const next = (below: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % below;
+    };
+    const pick = <Of>(from: readonly Of[]) => from[next(from.length)];
+    const words =
+      "a|b c|*|_|**|# |- |1. |[|](x)|`|~~|<b>|&amp;|\\|!|> |+ |:|é.|x_y|https://w.invalid/a_b|===|---|[ ] |(|😀|, "
+        .split("|")
+        .concat("|");
+    const line = (): Node[] =>
+      Array.from({ length: 1 + next(5) }, () => {
+        const text = Array.from({ length: 1 + next(4) }, () => pick(words));
+        const names = (
+          ["strong", "emphasis", "strike", "code"] as const
+        ).filter((name) => next(name === "code" ? 9 : 4) === 0);
+        return t(text.join(""), ...names);
+      });
+    const block = (depth: number): Node => {
+      const kind = next(depth > 2 ? 2 : 8);
+      const items = () =>
+        Array.from({ length: 1 + next(3) }, () =>
+          nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
+            p(t("a"), line()),
+            ...(next(3) === 0 ? [block(depth + 1)] : []),
+          ]),
+        );
+      if (kind === 1)
+        return nodes.heading.create({ level: 1 + next(6) }, line());
+      if (kind === 2) return nodes.bullet_list.create(null, items());
+      if (kind === 3) return nodes.ordered_list.create(null, items());
+      if (kind === 4)
+        return nodes.blockquote.create(null, [block(depth + 1), p(line())]);
+      if (kind === 5) return nodes.code_block.create(null, t("``` a\n  b\n"));
+      if (kind === 6) return nodes.rule.create();
+      return p(line());
+    };
+    const failures: string[] = [];
+    for (let run = 0; run < 1000; run += 1) {
+      const doc = nodes.doc.create(
+        null,
+        Array.from({ length: 1 + next(4) }, () => block(0)),
+      );
+      const text = write(doc);
+      const again = read(text).doc;
+      if (JSON.stringify(plain(again)) !== JSON.stringify(plain(doc)))
+        failures.push(
+          `${text}\n>>> ${JSON.stringify(plain(doc))}\n<<< ${JSON.stringify(plain(again))}`,
+        );
+    }
+
+    expect(failures.slice(0, 3)).toEqual([]);
+  });
+});
+
+/** What a text says: its blocks, and its words with their marks, without blanks that Markdown does not keep. */
+function plain(node: Node): unknown {
+  if (node.isTextblock) {
+    const pieces: [string, string][] = [];
+    node.forEach((child) => {
+      // An address with signs around it says the same as one without.
+      const names = child.marks
+        .filter(({ attrs }) => attrs.href !== child.text)
+        .map(({ type }) => type.name)
+        .sort()
+        .join();
+      const text = child.isText ? child.text! : child.attrs.isSoft ? " " : "\n";
+      for (const sign of node.type.spec.code ? [text] : text.split(/(\s+)/)) {
+        const isBlank = !sign.trim() && !node.type.spec.code;
+        const name = isBlank ? "" : names;
+        const shown = isBlank ? " " : sign;
+        const last = pieces.at(-1);
+        if (!sign) continue;
+        if (last?.[1] === name)
+          last[0] = (last[0] + shown).replace(
+            node.type.spec.code ? /$^/ : / +/g,
+            " ",
+          );
+        else pieces.push([shown, name]);
+      }
+    });
+    if (!node.type.spec.code) {
+      if (pieces[0]) pieces[0][0] = pieces[0][0].trimStart();
+      const last = pieces.at(-1);
+      if (last) last[0] = last[0].trimEnd();
+    }
+    return [node.type.name, node.attrs.level, pieces.filter(([text]) => text)];
+  }
+  const children = node.content.content
+    .map(plain)
+    .filter(
+      (child) =>
+        !(
+          Array.isArray(child) &&
+          ["paragraph", "heading"].includes(child[0] as string) &&
+          (child[2] as []).length === 0
+        ),
+    );
+  return [node.type.name, node.attrs.isDone, children];
+}

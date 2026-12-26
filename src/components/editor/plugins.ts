@@ -1,0 +1,459 @@
+import { history, redo, undo } from "prosemirror-history";
+import { undoInputRule } from "prosemirror-inputrules";
+import { keymap } from "prosemirror-keymap";
+import { Fragment, type Node, Slice } from "prosemirror-model";
+import {
+  type Command,
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+} from "prosemirror-state";
+import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
+import { baseKeymap, chainCommands } from "prosemirror-commands";
+import { readSyntaxAside } from "../markdown/readAside";
+import { readSyntax } from "../markdown/tree";
+import { SHORT } from "../markdown/useTree";
+import { webAddress } from "../markdown/webAddress";
+import { isTextLine } from "./blocks";
+import {
+  backspace,
+  breakLine,
+  duplicateBlock,
+  enter,
+  goBelow,
+  indent,
+  inTurn,
+  moveBlock,
+  onBlock,
+  outdent,
+  selectBlock,
+  toggle,
+  toggleTask,
+  toggleTaskAround,
+  turnInto,
+} from "./commands";
+import styles from "./Editor.module.css";
+import { findKinds, type Kind, type Level } from "./kinds";
+import { open, type ReadOptions } from "./read";
+import { markdownRules } from "./rules";
+import { marks, nodes, schema } from "./schema";
+import { writeBlocks } from "./write";
+
+/** What a text cannot hold, and a paste can bring: control characters but line ends and tabs. */
+// eslint-disable-next-line no-control-regex
+const controls = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+
+/** The menu that "/" opens: where the sign is, what is typed after it, and which kind is chosen. */
+export interface Slash {
+  readonly from: number;
+  readonly query: string;
+  readonly chosen: number;
+}
+
+export const slashKey = new PluginKey<Slash | undefined>("slash");
+
+type SlashChange = { from: number } | { chosen: number } | "close";
+
+/** Puts a kind of block in the place of "/" and what was typed after it. */
+export function pickKind(view: EditorView, kind: Kind) {
+  const slash = slashKey.getState(view.state);
+  if (!slash) return;
+  const { head } = view.state.selection;
+  inTurn((state, step) => {
+    step?.(state.tr.delete(slash.from, head));
+    return true;
+  }, turnInto[kind.id])(view.state, view.dispatch);
+  view.focus();
+}
+
+function slashMenu(level: Level) {
+  return new Plugin<Slash | undefined>({
+    key: slashKey,
+    state: {
+      init: () => undefined,
+      apply(tr, before, _, state) {
+        const change = tr.getMeta(slashKey) as SlashChange | undefined;
+        if (change === "close") return undefined;
+        if (change && "from" in change)
+          return { from: change.from, query: "", chosen: 0 };
+        if (!before) return undefined;
+        const from = tr.mapping.map(before.from, -1);
+        const { $head, empty, head } = state.selection;
+        const isIn = empty && head > from && $head.start() <= from;
+        const typed = isIn ? state.doc.textBetween(from, head) : "";
+        if (!/^\/[^\s/][^/]*$|^\/$/.test(typed)) return undefined;
+        const query = typed.slice(1);
+        if (findKinds(level, query).length === 0) return undefined;
+        if (change) return { from, query, chosen: change.chosen };
+        return {
+          from,
+          query,
+          chosen: query === before.query ? before.chosen : 0,
+        };
+      },
+    },
+    props: {
+      // Only a "/" that is typed opens the menu, at the start of a word: never one that is there already.
+      handleTextInput(view, from, to, text) {
+        const { $from } = view.state.selection;
+        const before = $from.parent.textBetween(
+          0,
+          $from.parentOffset,
+          " ",
+          " ",
+        );
+        const isLine = isTextLine($from.parent.type);
+        const isInCode = marks.code.isInSet($from.marks());
+        if (text !== "/" || !isLine || isInCode || !/(^|\s)$/.test(before))
+          return false;
+        view.dispatch(
+          view.state.tr.insertText("/", from, to).setMeta(slashKey, { from }),
+        );
+        return true;
+      },
+      handleKeyDown(view, event) {
+        const slash = slashKey.getState(view.state);
+        // An input method that composes a word takes these keys itself.
+        if (!slash || event.isComposing) return false;
+        const kinds = findKinds(level, slash.query);
+        const go = (change: SlashChange) => {
+          view.dispatch(view.state.tr.setMeta(slashKey, change));
+          return true;
+        };
+        const { chosen } = slash;
+        const { length } = kinds;
+        switch (event.key) {
+          case "ArrowDown":
+            return go({ chosen: (chosen + 1) % length });
+          case "ArrowUp":
+            return go({ chosen: (chosen + length - 1) % length });
+          case "Escape":
+            return go("close");
+          case "Enter":
+          case "Tab":
+            pickKind(view, kinds[chosen]);
+            return true;
+        }
+        return false;
+      },
+    },
+  });
+}
+
+const focusKey = new PluginKey<boolean>("focus");
+
+/** Whether the person writes in it. The browser tells no view of the state about it. */
+const focus = new Plugin<boolean>({
+  key: focusKey,
+  state: {
+    init: () => false,
+    apply: (tr, before) =>
+      (tr.getMeta(focusKey) as boolean | undefined) ?? before,
+  },
+  props: {
+    handleDOMEvents: {
+      focus: (view) => {
+        view.dispatch(view.state.tr.setMeta(focusKey, true));
+      },
+      blur: (view) => {
+        const tr = view.state.tr.setMeta(focusKey, false);
+        view.dispatch(tr.setMeta(slashKey, "close"));
+      },
+    },
+  },
+});
+
+export const hasFocus = (state: Parameters<typeof focusKey.getState>[0]) =>
+  focusKey.getState(state) ?? false;
+
+/** The addresses that links lead to, after their words, as in a text that is only read: nothing leads there. */
+function addressesOf(doc: Node) {
+  const shown: Decoration[] = [];
+  doc.descendants((node, at, parent, place) => {
+    const link = marks.link.isInSet(node.marks);
+    if (!link) return;
+    // One link can be in more than one piece, such as one that is bold in part.
+    const next = parent!.maybeChild(place + 1);
+    if (next && link.isInSet(next.marks)) return;
+    let words = "";
+    for (let before = place; before >= 0; before -= 1) {
+      const piece = parent!.child(before);
+      if (!link.isInSet(piece.marks)) break;
+      words = piece.textContent + words;
+    }
+    const address = webAddress(link.attrs.href as string);
+    if (!address || address === words || address === `${words}/`) return;
+    const text = ` (${address})`;
+    shown.push(
+      Decoration.widget(
+        at + node.nodeSize,
+        () => {
+          const element = document.createElement("span");
+          element.className = styles.address;
+          element.textContent = text;
+          return element;
+        },
+        { side: 1, marks: [], key: text, ignoreSelection: true },
+      ),
+    );
+  });
+  return DecorationSet.create(doc, shown);
+}
+
+const addresses: Plugin<DecorationSet> = new Plugin({
+  state: {
+    init: (_, { doc }) => addressesOf(doc),
+    apply: (tr, before) => (tr.docChanged ? addressesOf(tr.doc) : before),
+  },
+  props: {
+    decorations: (state) => addresses.getState(state),
+  },
+});
+
+const HINT = "Write, or press / to add something";
+
+/** What an empty text asks for, what an empty line offers, and which block of Markdown is open to write in. */
+const hints = (placeholder: string) =>
+  new Plugin({
+    props: {
+      decorations(state) {
+        const { doc, selection } = state;
+        const { $from, empty } = selection;
+        const around = (
+          at: number,
+          node: Node,
+          attrs: Record<string, string>,
+        ) =>
+          DecorationSet.create(doc, [
+            Decoration.node(at, at + node.nodeSize, attrs),
+          ]);
+        const [only] = doc.children;
+        const isEmpty =
+          doc.childCount === 1 &&
+          only.type === nodes.paragraph &&
+          only.content.size === 0;
+        if (isEmpty)
+          return around(0, only, {
+            class: styles.empty,
+            "data-placeholder": placeholder,
+          });
+        if (!hasFocus(state) || $from.depth === 0) return null;
+        const { parent } = $from;
+        if (parent.type === nodes.source)
+          return around($from.before(), parent, { class: styles.open });
+        const isLine =
+          empty &&
+          $from.depth === 1 &&
+          parent.type === nodes.paragraph &&
+          parent.content.size === 0;
+        return isLine
+          ? around($from.before(), parent, {
+              class: styles.empty,
+              "data-placeholder": HINT,
+            })
+          : null;
+      },
+    },
+  });
+
+/** What a pasted text is, with its ends open where they are lines, so that they go on in the line that is there. */
+function sliceOf(doc: Node) {
+  const isOpen = (node: Node | null) =>
+    node?.type === nodes.paragraph ? 1 : 0;
+  return new Slice(doc.content, isOpen(doc.firstChild), isOpen(doc.lastChild));
+}
+
+/** A text whose Markdown cannot be read, line by line. */
+const linesOf = (text: string) =>
+  nodes.doc.create(
+    null,
+    text
+      .split(/\n+/)
+      .map((line) =>
+        nodes.paragraph.create(null, line ? schema.text(line) : []),
+      ),
+  );
+
+/**
+ * Takes the words of the clipboard, and nothing else of it: they are read as Markdown, and the HTML beside them never
+ * is, because it is a page that somebody else wrote.
+ */
+function paste(
+  view: EditorView,
+  clipboard: DataTransfer,
+  options: ReadOptions,
+) {
+  const text = clipboard
+    .getData("text/plain")
+    .replace(/\r\n?/g, "\n")
+    .replace(controls, "");
+  if (!text) return;
+  const { state } = view;
+  if (state.selection.$from.parent.type.spec.code) {
+    view.dispatch(state.tr.insertText(text).scrollIntoView());
+    return;
+  }
+  const insert = (doc: Node) => {
+    if (view.isDestroyed) return;
+    const { tr } = view.state;
+    view.dispatch(tr.replaceSelection(sliceOf(doc)).scrollIntoView());
+  };
+  if (text.length > SHORT) {
+    const { signal } = new AbortController();
+    void readSyntaxAside(signal, text).then((syntax) =>
+      insert(syntax ? open(text, syntax, options).doc : linesOf(text)),
+    );
+    return;
+  }
+  try {
+    insert(open(text, readSyntax(text), options).doc);
+  } catch {
+    insert(linesOf(text));
+  }
+}
+
+/** A part of the text as Markdown, or as its words alone when it is within one line. */
+export function clipboardText({ content, openStart, openEnd }: Slice): string {
+  let inner = content;
+  let depth = Math.min(openStart, openEnd);
+  while (depth > 0 && inner.childCount === 1) {
+    inner = inner.firstChild!.content;
+    depth -= 1;
+  }
+  const [first] = inner.content;
+  if (!first) return "";
+  if (first.isInline) return inner.textBetween(0, inner.size, "\n", "\n");
+  return writeBlocks(
+    first.type === nodes.list_item
+      ? Fragment.from(nodes.bullet_list.create(null, inner))
+      : inner,
+  );
+}
+
+/** Into the Markdown of a block that is drawn, such as a table: the arrow keys would pass over it. */
+const enterSource =
+  (by: -1 | 1): Command =>
+  (state, dispatch, view) => {
+    const { $head, empty } = state.selection;
+    if (!empty || $head.depth === 0) return false;
+    if (!view?.endOfTextblock(by < 0 ? "up" : "down")) return false;
+    // Only from the last line of what comes before it, which can be a list.
+    for (let depth = 1; depth < $head.depth; depth += 1) {
+      const edge = by < 0 ? 0 : $head.node(depth).childCount - 1;
+      if ($head.index(depth) !== edge) return false;
+    }
+    const edge = by < 0 ? $head.before(1) : $head.after(1);
+    const { nodeBefore, nodeAfter } = state.doc.resolve(edge);
+    if ((by < 0 ? nodeBefore : nodeAfter)?.type !== nodes.source) return false;
+    const at = by < 0 ? edge - 1 : edge + 1;
+    dispatch?.(
+      state.tr
+        .setSelection(TextSelection.create(state.doc, at))
+        .scrollIntoView(),
+    );
+    return true;
+  };
+
+const keys: Record<string, Command> = {
+  "Mod-z": undo,
+  "Shift-Mod-z": redo,
+  "Mod-y": redo,
+  "Mod-b": toggle("strong"),
+  "Mod-i": toggle("emphasis"),
+  "Mod-e": toggle("code"),
+  "Shift-Mod-x": toggle("strike"),
+  "Mod-d": onBlock(duplicateBlock),
+  "Mod-Alt-ArrowUp": moveBlock(-1),
+  "Mod-Alt-ArrowDown": moveBlock(1),
+  "Mod-Enter": chainCommands(
+    toggleTaskAround,
+    goBelow,
+    baseKeymap["Mod-Enter"],
+  ),
+  "Shift-Enter": breakLine,
+  Enter: enter,
+  Backspace: chainCommands(undoInputRule, backspace, baseKeymap.Backspace),
+  Tab: indent,
+  "Shift-Tab": outdent,
+  Escape: selectBlock,
+  ArrowDown: chainCommands(enterSource(1), (state, dispatch, view) =>
+    // Down from the last line of the last block.
+    state.selection instanceof NodeSelection || view?.endOfTextblock("down")
+      ? goBelow(state, dispatch)
+      : false,
+  ),
+  ArrowUp: enterSource(-1),
+};
+
+/** What a press on the page does that is no place in a text: it ticks a task. */
+const presses = new Plugin({
+  props: {
+    handleDOMEvents: {
+      mousedown(view, event) {
+        const box = (event.target as Element).closest("[role=checkbox]");
+        if (!box) return false;
+        event.preventDefault();
+        const at = view.posAtDOM(box.parentElement!, 0) - 1;
+        const $in = view.state.doc.resolve(at + 1);
+        for (let depth = $in.depth; depth > 0; depth -= 1)
+          if ($in.node(depth).type === nodes.list_item) {
+            view.dispatch(toggleTask(view.state, $in.before(depth)));
+            break;
+          }
+        return true;
+      },
+      // Blocks are moved by their handle. What is dropped from elsewhere is not taken.
+      dragstart: (_, event) => {
+        event.preventDefault();
+        return true;
+      },
+      drop: (_, event) => {
+        event.preventDefault();
+        return true;
+      },
+    },
+  },
+});
+
+export interface PluginOptions extends ReadOptions {
+  readonly level: Level;
+  readonly placeholder: string;
+}
+
+export const pluginsFor = ({ level, placeholder, ...read }: PluginOptions) => [
+  slashMenu(level),
+  new Plugin({
+    props: {
+      handleDOMEvents: {
+        // Before ProseMirror hears of it, which would parse the HTML of the clipboard.
+        paste(view, event) {
+          event.preventDefault();
+          if (event.clipboardData) paste(view, event.clipboardData, read);
+          return true;
+        },
+      },
+      clipboardTextSerializer: clipboardText,
+    },
+  }),
+  markdownRules(level),
+  keymap(keys),
+  keymap(baseKeymap),
+  history(),
+  focus,
+  addresses,
+  hints(placeholder),
+  presses,
+];
+
+/** Goes on below the last block, for a press under the text. */
+export function writeBelow(view: EditorView) {
+  const { state } = view;
+  const last = state.doc.lastChild!;
+  const { tr } = state;
+  const isFree = last.type === nodes.paragraph && last.content.size === 0;
+  if (!isFree) tr.insert(state.doc.content.size, nodes.paragraph.create());
+  view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView());
+  view.focus();
+}

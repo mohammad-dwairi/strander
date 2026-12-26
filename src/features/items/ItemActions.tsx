@@ -1,79 +1,40 @@
 import { useSyncExternalStore } from "react";
-import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { MenuItem, MoreMenu } from "../../components/Menu";
-import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import styles from "./ItemActions.module.css";
-import { useItem } from "./queries";
 import { isUnsaved, type Writing, type Writings } from "./writings";
 
 export interface ItemActionsProps {
-  readonly place: ItemOfPlace;
-  readonly isScratch: boolean;
+  readonly id: string;
   readonly writings: Writings;
   readonly onDelete: () => void;
 }
 
 /** What can be done with the open item, and whether what is typed in it is saved. */
-export function ItemActions({
-  place,
-  isScratch,
-  writings,
-  onDelete,
-}: ItemActionsProps) {
-  const item = useItem(place).data;
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(
-    place.id,
-  );
-  const more = (
-    <MoreMenu>
-      <MenuItem
-        icon={<Icon name="trash" />}
-        name="Delete"
-        onAction={onDelete}
-      />
-    </MoreMenu>
-  );
-  // A scratch is always there to write in, so it has no "Edit" and no "Done".
-  if (isScratch)
-    return (
-      <>
-        {writing && (
-          <span role="status" className={styles.state}>
-            {stateWords(writing)}
-          </span>
-        )}
-        {more}
-      </>
-    );
-  if (writing)
-    return (
-      <>
-        <span role="status" className={styles.state}>
-          {stateWords(writing)}
-        </span>
-        <Button kind="primary" onPress={() => writings.end(place.id)}>
-          Done
-        </Button>
-      </>
-    );
+export function ItemActions({ id, writings, onDelete }: ItemActionsProps) {
+  const all = useSyncExternalStore(writings.subscribe, writings.all);
+  const writing = all.get(id);
   return (
     <>
-      {more}
-      <Button
-        icon="pencil"
-        isDisabled={!item}
-        onPress={() => item && writings.start(place.workspaceId, item)}
-      >
-        Edit
-      </Button>
+      <span role="status" className={styles.state}>
+        {writing && stateWords(writing)}
+      </span>
+      <MoreMenu>
+        <MenuItem
+          icon={<Icon name="trash" />}
+          name="Delete"
+          onAction={onDelete}
+        />
+      </MoreMenu>
     </>
   );
 }
 
+/** Of an item that is only read there is nothing to say. */
 function stateWords(writing: Writing) {
   if (writing.error) return "Not saved";
-  return writing.isSaving || isUnsaved(writing) ? "Saving" : "Saved";
+  if (writing.isSaving || isUnsaved(writing)) return "Saving";
+  return writing.isChanged ? "Saved" : "";
 }
 
 /** Names what could not be saved, also when it is not on screen. */

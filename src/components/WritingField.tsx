@@ -1,67 +1,64 @@
 import { type KeyboardEvent, useState } from "react";
-import { Input, Label, TextArea, TextField } from "react-aria-components";
+import { TextArea, TextField } from "react-aria-components";
 import styles from "./WritingField.module.css";
 
 export interface WritingFieldProps {
+  /** Names the field to assistive technology. */
   readonly label: string;
-  /** How the label is drawn: as the heading that it is once the text is read, beside the field, or not at all. */
-  readonly labelled?: "above" | "beside" | "unseen";
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly maxLength: number;
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
-  /** `title` for the title of a page, `line` for one line, and `text` for as many as the person writes. */
-  readonly size?: "title" | "line" | "text";
-  /** How many lines a `text` has room for before anything is written. */
-  readonly rows?: number;
-  readonly onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  /** Whether it holds one line, which wraps when it is long and has no Return in it. */
+  readonly isLine?: boolean;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
 /** What a text cannot hold, and a paste can bring: control characters but line ends and tabs. */
 // eslint-disable-next-line no-control-regex
 const controls = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 
-/** A part of a page that is being written, in the type that it is read in. One of many lines grows with its text. */
+/**
+ * A part of a page that is written where it is read, without signs of Markdown. It has the type of what is around it, no
+ * box of its own, and the height of its text.
+ */
 export function WritingField({
   label,
-  labelled = "above",
   value,
   onChange,
   maxLength,
   placeholder,
   autoFocus,
-  size = "text",
-  rows = 2,
+  isLine = false,
   onKeyDown,
 }: WritingFieldProps) {
   const [hadFocus] = useState(autoFocus);
   return (
     <TextField
       value={value}
-      onChange={(typed) => onChange(typed.replace(controls, ""))}
+      onChange={(typed) => {
+        const text = typed.replace(controls, "");
+        onChange(isLine ? text.replace(/\n+/g, " ") : text);
+      }}
       maxLength={maxLength}
       autoFocus={hadFocus}
-      aria-label={labelled === "unseen" ? label : undefined}
-      className={`${styles.field} ${styles[labelled]}`}
+      aria-label={label}
+      className={styles.field}
+      // The copy of the text gives the field its height, so that nothing around it moves while it is measured.
+      data-text={`${value || (placeholder ?? "")}\n`}
     >
-      {labelled !== "unseen" && <Label className={styles.label}>{label}</Label>}
-      {size === "text" ? (
-        // The copy of the text gives the box its height, so that nothing around it moves while it is measured.
-        <div className={styles.grow} data-text={`${value}\n`}>
-          <TextArea
-            rows={rows}
-            className={styles.input}
-            placeholder={placeholder}
-          />
-        </div>
-      ) : (
-        <Input
-          className={`${styles.input} ${styles[size]}`}
-          placeholder={placeholder}
-          onKeyDown={onKeyDown}
-        />
-      )}
+      <TextArea
+        rows={1}
+        className={styles.input}
+        placeholder={placeholder}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // Return also ends a word that an input method is composing.
+          if (isLine && event.key === "Enter" && !event.nativeEvent.isComposing)
+            event.preventDefault();
+        }}
+      />
     </TextField>
   );
 }

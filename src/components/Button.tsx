@@ -10,8 +10,8 @@ import { Icon, type IconName } from "./Icon";
 type OwnProps = Omit<AriaButtonProps, "children" | "className" | "style">;
 
 export interface ButtonProps extends OwnProps {
-  /** One `primary` action per view or dialog; `danger` confirms what cannot be undone. */
-  readonly kind?: "primary" | "secondary" | "danger";
+  /** One `primary` action per view or dialog; `danger` confirms what cannot be undone; `quiet` stands within a text. */
+  readonly kind?: "primary" | "secondary" | "danger" | "quiet";
   readonly icon?: IconName;
   /** The words name what happens: "Create project", never "OK". */
   readonly children: string;

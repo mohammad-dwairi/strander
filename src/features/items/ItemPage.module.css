@@ -2,12 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 680px;
+  box-sizing: border-box;
+  max-width: 760px;
+  min-height: 100%;
   padding: 28px 40px 48px;
 }
 
 .form {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 24px;
 }
@@ -29,18 +32,9 @@
   line-height: 1.35;
 }
 
-.nothing,
-.hint {
-  color: var(--text-muted);
-}
-
-.nothing {
-  font-size: 15px;
-  line-height: 1.6;
-}
-
 .hint {
   margin-top: 6px;
+  color: var(--text-muted);
 }
 
 .decisions {
@@ -62,11 +56,11 @@
 }
 
 .decided {
-  margin: 0 0 2px;
+  display: flex;
+  margin-bottom: 2px;
   color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .reason {
@@ -76,22 +70,19 @@
   line-height: 1.55;
 }
 
+.decision:not(:focus-within) .reason[data-hidden] {
+  display: none;
+}
+
 .reasonName {
   flex: none;
   width: 78px;
   color: var(--text-muted);
 }
 
-.reasonText {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
 .steps {
   margin: 0;
   padding: 0;
-  overflow: hidden;
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--line-soft);
   list-style: none;
@@ -103,11 +94,22 @@
   padding: 8px 14px;
   font-size: 14px;
   line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
 .step:not(:first-child) {
   border-top: 1px solid var(--line-soft);
+}
+
+/* Beside the first line, without a height that would move the text. */
+.remove {
+  height: 0;
+  margin: -4px -8px 0 0;
+  opacity: 0;
+}
+
+.remove:focus-within,
+:is(.step, .decision):is(:hover, :focus-within) .remove {
+  opacity: 1;
 }
 
 .number {
@@ -117,21 +119,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.writtenSteps {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-}
-
-.writtenSteps:empty {
-  display: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.decisions + button,
+.steps + button {
+  margin-top: 6px;
 }
