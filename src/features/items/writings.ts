@@ -1,16 +1,17 @@
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { Item } from "../../ipc/types/Item";
 import type { ItemChange } from "../../ipc/types/ItemChange";
+import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
-import type { ItemOfProject } from "../../ipc/types/ItemOfProject";
-import { detailsOf, type Draft, draftOf } from "./draft";
+import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
+import { detailsOf, type Draft, draftOf, isUntouchedScratch } from "./draft";
 
 /** How long the person rests until what they typed is saved, in milliseconds. */
 export const REST = 500;
 
 /** An item that is being written. Each change makes another one. */
 export interface Writing {
-  readonly place: ItemOfProject;
+  readonly place: ItemOfPlace;
   readonly draft: Draft;
   /** What the core has, and the revision it is at. */
   readonly saved: ItemDetails;
@@ -23,8 +24,10 @@ export interface Writing {
 }
 
 interface Core {
-  readonly read: (place: ItemOfProject) => Promise<Item>;
+  readonly read: (place: ItemOfPlace) => Promise<Item>;
   readonly save: (change: ItemChange) => Promise<Item>;
+  /** Deletes a scratch that was left as it was created. A failure leaves it where it is. */
+  readonly discard: (scratch: ItemDeletion) => void;
 }
 
 export const isUnsaved = ({ draft, saved }: Writing) =>
@@ -37,7 +40,7 @@ const isHeld = (error?: CommandError) =>
 /**
  * What is being written in the window. It saves itself: once the person rests, and at once when they leave. One save of
  * an item is under way at a time, on the revision that the one before gave. What could not be saved stays here, also
- * when its view is gone, until it is.
+ * when its view is gone, until it is. A scratch with no word in it and no name of its own is not kept once the person leaves it.
  */
 export function createWritings(core: Core) {
   let all: ReadonlyMap<string, Writing> = new Map();
@@ -70,6 +73,10 @@ export function createWritings(core: Core) {
     rests.delete(id);
     const writing = all.get(id);
     if (!writing || writing.isSaving) return;
+    if (writing.isEnding && isUntouchedScratch(writing.draft)) {
+      put(id);
+      return core.discard({ ...writing.place, revision: writing.revision });
+    }
     if (!isUnsaved(writing)) {
       if (writing.isEnding) put(id);
       else if (writing.error) update(id, { error: undefined });

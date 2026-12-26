@@ -3,4 +3,4 @@
 /**
  * An item to delete, at the revision the person saw.
  */
-export type ItemDeletion = { workspaceId: string, projectId: string, id: string, revision: number, };
+export type ItemDeletion = { workspaceId: string, projectId: string | null, id: string, revision: number, };

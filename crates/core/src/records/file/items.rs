@@ -1,5 +1,6 @@
-//! The items of each project, in a file of its own beside that of the projects: `items/<id of the project>.json`. Its
-//! reads and writes run under the lock of the projects' file, so a project is there as long as its items are written.
+//! The items of each project, in a file of its own beside that of the projects: `items/<id of the project>.json`. Those
+//! of a workspace itself are in `items/workspace-<id of the workspace>.json`, in the same shape but at a version of their own. Reads and writes run
+//! under the lock of the projects' file, so a project is there as long as its items are written.
 
 use std::path::PathBuf;
 
@@ -8,12 +9,23 @@ use time::OffsetDateTime;
 
 use super::RecordsFile;
 use crate::local;
-use crate::records::{Item, ItemDetails, ItemSummary, MOST_ITEMS, RecordError};
-use crate::values::Id;
+use crate::records::{
+    Item, ItemDetails, ItemKind, ItemSummary, LastSaved, MOST_ITEMS, RecordError,
+};
+use crate::values::{Id, Line};
 
 const FOLDER: &str = "items";
-/// Raise it with every change of the file's shape.
-const VERSION: u64 = 1;
+/// The versions of the two files. Raise one with every change of its shape or of what it says. That of a workspace is at
+/// 2 since a scratch has a name of its own, where version 1 had the first line of its text.
+const PROJECT_VERSION: u64 = 1;
+const WORKSPACE_VERSION: u64 = 2;
+
+const fn version(project: Option<Id>) -> u64 {
+    match project {
+        Some(_) => PROJECT_VERSION,
+        None => WORKSPACE_VERSION,
+    }
+}
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -38,7 +50,7 @@ struct Kept {
 }
 
 impl Kept {
-    fn item(&self, project: Id) -> Item {
+    fn item(&self, project: Option<Id>) -> Item {
         Item {
             id: self.id,
             project_id: project,
@@ -52,6 +64,18 @@ impl Kept {
 }
 
 impl Document {
+    /// Gives the scratches of version 1 their names, `scratch1` and so on, the oldest first. Their first lines stay in
+    /// their texts. Each read gives the same names until a write keeps them.
+    fn name_scratches(&mut self) -> Result<(), RecordError> {
+        let scratches =
+            (self.items.iter_mut()).filter(|item| item.details.content.kind() == ItemKind::Scratch);
+        for (item, number) in scratches.zip(1..) {
+            item.details.title = Line::parse(&format!("scratch{number}"))
+                .map_err(|error| RecordError::ItemsDamaged(error.to_string()))?;
+        }
+        Ok(())
+    }
+
     fn place_of(&self, id: Id) -> Result<usize, RecordError> {
         (self.items.iter())
             .position(|item| item.id == id)
@@ -80,12 +104,29 @@ impl Document {
 }
 
 impl RecordsFile {
+    /// The files tell it themselves: what was deleted has no date any more, a link never had one, and no file needs to
+    /// be read for it.
+    pub(in crate::records) fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
+        self.within(workspace, |document| {
+            let projects = (document.projects.iter())
+                .filter(|project| project.workspace_id == workspace)
+                .map(|project| Some(project.id));
+            let mut last = None;
+            for place in projects.chain([None]) {
+                last = last.max(local::written_at(&self.items_path(workspace, place))?);
+            }
+            Ok(LastSaved {
+                at: last.map(OffsetDateTime::from),
+            })
+        })
+    }
+
     pub(in crate::records) fn list_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
     ) -> Result<Vec<ItemSummary>, RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             let summary = |item: &Kept| ItemSummary {
                 id: item.id,
                 kind: item.details.content.kind(),
@@ -101,10 +142,10 @@ impl RecordsFile {
     pub(in crate::records) fn read_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
     ) -> Result<Item, RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             Ok(document.items[document.place_of(id)?].item(project))
         })
     }
@@ -112,13 +153,16 @@ impl RecordsFile {
     pub(in crate::records) fn create_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             if let Ok(place) = document.place_of(id) {
                 return Ok(document.items[place].item(project));
+            }
+            if !details.content.kind().is_in(project) {
+                return Err(RecordError::ItemElsewhere);
             }
             if document.items.len() >= MOST_ITEMS {
                 return Err(RecordError::TooManyItems);
@@ -133,7 +177,7 @@ impl RecordsFile {
             };
             let item = kept.item(project);
             document.items.push(kept);
-            self.write_items(project, document)?;
+            self.write_items(workspace, project, document)?;
             Ok(item)
         })
     }
@@ -141,12 +185,12 @@ impl RecordsFile {
     pub(in crate::records) fn change_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         revision: u32,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             let place = document.place_at(id, revision)?;
             let kept = &mut document.items[place];
             if kept.details.content.kind() != details.content.kind() {
@@ -156,7 +200,7 @@ impl RecordsFile {
             kept.details = details;
             kept.updated_at = OffsetDateTime::now_utc();
             let item = kept.item(project);
-            self.write_items(project, document)?;
+            self.write_items(workspace, project, document)?;
             Ok(item)
         })
     }
@@ -164,26 +208,26 @@ impl RecordsFile {
     pub(in crate::records) fn delete_item(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             let place = document.place_at(id, revision)?;
             document.items.remove(place);
             (document.links).retain(|&(one, other)| one != id && other != id);
-            self.write_items(project, document)
+            self.write_items(workspace, project, document)
         })
     }
 
     pub(in crate::records) fn link_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             if one == other {
                 return Err(RecordError::LinkToItself);
             }
@@ -193,52 +237,69 @@ impl RecordsFile {
                 return Ok(());
             }
             document.links.push((one, other));
-            self.write_items(project, document)
+            self.write_items(workspace, project, document)
         })
     }
 
     pub(in crate::records) fn unlink_items(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
-        self.within_project(workspace, project, |document| {
+        self.within_place(workspace, project, |document| {
             if !document.linked_to(one).contains(&other) {
                 return Ok(());
             }
             (document.links).retain(|&link| link != (one, other) && link != (other, one));
-            self.write_items(project, document)
+            self.write_items(workspace, project, document)
         })
     }
 
-    pub(super) fn items_path(&self, project: Id) -> PathBuf {
-        self.path
-            .with_file_name(FOLDER)
-            .join(format!("{project}.json"))
+    pub(super) fn items_path(&self, workspace: Id, project: Option<Id>) -> PathBuf {
+        let name = match project {
+            Some(project) => format!("{project}.json"),
+            None => format!("workspace-{workspace}.json"),
+        };
+        self.path.with_file_name(FOLDER).join(name)
     }
 
-    /// Gives `work` the items of a project that must exist, while nothing else reads or writes them.
-    fn within_project<T>(
+    /// Gives `work` the items of a project that must exist, or those of the workspace itself, while nothing else reads
+    /// or writes them.
+    fn within_place<T>(
         &self,
         workspace: Id,
-        project: Id,
+        project: Option<Id>,
         work: impl FnOnce(&mut Document) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
         self.within(workspace, |projects| {
-            if !(projects.projects.iter()).any(|p| p.id == project && p.workspace_id == workspace) {
+            let is_in =
+                |id| (projects.projects.iter()).any(|p| p.id == id && p.workspace_id == workspace);
+            if !project.is_none_or(is_in) {
                 return Err(RecordError::ProjectNotFound);
             }
-            let read = local::read::<Document>(&self.items_path(project), VERSION);
+            let read =
+                local::read::<Document>(&self.items_path(workspace, project), version(project));
             let mut document = read.map_err(damaged)?.unwrap_or_default();
+            if project.is_none() && document.version < WORKSPACE_VERSION {
+                document.name_scratches()?;
+            }
             work(&mut document)
         })
     }
 
-    fn write_items(&self, project: Id, document: &mut Document) -> Result<(), RecordError> {
-        document.version = VERSION;
-        Ok(local::write(&self.items_path(project), document)?)
+    fn write_items(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        document: &mut Document,
+    ) -> Result<(), RecordError> {
+        document.version = version(project);
+        Ok(local::write(
+            &self.items_path(workspace, project),
+            document,
+        )?)
     }
 }
 

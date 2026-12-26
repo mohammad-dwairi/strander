@@ -55,11 +55,13 @@ const reasons: Record<string, string> = {
   "item.changed":
     "This changed after you opened it. Try again to keep what you wrote here.",
   "item.other-kind": "A plan stays a plan, and a note stays a note.",
+  "item.elsewhere":
+    "A plan belongs to a project, and a scratch to the workspace itself.",
   "item.link-to-itself": "Nothing can be linked to itself.",
   "item.too-many":
-    "A project has 500 plans and notes at most. Delete one that you no longer need first.",
+    "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
   "item.damaged":
-    "The file with this project’s plans and notes is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
+    "The file with these plans and notes is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":

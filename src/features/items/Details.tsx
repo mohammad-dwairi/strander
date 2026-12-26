@@ -23,7 +23,8 @@ import { useChangeLink, useItem } from "./queries";
 
 export interface DetailsProps {
   readonly workspaceId: string;
-  readonly projectId: string;
+  /** Nothing for the workspace itself. */
+  readonly projectId: string | null;
   readonly item: ItemSummary;
   readonly items: readonly ItemSummary[];
   readonly onOpen: (id: string) => void;
@@ -43,8 +44,10 @@ export function Details({
   const whole = useItem(place);
   const link = useChangeLink();
   const linked = items.filter(({ id }) => item.linked.includes(id));
+  // A scratch goes as easily as it came, so nothing is linked to one.
   const others = items.filter(
-    ({ id }) => id !== item.id && !item.linked.includes(id),
+    ({ id, kind }) =>
+      id !== item.id && kind !== "scratch" && !item.linked.includes(id),
   );
   const change = (otherId: string, isLinked: boolean) =>
     link.mutate({ ...place, otherId, isLinked });
@@ -85,11 +88,15 @@ export function Details({
             </ul>
           )}
           {others.length > 0 && (
-            <LinkPicker items={others} onPick={(id) => change(id, true)} />
+            <LinkPicker
+              label={projectId ? "Link a plan or note" : "Link a note"}
+              items={others}
+              onPick={(id) => change(id, true)}
+            />
           )}
-          {items.length === 1 && (
+          {linked.length + others.length === 0 && (
             <p className={styles.nothing}>
-              There is nothing else in this project to link to yet.
+              There is nothing else here to link to yet.
             </p>
           )}
           {link.error && <Banner>{errorWords(link.error)}</Banner>}
@@ -113,11 +120,13 @@ function FormatRow({ section, state }: Part) {
   );
 }
 
-/** Finds one of the project's other items by its title. */
+/** Finds one of the other items by its name. */
 function LinkPicker({
+  label,
   items,
   onPick,
 }: {
+  readonly label: string;
   readonly items: readonly ItemSummary[];
   readonly onPick: (id: string) => void;
 }) {
@@ -126,20 +135,20 @@ function LinkPicker({
     <DialogTrigger>
       <Button className={`${styles.row} ${styles.add}`}>
         <Icon name="plus" />
-        Link a plan or note
+        {label}
       </Button>
       <Popover className={styles.popover} placement="bottom end">
-        <Dialog aria-label="Link a plan or note" className={styles.picker}>
+        <Dialog aria-label={label} className={styles.picker}>
           {({ close }) => (
             <Autocomplete filter={contains}>
-              <SearchField aria-label="Find by title" autoFocus>
-                <Input placeholder="Find by title" className={styles.find} />
+              <SearchField aria-label="Find by name" autoFocus>
+                <Input placeholder="Find by name" className={styles.find} />
               </SearchField>
               <Menu
-                aria-label="Plans and notes"
+                aria-label="Names"
                 className={styles.menu}
                 renderEmptyState={() => (
-                  <p className={styles.nothing}>Nothing has that title.</p>
+                  <p className={styles.nothing}>Nothing has that name.</p>
                 )}
               >
                 {items.map(({ id, kind, title }) => (

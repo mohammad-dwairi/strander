@@ -1,12 +1,20 @@
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  padding: 28px 28px 32px;
+  container-type: inline-size;
+  max-width: 1080px;
+  padding: 28px 40px 40px;
 }
 
 .header {
-  padding: 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.heading {
+  min-width: 0;
 }
 
 .title {
@@ -23,25 +31,48 @@
   color: var(--text-muted);
 }
 
-.label {
-  margin-bottom: 4px;
-  padding: 0 12px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 0 12px;
-  font-size: 15px;
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 32px 56px;
+}
+
+/* Below the width of two columns, what is beside the projects goes under them. */
+@container (width < 720px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .projects {
-  margin: 0;
+  grid-column: 1;
+}
+
+.beside {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.label {
+  margin-bottom: 6px;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.nothing {
+  color: var(--text-muted);
+}
+
+.list {
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
 }
@@ -49,10 +80,10 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   box-sizing: border-box;
   width: 100%;
-  padding: 13px 12px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -73,7 +104,7 @@
 
 .name {
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -83,7 +114,6 @@
 .description {
   display: -webkit-box;
   overflow: hidden;
-  max-width: 720px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--text-muted);

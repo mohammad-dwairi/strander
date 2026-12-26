@@ -24,6 +24,15 @@ pub struct Workspace {
     pub updated_at: OffsetDateTime,
 }
 
+/// When an item of a workspace was last saved, or nothing when none ever was.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct LastSaved {
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[ts(type = "string | null")]
+    pub at: Option<OffsetDateTime>,
+}
+
 /// A project as it is kept, and as the page gets it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

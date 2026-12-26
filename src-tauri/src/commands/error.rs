@@ -93,6 +93,7 @@ impl From<RecordError> for CommandError {
             RecordError::ItemNotFound => "item.not-found",
             RecordError::ItemChanged => "item.changed",
             RecordError::ItemOfOtherKind => "item.other-kind",
+            RecordError::ItemElsewhere => "item.elsewhere",
             RecordError::LinkToItself => "item.link-to-itself",
             RecordError::TooManyItems => "item.too-many",
             RecordError::ItemsDamaged(place) => {

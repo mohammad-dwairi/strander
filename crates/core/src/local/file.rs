@@ -1,7 +1,7 @@
 use std::fs::{self, DirEntry};
 use std::io::{self, ErrorKind, Write};
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use atomic_write_file::AtomicWriteFile;
 use serde::Serialize;
@@ -49,6 +49,15 @@ pub(crate) fn remove(path: &Path) -> Result<(), LocalError> {
     match fs::remove_file(path) {
         Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
         _ => Ok(()),
+    }
+}
+
+/// When the file at `path` was last written. A missing file gives `None`.
+pub(crate) fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
+    match fs::metadata(path).and_then(|file| file.modified()) {
+        Ok(moment) => Ok(Some(moment)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
     }
 }
 

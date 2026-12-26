@@ -62,25 +62,39 @@ src/                the page
 ## 3. Conventions
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
-  a record of another workspace is not found. Rover starts in the workspace that was open last. The page keeps only that
-  id, in `src/app/lastWorkspace.ts`. A workspace and a project each have a home page.
+  a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
+  offers the one that was open last first. A workspace and a project each have a home page. The page keeps ids alone from
+  one launch to the next: that of the last workspace, and those of the projects that were open last in each.
+- **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
+  hundreds of projects. So the contents, a menu and a home page show the few that the person needs now and lead to
+  a page with all, `components/ListPage.tsx`, which is searched by typing. A choice among records is searched too. The
+  projects are never listed in the contents, which hold what is open alone. Show and count only what the core gave.
+  There are no teams, roles or permissions yet: add no control or empty place for them.
+- **Always in sight is what a person uses often.** What is done seldom, such as to go to another workspace, to rename or
+  to delete, is in the `MoreMenu` of the page that it is about.
 - **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
   is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
-- **An item** is a plan or a note, in one project. Each kind has one format, `Content` in `records/item.rs`, so that all of
-  a kind look the same: a plan has the same sections in the same order, also the empty ones, and a note is one text. The
-  core says of each section whether it is written, so that whoever reads an item is told the same. A new kind is a variant
-  there, with its words in `features/items/kindWords.ts`.
-- **A link** joins two items of one project, has no direction and belongs to neither, so it changes no revision.
+- **An item** is a plan, a note or a scratch. It is in one project, or in the workspace itself, where the id of the
+  project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
+  `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
+  ones, and a note is one text. The core says of each section whether it is written, so that whoever reads an item is
+  told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
+- **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
+  the text. An item whose name is cleared keeps the last one.
+- **A scratch** asks for nothing: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
+  so on. It is deleted when the person leaves it without a word in it and without another name.
+- **A link** joins two items of one project or of one workspace itself, has no direction and belongs to neither, so it
+  changes no revision.
 - **An item is saved while it is written**, by `features/items/writings.ts`: once the person rests, and at once when they go
   elsewhere. What could not be saved stays there and is named in the status bar. What changed elsewhere is written over
   only when the person says so. A quit can lose what was typed in the last half second.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, so that a save writes
-  one project. A change of a file's shape raises its `VERSION`, in `records/file.rs` or `records/file/items.rs`, and reads
-  the older one.
+- **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, or
+  `items/workspace-<workspace id>.json` for those of a workspace itself, so that a save writes one place. A change of a
+  file's shape raises its version, in `records/file.rs` or `records/file/items.rs`, and reads the older one.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.

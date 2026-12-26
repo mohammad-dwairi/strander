@@ -21,6 +21,10 @@ fn should_create_rename_and_list_a_workspace() {
     assert_eq!(changed["revision"], 2);
     assert_eq!(call("list_workspaces", json!({})), Ok(json!([changed])));
     assert_eq!(
+        call("read_last_saved", json!({"workspaceId": ID})),
+        Ok(json!({"at": null}))
+    );
+    assert_eq!(
         call("change_workspace", change).unwrap_err()["code"],
         "workspace.changed"
     );

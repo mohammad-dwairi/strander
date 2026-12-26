@@ -1,5 +1,6 @@
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemKind } from "../../ipc/types/ItemKind";
+import type { ItemSummary } from "../../ipc/types/ItemSummary";
 
 export interface DecisionDraft {
   readonly title: string;
@@ -22,13 +23,18 @@ export interface NoteDraft {
   readonly text: string;
 }
 
+export interface ScratchDraft {
+  readonly kind: "scratch";
+  readonly text: string;
+}
+
 export interface Draft {
   readonly title: string;
-  readonly content: PlanDraft | NoteDraft;
+  readonly content: PlanDraft | NoteDraft | ScratchDraft;
 }
 
 export function draftOf({ title, content }: ItemDetails): Draft {
-  if (content.kind === "note") return { title, content };
+  if (content.kind !== "plan") return { title, content };
   const decisions = content.decisions.map((decision) => ({
     ...decision,
     title: decision.title ?? "",
@@ -36,16 +42,16 @@ export function draftOf({ title, content }: ItemDetails): Draft {
   return { title, content: { ...content, decisions } };
 }
 
-/** What the core takes of a draft: without its blank rows, and with the last title while it has none. */
+/** What the core takes of a draft: without its blank rows, and with the last name while it has none. */
 export function detailsOf(
   { title, content }: Draft,
   lastTitle: string,
 ): ItemDetails {
   const named = title.trim() || lastTitle;
-  if (content.kind === "note")
+  if (content.kind !== "plan")
     return {
       title: named,
-      content: { kind: "note", text: content.text.trim() },
+      content: { kind: content.kind, text: content.text.trim() },
     };
   return {
     title: named,
@@ -66,12 +72,28 @@ export function detailsOf(
   };
 }
 
+const defaultName = /^scratch\d+$/;
+
+/** Whether nobody has written anything in a scratch, nor given it a name. */
+export const isUntouchedScratch = ({ title, content }: Draft) =>
+  content.kind === "scratch" &&
+  !content.text.trim() &&
+  (!title.trim() || defaultName.test(title.trim()));
+
+/** The name of the next scratch, which the person can change: "scratch1", or the first after it that is free. */
+export function nextScratchName(items: readonly ItemSummary[]) {
+  const taken = new Set(items.map(({ title }) => title));
+  let number = 1;
+  while (taken.has(`scratch${number}`)) number++;
+  return `scratch${number}`;
+}
+
 /** A new item of a kind, in its format and with nothing written in it. */
 export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
   return {
     title,
     content:
-      kind === "note"
+      kind !== "plan"
         ? { kind, text: "" }
         : {
             kind,

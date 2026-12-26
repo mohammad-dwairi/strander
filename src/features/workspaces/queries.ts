@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -14,6 +15,19 @@ const queryKey = ["workspaces"];
 /** Every workspace, the oldest first. */
 export function useWorkspaces() {
   return useQuery({ queryKey, queryFn: () => call("list_workspaces", {}) });
+}
+
+/**
+ * When an item was last saved in any project of the workspace, as it was when this was read. What the window saves
+ * after that is in `useLastSaved`.
+ */
+export function useSavedBefore(workspaceId?: string) {
+  return useQuery({
+    queryKey: ["saved-before", workspaceId],
+    queryFn: workspaceId
+      ? () => call("read_last_saved", { workspaceId })
+      : skipToken,
+  }).data?.at;
 }
 
 /** Writes what a command answered into the list. A read under way can be older than it, so it is stopped first. */

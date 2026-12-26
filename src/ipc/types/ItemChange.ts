@@ -4,4 +4,4 @@ import type { ItemDetails } from "./ItemDetails";
 /**
  * What an item says from now on, and the revision it was written on.
  */
-export type ItemChange = { workspaceId: string, projectId: string, id: string, revision: number, details: ItemDetails, };
+export type ItemChange = { workspaceId: string, projectId: string | null, id: string, revision: number, details: ItemDetails, };

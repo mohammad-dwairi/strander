@@ -1,7 +1,7 @@
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { Banner } from "../../components/Banner";
 import { Markdown } from "../../components/markdown/Markdown";
-import type { ItemOfProject } from "../../ipc/types/ItemOfProject";
+import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import type { Item } from "../../ipc/types/Item";
 import type { Plan } from "../../ipc/types/Plan";
 import type { Section as SectionName } from "../../ipc/types/Section";
@@ -13,16 +13,25 @@ import { useItem } from "./queries";
 import type { Writings } from "./writings";
 
 export interface ItemPageProps {
-  readonly place: ItemOfProject;
+  readonly place: ItemOfPlace;
   readonly writings: Writings;
 }
 
-/** A plan or a note: to read, or to write while the person does. */
+/** A plan or a note: to read, or to write while the person does. A scratch is there to write from the start. */
 export function ItemPage({ place, writings }: ItemPageProps) {
   const item = useItem(place);
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(
     place.id,
   );
+  const hasStarted = useRef(false);
+  const scratch =
+    item.data?.details.content.kind === "scratch" ? item.data : undefined;
+  // Once: what ends after that was left, and only its view is still here.
+  useEffect(() => {
+    if (!scratch || hasStarted.current) return;
+    hasStarted.current = true;
+    writings.start(place.workspaceId, scratch);
+  }, [scratch, place.workspaceId, writings]);
   if (writing)
     return (
       <div className={styles.page}>
@@ -44,7 +53,7 @@ export function ItemPage({ place, writings }: ItemPageProps) {
           {errorWords(item.error)}
         </Banner>
       )}
-      {item.data && <Reading item={item.data} />}
+      {item.data && !scratch && <Reading item={item.data} />}
     </article>
   );
 }
@@ -56,7 +65,7 @@ function Reading({ item }: { readonly item: Item }) {
       <h1 className={`selectable ${styles.title}`}>{title}</h1>
       {content.kind === "plan" ? (
         <PlanSections plan={content} />
-      ) : content.text ? (
+      ) : content.kind === "note" && content.text ? (
         <Markdown text={content.text} level={2} />
       ) : (
         <Nothing />

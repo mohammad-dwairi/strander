@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { Button as RowButton } from "react-aria-components";
 import { Button } from "../../components/Button";
+import { ShowAll } from "../../components/ShowAll";
 import type { Project } from "../../ipc/types/Project";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { Mark } from "../Mark";
@@ -8,47 +10,84 @@ import styles from "./WorkspaceHome.module.css";
 
 export interface WorkspaceHomeProps {
   readonly workspace: Workspace;
-  /** Nothing until they are read. */
+  /** The few that the person opened last. Nothing until they are read. */
   readonly projects?: readonly Project[];
+  /** How many projects there are with the others. */
+  readonly count: number;
   readonly now: Date;
   readonly onOpen: (id: string) => void;
-  readonly onCreate: () => void;
+  /** Goes to the page with all projects. */
+  readonly onShowAll: () => void;
+  /** Each is nothing while there is nowhere to create it. */
+  readonly onCreateScratch?: () => void;
+  readonly onCreateNote?: () => void;
+  readonly onCreateProject?: () => void;
+  /** What the workspace holds beside its projects. */
+  readonly children: ReactNode;
 }
 
-/** The home page of a workspace: the day, and each project with what it is about. */
+/** The landing page of a workspace: the day, what a person starts most, the projects opened last, and what is in none of them. */
 export function WorkspaceHome({
   workspace,
   projects,
+  count,
   now,
   onOpen,
-  onCreate,
+  onShowAll,
+  onCreateScratch,
+  onCreateNote,
+  onCreateProject,
+  children,
 }: WorkspaceHomeProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={`selectable ${styles.title}`}>{workspace.name}</h1>
-        <p className={styles.day}>{dayWords(now)}</p>
-      </header>
-      {projects?.length === 0 && (
-        <div className={styles.empty}>
-          <p>This workspace has no projects yet.</p>
-          <Button kind="primary" icon="plus" onPress={onCreate}>
-            Create the first project
+        <div className={styles.heading}>
+          <h1 className={`selectable ${styles.title}`}>{workspace.name}</h1>
+          <p className={styles.day}>{dayWords(now)}</p>
+        </div>
+        <div role="group" aria-label="Quick actions" className={styles.quick}>
+          <Button
+            icon="scratch"
+            isDisabled={!onCreateScratch}
+            onPress={onCreateScratch}
+          >
+            New scratch
+          </Button>
+          <Button icon="note" isDisabled={!onCreateNote} onPress={onCreateNote}>
+            New note
+          </Button>
+          <Button
+            icon="folder"
+            isDisabled={!onCreateProject}
+            onPress={onCreateProject}
+          >
+            New project
           </Button>
         </div>
-      )}
-      {projects && projects.length > 0 && (
-        <section>
-          <h2 className={styles.label}>Projects</h2>
-          <ul aria-label="Projects" className={styles.projects}>
-            {projects.map((project) => (
-              <li key={project.id}>
-                <Row project={project} onOpen={onOpen} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </header>
+      <div className={styles.columns}>
+        {projects && (
+          <section className={styles.projects}>
+            <h2 className={styles.label}>Projects</h2>
+            {projects.length === 0 ? (
+              <p className={styles.nothing}>No projects yet.</p>
+            ) : (
+              <ul aria-label="Projects" className={styles.list}>
+                {projects.map((project) => (
+                  <li key={project.id}>
+                    <Row project={project} onOpen={onOpen} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {count > projects.length && (
+              <ShowAll count={count} of="projects" onPress={onShowAll} />
+            )}
+          </section>
+        )}
+        <div className={styles.beside}>{children}</div>
+      </div>
     </div>
   );
 }

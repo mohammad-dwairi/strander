@@ -11,13 +11,14 @@ import { useCreateItem } from "./queries";
 
 export interface NewItemProps {
   readonly workspaceId: string;
-  readonly projectId: string;
+  /** Nothing for the workspace itself. */
+  readonly projectId: string | null;
   readonly kind: ItemKind;
   readonly onCreated: (item: Item) => void;
   readonly onClose: () => void;
 }
 
-/** Asks for the title of a new item. What it says is written in its place. */
+/** Asks for the name of a new item. What it says is written in its place. */
 export function NewItem({
   workspaceId,
   projectId,
@@ -49,10 +50,10 @@ export function NewItem({
       onClose={onClose}
     >
       <TextField
-        label="Title"
+        label="Name"
         value={title}
         onChange={setTitle}
-        validate={(title) => (title.trim() ? null : `Give the ${one} a title.`)}
+        validate={(title) => (title.trim() ? null : `Give the ${one} a name.`)}
         maxLength={120}
         autoFocus
       />

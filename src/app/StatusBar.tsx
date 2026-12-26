@@ -3,6 +3,7 @@ import { Unsaved } from "../features/items/ItemActions";
 import { kindWords } from "../features/items/kindWords";
 import type { Writings } from "../features/items/writings";
 import { useLastSaved } from "../features/lastSaved";
+import { useSavedBefore } from "../features/workspaces/queries";
 import { momentWords } from "../features/words";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Project } from "../ipc/types/Project";
@@ -11,11 +12,14 @@ import styles from "./StatusBar.module.css";
 
 export interface StatusBarProps {
   readonly workspace?: Workspace;
-  readonly projects: readonly Project[];
+  readonly projects?: readonly Project[];
   readonly project?: Project;
-  readonly items: readonly ItemSummary[];
+  /** Every item that is read, of the open project and of the workspace itself. */
+  readonly items?: readonly ItemSummary[];
   /** The item on screen, or nothing for a home page. */
   readonly item?: ItemSummary;
+  /** What the page on screen has all of, such as "Notes". */
+  readonly list?: string;
   readonly writings: Writings;
   readonly now: Date;
 }
@@ -23,24 +27,26 @@ export interface StatusBarProps {
 /** Where the window is, and when something in the workspace was last saved. */
 export function StatusBar({
   workspace,
-  projects,
+  projects = [],
   project,
-  items,
+  items = [],
   item,
+  list,
   writings,
   now,
 }: StatusBarProps) {
   const lastSaved = useLastSaved(workspace?.id);
+  const savedBefore = useSavedBefore(workspace?.id);
   const saved = [workspace, ...projects, ...items]
     .filter((record) => record !== undefined)
     .map(({ updatedAt }) => updatedAt)
-    .concat(lastSaved ?? [])
+    .concat(lastSaved ?? [], savedBefore ?? [])
     .map((moment) => Date.parse(moment));
   const path = workspace
     ? [
         workspace.name,
         project?.details.name,
-        ...(item ? [kindWords[item.kind].many, item.title] : ["Home"]),
+        ...(item ? [kindWords[item.kind].many, item.title] : [list ?? "Home"]),
       ].filter(Boolean)
     : [];
   return (

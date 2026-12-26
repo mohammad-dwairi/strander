@@ -5,7 +5,11 @@ import type { Part } from "./Part";
 /**
  * An item as the page gets it.
  */
-export type Item = { id: string, projectId: string, 
+export type Item = { id: string, 
+/**
+ * The project it is in, or nothing for one of the workspace itself.
+ */
+projectId: string | null, 
 /**
  * Counts the changes, from 1. A change names the revision it was made on.
  */

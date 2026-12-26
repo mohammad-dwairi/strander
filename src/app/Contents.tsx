@@ -10,84 +10,81 @@ import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../components/Menu";
 import { KindIcon } from "../features/items/KindIcon";
-import { kinds, kindWords } from "../features/items/kindWords";
-import { Mark } from "../features/Mark";
+import {
+  kindWords,
+  projectKinds,
+  workspaceKinds,
+} from "../features/items/kindWords";
+import { latest } from "../features/items/latest";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
-import type { Project } from "../ipc/types/Project";
 import styles from "./Contents.module.css";
+import { type Listed, listId } from "./lists";
 
 const HOME = "home";
-const PROJECTS = "projects";
+/** The most rows of a group. The others are on the page that its last row leads to. */
+const MOST = 10;
 
 export interface ContentsProps {
-  readonly projects: readonly Project[];
-  /** The id of the project on screen, or nothing for the workspace's home. */
-  readonly openId?: string;
-  /** What the open project holds. */
+  /** Whether they are the contents of a project, or else of the workspace itself. */
+  readonly isOfProject: boolean;
+  /** What the open project holds, or the workspace outside its projects. */
   readonly items: readonly ItemSummary[];
-  /** The id of the item on screen, or nothing for a home page. */
-  readonly itemId?: string;
-  readonly canCreate: boolean;
-  readonly onGoTo: (id?: string) => void;
-  readonly onOpenItem: (id: string) => void;
-  readonly onCreate: () => void;
-  /** Creates an item in the open project, or nothing while there is none to create it in. */
-  readonly onCreateItem?: (kind: ItemKind) => void;
+  /** The id of the item or of the list on screen, or nothing for the home page. */
+  readonly openId?: string;
+  /** What cannot be created now, because the list it goes into is not read. */
+  readonly blocked: readonly Listed[];
+  readonly onHome: () => void;
+  /** Goes to an item, or to the page with all of a kind. */
+  readonly onOpen: (id: string) => void;
+  /** Creates a plan or a note in what is open, and a scratch or a project in the workspace. */
+  readonly onCreate: (what: Listed) => void;
   readonly onHide: () => void;
 }
 
-/** Everything in the workspace, as a tree: one Tab stop, in which the arrow keys move and Return goes to a row. */
+/**
+ * What is in the open project, or in the workspace itself, as a tree: one Tab stop, in which the arrow keys move and
+ * Return goes to a row. It never lists the projects, because there can be hundreds of them.
+ */
 export function Contents({
-  projects,
-  openId,
+  isOfProject,
   items,
-  itemId,
-  canCreate,
-  onGoTo,
-  onOpenItem,
+  openId,
+  blocked,
+  onHome,
+  onOpen,
   onCreate,
-  onCreateItem,
   onHide,
 }: ContentsProps) {
   const [folded, setFolded] = useState<ReadonlySet<Key>>(() => new Set());
-  const groups = kinds.filter((kind) => items.some((i) => i.kind === kind));
-  const rows = [PROJECTS, ...projects.map(({ id }) => id), ...groups];
-  const isGroup = (key: Key): key is ItemKind =>
-    groups.some((kind) => kind === key);
-  const create = (
-    <IconButton
-      icon="plus"
-      label={onCreateItem ? "New" : "New project"}
-      shortcut={onCreateItem ? undefined : "⌘N"}
-      isDisabled={!canCreate}
-      onPress={onCreateItem ? undefined : onCreate}
+  const folders = (isOfProject ? projectKinds : workspaceKinds).filter((kind) =>
+    items.some((item) => item.kind === kind),
+  );
+  const newItem = (kind: ItemKind) => (
+    <MenuItem
+      icon={<KindIcon kind={kind} />}
+      name={`New ${kindWords[kind].one}`}
+      isDisabled={blocked.includes(kind)}
+      onAction={() => onCreate(kind)}
     />
   );
   return (
     <section aria-label="Contents" className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>Contents</h2>
-        {onCreateItem ? (
-          <Menu label="New" trigger={create}>
-            {kinds.map((kind) => (
-              <MenuItem
-                key={kind}
-                icon={<KindIcon kind={kind} />}
-                name={`New ${kindWords[kind].one}`}
-                onAction={() => onCreateItem(kind)}
-              />
-            ))}
-            <MenuLine />
-            <MenuItem
-              icon={<Icon name="folder" />}
-              name="New project"
-              onAction={onCreate}
-            />
-          </Menu>
-        ) : (
-          create
-        )}
+        <Menu label="New" trigger={<IconButton icon="plus" label="New" />}>
+          {isOfProject && newItem("plan")}
+          {newItem("note")}
+          {isOfProject && <MenuLine />}
+          {newItem("scratch")}
+          <MenuItem
+            icon={<Icon name="folder" />}
+            name="New project"
+            shortcut="⌘N"
+            isDisabled={blocked.includes("project")}
+            onAction={() => onCreate("project")}
+          />
+        </Menu>
         <IconButton icon="minus" label="Hide contents" onPress={onHide} />
       </header>
       <Tree
@@ -95,18 +92,17 @@ export function Contents({
         className={styles.tree}
         selectionMode="single"
         disallowEmptySelection
-        selectedKeys={[itemId ?? openId ?? HOME]}
+        selectedKeys={[openId ?? HOME]}
         onSelectionChange={(keys) => {
           for (const key of keys) {
-            if (key === PROJECTS || isGroup(key)) toggle(key);
-            else if (items.some(({ id }) => id === key))
-              onOpenItem(String(key));
-            else onGoTo(key === HOME ? undefined : String(key));
+            if (folders.some((kind) => kind === key)) toggle(key);
+            else if (key === HOME) onHome();
+            else onOpen(String(key));
           }
         }}
-        expandedKeys={rows.filter((key) => !folded.has(key))}
+        expandedKeys={folders.filter((kind) => !folded.has(kind))}
         onExpandedChange={(open) =>
-          setFolded(new Set(rows.filter((key) => !open.has(key))))
+          setFolded(new Set(folders.filter((kind) => !open.has(kind))))
         }
       >
         <TreeItem id={HOME} textValue="Home" className={styles.row}>
@@ -116,44 +112,32 @@ export function Contents({
             <span className={styles.name}>Home</span>
           </TreeItemContent>
         </TreeItem>
-        {projects.length > 0 && (
-          <TreeItem id={PROJECTS} textValue="Projects" className={styles.row}>
+        {!isOfProject && (
+          <TreeItem
+            id={listId("project")}
+            textValue="Projects"
+            className={styles.row}
+          >
             <TreeItemContent>
-              <Chevron isFolded={folded.has(PROJECTS)} />
+              <span className={styles.chevron} />
               <Icon name="folder" />
               <span className={styles.name}>Projects</span>
             </TreeItemContent>
-            {projects.map((project) => (
-              <TreeItem
-                key={project.id}
-                id={project.id}
-                textValue={project.details.name}
-                className={styles.row}
-              >
-                <TreeItemContent>
-                  {project.id === openId && groups.length > 0 ? (
-                    <Chevron isFolded={folded.has(project.id)} />
-                  ) : (
-                    <span className={styles.chevron} />
-                  )}
-                  <Mark
-                    name={project.details.name}
-                    colour={project.colour}
-                    size="small"
-                  />
-                  <span className={styles.name}>{project.details.name}</span>
-                </TreeItemContent>
-                {project.id === openId && groups.map(groupRow)}
-              </TreeItem>
-            ))}
           </TreeItem>
         )}
+        {folders.map(group)}
       </Tree>
     </section>
   );
 
-  function groupRow(kind: ItemKind) {
+  function group(kind: ItemKind) {
     const { many } = kindWords[kind];
+    const all = items.filter((item) => item.kind === kind);
+    const last = latest(all, MOST);
+    // They keep the order of the list, so that a row stays where it is while its item is written.
+    const shown = all.filter(
+      (item) => last.includes(item) || item.id === openId,
+    );
     return (
       <TreeItem key={kind} id={kind} textValue={many} className={styles.row}>
         <TreeItemContent>
@@ -161,17 +145,27 @@ export function Contents({
           <Icon name="folder" />
           <span className={styles.name}>{many}</span>
         </TreeItemContent>
-        {items
-          .filter((item) => item.kind === kind)
-          .map(({ id, title }) => (
-            <TreeItem key={id} id={id} textValue={title} className={styles.row}>
-              <TreeItemContent>
-                <span className={styles.chevron} />
-                <KindIcon kind={kind} />
-                <span className={styles.name}>{title}</span>
-              </TreeItemContent>
-            </TreeItem>
-          ))}
+        {shown.map(({ id, title }) => (
+          <TreeItem key={id} id={id} textValue={title} className={styles.row}>
+            <TreeItemContent>
+              <span className={styles.chevron} />
+              <KindIcon kind={kind} />
+              <span className={styles.name}>{title}</span>
+            </TreeItemContent>
+          </TreeItem>
+        ))}
+        {all.length > MOST && (
+          <TreeItem
+            id={listId(kind)}
+            textValue={`Show all ${all.length} ${many.toLowerCase()}`}
+            className={styles.row}
+          >
+            <TreeItemContent>
+              <span className={styles.chevron} />
+              <span className={styles.all}>Show all {all.length}</span>
+            </TreeItemContent>
+          </TreeItem>
+        )}
       </TreeItem>
     );
   }

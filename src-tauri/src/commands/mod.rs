@@ -30,6 +30,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         projects::list_projects,
         workspaces::change_workspace,
         workspaces::create_workspace,
-        workspaces::list_workspaces
+        workspaces::list_workspaces,
+        workspaces::read_last_saved
     ]
 }

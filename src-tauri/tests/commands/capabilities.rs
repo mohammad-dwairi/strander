@@ -29,6 +29,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-list-projects",
         "allow-list-workspaces",
         "allow-read-item",
+        "allow-read-last-saved",
         "allow-unlink-items",
         "allow-write-log",
     ],
