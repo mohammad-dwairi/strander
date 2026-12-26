@@ -19,44 +19,27 @@ export interface ItemFormProps {
 /** What an item says, as it reads and to write in. Nothing has to be saved by the person. */
 export function ItemForm({ draft, onChange }: ItemFormProps) {
   const { title, content } = draft;
+  const isScratch = content.kind === "scratch";
   // One that has nothing written in it is there to be written.
   const [wasBlank] = useState(() => isBlank(content));
   const form = useRef<HTMLDivElement>(null);
 
-  if (content.kind === "scratch")
-    return (
-      <div className={styles.form}>
-        <Editor
-          label="Scratch"
-          text={content.text}
-          onChange={(text) =>
-            onChange({ ...draft, content: { kind: "scratch", text } })
-          }
-          level={2}
-          placeholder="Write anything, or press / to add something."
-          maxLength={50_000}
-          keepsLines
-          isPage
-          autoFocus
-        />
-      </div>
-    );
   return (
     <div ref={form} className={styles.form}>
       <div>
         <div
           role="heading"
           aria-level={1}
-          aria-label={title.trim() || "No title"}
+          aria-label={title.trim() || "No name"}
           className={styles.title}
         >
           <WritingField
-            label="Title"
+            label="Name"
             isLine
             value={title}
             onChange={(title) => onChange({ ...draft, title })}
             maxLength={120}
-            placeholder="Title"
+            placeholder="Name"
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing)
                 form.current
@@ -67,7 +50,7 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
         </div>
         {!title.trim() && (
           <p role="status" className={styles.hint}>
-            It keeps its last title until you give it another.
+            It keeps its last name until you give it another.
           </p>
         )}
       </div>
@@ -79,16 +62,17 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
         />
       ) : (
         <Editor
-          label={sectionWords.text}
+          label={isScratch ? "Scratch" : sectionWords.text}
           text={content.text}
           onChange={(text) =>
-            onChange({ ...draft, content: { kind: "note", text } })
+            onChange({ ...draft, content: { ...content, text } })
           }
           level={2}
-          placeholder="Write, or press / to add something."
+          placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
           maxLength={50_000}
+          keepsLines={isScratch}
           isPage
-          autoFocus={wasBlank}
+          autoFocus={wasBlank || isScratch}
         />
       )}
     </div>

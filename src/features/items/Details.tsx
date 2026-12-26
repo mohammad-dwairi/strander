@@ -120,7 +120,7 @@ function FormatRow({ section, state }: Part) {
   );
 }
 
-/** Finds one of the other items by its title. */
+/** Finds one of the other items by its name. */
 function LinkPicker({
   label,
   items,
@@ -141,14 +141,14 @@ function LinkPicker({
         <Dialog aria-label={label} className={styles.picker}>
           {({ close }) => (
             <Autocomplete filter={contains}>
-              <SearchField aria-label="Find by title" autoFocus>
-                <Input placeholder="Find by title" className={styles.find} />
+              <SearchField aria-label="Find by name" autoFocus>
+                <Input placeholder="Find by name" className={styles.find} />
               </SearchField>
               <Menu
-                aria-label="Titles"
+                aria-label="Names"
                 className={styles.menu}
                 renderEmptyState={() => (
-                  <p className={styles.nothing}>Nothing has that title.</p>
+                  <p className={styles.nothing}>Nothing has that name.</p>
                 )}
               >
                 {items.map(({ id, kind, title }) => (

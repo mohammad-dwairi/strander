@@ -550,7 +550,7 @@ describe("the frame", () => {
       within(screen.getByRole("treegrid", { name: "Contents" }))
         .getAllByRole("row")
         .map(({ textContent }) => textContent);
-    expect(rows()).toEqual(["TCTeach consensus"]);
+    expect(rows()).toEqual(["Home"]);
 
     await openProjects();
     await user.click(screen.getByRole("menuitem", { name: "Checkout speed" }));

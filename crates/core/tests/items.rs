@@ -362,3 +362,44 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
         Err(RecordError::WorkspaceNotFound)
     );
 }
+
+#[tokio::test]
+async fn should_name_the_scratches_that_had_the_first_line_of_their_text_and_leave_the_text() {
+    let (folder, records) = records().await;
+    let workspace = id(WORKSPACE);
+    let scratch = |title: &str, text: &str| -> ItemDetails {
+        from_value(json!({"title": title, "content": {"kind": "scratch", "text": text}})).unwrap()
+    };
+    let hello = "## Hello\n\nAsk Lina";
+    for (item, details) in [
+        (1, scratch("## Hello", hello)),
+        (2, note("Holidays")),
+        (3, scratch("Milk", "Milk")),
+    ] {
+        (records
+            .create_item(workspace, None, id(item), details)
+            .await)
+            .unwrap();
+    }
+    let path = folder
+        .path()
+        .join(format!("items/workspace-{workspace}.json"));
+    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    file["version"] = json!(1);
+    fs::write(&path, file.to_string()).unwrap();
+    let titles = async || {
+        let items = records.list_items(workspace, None).await.unwrap();
+        let titles = items.iter().map(|item| item.title.as_str().to_owned());
+        titles.collect::<Vec<_>>()
+    };
+
+    assert_eq!(titles().await, ["scratch1", "Holidays", "scratch2"]);
+    let first = (records.read_item(workspace, None, id(1)).await).unwrap();
+    assert_eq!(first.details, scratch("scratch1", hello));
+
+    // Once a write kept the names, they are the person's to change, also to the first line of the text.
+    (records.delete_item(workspace, None, id(2), 1).await).unwrap();
+    let named = scratch("Milk", "Milk");
+    (records.change_item(workspace, None, id(3), 1, named).await).unwrap();
+    assert_eq!(titles().await, ["scratch1", "Milk"]);
+}

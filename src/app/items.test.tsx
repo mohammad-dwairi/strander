@@ -291,9 +291,9 @@ describe("a plan", () => {
     await show();
     await user.click(button("New plan"));
     await user.click(screen.getByRole("button", { name: "Create plan" }));
-    expect(screen.getByText("Give the plan a title.")).toBeTruthy();
+    expect(screen.getByText("Give the plan a name.")).toBeTruthy();
 
-    await user.type(field("Title"), "Rollout{Enter}");
+    await user.type(field("Name"), "Rollout{Enter}");
 
     const goal = await screen.findByRole("textbox", { name: "Goal" });
     await waitFor(() => expect(document.activeElement).toBe(goal));
@@ -310,7 +310,7 @@ describe("a plan", () => {
     await show("Under 400 ms");
     await user.click(screen.getByRole("button", { name: "New" }));
     await user.click(screen.getByRole("menuitem", { name: "New note" }));
-    await user.type(field("Title"), "Rollout{Enter}");
+    await user.type(field("Name"), "Rollout{Enter}");
 
     const text = await screen.findByRole("textbox", { name: "Text" });
     await waitFor(() => expect(document.activeElement).toBe(text));
@@ -357,12 +357,12 @@ describe("a plan", () => {
       .spyOn(window, "requestAnimationFrame")
       .mockImplementation((frame) => frames.push(frame));
     await show("Raft in one page");
-    await user.click(field("Title"));
+    await user.click(field("Name"));
     later.mockRestore();
 
     act(() => frames.forEach((frame) => frame(0)));
 
-    expect(document.activeElement).toBe(field("Title"));
+    expect(document.activeElement).toBe(field("Name"));
   });
 
   it("should take an empty step away with Backspace, and go to the one before", async () => {
@@ -401,11 +401,11 @@ describe("what is typed", () => {
     await waitFor(() => expect(textOf(note.id)).toContain("Then it dies."));
   });
 
-  it("should keep the last title while there is none", async () => {
+  it("should keep the last name while there is none", async () => {
     await show("Raft in one page");
-    await user.clear(field("Title"));
+    await user.clear(field("Name"));
     await write("Text", "Then it dies. ");
-    expect(main().getByText(/keeps its last title/)).toBeTruthy();
+    expect(main().getByText(/keeps its last name/)).toBeTruthy();
 
     await user.click(tab("Home")!);
 
@@ -585,7 +585,7 @@ describe("what a workspace has of its own", () => {
     expect(main().getByText("No scratches yet.")).toBeTruthy();
     expect(screen.queryByText("Raft in one page")).toBeNull();
     await user.click(button("New note"));
-    await user.type(field("Title"), "Holidays{Enter}");
+    await user.type(field("Name"), "Holidays{Enter}");
     await screen.findByRole("textbox", { name: "Text" });
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     expect(kept.at(-1)).toMatchObject({ projectId: null });
@@ -603,7 +603,8 @@ describe("what a workspace has of its own", () => {
     await expectAccessible();
   });
 
-  it("should take a scratch without a question, and call it by its first line", async () => {
+  it("should take a scratch without a question, under a name of its own that can be changed", async () => {
+    kept = [plan, note, own(3, "scratch1")];
     await show();
     await user.click(screen.getByRole("button", { name: "New" }));
     await user.click(screen.getByRole("menuitem", { name: "New scratch" }));
@@ -611,16 +612,19 @@ describe("what a workspace has of its own", () => {
     await waitFor(() => expect(document.activeElement).toBe(text));
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(text);
-    await user.paste("\n Ask Lina\tabout receipts \nBefore Friday");
+    await user.paste("## Hello");
     await main().findByText("Saved");
     await expectAccessible();
-    expect(tab("Ask Lina about receipts")).toBeTruthy();
-    await user.click(tab("Home")!);
+    expect(tab("scratch2")).toBeTruthy();
 
+    await user.clear(field("Name"));
+    await user.type(field("Name"), "Ideas");
+    await waitFor(() => expect(tab("Ideas")).toBeTruthy());
+    await user.click(tab("Home")!);
     await user.click(
       within(await main().findByRole("list", { name: "Scratches" })).getByRole(
         "button",
-        { name: /Ask Lina about receipts/ },
+        { name: /Ideas/ },
       ),
     );
 
@@ -629,10 +633,7 @@ describe("what a workspace has of its own", () => {
     expect(scratches()).toMatchObject([
       {
         projectId: null,
-        details: {
-          title: "Ask Lina about receipts",
-          content: { text: "Ask Lina\tabout receipts\nBefore Friday" },
-        },
+        details: { title: "Ideas", content: { text: "## Hello" } },
       },
     ]);
   });
@@ -644,7 +645,7 @@ describe("what a workspace has of its own", () => {
     await screen.findByRole("textbox", { name: "Scratch" });
     expect(scratches()).toHaveLength(1);
     // The tab that is open leads nowhere else.
-    await user.click(tab("Empty scratch")!);
+    await user.click(tab("scratch1")!);
     expect(screen.getByRole("textbox", { name: "Scratch" })).toBeTruthy();
 
     await user.click(tab("Home")!);

@@ -1,5 +1,6 @@
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemKind } from "../../ipc/types/ItemKind";
+import type { ItemSummary } from "../../ipc/types/ItemSummary";
 
 export interface DecisionDraft {
   readonly title: string;
@@ -22,7 +23,6 @@ export interface NoteDraft {
   readonly text: string;
 }
 
-/** A scratch is asked for no title: its first words are it. */
 export interface ScratchDraft {
   readonly kind: "scratch";
   readonly text: string;
@@ -51,34 +51,16 @@ export function draftOf({ title, content }: ItemDetails): Draft {
   return { title, content: { ...content, decisions } };
 }
 
-const NO_WORDS = "Empty scratch";
-
-/** The first line of a scratch that says something, as the core takes a title: in one line of 120 signs at most. */
-function firstLineOf(text: string) {
-  const line = text.trim().split("\n")[0].replace(/\s+/g, " ");
-  // A cut inside an emoji would leave half a sign, which is no text.
-  return (
-    line
-      .slice(0, 120)
-      .replace(/[\ud800-\udbff]$/, "")
-      .trim() || NO_WORDS
-  );
-}
-
-/** What the core takes of a draft: without its blank rows, and with the last title while it has none. */
+/** What the core takes of a draft: without its blank rows, and with the last name while it has none. */
 export function detailsOf(
   { title, content }: Draft,
   lastTitle: string,
 ): ItemDetails {
-  if (content.kind === "scratch") {
-    const text = content.text.trim();
-    return { title: firstLineOf(text), content: { kind: "scratch", text } };
-  }
   const named = title.trim() || lastTitle;
-  if (content.kind === "note")
+  if (content.kind !== "plan")
     return {
       title: named,
-      content: { kind: "note", text: content.text.trim() },
+      content: { kind: content.kind, text: content.text.trim() },
     };
   return {
     title: named,
@@ -99,11 +81,21 @@ export function detailsOf(
   };
 }
 
-/** A new scratch, which needs nothing from the person. */
-export const emptyScratch: ItemDetails = {
-  title: NO_WORDS,
-  content: { kind: "scratch", text: "" },
-};
+const defaultName = /^scratch\d+$/;
+
+/** Whether nobody has written anything in a scratch, nor given it a name. */
+export const isUntouchedScratch = ({ title, content }: Draft) =>
+  content.kind === "scratch" &&
+  !content.text.trim() &&
+  (!title.trim() || defaultName.test(title.trim()));
+
+/** The name of the next scratch, which the person can change: "scratch1", or the first after it that is free. */
+export function nextScratchName(items: readonly ItemSummary[]) {
+  const taken = new Set(items.map(({ title }) => title));
+  let number = 1;
+  while (taken.has(`scratch${number}`)) number++;
+  return `scratch${number}`;
+}
 
 /** A new item of a kind, in its format and with nothing written in it. */
 export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
