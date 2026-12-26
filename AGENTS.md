@@ -63,8 +63,13 @@ src/                the page
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
-  offers the one that was open last first: the page keeps only that id, in `src/app/lastWorkspace.ts`. A workspace and a
-  project each have a home page.
+  offers the one that was open last first. A workspace and a project each have a home page. The page keeps ids alone from
+  one launch to the next: that of the last workspace, and those of the projects that were open last in each.
+- **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
+  hundreds of projects. So the contents, a menu and a home page show the few that the person needs now and lead to
+  a page with all, `components/ListPage.tsx`, which is searched by typing. A choice among records is searched too. The
+  projects are never listed in the contents, which hold what is open alone. Show and count only what the core gave.
+  There are no teams, roles or permissions yet: add no control or empty place for them.
 - **Always in sight is what a person uses often.** What is done seldom, such as to go to another workspace, to rename or
   to delete, is in the `MoreMenu` of the page that it is about.
 - **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service

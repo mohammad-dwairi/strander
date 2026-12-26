@@ -172,6 +172,9 @@ const tab = (name: string) =>
     "button",
     { name },
   );
+/** Goes to the workspace's home from wherever the window is. */
+const goHome = () =>
+  user.click(screen.getByRole("button", { name: /, go to its home/ }));
 const textOf = (id: string) => {
   const { content } = kept.find((item) => item.id === id)!.details;
   return content.kind === "plan" ? content : content.text;
@@ -226,7 +229,10 @@ describe("the home of a project", () => {
     ]);
     await expectAccessible();
 
-    await user.click(screen.getByRole("row", { name: "Teach consensus" }));
+    await goHome();
+    await user.click(
+      await main().findByRole("button", { name: /Teach consensus/ }),
+    );
     await main().findByText("No plans yet.");
     expect(main().getByText("No notes yet.")).toBeTruthy();
   });
@@ -388,7 +394,7 @@ describe("what is typed", () => {
     await user.click(button("Edit"));
     await user.type(field("Text"), " Then it dies.");
 
-    await user.click(screen.getByRole("row", { name: "Home" }));
+    await goHome();
 
     await waitFor(() => expect(textOf(note.id)).toContain("Then it dies."));
   });
@@ -489,9 +495,7 @@ describe("the time of the last save", () => {
     await user.click(screen.getByRole("button", { name: "Delete note" }));
     await status().findByText(/^Saved \d\d:\d\d$/);
 
-    await user.click(
-      within(screen.getByRole("treegrid")).getAllByRole("row")[0],
-    );
+    await goHome();
 
     await main().findByRole("heading", { level: 1, name: "Acme" });
     expect(status().getByText(/^Saved \d\d:\d\d$/)).toBeTruthy();
@@ -600,11 +604,14 @@ describe("what a workspace has of its own", () => {
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     expect(kept.at(-1)).toMatchObject({ projectId: null });
 
-    await user.click(screen.getByRole("row", { name: "Checkout speed" }));
+    await goHome();
+    await user.click(button(/Checkout speed/));
 
     const notes = await main().findByRole("list", { name: "Notes" });
     expect(within(notes).getAllByRole("button")).toHaveLength(1);
     expect(tab("Holidays")).toBeNull();
+    expect(screen.queryByRole("row", { name: "Holidays" })).toBeNull();
+    await goHome();
     await user.click(screen.getByRole("row", { name: "Holidays" }));
     await main().findByRole("heading", { level: 1, name: "Holidays" });
     await expectAccessible();
@@ -694,20 +701,42 @@ describe("what a workspace has of its own", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("should show the five that changed last, and all when asked", async () => {
-    kept = [1, 2, 3, 4, 5, 6, 7].map((day) =>
-      own(day, `Note ${day}`, { updatedAt: `2026-12-0${day}T08:00:00Z` }),
+  it("should show the ones that changed last, and lead to a page with all", async () => {
+    kept = Array.from({ length: 24 }, (_, at) =>
+      own(1, `Note ${at + 1}`, {
+        id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, "0")}`,
+        updatedAt: new Date(Date.UTC(2026, 11, at + 1)).toISOString(),
+      }),
     );
     await enter();
-    const titles = async () =>
-      within(await main().findByRole("list", { name: "Notes" }))
+    const notes = await main().findByRole("list", { name: "Notes" });
+    expect(
+      within(notes)
         .getAllByRole("button")
-        .map(({ textContent }) => textContent?.slice(0, 6));
-    expect(await titles()).toEqual([7, 6, 5, 4, 3].map((day) => `Note ${day}`));
+        .map(({ textContent }) => textContent?.slice(0, 7)),
+    ).toEqual([24, 23, 22, 21, 20].map((day) => `Note ${day}`));
+    const inTree = () =>
+      within(screen.getByRole("treegrid"))
+        .getAllByRole("row")
+        .map((row) => row.textContent)
+        .slice(3);
+    const lastTen = Array.from({ length: 10 }, (_, at) => `Note ${at + 15}`);
+    expect(inTree()).toEqual([...lastTen, "Show all 24"]);
 
-    await user.click(button("Show all 7 notes"));
+    await user.click(screen.getByRole("row", { name: "Show all 24 notes" }));
 
-    expect(await titles()).toHaveLength(7);
+    expect(screen.getAllByRole("option")).toHaveLength(24);
+    expect(tab("Notes")!.getAttribute("aria-current")).toBe("page");
+    await expectAccessible();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("searchbox")),
+    );
+    await user.keyboard("note 3{Enter}");
+    await main().findByRole("heading", { level: 1, name: "Note 3" });
+    // The open one is in the contents too, however long ago it changed.
+    expect(inTree()).toEqual(["Note 3", ...lastTen, "Show all 24"]);
+    await user.click(tab("Close Notes")!);
+    expect(tab("Notes")).toBeNull();
   });
 
   it("should keep what could not be saved while another workspace is chosen", async () => {

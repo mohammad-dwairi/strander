@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button as RowButton } from "react-aria-components";
 import { Button } from "../../components/Button";
+import { ShowAll } from "../../components/ShowAll";
 import type { Project } from "../../ipc/types/Project";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { Mark } from "../Mark";
@@ -9,10 +10,14 @@ import styles from "./WorkspaceHome.module.css";
 
 export interface WorkspaceHomeProps {
   readonly workspace: Workspace;
-  /** Nothing until they are read. */
+  /** The few that the person opened last. Nothing until they are read. */
   readonly projects?: readonly Project[];
+  /** How many projects there are with the others. */
+  readonly count: number;
   readonly now: Date;
   readonly onOpen: (id: string) => void;
+  /** Goes to the page with all projects. */
+  readonly onShowAll: () => void;
   /** Each is nothing while there is nowhere to create it. */
   readonly onCreateScratch?: () => void;
   readonly onCreateNote?: () => void;
@@ -21,12 +26,14 @@ export interface WorkspaceHomeProps {
   readonly children: ReactNode;
 }
 
-/** The landing page of a workspace: the day, what a person starts most, its projects, and what is in none of them. */
+/** The landing page of a workspace: the day, what a person starts most, the projects opened last, and what is in none of them. */
 export function WorkspaceHome({
   workspace,
   projects,
+  count,
   now,
   onOpen,
+  onShowAll,
   onCreateScratch,
   onCreateNote,
   onCreateProject,
@@ -73,6 +80,9 @@ export function WorkspaceHome({
                   </li>
                 ))}
               </ul>
+            )}
+            {count > projects.length && (
+              <ShowAll count={count} of="projects" onPress={onShowAll} />
             )}
           </section>
         )}

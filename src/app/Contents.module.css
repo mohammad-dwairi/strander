@@ -88,3 +88,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.all {
+  color: var(--text-muted);
+}

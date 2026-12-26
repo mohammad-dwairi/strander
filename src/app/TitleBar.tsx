@@ -1,6 +1,6 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem } from "../components/Menu";
+import { Menu, MenuItem, MenuLine } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
@@ -9,10 +9,13 @@ import styles from "./TitleBar.module.css";
 export interface TitleBarProps {
   /** The open workspace, or nothing before one was chosen. */
   readonly workspace?: Workspace;
+  /** The projects that the person opened last, with the open one. */
   readonly projects?: readonly Project[];
   /** The project on screen, or nothing for the workspace itself. */
   readonly project?: Project;
   readonly onGoTo?: (id?: string) => void;
+  /** Goes to the page with all projects. */
+  readonly onShowAll?: () => void;
 }
 
 /**
@@ -25,6 +28,7 @@ export function TitleBar({
   projects = [],
   project,
   onGoTo,
+  onShowAll,
 }: TitleBarProps) {
   return (
     <header
@@ -42,7 +46,7 @@ export function TitleBar({
             <Mark name={workspace.name} size="medium" />
             <span className={styles.name}>{workspace.name}</span>
           </Button>
-          {project && (
+          {project && onShowAll && (
             <>
               <span aria-hidden className={styles.slash}>
                 /
@@ -51,6 +55,7 @@ export function TitleBar({
                 open={project}
                 projects={projects}
                 onOpen={onGoTo}
+                onShowAll={onShowAll}
               />
             </>
           )}
@@ -63,13 +68,19 @@ export function TitleBar({
 
 interface ProjectSwitcherProps {
   readonly open: Project;
-  /** Every project of the workspace, with the open one. */
+  /** The ones that the person opened last, with the open one. */
   readonly projects: readonly Project[];
   readonly onOpen: (id: string) => void;
+  readonly onShowAll: () => void;
 }
 
-/** Names the open project, and has a menu of the others. */
-function ProjectSwitcher({ open, projects, onOpen }: ProjectSwitcherProps) {
+/** Names the open project, and has a menu of the ones opened before it and the way to all. */
+function ProjectSwitcher({
+  open,
+  projects,
+  onOpen,
+  onShowAll,
+}: ProjectSwitcherProps) {
   const { name } = open.details;
   return (
     <Menu
@@ -95,6 +106,12 @@ function ProjectSwitcher({ open, projects, onOpen }: ProjectSwitcherProps) {
           onAction={() => onOpen(id)}
         />
       ))}
+      <MenuLine />
+      <MenuItem
+        icon={<Icon name="folder" />}
+        name="All projects"
+        onAction={onShowAll}
+      />
     </Menu>
   );
 }

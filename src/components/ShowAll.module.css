@@ -1,0 +1,13 @@
+.all {
+  margin: 2px -10px 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.all[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}

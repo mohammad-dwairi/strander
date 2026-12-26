@@ -1,20 +1,26 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
-import { KindIcon } from "../features/items/KindIcon";
-import type { ItemSummary } from "../ipc/types/ItemSummary";
+import { type Listed, ListedIcon } from "./lists";
 import styles from "./Tabs.module.css";
 
+/** The tab of an item, or of the page with all of a kind. */
+export interface Tab {
+  readonly id: string;
+  readonly what: Listed;
+  readonly title: string;
+}
+
 export interface TabsProps {
-  readonly items: readonly ItemSummary[];
-  /** The id of the item on screen, or nothing for the home page. */
+  readonly tabs: readonly Tab[];
+  /** The id of the tab on screen, or nothing for the home page. */
   readonly openId?: string;
   readonly onHome: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
 }
 
-/** The home page of what is open, and the items beside it. */
-export function Tabs({ items, openId, onHome, onOpen, onClose }: TabsProps) {
+/** The home page of what is open, and the tabs beside it. */
+export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
   return (
     <nav aria-label="Tabs" className={styles.tabs}>
       <span className={styles.tab} data-open={!openId || undefined}>
@@ -27,7 +33,7 @@ export function Tabs({ items, openId, onHome, onOpen, onClose }: TabsProps) {
           Home
         </Button>
       </span>
-      {items.map(({ id, kind, title }) => (
+      {tabs.map(({ id, what, title }) => (
         <span
           key={id}
           className={styles.tab}
@@ -38,7 +44,7 @@ export function Tabs({ items, openId, onHome, onOpen, onClose }: TabsProps) {
             className={styles.name}
             onPress={() => onOpen(id)}
           >
-            <KindIcon kind={kind} />
+            <ListedIcon what={what} />
             <span className={styles.title}>{title}</span>
           </Button>
           <Button
