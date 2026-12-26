@@ -1,8 +1,8 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Item } from "../ipc/types/Item";
 import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemDeletion } from "../ipc/types/ItemDeletion";
@@ -311,6 +311,21 @@ describe("a plan", () => {
       ],
     });
     expect(main().getByText("A decision without a title")).toBeTruthy();
+  });
+
+  it("should leave the focus in a field that the person has gone to meanwhile", async () => {
+    const frames: FrameRequestCallback[] = [];
+    await show("Under 400 ms");
+    const later = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((frame) => frames.push(frame));
+    await user.click(button("Edit"));
+    await user.click(field("Step 1"));
+    later.mockRestore();
+
+    act(() => frames.forEach((frame) => frame(0)));
+
+    expect(document.activeElement).toBe(field("Step 1"));
   });
 
   it("should take an empty step away with Backspace, and go to the one before", async () => {

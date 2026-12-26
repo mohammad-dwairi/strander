@@ -15,11 +15,13 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
   const { title, content } = draft;
   const form = useRef<HTMLDivElement>(null);
 
-  // The text takes the focus in the next frame, after a dialog that closes has given it back to what opened it.
+  // The text takes the focus in the next frame, after a dialog that closes has given it back to what opened it,
+  // unless the person has gone to another field by then.
   useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      form.current?.querySelector("textarea")?.focus(),
-    );
+    const frame = requestAnimationFrame(() => {
+      if (!form.current?.contains(document.activeElement))
+        form.current?.querySelector("textarea")?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, []);
 
