@@ -25,9 +25,10 @@ pnpm tauri build    # the release app
 ```
 
 The gate is `pnpm check` and `pnpm check:app`. `.github/workflows/check.yml` runs both on Linux at every push to a
-pull request, and on a Mac too when the pull request is no draft. So open a pull request as a draft, and mark it ready
-once it is ready to merge. It merges only when both systems are green. Run the tests as an ordinary user, because root
-ignores the read-only folders that some of them need. See a change working in the app too.
+pull request, which merges only when they pass. No pull request starts a Mac there, because its minutes cost much more: a
+person does, with "Run workflow" of Check on GitHub and the branch. Say in a pull request what only a Mac can show and
+nobody has seen there. Run the tests as an ordinary user, because root ignores the read-only folders that some of them
+need. See a change working in the app too.
 
 ---
 

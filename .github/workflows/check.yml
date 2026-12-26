@@ -1,30 +1,26 @@
-# Runs every test: on Linux at each push, and on a Mac too once a pull request is ready to merge, which is when it is
-# no draft. Rover is for the Mac alone. Linux is there because its minutes cost much less.
+# Runs every test on Linux, at each push to a pull request and to main. On a Mac it runs them only when a person starts
+# it by hand, because the minutes of a Mac cost much more: "Run workflow" on GitHub, with the branch to check.
 name: Check
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push takes the place of the run before it, so that no minutes go into a commit that nobody merges.
+# A newer push takes the place of the run before it, so that no minutes go into a commit that nobody merges. A run on a
+# Mac is in a group of its own, so that a push to main does not stop it.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
-    name: Check on ${{ matrix.system }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # A push to main has no pull request: its commit was checked on a Mac before it was merged.
-        system: ${{ fromJSON(github.event_name == 'pull_request' && !github.event.pull_request.draft && '["Linux", "Mac"]' || '["Linux"]') }}
-    runs-on: ${{ matrix.system == 'Mac' && 'macos-26' || 'ubuntu-24.04' }}
+    name: Check on ${{ github.event_name == 'workflow_dispatch' && 'Mac' || 'Linux' }}
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-26' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
