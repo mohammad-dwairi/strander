@@ -24,7 +24,15 @@ import {
   TextSelection,
   type Transaction,
 } from "prosemirror-state";
-import { cut, isTextLine, move, stepOf, type Unit, unitOf } from "./blocks";
+import {
+  cut,
+  isTextLine,
+  move,
+  stepOf,
+  type Unit,
+  unitOf,
+  unitsOf,
+} from "./blocks";
 import { isList, marks, nodes, taskAttrs } from "./schema";
 
 /** What a block can be turned into, and what can be put in with "/". */
@@ -315,12 +323,34 @@ export const selectBlock: Command = (state, dispatch) => {
   return true;
 };
 
+/** From a block that is selected to the one before or after it. */
+export const walk =
+  (by: -1 | 1): Command =>
+  (state, dispatch) => {
+    const { doc, selection, tr } = state;
+    if (!(selection instanceof NodeSelection)) return false;
+    const units = unitsOf(doc);
+    const next = units[units.findIndex(({ at }) => at === selection.from) + by];
+    if (!next) {
+      if (by > 0) goBelow(state, dispatch);
+      return true;
+    }
+    dispatch?.(
+      tr.setSelection(NodeSelection.create(doc, next.at)).scrollIntoView(),
+    );
+    return true;
+  };
+
 /** Goes on writing at the end of the block that is selected. */
 export const writeInBlock: Command = (state, dispatch) => {
   const { selection } = state;
   if (!(selection instanceof NodeSelection) || selection.node.isAtom)
     return false;
-  const end = Selection.near(state.doc.resolve(selection.to - 1), -1);
+  const { node, from, to } = selection;
+  // Of an item the words of its own, and not those of the items in it.
+  const isItem = node.type === nodes.list_item;
+  const last = isItem ? from + 1 + node.firstChild!.nodeSize : to;
+  const end = Selection.near(state.doc.resolve(last - 1), -1);
   dispatch?.(state.tr.setSelection(end).scrollIntoView());
   return true;
 };

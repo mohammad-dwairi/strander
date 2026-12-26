@@ -215,6 +215,14 @@ describe("keys", () => {
     expect(now()).toBe("a");
   });
 
+  it("should go from a selected block to the next, and into it", () => {
+    start("a\n\n- b\n  - c\n\nd^");
+    type("{Escape}{ArrowUp}{ArrowUp}{Enter}x");
+    expect(now()).toBe("a\n\n- bx\n  - c\n\nd");
+    type("{Escape}{ArrowUp}{ArrowUp}{ArrowUp}{Enter}y");
+    expect(now()).toContain("ay\n");
+  });
+
   it("should make text of a heading, and of an item, at their start", () => {
     start("## ^");
     type("{Backspace}a");

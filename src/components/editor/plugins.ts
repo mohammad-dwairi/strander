@@ -33,6 +33,7 @@ import {
   toggleTask,
   toggleTaskAround,
   turnInto,
+  walk,
 } from "./commands";
 import styles from "./Editor.module.css";
 import { findKinds, type Kind, type Level } from "./kinds";
@@ -393,13 +394,11 @@ const keys: Record<string, Command> = {
   Tab: indent,
   "Shift-Tab": outdent,
   Escape: selectBlock,
-  ArrowDown: chainCommands(enterSource(1), (state, dispatch, view) =>
+  ArrowDown: chainCommands(walk(1), enterSource(1), (state, dispatch, view) =>
     // Down from the last line of the last block.
-    state.selection instanceof NodeSelection || view?.endOfTextblock("down")
-      ? goBelow(state, dispatch)
-      : false,
+    view?.endOfTextblock("down") ? goBelow(state, dispatch) : false,
   ),
-  ArrowUp: enterSource(-1),
+  ArrowUp: chainCommands(walk(-1), enterSource(-1)),
 };
 
 /** What is done with a block as a whole: a press ticks a task, and nothing takes a block away by accident. */

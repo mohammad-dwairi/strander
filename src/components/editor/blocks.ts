@@ -36,6 +36,17 @@ export function unitOf({ selection }: EditorState): Unit | undefined {
   return unitAt(selection.$from);
 }
 
+/** Every unit, in the order that it is read. */
+export function unitsOf(doc: Node): readonly Unit[] {
+  const units: Unit[] = [];
+  doc.descendants((node, at, parent) => {
+    if (isItem(node) || (parent === doc && !isList(node)))
+      units.push({ at, node });
+    return isList(node) || isItem(node);
+  });
+  return units;
+}
+
 /** Makes one list of two of a kind that meet at a place. */
 function joinLists(tr: Transaction, at: number) {
   const { nodeBefore, nodeAfter } = tr.doc.resolve(at);
