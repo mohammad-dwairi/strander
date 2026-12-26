@@ -73,62 +73,7 @@
   white-space: nowrap;
 }
 
-.cut {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .space {
   flex: 1;
   align-self: stretch;
-}
-
-.popover {
-  overflow: auto;
-  border-radius: 9px;
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-raised);
-}
-
-.menu {
-  min-width: 220px;
-  max-width: 320px;
-  padding: 5px;
-  outline: none;
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  outline: none;
-}
-
-.item > svg {
-  flex: none;
-}
-
-.current {
-  display: flex;
-  margin-left: auto;
-}
-
-.item[data-focused] {
-  background: var(--bg-row-selected);
-  color: var(--text-strong);
-}
-
-.item[data-disabled] {
-  opacity: 0.5;
-}
-
-.separator {
-  height: 1px;
-  margin: 5px 8px;
-  background: var(--line-control);
 }

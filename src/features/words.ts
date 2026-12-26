@@ -50,6 +50,16 @@ const reasons: Record<string, string> = {
     "This project changed after you opened it. Save again to keep what you wrote here.",
   "project.too-many":
     "A workspace has 500 projects at most. Delete one that you no longer need first.",
+  "item.not-found":
+    "This does not exist any more. Copy what you still need from here.",
+  "item.changed":
+    "This changed after you opened it. Try again to keep what you wrote here.",
+  "item.other-kind": "A plan stays a plan, and a note stays a note.",
+  "item.link-to-itself": "Nothing can be linked to itself.",
+  "item.too-many":
+    "A project has 500 plans and notes at most. Delete one that you no longer need first.",
+  "item.damaged":
+    "The file with this project’s plans and notes is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":

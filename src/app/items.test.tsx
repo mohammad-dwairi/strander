@@ -1,0 +1,551 @@
+import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Item } from "../ipc/types/Item";
+import type { ItemChange } from "../ipc/types/ItemChange";
+import type { ItemDeletion } from "../ipc/types/ItemDeletion";
+import type { ItemDetails } from "../ipc/types/ItemDetails";
+import type { ItemLink } from "../ipc/types/ItemLink";
+import type { ItemOfProject } from "../ipc/types/ItemOfProject";
+import type { NewItem } from "../ipc/types/NewItem";
+import type { Project } from "../ipc/types/Project";
+import type { Workspace } from "../ipc/types/Workspace";
+import { App } from "./App";
+
+const dates = {
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+};
+const acme: Workspace = {
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1",
+  revision: 1,
+  name: "Acme",
+  ...dates,
+};
+const project = (last: number, name: string): Project => ({
+  id: `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e0${last}`,
+  workspaceId: acme.id,
+  revision: 1,
+  colour: "teal",
+  details: { name, description: "" },
+  ...dates,
+});
+const checkout = project(1, "Checkout speed");
+const teach = project(2, "Teach consensus");
+
+const item = (last: number, details: ItemDetails): Item => ({
+  id: `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb${last}`,
+  projectId: checkout.id,
+  revision: 1,
+  details,
+  format:
+    details.content.kind === "note"
+      ? [{ section: "text", state: "written" }]
+      : [
+          { section: "goal", state: "written" },
+          { section: "approach", state: "empty" },
+          { section: "decisions", state: "unfinished" },
+          { section: "steps", state: "written" },
+          { section: "openQuestions", state: "empty" },
+        ],
+  ...dates,
+});
+const plan = item(1, {
+  title: "Under 400 ms",
+  content: {
+    kind: "plan",
+    goal: "Answer in **400 ms**.",
+    approach: "",
+    decisions: [
+      { title: "Send receipts later", why: "Nobody waits.", insteadOf: "" },
+    ],
+    steps: ["Keep the connection warm", "Price the basket once"],
+    openQuestions: "",
+  },
+});
+const note = item(2, {
+  title: "Raft in one page",
+  content: { kind: "note", text: "One leader takes every write." },
+});
+
+/** What the core holds, the changes that reached it, and the failure that each call of a command meets. */
+let kept: Item[];
+let links: [string, string][];
+let changes: ItemDetails[];
+let failures: Record<string, string>;
+
+beforeEach(() => {
+  localStorage.clear();
+  kept = [plan, note];
+  links = [];
+  changes = [];
+  failures = {};
+  const at = ({ id, revision }: { id: string; revision?: number }) => {
+    const found = kept.find((item) => item.id === id);
+    const code = !found
+      ? "item.not-found"
+      : revision && found.revision !== revision && "item.changed";
+    if (code) throw { kind: "user", code, message: code };
+    return found!;
+  };
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown };
+    const code = failures[command];
+    if (code) throw { kind: "user", code, message: code };
+    switch (command) {
+      case "list_workspaces":
+        return [acme];
+      case "list_projects":
+        return [checkout, teach];
+      case "list_items":
+        return kept
+          .filter((i) => i.projectId === (args as ItemOfProject).projectId)
+          .map(({ id, revision, details, updatedAt }) => ({
+            id,
+            revision,
+            updatedAt,
+            kind: details.content.kind,
+            title: details.title,
+            linked: links
+              .filter((link) => link.includes(id))
+              .map(([one, other]) => (one === id ? other : one)),
+          }));
+      case "read_item":
+        return at(args as ItemOfProject);
+      case "create_item": {
+        const { id, projectId, details } = args as NewItem;
+        const created = { ...item(0, details), id, projectId };
+        kept = [...kept, created];
+        return created;
+      }
+      case "change_item": {
+        const change = args as ItemChange;
+        const before = at(change);
+        const { details } = change;
+        const changed = { ...before, details, revision: before.revision + 1 };
+        changes.push(details);
+        kept = kept.map((other) => (other === before ? changed : other));
+        return changed;
+      }
+      case "delete_item": {
+        const gone = at(args as ItemDeletion);
+        kept = kept.filter((other) => other !== gone);
+        links = links.filter((link) => !link.includes(gone.id));
+        return null;
+      }
+      case "link_items": {
+        const { id, otherId } = args as ItemLink;
+        links.push([id, otherId]);
+        return null;
+      }
+      case "unlink_items": {
+        const { id, otherId } = args as ItemLink;
+        links = links.filter(
+          (link) => !(link.includes(id) && link.includes(otherId)),
+        );
+        return null;
+      }
+    }
+  });
+});
+
+const user = userEvent.setup();
+const main = () => within(screen.getByRole("main"));
+const mainAgain = async () => within(await screen.findByRole("main"));
+const button = (name: string | RegExp) => main().getByRole("button", { name });
+const field = (name: string) => screen.getByRole("textbox", { name });
+const tab = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Tabs" })).queryByRole(
+    "button",
+    { name },
+  );
+const textOf = (id: string) => {
+  const { content } = kept.find((item) => item.id === id)!.details;
+  return content.kind === "note" ? content.text : content;
+};
+
+/** Opens the project's home, or one of its items. */
+async function show(title?: string) {
+  render(<App />);
+  await user.click(
+    await (await mainAgain()).findByRole("button", { name: /Checkout speed/ }),
+  );
+  const row = await main().findByRole("button", { name: /Under 400 ms/ });
+  if (!title) return;
+  await user.click(
+    title === plan.details.title ? row : button(new RegExp(title)),
+  );
+  await main().findByRole("heading", { level: 1, name: title });
+}
+
+async function expectAccessible() {
+  // jsdom lays nothing out, so contrast is checked on the tokens instead.
+  const rules = { "color-contrast": { enabled: false } };
+  const { violations } = await axe.run(document.body, { rules });
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+}
+
+describe("the home of a project", () => {
+  it("should list its plans and its notes, and say when there are none", async () => {
+    await show();
+
+    const names = (list: string) =>
+      within(main().getByRole("list", { name: list }))
+        .getAllByRole("button")
+        .map(({ textContent }) => textContent);
+    expect(names("Plans")).toEqual([expect.stringContaining("Under 400 ms")]);
+    expect(names("Notes")).toEqual([
+      expect.stringContaining("Raft in one page"),
+    ]);
+    await expectAccessible();
+
+    await user.click(screen.getByRole("row", { name: "Teach consensus" }));
+    await main().findByText("No plans yet.");
+    expect(main().getByText("No notes yet.")).toBeTruthy();
+  });
+
+  it("should say why its items cannot be read, and try again", async () => {
+    failures.list_items = "item.damaged";
+    render(<App />);
+    await user.click(
+      await (
+        await mainAgain()
+      ).findByRole("button", { name: /Checkout speed/ }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Rover left it untouched",
+    );
+    failures = {};
+
+    await user.click(button("Try again"));
+
+    await main().findByRole("button", { name: /Under 400 ms/ });
+  });
+});
+
+describe("a plan", () => {
+  it("should have every section of the format in order, also the empty ones", async () => {
+    await show("Under 400 ms");
+
+    const headings = main().getAllByRole("heading", { level: 2 });
+    expect(headings.map(({ textContent }) => textContent)).toEqual([
+      "Goal",
+      "Approach",
+      "Decisions",
+      "Steps",
+      "Open questions",
+    ]);
+    expect(main().getAllByText("Nothing here yet.")).toHaveLength(2);
+    expect(main().getByText("400 ms").tagName).toBe("STRONG");
+    expect(main().getByText("Nobody waits.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Details" }));
+    const format = screen.getByText("Plan format").parentElement!;
+    expect(
+      within(format)
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      "Goal",
+      "ApproachEmpty",
+      "DecisionsUnfinished",
+      "Steps",
+      "Open questionsEmpty",
+    ]);
+    await expectAccessible();
+  });
+
+  it("should be created with a title, and be there to write at once", async () => {
+    await show();
+    await user.click(button("New plan"));
+    await user.click(screen.getByRole("button", { name: "Create plan" }));
+    expect(screen.getByText("Give the plan a title.")).toBeTruthy();
+
+    await user.type(field("Title"), "Rollout{Enter}");
+
+    const goal = await screen.findByRole("textbox", { name: "Goal" });
+    await user.type(goal, "Everyone has it.");
+    await expectAccessible();
+    await user.click(button("Done"));
+    await main().findByRole("heading", { level: 1, name: "Rollout" });
+    expect(main().getByText("Everyone has it.")).toBeTruthy();
+    expect(kept).toHaveLength(3);
+  });
+
+  it("should have the focus once it is created from the menu", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("button", { name: "New" }));
+    await user.click(screen.getByRole("menuitem", { name: "New note" }));
+    await user.type(field("Title"), "Rollout{Enter}");
+
+    const text = await screen.findByRole("textbox", { name: "Text" });
+    await waitFor(() => expect(document.activeElement).toBe(text));
+  });
+
+  it("should take decisions and steps by keyboard, and leave out blank ones", async () => {
+    await show("Under 400 ms");
+    await user.click(button("Edit"));
+    await user.click(field("Step 1"));
+    await user.keyboard("{Enter}Measure it{Enter}");
+    await user.click(button("Add a decision"));
+    await user.click(button("Add a decision"));
+    const decision = within(screen.getByRole("group", { name: "Decision 2" }));
+    await user.type(
+      decision.getByRole("textbox", { name: "Why" }),
+      "It is simple",
+    );
+
+    await user.click(button("Done"));
+
+    await main().findByRole("heading", { level: 1 });
+    expect(textOf(plan.id)).toMatchObject({
+      steps: [
+        "Keep the connection warm",
+        "Measure it",
+        "Price the basket once",
+      ],
+      decisions: [
+        { title: "Send receipts later" },
+        { title: null, why: "It is simple", insteadOf: "" },
+      ],
+    });
+    expect(main().getByText("A decision without a title")).toBeTruthy();
+  });
+
+  it("should leave the focus in a field that the person has gone to meanwhile", async () => {
+    const frames: FrameRequestCallback[] = [];
+    await show("Under 400 ms");
+    const later = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((frame) => frames.push(frame));
+    await user.click(button("Edit"));
+    await user.click(field("Step 1"));
+    later.mockRestore();
+
+    act(() => frames.forEach((frame) => frame(0)));
+
+    expect(document.activeElement).toBe(field("Step 1"));
+  });
+
+  it("should take an empty step away with Backspace, and go to the one before", async () => {
+    await show("Under 400 ms");
+    await user.click(button("Edit"));
+    await user.clear(field("Step 2"));
+
+    await user.keyboard("{Backspace}");
+
+    expect(screen.queryByRole("textbox", { name: "Step 2" })).toBeNull();
+    expect(document.activeElement).toBe(field("Step 1"));
+    await user.click(button("Done"));
+    await main().findByRole("heading", { level: 1 });
+    expect(textOf(plan.id)).toMatchObject({
+      steps: ["Keep the connection warm"],
+    });
+  });
+});
+
+describe("what is typed", () => {
+  it("should save itself once the person rests", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+
+    await user.click(field("Text"));
+
+    await user.paste(" Then it dies.");
+
+    await main().findByText("Saving");
+    await main().findByText("Saved");
+    expect(textOf(note.id)).toBe("One leader takes every write. Then it dies.");
+    expect(changes).toHaveLength(1);
+  });
+
+  it("should be saved at once when the person goes elsewhere", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.type(field("Text"), " Then it dies.");
+
+    await user.click(screen.getByRole("row", { name: "Home" }));
+
+    await waitFor(() => expect(textOf(note.id)).toContain("Then it dies."));
+  });
+
+  it("should keep the last title while there is none", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.clear(field("Title"));
+    await user.type(field("Text"), " Then it dies.");
+    expect(main().getByText(/keeps its last title/)).toBeTruthy();
+
+    await user.click(button("Done"));
+
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+    expect(textOf(note.id)).toContain("Then it dies.");
+  });
+
+  it("should stay when it cannot be saved, also after the person left, until it is", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.type(field("Text"), " Then it dies.");
+    failures.change_item = "app.internal";
+    await user.click(tab("Home")!);
+    await screen.findByText("Not saved: Raft in one page");
+
+    await user.click(tab("Raft in one page")!);
+    expect((field("Text") as HTMLTextAreaElement).value).toContain("it dies.");
+    failures = {};
+    await user.click(button("Try again"));
+
+    await main().findByText("Saved");
+    expect(textOf(note.id)).toContain("Then it dies.");
+    expect(screen.queryByText(/^Not saved/)).toBeNull();
+  });
+
+  it("should not go over a change from elsewhere until the person says so", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    kept = [plan, { ...note, revision: 7 }];
+    await user.type(field("Text"), " Then it dies.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("changed after you opened it");
+    await user.type(field("Text"), " Then another.");
+    expect(changes).toEqual([]);
+
+    await user.click(button("Try again"));
+
+    await main().findByText("Saved");
+    expect(textOf(note.id)).toContain("Then another.");
+  });
+
+  it("should lose the signs that the core refuses", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.click(field("Text"));
+
+    await user.paste("\u0007Bell\u000b");
+    await user.click(button("Done"));
+
+    await main().findByText(/Bell/);
+    expect(textOf(note.id)).toBe("One leader takes every write.Bell");
+  });
+});
+
+describe("the time of the last save", () => {
+  const status = () => within(screen.getByRole("contentinfo"));
+
+  it("should be that of a link too, which has no date", async () => {
+    await show("Under 400 ms");
+    expect(status().getByText("Saved 1 December")).toBeTruthy();
+    if (!screen.queryByRole("region", { name: "Details" }))
+      await user.click(screen.getByRole("button", { name: "Details" }));
+    await user.click(screen.getByRole("button", { name: /Link a plan/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
+
+    await status().findByText(/^Saved \d\d:\d\d$/);
+  });
+
+  it("should be that of a deletion, also on another page", async () => {
+    await show("Raft in one page");
+    await user.click(button("Delete"));
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await status().findByText(/^Saved \d\d:\d\d$/);
+
+    await user.click(
+      within(screen.getByRole("treegrid")).getAllByRole("row")[0],
+    );
+
+    await main().findByRole("heading", { level: 1, name: "Acme" });
+    expect(status().getByText(/^Saved \d\d:\d\d$/)).toBeTruthy();
+  });
+});
+
+describe("a double-click on Done", () => {
+  it("should press nothing of what comes in its place", async () => {
+    await show("Raft in one page");
+    await user.click(button("Edit"));
+    await user.click(button("Done"));
+
+    for (const name of ["Delete", "Edit"]) {
+      const pointer = {
+        button: 0,
+        pointerId: 1,
+        pointerType: "mouse",
+        width: 1,
+      };
+      fireEvent.pointerDown(button(name), pointer);
+      fireEvent.mouseDown(button(name), { detail: 2 });
+      fireEvent.pointerUp(button(name), pointer);
+      fireEvent.click(button(name), { detail: 2 });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});
+
+describe("links", () => {
+  it("should be made by title, seen from both ends, and taken away", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("button", { name: "Details" }));
+    await user.click(screen.getByRole("button", { name: /Link a plan/ }));
+    await user.keyboard("raft");
+    await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
+
+    const details = () =>
+      within(screen.getByRole("region", { name: "Details" }));
+    await user.click(
+      await details().findByRole("button", { name: "Raft in one page" }),
+    );
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+    await expectAccessible();
+    await user.click(
+      details().getByRole("button", {
+        name: "Remove the link to Under 400 ms",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(
+        details().queryByRole("button", { name: "Under 400 ms" }),
+      ).toBeNull(),
+    );
+    expect(links).toEqual([]);
+  });
+});
+
+describe("the items around the open one", () => {
+  it("should have a tab each, which closes onto its neighbour", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("row", { name: "Raft in one page" }));
+    await main().findByRole("heading", { level: 1, name: "Raft in one page" });
+
+    await user.click(tab("Close Raft in one page")!);
+
+    await main().findByRole("heading", { level: 1, name: "Under 400 ms" });
+    expect(tab("Raft in one page")).toBeNull();
+    await user.click(tab("Close Under 400 ms")!);
+    await main().findByRole("heading", { level: 1, name: "Checkout speed" });
+  });
+
+  it("should be deleted after a question", async () => {
+    await show("Raft in one page");
+    await user.click(button("Delete"));
+    const dialog = screen.getByRole("dialog", {
+      name: "Delete “Raft in one page”?",
+    });
+    expect(kept).toHaveLength(2);
+
+    await user.click(within(dialog).getByRole("button", { name: /Delete/ }));
+
+    await screen.findByRole("heading", { level: 1, name: "Checkout speed" });
+    expect(kept).toEqual([plan]);
+    expect(screen.queryByText("Raft in one page")).toBeNull();
+  });
+});

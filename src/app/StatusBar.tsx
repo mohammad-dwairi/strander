@@ -1,5 +1,10 @@
 import { Fragment } from "react";
+import { Unsaved } from "../features/items/ItemActions";
+import { kindWords } from "../features/items/kindWords";
+import type { Writings } from "../features/items/writings";
+import { useLastSaved } from "../features/lastSaved";
 import { momentWords } from "../features/words";
+import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./StatusBar.module.css";
@@ -8,6 +13,10 @@ export interface StatusBarProps {
   readonly workspace?: Workspace;
   readonly projects: readonly Project[];
   readonly project?: Project;
+  readonly items: readonly ItemSummary[];
+  /** The item on screen, or nothing for a home page. */
+  readonly item?: ItemSummary;
+  readonly writings: Writings;
   readonly now: Date;
 }
 
@@ -16,13 +25,23 @@ export function StatusBar({
   workspace,
   projects,
   project,
+  items,
+  item,
+  writings,
   now,
 }: StatusBarProps) {
-  const saved = [workspace, ...projects]
+  const lastSaved = useLastSaved(workspace?.id);
+  const saved = [workspace, ...projects, ...items]
     .filter((record) => record !== undefined)
-    .map(({ updatedAt }) => Date.parse(updatedAt));
+    .map(({ updatedAt }) => updatedAt)
+    .concat(lastSaved ?? [])
+    .map((moment) => Date.parse(moment));
   const path = workspace
-    ? [workspace.name, project?.details.name, "Home"].filter(Boolean)
+    ? [
+        workspace.name,
+        project?.details.name,
+        ...(item ? [kindWords[item.kind].many, item.title] : ["Home"]),
+      ].filter(Boolean)
     : [];
   return (
     <footer className={styles.bar}>
@@ -34,6 +53,7 @@ export function StatusBar({
           </Fragment>
         ))}
       </span>
+      <Unsaved writings={writings} />
       {saved.length > 0 && (
         <span className={styles.saved}>
           Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}

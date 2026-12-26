@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-item"
+description = "Enables the read_item command without any pre-configured scope."
+commands.allow = ["read_item"]
+
+[[permission]]
+identifier = "deny-read-item"
+description = "Denies the read_item command without any pre-configured scope."
+commands.deny = ["read_item"]

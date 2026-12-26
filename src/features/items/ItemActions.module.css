@@ -1,0 +1,11 @@
+.state {
+  align-self: center;
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+
+.unsaved {
+  overflow: hidden;
+  color: var(--text-danger);
+  text-overflow: ellipsis;
+}

@@ -36,7 +36,7 @@ ignores the read-only folders that some of them need. See a change working in th
 ```
 crates/core/        rover-core: everything Rover does without a window. It never depends on Tauri
   src/config/       the build's configuration and the checked environment
-  src/records/      workspaces and their projects: what each is, and where they are kept
+  src/records/      workspaces, their projects and the items of these: what each is, and where they are kept
   src/local/        files, written atomically
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
@@ -48,7 +48,7 @@ src-tauri/          the app crate: the window and the commands
 src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
-  components/       controls that know no record
+  components/       controls that know no record; `markdown/` draws text that anybody wrote
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -68,9 +68,19 @@ src/                the page
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
   is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
+- **An item** is a plan or a note, in one project. Each kind has one format, `Content` in `records/item.rs`, so that all of
+  a kind look the same: a plan has the same sections in the same order, also the empty ones, and a note is one text. The
+  core says of each section whether it is written, so that whoever reads an item is told the same. A new kind is a variant
+  there, with its words in `features/items/kindWords.ts`.
+- **A link** joins two items of one project, has no direction and belongs to neither, so it changes no revision.
+- **An item is saved while it is written**, by `features/items/writings.ts`: once the person rests, and at once when they go
+  elsewhere. What could not be saved stays there and is named in the status bar. What changed elsewhere is written over
+  only when the person says so. A quit can lose what was typed in the last half second.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **A change of the file's shape** raises `VERSION` in `records/file.rs` and reads the older one.
+- **Two kinds of file**: `projects.json`, and `items/<project id>.json` for the items of each project, so that a save writes
+  one project. A change of a file's shape raises its `VERSION`, in `records/file.rs` or `records/file/items.rs`, and reads
+  the older one.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.
@@ -99,6 +109,10 @@ everything through commands, and never reads a file, starts a process, holds a s
 - The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
+- Markdown is drawn by `components/markdown/Markdown.tsx` alone. HTML in it is text, a link shows its address and cannot be
+  followed, and no image is loaded. A long text is read in a worker, which is stopped when it takes too long. Add each new
+  way to act to `hostile.ts` there: the tests of the page and of the built app draw every one. `dependencies.test.ts`
+  refuses a package that would parse the HTML.
 - The environment is read in `rover_core::config` alone, which refuses a value it does not know. Launch arguments are not
   read.
 - A file that a newer Rover wrote, or that does not parse, is refused and never written over.
