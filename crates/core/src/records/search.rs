@@ -1,4 +1,7 @@
-use super::{ItemKind, TicketKind, TrackerAt};
+use serde::Serialize;
+use ts_rs::TS;
+
+use super::{ItemKind, TicketKind, TrackerAt, TrackerKey};
 use crate::values::Id;
 
 /// Something that has the words that were looked for.
@@ -17,6 +20,8 @@ pub enum FoundKind {
     Item(ItemKind),
     /// With its name, as in `PAY-12`.
     Ticket(TicketKind, String),
+    /// With its key.
+    Tracker(TrackerKey),
 }
 
 /// Where a record is.
@@ -37,4 +42,95 @@ pub enum Whereabouts {
         at: TrackerAt,
         id: Id,
     },
+}
+
+/// What was found in a workspace or in one of its projects, the ones with the words in their names first.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FoundRecords {
+    /// None when only one project was looked through.
+    pub projects: FoundGroup,
+    pub items: FoundGroup,
+    /// Trackers and their tickets.
+    pub tickets: FoundGroup,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FoundGroup {
+    pub records: Vec<FoundRecord>,
+    /// Whether there are more.
+    pub is_cut: bool,
+}
+
+/// A record that has the words, as the page is told of it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FoundRecord {
+    #[ts(type = "string")]
+    pub id: Id,
+    /// The project that it is in, or nothing for a project and for what is in the workspace itself.
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+    pub what: FoundWhat,
+    pub title: String,
+    /// The words around the first one that was found in the text, or nothing when they are in the title alone.
+    pub excerpt: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(export)]
+pub enum FoundWhat {
+    Project,
+    Item {
+        kind: ItemKind,
+    },
+    Tracker {
+        key: String,
+    },
+    Ticket {
+        kind: TicketKind,
+        /// As in `PAY-12`.
+        name: String,
+        #[ts(type = "string")]
+        tracker_id: Id,
+    },
+}
+
+impl From<Found> for FoundRecord {
+    fn from(found: Found) -> Self {
+        let (id, project_id, tracker) = match found.at {
+            Whereabouts::Project { id, .. } => (id, None, None),
+            Whereabouts::Item { id, project, .. } => (id, project, None),
+            Whereabouts::Tracker(at) => (at.id, Some(at.project_id), None),
+            Whereabouts::Ticket { at, id } => (id, Some(at.project_id), Some(at.id)),
+        };
+        let what = match found.kind {
+            FoundKind::Project => FoundWhat::Project,
+            FoundKind::Item(kind) => FoundWhat::Item { kind },
+            FoundKind::Tracker(key) => FoundWhat::Tracker {
+                key: key.as_str().to_owned(),
+            },
+            FoundKind::Ticket(kind, name) => FoundWhat::Ticket {
+                kind,
+                name,
+                tracker_id: tracker.unwrap_or(id),
+            },
+        };
+        Self {
+            id,
+            project_id,
+            what,
+            title: found.title,
+            excerpt: found.excerpt,
+        }
+    }
 }

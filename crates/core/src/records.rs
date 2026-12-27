@@ -50,7 +50,7 @@ pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use pin::{Pin, PinPage, PinnedKind};
 pub use reminder::{Reminder, ReminderDetails};
 pub use review::{DiffSide, Review, ReviewAt, ReviewComment, ReviewSpot};
-pub use search::{Found, FoundKind, Whereabouts};
+pub use search::{Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, FoundWhat, Whereabouts};
 use store::Store;
 pub use ticket::{
     Comment, CommentText, Criterion, Labels, LinkedPullRequest, LinkedTicket, Points, Priority,
@@ -1342,7 +1342,7 @@ impl Records {
             .await
     }
 
-    /// The projects, items and tickets of every workspace that have all the words of `text` in them, at most `most`. The ones with
+    /// The projects, items, trackers and tickets of every workspace that have all the words of `text` in them, at most `most`. The ones with
     /// the words in their names come first.
     ///
     /// # Errors
@@ -1350,6 +1350,22 @@ impl Records {
     /// Fails when the records cannot be read.
     pub async fn search(&self, text: Line<200>, most: usize) -> Result<Vec<Found>, RecordError> {
         self.on_disk(move |store| store.search(&text, most)).await
+    }
+
+    /// The same in one workspace, or in one project of it, with at most `most` of each group.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace or the project in it does not exist, and when the records cannot be read.
+    pub async fn search_in(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        text: Line<200>,
+        most: usize,
+    ) -> Result<FoundRecords, RecordError> {
+        self.on_disk(move |store| store.search_in(workspace, project, &text, most))
+            .await
     }
 
     /// Where the project, the item, the tracker or the ticket `id` is, or nothing when there is none.

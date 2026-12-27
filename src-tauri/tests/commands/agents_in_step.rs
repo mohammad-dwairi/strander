@@ -110,6 +110,7 @@ const HAS: &[(&str, Has)] = &[
     ("find_code_files", Nothing(HasItsOwnTools)),
     ("find_code_lines", Nothing(HasItsOwnTools)),
     ("find_pull_requests", Nothing(HasItsOwnTools)),
+    ("find_records", Actions(&["search"])),
     ("finish_sprint", Actions(&["finish_sprint"])),
     ("forget_agent", Nothing(DecidesOnApps)),
     ("is_terminal_busy", Nothing(HasItsOwnTools)),
