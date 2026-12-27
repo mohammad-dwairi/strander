@@ -172,6 +172,10 @@ src/                the page
   A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
   `tests/fixtures/databases`, with the command in `tests/databases.rs`: every later Rover opens each of them there. A
   stored one never changes.
+- **From Rover's first release on, a change that affects what people already wrote is tested and highlighted.** That is any
+  change to whether an existing item is still valid, or whether all of it is still there: its shape, its limits, how it is
+  read or how it is written back. A test takes an item from before the change and compares all of its content after it, and
+  the pull request says at its top what happens to existing items. Until that release the rule does not bind.
 - **Every change is recorded with it**, in the same transaction, by an `Operation` of `store/changes.rs`: who did it, when,
   and what was and is. It is there for what undoes a change or sends it on, and nothing reads it yet. An operation has all
   that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
