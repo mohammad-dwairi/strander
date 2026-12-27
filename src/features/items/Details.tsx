@@ -89,7 +89,7 @@ export function Details({
           )}
           {others.length > 0 && (
             <LinkPicker
-              label="Link a plan or document"
+              label="Link another item"
               items={others}
               onPick={(id) => change(id, true)}
             />

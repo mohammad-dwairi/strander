@@ -5,6 +5,7 @@ import { Popover, type PopoverProps } from "react-aria-components";
 import { Icon } from "../Icon";
 import styles from "./Editor.module.css";
 import { findKinds, type Level } from "./kinds";
+import { scaleOf } from "./scaleOf";
 import { pickKind, slashKey } from "./plugins";
 
 export interface SlashMenuProps {
@@ -49,9 +50,10 @@ function Kinds({ view, level, from, query, chosen }: KindsProps) {
     const element = anchor.current!;
     const page = element.offsetParent?.getBoundingClientRect();
     const { left, top, bottom } = view.coordsAtPos(from);
-    element.style.left = `${left - (page?.left ?? 0)}px`;
-    element.style.top = `${top - (page?.top ?? 0)}px`;
-    element.style.height = `${bottom - top}px`;
+    const scale = scaleOf(element.offsetParent);
+    element.style.left = `${(left - (page?.left ?? 0)) / scale}px`;
+    element.style.top = `${(top - (page?.top ?? 0)) / scale}px`;
+    element.style.height = `${(bottom - top) / scale}px`;
   }, [view, from]);
   useLayoutEffect(() => {
     list.current?.children[chosen]?.scrollIntoView?.({ block: "nearest" });

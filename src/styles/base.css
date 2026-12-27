@@ -32,6 +32,37 @@ body {
   cursor: auto;
 }
 
+/* What has a colour of a canvas is drawn in it, and its ground too. */
+[data-colour="red"] {
+  --ink: var(--canvas-red);
+  --tint: var(--canvas-red-ground);
+}
+
+[data-colour="orange"] {
+  --ink: var(--canvas-orange);
+  --tint: var(--canvas-orange-ground);
+}
+
+[data-colour="yellow"] {
+  --ink: var(--canvas-yellow);
+  --tint: var(--canvas-yellow-ground);
+}
+
+[data-colour="green"] {
+  --ink: var(--canvas-green);
+  --tint: var(--canvas-green-ground);
+}
+
+[data-colour="cyan"] {
+  --ink: var(--canvas-cyan);
+  --tint: var(--canvas-cyan-ground);
+}
+
+[data-colour="purple"] {
+  --ink: var(--canvas-purple);
+  --tint: var(--canvas-purple-ground);
+}
+
 h1,
 h2,
 p,

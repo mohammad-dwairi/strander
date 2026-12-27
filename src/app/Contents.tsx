@@ -118,10 +118,14 @@ export function Contents({
 
   const own = items.filter(({ kind }) => kind !== "scratch");
   const scratches = items.filter(({ kind }) => kind === "scratch");
-  const canFilter =
-    isOfProject &&
-    projectKinds.every((kind) => own.some((item) => item.kind === kind));
-  const kind = canFilter ? chosenKind : undefined;
+  const kinds = projectKinds.filter((kind) =>
+    own.some((item) => item.kind === kind),
+  );
+  const canFilter = isOfProject && kinds.length > 1;
+  const kind =
+    canFilter && chosenKind && kinds.includes(chosenKind)
+      ? chosenKind
+      : undefined;
   const rows = folders ? treeOf(folders, own, kind) : NONE;
   const scratchRows = treeOf([], scratches);
   const folderIds = [...(folders ?? []).map(({ id }) => id), SCRATCHES];
@@ -282,9 +286,8 @@ export function Contents({
           <ToggleButton id="all" className={styles.choice}>
             All
           </ToggleButton>
-          {projectKinds.map((kind) => (
+          {kinds.map((kind) => (
             <ToggleButton key={kind} id={kind} className={styles.choice}>
-              <KindIcon kind={kind} />
               {kindWords[kind].many}
             </ToggleButton>
           ))}

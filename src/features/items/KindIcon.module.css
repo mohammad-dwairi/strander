@@ -11,6 +11,10 @@
   color: var(--kind-document);
 }
 
+.icon[data-kind="canvas"] svg {
+  color: var(--kind-canvas);
+}
+
 .icon[data-kind="scratch"] svg {
   color: var(--kind-scratch);
 }

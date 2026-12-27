@@ -45,12 +45,21 @@ const ofTerminal = Object.keys(tokens).filter(
   (name) => name.startsWith("term-") && name !== "term-black",
 );
 
+const ofCanvas = ["red", "orange", "yellow", "green", "cyan", "purple"].map(
+  (name) => `canvas-${name}`,
+);
+const cards = ofCanvas.map((name) => `${name}-ground`);
+
 type Pair = [ink: string, least: number, on: string[]];
 
 it.each<Pair>([
-  ["text-strong", 4.5, [...grounds, ...glows]],
-  ["text-default", 4.5, [...grounds, ...glows]],
-  ["text-muted", 4.5, ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover"]],
+  ["text-strong", 4.5, [...grounds, ...glows, ...cards]],
+  ["text-default", 4.5, [...grounds, ...glows, ...cards]],
+  [
+    "text-muted",
+    4.5,
+    ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover", ...cards],
+  ],
   // The icons in the strips at the sides.
   ["text-muted", 3, glows],
   ["text-danger", 4.5, ["bg-frame", "bg-panel", "bg-raised"]],
@@ -73,7 +82,11 @@ it.each<Pair>([
   ["accent", 3, grounds],
   ["kind-plan", 3, grounds],
   ["kind-document", 3, grounds],
+  ["kind-canvas", 3, grounds],
   ["kind-scratch", 3, grounds],
+  // The name of a group on its colour, and the label of a line in its own.
+  ["bg-panel", 4.5, ofCanvas],
+  ...ofCanvas.map((ink): Pair => [ink, 4.5, ["bg-panel", `${ink}-ground`]]),
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",

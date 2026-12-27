@@ -6,6 +6,7 @@
 //! through the id of that workspace. Today they keep everything in files on the Mac: the workspaces and the projects in one,
 //! and the items of each project, and those of each workspace, and its reminders, in one of its own. A service takes their place behind the same functions.
 
+mod canvas;
 mod file;
 mod folder;
 mod item;
@@ -19,6 +20,9 @@ use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
+pub use canvas::{
+    Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd, Side, TextNode,
+};
 use file::RecordsFile;
 pub use folder::Folder;
 pub use item::{

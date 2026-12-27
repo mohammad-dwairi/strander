@@ -18,10 +18,7 @@ export interface ItemFormProps {
 
 /** What an item says, as it reads and to write in. Nothing has to be saved by the person. */
 export function ItemForm({ draft, onChange }: ItemFormProps) {
-  const { title, content } = draft;
-  const isScratch = content.kind === "scratch";
-  // One that has nothing written in it is there to be written.
-  const [wasBlank] = useState(() => isBlank(content));
+  const { title } = draft;
   const form = useRef<HTMLDivElement>(null);
 
   return (
@@ -54,39 +51,61 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
           </p>
         )}
       </div>
-      {content.kind === "plan" ? (
-        <PlanForm
-          plan={content}
-          wasBlank={wasBlank}
-          onChange={(content) => onChange({ ...draft, content })}
-        />
-      ) : (
-        <Editor
-          label={isScratch ? "Scratch" : sectionWords.text}
-          text={content.text}
-          onChange={(text) =>
-            onChange({ ...draft, content: { ...content, text } })
-          }
-          level={2}
-          placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
-          maxLength={50_000}
-          keepsLines={isScratch}
-          isPage
-          autoFocus={wasBlank || isScratch}
-        />
-      )}
+      <ContentForm draft={draft} onChange={onChange} />
     </div>
+  );
+}
+
+export interface ContentFormProps extends ItemFormProps {
+  /** Whether it is in a card of a canvas, where there is less room. */
+  readonly isInCard?: boolean;
+}
+
+/** What an item says without its name. A canvas has a page of its own. */
+export function ContentForm({
+  draft,
+  onChange,
+  isInCard = false,
+}: ContentFormProps) {
+  const { content } = draft;
+  // One that has nothing written in it is there to be written.
+  const [wasBlank] = useState(() => isBlank(content));
+  if (content.kind === "canvas") return null;
+  if (content.kind === "plan")
+    return (
+      <PlanForm
+        plan={content}
+        wasBlank={wasBlank}
+        isInCard={isInCard}
+        onChange={(content) => onChange({ ...draft, content })}
+      />
+    );
+  const isScratch = content.kind === "scratch";
+  return (
+    <Editor
+      label={isScratch ? "Scratch" : sectionWords.text}
+      text={content.text}
+      onChange={(text) => onChange({ ...draft, content: { ...content, text } })}
+      level={2}
+      placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
+      maxLength={50_000}
+      keepsLines={isScratch}
+      isPage={!isInCard}
+      isInCard={isInCard}
+      autoFocus={wasBlank || isScratch || isInCard}
+    />
   );
 }
 
 interface PlanFormProps {
   readonly plan: PlanDraft;
   readonly wasBlank: boolean;
+  readonly isInCard: boolean;
   readonly onChange: (plan: PlanDraft) => void;
 }
 
 /** Every plan has the same sections in the same order, also the ones without words so far. */
-function PlanForm({ plan, wasBlank, onChange }: PlanFormProps) {
+function PlanForm({ plan, wasBlank, isInCard, onChange }: PlanFormProps) {
   const text = (
     name: "goal" | "approach" | "openQuestions",
     placeholder: string,
@@ -100,7 +119,8 @@ function PlanForm({ plan, wasBlank, onChange }: PlanFormProps) {
         level={3}
         placeholder={placeholder}
         maxLength={10_000}
-        autoFocus={wasBlank && name === "goal"}
+        isInCard={isInCard}
+        autoFocus={(wasBlank || isInCard) && name === "goal"}
       />
     </section>
   );

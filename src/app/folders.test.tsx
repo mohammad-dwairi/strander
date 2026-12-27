@@ -586,6 +586,7 @@ describe("the controls of the contents", () => {
     expect(actions()).toEqual([
       "New plan",
       "New document",
+      "New canvas",
       "New folder",
       "New scratch",
     ]);

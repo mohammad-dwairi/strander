@@ -194,7 +194,7 @@ const goHome = async () => {
 };
 const textOf = (id: string) => {
   const { content } = kept.find((item) => item.id === id)!.details;
-  return content.kind === "plan" ? content : content.text;
+  return "text" in content ? content.text : content;
 };
 
 /** Starts Rover, which enters the only workspace. */
@@ -487,7 +487,7 @@ describe("the time of the last save", () => {
     expect(status().getByText("Saved 1 December")).toBeTruthy();
     if (!screen.queryByRole("region", { name: "Details" }))
       await user.click(screen.getByRole("button", { name: "Details" }));
-    await user.click(screen.getByRole("button", { name: /Link a plan/ }));
+    await user.click(screen.getByRole("button", { name: /Link another item/ }));
     await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
 
     await status().findByText(/^Saved \d\d:\d\d$/);
@@ -542,7 +542,7 @@ describe("links", () => {
   it("should be made by title, seen from both ends, and taken away", async () => {
     await show("Under 400 ms");
     await user.click(screen.getByRole("button", { name: "Details" }));
-    await user.click(screen.getByRole("button", { name: /Link a plan/ }));
+    await user.click(screen.getByRole("button", { name: /Link another item/ }));
     await user.keyboard("raft");
     await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
 

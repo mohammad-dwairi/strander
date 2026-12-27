@@ -250,7 +250,13 @@ describe("Home", () => {
 
     expect(
       screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-    ).toEqual(["New plan", "New document", "New folder", "New scratch"]);
+    ).toEqual([
+      "New plan",
+      "New document",
+      "New canvas",
+      "New folder",
+      "New scratch",
+    ]);
   });
 
   it("should show the contents for what ⌘N offers, when they are hidden", async () => {

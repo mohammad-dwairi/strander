@@ -142,6 +142,22 @@ impl<'de> Deserialize<'de> for Day {
     }
 }
 
+/// A whole number from `MIN` to `MAX`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Whole<const MIN: i32, const MAX: i32>(i32);
+
+impl<'de, const MIN: i32, const MAX: i32> Deserialize<'de> for Whole<MIN, MAX> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let number = i32::deserialize(deserializer)?;
+        if !(MIN..=MAX).contains(&number) {
+            return Err(D::Error::custom(format!(
+                "a number is not from {MIN} to {MAX}"
+            )));
+        }
+        Ok(Self(number))
+    }
+}
+
 /// A list of at most `MAX` things.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct List<T, const MAX: usize>(Vec<T>);
@@ -253,6 +269,17 @@ mod tests {
         ] {
             assert!(from_value::<Day>(json!(other)).is_err(), "{other}");
         }
+    }
+
+    #[test]
+    fn should_take_a_whole_number_within_its_limits() {
+        let read = |number| from_value::<Whole<-2, 3>>(number).ok().map(|whole| whole.0);
+
+        assert_eq!(read(json!(-2)), Some(-2));
+        assert_eq!(read(json!(3)), Some(3));
+        assert_eq!(read(json!(-3)), None);
+        assert_eq!(read(json!(4)), None);
+        assert_eq!(read(json!(1.5)), None);
     }
 
     #[test]

@@ -34,6 +34,7 @@
   /* The icon of each kind of item. */
   --kind-plan: #7fa8ff;
   --kind-document: #d8b56f;
+  --kind-canvas: #b99cf0;
   --kind-scratch: #7cc2a3;
 
   /* What a program in the terminal means by the name of a colour. */
@@ -72,5 +73,20 @@
   --window-disabled: #5a5c63;
   --window-sign: #26272b;
 
+  /* The colours that a person gives to cards and lines of a canvas, and the ground of a card in each. */
+  --canvas-red: #ee8a82;
+  --canvas-orange: #e29a5b;
+  --canvas-yellow: #d8bf5e;
+  --canvas-green: #7cc28a;
+  --canvas-cyan: #5fb9c4;
+  --canvas-purple: #a78bf0;
+  --canvas-red-ground: #3a2f33;
+  --canvas-orange-ground: #38312e;
+  --canvas-yellow-ground: #37362e;
+  --canvas-green-ground: #2c3634;
+  --canvas-cyan-ground: #28353b;
+  --canvas-purple-ground: #312f40;
+
+  --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
 }
