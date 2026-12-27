@@ -15,6 +15,7 @@ import {
   toMarkdown,
 } from "mdast-util-to-markdown";
 import { Fragment, type Mark, type Node } from "prosemirror-model";
+import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
 import { isList, marks, nodes } from "./schema";
 
@@ -238,6 +239,8 @@ function block(node: Node): RootContent {
       };
     case nodes.rule:
       return { type: "thematicBreak" };
+    case nodes.screen_break:
+      return { type: "html", value: SCREEN_BREAK };
     default:
       return { type: "html", value: node.textContent };
   }

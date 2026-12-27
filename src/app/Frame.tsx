@@ -1,4 +1,9 @@
-import { type CSSProperties, useState } from "react";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useCallback,
+  useState,
+} from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
@@ -41,6 +46,7 @@ import { errorWords } from "../features/words";
 import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { Project } from "../ipc/types/Project";
 import type { RecentItem } from "../ipc/types/RecentItem";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
@@ -56,13 +62,16 @@ import {
   recentProjects,
 } from "./recentProjects";
 import { usePanelHeight, usePanelShown, usePanelWidth } from "./panelWidths";
+import { Presenting } from "./Presenting";
 import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar, Toolbar } from "./TitleBar";
 import { useCommandKey } from "./useCommandKey";
+import { hasOwnMenu } from "./useContextMenu";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
+import { usePresentKey } from "./usePresentKey";
 import { useProjectKeys } from "./useProjectKeys";
 import { useTerminalKey } from "./useTerminalKey";
 
@@ -84,6 +93,8 @@ export interface FrameProps {
   readonly onLeave: () => void;
 }
 
+const NONE: readonly Project[] = [];
+
 /** How many projects the title bar offers. All of them are on a page of their own. */
 const RECENT = 6;
 
@@ -100,6 +111,10 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   const [newIn, setNewIn] = useState<Folder>();
   const [chosenId, setChosenId] = useState<string>();
   const [task, setTask] = useState<FolderTask>();
+  /** The document that is presented. */
+  const [presentedId, setPresentedId] = useState<string>();
+  /** Where the page of an item was pressed with the right button. */
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
   const [captured, setCaptured] = useState(nothingCaptured);
   const [isNewOpen, setNewOpen] = useState(false);
@@ -254,17 +269,35 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     );
   };
   const chosen = itemList.find(({ id }) => id === chosenId);
+  const present = (id: string) => {
+    openItem(id, project?.id);
+    setPresentedId(id);
+  };
+  /** Opens the menu of the open item beside the pointer, on its page and on its tab. */
+  const openMenu = (event: MouseEvent) => {
+    if (!place || hasOwnMenu(event.nativeEvent)) return;
+    event.preventDefault();
+    setMenuAt({ x: event.clientX, y: event.clientY });
+  };
   const doWithItem = (task: ItemTask, item: ItemSummary) => {
     if (task === "copy") return copy(item);
+    if (task === "present") return present(item.id);
     setChosenId(item.id);
     setDialog(`${task}-item`);
   };
   const showAll = (what: Listed) =>
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
-  const isCovered = dialog !== undefined || task !== undefined;
+  const isPresenting = place !== undefined && presentedId === place.id;
+  const isCovered = dialog !== undefined || task !== undefined || isPresenting;
+  const endPresenting = useCallback(() => setPresentedId(undefined), []);
   useTerminalKey(terminals, isCovered);
-  useProjectKeys(openProjects, project?.id, goTo);
+  useProjectKeys(isPresenting ? NONE : openProjects, project?.id, goTo);
+  usePresentKey(
+    item?.kind === "document" && !isCovered
+      ? () => present(item.id)
+      : undefined,
+  );
   useCommandKey("n", { isCovered }, () => {
     setContentsShown(true);
     setNewOpen(true);
@@ -398,7 +431,14 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
               )}
               <div className={styles.panel}>
                 {!isOwnHome && (
-                  <header className={styles.tabs}>
+                  <header
+                    className={styles.tabs}
+                    onContextMenu={(event) => {
+                      // The other tabs are not what the menu is about.
+                      if ((event.target as Element).closest("[data-open]"))
+                        openMenu(event);
+                    }}
+                  >
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
                         const what = listedAt(id);
@@ -434,6 +474,13 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                               : undefined
                           }
                           onDelete={() => doWithItem("delete", item)}
+                          onPresent={
+                            item.kind === "document"
+                              ? () => present(item.id)
+                              : undefined
+                          }
+                          menuAt={menuAt}
+                          onMenuClose={() => setMenuAt(undefined)}
                         />
                       )}
                       {project && isHome && (
@@ -453,7 +500,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                     </span>
                   </header>
                 )}
-                <div className={styles.content}>
+                <div className={styles.content} onContextMenu={openMenu}>
                   {projects.error && (
                     <div className={styles.failure}>
                       <Banner onRetry={() => void projects.refetch()}>
@@ -606,6 +653,9 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
         writings={writings}
         now={now}
       />
+      {isPresenting && (
+        <Presenting place={place} writings={writings} onEnd={endPresenting} />
+      )}
       {dialog === "rename-workspace" && (
         <RenameWorkspace workspace={workspace} onClose={close} />
       )}

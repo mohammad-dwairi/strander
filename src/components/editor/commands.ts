@@ -9,7 +9,7 @@ import {
   toggleMark,
   wrapIn,
 } from "prosemirror-commands";
-import type { Attrs, Node, ResolvedPos } from "prosemirror-model";
+import type { Attrs, Node, NodeType, ResolvedPos } from "prosemirror-model";
 import {
   liftListItem,
   sinkListItem,
@@ -45,7 +45,8 @@ export type BlockKind =
   | "tasks"
   | "quote"
   | "code"
-  | "line";
+  | "line"
+  | "screen-break";
 
 /** Runs commands one after another as one change. One that does not apply is passed over. */
 export const inTurn =
@@ -136,21 +137,23 @@ const inList =
 const line = (type: "paragraph" | "heading", attrs?: Attrs) =>
   inTurn(flatten, setBlockType(nodes[type], attrs));
 
-/** Puts a line across the page in the place of an empty block, or after one with words, and goes on under it. */
-const insertRule: Command = (state, dispatch) => {
-  const { $from } = state.selection;
-  const { tr } = state;
-  if ($from.depth === 0) return false;
-  const top = $from.node(1);
-  const isEmpty = isTextLine(top.type) && top.content.size === 0;
-  const [from, to] = isEmpty
-    ? [$from.before(1), $from.after(1)]
-    : [$from.after(1), $from.after(1)];
-  tr.replaceWith(from, to, [nodes.rule.create(), nodes.paragraph.create()]);
-  tr.setSelection(TextSelection.create(tr.doc, from + 2));
-  dispatch?.(tr.scrollIntoView());
-  return true;
-};
+/** Puts a block without words in the place of an empty one, or after one with words, and goes on under it. */
+const insert =
+  (type: NodeType): Command =>
+  (state, dispatch) => {
+    const { $from } = state.selection;
+    const { tr } = state;
+    if ($from.depth === 0) return false;
+    const top = $from.node(1);
+    const isEmpty = isTextLine(top.type) && top.content.size === 0;
+    const [from, to] = isEmpty
+      ? [$from.before(1), $from.after(1)]
+      : [$from.after(1), $from.after(1)];
+    tr.replaceWith(from, to, [type.create(), nodes.paragraph.create()]);
+    tr.setSelection(TextSelection.create(tr.doc, from + 2));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
 
 /** A block that is no line of words stays what it is. */
 const onLines =
@@ -187,7 +190,8 @@ export const turnInto: Record<BlockKind, Command> = {
     inTurn(flatten, setBlockType(nodes.paragraph), wrapIn(nodes.blockquote)),
   ),
   code: onLines(inTurn(flatten, setBlockType(nodes.code_block))),
-  line: insertRule,
+  line: insert(nodes.rule),
+  "screen-break": insert(nodes.screen_break),
 };
 
 export const toggle = (name: Exclude<keyof typeof marks, "link" | "literal">) =>
@@ -391,7 +395,7 @@ const readSigns: Command = (state, dispatch) => {
     )(state, dispatch);
   // macOS makes one long dash of the first two.
   if ($from.depth !== 1 || !/^(---|—-)$/.test(text)) return false;
-  return inTurn(clear, insertRule)(state, dispatch);
+  return inTurn(clear, insert(nodes.rule))(state, dispatch);
 };
 
 /** Return within a paragraph of more lines: the one with the cursor is a block of its own after it. */

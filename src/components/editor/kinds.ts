@@ -74,6 +74,14 @@ const kinds: readonly Kind[] = [
   },
 ];
 
+/** Offered only in a text that can be presented. */
+const screenBreak: Kind = {
+  id: "screen-break",
+  name: "Screen break",
+  icon: "screen-break",
+  also: "present presentation slide page new",
+};
+
 /** Under the heading of a section, one size of heading is left. */
 const inSection = kinds
   .filter(({ id }) => id !== "heading")
@@ -85,10 +93,20 @@ const inSection = kinds
 
 export const kindsFor = (level: Level) => (level === 2 ? kinds : inSection);
 
+/** What "/" looks through. */
+export interface Offer {
+  readonly level: Level;
+  readonly hasScreens: boolean;
+}
+
 /** The kinds whose name, or another word for it, has a word that starts with what is typed. */
-export function findKinds(level: Level, query: string): readonly Kind[] {
+export function findKinds(
+  { level, hasScreens }: Offer,
+  query: string,
+): readonly Kind[] {
   const wanted = query.trim().toLowerCase();
-  return kindsFor(level).filter(({ name, also }) =>
+  const all = [...kindsFor(level), ...(hasScreens ? [screenBreak] : [])];
+  return all.filter(({ name, also }) =>
     ` ${name} ${also}`.toLowerCase().includes(` ${wanted}`),
   );
 }

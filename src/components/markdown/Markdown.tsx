@@ -113,7 +113,8 @@ class SourceOnFailure extends Component<
   }
 }
 
-function Source({ text }: { readonly text: string }) {
+/** A text as it was written, in the place of one that cannot be drawn. */
+export function Source({ text }: { readonly text: string }) {
   return (
     <div className={styles.text}>
       <p className={styles.address}>
@@ -124,11 +125,23 @@ function Source({ text }: { readonly text: string }) {
   );
 }
 
-function Drawn({ text, level }: MarkdownProps) {
-  const tree = useTree(text);
+export interface MarkdownTreeProps {
+  /** What was read of a text, or nothing while it is read. */
+  readonly tree?: Root;
+  readonly level: MarkdownProps["level"];
+  /** Whether it is read from afar: every size follows the size of the letters around it. */
+  readonly isLarge?: boolean;
+}
+
+/** Draws what was read of a text already, or a part of it. */
+export function MarkdownTree({
+  tree,
+  level,
+  isLarge = false,
+}: MarkdownTreeProps) {
   const drawn = useMemo(
     () =>
-      typeof tree === "string" ? undefined : (
+      tree && (
         <ReactMarkdown
           rehypePlugins={[[given, tree]]}
           components={components}
@@ -136,18 +149,29 @@ function Drawn({ text, level }: MarkdownProps) {
       ),
     [tree],
   );
-  if (tree === "refused") return <Source text={text} />;
   return (
     <Level value={level}>
-      <div aria-busy={!drawn} className={`selectable ${styles.text}`}>
+      <div
+        aria-busy={!drawn}
+        data-large={isLarge || undefined}
+        className={`selectable ${styles.text}`}
+      >
         {drawn}
       </div>
     </Level>
   );
 }
 
+function Drawn({ text, level }: MarkdownProps) {
+  const tree = useTree(text);
+  if (tree === "refused") return <Source text={text} />;
+  return (
+    <MarkdownTree tree={tree === "waiting" ? undefined : tree} level={level} />
+  );
+}
+
 /**
- * Draws Markdown, the only component that may. The text says what is a heading, a list or a table, and never how one
+ * Draws Markdown, which only this file may. The text says what is a heading, a list or a table, and never how one
  * looks. Nothing in it acts: HTML is text, no link can be followed and no image is loaded.
  */
 export function Markdown(props: MarkdownProps) {

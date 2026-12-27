@@ -106,6 +106,49 @@
   border-color: var(--accent);
 }
 
+/* Quieter than a divider, because it says nothing to who only reads. Its name shows beside the pointer. */
+.text [data-screen-break] {
+  position: relative;
+  height: 1px;
+  margin: 18px 0;
+  background: repeating-linear-gradient(
+    to right,
+    var(--line-control) 0 4px,
+    transparent 4px 9px
+  );
+  cursor: default;
+}
+
+/* What the pointer finds is higher than the line. */
+.text [data-screen-break]::before {
+  position: absolute;
+  inset: -9px 0;
+  content: "";
+}
+
+.text [data-screen-break]::after {
+  position: absolute;
+  top: -9px;
+  right: 0;
+  padding-left: 10px;
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  content: attr(aria-label);
+  font-size: 12px;
+  line-height: 18px;
+  opacity: 0;
+}
+
+.text
+  [data-screen-break]:is(:hover, :global(.ProseMirror-selectednode))::after {
+  opacity: 1;
+}
+
+.text [data-screen-break]:global(.ProseMirror-selectednode) {
+  background: var(--accent);
+  box-shadow: none;
+}
+
 /* Markdown that has no other place here: its signs while it is written, and what they stand for otherwise. */
 .source {
   margin: 0 0 12px;

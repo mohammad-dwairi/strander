@@ -139,6 +139,23 @@ pub struct Decision {
 pub struct Document {
     #[ts(type = "string")]
     pub text: Text<50_000>,
+    /// A document that was written before it could be presented says nothing of it.
+    #[serde(default)]
+    pub screens: Screens,
+}
+
+/// Where a new screen starts when a document is presented. One also starts at each `<!-- pagebreak -->` in the text.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "kebab-case")]
+#[ts(export)]
+pub enum Screens {
+    /// At the large headings: those of the first and the second level.
+    #[default]
+    Headings,
+    /// At every heading.
+    AllHeadings,
+    /// At no heading.
+    Breaks,
 }
 
 /// A text that is written down in a hurry, and thrown away as easily.
@@ -227,7 +244,7 @@ impl Content {
                     written(!plan.open_questions.as_str().is_empty()),
                 ),
             ],
-            Self::Document(Document { text }) | Self::Scratch(Scratch { text }) => {
+            Self::Document(Document { text, .. }) | Self::Scratch(Scratch { text }) => {
                 vec![part(Section::Text, written(!text.as_str().is_empty()))]
             }
         }
@@ -274,6 +291,24 @@ mod tests {
     }
 
     #[test]
+    fn should_keep_where_the_screens_of_a_document_start() {
+        let read = |content| match from_value(content).unwrap() {
+            Content::Document(document) => document.screens,
+            other => panic!("{other:?} is no document"),
+        };
+
+        assert_eq!(
+            read(json!({"kind": "document", "text": ""})),
+            Screens::Headings,
+            "one that was saved before"
+        );
+        for screens in [Screens::Headings, Screens::AllHeadings, Screens::Breaks] {
+            let content = json!({"kind": "document", "text": "", "screens": screens});
+            assert_eq!(read(content), screens);
+        }
+    }
+
+    #[test]
     fn should_refuse_what_the_format_of_the_kind_does_not_have() {
         let read = |content| from_value::<Content>(content);
         let mut more = plan(json!([]));
@@ -283,6 +318,7 @@ mod tests {
         assert!(read(json!({"kind": "scratch", "text": ""})).is_ok());
         assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
+        assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());
         assert!(read(json!({"kind": "document"})).is_err());
         // What a document was called once, which only the files of an older Rover say.
         assert!(read(json!({"kind": "note", "text": ""})).is_err());

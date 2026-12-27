@@ -54,7 +54,8 @@ src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
-                    writes it, `terminal/` is the screen of a terminal
+                    writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
+                    terminal
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -151,6 +152,14 @@ src/                the page
 - **A kind of block** is a node in `schema.ts`, a line in `kinds.ts`, which "/" and the handle of a block list, and what
   makes it in `commands.ts`. The editor stands on ProseMirror. Its menu of "/" is no menu of React Aria, because the focus
   has to stay in the text.
+- **A document is its own presentation**, `components/presentation/`: over the whole screen, one part of it at a time, as
+  it is typed by now. A new screen starts at the headings that `Document::screens` says, for each document, and at each
+  screen break. That is the line `<!-- pagebreak -->` in the text, which other programs skip, and a block of the editor at
+  the top of a text alone. `components/markdown/screens.ts` parts the text. A screen that is higher than the window
+  scrolls: no letter gets smaller for it. What is drawn on it is kept nowhere. A comment is not shown. There are no themes,
+  layouts or animations.
+- **The menu of the open item**, `ItemActions.tsx`, is the same behind the "…" of its page and under the right button on
+  the page and its tab. On the words themselves the Mac's own menu stays.
 - **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
@@ -212,7 +221,7 @@ ask for is the person's shell in a terminal.
 - The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
-- Markdown is drawn by `components/markdown/Markdown.tsx`, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
+- Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
   followed, and no image is loaded. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.

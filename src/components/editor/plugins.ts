@@ -36,7 +36,7 @@ import {
   walk,
 } from "./commands";
 import styles from "./Editor.module.css";
-import { findKinds, type Kind, type Level } from "./kinds";
+import { findKinds, type Kind, type Offer } from "./kinds";
 import { open, type ReadOptions } from "./read";
 import { markdownRules } from "./rules";
 import { marks, nodes, schema } from "./schema";
@@ -69,7 +69,7 @@ export function pickKind(view: EditorView, kind: Kind) {
   view.focus();
 }
 
-function slashMenu(level: Level) {
+function slashMenu(offer: Offer) {
   return new Plugin<Slash | undefined>({
     key: slashKey,
     state: {
@@ -86,7 +86,7 @@ function slashMenu(level: Level) {
         const typed = isIn ? state.doc.textBetween(from, head) : "";
         if (!/^\/[^\s/][^/]*$|^\/$/.test(typed)) return undefined;
         const query = typed.slice(1);
-        if (findKinds(level, query).length === 0) return undefined;
+        if (findKinds(offer, query).length === 0) return undefined;
         if (change) return { from, query, chosen: change.chosen };
         return {
           from,
@@ -118,7 +118,7 @@ function slashMenu(level: Level) {
         const slash = slashKey.getState(view.state);
         // An input method that composes a word takes these keys itself.
         if (!slash || event.isComposing) return false;
-        const kinds = findKinds(level, slash.query);
+        const kinds = findKinds(offer, slash.query);
         const go = (change: SlashChange) => {
           view.dispatch(view.state.tr.setMeta(slashKey, change));
           return true;
@@ -433,13 +433,17 @@ const presses = new Plugin({
   },
 });
 
-export interface PluginOptions extends ReadOptions {
-  readonly level: Level;
+export interface PluginOptions extends ReadOptions, Offer {
   readonly placeholder: string;
 }
 
-export const pluginsFor = ({ level, placeholder, ...read }: PluginOptions) => [
-  slashMenu(level),
+export const pluginsFor = ({
+  level,
+  hasScreens,
+  placeholder,
+  ...read
+}: PluginOptions) => [
+  slashMenu({ level, hasScreens }),
   new Plugin({
     props: {
       handleDOMEvents: {

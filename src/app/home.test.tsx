@@ -151,7 +151,10 @@ beforeEach(() => {
         const { id, title } = found.item;
         return {
           ...{ id, projectId: found.projectId, folderId: null, place: 1 },
-          details: { title, content: { kind: "document", text: "One." } },
+          details: {
+            title,
+            content: { kind: "document", text: "One.", screens: "headings" },
+          },
           ...{ revision: 1, format: [], ...dates },
         };
       }

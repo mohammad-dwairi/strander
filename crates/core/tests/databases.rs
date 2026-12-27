@@ -43,8 +43,9 @@ fn plan() -> Value {
         "steps": ["Keep the connection warm", "Measure"], "openQuestions": "Which bank?"}})
 }
 
+/// Version 1 does not say where a new screen starts, and is read with what a new document has.
 fn document(text: &str) -> Value {
-    json!({"title": "Raft", "content": {"kind": "document", "text": text}})
+    json!({"title": "Raft", "content": {"kind": "document", "text": text, "screens": "headings"}})
 }
 
 fn scratch() -> Value {
