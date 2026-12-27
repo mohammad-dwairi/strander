@@ -1,0 +1,39 @@
+//! What was written in Strander, found by its words.
+
+use serde::Deserialize;
+use strander_core::records::{FoundRecords, Records};
+use strander_core::values::{Id, Line};
+use tauri::State;
+use ts_rs::TS;
+
+use super::arguments::Checked;
+use super::error::CommandError;
+
+/// How many of each kind are listed.
+const MOST: usize = 100;
+
+/// Words to look for in a workspace, or in one project of it.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct RecordSearch {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    sought: Line<200>,
+}
+
+/// The projects, items, trackers and tickets that have all of the words.
+#[tauri::command]
+pub async fn find_records(
+    records: State<'_, Records>,
+    args: Checked<RecordSearch>,
+) -> Result<FoundRecords, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .search_in(args.workspace_id, args.project_id, args.sought, MOST)
+        .await?)
+}

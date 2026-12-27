@@ -61,6 +61,8 @@ export interface ToolbarProps {
   readonly onGoTo: (id: string) => void;
   /** Goes to Home where the person left it, or from there to its page. */
   readonly onHome: () => void;
+  /** Opens the search in everything. */
+  readonly onSearch: () => void;
   /** Closes the project on screen. */
   readonly onCloseProject: () => void;
   /** Goes to the page with all projects. */
@@ -85,6 +87,7 @@ export function Toolbar({
   isCovered,
   onGoTo,
   onHome,
+  onSearch,
   onCloseProject,
   onShowAll,
   onProjectSettings,
@@ -157,6 +160,13 @@ export function Toolbar({
       </Menu>
       <span data-tauri-drag-region className={styles.space} />
       {agents}
+      <IconButton
+        icon="find"
+        isLarge
+        label="Search"
+        shortcut="⇧⇧"
+        onPress={onSearch}
+      />
       <Menu
         label="Settings"
         trigger={<IconButton icon="gear" isLarge label="Settings" />}

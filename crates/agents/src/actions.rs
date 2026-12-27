@@ -104,7 +104,7 @@ actions! {
     ListContents(ListContents), "list_contents", "List what is in a project", true,
         "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
-        "Finds projects, plans, documents, scratches and tickets by the words in their names and texts, in every workspace.";
+        "Finds projects, plans, documents, canvases, scratches, trackers and tickets by the words in their names and texts, in every workspace.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
         "Reads a plan, a document, a canvas or a scratch, with its revision, which every change of it has to name.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,

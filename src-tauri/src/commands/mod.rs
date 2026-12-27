@@ -16,6 +16,7 @@ pub mod items;
 pub mod logging;
 pub mod projects;
 pub mod reminders;
+pub mod search;
 pub mod terminals;
 pub mod tickets;
 pub mod trackers;
@@ -98,6 +99,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         reminders::create_reminder,
         reminders::delete_reminder,
         reminders::list_reminders,
+        search::find_records,
         terminals::close_terminal,
         terminals::is_terminal_busy,
         terminals::open_terminal,

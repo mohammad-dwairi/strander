@@ -45,6 +45,7 @@ const COMMANDS: &[&str] = &[
     "find_code_files",
     "find_code_lines",
     "find_pull_requests",
+    "find_records",
     "finish_sprint",
     "forget_agent",
     "is_terminal_busy",

@@ -43,6 +43,8 @@ import type { FolderMove } from "./types/FolderMove";
 import type { FolderSort } from "./types/FolderSort";
 import type { FoundFiles } from "./types/FoundFiles";
 import type { FoundLines } from "./types/FoundLines";
+import type { FoundRecords } from "./types/FoundRecords";
+import type { RecordSearch } from "./types/RecordSearch";
 import type { GitState } from "./types/GitState";
 import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
@@ -148,6 +150,8 @@ export interface Commands {
   find_code_lines: { args: CodeSearch; result: FoundLines };
   /** Where they are, or nothing without a remote. It stays on this Mac. */
   find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null };
+  /** What was written in the workspace or in one project of it. */
+  find_records: { args: RecordSearch; result: FoundRecords };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
@@ -254,6 +258,7 @@ export const commandNames = Object.keys({
   allow_pull_requests: true,
   allow_worktrees: true,
   find_pull_requests: true,
+  find_records: true,
   list_pull_requests: true,
   list_pull_request_files: true,
   open_gh_page: true,

@@ -33,6 +33,9 @@ const SHOWN: usize = 240;
 const SHOWN_BEFORE: usize = 60;
 /// A larger file with what Git ignores is not read, because its rules would hold up every search.
 const LARGEST_RULES: u64 = 256 * 1024;
+/// How many files are opened at once, at most. macOS opens them one after another inside, so more threads only wait for
+/// each other: on a Mac with 14 cores, 106,000 files took 0.9 seconds with 4 threads and 5.9 with 14.
+const MOST_THREADS: usize = 4;
 
 /// What a person looks for: a part of one line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,7 +161,7 @@ impl Pattern {
 
     /// The lines of a file that have the text, or nothing when the file is no text or cannot be read.
     fn lines_of(&self, root: &Path, way: &Way) -> Option<Vec<FoundLine>> {
-        let (bytes, _) = file::bytes(&root.join(way.as_str())).ok()?;
+        let bytes = file::listed_bytes(&root.join(way.as_str())).ok()?;
         if !self.raw.is_match(&bytes) {
             return None;
         }
@@ -306,7 +309,7 @@ fn rules_in(folder: &Folder) -> Option<Rules> {
     if fs::symlink_metadata(&path).ok()?.len() > LARGEST_RULES {
         return None;
     }
-    let (bytes, _) = file::bytes(&path).ok()?;
+    let bytes = file::listed_bytes(&path).ok()?;
     let mut own = GitignoreBuilder::new(&folder.path);
     // As Git does on the disk of a Mac.
     own.case_insensitive(cfg!(target_os = "macos")).ok()?;
@@ -345,7 +348,8 @@ fn in_order<T: Sync, R: Send>(
             found.push((index, results));
         }
     };
-    let threads = thread::available_parallelism().map_or(1, usize::from);
+    let cores = thread::available_parallelism().map_or(1, usize::from);
+    let threads = cores.min(MOST_THREADS);
     thread::scope(|scope| {
         for _ in 1..threads.min(items.len()) {
             scope.spawn(run);

@@ -1,15 +1,112 @@
 //! Finds records by their words and by their ids, wherever they are.
 
-use rusqlite::{OptionalExtension, Row, params};
+use rusqlite::{OptionalExtension, Row, Transaction, params};
 use serde_json::Value;
 
 use super::Store;
 use super::columns::{Json, Word};
-use crate::records::{Found, FoundKind, RecordError, TrackerAt, TrackerKey, Whereabouts};
+use super::projects::{check_workspace, find_project};
+use crate::records::{
+    Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, RecordError, TrackerAt, TrackerKey,
+    Whereabouts,
+};
 use crate::values::{Id, Line};
 
 /// How many characters an excerpt has on each side of the word that was found.
 const AROUND: usize = 80;
+
+/// What an item says that nobody wrote as words: what a part of it is, and where and how it is drawn.
+const NO_WORDS: [&str; 17] = [
+    "kind",
+    "id",
+    "screens",
+    "background",
+    "type",
+    "colour",
+    "paper",
+    "itemId",
+    "shape",
+    "style",
+    "fromNode",
+    "fromSide",
+    "fromEnd",
+    "toNode",
+    "toSide",
+    "toEnd",
+    "bends",
+];
+
+/// Collects what has all the words, first by what it is called and then by what is written in it.
+struct Search<'w> {
+    words: &'w [String],
+    /// How many are kept of each of the two.
+    most: usize,
+    by_title: Vec<Found>,
+    by_text: Vec<Found>,
+}
+
+impl<'w> Search<'w> {
+    fn new(words: &'w [String], most: usize) -> Self {
+        Self {
+            words,
+            most,
+            by_title: Vec::new(),
+            by_text: Vec::new(),
+        }
+    }
+
+    fn look(&mut self, at: Whereabouts, kind: FoundKind, title: String, said: &[&str]) {
+        if self.by_title.len() == self.most {
+            return;
+        }
+        let named = match &kind {
+            FoundKind::Ticket(_, name) => format!("{name} {title}").to_lowercase(),
+            FoundKind::Tracker(key) => format!("{} {title}", key.as_str()).to_lowercase(),
+            _ => title.to_lowercase(),
+        };
+        if self.words.iter().all(|word| named.contains(word)) {
+            self.by_title.push(Found {
+                at,
+                kind,
+                title,
+                excerpt: None,
+            });
+            return;
+        }
+        if self.by_text.len() == self.most {
+            return;
+        }
+        let lower: Vec<String> = said.iter().map(|text| text.to_lowercase()).collect();
+        let has =
+            |word: &String| named.contains(word) || lower.iter().any(|text| text.contains(word));
+        if self.words.iter().all(has) {
+            let excerpt = said.iter().zip(&lower).find_map(|(text, lower)| {
+                let place = self.words.iter().find_map(|word| lower.find(word))?;
+                // In a few languages a small letter takes more bytes, and its place is not that in the text.
+                let is_same = text.len() == lower.len() && text.is_char_boundary(place);
+                Some(excerpt(if is_same { text } else { lower }, place))
+            });
+            self.by_text.push(Found {
+                at,
+                kind,
+                title,
+                excerpt,
+            });
+        }
+    }
+
+    fn end(mut self) -> Vec<Found> {
+        self.by_title.append(&mut self.by_text);
+        self.by_title.truncate(self.most);
+        self.by_title
+    }
+}
+
+fn words_of(text: &Line<200>) -> Vec<String> {
+    (text.as_str().split_whitespace())
+        .map(str::to_lowercase)
+        .collect()
+}
 
 impl Store {
     pub(in crate::records) fn search(
@@ -17,87 +114,50 @@ impl Store {
         text: &Line<200>,
         most: usize,
     ) -> Result<Vec<Found>, RecordError> {
-        let words: Vec<String> = (text.as_str().split_whitespace())
-            .map(str::to_lowercase)
-            .collect();
+        let words = words_of(text);
         self.read(|transaction| {
-            let (mut by_title, mut by_text) = (Vec::new(), Vec::new());
-            let mut look = |at: Whereabouts, kind: FoundKind, title: String, said: &[&str]| {
-                let named = match &kind {
-                    FoundKind::Ticket(_, name) => format!("{name} {title}").to_lowercase(),
-                    _ => title.to_lowercase(),
-                };
-                if words.iter().all(|word| named.contains(word)) {
-                    by_title.push(Found {
-                        at,
-                        kind,
-                        title,
-                        excerpt: None,
-                    });
-                    return;
-                }
-                let lower: Vec<String> = said.iter().map(|text| text.to_lowercase()).collect();
-                let has = |word: &String| {
-                    named.contains(word) || lower.iter().any(|text| text.contains(word))
-                };
-                if by_text.len() < most && words.iter().all(has) {
-                    let excerpt = said.iter().zip(&lower).find_map(|(text, lower)| {
-                        let place = words.iter().find_map(|word| lower.find(word))?;
-                        // In a few languages a small letter takes more bytes, and its place is not that in the text.
-                        let is_same = text.len() == lower.len() && text.is_char_boundary(place);
-                        Some(excerpt(if is_same { text } else { lower }, place))
-                    });
-                    by_text.push(Found {
-                        at,
-                        kind,
-                        title,
-                        excerpt,
-                    });
-                }
+            let mut search = Search::new(&words, most);
+            look_in_projects(transaction, None, &mut search)?;
+            look_in_items(transaction, None, None, &mut search)?;
+            look_in_trackers(transaction, None, None, &mut search)?;
+            Ok(search.end())
+        })
+    }
+
+    pub(in crate::records) fn search_in(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        text: &Line<200>,
+        most: usize,
+    ) -> Result<FoundRecords, RecordError> {
+        let words = words_of(text);
+        self.read(|transaction| {
+            check_workspace(transaction, workspace)?;
+            if let Some(id) = project {
+                find_project(transaction, id)?
+                    .filter(|project| project.workspace_id == workspace)
+                    .ok_or(RecordError::ProjectNotFound)?;
+            }
+            // One more than is given says whether there are more.
+            let group = |look: &dyn Fn(&mut Search<'_>) -> Result<(), RecordError>| {
+                let mut search = Search::new(&words, most + 1);
+                look(&mut search)?;
+                let mut found = search.end();
+                let is_cut = found.len() > most;
+                found.truncate(most);
+                let records = found.into_iter().map(FoundRecord::from).collect();
+                Ok::<_, RecordError>(FoundGroup { records, is_cut })
             };
-
-            let mut projects = transaction.prepare_cached(
-                "SELECT workspace_id, id, name, description FROM projects ORDER BY updated_at DESC",
-            )?;
-            let mut rows = projects.query([])?;
-            while let Some(row) = rows.next()? {
-                let at = Whereabouts::Project {
-                    workspace: row.get(0)?,
-                    id: row.get(1)?,
-                };
-                let description: String = row.get(3)?;
-                look(at, FoundKind::Project, row.get(2)?, &[&description]);
-            }
-
-            let mut items = transaction.prepare_cached(
-                "SELECT workspace_id, project_id, id, kind, title, content FROM items
-                 ORDER BY updated_at DESC",
-            )?;
-            let mut rows = items.query([])?;
-            while let Some(row) = rows.next()? {
-                let (Word(kind), Json(content)) = (row.get(3)?, row.get(5)?);
-                let content: Value = content;
-                let mut said = Vec::new();
-                texts_of(&content, &mut said);
-                look(item_at(row)?, FoundKind::Item(kind), row.get(4)?, &said);
-            }
-
-            let mut tickets = transaction.prepare_cached(
-                "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title, description,
-                   format('%s-%d', key, ticket_number)
-                 FROM tickets JOIN trackers ON trackers.id = tracker_id ORDER BY tickets.updated_at DESC",
-            )?;
-            let mut rows = tickets.query([])?;
-            while let Some(row) = rows.next()? {
-                let Word(kind) = row.get(4)?;
-                let description: String = row.get(6)?;
-                let kind = FoundKind::Ticket(kind, row.get(7)?);
-                look(ticket_at(row)?, kind, row.get(5)?, &[&description]);
-            }
-
-            by_title.append(&mut by_text);
-            by_title.truncate(most);
-            Ok(by_title)
+            let here = Some(workspace);
+            Ok(FoundRecords {
+                projects: group(&|search| match project {
+                    Some(_) => Ok(()),
+                    None => look_in_projects(transaction, here, search),
+                })?,
+                items: group(&|search| look_in_items(transaction, here, project, search))?,
+                tickets: group(&|search| look_in_trackers(transaction, here, project, search))?,
+            })
         })
     }
 
@@ -160,6 +220,83 @@ impl Store {
     }
 }
 
+fn look_in_projects(
+    transaction: &Transaction<'_>,
+    workspace: Option<Id>,
+    search: &mut Search<'_>,
+) -> Result<(), RecordError> {
+    let mut projects = transaction.prepare_cached(
+        "SELECT workspace_id, id, name, description FROM projects
+         WHERE ?1 IS NULL OR workspace_id = ?1 ORDER BY updated_at DESC",
+    )?;
+    let mut rows = projects.query([workspace])?;
+    while let Some(row) = rows.next()? {
+        let at = Whereabouts::Project {
+            workspace: row.get(0)?,
+            id: row.get(1)?,
+        };
+        let description: String = row.get(3)?;
+        search.look(at, FoundKind::Project, row.get(2)?, &[&description]);
+    }
+    Ok(())
+}
+
+fn look_in_items(
+    transaction: &Transaction<'_>,
+    workspace: Option<Id>,
+    project: Option<Id>,
+    search: &mut Search<'_>,
+) -> Result<(), RecordError> {
+    let mut items = transaction.prepare_cached(
+        "SELECT workspace_id, project_id, id, kind, title, content FROM items
+         WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
+         ORDER BY updated_at DESC",
+    )?;
+    let mut rows = items.query([workspace, project])?;
+    while let Some(row) = rows.next()? {
+        let (Word(kind), Json(content)) = (row.get(3)?, row.get(5)?);
+        let content: Value = content;
+        let mut said = Vec::new();
+        texts_of(&content, &mut said);
+        search.look(item_at(row)?, FoundKind::Item(kind), row.get(4)?, &said);
+    }
+    Ok(())
+}
+
+/// The trackers and then their tickets.
+fn look_in_trackers(
+    transaction: &Transaction<'_>,
+    workspace: Option<Id>,
+    project: Option<Id>,
+    search: &mut Search<'_>,
+) -> Result<(), RecordError> {
+    let mut trackers = transaction.prepare_cached(
+        "SELECT workspace_id, project_id, id, key, name FROM trackers
+         WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
+         ORDER BY updated_at DESC",
+    )?;
+    let mut rows = trackers.query([workspace, project])?;
+    while let Some(row) = rows.next()? {
+        let at = Whereabouts::Tracker(tracker_at(row)?);
+        search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?, &[]);
+    }
+    let mut tickets = transaction.prepare_cached(
+        "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title, description,
+           format('%s-%d', key, ticket_number)
+         FROM tickets JOIN trackers ON trackers.id = tracker_id
+         WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
+         ORDER BY tickets.updated_at DESC",
+    )?;
+    let mut rows = tickets.query([workspace, project])?;
+    while let Some(row) = rows.next()? {
+        let Word(kind) = row.get(4)?;
+        let description: String = row.get(6)?;
+        let kind = FoundKind::Ticket(kind, row.get(7)?);
+        search.look(ticket_at(row)?, kind, row.get(5)?, &[&description]);
+    }
+    Ok(())
+}
+
 fn item_at(row: &Row<'_>) -> rusqlite::Result<Whereabouts> {
     Ok(Whereabouts::Item {
         workspace: row.get(0)?,
@@ -183,13 +320,13 @@ fn ticket_at(row: &Row<'_>) -> rusqlite::Result<Whereabouts> {
     })
 }
 
-/// Every text in what an item says. An id is one too, and nobody looks for one by its words.
+/// Every text in what an item says that a person or an app wrote.
 fn texts_of<'v>(value: &'v Value, texts: &mut Vec<&'v str>) {
     match value {
         Value::String(text) => texts.push(text),
         Value::Array(all) => all.iter().for_each(|one| texts_of(one, texts)),
         Value::Object(all) => (all.iter())
-            .filter(|(name, _)| *name != "kind" && *name != "id")
+            .filter(|(name, _)| !NO_WORDS.contains(&name.as_str()))
             .for_each(|(_, one)| texts_of(one, texts)),
         _ => {}
     }

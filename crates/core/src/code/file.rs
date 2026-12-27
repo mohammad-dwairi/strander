@@ -131,13 +131,31 @@ pub(super) fn bytes(path: &Path) -> Result<(Vec<u8>, bool), CodeError> {
     if !metadata.is_file() {
         return Err(CodeError::NoText);
     }
-    let mut bytes = Vec::new();
+    let bytes = all_of(&fs::File::open(path)?, metadata.len())?;
+    Ok((bytes, metadata.permissions().readonly()))
+}
+
+/// The bytes of a file that its folder just listed as one. A search opens thousands, so this asks the system for as little
+/// as it can.
+pub(super) fn listed_bytes(path: &Path) -> Result<Vec<u8>, CodeError> {
+    let file = fs::File::open(path)?;
+    let size = file.metadata()?.len();
+    all_of(&file, size)
+}
+
+/// All that a file holds, which had `size` bytes a moment ago.
+fn all_of(file: &fs::File, size: u64) -> Result<Vec<u8>, CodeError> {
+    if size > LARGEST_FILE {
+        return Err(CodeError::TooLarge);
+    }
+    // With room for all of it, one call reads it and another one finds its end.
+    let mut bytes = Vec::with_capacity(usize::try_from(size).unwrap_or_default() + 1);
     // It can grow while it is read.
-    let count = (fs::File::open(path)?.take(LARGEST_FILE + 1)).read_to_end(&mut bytes)?;
+    let count = file.take(LARGEST_FILE + 1).read_to_end(&mut bytes)?;
     if count as u64 > LARGEST_FILE {
         return Err(CodeError::TooLarge);
     }
-    Ok((bytes, metadata.permissions().readonly()))
+    Ok(bytes)
 }
 
 fn text(bytes: Vec<u8>) -> Result<String, CodeError> {

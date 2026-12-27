@@ -374,6 +374,98 @@ async fn should_find_records_by_their_words_and_their_ids() {
     assert_eq!(person.whereabouts(id(PLAN)).await, Ok(Some(whole)));
 }
 
+#[tokio::test]
+async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked_through() {
+    let (_folder, person, _) = records().await;
+    let at = tracker(&person).await;
+    let own = |title: &str, text: &str| {
+        let content = json!({"kind": "scratch", "text": text});
+        from_value::<ItemDetails>(json!({"title": title, "content": content})).unwrap()
+    };
+    let of_workspace = person.create_item(
+        id(WORKSPACE),
+        None,
+        id(2),
+        None,
+        own("Mine", "Ask about the PRICE"),
+    );
+    of_workspace.await.unwrap();
+    let other = Line::parse("Other").unwrap();
+    person.create_workspace(id(0xa2), other).await.unwrap();
+    let elsewhere = person.create_item(id(0xa2), None, id(3), None, own("Price", ""));
+    elsewhere.await.unwrap();
+    let find = async |project: Option<Id>, text: &str, most: usize| {
+        let sought = Line::parse(text).unwrap();
+        let found = person.search_in(id(WORKSPACE), project, sought, most).await;
+        to_value(found.unwrap()).unwrap()
+    };
+
+    let all = find(None, "price", 10).await;
+    let mine = json!({"id": id(2), "projectId": null, "what": {"type": "item", "kind": "scratch"},
+        "title": "Mine", "excerpt": "Ask about the PRICE"});
+    assert_eq!(all["items"], json!({"records": [mine], "isCut": false}));
+    let ticket = &all["tickets"]["records"][0];
+    assert_eq!(ticket["projectId"], json!(id(PROJECT)));
+    assert_eq!(ticket["what"]["trackerId"], json!(at.id));
+    let first = find(None, "price", 1).await;
+    assert_eq!(first["tickets"]["records"], json!([ticket]));
+    assert_eq!(first["tickets"]["isCut"], true);
+
+    let projects = find(None, "checkout", 10).await;
+    assert_eq!(projects["projects"]["records"][0]["id"], json!(id(PROJECT)));
+    let within = find(Some(id(PROJECT)), "checkout", 10).await;
+    assert_eq!(within["projects"]["records"], json!([]));
+    let named = find(Some(id(PROJECT)), "chk", 10).await;
+    assert_eq!(
+        named["tickets"]["records"][0]["what"],
+        json!({"type": "tracker", "key": "CHK"})
+    );
+    let within = find(Some(id(PROJECT)), "price", 10).await;
+    assert_eq!(within["items"]["records"], json!([]));
+
+    let sought = Line::parse("price").unwrap();
+    let wrong = (person.search_in(id(0xa2), Some(id(PROJECT)), sought, 10)).await;
+    assert_eq!(wrong, Err(RecordError::ProjectNotFound));
+}
+
+#[tokio::test]
+async fn should_find_what_a_canvas_says_and_not_how_it_is_drawn() {
+    let (_folder, person, _) = records().await;
+    let side = json!({"x": 0, "y": 0, "width": 200, "height": 100, "colour": "green"});
+    let mut card = side.clone();
+    card["type"] = "text".into();
+    card["id"] = json!(id(0x51));
+    card["text"] = "Pay once".into();
+    let mut shape = side;
+    shape["type"] = "shape".into();
+    shape["id"] = json!(id(0x52));
+    shape["shape"] = "decision".into();
+    shape["name"] = "In stock?".into();
+    shape["stereotype"] = "".into();
+    shape["fields"] = json!([]);
+    shape["methods"] = json!([]);
+    let line = json!({"id": id(0x53), "fromNode": id(0x51), "fromSide": "right", "fromEnd": "none",
+        "toNode": id(0x52), "toSide": "left", "toEnd": "arrow", "colour": null, "label": "then"});
+    let content =
+        json!({"kind": "canvas", "nodes": [card, shape], "edges": [line], "background": "dots"});
+    let details = from_value(json!({"title": "Flow", "content": content})).unwrap();
+    let project = Some(id(PROJECT));
+    let made = person.create_item(id(WORKSPACE), project, id(4), None, details);
+    made.await.unwrap();
+    let found = async |text: &str| {
+        let sought = Line::parse(text).unwrap();
+        let found = person.search_in(id(WORKSPACE), project, sought, 10).await;
+        found.unwrap().items.records.len()
+    };
+
+    for said in ["pay once", "in stock", "then"] {
+        assert_eq!(found(said).await, 1, "{said}");
+    }
+    for drawn in ["decision", "green", "arrow", "dots", "shape", "0193b5e2"] {
+        assert_eq!(found(drawn).await, 0, "{drawn}");
+    }
+}
+
 /// All that there is, without what counts or dates a change. What has a place stands in its order.
 async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     let project = Some(id(PROJECT));
