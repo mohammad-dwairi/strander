@@ -11,7 +11,7 @@ written down in a hurry, and Home, a calm page to start the day with: what comes
 what was worked on last. A terminal at the bottom of the window runs the person's own shell. A project can have the folders of its
 code linked to it, whose files are read and changed beside its plans, with Git: what was changed, commits, branches, pull and push. Every plan has the same sections, and every document the same
 look. A canvas is a board without edges, for cards, pages of light or dark paper, the items themselves, groups around them and lines between them. It
-has diagrams too: flowcharts, UML, tables and sequences, which can be pasted as Mermaid. An announcement stays at the top of a home page until it is deleted. Strander keeps all of it in files on the Mac, and signs nobody in yet.
+has diagrams too: flowcharts, UML, tables and sequences, which can be pasted as Mermaid. An announcement stays at the top of a home page until it is deleted, and what is pinned there is always at hand. Strander keeps all of it in files on the Mac, and signs nobody in yet.
 
 Read [AGENTS.md](AGENTS.md) before changing anything.
 

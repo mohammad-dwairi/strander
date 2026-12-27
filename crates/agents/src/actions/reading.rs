@@ -138,6 +138,10 @@ pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<D
     says["announcements"] = (announcements.iter())
         .map(organizing::describe_announcement)
         .collect();
+    let pins = records.list_pins(workspace, project).await?;
+    says["pinned"] = (pins.iter())
+        .map(|pin| json!({ "id": pin.id, "kind": pin.kind, "title": pin.title, "project": pin.project_id }))
+        .collect();
     match project {
         Some(project) => {
             let trackers = records.list_trackers(workspace, project).await?;

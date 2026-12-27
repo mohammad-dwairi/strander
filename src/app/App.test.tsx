@@ -111,6 +111,7 @@ beforeEach(() => {
       case "list_items":
       case "list_recent_items":
       case "list_announcements":
+      case "list_pins":
       case "list_reminders":
         return [];
       case "create_workspace": {

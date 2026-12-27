@@ -87,6 +87,9 @@ import type { OpenNow } from "./types/OpenNow";
 import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
 import type { PageOfGitHub } from "./types/PageOfGitHub";
+import type { Pin } from "./types/Pin";
+import type { PinChoice } from "./types/PinChoice";
+import type { PinsOfPlace } from "./types/PinsOfPlace";
 import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
@@ -143,6 +146,7 @@ export interface Commands {
   add_review_comment: { args: NewReviewComment; result: Review };
   change_review_comment: { args: ReviewCommentChange; result: Review };
   delete_review_comment: { args: ReviewCommentDeletion; result: Review };
+  list_pins: { args: PinsOfPlace; result: Pin[] };
   read_review: { args: PullRequestOfCodebase; result: Review };
   link_pull_request: { args: NewPullRequestLink; result: Ticket };
   list_pull_requests_by_number: {
@@ -153,6 +157,7 @@ export interface Commands {
     args: PullRequestOfCodebase;
     result: LinkedTicket[];
   };
+  set_pin: { args: PinChoice; result: null };
   unlink_pull_request: { args: PullRequestLink; result: Ticket };
   /** The one that writes to GitHub. It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review };
@@ -295,10 +300,12 @@ export const commandNames = Object.keys({
   add_review_comment: true,
   change_review_comment: true,
   delete_review_comment: true,
+  list_pins: true,
   read_review: true,
   link_pull_request: true,
   list_pull_requests_by_number: true,
   list_tickets_of_pull_request: true,
+  set_pin: true,
   unlink_pull_request: true,
   send_review: true,
   write_review_summary: true,

@@ -31,6 +31,7 @@ pub(super) const STEPS: &[Step] = &[
     know_reviews,
     know_pull_requests_of_tickets,
     know_announcements,
+    know_pins,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -191,6 +192,22 @@ fn know_announcements(transaction: &Transaction<'_>) -> Result<(), RecordError> 
          ) STRICT;
          CREATE INDEX announcements_by_place ON announcements (workspace_id, project_id);
          CREATE INDEX announcements_by_project ON announcements (project_id);",
+    )?;
+    Ok(())
+}
+
+/// Something can be pinned to a home page from now on. Nothing was before.
+fn know_pins(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE pins (
+           number INTEGER PRIMARY KEY,
+           item_id TEXT REFERENCES items (id),
+           tracker_id TEXT REFERENCES trackers (id),
+           is_on_home INTEGER NOT NULL,
+           UNIQUE (item_id, is_on_home),
+           UNIQUE (tracker_id, is_on_home),
+           CHECK ((item_id IS NULL) <> (tracker_id IS NULL))
+         ) STRICT;",
     )?;
     Ok(())
 }

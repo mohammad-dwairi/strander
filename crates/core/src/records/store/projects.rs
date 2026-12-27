@@ -215,6 +215,7 @@ pub(super) fn delete(
     for statement in [
         // Both items of a link are in one project.
         "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",
+        "DELETE FROM pins WHERE item_id IN (SELECT id FROM items WHERE project_id = ?1)",
         "DELETE FROM items WHERE project_id = ?1",
         "DELETE FROM folders WHERE project_id = ?1",
         "DELETE FROM review_comments WHERE review_id IN (SELECT reviews.id FROM reviews

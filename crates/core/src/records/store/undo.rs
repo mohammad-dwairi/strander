@@ -14,7 +14,7 @@ use super::changes::{Action, Operation, Record, value};
 use super::columns::Moment;
 use super::items::{self, Place};
 use super::tickets::{self, said_of};
-use super::{Store, Writing, reviews, trackers};
+use super::{Store, Writing, pins, reviews, trackers};
 use crate::records::{
     RecordError, Sprint, SprintState, TicketProperty, TicketSpot, Tracker, TrackerAt,
 };
@@ -196,6 +196,20 @@ fn undo(
             }
             check_done(items::insert_link(transaction, one, other)?.into())?;
             operation.linked(one, other, true)
+        }
+        (Record::Pin, action, before, after) => {
+            let pin = before.as_ref().or(after.as_ref());
+            let pin = pin.ok_or(RecordError::ChangeStays)?;
+            let page = read(pin["page"].clone())?;
+            let what = (pins::column_of(transaction, at, id)?, id);
+            pins::set(
+                transaction,
+                operation,
+                at,
+                what,
+                page,
+                action == Action::Delete,
+            )
         }
         (Record::Reference, Action::Create, _, Some(pair)) => {
             let [ticket, item]: [Id; 2] = read(pair.clone())?;

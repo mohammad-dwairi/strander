@@ -1,6 +1,8 @@
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { Announcements } from "../announcements/Announcements";
+import type { Pin } from "../../ipc/types/Pin";
+import { Pins } from "../pins/Pins";
 import { ProjectList } from "./ProjectList";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { Project } from "../../ipc/types/Project";
@@ -26,6 +28,7 @@ export interface HomeProps {
   readonly captured: Captured;
   readonly onCapture: (captured: Captured) => void;
   readonly onOpen: (item: RecentItem) => void;
+  readonly onOpenPin: (pin: Pin) => void;
   readonly onOpenProject: (id: string) => void;
   readonly onCreateProject: () => void;
 }
@@ -42,6 +45,7 @@ export function Home({
   captured,
   onCapture,
   onOpen,
+  onOpenPin,
   onOpenProject,
   onCreateProject,
 }: HomeProps) {
@@ -62,6 +66,14 @@ export function Home({
       <h1 className={styles.title}>{dayWords(now)}</h1>
       <div className={styles.announcements}>
         <Announcements workspaceId={workspaceId} projectId={null} now={now} />
+      </div>
+      <div className={styles.pins}>
+        <Pins
+          workspaceId={workspaceId}
+          projectId={null}
+          projects={projects}
+          onOpen={onOpenPin}
+        />
       </div>
       <Capture
         workspaceId={workspaceId}

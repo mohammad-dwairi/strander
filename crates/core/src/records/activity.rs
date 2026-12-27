@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use super::{AppName, ItemDetails, ItemKind, TicketKind, TicketText};
+use super::{AppName, ItemDetails, ItemKind, PinPage, TicketKind, TicketText};
 use crate::values::Id;
 
 /// Something that was done in a workspace, by the person or by an app that they let use Strander.
@@ -131,6 +131,13 @@ pub enum Did {
     },
     Link,
     Unlink,
+    /// It is on Home from now on, or on the home page of its project.
+    Pin {
+        page: PinPage,
+    },
+    Unpin {
+        page: PinPage,
+    },
     /// Sprints were turned on or off in a tracker, and perhaps it got another name with it.
     UseSprints {
         is_on: bool,

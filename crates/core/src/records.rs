@@ -16,6 +16,7 @@ mod codebase;
 mod folder;
 mod item;
 mod model;
+mod pin;
 mod reminder;
 mod review;
 mod search;
@@ -46,6 +47,7 @@ pub use item::{
     RecentItem, Scratch, Screens, Section,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
+pub use pin::{Pin, PinPage, PinnedKind};
 pub use reminder::{Reminder, ReminderDetails};
 pub use review::{DiffSide, Review, ReviewAt, ReviewComment, ReviewSpot};
 pub use search::{Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, FoundWhat, Whereabouts};
@@ -76,6 +78,8 @@ pub const MOST_REVIEW_COMMENTS: usize = 200;
 pub const MOST_REMINDERS: usize = 500;
 /// The most announcements on one home page. All of them are always in sight there, so there are few.
 pub const MOST_ANNOUNCEMENTS: usize = 6;
+/// The most things that are pinned to one home page, for the same reason.
+pub const MOST_PINS: usize = 12;
 /// The most trackers a project has.
 pub const MOST_TRACKERS: usize = 50;
 /// The most sprints a tracker has, with the finished ones.
@@ -532,6 +536,39 @@ impl Records {
         revision: u32,
     ) -> Result<(), RecordError> {
         self.on_disk(move |store| store.delete_reminder(workspace, id, revision))
+            .await
+    }
+
+    /// What is pinned to the home page of `project`, or to Home without one, in the order in which it was.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, and when the records cannot be read.
+    pub async fn list_pins(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+    ) -> Result<Vec<Pin>, RecordError> {
+        self.on_disk(move |store| store.list_pins(workspace, project))
+            .await
+    }
+
+    /// Pins the item or the tracker `id` of `project`, or of the workspace itself without one, to a home page, or takes it
+    /// from there. What is as it is asked for stays so. It changes the revision of nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it does not exist there, when it is in no project and `page` is the one of its project, when there are
+    /// [`MOST_PINS`] on the page, and when the records cannot be read or written.
+    pub async fn set_pin(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        page: PinPage,
+        is_pinned: bool,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.set_pin(workspace, project, id, page, is_pinned))
             .await
     }
 
@@ -1421,6 +1458,8 @@ pub enum RecordError {
     AnnouncementChanged,
     #[error("There are {MOST_ANNOUNCEMENTS} announcements there already.")]
     TooManyAnnouncements,
+    #[error("There are {MOST_PINS} things pinned there already.")]
+    TooManyPins,
     #[error("The codebase does not exist in this project.")]
     CodebaseNotFound,
     #[error("The project has that folder already.")]

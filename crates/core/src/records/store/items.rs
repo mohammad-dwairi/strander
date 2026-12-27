@@ -307,6 +307,7 @@ pub(super) fn delete(
 ) -> Result<(), RecordError> {
     transaction.execute("DELETE FROM links WHERE one = ?1 OR other = ?1", [id])?;
     transaction.execute("DELETE FROM ticket_links WHERE item_id = ?1", [id])?;
+    transaction.execute("DELETE FROM pins WHERE item_id = ?1", [id])?;
     transaction.execute("DELETE FROM items WHERE id = ?1", [id])?;
     operation.deleted_for_good(Record::Item, id)
 }

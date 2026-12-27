@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use strander_core::records::{
     Activity, ActivityOfPlace, Announcement, AnnouncementDetails, AppName, Colour, Did, Folder,
     MOST_REMINDERS, Project, ProjectDetails, RecordError, Records, Reminder, ReminderDetails,
+    Whereabouts,
 };
 use strander_core::values::{Day, Id};
 
@@ -11,7 +12,7 @@ use crate::access::is_of;
 
 use super::arguments::{
     ChangeAnnouncement, ChangeProject, ChangeReminder, CreateFolder, CreateProject, CreateReminder,
-    ListChanges, Move, OneChange, PostAnnouncement, RenameFolder, SortFolder,
+    ListChanges, Move, OneChange, PinRecord, PostAnnouncement, RenameFolder, SortFolder,
 };
 use super::place::{self, Place};
 use super::reading::moment;
@@ -249,6 +250,35 @@ pub(super) fn describe_reminder(reminder: &Reminder) -> Value {
         "is_done": reminder.done_at.is_some(),
         "revision": reminder.revision,
     })
+}
+
+/// Puts an item or a tracker on a home page, or takes it from there.
+pub(super) async fn pin(
+    records: &Records,
+    takes: PinRecord,
+    is_pinned: bool,
+) -> Result<Done, Refusal> {
+    let id = place::id("id", &takes.id)?;
+    let about = if let Some(Whereabouts::Tracker(at)) = records.whereabouts(id).await? {
+        let tracker = records.read_board(at).await?.tracker;
+        WorkPlace {
+            workspace_id: at.workspace_id,
+            project_id: Some(at.project_id),
+            place: ActivityOfPlace::Tracker {
+                id,
+                title: tracker.details.name.as_str().to_owned(),
+            },
+        }
+    } else {
+        let at = place::item(records, &takes.id).await?;
+        let item = records.read_item(at.workspace, at.project, at.id).await?;
+        super::writing::place_of(at.workspace, &item)
+    };
+    let (workspace, project) = (about.workspace_id, about.project_id);
+    (records
+        .set_pin(workspace, project, id, takes.page.into(), is_pinned)
+        .await)?;
+    Ok(Done::at(json!({ "pinned": is_pinned }), about))
 }
 
 pub(super) async fn post_announcement(

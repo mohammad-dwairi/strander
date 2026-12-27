@@ -133,6 +133,7 @@ impl From<RecordError> for CommandError {
             }
             RecordError::AnnouncementNotFound => "announcement.not-found",
             RecordError::AnnouncementChanged => "announcement.changed",
+            RecordError::TooManyPins => "pin.too-many",
             RecordError::TooManyAnnouncements => "announcement.too-many",
             RecordError::CodebaseNotFound => "codebase.not-found",
             RecordError::CodebaseLinked => "codebase.linked-already",

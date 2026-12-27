@@ -15,6 +15,7 @@ mod git;
 mod github;
 mod items;
 mod logging;
+mod pins;
 mod projects;
 mod reminders;
 mod terminals;
@@ -390,6 +391,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_pins",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_projects",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
         fails_with: Some("workspace.not-found"),
@@ -542,6 +548,12 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "list_tickets_of_pull_request",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "set_pin",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0",
+            "page": "home", "isPinned": true}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

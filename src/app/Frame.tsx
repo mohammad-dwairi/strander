@@ -74,6 +74,8 @@ import {
   useItems,
 } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
+import { usePinning } from "../features/pins/usePinning";
+import { trackerTabId } from "../features/trackers/places";
 import { NewProject, ProjectSettings } from "../features/projects/ProjectForm";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
@@ -85,13 +87,13 @@ import {
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { type Terminals, useTerminals } from "../features/terminal/terminals";
-import { trackerTabId } from "../features/trackers/places";
 import type { TicketWritings } from "../features/trackers/ticketWritings";
 import { errorWords } from "../features/words";
 import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { Pin } from "../ipc/types/Pin";
 import type { Project } from "../ipc/types/Project";
 import type { RecentItem } from "../ipc/types/RecentItem";
 import type { Workspace } from "../ipc/types/Workspace";
@@ -231,6 +233,7 @@ export function Frame({
   );
   const folderList = folders.data ?? [];
   const { move, sort, error: moveError, reset: forgetMove } = useMove(here);
+  const pinning = usePinning(workspace.id, project?.id ?? null);
   const copying = useCopyItem();
   const rows = useOpenRows(project?.id ?? workspace.id);
   const itemList = items.data ?? [];
@@ -332,6 +335,7 @@ export function Frame({
     codebases: codebases.data,
     writings: ticketWritings,
     now,
+    pinsOf: pinning.menuOf,
     onOpen: (id) => openItem(id, project?.id),
     onClose: places.closeItems,
   });
@@ -407,6 +411,7 @@ export function Frame({
     if (id === places.projectId) return;
     writings.end();
     forgetMove();
+    pinning.reset();
     copying.reset();
     if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
@@ -414,6 +419,7 @@ export function Frame({
   const goHome = () => {
     writings.end();
     forgetMove();
+    pinning.reset();
     places.goHome();
   };
   const closeProject = (id: string) => {
@@ -421,6 +427,7 @@ export function Frame({
     if (id !== project?.id) return void places.closeProject(id);
     writings.end();
     forgetMove();
+    pinning.reset();
     const next = places.closeProject(id);
     if (next) setRecent(keepRecentProject(workspace.id, recent, next));
   };
@@ -430,6 +437,7 @@ export function Frame({
     if (id === openId) return;
     writings.end();
     forgetMove();
+    pinning.reset();
     copying.reset();
     places.openItem(id, projectId);
     const code = codeTabAt(id);
@@ -442,11 +450,17 @@ export function Frame({
     if (id) return openItem(id, projectId);
     writings.end();
     forgetMove();
+    pinning.reset();
     copying.reset();
     places.goHomeOf(projectId);
   };
   const openRecent = ({ projectId, item }: RecentItem) =>
     openElsewhere(item.id, projectId ?? undefined);
+  const openPin = ({ id, projectId, kind }: Pin) =>
+    openElsewhere(
+      kind === "tracker" ? trackerTabId({ trackerId: id }) : id,
+      projectId ?? undefined,
+    );
   const closeItem = (id: string) => {
     // Only this one: another can be on screen, where the person goes on.
     if (codeTabAt(id)) codeFiles.end(id);
@@ -814,6 +828,7 @@ export function Frame({
                 onItem={doWithItem}
                 onMove={move}
                 onSort={sort}
+                pinsOf={pinning.menuOf}
                 onHide={() => showLeft()}
                 isNewOpen={isNewOpen}
                 onNewOpen={setNewOpen}
@@ -949,6 +964,7 @@ export function Frame({
                               : undefined
                           }
                           onDelete={() => doWithItem("delete", item)}
+                          pins={pinning.menuOf(item.id)}
                           onPresent={
                             item.kind === "document"
                               ? () => present(item.id)
@@ -972,6 +988,11 @@ export function Frame({
                   {moveError && (
                     <div className={styles.failure}>
                       <Banner>{errorWords(moveError)}</Banner>
+                    </div>
+                  )}
+                  {pinning.error && (
+                    <div className={styles.failure}>
+                      <Banner>{errorWords(pinning.error)}</Banner>
                     </div>
                   )}
                   {copying.error && (
@@ -1058,7 +1079,12 @@ export function Frame({
                     />
                   )}
                   {project && isHome && (
-                    <ProjectHome key={project.id} project={project} now={now}>
+                    <ProjectHome
+                      key={project.id}
+                      project={project}
+                      now={now}
+                      onOpenPin={openPin}
+                    >
                       {trackers.list}
                       <ItemList
                         kinds={projectKinds}
@@ -1081,6 +1107,7 @@ export function Frame({
                       captured={captured}
                       onCapture={setCaptured}
                       onOpen={openRecent}
+                      onOpenPin={openPin}
                       onOpenProject={goTo}
                       onCreateProject={() => create("project")}
                     />

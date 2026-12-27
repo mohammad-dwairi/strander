@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { Icon } from "../../components/Icon";
 import {
   ContextMenu,
@@ -17,6 +17,8 @@ export interface ItemActionsProps {
   /** Nothing for a scratch, which is in no folder. */
   readonly onMove?: () => void;
   readonly onDelete: () => void;
+  /** What pins it to a home page. */
+  readonly pins: ReactNode;
   /** Nothing for what is no document. */
   readonly onPresent?: () => void;
   /** Where the page was pressed with the right button, which opens the same menu there. */
@@ -40,6 +42,7 @@ export function ItemActions({
   writings,
   onMove,
   onDelete,
+  pins,
   onPresent,
   menuAt,
   onMenuClose,
@@ -83,6 +86,7 @@ export function ItemActions({
           onAction={onMove}
         />
       )}
+      {pins}
       <MenuItem
         icon={<Icon name="trash" />}
         name="Delete"

@@ -15,6 +15,7 @@ pub mod git;
 pub mod github;
 pub mod items;
 pub mod logging;
+pub mod pins;
 pub mod projects;
 pub mod reminders;
 pub mod search;
@@ -106,6 +107,8 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         items::read_item,
         items::unlink_items,
         logging::write_log,
+        pins::list_pins,
+        pins::set_pin,
         projects::change_project,
         projects::create_project,
         projects::delete_project,
