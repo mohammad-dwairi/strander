@@ -89,6 +89,12 @@
   box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
 }
 
+/* An app at work has just added or changed it. The ring leaves room for the one of what is selected. */
+.node[data-agent] {
+  outline: 2px solid var(--agent-line);
+  outline-offset: 4px;
+}
+
 .content {
   box-sizing: border-box;
   height: 100%;

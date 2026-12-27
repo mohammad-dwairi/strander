@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LargeIcon } from "../components/Icon";
 import { ActivityPanel } from "../features/activity/ActivityPanel";
 import { ChangePage } from "../features/activity/ChangePage";
+import { titleOf } from "../features/activity/activityWords";
 import { changeTabAt, changeTabId } from "../features/activity/places";
 import { PlaceIcon } from "../features/activity/PlaceIcon";
 import { useActivity } from "../features/activity/queries";
@@ -14,19 +15,27 @@ import { trackerTabId } from "../features/trackers/places";
 import type { Activity } from "../ipc/types/Activity";
 import type { ActivityOfPlace } from "../ipc/types/ActivityOfPlace";
 import type { Agent } from "../ipc/types/Agent";
+import type { Claim } from "../ipc/types/Claim";
 import type { OpenNow } from "../ipc/types/OpenNow";
 import type { Project } from "../ipc/types/Project";
 import styles from "./Frame.module.css";
 import type { Tab } from "./Tabs";
 
 const NOBODY: readonly Agent[] = [];
+const UNCLAIMED: readonly Claim[] = [];
 const NOTHING: readonly Activity[] = [];
 
-/** The id of the tab of what something was done in. */
-const tabIdOf = (place: ActivityOfPlace) =>
-  place.in === "item"
-    ? place.id
-    : trackerTabId({ trackerId: place.trackerId, ticketId: place.id });
+/** The id of the tab of what something was done in, or nothing for what is on a home page. */
+function tabIdOf(place: ActivityOfPlace) {
+  switch (place.in) {
+    case "item":
+      return place.id;
+    case "ticket":
+      return trackerTabId({ trackerId: place.trackerId, ticketId: place.id });
+    case "tracker":
+      return trackerTabId({ trackerId: place.id });
+  }
+}
 
 export interface AgentSpaceProps {
   readonly workspaceId: string;
@@ -39,7 +48,8 @@ export interface AgentSpaceProps {
   readonly open: Pick<OpenNow, "recordId" | "codebaseId" | "file">;
   readonly isShown: boolean;
   readonly onShow: (isShown: boolean) => void;
-  readonly onOpen: (id: string, projectId?: string) => void;
+  /** Opens the tab with that id, or without one the home page. */
+  readonly onOpen: (id?: string, projectId?: string) => void;
 }
 
 /** What each part of the window shows of what was done here, and of the apps that do something now. */
@@ -78,6 +88,7 @@ export function useAgentSpace({
         now={now}
         agents={agents}
         activity={activity}
+        claims={state?.claims ?? UNCLAIMED}
       >
         {children}
       </AgentWorkProvider>
@@ -142,7 +153,7 @@ export function useAgentSpace({
         change && {
           id,
           icon: <PlaceIcon place={change.place} />,
-          title: `${change.place.title}, changes`,
+          title: `${titleOf(change.place)}, changes`,
         }
       );
     },

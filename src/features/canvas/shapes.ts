@@ -58,6 +58,9 @@ const margins: Partial<Record<Shape, readonly [number, number]>> = {
   state: [22, 12],
 };
 
+/** The least width and height that the core takes for anything on a canvas. */
+export const LEAST = 20;
+
 /** Even sizes, so that the middle of each side is on a whole number. */
 const even = (value: number) => Math.ceil(value / 2) * 2;
 const size = (width: number, height: number) => ({
@@ -73,7 +76,7 @@ type Words = Pick<
 /** The size that a shape needs to show all that is written on it. */
 export function fitted({ shape, name, stereotype, fields, methods }: Words) {
   if (shape === "start" || shape === "end") return size(28, 28);
-  if (shape === "fork") return size(120, 8);
+  if (shape === "fork") return size(120, LEAST);
   if (hasRows(shape)) {
     const rows = [...fields, ...methods];
     const widest = Math.max(

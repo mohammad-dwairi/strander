@@ -167,19 +167,7 @@ impl Store {
                 updated_at: now,
                 ..before.clone()
             };
-            transaction.execute(
-                "UPDATE projects
-                 SET revision = ?2, name = ?3, description = ?4, updated_at = ?5, colour = ?6
-                 WHERE id = ?1",
-                params![
-                    id,
-                    after.revision,
-                    after.details.name,
-                    after.details.description,
-                    Moment(now),
-                    Word(after.colour),
-                ],
-            )?;
+            save(transaction, &after)?;
             let operation = Operation::begin(transaction, workspace, Some(id), now)?;
             operation.changed(Record::Project, id, &before, &after)?;
             Ok(after)
@@ -194,21 +182,47 @@ impl Store {
     ) -> Result<(), RecordError> {
         self.write(|transaction| {
             project_at(transaction, workspace, id, revision)?;
-            super::trackers::delete_all_of(transaction, id)?;
-            for statement in [
-                // Both items of a link are in one project.
-                "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",
-                "DELETE FROM items WHERE project_id = ?1",
-                "DELETE FROM folders WHERE project_id = ?1",
-                "DELETE FROM codebases WHERE project_id = ?1",
-                "DELETE FROM projects WHERE id = ?1",
-            ] {
-                transaction.execute(statement, [id])?;
-            }
             let now = OffsetDateTime::now_utc();
-            Operation::begin(transaction, workspace, Some(id), now)?.deleted_project(id)
+            let operation = Operation::begin(transaction, workspace, Some(id), now)?;
+            delete(transaction, &operation, id)
         })
     }
+}
+
+/// Writes a project, which has its new revision already.
+pub(super) fn save(transaction: &Transaction<'_>, project: &Project) -> rusqlite::Result<()> {
+    transaction.execute(
+        "UPDATE projects SET revision = ?2, name = ?3, description = ?4, updated_at = ?5, colour = ?6 WHERE id = ?1",
+        params![
+            project.id,
+            project.revision,
+            project.details.name,
+            project.details.description,
+            Moment(project.updated_at),
+            Word(project.colour),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Deletes a project with all that is in it, and what the changes say of it.
+pub(super) fn delete(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    id: Id,
+) -> Result<(), RecordError> {
+    super::trackers::delete_all_of(transaction, id)?;
+    for statement in [
+        // Both items of a link are in one project.
+        "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",
+        "DELETE FROM items WHERE project_id = ?1",
+        "DELETE FROM folders WHERE project_id = ?1",
+        "DELETE FROM codebases WHERE project_id = ?1",
+        "DELETE FROM projects WHERE id = ?1",
+    ] {
+        transaction.execute(statement, [id])?;
+    }
+    operation.deleted_project(id)
 }
 
 /// Keeps that something in `workspace` was saved.

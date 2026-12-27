@@ -77,18 +77,7 @@ impl Store {
                 updated_at: now,
                 ..before.clone()
             };
-            transaction.execute(
-                "UPDATE reminders SET revision = ?2, text = ?3, day = ?4, done_at = ?5, updated_at = ?6
-                 WHERE id = ?1",
-                params![
-                    id,
-                    after.revision,
-                    after.details.text,
-                    after.details.day,
-                    after.done_at.map(Moment),
-                    Moment(now)
-                ],
-            )?;
+            save(transaction, &after)?;
             let operation = Operation::begin(transaction, workspace, None, now)?;
             operation.changed(Record::Reminder, id, &before, &after)?;
             note_saved(transaction, workspace, now)?;
@@ -141,7 +130,7 @@ fn make_room(
     )
 }
 
-fn delete(
+pub(super) fn delete(
     transaction: &Transaction<'_>,
     id: Id,
     operation: &Operation<'_>,
@@ -150,8 +139,27 @@ fn delete(
     operation.deleted_for_good(Record::Reminder, id)
 }
 
+/// Writes a reminder, which has its new revision already.
+pub(super) fn save(transaction: &Transaction<'_>, reminder: &Reminder) -> rusqlite::Result<()> {
+    transaction.execute(
+        "UPDATE reminders SET revision = ?2, text = ?3, day = ?4, done_at = ?5, updated_at = ?6 WHERE id = ?1",
+        params![
+            reminder.id,
+            reminder.revision,
+            reminder.details.text,
+            reminder.details.day,
+            reminder.done_at.map(Moment),
+            Moment(reminder.updated_at)
+        ],
+    )?;
+    Ok(())
+}
+
 /// The reminder `id`, with the workspace that it is in.
-fn find(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<(Id, Reminder)>> {
+pub(super) fn find(
+    transaction: &Transaction<'_>,
+    id: Id,
+) -> rusqlite::Result<Option<(Id, Reminder)>> {
     transaction
         .prepare_cached("SELECT * FROM reminders WHERE id = ?1")?
         .query_row([id], |row| {

@@ -3,7 +3,7 @@ import { Button } from "../../components/Button";
 import { Markdown } from "../../components/markdown/Markdown";
 import type { Activity } from "../../ipc/types/Activity";
 import { errorWords, sentenceMoment } from "../words";
-import { didWords } from "./activityWords";
+import { didWords, titleOf } from "./activityWords";
 import { changedParts, type Row } from "./changedParts";
 import styles from "./ChangePage.module.css";
 import { useChangedText, useUndoChange } from "./queries";
@@ -28,11 +28,12 @@ export function ChangePage({
   const { data, error, refetch } = useChangedText(change);
   const undoing = useUndoChange();
   const did = didWords(activity);
+  const parts = data && changedParts(data.states);
   return (
     <article className={styles.page}>
       <header className={styles.header}>
         <div className={styles.words}>
-          <h1 className={styles.title}>{place.title}</h1>
+          <h1 className={styles.title}>{titleOf(place)}</h1>
           <p className={styles.about}>
             {[
               undoneBy === null ? (app ?? "You") : "Undone",
@@ -53,26 +54,30 @@ export function ChangePage({
       {error && (
         <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>
       )}
-      {data &&
-        changedParts(data.states).map(({ name, isNumbered, before, after }) => (
-          <section key={name} className={styles.part}>
-            <h2 className={styles.name}>{name}</h2>
-            <div className={styles.states}>
-              <Rows
-                title="Before"
-                word="Removed"
-                rows={before}
-                isNumbered={isNumbered}
-              />
-              <Rows
-                title="After"
-                word="Added"
-                rows={after}
-                isNumbered={isNumbered}
-              />
-            </div>
-          </section>
-        ))}
+      {parts?.length === 0 && (
+        <p className={styles.nothing}>
+          No words were changed, only where things are or how they look.
+        </p>
+      )}
+      {parts?.map(({ name, isNumbered, before, after }) => (
+        <section key={name} className={styles.part}>
+          <h2 className={styles.name}>{name}</h2>
+          <div className={styles.states}>
+            <Rows
+              title="Before"
+              word="Removed"
+              rows={before}
+              isNumbered={isNumbered}
+            />
+            <Rows
+              title="After"
+              word="Added"
+              rows={after}
+              isNumbered={isNumbered}
+            />
+          </div>
+        </section>
+      ))}
     </article>
   );
 }

@@ -43,7 +43,7 @@ pub(super) async fn create_document(
 ) -> Result<Done, Refusal> {
     let content = Content::Document(Document {
         text: text("text", Some(&takes.text))?,
-        screens: Screens::default(),
+        screens: takes.screens.map_or_else(Screens::default, Screens::from),
     });
     let place = place::place(
         records,
@@ -88,7 +88,7 @@ pub(super) async fn create_scratch(
     .await
 }
 
-async fn create(
+pub(super) async fn create(
     records: &Records,
     Place { workspace, project }: Place,
     folder: Option<&str>,
@@ -143,11 +143,19 @@ pub(super) async fn change_document(
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     let mut details = item.details;
     let written = match &mut details.content {
-        Content::Document(document) => &mut document.text,
+        Content::Document(document) => {
+            if let Some(screens) = takes.screens {
+                document.screens = screens.into();
+            }
+            &mut document.text
+        }
+        Content::Scratch(_) if takes.screens.is_some() => {
+            return Err(Refusal::new("Only a document has `screens`."));
+        }
         Content::Scratch(scratch) => &mut scratch.text,
         _ => {
             return Err(Refusal::new(
-                "This is no document and no scratch. change_plan changes a plan, and only the person changes a canvas.",
+                "This is no document and no scratch. change_plan changes a plan, and change_canvas a canvas.",
             ));
         }
     };
@@ -187,7 +195,7 @@ pub(super) async fn change_document(
     save(records, at, takes.revision, details).await
 }
 
-async fn save(
+pub(super) async fn save(
     records: &Records,
     at: ItemAt,
     revision: u32,
@@ -208,6 +216,7 @@ pub(super) async fn link(
     records: &Records,
     open: Option<&OpenNow>,
     takes: LinkRecords,
+    is_linked: bool,
 ) -> Result<Done, Refusal> {
     let one = place::record(records, open, &takes.one).await?;
     let other = place::record(records, open, &takes.other).await?;
@@ -218,13 +227,15 @@ pub(super) async fn link(
                     "Only two things of one project can be linked.",
                 ));
             }
-            records
-                .link_items(one.workspace, one.project, one.id, other.id)
-                .await?;
+            let at = (one.workspace, one.project);
+            match is_linked {
+                true => records.link_items(at.0, at.1, one.id, other.id).await?,
+                false => records.unlink_items(at.0, at.1, one.id, other.id).await?,
+            }
         }
         (Record::Item(item), Record::Ticket(at, ticket))
         | (Record::Ticket(at, ticket), Record::Item(item)) => {
-            records.link_ticket(at, ticket, item.id, true).await?;
+            records.link_ticket(at, ticket, item.id, is_linked).await?;
         }
         (Record::Ticket(..), Record::Ticket(..)) => {
             return Err(Refusal::new(
@@ -233,7 +244,7 @@ pub(super) async fn link(
         }
     }
     let about = find_place(records, open, &takes.one).await?;
-    Ok(Done::at(json!({ "linked": true }), about))
+    Ok(Done::at(json!({ "linked": is_linked }), about))
 }
 
 /// What an app needs to go on with an item that it wrote.

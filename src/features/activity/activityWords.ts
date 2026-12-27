@@ -1,5 +1,6 @@
 import type { Activity } from "../../ipc/types/Activity";
 import type { ActivityOfPlace } from "../../ipc/types/ActivityOfPlace";
+import type { TakenBack } from "../../ipc/types/TakenBack";
 import { sectionWords } from "../items/kindWords";
 
 /** The parts of a ticket, as its page names them. */
@@ -15,7 +16,44 @@ const ticketParts: Readonly<Record<string, string>> = {
   due: "due date",
 };
 
+/** The parts of a project, a tracker, a folder or a reminder. Each has a name, but a reminder, which is a text. */
+const otherParts: Readonly<Record<string, string>> = {
+  title: "name",
+  description: "description",
+  colour: "color",
+  text: "text",
+  day: "day",
+};
+
+const takenBack: Readonly<Record<TakenBack, string>> = {
+  project: "a project",
+  folder: "a folder",
+  plan: "a plan",
+  document: "a document",
+  canvas: "a canvas",
+  scratch: "a scratch",
+  item: "an item",
+  reminder: "a reminder",
+  tracker: "a tracker",
+  sprint: "a sprint",
+  story: "a story",
+  task: "a task",
+  bug: "a bug",
+  epic: "an epic",
+  subtask: "a subtask",
+  ticket: "a tracker item",
+  criterion: "a criterion",
+  comment: "a comment",
+};
+
 const list = new Intl.ListFormat("en-GB");
+
+/** What something was done in is called, for a list of these. */
+export const titleOf = (place: ActivityOfPlace) =>
+  place.in === "personal" ? "Personal" : place.title;
+
+const idOf = (place: ActivityOfPlace) =>
+  place.in === "personal" ? undefined : place.id;
 
 function partWords(place: ActivityOfPlace, parts: readonly string[]) {
   if (place.in === "ticket") {
@@ -24,7 +62,11 @@ function partWords(place: ActivityOfPlace, parts: readonly string[]) {
       ? `Changed the ${list.format(names)} of ${place.name}`
       : `Changed ${place.name}`;
   }
-  if (place.kind === "plan") {
+  if (place.in !== "item") {
+    const names = parts.flatMap((part) => otherParts[part] ?? []);
+    if (names.length > 0 && names.join() !== "name")
+      return `Changed the ${list.format(names)}`;
+  } else if (place.kind === "plan") {
     const sections = parts.flatMap((part) =>
       part === "title"
         ? "the name"
@@ -60,6 +102,32 @@ export function didWords({ did, place }: Activity) {
       return `Linked ${name}`;
     case "unlink":
       return `Removed a link of ${name}`;
+    case "change-comment":
+      return `Changed a comment on ${name}`;
+    case "reword-criterion":
+      return `Reworded a criterion of ${name}`;
+    case "move-into":
+      return did.folder === null
+        ? `Moved ${name} to the top level`
+        : `Moved ${name} into “${did.folder}”`;
+    case "sort":
+      return "Sorted by name";
+    case "finish":
+      return did.isDone ? "Marked it as done" : "Marked it as not done";
+    case "use-sprints":
+      return did.isOn ? "Turned on sprints" : "Turned off sprints";
+    case "rename-column":
+      return `Renamed a column to “${did.name}”`;
+    case "create-sprint":
+      return `Planned Sprint ${did.sprint}`;
+    case "change-sprint":
+      return `Changed Sprint ${did.sprint}`;
+    case "start-sprint":
+      return `Started Sprint ${did.sprint}`;
+    case "finish-sprint":
+      return `Finished Sprint ${did.sprint}`;
+    case "take-back":
+      return `Deleted ${takenBack[did.what]} that it had created`;
   }
 }
 
@@ -67,20 +135,22 @@ export function didWords({ did, place }: Activity) {
 export function deletedByUndo({ did, place }: Activity) {
   switch (did.do) {
     case "create":
-      return `“${place.title}”`;
+      return `“${titleOf(place)}”`;
     case "comment":
       return "this comment";
     case "add-criterion":
       return "this criterion";
+    case "create-sprint":
+      return `Sprint ${did.sprint}`;
   }
 }
 
-/** Whether something can be read before and after it. The cards of a canvas cannot. */
+/** Whether something can be read before and after it. */
 export const hasTexts = ({ did, place }: Activity) =>
   did.do === "change" &&
-  !(place.in === "item" && place.kind === "canvas") &&
   (place.in === "item" ||
-    did.parts.some((part) => part === "title" || part === "description"));
+    (place.in === "ticket" &&
+      did.parts.some((part) => part === "title" || part === "description")));
 
 /**
  * What the list shows of all that was done: what the person did to one thing in a row is one line, and so is a thing with
@@ -90,7 +160,7 @@ export function shownOf(all: readonly Activity[]): Activity[] {
   return all.filter((one, at) => {
     const newer = all[at - 1];
     if (one.app === null)
-      return newer?.app !== null || newer.place.id !== one.place.id;
+      return newer?.app !== null || idOf(newer.place) !== idOf(one.place);
     return !isPartOfCreating(all, at);
   });
 }
@@ -100,7 +170,7 @@ function isPartOfCreating(all: readonly Activity[], at: number) {
   if (undoneBy !== null || !["change", "add-criterion"].includes(did.do))
     return false;
   for (const older of all.slice(at + 1)) {
-    if (older.app !== app || older.place.id !== place.id) return false;
+    if (older.app !== app || idOf(older.place) !== idOf(place)) return false;
     if (older.did.do === "create") return older.undoneBy === null;
     if (!["change", "add-criterion"].includes(older.did.do)) return false;
   }

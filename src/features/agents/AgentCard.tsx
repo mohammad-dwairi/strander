@@ -5,6 +5,7 @@ import { Button, IconButton } from "../../components/Button";
 import type { Agent } from "../../ipc/types/Agent";
 import type { Question } from "../../ipc/types/Question";
 import type { WorkPlace } from "../../ipc/types/WorkPlace";
+import { titleOf } from "../activity/activityWords";
 import { PlaceIcon } from "../activity/PlaceIcon";
 import { errorWords, initialsOf } from "../words";
 import styles from "./Agents.module.css";
@@ -52,7 +53,7 @@ export function AgentCard({ agent, workspaceId, now, onOpen }: AgentCardProps) {
           onPress={() => onOpen(about)}
         >
           <PlaceIcon place={about.place} />
-          <span className={styles.place}>{about.place.title}</span>
+          <span className={styles.place}>{titleOf(about.place)}</span>
         </RowButton>
       )}
       {status.is === "asking" && (

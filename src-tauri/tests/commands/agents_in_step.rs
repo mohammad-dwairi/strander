@@ -1,0 +1,196 @@
+//! What a person does by hand, beside what an AI app can do with an action. A new command fails here until somebody says which
+//! action does the same, or why no app is to do it.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use strander_agents::actions;
+
+use super::COMMANDS;
+
+/// What an app has for a command.
+enum Has {
+    /// The actions that do the same, or say the same.
+    Actions(&'static [&'static str]),
+    Nothing(Why),
+}
+
+/// Why an app has nothing for a command. Each of these is the choice of the person who uses Strander.
+enum Why {
+    /// An app deletes nothing. What it created itself it can take back, with `undo_change`.
+    Deletes,
+    /// Workspaces are the person's own to create and to change.
+    Workspace,
+    /// An app writes code and uses Git with its own tools, in the folder that `get_context` names.
+    HasItsOwnTools,
+    /// The person alone says which folders and files of the Mac Strander reaches, in a dialog of the system.
+    ReachesTheMac,
+    /// The person alone lets an app in, answers it and sends it away.
+    DecidesOnApps,
+    /// The page tells the core what is on screen, or what went wrong in it.
+    IsOfThePage,
+}
+
+use Has::{Actions, Nothing};
+use Why::{DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, Workspace};
+
+const HAS: &[(&str, Has)] = &[
+    ("add_comment", Actions(&["comment_on_ticket"])),
+    ("add_criterion", Actions(&["add_criterion"])),
+    ("answer_agent", Nothing(DecidesOnApps)),
+    ("arrange_ticket", Actions(&["change_ticket"])),
+    ("attach_files", Nothing(ReachesTheMac)),
+    ("change_comment", Actions(&["change_comment"])),
+    (
+        "change_criterion",
+        Actions(&["change_criterion", "tick_criterion"]),
+    ),
+    ("change_folder", Actions(&["rename_folder"])),
+    (
+        "change_item",
+        Actions(&[
+            "change_plan",
+            "change_document",
+            "change_canvas",
+            "draw_diagram",
+        ]),
+    ),
+    ("change_project", Actions(&["change_project"])),
+    ("change_reminder", Actions(&["change_reminder"])),
+    ("change_sprint", Actions(&["change_sprint"])),
+    ("change_ticket", Actions(&["change_ticket"])),
+    ("change_tracker", Actions(&["change_tracker"])),
+    ("change_workspace", Nothing(Workspace)),
+    ("close_terminal", Nothing(HasItsOwnTools)),
+    ("commit_files", Nothing(HasItsOwnTools)),
+    ("create_branch", Nothing(HasItsOwnTools)),
+    ("create_folder", Actions(&["create_folder"])),
+    (
+        "create_item",
+        Actions(&[
+            "create_plan",
+            "create_document",
+            "create_canvas",
+            "create_scratch",
+        ]),
+    ),
+    ("create_project", Actions(&["create_project"])),
+    ("create_reminder", Actions(&["create_reminder"])),
+    ("create_sprint", Actions(&["plan_sprint"])),
+    ("create_ticket", Actions(&["create_ticket"])),
+    ("create_tracker", Actions(&["create_tracker"])),
+    ("create_workspace", Nothing(Workspace)),
+    ("decide_agent", Nothing(DecidesOnApps)),
+    ("delete_attachment", Nothing(Deletes)),
+    ("delete_comment", Nothing(Deletes)),
+    ("delete_criterion", Nothing(Deletes)),
+    ("delete_folder", Nothing(Deletes)),
+    ("delete_item", Nothing(Deletes)),
+    ("delete_project", Nothing(Deletes)),
+    ("delete_reminder", Nothing(Deletes)),
+    ("delete_sprint", Nothing(Deletes)),
+    ("delete_ticket", Nothing(Deletes)),
+    ("delete_tracker", Nothing(Deletes)),
+    ("dismiss_agent", Nothing(DecidesOnApps)),
+    ("fetch_commits", Nothing(HasItsOwnTools)),
+    ("finish_sprint", Actions(&["finish_sprint"])),
+    ("forget_agent", Nothing(DecidesOnApps)),
+    ("is_terminal_busy", Nothing(HasItsOwnTools)),
+    ("link_codebase", Nothing(ReachesTheMac)),
+    ("link_items", Actions(&["link"])),
+    ("link_ticket", Actions(&["link", "unlink"])),
+    ("list_activity", Actions(&["list_changes"])),
+    ("list_branches", Nothing(HasItsOwnTools)),
+    ("list_code_folders", Nothing(HasItsOwnTools)),
+    ("list_codebases", Actions(&["list_contents"])),
+    ("list_folders", Actions(&["list_contents"])),
+    ("list_items", Actions(&["list_contents"])),
+    ("list_linked_tickets", Actions(&["read_ticket"])),
+    ("list_projects", Actions(&["list_projects"])),
+    ("list_recent_items", Actions(&["list_changes"])),
+    ("list_reminders", Actions(&["list_contents"])),
+    ("list_trackers", Actions(&["list_contents"])),
+    ("list_workspaces", Actions(&["list_projects"])),
+    ("move_folder", Actions(&["move"])),
+    ("move_item", Actions(&["move"])),
+    ("note_open", Nothing(IsOfThePage)),
+    ("open_attachment", Nothing(ReachesTheMac)),
+    ("open_terminal", Nothing(HasItsOwnTools)),
+    ("pull_commits", Nothing(HasItsOwnTools)),
+    ("push_commits", Nothing(HasItsOwnTools)),
+    ("read_board", Actions(&["read_tracker"])),
+    ("read_change", Actions(&["read_change"])),
+    ("read_code_file", Nothing(HasItsOwnTools)),
+    ("read_committed_file", Nothing(HasItsOwnTools)),
+    ("read_git_state", Nothing(HasItsOwnTools)),
+    ("read_item", Actions(&["read_item"])),
+    ("read_last_saved", Actions(&["read_item"])),
+    ("read_terminal", Nothing(HasItsOwnTools)),
+    ("read_ticket", Actions(&["read_ticket"])),
+    ("rename_column", Actions(&["change_tracker"])),
+    ("resize_terminal", Nothing(HasItsOwnTools)),
+    ("rollback_files", Nothing(HasItsOwnTools)),
+    ("save_attachment", Nothing(ReachesTheMac)),
+    ("sort_folder", Actions(&["sort_folder"])),
+    ("start_sprint", Actions(&["change_sprint"])),
+    ("switch_branch", Nothing(HasItsOwnTools)),
+    ("turn_agent_access", Nothing(DecidesOnApps)),
+    ("undo_change", Actions(&["undo_change"])),
+    ("unlink_codebase", Nothing(ReachesTheMac)),
+    ("unlink_items", Actions(&["unlink"])),
+    ("watch_agents", Nothing(IsOfThePage)),
+    ("write_code_file", Nothing(HasItsOwnTools)),
+    ("write_log", Nothing(IsOfThePage)),
+    ("write_terminal", Nothing(HasItsOwnTools)),
+];
+
+/// The actions that are about the app itself and its agents, or about many things at once.
+const OF_THE_APP: &[&str] = &[
+    "ask_person",
+    "claim_ticket",
+    "get_context",
+    "release_ticket",
+    "report_status",
+    "search",
+    "wait_for_answer",
+];
+
+#[test]
+fn should_say_of_every_command_what_an_app_has_for_it() {
+    let commands: BTreeSet<_> = COMMANDS.iter().map(|command| command.name).collect();
+    let said: BTreeMap<_, _> = HAS.iter().map(|(name, has)| (*name, has)).collect();
+
+    let missing: Vec<_> = (commands.iter())
+        .filter(|name| !said.contains_key(*name))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "a person can do these, so say here which action of `strander-agents` does the same, or why an app cannot: {missing:?}"
+    );
+    let gone: Vec<_> = (said.keys())
+        .filter(|name| !commands.contains(*name))
+        .collect();
+    assert!(gone.is_empty(), "there are no such commands: {gone:?}");
+}
+
+#[test]
+fn should_have_every_action_that_is_named_here_and_no_other() {
+    let actions: BTreeSet<_> = (actions::all().iter()).map(|action| action.name).collect();
+    let named: BTreeSet<_> = (HAS.iter())
+        .flat_map(|(_, has)| match has {
+            Actions(names) => *names,
+            Nothing(_) => &[],
+        })
+        .chain(OF_THE_APP)
+        .copied()
+        .collect();
+
+    assert_eq!(actions, named);
+}
+
+#[test]
+fn should_leave_every_deletion_to_the_person() {
+    for (name, has) in HAS {
+        let is_deletion = matches!(has, Nothing(Deletes));
+        assert_eq!(name.starts_with("delete_"), is_deletion, "{name}");
+    }
+}

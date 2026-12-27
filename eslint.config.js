@@ -31,7 +31,12 @@ const restrict = (
 const tests = ["src/**/*.test.{ts,tsx}", "src/test-setup.ts"];
 
 export default defineConfig(
-  globalIgnores(["dist/", "target/", "src-tauri/gen/"]),
+  globalIgnores([
+    "dist/",
+    "target/",
+    "src-tauri/gen/",
+    "crates/board/src/board.js",
+  ]),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,

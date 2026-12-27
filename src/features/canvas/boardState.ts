@@ -16,7 +16,7 @@ import {
   type Point,
   toGrid,
 } from "./geometry";
-import { fitted } from "./shapes";
+import { fitted, LEAST } from "./shapes";
 
 /** The most that a canvas holds. The core refuses more. */
 export const MOST_NODES = 500;
@@ -41,7 +41,7 @@ export const firstSize = {
 } as const;
 export const leastSize = ({ type }: Pick<CanvasNode, "type">): Point =>
   type === "shape"
-    ? { x: 8, y: 8 }
+    ? { x: LEAST, y: LEAST }
     : type === "page"
       ? { x: 320, y: 200 }
       : { x: 80, y: 40 };
@@ -382,12 +382,13 @@ export function freeSpot(nodes: readonly CanvasNode[], { x, y }: Point): Point {
 
 /**
  * Where a box covers nothing, as near to the middle of what is in sight as it can be. Where all of that is taken, it is
- * the middle.
+ * the middle. `lines` are boxes that it keeps off too.
  */
 export function openSpot(
   nodes: readonly CanvasNode[],
   { width, height }: { readonly width: number; readonly height: number },
   seen: Box,
+  lines: readonly Box[] = [],
 ): Point {
   const middle = {
     x: seen.x + (seen.width - width) / 2,
@@ -401,8 +402,10 @@ export function openSpot(
       width: width + 2 * GRID,
       height: height + 4 * GRID,
     };
-    return nodes.every(
-      (node) => !doTouch(box, node) || (isGroup(node) && isWithin(box, node)),
+    return (
+      nodes.every(
+        (node) => !doTouch(box, node) || (isGroup(node) && isWithin(box, node)),
+      ) && !lines.some((line) => doTouch(box, line))
     );
   };
   const step = Math.max(2 * GRID, Math.max(seen.width, seen.height) / 40);

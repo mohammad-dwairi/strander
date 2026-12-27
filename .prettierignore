@@ -3,3 +3,5 @@
 pnpm-lock.yaml
 src-tauri/gen/
 src/ipc/types/
+# Written by `pnpm board`.
+crates/board/src/board.js

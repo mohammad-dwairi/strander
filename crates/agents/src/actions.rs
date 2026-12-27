@@ -5,28 +5,53 @@
 //! code file.
 
 mod arguments;
+mod canvas;
 mod code;
+mod organizing;
 mod place;
 mod reading;
 mod tickets;
+mod trackers;
 mod writing;
+
+use std::collections::HashMap;
 
 use schemars::generate::SchemaSettings;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use strander_core::records::{ActivityOfPlace, RecordError, Records};
+use strander_core::records::{ActivityOfPlace, AppName, RecordError, Records};
 use strander_core::values::Id;
 use ts_rs::TS;
 
 use arguments::{
-    AddCriterion, ChangeDocument, ChangePlan, ChangeTicket, CommentOnTicket, CreateDocument,
-    CreatePlan, CreateScratch, CreateTicket, LinkRecords, ListContents, Nothing, ReadItem,
-    ReadTicket, ReadTracker, Search, TickCriterion,
+    AddCriterion, ChangeCanvas, ChangeComment, ChangeCriterion, ChangeDocument, ChangePlan,
+    ChangeProject, ChangeReminder, ChangeSprint, ChangeTicket, ChangeTracker, CommentOnTicket,
+    CreateCanvas, CreateDocument, CreateFolder, CreatePlan, CreateProject, CreateReminder,
+    CreateScratch, CreateTicket, CreateTracker, DrawDiagram, FinishSprint, LinkRecords,
+    ListChanges, ListContents, Move, Nothing, OneChange, PlanSprint, ReadItem, ReadTicket,
+    ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
 };
-pub(crate) use arguments::{AskPerson, GivenStatus, ReportStatus, WaitForAnswer};
+pub(crate) use arguments::{
+    AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
+};
+pub(crate) use place::ticket as find_ticket;
+pub(crate) use tickets::{claim, is_done, release};
 
 use crate::open::OpenNow;
 pub(crate) use writing::{line, text};
+
+/// What every action takes beside its own: which agent of the app it is.
+pub(crate) const AGENT: &str = "agent";
+
+/// What an action knows beside what it is given.
+#[derive(Clone, Copy)]
+pub(crate) struct Around<'a> {
+    pub(crate) open: Option<&'a OpenNow>,
+    /// The app, whichever of its agents it is.
+    pub(crate) app: &'a AppName,
+    /// Who has which ticket.
+    pub(crate) claims: &'a HashMap<Id, AppName>,
+}
 
 /// An action as an app is told of it.
 #[derive(Debug, Clone)]
@@ -77,15 +102,37 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace with its projects.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project.";
+        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
         "Finds projects, plans, documents, scratches and tickets by the words in their names and texts, in every workspace.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
         "Reads a plan, a document, a canvas or a scratch, with its revision, which every change of it has to name.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
-        "Reads a tracker: its columns, its sprints and its tickets in the order of the person. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12.";
+        "Reads a tracker: its columns, its sprints and its tickets in the order of the person, with who has taken which. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12. With `with_details` each has its description, criteria and comments too. A long answer comes in parts and says how many tickets are left. `as_of` of an answer goes into `changed_since` of a later call, which then has only what changed meanwhile.";
     ReadTicket(ReadTicket), "read_ticket", "Read a ticket", true,
         "Reads a ticket: its description, acceptance criteria, comments, subtasks and what it is linked to.";
+    ListChanges(ListChanges), "list_changes", "List what was changed", true,
+        "Lists the last changes in a project or a workspace, by the person, by you and by other apps, the last first. Of the person only what they wrote is listed.";
+    ReadChange(OneChange), "read_change", "Read what a change did", true,
+        "Reads the text before and after a change of a plan, a document, a canvas, a scratch or the words of a ticket. list_changes has the numbers.";
+    CreateProject(CreateProject), "create_project", "Create a project", false,
+        "Creates a project in a workspace. Look with list_projects first whether there is one for it.";
+    ChangeProject(ChangeProject), "change_project", "Change a project", false,
+        "Changes the name, the description or the color of a project. list_projects has its revision.";
+    CreateFolder(CreateFolder), "create_folder", "Create a folder", false,
+        "Creates a folder for plans, documents and canvases, in a project or in the personal space.";
+    RenameFolder(RenameFolder), "rename_folder", "Rename a folder", false,
+        "Gives a folder another name. list_contents has its revision.";
+    SortFolder(SortFolder), "sort_folder", "Sort a folder", false,
+        "Puts what is in a folder in order by name, once, folders first. The order is the person's own, so do it only when they ask for it.";
+    Move(Move), "move", "Move an item or a folder", false,
+        "Moves a plan, a document, a canvas or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
+    CreateReminder(CreateReminder), "create_reminder", "Create a reminder", false,
+        "Creates a reminder in the personal space: one line for the person alone, with the day it is for. It has no time, and nothing rings: Strander shows it on Home from that day on.";
+    ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
+        "Changes the text or the day of a reminder, or says whether it is done. list_contents with `workspace` has them.";
+    UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
+        "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
     CreatePlan(CreatePlan), "create_plan", "Create a plan", false,
         "Creates a plan. A plan always has the same sections: goal, approach, decisions, steps and open questions. Leave out what is not known yet.";
     ChangePlan(ChangePlan), "change_plan", "Change a plan", false,
@@ -96,16 +143,42 @@ actions! {
         "Creates a scratch: a quick note in the personal space of the person. A project has none.";
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
         "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision.";
+    CreateCanvas(CreateCanvas), "create_canvas", "Create a canvas", false,
+        "Creates a canvas: a board with cards, pages, groups, shapes of a diagram and lines between them. Give it a diagram in Mermaid to begin with, or fill it with change_canvas.";
+    DrawDiagram(DrawDiagram), "draw_diagram", "Draw a diagram", false,
+        "Draws a diagram from Mermaid on a canvas, beside what is there. It becomes shapes and lines that the person can move and go on with. Strander reads flowchart, classDiagram, erDiagram, stateDiagram-v2 and sequenceDiagram, and leaves out colors and styles. Read the canvas first and name its revision.";
+    ChangeCanvas(ChangeCanvas), "change_canvas", "Change a canvas", false,
+        "Changes a canvas: adds cards, pages, groups, shapes and lines, and changes or takes away what is there. All of it is done at once, or nothing. Say what belongs together and leave sizes and places to Strander, which puts new things beside what they are joined to. Read the canvas first and name its revision.";
+    CreateTracker(CreateTracker), "create_tracker", "Create a tracker", false,
+        "Creates a tracker in a project: a board with tickets in columns, or one with a backlog and sprints too. Look with list_contents first whether the project has one that fits.";
+    ChangeTracker(ChangeTracker), "change_tracker", "Change a tracker", false,
+        "Changes what a tracker and its columns are called, and turns sprints on or off, by which nothing is lost. Its key and the number of its columns stay. Read the tracker first and name its revision.";
+    PlanSprint(PlanSprint), "plan_sprint", "Plan a sprint", false,
+        "Adds the next sprint to a tracker that uses sprints. change_ticket puts tickets into it.";
+    ChangeSprint(ChangeSprint), "change_sprint", "Change or start a sprint", false,
+        "Changes the goal and the days of a sprint, or starts it. Only one runs at a time, and finish_sprint ends it. Start one only when the person asks for it. Read the tracker first and name the revision of the sprint.";
+    FinishSprint(FinishSprint), "finish_sprint", "Finish a sprint", false,
+        "Finishes the running sprint. What is not done goes to the backlog, or into the planned sprint that you name. Do it only when the person asks for it, and say what was not done.";
     CreateTicket(CreateTicket), "create_ticket", "Create a ticket", false,
         "Creates a ticket in a tracker. The person sees it on their board.";
     ChangeTicket(ChangeTicket), "change_ticket", "Change or move a ticket", false,
         "Changes a ticket: its title and description, the column it is in, and its other properties. Only what is given changes.";
+    ClaimTicket(ClaimTicket), "claim_ticket", "Take a ticket", false,
+        "Takes a ticket for you to work on, and moves it to the first column that means doing. It is refused when another agent has it, when it is done, or when it is under way already, so whoever gets it is the only one. You have it until it is done, you give it back or your connection ends. Use it before you work on a ticket, always when several agents work on one tracker.";
+    ReleaseTicket(ReleaseTicket), "release_ticket", "Give a ticket back", false,
+        "Gives a ticket back that you or another agent of your app took, for somebody else to take, and moves it to the first column that means to do. Say in a comment before how far it is.";
     CommentOnTicket(CommentOnTicket), "comment_on_ticket", "Comment on a ticket", false,
         "Adds a comment to a ticket, under your name.";
+    ChangeComment(ChangeComment), "change_comment", "Change a comment of yours", false,
+        "Changes the text of a comment that you wrote. Those of others stay as they are.";
     AddCriterion(AddCriterion), "add_criterion", "Add an acceptance criterion", false,
         "Adds an acceptance criterion to a ticket: something that has to be true before it is done.";
     TickCriterion(TickCriterion), "tick_criterion", "Tick an acceptance criterion", false,
         "Says whether an acceptance criterion of a ticket is met. Tick one only when you checked it.";
+    ChangeCriterion(ChangeCriterion), "change_criterion", "Reword an acceptance criterion", false,
+        "Changes the words of an acceptance criterion. Whether it is met stays.";
+    UnlinkRecords(LinkRecords), "unlink", "Take a link away", false,
+        "Takes away the link between two things. Both stay.";
     LinkRecords(LinkRecords), "link", "Link two things", false,
         "Links two plans, documents or canvases of one project, or one of them with a ticket.";
     ReportStatus(ReportStatus), "report_status", "Say what you are doing", false,
@@ -135,16 +208,38 @@ pub(crate) struct Done {
     pub(crate) value: Value,
     /// What it changed.
     pub(crate) about: Option<WorkPlace>,
+    /// Whether it changed anything. What it changed can be gone after it.
+    pub(crate) is_change: bool,
+    /// The tickets that are done by it, which nobody has to hold any more.
+    pub(crate) finished: Vec<Id>,
 }
 
 impl Done {
     fn read(value: Value) -> Self {
-        Self { value, about: None }
+        Self {
+            value,
+            about: None,
+            is_change: false,
+            finished: Vec::new(),
+        }
     }
 
     fn at(value: Value, about: WorkPlace) -> Self {
-        let about = Some(about);
-        Self { value, about }
+        Self {
+            value,
+            about: Some(about),
+            is_change: true,
+            finished: Vec::new(),
+        }
+    }
+
+    fn gone(value: Value) -> Self {
+        Self {
+            value,
+            about: None,
+            is_change: true,
+            finished: Vec::new(),
+        }
     }
 }
 
@@ -166,8 +261,15 @@ impl Refusal {
 impl From<RecordError> for Refusal {
     fn from(error: RecordError) -> Self {
         let advice = match &error {
-            RecordError::ItemChanged | RecordError::TicketChanged => {
-                " Somebody wrote in it meanwhile. Read it again, and make your change on what it says now."
+            RecordError::ItemChanged
+            | RecordError::ProjectChanged
+            | RecordError::FolderChanged
+            | RecordError::ReminderChanged
+            | RecordError::CommentChanged
+            | RecordError::TicketChanged
+            | RecordError::TrackerChanged
+            | RecordError::SprintChanged => {
+                " Somebody changed it meanwhile. Read it again, and make your change on what it says now."
             }
             RecordError::Damaged(_) | RecordError::Storage(_) | RecordError::UpdateFailed(_) => {
                 log::error!("An action of an app failed: {error}");
@@ -182,31 +284,56 @@ impl From<RecordError> for Refusal {
 /// Does what an app asked for. The three that are about the person themselves are done by [`Agents`](crate::Agents).
 pub(crate) async fn run(
     records: &Records,
-    open: Option<&OpenNow>,
+    around: &Around<'_>,
     action: Action,
 ) -> Result<Done, Refusal> {
+    let Around { open, app, claims } = *around;
     match action {
         Action::GetContext(Nothing {}) => reading::context(records, open).await,
         Action::ListProjects(Nothing {}) => reading::projects(records).await,
         Action::ListContents(takes) => reading::contents(records, takes).await,
         Action::Search(takes) => reading::search(records, takes).await,
         Action::ReadItem(takes) => reading::item(records, takes).await,
-        Action::ReadTracker(takes) => tickets::read_tracker(records, takes).await,
-        Action::ReadTicket(takes) => tickets::read(records, open, takes).await,
+        Action::ReadTracker(takes) => tickets::read_tracker(records, claims, takes).await,
+        Action::ReadTicket(takes) => tickets::read(records, open, claims, takes).await,
+        Action::ListChanges(takes) => organizing::changes(records, takes).await,
+        Action::ReadChange(takes) => organizing::read_change(records, takes).await,
+        Action::CreateProject(takes) => organizing::create_project(records, takes).await,
+        Action::ChangeProject(takes) => organizing::change_project(records, takes).await,
+        Action::CreateFolder(takes) => organizing::create_folder(records, takes).await,
+        Action::RenameFolder(takes) => organizing::rename_folder(records, takes).await,
+        Action::SortFolder(takes) => organizing::sort_folder(records, takes).await,
+        Action::Move(takes) => organizing::move_record(records, takes).await,
+        Action::CreateReminder(takes) => organizing::create_reminder(records, takes).await,
+        Action::ChangeReminder(takes) => organizing::change_reminder(records, takes).await,
+        Action::UndoChange(takes) => organizing::undo(records, app, takes).await,
+        Action::ChangeComment(takes) => tickets::change_comment(records, open, app, takes).await,
+        Action::ChangeCriterion(takes) => tickets::change_criterion(records, open, takes).await,
+        Action::UnlinkRecords(takes) => writing::link(records, open, takes, false).await,
+        Action::FinishSprint(takes) => trackers::finish_sprint(records, takes).await,
         Action::CreatePlan(takes) => writing::create_plan(records, takes).await,
         Action::ChangePlan(takes) => writing::change_plan(records, takes).await,
         Action::CreateDocument(takes) => writing::create_document(records, takes).await,
         Action::CreateScratch(takes) => writing::create_scratch(records, takes).await,
         Action::ChangeDocument(takes) => writing::change_document(records, takes).await,
+        Action::CreateCanvas(takes) => canvas::create(records, takes).await,
+        Action::DrawDiagram(takes) => canvas::draw(records, takes).await,
+        Action::ChangeCanvas(takes) => canvas::change(records, takes).await,
+        Action::CreateTracker(takes) => trackers::create(records, takes).await,
+        Action::ChangeTracker(takes) => trackers::change(records, takes).await,
+        Action::PlanSprint(takes) => trackers::plan_sprint(records, takes).await,
+        Action::ChangeSprint(takes) => trackers::change_sprint(records, takes).await,
         Action::CreateTicket(takes) => tickets::create(records, takes).await,
         Action::ChangeTicket(takes) => tickets::change(records, open, takes).await,
         Action::CommentOnTicket(takes) => tickets::comment(records, open, takes).await,
         Action::AddCriterion(takes) => tickets::add_criterion(records, open, takes).await,
         Action::TickCriterion(takes) => tickets::tick_criterion(records, open, takes).await,
-        Action::LinkRecords(takes) => writing::link(records, open, takes).await,
-        Action::ReportStatus(_) | Action::AskPerson(_) | Action::WaitForAnswer(_) => {
-            Err(Refusal::new("This needs a connection."))
-        }
+        Action::LinkRecords(takes) => writing::link(records, open, takes, true).await,
+        Action::ReportStatus(_)
+        | Action::AskPerson(_)
+        | Action::WaitForAnswer(_)
+        | Action::ClaimTicket(_)
+        | Action::ReleaseTicket(_) => Err(Refusal::new("This needs a connection.")),
     }
 }
 
@@ -240,7 +367,11 @@ fn schema<T: schemars::JsonSchema>() -> Map<String, Value> {
     schema.remove("$schema");
     schema.remove("title");
     // Some apps take no action without this, also where there is nothing to give.
-    schema.entry("properties").or_insert_with(|| json!({}));
+    let properties = schema.entry("properties").or_insert_with(|| json!({}));
+    properties[AGENT] = json!({
+        "type": "string",
+        "description": "Your own name when several agents of one app work here at once, such as Tester: always the same one, in at most 40 characters. What you do is shown under it.",
+    });
     schema
 }
 

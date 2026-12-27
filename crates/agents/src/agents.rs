@@ -13,8 +13,12 @@ use tokio::task;
 use tokio::time::timeout;
 use ts_rs::TS;
 
-use crate::access::{Access, AllowedApp, Helper};
-use crate::actions::{self, Action, AskPerson, GivenStatus, Refusal, ReportStatus, WaitForAnswer};
+use crate::access::{Access, AllowedApp, COVERS, Helper, WaitingApp, agent_name, is_of};
+use crate::actions::{
+    self, Action, Around, AskPerson, ClaimTicket, Done, GivenStatus, Refusal, ReleaseTicket,
+    ReportStatus, WaitForAnswer,
+};
+use crate::claims::{Claim, Claims};
 use crate::door::Door;
 use crate::open::OpenNow;
 use crate::sessions::{Agent, AgentStatus, Answer, AnswerState, Session};
@@ -26,6 +30,8 @@ const LONGEST_PATIENCE: Duration = Duration::from_secs(1800);
 /// How many apps that finished and went stay in sight.
 const MOST_FINISHED: usize = 5;
 const MOST_CHOICES: usize = 6;
+/// How many agents of one connection are told apart.
+const MOST_AGENTS: usize = 50;
 
 /// The apps that use Strander, and what the person allowed them. Clones are the same one.
 #[derive(Clone)]
@@ -48,6 +54,7 @@ struct State {
     access: Access,
     open: Option<OpenNow>,
     sessions: Vec<Session>,
+    claims: Claims,
     /// The apps that the person has not decided about, and which connection asks.
     waiting: Vec<(Id, AppName)>,
     /// The connections that the person refused.
@@ -69,10 +76,11 @@ pub struct AgentsState {
     pub helper: Helper,
     pub allowed: Vec<AllowedApp>,
     /// The apps that want to use Strander, for the person to decide.
-    #[ts(type = "string[]")]
-    pub waiting: Vec<AppName>,
+    pub waiting: Vec<WaitingApp>,
     /// The apps that did something, the last one first.
     pub agents: Vec<Agent>,
+    /// The tickets that they have taken.
+    pub claims: Vec<Claim>,
 }
 
 /// Why AI access could not be changed.
@@ -90,6 +98,14 @@ pub(crate) struct Connection {
     pub(crate) id: Id,
     app: AppName,
     patience: Duration,
+}
+
+/// Who asks for something by a connection: the app, or one of its agents.
+struct Caller {
+    /// The session of it.
+    id: Id,
+    /// The name under which everything is done.
+    app: AppName,
 }
 
 impl Agents {
@@ -167,6 +183,7 @@ impl Agents {
             let mut state = self.state();
             state.waiting.clear();
             state.sessions.clear();
+            state.claims.end_all();
         }
         self.changed();
         Ok(self.snapshot())
@@ -185,11 +202,17 @@ impl Agents {
             let allowed_at = OffsetDateTime::now_utc();
             let name = app.clone();
             self.keep(|access| {
-                if !access.has(&name) {
-                    access.allowed.push(AllowedApp { name, allowed_at });
-                }
+                access.forget(&name);
+                access.allowed.push(AllowedApp {
+                    name,
+                    allowed_at,
+                    covers: COVERS,
+                });
             })
             .await?;
+        } else if !is_allowed {
+            // Who may not do all of it may do nothing, also not what was allowed before.
+            self.keep(|access| access.forget(&app)).await?;
         }
         let mut state = self.state();
         let (decided, waiting) =
@@ -213,10 +236,9 @@ impl Agents {
     pub async fn forget(&self, app: &AppName) -> Result<AgentsState, AccessError> {
         self.start().await;
         let _changing = self.0.changing.lock().await;
-        self.keep(|access| access.allowed.retain(|allowed| allowed.name != *app))
-            .await?;
+        self.keep(|access| access.forget(app)).await?;
         for session in &mut self.state().sessions {
-            if session.agent.app == *app {
+            if is_of(&session.agent.app, app) {
                 session.is_shown = false;
             }
         }
@@ -259,10 +281,13 @@ impl Agents {
             .map(|session| session.agent.clone())
             .collect();
         agents.sort_by_key(|agent| std::cmp::Reverse(agent.at));
-        let mut waiting: Vec<AppName> = Vec::new();
-        for (_, app) in &state.waiting {
-            if !waiting.contains(app) {
-                waiting.push(app.clone());
+        let mut waiting: Vec<WaitingApp> = Vec::new();
+        for (_, name) in &state.waiting {
+            if !waiting.iter().any(|app| app.name == *name) {
+                waiting.push(WaitingApp {
+                    name: name.clone(),
+                    covered: state.access.covered(name),
+                });
             }
         }
         AgentsState {
@@ -273,6 +298,7 @@ impl Agents {
             allowed: state.access.allowed.clone(),
             waiting,
             agents,
+            claims: state.claims.all(),
         }
     }
 
@@ -315,12 +341,9 @@ impl Agents {
 
     #[cfg(unix)]
     pub(crate) fn connect(&self, app: AppName, patience: Duration) -> Connection {
-        let session = Session::new(app.clone());
-        let id = session.agent.id;
-        self.state().sessions.push(session);
         Connection {
             agents: self.clone(),
-            id,
+            id: Id::new(),
             app,
             patience: patience.min(LONGEST_PATIENCE),
         }
@@ -333,42 +356,140 @@ impl Connection {
     pub(crate) async fn call(
         &self,
         action: &str,
-        arguments: Map<String, Value>,
+        mut arguments: Map<String, Value>,
     ) -> Result<String, Refusal> {
+        let agent = arguments.remove(actions::AGENT);
         let action = Action::parse(action, arguments)?;
         self.wait_until_allowed().await?;
-        self.with_session(Session::note_call);
+        let caller = self.caller(agent)?;
+        self.with_session(&caller, Session::note_call);
         self.agents.changed();
         match action {
-            Action::ReportStatus(says) => self.report(says).await,
-            Action::AskPerson(asks) => self.ask(asks).await,
+            Action::ReportStatus(says) => self.report(&caller, says).await,
+            Action::AskPerson(asks) => self.ask(&caller, asks).await,
             Action::WaitForAnswer(WaitForAnswer { question }) => {
                 let id = Id::parse(&question)
                     .ok_or_else(|| Refusal::new("`question` is not the id of a question."))?;
-                self.wait_for_answer(id).await
+                self.wait_for_answer(&caller, id).await
+            }
+            Action::ClaimTicket(takes) => {
+                let done = self.claim(&caller, takes).await?;
+                Ok(self.note(&caller, done))
+            }
+            Action::ReleaseTicket(takes) => {
+                let done = self.release(&caller, takes).await?;
+                Ok(self.note(&caller, done))
             }
             action => {
-                let open = self.agents.state().open.clone();
-                let done = actions::run(&self.records(), open.as_ref(), action).await?;
-                if done.about.is_some() {
-                    self.with_session(|session| session.agent.about = done.about);
-                    let mut state = self.agents.state();
-                    state.changes = state.changes.wrapping_add(1);
-                    drop(state);
-                    self.agents.changed();
+                let (open, claims) = {
+                    let state = self.agents.state();
+                    (state.open.clone(), state.claims.by_ticket())
+                };
+                let around = Around {
+                    open: open.as_ref(),
+                    app: &self.app,
+                    claims: &claims,
+                };
+                let done = actions::run(&self.records(&caller), &around, action).await?;
+                for ticket in &done.finished {
+                    if self.agents.state().claims.end(*ticket) {
+                        self.agents.changed();
+                    }
                 }
-                Ok(done.value.to_string())
+                Ok(self.note(&caller, done))
             }
         }
     }
 
-    fn records(&self) -> Records {
-        self.agents.0.records.for_app(self.app.clone())
+    /// Notes what was changed, for the person to see, and gives the words for the AI.
+    fn note(&self, caller: &Caller, done: Done) -> String {
+        if done.is_change {
+            self.with_session(caller, |session| session.agent.about = done.about);
+            let mut state = self.agents.state();
+            state.changes = state.changes.wrapping_add(1);
+            drop(state);
+            self.agents.changed();
+        }
+        done.value.to_string()
     }
 
-    fn with_session(&self, change: impl FnOnce(&mut Session)) {
+    /// The agent that calls, which is a new one with the first call under its name.
+    fn caller(&self, agent: Option<Value>) -> Result<Caller, Refusal> {
+        let app = match agent {
+            None | Some(Value::Null) => self.app.clone(),
+            Some(agent) => (agent.as_str())
+                .and_then(|agent| agent_name(&self.app, agent))
+                .ok_or_else(|| {
+                    Refusal::new("`agent` is a short name in one line, such as Tester.")
+                })?,
+        };
         let mut state = self.agents.state();
-        if let Some(session) = (state.sessions.iter_mut()).find(|one| one.agent.id == self.id) {
+        let mut own = (state.sessions.iter()).filter(|session| session.connection == self.id);
+        if let Some(known) = own.clone().find(|session| session.agent.app == app) {
+            let id = known.agent.id;
+            return Ok(Caller { id, app });
+        }
+        if own.by_ref().count() >= MOST_AGENTS {
+            return Err(Refusal::new(
+                "Too many agents gave a name here. Use the name of one that finished.",
+            ));
+        }
+        let session = Session::new(self.id, app.clone());
+        let id = session.agent.id;
+        state.sessions.push(session);
+        Ok(Caller { id, app })
+    }
+
+    async fn claim(&self, caller: &Caller, takes: ClaimTicket) -> Result<Done, Refusal> {
+        let records = self.records(caller);
+        let open = self.agents.state().open.clone();
+        let (at, ticket) = actions::find_ticket(&records, open.as_ref(), &takes.ticket).await?;
+        // The person can have moved it there, and then nobody has it any more.
+        if actions::is_done(&records, at, ticket).await? {
+            self.agents.state().claims.end(ticket);
+        }
+        // It is taken before it is looked at, so that only one of two that ask at once goes on.
+        let taken = (self.agents.state().claims).take(ticket, self.id, &caller.app);
+        if let Err(holder) = taken {
+            return Err(Refusal(format!(
+                "{} has this ticket. Take another one. When several agents of yours work here, each gives its own name as `agent`.",
+                holder.as_str()
+            )));
+        }
+        let claimed = actions::claim(&records, at, ticket, takes.resume.unwrap_or(false)).await;
+        if claimed.is_err() {
+            self.agents.state().claims.end(ticket);
+        }
+        claimed
+    }
+
+    async fn release(&self, caller: &Caller, takes: ReleaseTicket) -> Result<Done, Refusal> {
+        let records = self.records(caller);
+        let open = self.agents.state().open.clone();
+        let (at, ticket) = actions::find_ticket(&records, open.as_ref(), &takes.ticket).await?;
+        let holder = self.agents.state().claims.holder(ticket).cloned();
+        match holder {
+            Some(holder) if is_of(&holder, &self.app) => {}
+            Some(holder) => {
+                return Err(Refusal(format!(
+                    "{} has this ticket, and only that app gives it back.",
+                    holder.as_str()
+                )));
+            }
+            None => return Err(Refusal::new("Nobody has this ticket.")),
+        }
+        let done = actions::release(&records, at, ticket, takes.column.as_deref()).await?;
+        self.agents.state().claims.end(ticket);
+        Ok(done)
+    }
+
+    fn records(&self, caller: &Caller) -> Records {
+        self.agents.0.records.for_app(caller.app.clone())
+    }
+
+    fn with_session(&self, caller: &Caller, change: impl FnOnce(&mut Session)) {
+        let mut state = self.agents.state();
+        if let Some(session) = (state.sessions.iter_mut()).find(|one| one.agent.id == caller.id) {
             change(session);
         }
     }
@@ -407,22 +528,24 @@ impl Connection {
         None
     }
 
-    async fn report(&self, says: ReportStatus) -> Result<String, Refusal> {
+    async fn report(&self, caller: &Caller, says: ReportStatus) -> Result<String, Refusal> {
         let summary = actions::text("summary", Some(&says.summary))?;
         let about = match &says.about {
             Some(about) => {
                 let open = self.agents.state().open.clone();
-                Some(actions::find_place(&self.records(), open.as_ref(), about).await?)
+                Some(actions::find_place(&self.records(caller), open.as_ref(), about).await?)
             }
             None => None,
         };
         let is_finished = says.status == GivenStatus::Finished;
-        self.with_session(|session| session.report(is_finished, summary, about));
+        self.with_session(caller, |session| {
+            session.report(is_finished, summary, about)
+        });
         self.agents.changed();
         Ok(json!({ "shown": true }).to_string())
     }
 
-    async fn ask(&self, asks: AskPerson) -> Result<String, Refusal> {
+    async fn ask(&self, caller: &Caller, asks: AskPerson) -> Result<String, Refusal> {
         let question = actions::text("question", Some(&asks.question))?;
         if question.as_str().is_empty() {
             return Err(Refusal::new("`question` is empty."));
@@ -436,21 +559,21 @@ impl Connection {
             .map(|choice| actions::line("choices", choice));
         let choices = choices.collect::<Result<_, _>>()?;
         let mut id = None;
-        self.with_session(|session| id = Some(session.ask(question, choices)));
+        self.with_session(caller, |session| id = Some(session.ask(question, choices)));
         self.agents.changed();
         match id {
-            Some(id) => self.wait_for_answer(id).await,
+            Some(id) => self.wait_for_answer(caller, id).await,
             None => Err(Refusal::new("Strander ended the connection.")),
         }
     }
 
-    async fn wait_for_answer(&self, id: Id) -> Result<String, Refusal> {
+    async fn wait_for_answer(&self, caller: &Caller, id: Id) -> Result<String, Refusal> {
         /// Takes the question back when the app stops to wait, and not when it only waited for as long as it can.
-        struct Waiting<'a>(&'a Connection, Option<Id>);
+        struct Waiting<'a>(&'a Connection, &'a Caller, Option<Id>);
         impl Drop for Waiting<'_> {
             fn drop(&mut self) {
-                if let Some(id) = self.1 {
-                    self.0.with_session(|session| session.withdraw(id));
+                if let Some(id) = self.2 {
+                    self.0.with_session(self.1, |session| session.withdraw(id));
                     self.0.agents.changed();
                 }
             }
@@ -458,14 +581,14 @@ impl Connection {
 
         let state = || {
             let state = self.agents.state();
-            let session = state.sessions.iter().find(|one| one.agent.id == self.id);
+            let session = state.sessions.iter().find(|one| one.agent.id == caller.id);
             session.map_or(AnswerState::Gone, |session| session.answer_to(id))
         };
         let mut version = self.agents.0.version.subscribe();
-        let mut waiting = Waiting(self, Some(id));
+        let mut waiting = Waiting(self, caller, Some(id));
         let answered = version.wait_for(|_| state() != AnswerState::Open);
         let is_late = timeout(self.patience, answered).await.is_err();
-        waiting.1 = None;
+        waiting.2 = None;
         drop(waiting);
         match state() {
             AnswerState::Answered(answer) => Ok(json!({ "answer": answer }).to_string()),
@@ -487,9 +610,10 @@ impl Drop for Connection {
             .waiting
             .retain(|(connection, _)| *connection != self.id);
         state.refused.retain(|connection| *connection != self.id);
+        state.claims.end_all_of(self.id);
         // Who finished stays in sight, for the person who was away.
         state.sessions.retain_mut(|session| {
-            if session.agent.id != self.id {
+            if session.connection != self.id {
                 return true;
             }
             session.agent.is_here = false;

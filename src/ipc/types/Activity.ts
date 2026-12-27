@@ -25,4 +25,8 @@ place: ActivityOfPlace, did: Did,
 /**
  * The change that took this one back, which can be undone in turn.
  */
-undoneBy: number | null, at: string, };
+undoneBy: number | null, 
+/**
+ * Whether it created something that somebody else built on since, which undoing it would delete too. So it stays.
+ */
+isKept: boolean, at: string, };

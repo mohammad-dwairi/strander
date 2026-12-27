@@ -3,9 +3,13 @@ import type { AgentStatus } from "./AgentStatus";
 import type { WorkPlace } from "./WorkPlace";
 
 /**
- * An app at work, as the page shows it.
+ * An app at work, or one of its agents, as the page shows it.
  */
-export type Agent = { id: string, app: string, status: AgentStatus, 
+export type Agent = { id: string, 
+/**
+ * Its name, and that of the agent when it gives one, as "Claude Code (Tester)".
+ */
+app: string, status: AgentStatus, 
 /**
  * When it did something last. Without a word for a while it is quiet, whatever it does elsewhere.
  */

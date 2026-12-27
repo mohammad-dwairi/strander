@@ -136,7 +136,13 @@ beforeEach(() => {
         return recents;
       case "list_activity":
         return recents.map(({ projectId, item }, at) => ({
-          ...{ id: 100 - at, app: null, projectId, undoneBy: null },
+          ...{
+            id: 100 - at,
+            app: null,
+            projectId,
+            undoneBy: null,
+            isKept: false,
+          },
           place: {
             in: "item",
             id: item.id,

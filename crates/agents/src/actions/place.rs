@@ -104,7 +104,7 @@ pub(super) async fn tracker(records: &Records, text: &str) -> Result<TrackerAt, 
 
 /// The ticket of a name such as `PAY-12`, or of an id. Two workspaces can both have such a name: then the one that is open
 /// is meant.
-pub(super) async fn ticket(
+pub(crate) async fn ticket(
     records: &Records,
     open: Option<&OpenNow>,
     text: &str,

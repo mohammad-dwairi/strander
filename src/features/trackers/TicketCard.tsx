@@ -56,7 +56,7 @@ export function TicketCard({
 }) {
   const epic = showsEpic ? work.epicOf(ticket) : undefined;
   const parts = work.partsOf(ticket);
-  const note = useTicketNote(ticket.id);
+  const note = useTicketNote(ticket.id, work.isDone(ticket));
   return (
     <button
       type="button"

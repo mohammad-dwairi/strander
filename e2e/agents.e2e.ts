@@ -169,6 +169,71 @@ describe("an AI app that uses the built app", () => {
     await $("button[aria-label=Contents]").click();
   });
 
+  it("should draw on a canvas that is open, and have that undone", async () => {
+    const { id } = await app.do("create_canvas", {
+      ...{ project: projectId, title: "How checkout works" },
+      diagram: [
+        "flowchart TD",
+        "  basket[Price the basket] --> paid{Paid?}",
+        "  paid -->|no| again[Try once more] --> paid",
+      ].join("\n"),
+    });
+    await $("//*[@role='row'][contains(., 'How checkout works')]").click();
+    const parts = $$("main div[role=group][data-part]");
+    await expect(parts).toBeElementsArrayOfSize(3);
+
+    // What it changes right after it created something is a part of that in the list, and this is not.
+    await app.do("create_folder", { project: projectId, name: "Diagrams" });
+    const read = await app.do("read_item", { id });
+    const paid = (read.parts as { id: string; text: string }[]).find(
+      ({ text }) => text === "Paid?",
+    )!;
+    await app.do("change_canvas", {
+      ...{ id, revision: read.revision },
+      add_parts: [
+        { key: "after", kind: "group", text: "After the answer" },
+        ...["Send the receipt", "Tell the store"].map((text, at) => ({
+          ...{ key: `step${at}`, kind: "process", text, group: "after" },
+          color: "green",
+        })),
+      ],
+      add_lines: [
+        { from: paid.id, to: "step0", label: "yes" },
+        { from: "step0", to: "step1" },
+      ],
+    });
+
+    await expect(parts).toBeElementsArrayOfSize(6);
+    const marked = $$("main div[role=group][data-part][data-agent]");
+    await expect(marked).toBeElementsArrayOfSize(3);
+    await picture("canvas");
+    await browser.execute(
+      () => (document.documentElement.dataset.theme = "light"),
+    );
+    await picture("canvas-light");
+    await browser.execute(
+      () => (document.documentElement.dataset.theme = "dark"),
+    );
+    await activity().$("button=Show changes").click();
+    await expect($$("section[aria-label='After']")[0]).toHaveText(
+      expect.stringContaining("Step: Send the receipt") as unknown as string,
+    );
+    await picture("canvas-changes");
+    await activity()
+      .$(
+        "button[aria-label^='Undo: Changed'][aria-label$='How checkout works']",
+      )
+      .click();
+    await expect(
+      activity().$(
+        "button[aria-label^='Redo'][aria-label$='How checkout works']",
+      ),
+    ).toBeDisplayed();
+    await $("nav[aria-label=Tabs]").$("button=How checkout works").click();
+    await expect(parts).toBeElementsArrayOfSize(3);
+    await expect(marked).toBeElementsArrayOfSize(0);
+  });
+
   it("should get the answer of the person", async () => {
     const answer = app.do("ask_person", {
       question: "How often should checkout try again after a timeout?",
@@ -187,5 +252,36 @@ describe("an AI app that uses the built app", () => {
       expect.stringContaining("Finished") as unknown as string,
     );
     await picture("finished");
+  });
+
+  it("should show a team at work on a tracker that it created", async () => {
+    const { id, columns } = await app.do("create_tracker", {
+      ...{ project: projectId, name: "Payments", key: "TEAM" },
+      uses_sprints: false,
+    });
+    for (const title of ["Pay by card", "Send receipts", "Refund an order"])
+      await app.do("create_ticket", { tracker: id, kind: "task", title });
+    await app.do("claim_ticket", { ticket: "TEAM-1", agent: "Builder" });
+    await app.do("claim_ticket", { ticket: "TEAM-2", agent: "Tester" });
+    await activity()
+      .$("//button[contains(., 'Payments')][contains(., 'Created')]")
+      .click();
+
+    await expect($("main").$("button*=Pay by card")).toHaveText(
+      expect.stringContaining(
+        "Claude Code (Builder) has it",
+      ) as unknown as string,
+    );
+    await expect(
+      $("section[aria-label='Claude Code (Tester)']"),
+    ).toBeDisplayed();
+    await picture("team");
+    const done = (columns as { name: string }[]).at(-1)!.name;
+    await app.do("change_ticket", {
+      ...{ ticket: "TEAM-1", column: done, agent: "Builder" },
+    });
+    await expect($("main").$("button*=Pay by card")).not.toHaveText(
+      expect.stringContaining("has it") as unknown as string,
+    );
   });
 });

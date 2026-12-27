@@ -27,7 +27,7 @@ use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
-pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TextStates};
+pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TakenBack, TextStates};
 pub use actor::{Actor, AppName};
 use attachment::can_open;
 pub use attachment::{Attachment, attachment_name};

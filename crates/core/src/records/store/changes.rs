@@ -205,6 +205,21 @@ impl<'t> Operation<'t> {
         self.add(Action::Delete, record, Some(id), None, None)
     }
 
+    /// Notes of what kind the record was that this deleted for good, because an app took it back. Nobody wrote that.
+    pub(super) fn took_back(
+        &self,
+        record: Record,
+        id: Id,
+        kind: &impl Serialize,
+    ) -> Result<(), RecordError> {
+        self.transaction.execute(
+            "UPDATE changes SET after = ?4
+             WHERE operation_id = ?1 AND record_id = ?2 AND record = ?3 AND action = 'delete'",
+            params![self.id, id, Word(record), Json(json!({ "kind": kind }))],
+        )?;
+        Ok(())
+    }
+
     /// The same for a project with all that is in it.
     pub(super) fn deleted_project(&self, id: Id) -> Result<(), RecordError> {
         self.transaction.execute(

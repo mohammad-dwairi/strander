@@ -4,10 +4,18 @@
   height: 100%;
 }
 
-.title {
+.header {
+  display: flex;
   flex: none;
+  align-items: baseline;
+  gap: 12px;
   padding: 11px 20px;
   border-bottom: 1px solid var(--line-soft);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
   color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;

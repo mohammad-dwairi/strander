@@ -363,11 +363,15 @@ export function Frame({
     const code = codeTabAt(id);
     if (code) openCodebase(code.codebaseId);
   };
-  /** Goes to what is in any project of the workspace, there. */
-  const openElsewhere = (id: string, projectId?: string) => {
+  /** Goes to what is in any project of the workspace, there, or to the home page of that. */
+  const openElsewhere = (id?: string, projectId?: string) => {
     if (projectId)
       setRecent(keepRecentProject(workspace.id, recent, projectId));
-    openItem(id, projectId);
+    if (id) return openItem(id, projectId);
+    writings.end();
+    forgetMove();
+    copying.reset();
+    places.goHomeOf(projectId);
   };
   const openRecent = ({ projectId, item }: RecentItem) =>
     openElsewhere(item.id, projectId ?? undefined);

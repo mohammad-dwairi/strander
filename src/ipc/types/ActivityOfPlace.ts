@@ -3,10 +3,10 @@ import type { ItemKind } from "./ItemKind";
 import type { TicketKind } from "./TicketKind";
 
 /**
- * The item or the ticket that something was done in.
+ * What something was done to, as it is called now.
  */
 export type ActivityOfPlace = { "in": "item", id: string, kind: ItemKind, title: string, } | { "in": "ticket", id: string, trackerId: string, kind: TicketKind, title: string, 
 /**
  * Its name, as in `PAY-12`.
  */
-name: string, };
+name: string, } | { "in": "tracker", id: string, title: string, } | { "in": "project", id: string, title: string, } | { "in": "folder", id: string, title: string, } | { "in": "personal" } | { "in": "reminder", id: string, title: string, };

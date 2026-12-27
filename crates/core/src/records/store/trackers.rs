@@ -3,7 +3,7 @@
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::changes::Record;
+use super::changes::{Operation, Record};
 use super::columns::{Json, Moment, Word};
 use super::items::Place;
 use super::tickets;
@@ -114,17 +114,7 @@ impl Store {
                 updated_at: now,
                 ..before.clone()
             };
-            transaction.execute(
-                "UPDATE trackers SET revision = ?2, name = ?3, uses_sprints = ?4, updated_at = ?5
-                 WHERE id = ?1",
-                params![
-                    at.id,
-                    after.revision,
-                    after.details.name,
-                    after.details.uses_sprints,
-                    Moment(now)
-                ],
-            )?;
+            save(transaction, &after)?;
             let operation = place.begin(transaction, now)?;
             operation.changed(Record::Tracker, at.id, &before, &after)?;
             // Whoever turns sprints on finds one to plan.
@@ -148,10 +138,7 @@ impl Store {
                 .ok_or(RecordError::ColumnNotFound)?;
             let before = column.clone();
             column.name = name;
-            transaction.execute(
-                "UPDATE tracker_columns SET name = ?2 WHERE id = ?1",
-                params![id, column.name],
-            )?;
+            save_column(transaction, column)?;
             place
                 .begin(transaction, OffsetDateTime::now_utc())?
                 .changed(Record::Column, id, &before, column)?;
@@ -167,24 +154,7 @@ impl Store {
         self.write_tracker(at, |transaction, place, tracker| {
             check_revision(&tracker, revision)?;
             let operation = place.begin(transaction, OffsetDateTime::now_utc())?;
-            let ids = |table: &str| -> Result<Vec<Id>, RecordError> {
-                let ids = transaction
-                    .prepare(&format!("SELECT id FROM {table} WHERE tracker_id = ?1"))?
-                    .query_map([at.id], |row| row.get(0))?
-                    .collect::<Result<_, _>>()?;
-                Ok(ids)
-            };
-            for ticket in ids("tickets")? {
-                tickets::forget(transaction, &operation, ticket)?;
-            }
-            for sprint in ids("sprints")? {
-                operation.deleted_for_good(Record::Sprint, sprint)?;
-            }
-            for column in ids("tracker_columns")? {
-                operation.deleted_for_good(Record::Column, column)?;
-            }
-            delete(transaction, "id", at.id)?;
-            operation.deleted_for_good(Record::Tracker, at.id)
+            delete_one(transaction, &operation, at.id)
         })
     }
 
@@ -377,6 +347,32 @@ pub(super) fn delete_all_of(transaction: &Transaction<'_>, project: Id) -> rusql
     delete(transaction, "project_id", project)
 }
 
+/// Deletes one tracker with all that is in it, and what the changes say of these.
+pub(super) fn delete_one(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    id: Id,
+) -> Result<(), RecordError> {
+    let ids = |table: &str| -> Result<Vec<Id>, RecordError> {
+        let ids = transaction
+            .prepare(&format!("SELECT id FROM {table} WHERE tracker_id = ?1"))?
+            .query_map([id], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(ids)
+    };
+    for ticket in ids("tickets")? {
+        tickets::forget(transaction, operation, ticket)?;
+    }
+    for sprint in ids("sprints")? {
+        operation.deleted_for_good(Record::Sprint, sprint)?;
+    }
+    for column in ids("tracker_columns")? {
+        operation.deleted_for_good(Record::Column, column)?;
+    }
+    delete(transaction, "id", id)?;
+    operation.deleted_for_good(Record::Tracker, id)
+}
+
 /// Deletes every tracker whose `column` is `id`, with all that is in it.
 fn delete(transaction: &Transaction<'_>, column: &str, id: Id) -> rusqlite::Result<()> {
     let of_trackers = format!("tracker_id IN (SELECT id FROM trackers WHERE {column} = ?1)");
@@ -465,6 +461,29 @@ fn insert(transaction: &Transaction<'_>, at: TrackerAt, tracker: &Tracker) -> ru
     Ok(())
 }
 
+/// Writes the details of a tracker, which has its new revision already.
+pub(super) fn save(transaction: &Transaction<'_>, tracker: &Tracker) -> rusqlite::Result<()> {
+    transaction.execute(
+        "UPDATE trackers SET revision = ?2, name = ?3, uses_sprints = ?4, updated_at = ?5 WHERE id = ?1",
+        params![
+            tracker.id,
+            tracker.revision,
+            tracker.details.name,
+            tracker.details.uses_sprints,
+            Moment(tracker.updated_at)
+        ],
+    )?;
+    Ok(())
+}
+
+pub(super) fn save_column(transaction: &Transaction<'_>, column: &Column) -> rusqlite::Result<()> {
+    transaction.execute(
+        "UPDATE tracker_columns SET name = ?2 WHERE id = ?1",
+        params![column.id, column.name],
+    )?;
+    Ok(())
+}
+
 fn columns_of(transaction: &Transaction<'_>, tracker: Id) -> rusqlite::Result<Vec<Column>> {
     transaction
         .prepare_cached("SELECT * FROM tracker_columns WHERE tracker_id = ?1 ORDER BY place")?
@@ -538,7 +557,7 @@ fn new_sprint(
     Ok(sprint)
 }
 
-fn save_sprint(transaction: &Transaction<'_>, sprint: &Sprint) -> rusqlite::Result<()> {
+pub(super) fn save_sprint(transaction: &Transaction<'_>, sprint: &Sprint) -> rusqlite::Result<()> {
     transaction.execute(
         "UPDATE sprints SET revision = ?2, details = ?3, state = ?4, result = ?5 WHERE id = ?1",
         params![
@@ -552,7 +571,10 @@ fn save_sprint(transaction: &Transaction<'_>, sprint: &Sprint) -> rusqlite::Resu
     Ok(())
 }
 
-fn sprints_of(transaction: &Transaction<'_>, tracker: Id) -> rusqlite::Result<Vec<Sprint>> {
+pub(super) fn sprints_of(
+    transaction: &Transaction<'_>,
+    tracker: Id,
+) -> rusqlite::Result<Vec<Sprint>> {
     transaction
         .prepare_cached("SELECT * FROM sprints WHERE tracker_id = ?1 ORDER BY sprint_number")?
         .query_map([tracker], sprint_of)?

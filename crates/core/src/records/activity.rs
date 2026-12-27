@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
@@ -23,12 +23,14 @@ pub struct Activity {
     pub did: Did,
     /// The change that took this one back, which can be undone in turn.
     pub undone_by: Option<u32>,
+    /// Whether it created something that somebody else built on since, which undoing it would delete too. So it stays.
+    pub is_kept: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub at: OffsetDateTime,
 }
 
-/// The item or the ticket that something was done in.
+/// What something was done to, as it is called now.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(tag = "in", rename_all = "lowercase", rename_all_fields = "camelCase")]
 #[ts(export)]
@@ -49,6 +51,29 @@ pub enum ActivityOfPlace {
         /// Its name, as in `PAY-12`.
         name: String,
     },
+    /// The tracker itself, with its columns and its sprints.
+    Tracker {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    Project {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    Folder {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    /// What stands at the top of the personal space of a workspace, in no folder.
+    Personal,
+    Reminder {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
 }
 
 /// What was done.
@@ -66,16 +91,84 @@ pub enum Did {
     MoveTo {
         column: String,
     },
-    /// A ticket stands somewhere else in its order.
+    /// It stands somewhere else in its order.
     Reorder,
+    /// An item or a folder was put into the folder of this name, or out of all of them.
+    MoveInto {
+        #[ts(type = "string | null")]
+        folder: Option<String>,
+    },
+    /// What is in a folder was put in order by name.
+    Sort,
+    /// A reminder was done, or is to be done after all.
+    Finish {
+        is_done: bool,
+    },
     Comment,
+    ChangeComment,
     AddCriterion,
     ChangeCriterion {
         text: String,
         is_done: bool,
     },
+    /// A criterion says this from now on.
+    RewordCriterion {
+        text: String,
+    },
     Link,
     Unlink,
+    /// Sprints were turned on or off in a tracker, and perhaps it got another name with it.
+    UseSprints {
+        is_on: bool,
+    },
+    /// A column of a tracker got this name.
+    RenameColumn {
+        name: String,
+    },
+    /// The sprint with this number was planned, changed or started.
+    CreateSprint {
+        sprint: u32,
+    },
+    ChangeSprint {
+        sprint: u32,
+    },
+    StartSprint {
+        sprint: u32,
+    },
+    FinishSprint {
+        sprint: u32,
+    },
+    /// An app took back what it had created, so it is gone and nothing says any more what it was called.
+    TakeBack {
+        what: TakenBack,
+    },
+}
+
+/// What was created and is gone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum TakenBack {
+    Project,
+    Folder,
+    Plan,
+    Document,
+    Canvas,
+    Scratch,
+    /// One of these, when nobody noted which.
+    Item,
+    Reminder,
+    Tracker,
+    Sprint,
+    Story,
+    Task,
+    Bug,
+    Epic,
+    Subtask,
+    /// One of these, when nobody noted which.
+    Ticket,
+    Criterion,
+    Comment,
 }
 
 /// What a change of a text did.

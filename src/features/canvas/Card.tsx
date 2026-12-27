@@ -26,6 +26,8 @@ export interface CardProps {
   };
   readonly writings: Writings;
   readonly isSelected: boolean;
+  /** Whether an AI app at work has just added or changed it. */
+  readonly isFresh: boolean;
   /** Whether nothing else is selected, so that the wheel scrolls its text. */
   readonly isAlone: boolean;
   /** Whether what it says is drawn, which only a card in sight and near enough needs. */
@@ -88,6 +90,7 @@ export const Card = memo(function Card({
   place,
   writings,
   isSelected,
+  isFresh,
   isAlone,
   isDrawn,
   target,
@@ -105,6 +108,7 @@ export const Card = memo(function Card({
       data-type={type}
       data-colour={colour ?? undefined}
       data-selected={isSelected || undefined}
+      data-agent={isFresh || undefined}
       data-editing={editing !== undefined || undefined}
       className={styles.node}
       style={{

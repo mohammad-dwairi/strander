@@ -160,6 +160,13 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
         .map(|one| one.id)
         .collect();
 
+    // The person is not offered to undo what would take their own text with it.
+    let kept = async || {
+        let all = activity(&person).await.into_iter();
+        let creations = all.filter(|one| creations.contains(&one.id));
+        creations.map(|one| one.is_kept).collect::<Vec<_>>()
+    };
+    assert_eq!(kept().await, [true, false]);
     let undone = person.undo_change(id(WORKSPACE), creations[0]).await;
     assert_eq!(undone, Err(RecordError::ChangedSince));
     (person.undo_change(id(WORKSPACE), creations[1]).await).unwrap();
@@ -170,6 +177,20 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
     assert_eq!(left.unwrap().details, text("Two"));
     let again = person.undo_change(id(WORKSPACE), creations[1]).await;
     assert_eq!(again, Err(RecordError::ChangeUndone));
+
+    // What an app takes back itself is told, without a word of what it was.
+    let created = app.create_item(id(WORKSPACE), project, id(4), None, text(""));
+    created.await.unwrap();
+    let last = activity(&person).await.swap_remove(0);
+    app.undo_change(id(WORKSPACE), last.id).await.unwrap();
+    let told = activity(&person).await.swap_remove(0);
+    assert_eq!(
+        to_value(&told.did).unwrap(),
+        json!({"do": "take-back", "what": "document"})
+    );
+    assert_eq!(to_value(&told.place).unwrap()["in"], "project");
+    let stays = person.undo_change(id(WORKSPACE), told.id).await;
+    assert_eq!(stays, Err(RecordError::ChangeStays));
 }
 
 async fn tracker(records: &Records) -> TrackerAt {
@@ -279,6 +300,7 @@ async fn should_leave_a_ticket_of_an_app_with_something_of_the_person_in_it() {
         all.iter().find(|one| place(one)).unwrap().id
     };
 
+    assert!(all.iter().all(|one| one.is_kept == (one.id == of(14))));
     let undone = person.undo_change(id(WORKSPACE), of(14)).await;
     assert_eq!(undone, Err(RecordError::ChangedSince));
     (person.undo_change(id(WORKSPACE), of(13)).await).unwrap();
@@ -350,4 +372,205 @@ async fn should_find_records_by_their_words_and_their_ids() {
         id: id(PLAN),
     };
     assert_eq!(person.whereabouts(id(PLAN)).await, Ok(Some(whole)));
+}
+
+/// All that there is, without what counts or dates a change. What has a place stands in its order.
+async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
+    let project = Some(id(PROJECT));
+    let mut rows = json!([null, null, null]);
+    let folders = records.list_folders(id(WORKSPACE), project).await.unwrap();
+    let items = records.list_items(id(WORKSPACE), project).await.unwrap();
+    let mut beside: Vec<_> = (folders.iter())
+        .map(|folder| {
+            (
+                folder.place,
+                json!([folder.id, folder.parent_id, folder.name]),
+            )
+        })
+        .chain(
+            (items.iter()).map(|item| (item.place, json!([item.id, item.folder_id, item.title]))),
+        )
+        .collect();
+    // Only what is in one folder stands in an order.
+    beside.sort_by_key(|(place, row)| (row[1].to_string(), *place));
+    rows[0] = beside.into_iter().map(|(_, row)| row).collect();
+    rows[1] = json!(records.list_projects(id(WORKSPACE)).await.unwrap());
+    rows[2] = json!(records.list_reminders(id(WORKSPACE)).await.unwrap());
+    for at in trackers {
+        let board = records.read_board(*at).await;
+        rows.as_array_mut().unwrap().push(json!(board.ok()));
+    }
+    clear(&mut rows);
+    rows
+}
+
+fn clear(value: &mut Value) {
+    match value {
+        Value::Array(all) => all.iter_mut().for_each(clear),
+        Value::Object(fields) => {
+            for name in ["revision", "updatedAt", "doneAt", "place"] {
+                if fields.get(name).is_some_and(|value| !value.is_null()) {
+                    fields.insert(name.to_owned(), json!("some"));
+                }
+            }
+            fields.values_mut().for_each(clear);
+        }
+        _ => {}
+    }
+}
+
+/// Everything that an app can do beside writing goes back step by step, and can be done again step by step.
+#[tokio::test]
+async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
+    let (_folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
+    let line = |text: &str| Line::parse(text).unwrap();
+    let sprints = from_value(json!({"name": "Checkout", "usesSprints": true})).unwrap();
+    person.change_tracker(at, 1, sprints).await.unwrap();
+    let sprint = person.read_board(at).await.unwrap().sprints[0].id;
+    let into = vec![from_value(json!({"name": "sprint", "value": sprint})).unwrap()];
+    (person.arrange_ticket(at, id(11), into, None).await).unwrap();
+    for (new, title) in [(2, "Beta"), (3, "Alpha")] {
+        let details =
+            from_value(json!({"title": title, "content": {"kind": "document", "text": ""}}));
+        let details = details.unwrap();
+        (person
+            .create_item(workspace, project, id(new), None, details)
+            .await)
+            .unwrap();
+    }
+    let reminder = from_value(json!({"text": "Call", "day": "2027-01-11"})).unwrap();
+    (person.create_reminder(workspace, id(0xd1), reminder).await).unwrap();
+
+    let all = [at];
+    let mut states = vec![everything(&person, &all).await];
+    macro_rules! step {
+        ($does:expr) => {
+            $does.await.unwrap();
+            states.push(everything(&person, &all).await);
+        };
+    }
+    let details = from_value(json!({"name": "Checkout 2", "description": "Faster"})).unwrap();
+    let teal = from_value(json!("teal")).unwrap();
+    step!(app.change_project(workspace, id(PROJECT), 1, details, teal));
+    step!(app.create_folder(workspace, project, id(0xe1), None, line("Notes")));
+    step!(app.move_item(workspace, project, id(2), Some(id(0xe1)), None));
+    step!(app.move_item(workspace, project, id(3), Some(id(0xe1)), None));
+    step!(app.sort_folder(workspace, project, Some(id(0xe1))));
+    step!(app.change_folder(workspace, project, id(0xe1), 1, line("Old notes")));
+    step!(app.move_folder(workspace, project, id(0xe1), None, Some(id(PLAN))));
+    let reminder = from_value(json!({"text": "Call again", "day": "2027-01-12"})).unwrap();
+    step!(app.change_reminder(workspace, id(0xd1), 1, reminder, false));
+    let reminder = from_value(json!({"text": "Call again", "day": "2027-01-12"})).unwrap();
+    step!(app.change_reminder(workspace, id(0xd1), 2, reminder, true));
+    let details = from_value(json!({"name": "Payments", "usesSprints": true})).unwrap();
+    step!(app.change_tracker(at, 2, details));
+    let doing = person.read_board(at).await.unwrap().tracker.columns[1].id;
+    step!(app.rename_column(at, doing, Line::parse("Building").unwrap()));
+    let days = json!({"goal": "Ship", "days": {"first": "2027-01-04", "last": "2027-01-17"}});
+    step!(app.start_sprint(at, sprint, 1, from_value(days).unwrap()));
+    step!(app.finish_sprint(at, sprint, None));
+
+    let done: Vec<_> = (activity_of_workspace(&person).await.into_iter())
+        .filter(|one| one.app.is_some())
+        .collect();
+    let what: Vec<_> = (done.iter().rev())
+        .map(|one| to_value(&one.did).unwrap()["do"].clone())
+        .collect();
+    assert_eq!(
+        json!(what),
+        json!([
+            "change",
+            "create",
+            "move-into",
+            "move-into",
+            "sort",
+            "change",
+            "reorder",
+            "change",
+            "finish",
+            "change",
+            "rename-column",
+            "start-sprint",
+            "finish-sprint"
+        ])
+    );
+
+    for (one, state) in done.iter().zip(states.windows(2).rev()) {
+        let undo = async |change: u32, state: &Value| {
+            person.undo_change(workspace, change).await.unwrap();
+            assert_eq!(&everything(&person, &all).await, state, "{:?}", one.did);
+        };
+        undo(one.id, &state[0]).await;
+        let listed = activity_of_workspace(&person).await;
+        // What was created is gone, and not there to be made again.
+        if let Some(undone) = listed.iter().find(|other| other.id == one.id) {
+            undo(undone.undone_by.unwrap(), &state[1]).await;
+            undo(one.id, &state[0]).await;
+        }
+    }
+}
+
+async fn activity_of_workspace(records: &Records) -> Vec<Activity> {
+    let all = records.list_activity(id(WORKSPACE), None, 100).await;
+    all.unwrap()
+}
+
+#[tokio::test]
+async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
+    let (_folder, person, app) = records().await;
+    let workspace = id(WORKSPACE);
+    let created = |all: Vec<Activity>| {
+        (all.into_iter())
+            .filter(|one| one.app.is_some() && one.undone_by.is_none())
+            .find(|one| to_value(&one.did).unwrap()["do"] == "create")
+    };
+
+    // A tracker of the app with its own tickets goes, and one with a ticket of the person stays.
+    let at = tracker(&app).await;
+    create_ticket(&person, at, 13).await;
+    let all = activity_of_workspace(&person).await;
+    let made = all.iter().find(|one| {
+        let place = to_value(&one.place).unwrap();
+        place["in"] == "tracker" && to_value(&one.did).unwrap()["do"] == "create"
+    });
+    let made = made.unwrap().id;
+    let kept = person.undo_change(workspace, made).await;
+    assert_eq!(kept, Err(RecordError::ChangedSince));
+    person.delete_ticket(at, id(13), 1).await.unwrap();
+    person.undo_change(workspace, made).await.unwrap();
+    assert!(person.read_board(at).await.is_err());
+
+    // The same for a project.
+    let details = from_value(json!({"name": "New", "description": ""})).unwrap();
+    app.create_project(workspace, id(0xb2), details)
+        .await
+        .unwrap();
+    let project = Some(id(0xb2));
+    let new = app.create_item(workspace, project, id(50), None, plan("", &[]));
+    new.await.unwrap();
+    let all = activity_of_workspace(&person).await;
+    let made = all
+        .iter()
+        .find(|one| to_value(&one.place).unwrap()["in"] == "project");
+    let made = made.unwrap().id;
+    let changed = person.change_item(workspace, project, id(50), 1, plan("Mine", &[]));
+    changed.await.unwrap();
+    let kept = person.undo_change(workspace, made).await;
+    assert_eq!(kept, Err(RecordError::ChangedSince));
+    person
+        .delete_item(workspace, project, id(50), 2)
+        .await
+        .unwrap();
+    person.undo_change(workspace, made).await.unwrap();
+    assert_eq!(person.list_projects(workspace).await.unwrap().len(), 1);
+
+    let reminder = from_value(json!({"text": "Call", "day": "2027-01-11"})).unwrap();
+    app.create_reminder(workspace, id(0xd1), reminder)
+        .await
+        .unwrap();
+    let made = created(activity_of_workspace(&person).await).unwrap().id;
+    person.undo_change(workspace, made).await.unwrap();
+    assert!(person.list_reminders(workspace).await.unwrap().is_empty());
 }

@@ -22,6 +22,7 @@
   "include": [
     "src",
     "vite.config.ts",
+    "vite.board.config.ts",
     "eslint.config.test.ts",
     "workflows.test.ts",
     "dependencies.test.ts",

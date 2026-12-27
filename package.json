@@ -13,6 +13,7 @@
     "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --features strander/e2e --locked -- -D warnings && pnpm types && cargo test --workspace --locked && pnpm check:types",
     "check:app": "pnpm install --frozen-lockfile && tauri build --debug --no-bundle --features e2e -- --locked && wdio run e2e/wdio.conf.ts",
     "types": "rm -rf src/ipc/types && cargo test --workspace --locked export_bindings",
+    "board": "vite build --config vite.board.config.ts",
     "check:types": "! git status --porcelain -- src/ipc/types | grep ."
   },
   "dependencies": {
