@@ -76,7 +76,9 @@ export function TicketProperties({
             name="Type"
             value={
               <>
-                <KindMark kind={kind} />
+                <Mark>
+                  <KindMark kind={kind} />
+                </Mark>
                 {ticketWords[kind]}
               </>
             }
@@ -94,7 +96,9 @@ export function TicketProperties({
         ) : (
           <Row name="Type">
             <span className={styles.still}>
-              <KindMark kind={kind} />
+              <Mark>
+                <KindMark kind={kind} />
+              </Mark>
               {ticketWords[kind]}
             </span>
           </Row>
@@ -124,7 +128,9 @@ export function TicketProperties({
           name="Priority"
           value={
             <>
-              <PriorityMark priority={priority} />
+              <Mark>
+                <PriorityMark priority={priority} />
+              </Mark>
               {priorityWords[priority]}
             </>
           }
@@ -147,7 +153,9 @@ export function TicketProperties({
                 <Button aria-label="Epic" className={styles.value}>
                   {epic ? (
                     <>
-                      <EpicDot colour={epic.colour} />
+                      <Mark>
+                        <EpicDot colour={epic.colour} />
+                      </Mark>
                       <span className={styles.cut}>{epic.title}</span>
                     </>
                   ) : (
@@ -286,6 +294,11 @@ export function TicketProperties({
     </>
   );
 }
+
+/** Whatever its mark is, each value starts at one edge. */
+const Mark = ({ children }: { readonly children: ReactNode }) => (
+  <span className={styles.mark}>{children}</span>
+);
 
 function Row({
   name,

@@ -5,6 +5,12 @@
   margin-bottom: 6px;
 }
 
+/* All as wide as the longest, so that they stand in one column with their icons. */
+.header > button {
+  justify-content: flex-start;
+  min-width: 142px;
+}
+
 .label {
   color: var(--text-strong);
   font-size: 17px;
@@ -24,7 +30,7 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
   height: 36px;

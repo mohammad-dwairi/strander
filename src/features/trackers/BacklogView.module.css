@@ -6,7 +6,10 @@
   container: tracker / inline-size;
 }
 
+/* Its rows and the line under them start at one edge. */
 .section {
+  --line-inset: 10px;
+
   margin-bottom: 12px;
   padding: 6px;
   border-radius: 10px;

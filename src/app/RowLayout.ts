@@ -4,9 +4,9 @@ import {
   ListLayout,
 } from "react-aria-components";
 
-export const ROW_HEIGHT = 26;
+export const ROW_HEIGHT = 24;
 /** How much of a row, at its top and at its bottom, is between it and the next one. The rest is the row itself. */
-const EDGE = 7;
+const EDGE = 6;
 
 /**
  * The rows of the contents, and where a drop on them goes. React Aria's own leaves 6 pixels of a row for a drop into a

@@ -78,6 +78,14 @@ export function TicketCard({
           ))}
         </span>
       )}
+      {(ticket.priority === "urgent" || ticket.due) && (
+        <span className={styles.facts}>
+          {ticket.priority === "urgent" && (
+            <span className={styles.urgent}>Urgent</span>
+          )}
+          <Due work={work} ticket={ticket} today={today} />
+        </span>
+      )}
       <span className={styles.facts}>
         <KindMark kind={ticket.kind} />
         <span>{work.keyOf(ticket)}</span>
@@ -90,11 +98,7 @@ export function TicketCard({
             {parts.filter(work.isDone).length}/{parts.length}
           </span>
         )}
-        <Due work={work} ticket={ticket} today={today} />
         <span className={styles.end}>
-          {ticket.priority === "urgent" && (
-            <span className={styles.urgent}>Urgent</span>
-          )}
           <PriorityMark priority={ticket.priority} />
           {pointsOn(work, ticket)}
         </span>

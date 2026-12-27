@@ -114,7 +114,11 @@ describe("a tracker in the built app", () => {
   });
 
   it("should have a space of its own at the left, and start a sprint in it", async () => {
-    await $("button[aria-label=Trackers]").click();
+    const button = $("button[aria-label=Trackers]");
+    await button.waitForDisplayed();
+    // Strander keeps whether the panel is shown, also from one run of these tests to the next.
+    if ((await button.getAttribute("aria-pressed")) === "false")
+      await button.click();
     await $("section[aria-label=Trackers]").$("button*=Payments").click();
     await expect($("main h1")).toHaveText("Payments");
     await expect($("section[aria-label=Contents]")).not.toBeExisting();

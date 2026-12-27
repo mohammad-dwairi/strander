@@ -20,7 +20,7 @@
   height: 40px;
 
   /* The start leaves room for the window's controls, which the Mac draws over the bar. */
-  padding: 0 6px 0 85px;
+  padding: 0 5px 0 85px;
 }
 
 .top[data-glow="home"] {

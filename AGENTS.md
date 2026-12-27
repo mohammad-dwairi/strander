@@ -106,6 +106,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   something else, and to open something leaves the panel as it is.
 - **Icons have the sizes of IntelliJ.** The bars around the panels have those of 20, `LargeIcon`, in buttons of 30, and at the
   sides 40 from one to the next. Everything within a panel has those of 16, `Icon`, in buttons of 26.
+- **Spaces are the same everywhere.** Between an icon and its words there are 6 in a control, a tab and a tree, 8 in a list and
+  a menu, and 12 after the mark of a project. The rows of every tree are 24 high, and 16 further in for each level. What stands
+  in a panel begins where its title does. The pages of a project are one column of 680. Buttons below each other have one width, and their icons one
+  edge.
 - **An item of a tracker is a ticket in code**, so that nobody takes it for an item of the contents. It is a story, a task, a
   bug, an epic, which has others, or a subtask, which is in one. All of them are in one table with one number each, such
   as `PAY-12`. The core says what goes together, `records/ticket.rs`: an epic is in no sprint and in no other epic.

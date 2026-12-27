@@ -81,7 +81,7 @@
 .row {
   box-sizing: border-box;
   width: calc(100% - 8px);
-  height: 26px;
+  height: 24px;
   border-radius: 6px;
   outline: none;
 }
@@ -92,7 +92,7 @@
   align-items: center;
   gap: 6px;
   height: 100%;
-  padding: 0 4px 0 calc(4px + min(var(--tree-item-level, 1) - 1, 8) * 18px);
+  padding: 0 4px 0 calc(2px + min(var(--tree-item-level, 1) - 1, 8) * 16px);
 }
 
 .row svg {
@@ -138,7 +138,7 @@
   box-sizing: border-box;
   width: calc(100% - 8px);
   height: 2px;
-  padding-left: calc(12px + min(var(--tree-item-level, 1) - 1, 8) * 18px);
+  padding-left: calc(10px + min(var(--tree-item-level, 1) - 1, 8) * 16px);
 }
 
 .line[data-drop-target]::before {

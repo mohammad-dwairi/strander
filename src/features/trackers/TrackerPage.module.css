@@ -54,17 +54,16 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.space {
-  flex: 1;
-}
-
 .find {
   display: flex;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  flex: 0 1 150px;
-  min-width: 80px;
+  /* It takes what the others leave, so that a narrow window shortens it before the name of the tracker. */
+  flex: 1 0 80px;
+  min-width: 0;
+  max-width: 150px;
+  margin-left: auto;
   height: 28px;
   padding: 0 8px;
   border-radius: 6px;

@@ -96,7 +96,7 @@
   align-items: center;
   gap: 6px;
   height: 100%;
-  padding: 0 6px 0 calc(2px + min(var(--tree-item-level, 1) - 1, 12) * 14px);
+  padding: 0 6px 0 calc(2px + min(var(--tree-item-level, 1) - 1, 12) * 16px);
 }
 
 .row[data-hovered] {
