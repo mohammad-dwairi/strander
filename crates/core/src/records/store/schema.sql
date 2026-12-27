@@ -197,6 +197,27 @@ CREATE TABLE comments (
 ) STRICT;
 CREATE INDEX comments_by_ticket ON comments (ticket_id);
 
+-- The files that are attached to a ticket. The bytes of each are in the folder `attachments` beside the database, under its
+-- id.
+CREATE TABLE attachments (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  ticket_id TEXT NOT NULL REFERENCES tickets (id),
+  name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  author_id TEXT NOT NULL REFERENCES people (id),
+  created_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX attachments_by_ticket ON attachments (ticket_id);
+
+-- The ids of attachments that were deleted and whose file is not gone yet. However one is deleted, it comes in here.
+CREATE TABLE deleted_files (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE
+) STRICT;
+CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments
+BEGIN INSERT INTO deleted_files (id) VALUES (OLD.id); END;
+
 -- The plans, documents and canvases that a ticket is linked to.
 CREATE TABLE ticket_links (
   number INTEGER PRIMARY KEY,
@@ -224,7 +245,7 @@ CREATE TABLE changes (
   -- The project that the record is in, or is.
   project_id TEXT,
   -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `codebase`, `tracker`, `column`, `sprint`, `ticket`,
-  -- `criterion`, `comment` or `reference`.
+  -- `criterion`, `comment`, `attachment` or `reference`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.
   record_id TEXT,

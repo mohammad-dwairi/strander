@@ -50,7 +50,9 @@ crates/core/        strander-core: everything Strander does without a window. It
   src/values.rs     values that hold their own rule, such as an id or a line of text
 src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates the window, locked
-  src/folder_choice.rs  the dialog of the system in which a person chooses a folder
+  src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
+  src/folder_choice.rs  the one for the folder of a codebase
+  src/files.rs      the ones for attached files, and the app that opens one
   src/commands/     the commands, one file per area
   build.rs          every command, by name
   capabilities/     what the window may call
@@ -105,6 +107,12 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   as `PAY-12`. The core says what goes together, `records/ticket.rs`: an epic is in no sprint and in no other epic.
   A criterion and a comment are records of their own, a comment with its author, so that several people can write at once
   one day. There is nobody to assign one to yet.
+- **An attachment** is Strander's own copy of a file that the person chose, `records/attachment.rs`. The database has its name and
+  size, and the folder `attachments` beside it the bytes, under the id alone, so no name is ever a path there. A copy is complete before
+  the database knows of it. It is removed once the database has forgotten it, by way of the table `deleted_files`, which a trigger fills
+  however an attachment is deleted. A file is never removed because the database does not know it: an older database that somebody put
+  back would lose its files. A click opens one, or saves a copy when `can_open` says that its kind is never opened. A backup of
+  `strander.db` alone is without them, and the copy from before an update is too.
 - **Tickets have one order**, that of the person, over the whole tracker. The board, a sprint and the backlog each show
   a part of it. A drop names the ticket that comes behind, in the whole order, and only the core gives places.
 - **A lane of a board** is an epic, a priority or a label. A card that is dropped into another lane gets what that one
@@ -286,8 +294,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
   is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
   changes something its own.
-- **Deleted for good means so.** When an item, a reminder, a tracker, a ticket, a comment or a project is deleted, what the changes say of it goes too, and
-  its bytes in `strander.db` are written over. All other changes go after 90 days. The copy from before an update still has
+- **Deleted for good means so.** When an item, a reminder, a tracker, a ticket, a comment, an attachment or a project is deleted, what the changes say of it goes too, and
+  its bytes in `strander.db` are written over. The file of an attachment is removed. All other changes go after 90 days. The copy from before an update still has
   it, until the next one, and so does the `rover.db` that was copied.
 - **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is
   told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
@@ -318,8 +326,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
 everything through commands, holds no secret and never reaches the network. It never reads a file itself: the core reads
-and writes for it what is in the codebases that a person linked, and nothing else. The processes that it can ask for are the
-person's shell in a terminal, and Git in a codebase that they linked.
+and writes for it what is in the codebases that a person linked and the files that they attached, and nothing else. The processes
+that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, and the app for an attached file.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
@@ -352,6 +360,17 @@ person's shell in a terminal, and Git in a codebase that they linked.
   link allows. No command takes the path of a folder: the page names a codebase by its id, and a file by its way in it. A
   way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder
   cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
+- A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
+  No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
+  100 MB, and never a folder, a pipe or a device. A copy is never saved over Strander's own files.
+- An attached file is opened when the person asks for it, and by no text, link or launch. `files.rs` hands it to the system, without a shell.
+  Only the kinds in `OPENED` of `records/attachment.rs` are opened, which are the ones that an app shows: never a program, a script, an
+  installer, a page or a drawing that a browser would run, or a document with macros. A kind that is not listed can only be saved. The app gets a
+  copy of its own that cannot be written, which the next launch removes.
+- Every file that leaves Strander, to be opened or saved, has the mark of macOS for a download, `com.apple.quarantine`, so Gatekeeper and the
+  apps check it as they would have before. Only a disk that keeps no such marks is without it.
+- The name of an attached file and what is in it never get into the log. The signs in a name that turn the direction of a text are taken out,
+  so that no program looks like a picture.
 - Git's own folder, `.git`, is neither listed nor read nor written, under any spelling that the disk of a Mac takes for it, because
   what stands in it can start programs.
 - The core runs Git in the folder of a linked codebase alone, never in a repository around it, and decides every argument. The

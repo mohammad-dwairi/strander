@@ -385,6 +385,7 @@ fn delete(transaction: &Transaction<'_>, column: &str, id: Id) -> rusqlite::Resu
         format!("DELETE FROM ticket_links WHERE {of_tickets}"),
         format!("DELETE FROM comments WHERE {of_tickets}"),
         format!("DELETE FROM criteria WHERE {of_tickets}"),
+        format!("DELETE FROM attachments WHERE {of_tickets}"),
         // A ticket names another one of the same tracker, which would have to go later.
         format!("UPDATE tickets SET parent_id = NULL WHERE {of_trackers}"),
         format!("DELETE FROM tickets WHERE {of_trackers}"),

@@ -14,6 +14,7 @@ import type { Criterion } from "../../ipc/types/Criterion";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
 import type { TrackerAt } from "../../ipc/types/TrackerAt";
 import { errorWords, momentWords } from "../words";
+import { Attachments } from "./Attachments";
 import { KindMark, StateWord } from "./Marks";
 import { NewLine } from "./NewLine";
 import { type TicketTask, useTicketTask } from "./queries";
@@ -162,6 +163,16 @@ export function TicketBody({
             )
           }
         />
+      )}
+      {ticket && (
+        <section aria-label="Attachments">
+          <Heading>Attachments</Heading>
+          <Attachments
+            tracker={tracker}
+            ticketId={id}
+            attachments={ticket.attachments}
+          />
+        </section>
       )}
       {ticket && (
         <Comments

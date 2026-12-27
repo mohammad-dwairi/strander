@@ -96,6 +96,7 @@ const make = (
     description: "",
     criteria: [],
     comments: [],
+    attachments: [],
     linked: [],
   };
   put(ticket);
@@ -245,6 +246,29 @@ function answer(command: string, args: never): unknown {
       const { ticketId, id, text } = of<"add_comment">();
       const ticket = find(ticketId);
       ticket.comments.push({ id, revision: 1, authorId: "me", text, ...dates });
+      return changed(ticket);
+    }
+    case "attach_files": {
+      const ticket = find(of<"attach_files">().ticketId);
+      const file = { authorId: "me", createdAt: dates.createdAt };
+      ticket.attachments.push(
+        { ...file, id: "f1", name: "Offer.pdf", size: 82_400, canOpen: true },
+        { ...file, id: "f2", name: "run.sh", size: 12, canOpen: false },
+      );
+      const error = { kind: "user", code: "attachment.too-large", message: "" };
+      return {
+        ticket: changed(ticket),
+        refused: [{ name: "film.mov", error }],
+      };
+    }
+    case "open_attachment":
+      return null;
+    case "save_attachment":
+      return true;
+    case "delete_attachment": {
+      const { ticketId, id } = of<"delete_attachment">();
+      const ticket = find(ticketId);
+      ticket.attachments = ticket.attachments.filter((one) => one.id !== id);
       return changed(ticket);
     }
     case "link_ticket": {
@@ -618,6 +642,55 @@ describe("an item of a tracker", () => {
       expect(tickets[1].summary.title).toBe("Ask for the code again"),
     );
     await expectNoViolations();
+  });
+
+  it("should have files, which are opened, saved and deleted", async () => {
+    fill(true);
+    await open("Trackers");
+    await user.click(await screen.findByRole("button", { name: /PAY-2/ }));
+    const beside = region("PAY-2");
+    await user.click(
+      await beside.findByRole("button", { name: "Attach files…" }),
+    );
+
+    // Each click does the most that Strander allows for the kind of the file.
+    await user.click(
+      await beside.findByRole("button", { name: "Open Offer.pdf" }),
+    );
+    expect(beside.getByText("82 kB")).toBeTruthy();
+    expect(last("open_attachment")).toMatchObject({ id: "f1" });
+    await user.click(
+      beside.getByRole("button", { name: "Save a copy of run.sh" }),
+    );
+    expect(last("save_attachment")).toMatchObject({ id: "f2" });
+    await expectNoViolations();
+
+    const files = within(beside.getByRole("region", { name: "Attachments" }));
+    await user.click(files.getAllByRole("button", { name: "More" })[1]);
+    expect(screen.queryByRole("menuitem", { name: "Open" })).toBeNull();
+    await choose("Delete…");
+    await user.click(
+      await screen.findByRole("button", { name: "Delete file" }),
+    );
+    await waitFor(() =>
+      expect(beside.queryByRole("button", { name: /run.sh/ })).toBeNull(),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should say which file could not be attached", async () => {
+    fill(true);
+    await open("Trackers");
+    await user.click(await screen.findByRole("button", { name: /PAY-2/ }));
+    const beside = region("PAY-2");
+
+    await user.click(
+      await beside.findByRole("button", { name: "Attach files…" }),
+    );
+
+    expect((await beside.findByRole("alert")).textContent).toBe(
+      "“film.mov” was not attached. A file can have 100 MB at most.",
+    );
   });
 
   it("should have subtasks, points, labels and a day", async () => {

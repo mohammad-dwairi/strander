@@ -29,6 +29,8 @@ const EPIC: usize = 41;
 const STORY: usize = 42;
 /// The first version with trackers.
 const HAS_TRACKERS: u32 = 7;
+/// The first version with files that are attached.
+const HAS_ATTACHMENTS: u32 = 8;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -100,6 +102,7 @@ async fn fill(records: &Records) {
         }
     }
     fill_tracker(records).await;
+    fill_attachment(records).await;
 }
 
 fn tracker() -> TrackerAt {
@@ -148,6 +151,22 @@ async fn fill_tracker(records: &Records) {
         details(json!({"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}));
     (records.start_sprint(at, sprint, 1, plan).await).unwrap();
     (records.finish_sprint(at, sprint, None).await).unwrap();
+}
+
+async fn fill_attachment(records: &Records) {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("Offer 🎉.pdf");
+    fs::write(&file, "400 ms").unwrap();
+    let attached = records.attach_file(tracker(), id(STORY), id(71), file);
+    attached.await.unwrap();
+}
+
+/// A stored database is without the files beside it.
+async fn check_attachment(records: &Records) {
+    let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+    let attachment = json!({"id": id(71), "name": "Offer 🎉.pdf", "size": 6, "canOpen": true});
+    assert_eq!(story.attachments.len(), 1);
+    has(&story.attachments[0], &attachment);
 }
 
 async fn check_tracker(records: &Records) {
@@ -259,6 +278,13 @@ async fn check(records: &Records, version: u32) {
         fill_tracker(records).await;
         check_tracker(records).await;
     }
+
+    if version < HAS_ATTACHMENTS {
+        let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+        assert_eq!(story.attachments, []);
+        fill_attachment(records).await;
+    }
+    check_attachment(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -294,7 +320,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_TRACKERS).await;
+    check(&records, HAS_ATTACHMENTS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

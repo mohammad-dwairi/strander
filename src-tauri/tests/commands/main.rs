@@ -2,6 +2,7 @@
 
 mod access;
 mod arguments;
+mod attachments;
 mod capabilities;
 mod codebases;
 mod command_list;
@@ -25,6 +26,7 @@ use strander_core::config::LogLevel;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
+use strander_lib::files::Files;
 use strander_lib::folder_choice::FolderChoice;
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -55,6 +57,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "arrange_ticket",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "properties": [{"name": "due", "value": null}], "spot": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "attach_files",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -167,6 +174,11 @@ const COMMANDS: &[Command] = &[
         name: "create_workspace",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "name": "Acme"}"#,
         fails_with: None,
+    },
+    Command {
+        name: "delete_attachment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "delete_comment",
@@ -309,6 +321,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "open_attachment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "open_terminal",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24, "codebase": null}"#,
         fails_with: None,
@@ -376,6 +393,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "rollback_files",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "paths": ["src/main.rs"]}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "save_attachment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -464,13 +486,27 @@ fn logged() -> Vec<Value> {
         .collect()
 }
 
-/// The app with its files in `folder`, writing to the process's log. Its person chooses no folder.
+/// The app with its files in `folder`, writing to the process's log. Its person chooses nothing in any dialog.
 fn app(folder: &Path) -> App<MockRuntime> {
     app_choosing(folder, None)
 }
 
 /// The app of a person who chooses the folder `chosen` whenever they are asked for one.
 fn app_choosing(folder: &Path, chosen: Option<PathBuf>) -> App<MockRuntime> {
+    app_with(folder, chosen, files_chosen(vec![], None))
+}
+
+/// The dialogs for files of a person who always chooses `files`, and `place` for a copy. The apps of their system open what
+/// has the word "opens" in it.
+fn files_chosen(files: Vec<PathBuf>, place: Option<PathBuf>) -> Files {
+    Files::new(
+        move || Box::pin(std::future::ready(files.clone())),
+        move |name| Box::pin(std::future::ready(place.as_ref().map(|at| at.join(name)))),
+        |file| Ok(fs::read_to_string(file)?.contains("opens")),
+    )
+}
+
+fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     mock_builder()
         .manage(PageLimit::default())
@@ -481,6 +517,7 @@ fn app_choosing(folder: &Path, chosen: Option<PathBuf>) -> App<MockRuntime> {
             vec![folder.into()],
             move || Box::pin(std::future::ready(chosen.clone())),
         ))
+        .manage(files)
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

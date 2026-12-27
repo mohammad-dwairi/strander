@@ -23,6 +23,7 @@ pub(super) const STEPS: &[Step] = &[
     know_pages,
     know_codebases,
     know_trackers,
+    know_attachments,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -57,6 +58,29 @@ fn know_codebases(transaction: &Transaction<'_>) -> Result<(), RecordError> {
            created_at INTEGER NOT NULL,
            UNIQUE (project_id, folder)
          ) STRICT;",
+    )?;
+    Ok(())
+}
+
+/// A ticket can have files attached from now on. One from before has none.
+fn know_attachments(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE attachments (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  ticket_id TEXT NOT NULL REFERENCES tickets (id),
+  name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  author_id TEXT NOT NULL REFERENCES people (id),
+  created_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX attachments_by_ticket ON attachments (ticket_id);
+CREATE TABLE deleted_files (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE
+) STRICT;
+CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments
+BEGIN INSERT INTO deleted_files (id) VALUES (OLD.id); END;",
     )?;
     Ok(())
 }

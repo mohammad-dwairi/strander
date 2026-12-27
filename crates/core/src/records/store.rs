@@ -16,6 +16,7 @@ use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavio
 use self::update::Step;
 use super::RecordError;
 
+mod attachments;
 mod changes;
 mod codebases;
 mod columns;
@@ -69,7 +70,19 @@ impl Store {
         &self,
         work: impl FnOnce(&Transaction<'_>) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
-        self.with(TransactionBehavior::Immediate, work)
+        let done = self.with(TransactionBehavior::Immediate, work)?;
+        self.remove_deleted_files();
+        Ok(done)
+    }
+
+    /// Whatever was deleted is gone for the person by now, so a file that is still there fails nothing.
+    fn remove_deleted_files(&self) {
+        let kept = (self.connection.lock()).unwrap_or_else(PoisonError::into_inner);
+        if let Some(connection) = &*kept
+            && let Err(error) = attachments::remove_deleted(connection, &self.data_folder)
+        {
+            log::warn!("The files of deleted attachments could not be removed: {error}");
+        }
     }
 
     fn with<T>(
@@ -85,6 +98,7 @@ impl Store {
                 if let Some(former) = &self.former_folder {
                     take_over(former, &self.data_folder)?;
                 }
+                attachments::tidy(&self.data_folder);
                 kept.insert(open(&self.data_folder, update::STEPS)?)
             }
         };
@@ -102,10 +116,13 @@ impl Store {
     }
 }
 
+fn on_disk(error: io::Error) -> RecordError {
+    RecordError::Storage(error.to_string())
+}
+
 /// Copies the database from when Strander was called Rover, once: when there is none of Strander yet. That one stays as it
 /// is, for the person to go back to.
 fn take_over(former_folder: &Path, data_folder: &Path) -> Result<(), RecordError> {
-    let on_disk = |error: io::Error| RecordError::Storage(error.to_string());
     let former = former_folder.join(FORMER_FILE_NAME);
     if fs::exists(data_folder.join(FILE_NAME)).map_err(on_disk)?
         || !fs::exists(&former).map_err(on_disk)?
@@ -120,7 +137,7 @@ fn take_over(former_folder: &Path, data_folder: &Path) -> Result<(), RecordError
 
 /// Opens the database and brings it to the version after the last of `steps`.
 fn open(data_folder: &Path, steps: &[Step]) -> Result<Connection, RecordError> {
-    fs::create_dir_all(data_folder).map_err(|error| RecordError::Storage(error.to_string()))?;
+    fs::create_dir_all(data_folder).map_err(on_disk)?;
     let path = data_folder.join(FILE_NAME);
     if matches!(fs::exists(&path), Ok(false)) {
         // What cannot be read is found out in memory, so that it leaves no empty database behind.
