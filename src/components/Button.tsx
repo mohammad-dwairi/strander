@@ -38,6 +38,8 @@ export interface IconButtonProps extends OwnProps {
   readonly label: string;
   /** The keys that do the same, such as "⌘N". */
   readonly shortcut?: string;
+  /** How many there are, beside the icon. The label says it too. */
+  readonly count?: number;
 }
 
 /** An action drawn as an icon alone, which a tooltip names. */
@@ -45,12 +47,14 @@ export function IconButton({
   icon,
   label,
   shortcut,
+  count,
   ...props
 }: IconButtonProps) {
   return (
     <TooltipTrigger>
       <AriaButton {...props} aria-label={label} className={styles.icon}>
         <Icon name={icon} />
+        {count !== undefined && <span className={styles.count}>{count}</span>}
       </AriaButton>
       <Tooltip className={styles.tooltip}>
         {label}

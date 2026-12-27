@@ -99,6 +99,38 @@ const reasons: Record<string, string> = {
     "Your Mac does not let Strander at this file. Look at its permissions, then try again.",
   "code.changed":
     "Another program changed this file while you wrote in it. Choose which text stays.",
+  "git.missing":
+    "Git is not installed on this Mac. Install it, for example with “xcode-select --install” in the terminal, then try again.",
+  "git.no-repository": "This codebase has no Git any more.",
+  "git.half-done":
+    "A merge or a rebase is not finished. Finish it in the terminal or in your IDE first.",
+  "git.no-identity":
+    "Git does not know who commits. Set your name and address in the terminal, with “git config --global user.name” and “git config --global user.email”, then commit again.",
+  "git.nothing": "There is nothing to commit in the files that you chose.",
+  "git.no-branch": "This branch does not exist any more.",
+  "git.no-branch-name":
+    "Git takes no such name for a branch. Use letters, digits, dashes and slashes.",
+  "git.branch-taken": "There is a branch with that name already.",
+  "git.would-overwrite":
+    "Changes that you did not commit stand in the way. Commit them first.",
+  "git.no-remote":
+    "This repository has no remote yet, so there is nowhere to send commits to or to get them from. Add one in the terminal, with “git remote add origin” and its address.",
+  "git.no-upstream":
+    "This branch is not at the remote yet, so there is nothing to pull. Push it first.",
+  "git.unreachable":
+    "The remote could not be reached. Look at your connection and at its address, then try again.",
+  "git.not-allowed":
+    "The remote did not let you in. Sign in with Git in the terminal once, or add your key there, then try again.",
+  "git.behind":
+    "The remote has commits that you do not have yet. Pull them first, then push again.",
+  "git.diverged":
+    "You and the remote both have new commits. Merge puts the two together with a commit of its own. Rebase puts yours on top.",
+  "git.conflict":
+    "You and the remote changed the same lines, so nothing was pulled and everything is as it was. Pull in the terminal or in your IDE, where you can choose what stays.",
+  "git.too-slow": "Git took too long, so Strander stopped it.",
+  "git.refused": "Git refused this.",
+  "git.unsaved":
+    "A file that is open could not be saved, so nothing was done. Look at it first.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",

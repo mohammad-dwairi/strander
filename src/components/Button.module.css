@@ -83,6 +83,20 @@
   color: var(--text-strong);
 }
 
+.icon:has(.count) {
+  gap: 3px;
+  width: auto;
+  padding: 0 7px;
+}
+
+.count {
+  font-size: 12px;
+}
+
+.icon[data-disabled] {
+  opacity: 0.6;
+}
+
 .tooltip {
   display: flex;
   gap: 8px;

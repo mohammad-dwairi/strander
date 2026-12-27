@@ -118,6 +118,20 @@ describe("the open files", () => {
     expect(file().error?.code).toBe("code.changed");
   });
 
+  it("should say whether the disk has all that is typed in a codebase, also while a save is under way", async () => {
+    const { all, type } = await open();
+    type("a");
+    void all.save(id);
+    type("b");
+    expect(await all.settle("c")).toBe(true);
+    expect([...disk!].sort().join("")).toBe("abeno");
+
+    type("d");
+    failure = "code.read-only";
+    expect(await all.settle("other")).toBe(true);
+    expect(await all.settle("c")).toBe(false);
+  });
+
   it("should keep the text that the person chooses", async () => {
     const mine = await open();
     mine.type("a");

@@ -8,6 +8,7 @@ import {
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
+import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
 import { CanvasPage } from "../features/canvas/CanvasPage";
@@ -18,6 +19,7 @@ import { FileIcon } from "../features/code/FileIcon";
 import { FilePage, FileState } from "../features/code/FilePage";
 import {
   codebaseName,
+  changesTabId,
   codeTabAt,
   codeTabId,
   codeTitle,
@@ -28,6 +30,11 @@ import { useOpenCodebase } from "../features/code/useOpenCodebase";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
+import { coloursOf } from "../features/git/changes";
+import { ChangesPage } from "../features/git/ChangesPage";
+import { CommitPanel } from "../features/git/CommitPanel";
+import { type CommitDraft, emptyDraft } from "../features/git/drafts";
+import { useGitState } from "../features/git/queries";
 import { Activity } from "../features/home/Activity";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
@@ -139,6 +146,11 @@ export function Frame({
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
   const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
+  const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false);
+  /** The commits that are being prepared, by their codebases. */
+  const [drafts, setDrafts] = useState<Readonly<Record<string, CommitDraft>>>(
+    {},
+  );
   const [captured, setCaptured] = useState(nothingCaptured);
   const [isNewOpen, setNewOpen] = useState(false);
   // Beside the contents, a narrow window would leave little of the page.
@@ -195,13 +207,41 @@ export function Frame({
     places.itemId && codebaseOf(places.itemId)
       ? codeTabAt(places.itemId)
       : undefined;
-  /** What is at the left: the contents or the code of the open project, which take turns there. */
+  const codebasePlace = project &&
+    codebase && {
+      workspaceId: workspace.id,
+      projectId: project.id,
+      id: codebase.id,
+    };
+  // The panels of the code and the page of a file ask for it again and again, and nothing else has to.
+  const git = useGitState(codebasePlace, false);
+  const filePlace = project &&
+    file && {
+      workspaceId: workspace.id,
+      projectId: project.id,
+      id: file.codebaseId,
+    };
+  /** What is at the left: the contents, the code of the open project or what was changed in it, which take turns there. */
   const left =
-    project && isCodeOpen ? "code" : isContentsShown ? "contents" : undefined;
-  const showLeft = (panel?: "contents" | "code") => {
+    project && isCommitOpen && git.data
+      ? "commit"
+      : project && isCodeOpen
+        ? "code"
+        : isContentsShown
+          ? "contents"
+          : undefined;
+  const showLeft = (panel?: "contents" | "code" | "commit") => {
+    setCommitOpen(panel === "commit");
     setCodeOpen(panel === "code");
-    if (panel !== "code") setContentsShown(panel === "contents");
+    if (!panel || panel === "contents") setContentsShown(panel === "contents");
   };
+  const colours = coloursOf(git.data?.changes);
+  const openFile = (path: string) =>
+    codebase &&
+    openItem(codeTabId({ codebaseId: codebase.id, path }), project?.id);
+  const openChanges = (path: string) =>
+    codebase &&
+    openItem(changesTabId({ codebaseId: codebase.id, path }), project?.id);
   const listed = listedAt(places.itemId);
   const isHome =
     !listed && !file && !itemList.some(({ id }) => id === places.itemId);
@@ -450,6 +490,17 @@ export function Frame({
               <Icon name="code" />
             </button>
           )}
+          {project && git.data && (
+            <button
+              type="button"
+              aria-label="Commit"
+              aria-pressed={left === "commit"}
+              className={styles.switch}
+              onClick={() => showLeft(left === "commit" ? undefined : "commit")}
+            >
+              <Icon name="commit" />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Terminal"
@@ -492,17 +543,32 @@ export function Frame({
                 openPath={
                   file?.codebaseId === codebase?.id ? file?.path : undefined
                 }
-                onOpen={(path) =>
-                  codebase &&
-                  openItem(
-                    codeTabId({ codebaseId: codebase.id, path }),
-                    project.id,
-                  )
-                }
+                onOpen={openFile}
                 openFolders={openFolders}
                 onOpenFolders={changeFolders}
                 onLink={() => setDialog("link-codebase")}
                 onUnlink={({ id }) => setUnlinkedId(id)}
+                files={codeFiles}
+                onCommit={() => showLeft("commit")}
+                onHide={() => showLeft()}
+              />
+            )}
+            {left === "commit" && codebasePlace && git.data && (
+              <CommitPanel
+                key={codebasePlace.id}
+                codebase={codebasePlace}
+                state={git.data}
+                files={codeFiles}
+                draft={drafts[codebasePlace.id] ?? emptyDraft}
+                onDraft={(draft) =>
+                  setDrafts((all) => ({ ...all, [codebasePlace.id]: draft }))
+                }
+                openPath={
+                  file?.isChanges && file.codebaseId === codebasePlace.id
+                    ? file.path
+                    : undefined
+                }
+                onOpen={openChanges}
                 onHide={() => showLeft()}
               />
             )}
@@ -577,12 +643,16 @@ export function Frame({
                             ? {
                                 id,
                                 icon: <FileIcon name={nameOf(code.path)} />,
-                                title: codeTitle(
+                                title: `${codeTitle(
                                   code.path,
                                   places.tabs.flatMap(
                                     (id) => codeTabAt(id)?.path ?? [],
                                   ),
-                                ),
+                                )}${code.isChanges ? ", changes" : ""}`,
+                                change:
+                                  code.codebaseId === codebase?.id
+                                    ? colours.get(code.path)
+                                    : undefined,
                               }
                             : [];
                         const open = itemList.find((other) => other.id === id);
@@ -607,9 +677,26 @@ export function Frame({
                       onMouseDownCapture={dropRepeatedClick}
                       onClickCapture={dropRepeatedClick}
                     >
-                      {file && places.itemId && (
+                      {file && places.itemId && !file.isChanges && (
                         <FileState id={places.itemId} files={codeFiles} />
                       )}
+                      {file &&
+                        file.codebaseId === codebase?.id &&
+                        (file.isChanges
+                          ? colours.get(file.path) !== "removed" && (
+                              <IconButton
+                                icon="code"
+                                label="Open the file"
+                                onPress={() => openFile(file.path)}
+                              />
+                            )
+                          : colours.has(file.path) && (
+                              <IconButton
+                                icon="compare"
+                                label="Show what changed"
+                                onPress={() => openChanges(file.path)}
+                              />
+                            ))}
                       {place && (
                         <ItemActions
                           key={place.id}
@@ -679,16 +766,22 @@ export function Frame({
                       writings={writings}
                     />
                   )}
-                  {file && project && (
+                  {file && filePlace && !file.isChanges && (
                     <FilePage
                       key={places.itemId}
-                      codebase={{
-                        workspaceId: workspace.id,
-                        projectId: project.id,
-                        id: file.codebaseId,
-                      }}
+                      codebase={filePlace}
                       path={file.path}
                       files={codeFiles}
+                    />
+                  )}
+                  {file && filePlace && file.isChanges && (
+                    <ChangesPage
+                      key={places.itemId}
+                      codebase={filePlace}
+                      path={file.path}
+                      onOpen={() =>
+                        openItem(codeTabId(file), filePlace.projectId)
+                      }
                     />
                   )}
                   {listed && (

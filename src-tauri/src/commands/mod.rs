@@ -7,6 +7,7 @@ pub mod arguments;
 pub mod codebases;
 pub mod error;
 pub mod folders;
+pub mod git;
 pub mod items;
 pub mod logging;
 pub mod projects;
@@ -32,6 +33,15 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         folders::list_folders,
         folders::move_folder,
         folders::sort_folder,
+        git::commit_files,
+        git::create_branch,
+        git::fetch_commits,
+        git::list_branches,
+        git::pull_commits,
+        git::push_commits,
+        git::read_committed_file,
+        git::read_git_state,
+        git::switch_branch,
         items::change_item,
         items::create_item,
         items::delete_item,

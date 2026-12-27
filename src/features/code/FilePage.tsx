@@ -3,6 +3,7 @@ import { Banner } from "../../components/Banner";
 import { CodeView } from "../../components/code/CodeView";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import { errorWords } from "../words";
+import { useCommitted, useGitState } from "../git/queries";
 import { type CodeFiles, type OpenFile, useCodeFiles } from "./codeFiles";
 import styles from "./FilePage.module.css";
 import { codeTabId, nameOf } from "./places";
@@ -30,6 +31,12 @@ export function FilePage({ codebase, path, files }: FilePageProps) {
       void files.save(id);
     };
   }, [files, workspaceId, projectId, codebaseId, path, id]);
+
+  const git = useGitState(codebase);
+  // A new file has no line that was there before, so none is marked.
+  const { data: before } = useCommitted(codebase, path, git.data?.head);
+  const editor = file?.editor;
+  useEffect(() => editor?.compare(before ?? undefined), [editor, before]);
 
   return (
     <article aria-label={nameOf(path)} className={styles.page}>

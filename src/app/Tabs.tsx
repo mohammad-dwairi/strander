@@ -12,6 +12,8 @@ export interface Tab {
   readonly icon: ReactNode;
   readonly title: string;
   readonly isDocument?: boolean;
+  /** What was done to the file since the last commit, which colours its name. */
+  readonly change?: string;
 }
 
 export interface TabsProps {
@@ -72,7 +74,7 @@ export function Tabs({
           Home
         </Button>
       </span>
-      {tabs.map(({ id, icon, title }) => (
+      {tabs.map(({ id, icon, title, change }) => (
         <span
           key={id}
           {...order.tab(id, styles.tab)}
@@ -84,7 +86,9 @@ export function Tabs({
             onPress={() => onOpen(id)}
           >
             {icon}
-            <span className={styles.title}>{title}</span>
+            <span className={styles.title} data-change={change}>
+              {title}
+            </span>
           </Button>
           <Button
             aria-label={`Close ${title}`}

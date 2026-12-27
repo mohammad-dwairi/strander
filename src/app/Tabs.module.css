@@ -56,6 +56,10 @@
   flex: none;
 }
 
+.title[data-change] {
+  color: var(--change);
+}
+
 .title {
   overflow: hidden;
   text-overflow: ellipsis;

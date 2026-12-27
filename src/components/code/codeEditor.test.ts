@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  type CodeEditor,
-  createCodeEditor,
-  difference,
-  indentOf,
-} from "./codeEditor";
+import { type CodeEditor, createCodeEditor, indentOf } from "./codeEditor";
+import { difference } from "./difference";
 
 let editor: CodeEditor | undefined;
 afterEach(() => {
@@ -94,6 +90,25 @@ describe("the difference of two texts", () => {
       ? from.slice(0, change.from) + change.insert + from.slice(change.to)
       : from;
     expect(changed).toBe(to);
+  });
+});
+
+describe("the marks of changes", () => {
+  const marks = () =>
+    [...document.querySelectorAll<HTMLElement>(".cm-change")].map(
+      (mark) => mark.dataset.change,
+    );
+
+  it("should say of each line what was done to it, and follow what is typed", () => {
+    const { editor, content } = open("one\n2\nthree\nnew\nfour\nsix\n");
+    expect(marks()).toEqual([]);
+
+    editor.compare("one\ntwo\nthree\nfour\nfive\nsix\n");
+    expect(marks()).toEqual(["modified", "added", "removed"]);
+    pasteInto(content, { "text/plain": "x" });
+    expect(marks()).toEqual(["modified", "modified", "added", "removed"]);
+    editor.compare();
+    expect(marks()).toEqual([]);
   });
 });
 

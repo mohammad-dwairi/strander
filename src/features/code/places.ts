@@ -7,18 +7,30 @@ export interface CodePlace {
 }
 
 const PREFIX = "code:";
+const CHANGES = "changes:";
 
 /** The id of the tab of a file. No item has it, because theirs are UUIDs. */
 export const codeTabId = ({ codebaseId, path }: CodePlace) =>
   `${PREFIX}${codebaseId}/${path}`;
 
-/** The file whose tab has that id, or nothing for any other tab. */
-export function codeTabAt(id?: string): CodePlace | undefined {
-  if (!id?.startsWith(PREFIX)) return undefined;
-  const slash = id.indexOf("/");
+/** The id of the tab that shows what was changed in a file. */
+export const changesTabId = (place: CodePlace) => CHANGES + codeTabId(place);
+
+export interface CodeTab extends CodePlace {
+  /** Whether it shows what was changed in the file, and not the file itself. */
+  readonly isChanges: boolean;
+}
+
+/** The file whose tab has that id, or nothing for a tab of anything else. */
+export function codeTabAt(id?: string): CodeTab | undefined {
+  const isChanges = id?.startsWith(CHANGES) ?? false;
+  const own = isChanges ? id!.slice(CHANGES.length) : id;
+  if (!own?.startsWith(PREFIX)) return undefined;
+  const slash = own.indexOf("/");
   return {
-    codebaseId: id.slice(PREFIX.length, slash),
-    path: id.slice(slash + 1),
+    codebaseId: own.slice(PREFIX.length, slash),
+    path: own.slice(slash + 1),
+    isChanges,
   };
 }
 

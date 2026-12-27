@@ -78,6 +78,8 @@ beforeEach(() => {
       case "list_recent_items":
       case "list_reminders":
         return [];
+      case "read_git_state":
+        return null;
       case "list_codebases":
         return linked;
       case "link_codebase": {

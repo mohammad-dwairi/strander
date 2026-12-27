@@ -61,7 +61,7 @@
   --code-keyword: #cf8e6d;
   --code-string: #6aab73;
   --code-escape: #c9a05c;
-  --code-comment: #868a93;
+  --code-comment: #90949d;
   --code-number: #2aacb8;
   --code-function: #56a8f5;
   --code-annotation: #b3ae60;
@@ -70,6 +70,16 @@
   --code-selection: #2b3a5e;
   --code-match: #2d3038;
   --code-found: #45401f;
+
+  /* What was changed since the last commit: names and marks, and the grounds of the lines. */
+  --git-added: #7cc28a;
+  --git-modified: #7fa8ff;
+  --git-removed: #ef9280;
+  --git-conflicted: #e29a5b;
+  --diff-added: #1d2c21;
+  --diff-modified: #1f2839;
+  --diff-removed: #35242a;
+  --diff-blank: #1f2024;
 
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;

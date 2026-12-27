@@ -175,6 +175,18 @@ export function createCodeFiles(core: CodeCore) {
     if (!rests.has(id) || all.get(id)?.isEnding) return save(id);
   }
 
+  /** Waits for a state of the files. */
+  const until = (isSo: () => boolean) =>
+    new Promise<void>((resolve) => {
+      const look = () => {
+        if (!isSo()) return;
+        listeners.delete(look);
+        resolve();
+      };
+      listeners.add(look);
+      look();
+    });
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -204,6 +216,27 @@ export function createCodeFiles(core: CodeCore) {
 
     /** Saves at once what is typed anywhere. */
     saveAll: () => [...all.keys()].forEach((id) => void save(id)),
+
+    /** Saves what is typed in a codebase, and says whether the disk has all of it then. */
+    async settle(codebaseId: string) {
+      const own = () =>
+        [...all].filter(([, { codebase }]) => codebase.id === codebaseId);
+      // What was typed while it was saved is left for one more time each.
+      for (let times = 0; times < 5; times++) {
+        await Promise.all(own().map(([id]) => save(id)));
+        await until(() => own().every(([, { isSaving }]) => !isSaving));
+        const left = own().filter(([, { isUnsaved }]) => isUnsaved);
+        if (left.length === 0) return true;
+        if (left.some(([, { error }]) => error)) return false;
+      }
+      return false;
+    },
+
+    /** Reads every open file of a codebase again, after something else wrote them. */
+    checkAll: (codebaseId: string) =>
+      [...all].forEach(([id, { codebase }]) => {
+        if (codebase.id === codebaseId) void check(id);
+      }),
 
     /** Saves what is typed in a file and closes it once that is done. */
     end(id: string) {

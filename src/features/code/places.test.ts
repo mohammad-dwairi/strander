@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { fileIcon, folderIcon, iconAddress } from "./fileIcons";
-import { codeTabAt, codeTabId, codeTitle, foldersTo } from "./places";
+import {
+  codeTabAt,
+  changesTabId,
+  codeTabId,
+  codeTitle,
+  foldersTo,
+} from "./places";
 
 describe("the places of code", () => {
   it("should find a file by the id of its tab, and none for another tab", () => {
     const place = { codebaseId: "0193", path: "src/a b/c:d.ts" };
 
-    expect(codeTabAt(codeTabId(place))).toEqual(place);
+    expect(codeTabAt(codeTabId(place))).toEqual({ ...place, isChanges: false });
+    expect(codeTabAt(changesTabId(place))).toEqual({
+      ...place,
+      isChanges: true,
+    });
     expect(codeTabAt("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1")).toBeUndefined();
     expect(codeTabAt("all-document")).toBeUndefined();
     expect(codeTabAt()).toBeUndefined();

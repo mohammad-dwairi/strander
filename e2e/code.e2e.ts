@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
@@ -67,7 +68,7 @@ const paste = (text: string) =>
 describe("code in the built app", () => {
   before(async () => {
     mkdirSync(`${FOLDER}/src/shop`, { recursive: true });
-    mkdirSync(`${FOLDER}/.git`, { recursive: true });
+    execFileSync("git", ["init", FOLDER]);
     writeFileSync(FILE, JAVA);
     writeFileSync(`${FOLDER}/README.md`, "# Shop\n");
     mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true });

@@ -36,7 +36,8 @@ export function LinkCodebase({ place, onLinked, onClose }: LinkCodebaseProps) {
     >
       <p>
         Choose the folder of your code. Strander can read and change the files
-        in it, and nothing beside it.
+        in it, and nothing beside it. If the folder has Git, Strander runs Git
+        there too.
       </p>
       <p>
         A folder can hold settings that start programs, so link only one that
