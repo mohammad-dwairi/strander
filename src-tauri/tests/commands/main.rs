@@ -33,6 +33,7 @@ use strander_core::github::GitHub;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
+use strander_lib::apps::{Apps, InstalledApp};
 use strander_lib::files::Files;
 use strander_lib::folder_choice::FolderChoice;
 use strander_lib::web::Browser;
@@ -356,6 +357,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_apps",
+        valid_args: r#"{}"#,
+        fails_with: None,
+    },
+    Command {
         name: "list_branches",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),
@@ -453,6 +459,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "open_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "open_code_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "main.rs", "line": 1, "app": "dev.zed.Zed"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -743,6 +754,26 @@ fn browser_in(folder: &Path) -> Browser {
     Browser::new(move |address| fs::write(&opened, address).map(|()| true))
 }
 
+/// Two apps, of which one runs what it opens. What they are told to open is written down in `folder`.
+fn apps_in(folder: &Path) -> Apps {
+    let opened = folder.join("opened-in-app");
+    let app = |id: &str, name: &str| InstalledApp {
+        id: id.to_owned(),
+        name: name.to_owned(),
+    };
+    Apps::new(
+        move || {
+            vec![
+                app("com.apple.Terminal", "Terminal"),
+                app("dev.zed.Zed", "Zed"),
+            ]
+        },
+        move |id, file, line| {
+            fs::write(&opened, format!("{id} {}:{line}", file.display())).map(|()| true)
+        },
+    )
+}
+
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
@@ -769,6 +800,7 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
         .manage(files)
         .manage(GitHub::with(folder.join("gh")))
         .manage(browser_in(folder))
+        .manage(apps_in(folder))
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

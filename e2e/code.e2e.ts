@@ -233,6 +233,22 @@ describe("code in the built app", () => {
     );
   });
 
+  it("should open the file in an app that the person chooses, and offer it first the next time", async () => {
+    const menu = () => $("main").$("button[aria-label=More]").click();
+    const choice = (name: string) =>
+      $(`.//*[@role="menuitem"][contains(., "${name}")]`);
+
+    await menu();
+    await choice("Open with").click();
+    await choice("Example Editor").click();
+    await $("[role=menu]").waitForExist({ reverse: true });
+    await menu();
+    await choice("Open in Example Editor").click();
+
+    await $("[role=menu]").waitForExist({ reverse: true });
+    await expect($("[role=alert]")).not.toBeExisting();
+  });
+
   it("should follow the disk while nobody writes in it", async () => {
     const added = `New${Date.now()}.java`;
     writeFileSync(FILE, `// outside\n${JAVA}`);

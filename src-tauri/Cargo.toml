@@ -34,6 +34,13 @@ tauri-plugin-window-state = "2.5.1"
 ts-rs = { version = "12", features = ["serde-json-impl"] }
 uuid = { version = "1", features = ["v4"] }
 
+# Which apps are installed. Tauri has the same ones.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "objc2-uniform-type-identifiers"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSString", "NSURL"] }
+objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
+
 [dev-dependencies]
 syn = { version = "2", features = ["full"] }
 tauri = { version = "2", features = ["test"] }

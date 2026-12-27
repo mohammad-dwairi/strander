@@ -8,6 +8,7 @@ import type { Codebase } from "../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../ipc/types/CodebaseOfProject";
 import type { CodeEntry } from "../ipc/types/CodeEntry";
 import type { CodeFileChange } from "../ipc/types/CodeFileChange";
+import type { CodeFileForApp } from "../ipc/types/CodeFileForApp";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
 import type { CodeSearch } from "../ipc/types/CodeSearch";
@@ -36,6 +37,9 @@ let chosen: string | null;
 let refusal: string | undefined;
 let files: Record<string, string>;
 let saved: CodeFileChange[];
+/** What was opened in another app, and which one takes nothing. */
+let handedOn: CodeFileForApp[];
+let broken: string | undefined;
 /** What was looked for, and what holds the next answer back. */
 let searches: string[];
 let held: Promise<void> | undefined;
@@ -95,6 +99,8 @@ beforeEach(() => {
     "README.md": "# Shop\n",
   };
   saved = [];
+  handedOn = [];
+  broken = undefined;
   searches = [];
   held = undefined;
   mockIPC((command, payload) => {
@@ -152,6 +158,18 @@ beforeEach(() => {
         const { path, known } = args as CodeFileRead;
         const text = files[path];
         return text === known ? null : { text, stamp: text, canWrite: true };
+      }
+      case "list_apps":
+        return [
+          { id: "com.jetbrains.intellij", name: "IntelliJ IDEA" },
+          { id: "dev.zed.Zed", name: "Zed" },
+        ];
+      case "open_code_file": {
+        const file = args as CodeFileForApp;
+        if (file.app === broken)
+          throw { kind: "user", code: "code.no-app", message: "" };
+        handedOn.push(file);
+        return null;
       }
       case "write_code_file": {
         const change = args as CodeFileChange;
@@ -316,6 +334,43 @@ describe("code in a project", () => {
     await panel().findByRole("button", { name: "Link a codebase…" });
     expect(tabs().queryByRole("button", { name: "README.md" })).toBeNull();
     expect(Object.keys(files)).toHaveLength(3);
+  });
+});
+
+describe("a file in another app", () => {
+  const menu = () => user.click(screen.getByRole("button", { name: "More" }));
+  const press = async (name: string) =>
+    user.click(await screen.findByRole("menuitem", { name }));
+
+  it("should be saved and opened at the line of the cursor, in the app that was chosen last too", async () => {
+    files["src/main.rs"] = "// one\nfn total() {}\n";
+    await open();
+    await link();
+    await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}total{Enter}");
+    const editor = await screen.findByRole("textbox", { name: "main.rs" });
+    const view = EditorView.findFromDOM(editor)!;
+    view.dispatch({ changes: { from: 0, insert: "// new\n" } });
+    await screen.findByRole("button", { name: "More" });
+    await menu();
+    expect(screen.queryByRole("menuitem", { name: /^Open in/ })).toBeNull();
+    await press("Open with");
+    await press("Zed");
+
+    await waitFor(() => expect(handedOn).toHaveLength(1));
+    const file = { path: "src/main.rs", line: 3 };
+    expect(handedOn[0]).toMatchObject({ ...file, app: "dev.zed.Zed" });
+    expect(saved.at(-1)?.text).toBe("// new\n// one\nfn total() {}\n");
+
+    await menu();
+    await press("Open in Zed");
+    await waitFor(() => expect(handedOn).toHaveLength(2));
+
+    broken = "dev.zed.Zed";
+    await menu();
+    await press("Open in Zed");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "This app did not open the file.",
+    );
   });
 });
 

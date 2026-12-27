@@ -22,6 +22,7 @@ import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
+import { FileMenu } from "../features/code/FileMenu";
 import { FilePage, FileState } from "../features/code/FilePage";
 import {
   codebaseName,
@@ -34,7 +35,7 @@ import {
   codeTitle,
   nameOf,
 } from "../features/code/places";
-import { useCodebases } from "../features/code/queries";
+import { useCodebases, useOpenInApp } from "../features/code/queries";
 import { useOpenCodebase } from "../features/code/useOpenCodebase";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
@@ -403,6 +404,7 @@ export function Frame({
     ...(canCreate ? [] : (["project"] as const)),
   ];
   const newScratch = useCreateItem();
+  const inApp = useOpenInApp(codeFiles);
   const close = () => setDialog(undefined);
   const newKind = projectKinds.find((kind) => dialog === `new-${kind}`);
   // What is written is saved, and ends, wherever the person goes.
@@ -949,6 +951,17 @@ export function Frame({
                                 onPress={() => openChanges(file.path)}
                               />
                             ))}
+                      {file &&
+                        places.itemId &&
+                        !file.isChanges &&
+                        !file.commit &&
+                        !file.worktree && (
+                          <FileMenu
+                            onOpenIn={(app) =>
+                              inApp.mutate({ id: places.itemId!, app })
+                            }
+                          />
+                        )}
                       {place && (
                         <ItemActions
                           key={place.id}
@@ -998,6 +1011,11 @@ export function Frame({
                   {copying.error && (
                     <div className={styles.failure}>
                       <Banner>{errorWords(copying.error)}</Banner>
+                    </div>
+                  )}
+                  {inApp.error && inApp.variables.id === places.itemId && (
+                    <div className={styles.failure}>
+                      <Banner>{errorWords(inApp.error)}</Banner>
                     </div>
                   )}
                   {newScratch.error && (

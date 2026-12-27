@@ -142,6 +142,23 @@ impl Code {
             .await
     }
 
+    /// Where the file at `way` is on this Mac, for another app of the person.
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no such file in the codebase.
+    pub async fn place_of(&self, way: Way) -> Result<PathBuf, CodeError> {
+        self.on_disk(move |root| {
+            let path = resolve(root, &way)?;
+            if path.is_file() {
+                Ok(path)
+            } else {
+                Err(CodeError::NotFound)
+            }
+        })
+        .await
+    }
+
     /// The files whose names fit to `sought`, the best ones first.
     ///
     /// # Errors

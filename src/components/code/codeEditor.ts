@@ -71,6 +71,8 @@ export interface CodeEditor {
    * Without a place, the person goes on where they were.
    */
   readonly goTo: (place?: CodePlace) => void;
+  /** The number of the line with the cursor, from 1. */
+  readonly line: () => number;
   readonly focus: () => void;
   readonly dispose: () => void;
 }
@@ -169,6 +171,7 @@ export function createCodeEditor({
         view.focus();
       } else isAwaited = true;
     },
+    line: () => view.state.doc.lineAt(view.state.selection.main.head).number,
     focus: () => view.focus(),
     dispose() {
       isDisposed = true;
