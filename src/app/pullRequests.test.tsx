@@ -510,6 +510,18 @@ describe("a review of a pull request", () => {
     expect(argsOf("delete_review_comment")).toMatchObject([{ revision: 2 }]);
   });
 
+  it("should say which comments an app drafted, here and before it is sent", async () => {
+    const authorApp = "Claude Code";
+    review = { revision: 0, summary: "", comments: [draft({ authorApp })] };
+    await openOne();
+
+    within(screen.getByRole("region", { name: "Your review" })).getByText(
+      authorApp,
+    );
+    await user.click(await button("Send review…"));
+    (await dialog()).getByText(/Claude Code drafted 1 comment/);
+  });
+
   it("should send a review only once the person says so, with the commit that they saw", async () => {
     review = {
       revision: 0,

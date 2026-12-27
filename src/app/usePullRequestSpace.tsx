@@ -106,6 +106,9 @@ export function usePullRequestSpace({
 
     closeOf,
 
+    /** The one on screen. */
+    open: open && { codebaseId: open.codebaseId, number: open.number },
+
     /** Whether a pull request has the page. */
     isOpen: open !== undefined,
     /** The way to what is on screen, from the codebase. */

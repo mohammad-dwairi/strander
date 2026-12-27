@@ -326,8 +326,11 @@ export class LineNotes {
       view.dispatch({
         effects: putNotes.of(Decoration.set(found[side], true)),
       });
-    // It makes room of its own at each change, for which it has to know the new heights of both.
-    this.view.reconfigure({});
+    // It makes room of its own at each change, once both sides know their new heights.
+    const { view } = this;
+    const next = (editor: EditorView, write: () => void) =>
+      editor.requestMeasure({ key: this, read: () => {}, write });
+    next(a, () => next(b, () => view.reconfigure({})));
   }
 
   dispose() {

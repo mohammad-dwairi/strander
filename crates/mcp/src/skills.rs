@@ -18,10 +18,11 @@ macro_rules! sources {
     };
 }
 
-const SOURCES: [Source; 5] = sources![
+const SOURCES: [Source; 6] = sources![
     "draw-on-canvas",
     "plan-the-work",
     "plan-to-tickets",
+    "review-pull-request",
     "work-as-a-team",
     "work-on-ticket"
 ];

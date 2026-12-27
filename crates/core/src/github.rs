@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::code::{CodeError, LARGEST_FILE, Way, plain_text};
 use crate::git::{CommitId, FileStates, GitError};
 use crate::programs::{Done, words};
-pub use place::{GitHubPlace, GitHubRepository, place};
+pub use place::{GitHubPlace, GitHubRepository, allowed, place, place_of};
 pub use pull::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, PullRequest, PullRequestFiles,
     PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply, ReviewDecision,
@@ -166,6 +166,34 @@ impl GitHub {
         })
     }
 
+    /// What a pull request changed in one file, as Git writes it, from the head of the first hunk on. GitHub leaves it out when the
+    /// file is no text or when it is long, and there is none for a file that is not changed.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`GitHub::pull_requests`] does.
+    pub async fn patch(
+        &self,
+        repository: &GitHubRepository,
+        number: u32,
+        path: &Way,
+    ) -> Result<Option<String>, GitHubError> {
+        // As a text of JSON it is one of the filter too, where nothing in it can act.
+        let name = json!(path.as_str());
+        let filter =
+            format!("{{count: length, patch: (map(select(.filename == {name})) | .[0].patch)}}");
+        for page in 1..=MOST_FILES / FILES_AT_ONCE {
+            let path = format!(
+                "repos/{repository}/pulls/{number}/files?per_page={FILES_AT_ONCE}&page={page}"
+            );
+            let OnePatch { count, patch } = self.get(&path, &filter).await?;
+            if patch.is_some() || count < FILES_AT_ONCE {
+                return Ok(patch);
+            }
+        }
+        Ok(None)
+    }
+
     /// The text of a file at two commits, where it can have two names.
     ///
     /// # Errors
@@ -252,6 +280,12 @@ impl GitHub {
             None => Program::usual().ok_or(GitHubError::NoGh),
         }
     }
+}
+
+#[derive(Deserialize)]
+struct OnePatch {
+    count: usize,
+    patch: Option<String>,
 }
 
 #[derive(Deserialize)]

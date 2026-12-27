@@ -2,13 +2,14 @@
 //!
 //! They are one list, so that the helper offers exactly what the open Strander does. Whoever else is to do something here for
 //! the person takes the same ones. An action never deletes, and never reaches the settings, a terminal, Git or the text of a
-//! code file.
+//! code file. What it says of a pull request stays here until the person sends it.
 
 mod arguments;
 mod canvas;
 mod code;
 mod organizing;
 mod place;
+mod pull_requests;
 mod reading;
 mod tickets;
 mod trackers;
@@ -19,17 +20,19 @@ use std::collections::HashMap;
 use schemars::generate::SchemaSettings;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use strander_core::github::{GitHub, GitHubError};
 use strander_core::records::{ActivityOfPlace, AppName, RecordError, Records};
 use strander_core::values::Id;
 use ts_rs::TS;
 
 use arguments::{
     AddCriterion, ChangeCanvas, ChangeComment, ChangeCriterion, ChangeDocument, ChangePlan,
-    ChangeProject, ChangeReminder, ChangeSprint, ChangeTicket, ChangeTracker, CommentOnTicket,
-    CreateCanvas, CreateDocument, CreateFolder, CreatePlan, CreateProject, CreateReminder,
-    CreateScratch, CreateTicket, CreateTracker, DrawDiagram, FinishSprint, LinkRecords,
-    ListChanges, ListContents, Move, Nothing, OneChange, PlanSprint, ReadItem, ReadTicket,
-    ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
+    ChangeProject, ChangeReminder, ChangeReviewComment, ChangeSprint, ChangeTicket, ChangeTracker,
+    CommentOnPullRequest, CommentOnTicket, CreateCanvas, CreateDocument, CreateFolder, CreatePlan,
+    CreateProject, CreateReminder, CreateScratch, CreateTicket, CreateTracker, DrawDiagram,
+    FinishSprint, LinkRecords, ListChanges, ListContents, Move, Nothing, OneChange, PlanSprint,
+    ReadItem, ReadPullRequestFile, ReadTicket, ReadTracker, RenameFolder, Search, SortFolder,
+    TickCriterion,
 };
 pub(crate) use arguments::{
     AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
@@ -51,6 +54,7 @@ pub(crate) struct Around<'a> {
     pub(crate) app: &'a AppName,
     /// Who has which ticket.
     pub(crate) claims: &'a HashMap<Id, AppName>,
+    pub(crate) github: &'a GitHub,
 }
 
 /// An action as an app is told of it.
@@ -177,6 +181,14 @@ actions! {
         "Says whether an acceptance criterion of a ticket is met. Tick one only when you checked it.";
     ChangeCriterion(ChangeCriterion), "change_criterion", "Reword an acceptance criterion", false,
         "Changes the words of an acceptance criterion. Whether it is met stays.";
+    ReadPullRequest(Nothing), "read_pull_request", "Read the open pull request", true,
+        "Reads the pull request that the person has open in Strander: what it says of itself, its checks, what others said, the files that it changes, and the review of the person that is not sent yet. Strander reaches no other pull request.";
+    ReadPullRequestFile(ReadPullRequestFile), "read_pull_request_file", "Read what a pull request changes in a file", true,
+        "Reads what the open pull request changes in one file. Each line has its number before the change and after it, by which comment_on_pull_request names it. read_pull_request lists the files.";
+    CommentOnPullRequest(CommentOnPullRequest), "comment_on_pull_request", "Draft comments of a review", false,
+        "Writes comments on lines of the open pull request into the review of the person in Strander. Nobody else sees them: the person reads them, changes them and sends them to GitHub in their own name, or deletes them. You cannot send them. So write what is worth their time, as they would say it. All of them are added, or none.";
+    ChangeReviewComment(ChangeReviewComment), "change_review_comment", "Change a drafted comment of yours", false,
+        "Changes the text of a comment that you wrote into the review of the person and that is not sent yet. To take one back, use undo_change.";
     UnlinkRecords(LinkRecords), "unlink", "Take a link away", false,
         "Takes away the link between two things. Both stay.";
     LinkRecords(LinkRecords), "link", "Link two things", false,
@@ -268,7 +280,8 @@ impl From<RecordError> for Refusal {
             | RecordError::CommentChanged
             | RecordError::TicketChanged
             | RecordError::TrackerChanged
-            | RecordError::SprintChanged => {
+            | RecordError::SprintChanged
+            | RecordError::ReviewCommentChanged => {
                 " Somebody changed it meanwhile. Read it again, and make your change on what it says now."
             }
             RecordError::Damaged(_) | RecordError::Storage(_) | RecordError::UpdateFailed(_) => {
@@ -281,13 +294,31 @@ impl From<RecordError> for Refusal {
     }
 }
 
+impl From<GitHubError> for Refusal {
+    fn from(error: GitHubError) -> Self {
+        let advice = match error {
+            GitHubError::NotAllowed => " They do so in Strander, in its panel Pull requests.",
+            GitHubError::TooOften | GitHubError::Unreachable | GitHubError::TooSlow => {
+                " Try it again later."
+            }
+            _ => " The person sees the reason in Strander.",
+        };
+        Self(format!("{error}{advice}"))
+    }
+}
+
 /// Does what an app asked for. The three that are about the person themselves are done by [`Agents`](crate::Agents).
 pub(crate) async fn run(
     records: &Records,
     around: &Around<'_>,
     action: Action,
 ) -> Result<Done, Refusal> {
-    let Around { open, app, claims } = *around;
+    let Around {
+        open,
+        app,
+        claims,
+        github,
+    } = *around;
     match action {
         Action::GetContext(Nothing {}) => reading::context(records, open).await,
         Action::ListProjects(Nothing {}) => reading::projects(records).await,
@@ -328,6 +359,16 @@ pub(crate) async fn run(
         Action::CommentOnTicket(takes) => tickets::comment(records, open, takes).await,
         Action::AddCriterion(takes) => tickets::add_criterion(records, open, takes).await,
         Action::TickCriterion(takes) => tickets::tick_criterion(records, open, takes).await,
+        Action::ReadPullRequest(Nothing {}) => pull_requests::read(records, github, open).await,
+        Action::ReadPullRequestFile(takes) => {
+            pull_requests::read_file(records, github, open, takes).await
+        }
+        Action::CommentOnPullRequest(takes) => {
+            pull_requests::comment(records, github, open, takes).await
+        }
+        Action::ChangeReviewComment(takes) => {
+            pull_requests::change_comment(records, open, app, takes).await
+        }
         Action::LinkRecords(takes) => writing::link(records, open, takes, true).await,
         Action::ReportStatus(_)
         | Action::AskPerson(_)

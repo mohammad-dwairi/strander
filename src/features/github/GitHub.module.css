@@ -387,6 +387,7 @@
 }
 
 .mark {
+  white-space: nowrap;
   margin-left: 8px;
   padding: 1px 6px;
   border: 1px solid var(--line-control);

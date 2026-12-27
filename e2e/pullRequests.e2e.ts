@@ -9,6 +9,7 @@ import {
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { AiApp } from "./aiApp";
 import { FOLDER, startEmpty } from "./codebase";
 import { reload } from "./reload";
 
@@ -210,11 +211,34 @@ const call = (command: string, args: object) =>
     command,
     args,
   );
+/** Whether the lines that did not change have the same height on both sides. */
+const areLinesBeside = () =>
+  browser.execute(() => {
+    const topOf = (side: string, words: string) =>
+      [...document.querySelectorAll(`.cm-merge-${side} .cm-line`)]
+        .find((line) => line.textContent.trim() === words)
+        ?.getBoundingClientRect().top;
+    return ["ask();", "}"].every((words) => {
+      const [before, after] = ["a", "b"].map((side) => topOf(side, words));
+      return (
+        before !== undefined &&
+        after !== undefined &&
+        Math.abs(before - after) < 1
+      );
+    });
+  });
 const panel = () => $("section[aria-label='Pull requests']");
 const option = (words: string) =>
   panel().$(`.//*[@role="option"][contains(., "${words}")]`);
 
 describe("Pull requests in the built app", () => {
+  const app = new AiApp();
+
+  after(async () => {
+    app.end();
+    await call("turn_agent_access", { isOn: false });
+  });
+
   before(async () => {
     rmSync(GH, { recursive: true, force: true });
     mkdirSync(GH);
@@ -327,11 +351,44 @@ describe("Pull requests in the built app", () => {
     expect(existsSync(`${GH}/sent.json`)).toBe(false);
   });
 
+  it("should show a comment that an AI app drafted, and send nothing for it", async () => {
+    await call("forget_agent", { app: "Claude Code" });
+    await call("turn_agent_access", { isOn: true });
+    await app.greet("claude-code");
+    // The page says what is open once it knows that apps can ask.
+    await browser.pause(500);
+    const read = app.do("read_pull_request", {});
+    await $("[role=alertdialog]").$("button=Allow").click();
+    const { head } = await read;
+    await app.do("comment_on_pull_request", {
+      head,
+      comments: [{ path: "src/payment.ts", line: 4, text: "No test?" }],
+    });
+
+    await expect($(".cm-merge-b")).toHaveText(
+      expect.stringContaining("No test?"),
+    );
+    await expect($("article")).toHaveText(
+      expect.stringContaining("2 comments not sent"),
+    );
+    expect(existsSync(`${GH}/sent.json`)).toBe(false);
+
+    // The notes get higher in a narrow window, and the same lines still stand beside each other.
+    const activity = $("button[aria-label=Activity]");
+    for (let time = 0; time < 2; time++) {
+      await activity.click();
+      await browser.waitUntil(areLinesBeside);
+    }
+  });
+
   it("should send the review as one, with what the person decided", async () => {
     await $("button=Send review…").click();
     await $(`.//label[contains(., "Request changes")]`).click();
     await $("[role=dialog] textarea").click();
     await browser.keys("Close it first.");
+    await expect($("[role=dialog]")).toHaveText(
+      expect.stringContaining("Claude Code drafted 1 comment"),
+    );
     await $("button=Send to GitHub").click();
 
     await expect($("[role=dialog]")).not.toExist();
@@ -345,6 +402,12 @@ describe("Pull requests in the built app", () => {
           side: "RIGHT",
           line: 3,
           body: "Who closes it?",
+        },
+        {
+          path: "src/payment.ts",
+          side: "RIGHT",
+          line: 4,
+          body: "No test?",
         },
       ],
     });

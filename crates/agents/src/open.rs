@@ -26,6 +26,18 @@ pub struct OpenNow {
     /// The file on screen, which is in that codebase.
     #[serde(deserialize_with = "Option::deserialize")]
     pub file: Option<OpenFile>,
+    /// The pull request on screen.
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub pull_request: Option<OpenPullRequest>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct OpenPullRequest {
+    #[ts(type = "string")]
+    pub codebase_id: Id,
+    pub number: u32,
 }
 
 /// A file with the lines that are selected in it, from 1.

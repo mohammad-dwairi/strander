@@ -67,6 +67,15 @@ pub enum ActivityOfPlace {
         id: Id,
         title: String,
     },
+    /// The person's review of a pull request, until they send it.
+    #[serde(rename = "pull-request")]
+    PullRequest {
+        #[ts(type = "string")]
+        codebase_id: Id,
+        number: u32,
+        /// Where it is, as in `acme/shop #128`.
+        title: String,
+    },
     /// What stands at the top of the personal space of a workspace, in no folder.
     Personal,
     Reminder {
@@ -169,6 +178,7 @@ pub enum TakenBack {
     Ticket,
     Criterion,
     Comment,
+    ReviewComment,
 }
 
 /// What a change of a text did.
