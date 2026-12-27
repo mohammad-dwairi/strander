@@ -218,10 +218,16 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
   every two seconds, and follows the disk while nothing is typed in it. Otherwise the person chooses which text stays, and
   neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
-- **The search in code** is one window, `features/code/SearchDialog.tsx`: ⇧⌘O finds a file by its name, also by the starts of its words,
+- **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
+  title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
+  whole workspace with what is Personal, and it says so at its foot. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.
+  What is quick to find stands first, so that a row never moves once it is there, and Return waits for what is above it.
+- **What was written** is found by all of its words, in any order: the names first, `records/store/search.rs`. An AI app searches with the same code. A new
+  field that holds no words, such as a colour of a card, goes into `NO_WORDS` there.
+- **The search in code** is a part of it: ⇧⌘O finds a file by its name, also by the starts of its words,
   `pca` for `PriceCache`, and ⇧⌘F finds a text and shows the lines around it. It looks in the codebase that is open. `code/search.rs` reads
-  the disk for each search and keeps nothing, which takes less than a second also in 80,000 files. It leaves out what the `.gitignore`
-  files name, links, and what cannot be opened here. The page asks for one search at a time, and of what is typed meanwhile only for the last.
+  the disk for each search and keeps nothing. It opens four files at once and no more, because macOS gets slower with each thread beyond. It leaves out what the
+  `.gitignore` files name, links, and what cannot be opened here. The page asks for one search at a time, and of what is typed meanwhile only for the last.
   It gives the first 200 lines or 100 files and says when there is more. Capitals are not told apart, and a text is no pattern.
 - **Git** is the person's own, `strander_core::git`, with their settings and keys, so it does here what it does in a terminal. It
   is there when Git's own folder is right in the folder of a codebase, and a repository around it is not taken. The row under the
@@ -419,7 +425,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A theme of code** is chosen beside it, `data-code`: Strander's own, or one that many know, each for a dark and for a light app.
   It has the ground of the editor and the words on it. One that others made keeps their colours, also faint ones. A new one
   is a line in `appearance.ts` and two rules in `codeThemes.css`.
-- **Behaviour of controls** comes from React Aria Components, but for the menu of "/" and the search in code, whose rows come later.
+- **Behaviour of controls** comes from React Aria Components, but for the menu of "/" and the search, whose rows come later.
 - **No control without an effect.** A part of the design arrives with what it does, never before.
 - **What a person reads in Strander** has American spelling.
 - **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.

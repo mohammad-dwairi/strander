@@ -184,6 +184,7 @@ fn describe_found(found: &Found) -> Value {
     let mut says = match &found.kind {
         FoundKind::Project => json!({ "kind": "project" }),
         FoundKind::Item(kind) => json!({ "kind": kind }),
+        FoundKind::Tracker(key) => json!({ "kind": "tracker", "key": key }),
         FoundKind::Ticket(kind, name) => json!({ "kind": kind, "ticket": name }),
     };
     says["id"] = json!(id);

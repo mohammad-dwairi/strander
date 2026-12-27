@@ -72,6 +72,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-find-code-files",
         "allow-find-code-lines",
         "allow-find-pull-requests",
+        "allow-find-records",
         "allow-finish-sprint",
         "allow-forget-agent",
         "allow-is-terminal-busy",

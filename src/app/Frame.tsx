@@ -13,6 +13,7 @@ import { showProjectColour } from "../components/appearance";
 import { IconButton } from "../components/Button";
 import { LargeIcon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
+import { useDoubleShift } from "../components/useDoubleShift";
 import { AccessDialog } from "../features/agents/AccessDialog";
 import { changeTabAt } from "../features/activity/places";
 import { NewAnnouncement } from "../features/announcements/AnnouncementForm";
@@ -22,11 +23,6 @@ import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { FilePage, FileState } from "../features/code/FilePage";
-import {
-  type SearchKind,
-  searchKinds,
-  SearchDialog,
-} from "../features/code/SearchDialog";
 import {
   codebaseName,
   changesTabId,
@@ -83,11 +79,18 @@ import { trackerTabId } from "../features/trackers/places";
 import { NewProject, ProjectSettings } from "../features/projects/ProjectForm";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
+import {
+  isOfCode,
+  type SearchKind,
+  searchKinds,
+} from "../features/search/kinds";
+import { SearchDialog } from "../features/search/SearchDialog";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { type Terminals, useTerminals } from "../features/terminal/terminals";
 import type { TicketWritings } from "../features/trackers/ticketWritings";
 import { errorWords } from "../features/words";
 import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
+import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Pin } from "../ipc/types/Pin";
@@ -245,7 +248,7 @@ export function Frame({
   const [openFolders, setOpenFolders] = useState<
     Readonly<Record<string, ReadonlySet<string>>>
   >({});
-  /** What the person looks for in the code while the window for it is open, and what they typed there last. */
+  /** What the person looks for while the window for it is open, and what they typed there last. */
   const [searchFor, setSearchFor] = useState<SearchKind>();
   const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
@@ -574,14 +577,30 @@ export function Frame({
     setNewOpen(true);
   });
 
-  /** Looks for files or for text in the code of the project, or shows where that is linked when there is none. */
+  /** Looks for something, or shows where code is linked when it is in that and there is none. */
   const search = (kind: SearchKind) => {
-    if (!project) return;
-    if (!codebase) return showLeft("code");
+    if (isOfCode(kind)) {
+      if (!project) return;
+      if (!codebase) return showLeft("code");
+    }
     // What is typed is found too.
+    writings.saveAll();
     codeFiles.saveAll();
+    ticketWritings.saveAll();
     setSearchFor(kind);
   };
+  const openFound = ({ id, projectId, what }: FoundRecord) => {
+    setSearchFor(undefined);
+    const at = projectId ?? undefined;
+    if (what.type === "project") return openElsewhere(undefined, id);
+    if (what.type === "item") return openElsewhere(id, at);
+    const tracker =
+      what.type === "ticket"
+        ? { trackerId: what.trackerId, ticketId: id }
+        : { trackerId: id };
+    openElsewhere(trackerTabId(tracker), at);
+  };
+  useDoubleShift(() => search("all"), isCovered);
   useCommandKey(searchKinds.files.key, { isShift: true, isCovered }, () =>
     search("files"),
   );
@@ -638,6 +657,7 @@ export function Frame({
           isCovered={isCovered}
           onGoTo={goTo}
           onHome={() => (project ? goTo() : goHome())}
+          onSearch={() => search("all")}
           onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
           onProjectSettings={() => setDialog("project-settings")}
@@ -1232,19 +1252,33 @@ export function Frame({
           onClose={close}
         />
       )}
-      {searchFor && codebase && codebasePlace && (
+      {searchFor && (
         <SearchDialog
-          codebase={codebasePlace}
-          name={codebaseName(codebase)}
+          place={here}
+          placeName={project?.details.name ?? "all projects"}
+          projectNames={
+            project
+              ? undefined
+              : new Map(list.map(({ id, details }) => [id, details.name]))
+          }
+          code={
+            codebase &&
+            codebasePlace && {
+              codebase: codebasePlace,
+              name: codebaseName(codebase),
+            }
+          }
           kind={searchFor}
           onKind={setSearchFor}
           sought={sought}
           onSought={setSought}
-          onOpen={(path, place) => {
+          onOpenFile={(path, place) => {
+            if (!codebasePlace) return;
             setSearchFor(undefined);
             openFile(path);
             void codeFiles.goTo(codebasePlace, path, place);
           }}
+          onOpenRecord={openFound}
           onClose={() => setSearchFor(undefined)}
         />
       )}
