@@ -63,6 +63,9 @@ export function useUnlinkCodebase() {
         codebasesKey(workspaceId, projectId),
         (all) => all?.filter((one) => one.id !== id),
       );
+      // The links of tickets to its pull requests went with it.
+      void cache.invalidateQueries({ queryKey: ["board"] });
+      void cache.invalidateQueries({ queryKey: ["ticket"] });
     },
   });
 }

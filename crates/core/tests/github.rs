@@ -12,7 +12,8 @@ use strander_core::github::{
     GitHub, GitHubError, GitHubRepository, SendError, Verdict, send as send_review,
 };
 use strander_core::records::{
-    CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot,
+    CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot, TicketSpot,
+    TrackerAt, TrackerKey,
 };
 use strander_core::values::{Id, Line};
 use tempfile::TempDir;
@@ -75,7 +76,7 @@ fn commit(id: &str) -> CommitId {
 
 fn row(number: u32, more: &Value) -> Value {
     let mut row = json!({"number": number, "title": format!("Change {number}"), "author": {"login": "lena"},
-        "updatedAt": "2026-12-01T08:00:00Z", "isDraft": false, "mergeable": "MERGEABLE",
+        "updatedAt": "2026-12-01T08:00:00Z", "state": "OPEN", "isDraft": false, "mergeable": "MERGEABLE",
         "reviewDecision": null, "statusCheckRollup": null});
     for (name, value) in more.as_object().unwrap() {
         row[name] = value.clone();
@@ -110,7 +111,7 @@ async fn should_list_each_open_pull_request_once_and_ask_about_the_one_repositor
     assert_eq!(
         list["waiting"],
         json!([{"number": 7, "title": "Ask ecno <b>", "author": "lena", "updatedAt": "2026-12-01T08:00:00Z",
-            "isDraft": false, "hasConflicts": true, "decision": "changesRequested", "checks": "failed"}])
+            "state": "open", "isDraft": false, "hasConflicts": true, "decision": "changesRequested", "checks": "failed"}])
     );
     assert_eq!(list["own"][0]["number"], 8);
     assert_eq!(list["own"][0]["checks"], "running");
@@ -142,6 +143,34 @@ async fn should_list_each_open_pull_request_once_and_ask_about_the_one_repositor
         assert!(env.lines().any(|own| own == line), "{line}");
     }
     assert!(!env.contains("GH_HOST"));
+}
+
+#[tokio::test]
+async fn should_say_what_linked_pull_requests_come_to_also_once_they_are_merged() {
+    let fake = Fake::new();
+    fake.answers(0, &json!({
+        "data": {"repository": {"n7": row(7, &json!({"state": "MERGED"})), "n8": row(8, &json!({})), "n9": null}},
+        "errors": [{"type": "NOT_FOUND", "message": "Could not resolve to a PullRequest with the number of 9."}]}));
+
+    let gh = fake.gh();
+    let found = gh.pull_requests_by_number(&shop(), &[8, 7, 9, 7]).await;
+
+    let found = to_value(found.unwrap()).unwrap();
+    assert_eq!(found.as_array().unwrap().len(), 2);
+    assert_eq!(
+        (&found[0]["number"], &found[0]["state"]),
+        (&json!(7), &json!("merged"))
+    );
+    assert_eq!(found[1]["state"], "open");
+    let asked: Value = serde_json::from_str(&fake.read("input0")).unwrap();
+    assert_eq!(asked["variables"], json!({"owner": "acme", "name": "shop"}));
+    let query = asked["query"].as_str().unwrap();
+    assert!(query.starts_with("query "));
+    assert_eq!(query.matches("pullRequest(number: ").count(), 3);
+
+    let nothing = gh.pull_requests_by_number(&shop(), &[]).await;
+    assert_eq!(nothing, Ok(vec![]));
+    assert_eq!(fake.read("count"), "1\n", "nothing is asked for nothing");
 }
 
 fn whole() -> Value {
@@ -689,4 +718,65 @@ async fn should_keep_a_review_that_github_did_not_take_and_say_why() {
             1
         );
     }
+}
+
+#[tokio::test]
+async fn should_link_a_ticket_to_a_pull_request_until_one_of_them_goes() {
+    let (_folder, records) = records().await;
+    let tracker = TrackerAt {
+        workspace_id: id(1),
+        project_id: id(2),
+        id: id(4),
+    };
+    let details = serde_json::from_value(json!({"name": "Work", "usesSprints": false})).unwrap();
+    let key = TrackerKey::parse("PAY").unwrap();
+    (records.create_tracker(tracker, key, details).await).unwrap();
+    for number in [5, 6] {
+        let start = json!({"kind": "task", "title": "Pay", "partOf": null});
+        let start = serde_json::from_value(start).unwrap();
+        let last = TicketSpot { before_id: None };
+        let created = records.create_ticket(tracker, id(number), start, vec![], last);
+        created.await.unwrap();
+    }
+    let link = |ticket, link, to| records.link_pull_request(tracker, id(ticket), id(link), to);
+
+    link(5, 11, review()).await.unwrap();
+    let twice = link(5, 12, review()).await.unwrap();
+    link(6, 13, review()).await.unwrap();
+    let other = ReviewAt {
+        number: 8,
+        ..review()
+    };
+    let both = link(5, 14, other.clone()).await.unwrap();
+
+    assert_eq!(twice.summary.pull_requests.len(), 1);
+    assert_eq!(
+        to_value(&both.summary.pull_requests).unwrap(),
+        json!([{"id": id(11), "codebaseId": id(3), "repository": "acme/shop", "number": 7},
+            {"id": id(14), "codebaseId": id(3), "repository": "acme/shop", "number": 8}])
+    );
+    let nowhere = ReviewAt {
+        codebase: id(9),
+        ..review()
+    };
+    assert_eq!(
+        link(5, 15, nowhere).await,
+        Err(RecordError::CodebaseNotFound)
+    );
+    let of = async |at: ReviewAt| {
+        let linked = records.list_tickets_of_pull_request(at).await.unwrap();
+        linked.iter().map(|one| one.ticket.id).collect::<Vec<_>>()
+    };
+    assert_eq!(of(review()).await, [id(5), id(6)]);
+
+    let left = records.unlink_pull_request(tracker, id(5), id(11)).await;
+    assert_eq!(left.unwrap().summary.pull_requests.len(), 1);
+    assert_eq!(of(review()).await, [id(6)]);
+    (records.delete_ticket(tracker, id(6), 1).await).unwrap();
+    assert_eq!(of(review()).await, []);
+
+    (records.unlink_codebase(id(1), id(2), id(3)).await).unwrap();
+    let ticket = records.read_ticket(tracker, id(5)).await.unwrap();
+    assert_eq!(ticket.summary.pull_requests, []);
+    (records.delete_project(id(1), id(2), 1).await).unwrap();
 }

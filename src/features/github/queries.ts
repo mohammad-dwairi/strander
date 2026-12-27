@@ -2,6 +2,7 @@ import {
   keepPreviousData,
   skipToken,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -9,11 +10,13 @@ import { call } from "../../ipc/commands";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { FileOfPullRequest } from "../../ipc/types/FileOfPullRequest";
+import type { PullRequest } from "../../ipc/types/PullRequest";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
 import type { Review } from "../../ipc/types/Review";
 import type { Verdict } from "../../ipc/types/Verdict";
 import { codebasesKey } from "../code/queries";
 import { noteSaved } from "../lastSaved";
+import type { AskedOf } from "./linked";
 import type { OpenComment } from "./places";
 
 /** How often GitHub is asked again while it is on screen, in milliseconds. It answers each person only so often. */
@@ -23,6 +26,12 @@ const REMOTE = 10_000;
 
 /** Everything that was asked of GitHub for a codebase. */
 const ofCodebase = (codebaseId: string) => ["github", codebaseId];
+/** A review is a record, which is read again once an app wrote in it. */
+const reviewKey = ({ id }: CodebaseOfProject, number: number) => [
+  "review",
+  id,
+  number,
+];
 
 /** Where the pull requests of a codebase are, or null when it has no remote. Nothing goes online for it. */
 export function useGitHubPlace(codebase: CodebaseOfProject) {
@@ -50,6 +59,39 @@ export function usePullRequest(codebase: CodebaseOfProject, number: number) {
     refetchInterval: AGAIN,
   });
 }
+
+/**
+ * What the pull requests come to that the tickets on screen are linked to, by codebase. Of one that GitHub cannot be asked
+ * about there is what was read last, or nothing: its own page says why.
+ */
+export function useLinkedPulls(
+  workspaceId: string,
+  projectId: string | undefined,
+  asked: readonly AskedOf[],
+) {
+  return useQueries({
+    queries: projectId
+      ? asked.map(({ codebaseId: id, numbers }) => ({
+          queryKey: [...ofCodebase(id), "linked", numbers],
+          queryFn: () =>
+            call("list_pull_requests_by_number", {
+              codebase: { workspaceId, projectId, id },
+              numbers: [...numbers],
+            }).then((pulls) => ({ id, pulls })),
+          refetchInterval: AGAIN,
+          placeholderData: keepPreviousData,
+        }))
+      : [],
+    combine: combinePulls,
+  });
+}
+
+const combinePulls = (
+  all: readonly {
+    readonly data?: { readonly id: string; readonly pulls: PullRequest[] };
+  }[],
+): ReadonlyMap<string, readonly PullRequest[]> =>
+  new Map(all.flatMap(({ data }) => (data ? [[data.id, data.pulls]] : [])));
 
 /** The files that a pull request changes, as it was read. They stay on screen while those of a new commit are read. */
 export function usePullRequestFiles(
@@ -89,7 +131,7 @@ export function usePullRequestFile(
 /** What the person wants to say of a pull request and did not send yet. It is on this Mac. */
 export function useReview(codebase: CodebaseOfProject, number: number) {
   return useQuery({
-    queryKey: [...ofCodebase(codebase.id), "review", number],
+    queryKey: reviewKey(codebase, number),
     queryFn: () => call("read_review", { codebase, number }),
     staleTime: Infinity,
   });
@@ -101,7 +143,7 @@ export function useWriteReview(codebase: CodebaseOfProject, number: number) {
   const at = { codebase, number };
   const onSuccess = (review: Review) => {
     noteSaved(cache, codebase.workspaceId);
-    cache.setQueryData([...ofCodebase(codebase.id), "review", number], review);
+    cache.setQueryData(reviewKey(codebase, number), review);
   };
   return {
     keep: useMutation({
@@ -142,7 +184,7 @@ export function useWriteReview(codebase: CodebaseOfProject, number: number) {
       // A part of it can be on GitHub already.
       onError: () =>
         cache.invalidateQueries({
-          queryKey: [...ofCodebase(codebase.id), "review", number],
+          queryKey: reviewKey(codebase, number),
         }),
     }),
   };

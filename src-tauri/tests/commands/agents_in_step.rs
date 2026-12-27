@@ -26,22 +26,24 @@ enum Why {
     ReachesTheMac,
     /// The person alone lets an app in, answers it and sends it away.
     DecidesOnApps,
-    /// The person alone writes and sends a review: what goes to GitHub is said in their name.
+    /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
+    /// The person alone says about which pull requests Strander asks GitHub while a tracker is on screen.
+    GoesOnline,
     /// The page tells the core what is on screen, or what went wrong in it.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, SpeaksForThePerson,
-    Workspace,
+    DecidesOnApps, Deletes, GoesOnline, HasItsOwnTools, IsOfThePage, ReachesTheMac,
+    SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
     ("add_comment", Actions(&["comment_on_ticket"])),
     ("add_criterion", Actions(&["add_criterion"])),
-    ("add_review_comment", Nothing(SpeaksForThePerson)),
+    ("add_review_comment", Actions(&["comment_on_pull_request"])),
     ("allow_pull_requests", Nothing(ReachesTheMac)),
     ("allow_worktrees", Nothing(ReachesTheMac)),
     ("answer_agent", Nothing(DecidesOnApps)),
@@ -64,7 +66,7 @@ const HAS: &[(&str, Has)] = &[
     ),
     ("change_project", Actions(&["change_project"])),
     ("change_reminder", Actions(&["change_reminder"])),
-    ("change_review_comment", Nothing(SpeaksForThePerson)),
+    ("change_review_comment", Actions(&["change_review_comment"])),
     ("change_sprint", Actions(&["change_sprint"])),
     ("change_ticket", Actions(&["change_ticket"])),
     ("change_tracker", Actions(&["change_tracker"])),
@@ -111,6 +113,7 @@ const HAS: &[(&str, Has)] = &[
     ("is_terminal_busy", Nothing(HasItsOwnTools)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
+    ("link_pull_request", Nothing(GoesOnline)),
     ("link_ticket", Actions(&["link", "unlink"])),
     ("list_activity", Actions(&["list_changes"])),
     ("list_branches", Nothing(HasItsOwnTools)),
@@ -121,10 +124,12 @@ const HAS: &[(&str, Has)] = &[
     ("list_items", Actions(&["list_contents"])),
     ("list_linked_tickets", Actions(&["read_ticket"])),
     ("list_projects", Actions(&["list_projects"])),
-    ("list_pull_request_files", Nothing(HasItsOwnTools)),
+    ("list_pull_request_files", Actions(&["read_pull_request"])),
     ("list_pull_requests", Nothing(HasItsOwnTools)),
+    ("list_pull_requests_by_number", Nothing(HasItsOwnTools)),
     ("list_recent_items", Actions(&["list_changes"])),
     ("list_reminders", Actions(&["list_contents"])),
+    ("list_tickets_of_pull_request", Actions(&["read_ticket"])),
     ("list_trackers", Actions(&["list_contents"])),
     ("list_workspaces", Actions(&["list_projects"])),
     ("list_worktrees", Nothing(HasItsOwnTools)),
@@ -146,9 +151,12 @@ const HAS: &[(&str, Has)] = &[
     ("read_git_state", Nothing(HasItsOwnTools)),
     ("read_item", Actions(&["read_item"])),
     ("read_last_saved", Actions(&["read_item"])),
-    ("read_pull_request", Nothing(HasItsOwnTools)),
-    ("read_pull_request_file", Nothing(HasItsOwnTools)),
-    ("read_review", Nothing(SpeaksForThePerson)),
+    ("read_pull_request", Actions(&["read_pull_request"])),
+    (
+        "read_pull_request_file",
+        Actions(&["read_pull_request_file"]),
+    ),
+    ("read_review", Actions(&["read_pull_request"])),
     ("read_terminal", Nothing(HasItsOwnTools)),
     ("read_ticket", Actions(&["read_ticket"])),
     ("read_worktree", Nothing(HasItsOwnTools)),
@@ -163,6 +171,7 @@ const HAS: &[(&str, Has)] = &[
     ("switch_branch", Nothing(HasItsOwnTools)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
+    ("unlink_pull_request", Nothing(GoesOnline)),
     ("unlink_codebase", Nothing(ReachesTheMac)),
     ("unlink_items", Actions(&["unlink"])),
     ("watch_agents", Nothing(IsOfThePage)),

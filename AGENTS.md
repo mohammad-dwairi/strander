@@ -121,6 +121,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   there until somebody says it. An app says whether it means a project or the personal space of a workspace, because the oldest workspaces
   have the id of their first project. It deletes nothing but what it made itself, by undoing
   that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+- **An app and a pull request**: it reads the one that the person has on screen and no other, `actions/pull_requests.rs`, and drafts comments in the review of the
+  person, under its own name. It says nothing on GitHub: only the person sends a review, says what it comes to and writes its summary. A draft that GitHub would
+  refuse is refused at once, because it would keep the whole review from being sent.
 - **What an app does is what it said to Strander**, and Strander never looks into another program or its settings. It is at work, asks, or finished
   because it said so, and is quiet when nothing was heard of it for two minutes. Marks of what it wrote stay while it is at work.
 - **Several agents** of one app can work at once, by a connection each or by one that they share, where each gives its name with every action:
@@ -254,9 +257,14 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   all of it as one: a comment, an approval or a request for changes. GitHub takes comments on the lines of a hunk alone, so nothing else offers
   one, and one commit in a review: what was written on an older commit goes before, in a review of its own. What GitHub refuses stays here with
   the reason. When the connection broke off, Strander says that it does not know, and never sends again by itself.
+- **An item of a tracker and a pull request** are linked by the person, on the page of the pull request, one to several either way. The link keeps the
+  repository and the number, `ticket_pull_requests`, and never what the pull request comes to: that is asked of GitHub while the tracker is on
+  screen, `features/github/linked.ts`, for the newest 100 of a codebase. A card shows it on a line of its own, which opens the pull request. What cannot be asked
+  leaves the number alone, and one of a repository that the codebase does not lead to any more cannot be opened. An app reads the links with
+  the ticket and makes none, because a link has Strander ask GitHub.
 - **What stands under a line** of a diff, `components/code/lineNotes.ts`, is drawn by the view that has it, and the other side gets the same
   room, so that the same lines stay at the same height.
-- **GitHub is asked once a minute** while the panel or a pull request is on screen, and by "Refresh", because it answers each person only so often. What was
+- **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, and by "Refresh", because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
@@ -490,7 +498,7 @@ the browser for a page of GitHub.
   cannot ask the person anything, looks for no newer version and tells its makers nothing. Its key stays with it: Strander never asks for it and
   never sees it.
 - One thing is written to GitHub: a review, by `github/review.rs`, when the person presses "Send to GitHub" in the window. It goes to the repository that
-  they turned on, about the commit that they saw. Nothing else sends one: no launch, no text, no action of an AI app and no second try. The page can ask for it, as
+  they turned on, about the commit that they saw. The dialog says which comments an AI app drafted. Nothing else sends one: no launch, no text, no action of an AI app and no second try. The page can ask for it, as
   it can type into a terminal, so what stands before the terminal stands before this too.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `web.rs`, which makes the address itself: a pull request or the list of them on github.com, or the

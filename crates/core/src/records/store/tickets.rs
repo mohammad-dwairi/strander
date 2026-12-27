@@ -1,6 +1,6 @@
 //! The tickets of each tracker, with their criteria, their comments and their links to items.
 
-use rusqlite::{OptionalExtension, Row, Transaction, params};
+use rusqlite::{OptionalExtension, Params, Row, Statement, Transaction, params};
 use serde_json::Value;
 use time::OffsetDateTime;
 
@@ -9,13 +9,14 @@ use super::changes::{Operation, Record, value};
 use super::columns::{Json, Moment, Word};
 use super::items::kind_of;
 use super::places;
+use super::reviews::check_codebase;
 use super::trackers::{column_of, find_sprint};
 use super::{Store, Writing};
 use crate::records::{
-    CanvasColour, ColumnMeaning, Comment, CommentText, Criterion, ItemKind, LinkedTicket,
-    MOST_COMMENTS, MOST_CRITERIA, MOST_TICKETS, Priority, RecordError, SprintState, Ticket,
-    TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary, TicketText, Tracker,
-    TrackerAt,
+    CanvasColour, ColumnMeaning, Comment, CommentText, Criterion, ItemKind, LinkedPullRequest,
+    LinkedTicket, MOST_COMMENTS, MOST_CRITERIA, MOST_TICKETS, Priority, RecordError, ReviewAt,
+    SprintState, Ticket, TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary,
+    TicketText, Tracker, TrackerAt,
 };
 use crate::values::{Id, Line, List, Text};
 
@@ -26,7 +27,10 @@ const SUMMARY: &str =
     (SELECT count(*) FROM criteria WHERE ticket_id = tickets.id) AS criteria_count,
     (SELECT count(*) FROM criteria WHERE ticket_id = tickets.id AND is_done) AS criteria_done,
     (SELECT count(*) FROM comments WHERE ticket_id = tickets.id) AS comment_count,
-    (SELECT count(*) FROM ticket_links WHERE ticket_id = tickets.id) AS link_count";
+    (SELECT count(*) FROM ticket_links WHERE ticket_id = tickets.id) AS link_count,
+    (SELECT json_group_array(json_object('id', id, 'codebaseId', codebase_id, 'repository', repository,
+       'number', pull_request) ORDER BY number)
+       FROM ticket_pull_requests WHERE ticket_id = tickets.id) AS pull_requests";
 
 /// A ticket as its own row has it.
 #[derive(Debug, Clone)]
@@ -110,6 +114,7 @@ impl Store {
                     criteria_count: 0,
                     comment_count: 0,
                     link_count: 0,
+                    pull_requests: vec![],
                     created_at: now,
                     updated_at: now,
                 },
@@ -423,6 +428,82 @@ impl Store {
         })
     }
 
+    /// Links a ticket to the pull request `to`. Of the repository there is what it says now, because the remote of a codebase can
+    /// lead to another one later.
+    pub(in crate::records) fn link_pull_request(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        to: &ReviewAt,
+    ) -> Result<Ticket, RecordError> {
+        self.write_tracker(at, |transaction, place, _| {
+            find(transaction, at.id, ticket)?;
+            if to.project != at.project_id {
+                return Err(RecordError::CodebaseNotFound);
+            }
+            check_codebase(transaction, to)?;
+            let made = transaction.execute(
+                "INSERT INTO ticket_pull_requests (id, ticket_id, codebase_id, repository, pull_request)
+                 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING",
+                params![id, ticket, to.codebase, to.repository, to.number],
+            )?;
+            if made == 0 {
+                return whole(transaction, at.id, ticket);
+            }
+            let link = LinkedPullRequest {
+                id,
+                codebase_id: to.codebase,
+                repository: to.repository.clone(),
+                number: to.number,
+            };
+            let now = OffsetDateTime::now_utc();
+            place
+                .begin(transaction, now)?
+                .linked_pull_request(ticket, &link, true)?;
+            touch(transaction, at.id, ticket, now)
+        })
+    }
+
+    pub(in crate::records) fn unlink_pull_request(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+    ) -> Result<Ticket, RecordError> {
+        self.write_tracker(at, |transaction, place, _| {
+            let found = find(transaction, at.id, ticket)?;
+            let links = found.summary.pull_requests;
+            let Some(link) = links.iter().find(|link| link.id == id) else {
+                return whole(transaction, at.id, ticket);
+            };
+            transaction.execute("DELETE FROM ticket_pull_requests WHERE id = ?1", [id])?;
+            let now = OffsetDateTime::now_utc();
+            place
+                .begin(transaction, now)?
+                .linked_pull_request(ticket, link, false)?;
+            touch(transaction, at.id, ticket, now)
+        })
+    }
+
+    pub(in crate::records) fn list_tickets_of_pull_request(
+        &self,
+        of: &ReviewAt,
+    ) -> Result<Vec<LinkedTicket>, RecordError> {
+        self.read_place(of.workspace, Some(of.project), |transaction, _| {
+            check_codebase(transaction, of)?;
+            let mut linked = transaction.prepare_cached(&format!(
+                "SELECT {SUMMARY}, tickets.tracker_id, trackers.key FROM ticket_pull_requests AS linked
+                 JOIN tickets ON tickets.id = linked.ticket_id
+                 JOIN trackers ON trackers.id = tickets.tracker_id
+                 WHERE linked.codebase_id = ?1 AND linked.repository = ?2 AND linked.pull_request = ?3
+                 ORDER BY linked.number"
+            ))?;
+            let which = params![of.codebase, of.repository, of.number];
+            Ok(linked_tickets(transaction, &mut linked, which)?)
+        })
+    }
+
     pub(in crate::records) fn list_linked_tickets(
         &self,
         workspace: Id,
@@ -437,20 +518,29 @@ impl Store {
                  JOIN trackers ON trackers.id = tickets.tracker_id
                  WHERE item_id = ?1 ORDER BY ticket_links.number"
             ))?;
-            let mut column = transaction
-                .prepare_cached("SELECT id, name, meaning FROM tracker_columns WHERE id = ?1")?;
-            let tickets = linked.query_map([item], |row| {
-                let ticket = summary_of(row)?;
-                Ok(LinkedTicket {
-                    tracker_id: row.get("tracker_id")?,
-                    tracker_key: row.get("key")?,
-                    column: column.query_row([ticket.column_id], column_of)?,
-                    ticket,
-                })
-            })?;
-            Ok(tickets.collect::<Result<_, _>>()?)
+            Ok(linked_tickets(transaction, &mut linked, [item])?)
         })
     }
+}
+
+/// The tickets that `statement` finds, each with its tracker and its column.
+fn linked_tickets(
+    transaction: &Transaction<'_>,
+    statement: &mut Statement<'_>,
+    params: impl Params,
+) -> rusqlite::Result<Vec<LinkedTicket>> {
+    let mut column = transaction
+        .prepare_cached("SELECT id, name, meaning FROM tracker_columns WHERE id = ?1")?;
+    let tickets = statement.query_map(params, |row| {
+        let ticket = summary_of(row)?;
+        Ok(LinkedTicket {
+            tracker_id: row.get("tracker_id")?,
+            tracker_key: row.get("key")?,
+            column: column.query_row([ticket.column_id], column_of)?,
+            ticket,
+        })
+    })?;
+    tickets.collect()
 }
 
 /// The tickets of a tracker, in the order of the person.
@@ -542,6 +632,7 @@ pub(super) fn delete(
     forget(transaction, operation, id)?;
     for statement in [
         "DELETE FROM ticket_links WHERE ticket_id = ?1",
+        "DELETE FROM ticket_pull_requests WHERE ticket_id = ?1",
         "DELETE FROM comments WHERE ticket_id = ?1",
         "DELETE FROM attachments WHERE ticket_id = ?1",
         "DELETE FROM criteria WHERE ticket_id = ?1",
@@ -811,6 +902,7 @@ pub(super) fn said_of(ticket: &Kept) -> Result<Value, RecordError> {
             "criteriaCount",
             "commentCount",
             "linkCount",
+            "pullRequests",
         ] {
             fields.remove(name);
         }
@@ -910,6 +1002,7 @@ fn summary_of(row: &Row<'_>) -> rusqlite::Result<TicketSummary> {
         criteria_count: row.get("criteria_count")?,
         comment_count: row.get("comment_count")?,
         link_count: row.get("link_count")?,
+        pull_requests: row.get("pull_requests").map(|Json(links)| links)?,
         created_at,
         updated_at,
     })

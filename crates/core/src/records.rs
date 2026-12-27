@@ -49,8 +49,8 @@ pub use review::{DiffSide, Review, ReviewAt, ReviewComment, ReviewSpot};
 pub use search::{Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, FoundWhat, Whereabouts};
 use store::Store;
 pub use ticket::{
-    Comment, CommentText, Criterion, Labels, LinkedTicket, Points, Priority, Ticket, TicketKind,
-    TicketProperty, TicketSpot, TicketStart, TicketSummary, TicketText,
+    Comment, CommentText, Criterion, Labels, LinkedPullRequest, LinkedTicket, Points, Priority,
+    Ticket, TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary, TicketText,
 };
 pub use tracker::{
     Board, Column, ColumnMeaning, Sprint, SprintDays, SprintDetails, SprintResult, SprintState,
@@ -1129,6 +1129,50 @@ impl Records {
         is_linked: bool,
     ) -> Result<Ticket, RecordError> {
         self.on_disk(move |store| store.link_ticket(at, ticket, item, is_linked))
+            .await
+    }
+
+    /// Links a ticket to a pull request of a codebase of its project, by a link with the id `id`. A link that is there stays.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the ticket or the codebase is not in the project, and when the records cannot be read or written.
+    pub async fn link_pull_request(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        to: ReviewAt,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.link_pull_request(at, ticket, id, &to))
+            .await
+    }
+
+    /// Takes the link `id` of a ticket to a pull request away. One that is not there is no failure.
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no such ticket, and when the records cannot be read or written.
+    pub async fn unlink_pull_request(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.unlink_pull_request(at, ticket, id))
+            .await
+    }
+
+    /// The tickets of a project that are linked to a pull request.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read.
+    pub async fn list_tickets_of_pull_request(
+        &self,
+        of: ReviewAt,
+    ) -> Result<Vec<LinkedTicket>, RecordError> {
+        self.on_disk(move |store| store.list_tickets_of_pull_request(&of))
             .await
     }
 

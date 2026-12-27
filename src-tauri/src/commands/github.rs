@@ -5,13 +5,15 @@ use std::io;
 
 use serde::Deserialize;
 use strander_core::code::Way;
-use strander_core::git::{CommitId, FileStates, GitError, Repository};
+use strander_core::git::{CommitId, FileStates};
 use strander_core::github::{
-    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequestFiles, PullRequestRead,
-    PullRequests, Verdict,
+    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequest, PullRequestFiles,
+    PullRequestRead, PullRequests, Verdict,
 };
-use strander_core::records::{Codebase, CommentText, Records, Review, ReviewAt, ReviewSpot};
-use strander_core::values::{Id, Text};
+use strander_core::records::{
+    Codebase, CommentText, LinkedTicket, Records, Review, ReviewAt, ReviewSpot, Ticket, TrackerAt,
+};
+use strander_core::values::{Id, List, Text};
 use tauri::State;
 use ts_rs::TS;
 
@@ -38,6 +40,45 @@ pub struct PullRequestAccess {
 pub struct PullRequestOfCodebase {
     codebase: CodebaseOfProject,
     number: u32,
+}
+
+/// The most pull requests that are asked for at once.
+const MOST_AT_ONCE: usize = 100;
+
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct NumbersOfPullRequests {
+    codebase: CodebaseOfProject,
+    #[ts(type = "number[]")]
+    numbers: List<u32, MOST_AT_ONCE>,
+}
+
+/// A pull request to link a ticket to.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewPullRequestLink {
+    tracker: TrackerAt,
+    #[ts(type = "string")]
+    ticket_id: Id,
+    /// Of the link.
+    #[ts(type = "string")]
+    id: Id,
+    codebase: CodebaseOfProject,
+    number: u32,
+}
+
+/// The link of a ticket to a pull request, by its id.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestLink {
+    tracker: TrackerAt,
+    #[ts(type = "string")]
+    ticket_id: Id,
+    #[ts(type = "string")]
+    id: Id,
 }
 
 /// The page of GitHub to open: that of a pull request, or with all of them.
@@ -81,22 +122,10 @@ pub struct FileStatesOfPullRequest {
     path_before: Option<Way>,
 }
 
-/// Where the pull requests of a codebase are, or nothing when it has no Git or no remote.
-async fn place_of(codebase: &Codebase) -> Result<Option<GitHubPlace>, GitError> {
-    match Repository::at(codebase.folder.as_path()) {
-        Some(repository) => Ok(github::place(&repository.remotes().await?)),
-        None => Ok(None),
-    }
-}
-
 impl CodebaseOfProject {
-    /// The repository that the person turned this on for. When the remote leads to another one since, they are asked again.
+    /// The repository that the person turned this on for.
     async fn on_github(&self, records: &Records) -> Result<GitHubRepository, CommandError> {
-        let codebase = self.find(records).await?;
-        let place = place_of(&codebase).await.map_err(GitHubError::from)?;
-        let repository = place.and_then(|place| place.repository);
-        let is_allowed = repository.is_some() && repository == codebase.pull_requests_of;
-        Ok((repository.filter(|_| is_allowed)).ok_or(GitHubError::NotAllowed)?)
+        Ok(github::allowed(&self.find(records).await?).await?)
     }
 }
 
@@ -107,7 +136,7 @@ pub async fn find_pull_requests(
     args: Checked<CodebaseOfProject>,
 ) -> Result<Option<GitHubPlace>, CommandError> {
     let Checked(args) = args;
-    Ok(place_of(&args.find(&records).await?).await?)
+    Ok(github::place_of(&args.find(&records).await?).await?)
 }
 
 /// Lets Strander read the pull requests of the repository of a codebase, or not any more.
@@ -122,7 +151,7 @@ pub async fn allow_pull_requests(
     }) = args;
     if repository.is_some() {
         // The one that they were shown, and no other.
-        let place = place_of(&codebase.find(&records).await?).await?;
+        let place = github::place_of(&codebase.find(&records).await?).await?;
         if place.and_then(|place| place.repository) != repository {
             return Err(GitHubError::NotAllowed.into());
         }
@@ -143,6 +172,56 @@ pub async fn list_pull_requests(
     let Checked(args) = args;
     let repository = args.on_github(&records).await?;
     Ok(github.pull_requests(&repository).await?)
+}
+
+/// What the pull requests come to that tickets are linked to.
+#[tauri::command]
+pub async fn list_pull_requests_by_number(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<NumbersOfPullRequests>,
+) -> Result<Vec<PullRequest>, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github
+        .pull_requests_by_number(&repository, args.numbers.as_slice())
+        .await?)
+}
+
+/// The tickets that are linked to a pull request.
+#[tauri::command]
+pub async fn list_tickets_of_pull_request(
+    records: State<'_, Records>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<Vec<LinkedTicket>, CommandError> {
+    let Checked(args) = args;
+    let of = args.codebase.review(&records, args.number).await?;
+    Ok(records.list_tickets_of_pull_request(of).await?)
+}
+
+/// Links a ticket to a pull request of a codebase of its project.
+#[tauri::command]
+pub async fn link_pull_request(
+    records: State<'_, Records>,
+    args: Checked<NewPullRequestLink>,
+) -> Result<Ticket, CommandError> {
+    let Checked(args) = args;
+    let to = args.codebase.review(&records, args.number).await?;
+    Ok(records
+        .link_pull_request(args.tracker, args.ticket_id, args.id, to)
+        .await?)
+}
+
+/// Takes the link of a ticket to a pull request away.
+#[tauri::command]
+pub async fn unlink_pull_request(
+    records: State<'_, Records>,
+    args: Checked<PullRequestLink>,
+) -> Result<Ticket, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .unlink_pull_request(args.tracker, args.ticket_id, args.id)
+        .await?)
 }
 
 /// A pull request with its checks, its commits and what was said about it.

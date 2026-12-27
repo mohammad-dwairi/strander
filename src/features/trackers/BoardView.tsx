@@ -3,6 +3,7 @@ import { Button } from "react-aria-components";
 import { IconButton } from "../../components/Button";
 import type { TicketProperty } from "../../ipc/types/TicketProperty";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
+import type { LinkedPulls } from "../github/linked";
 import styles from "./BoardView.module.css";
 import { ColumnName } from "./ColumnName";
 import { EpicDot, PriorityMark } from "./Marks";
@@ -43,6 +44,7 @@ export interface BoardViewProps extends ViewProps {
   readonly isRenaming: boolean;
   readonly onRenamed: () => void;
   readonly onRename: (columnId: string, name: string) => void;
+  readonly pulls: LinkedPulls;
 }
 
 const targetId = (laneId: string, columnId: string) => `${laneId}/${columnId}`;
@@ -64,6 +66,7 @@ export function BoardView({
   isRenaming,
   onRenamed,
   onRename,
+  pulls,
 }: BoardViewProps) {
   const { columns, running, tracker } = work;
   const [addingTo, setAddingTo] = useState<string>();
@@ -184,6 +187,7 @@ export function BoardView({
                               today={today}
                               isOpen={ticket.id === openId}
                               showsEpic={by !== "epic"}
+                              pulls={pulls}
                               handlers={handlers(ticket, target)}
                             />
                           </li>

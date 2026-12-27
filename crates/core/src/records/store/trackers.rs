@@ -379,6 +379,7 @@ fn delete(transaction: &Transaction<'_>, column: &str, id: Id) -> rusqlite::Resu
     let of_tickets = format!("ticket_id IN (SELECT id FROM tickets WHERE {of_trackers})");
     for statement in [
         format!("DELETE FROM ticket_links WHERE {of_tickets}"),
+        format!("DELETE FROM ticket_pull_requests WHERE {of_tickets}"),
         format!("DELETE FROM comments WHERE {of_tickets}"),
         format!("DELETE FROM criteria WHERE {of_tickets}"),
         format!("DELETE FROM attachments WHERE {of_tickets}"),

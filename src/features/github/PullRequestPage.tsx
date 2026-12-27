@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { Button, IconButton } from "../../components/Button";
@@ -20,6 +20,8 @@ export interface PullRequestPageProps {
   readonly view: PullRequestView;
   readonly onView: (view: PullRequestView) => void;
   readonly onTerminal: () => void;
+  /** The items of trackers that it is linked to. */
+  readonly linked?: ReactNode;
   readonly now: Date;
 }
 
@@ -30,6 +32,7 @@ export function PullRequestPage({
   view,
   onView,
   onTerminal,
+  linked,
   now,
 }: PullRequestPageProps) {
   const { data, error, refetch, isFetching } = usePullRequest(codebase, number);
@@ -130,6 +133,7 @@ export function PullRequestPage({
           codebase={codebase}
           pull={data}
           now={now}
+          linked={linked}
           onOpenFile={(path) => onView({ ...view, part: "files", path })}
         />
       )}

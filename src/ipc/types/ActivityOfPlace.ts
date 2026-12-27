@@ -9,4 +9,8 @@ export type ActivityOfPlace = { "in": "item", id: string, kind: ItemKind, title:
 /**
  * Its name, as in `PAY-12`.
  */
-name: string, } | { "in": "tracker", id: string, title: string, } | { "in": "project", id: string, title: string, } | { "in": "folder", id: string, title: string, } | { "in": "personal" } | { "in": "reminder", id: string, title: string, };
+name: string, } | { "in": "tracker", id: string, title: string, } | { "in": "project", id: string, title: string, } | { "in": "folder", id: string, title: string, } | { "in": "pull-request", codebaseId: string, number: number, 
+/**
+ * Where it is, as in `acme/shop #128`.
+ */
+title: string, } | { "in": "personal" } | { "in": "reminder", id: string, title: string, };

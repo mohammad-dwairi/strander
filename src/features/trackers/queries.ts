@@ -7,9 +7,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { v7 as newId } from "uuid";
 import { call } from "../../ipc/commands";
 import type { AttachedFiles } from "../../ipc/types/AttachedFiles";
 import type { Board } from "../../ipc/types/Board";
+import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { ColumnName } from "../../ipc/types/ColumnName";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { NewTracker } from "../../ipc/types/NewTracker";
@@ -110,6 +112,63 @@ export function useLinkedTickets(
   });
 }
 
+/** The tickets that are linked to a pull request. */
+export function useTicketsOfPullRequest(
+  codebase: CodebaseOfProject,
+  number: number,
+) {
+  return useQuery({
+    queryKey: [
+      ...linkedKey(codebase.projectId),
+      "pull-request",
+      codebase.id,
+      number,
+    ],
+    queryFn: () => call("list_tickets_of_pull_request", { codebase, number }),
+  });
+}
+
+/** Links tickets of any tracker to a pull request, and takes such a link away. */
+export function useLinkPullRequest(
+  codebase: CodebaseOfProject,
+  number: number,
+) {
+  const cache = useQueryClient();
+  const { workspaceId, projectId } = codebase;
+  const at = (id: string): TrackerAt => ({ workspaceId, projectId, id });
+  const onSuccess = (ticket: Ticket, of: { readonly trackerId: string }) =>
+    write(cache, at(of.trackerId), ticket);
+  return {
+    link: useMutation({
+      mutationFn: (of: {
+        readonly trackerId: string;
+        readonly ticketId: string;
+      }) =>
+        call("link_pull_request", {
+          tracker: at(of.trackerId),
+          ticketId: of.ticketId,
+          id: newId(),
+          codebase,
+          number,
+        }),
+      onSuccess,
+    }),
+    unlink: useMutation({
+      mutationFn: (of: {
+        readonly trackerId: string;
+        readonly ticketId: string;
+        readonly id: string;
+      }) =>
+        call("unlink_pull_request", {
+          tracker: at(of.trackerId),
+          ticketId: of.ticketId,
+          id: of.id,
+        }),
+      onSuccess,
+    }),
+  };
+}
+
 /** Reads again what other views say of a tracker after something in it was changed. */
 function readAround(cache: QueryClient, at: TrackerAt) {
   noteSaved(cache, at.workspaceId);
@@ -185,7 +244,8 @@ export type TicketTask =
       readonly do: "link";
       readonly itemId: string;
       readonly isLinked: boolean;
-    };
+    }
+  | { readonly do: "unlink-pull-request"; readonly linkId: string };
 
 /** The end of the order of a tracker. */
 const last: TicketSpot = { beforeId: null };
@@ -248,6 +308,8 @@ function send(tracker: TrackerAt, id: string, task: TicketTask) {
         itemId: task.itemId,
         isLinked: task.isLinked,
       });
+    case "unlink-pull-request":
+      return call("unlink_pull_request", { ...of, id: task.linkId });
   }
 }
 

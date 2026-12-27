@@ -26,6 +26,7 @@ const ticket = (title: string, revision = 1, description = ""): Ticket => ({
     criteriaCount: 0,
     commentCount: 0,
     linkCount: 0,
+    pullRequests: [],
     createdAt: "2026-12-01T08:00:00Z",
     updatedAt: "2026-12-01T08:00:00Z",
   },

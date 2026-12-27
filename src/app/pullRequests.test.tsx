@@ -11,6 +11,10 @@ import type { PullRequestAccess } from "../ipc/types/PullRequestAccess";
 import type { PullRequestFiles } from "../ipc/types/PullRequestFiles";
 import type { PullRequestRead } from "../ipc/types/PullRequestRead";
 import type { PullRequests } from "../ipc/types/PullRequests";
+import type { LinkedPullRequest } from "../ipc/types/LinkedPullRequest";
+import type { NewPullRequestLink } from "../ipc/types/NewPullRequestLink";
+import type { TicketSummary } from "../ipc/types/TicketSummary";
+import type { Tracker } from "../ipc/types/Tracker";
 import type { NewReviewComment } from "../ipc/types/NewReviewComment";
 import type { Remark } from "../ipc/types/Remark";
 import type { Review } from "../ipc/types/Review";
@@ -46,6 +50,7 @@ const row = (
   title,
   author: "lena",
   updatedAt: at,
+  state: "open",
   isDraft: false,
   hasConflicts: false,
   decision: null,
@@ -131,12 +136,45 @@ const files: PullRequestFiles = {
   isCut: false,
 };
 
+const column = { id: "to-do", name: "To do", meaning: "to-do" } as const;
+const tracker: Tracker = {
+  id: id("ec0"),
+  revision: 1,
+  key: "PAY",
+  details: { name: "Shop work", usesSprints: false },
+  columns: [column],
+  ...dates,
+};
+const ticketOf = (pullRequests: LinkedPullRequest[]): TicketSummary => ({
+  id: id("ec1"),
+  number: 4,
+  revision: 1,
+  kind: "story",
+  title: "Pay at once",
+  parentId: null,
+  columnId: column.id,
+  sprintId: null,
+  priority: "medium",
+  labels: [],
+  points: null,
+  due: null,
+  colour: null,
+  place: "i",
+  criteriaDone: 0,
+  criteriaCount: 0,
+  commentCount: 0,
+  linkCount: 0,
+  pullRequests,
+  ...dates,
+});
+
 /** What the core says next, how it fails at what, and what it was asked. */
 let place: GitHubPlace | null;
 let allowed: string | null;
 let list: PullRequests;
 let read: PullRequestRead;
 let review: Review;
+let linked: LinkedPullRequest[];
 let failing: Record<string, string>;
 let asked: [command: string, args: unknown][];
 
@@ -155,6 +193,7 @@ beforeEach(() => {
   };
   read = one;
   review = { revision: 0, summary: "", comments: [] };
+  linked = [];
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
@@ -170,7 +209,37 @@ beforeEach(() => {
       readsWorktrees: false,
       pullRequestsOf: allowed,
     });
+    const ticket = () => ({
+      summary: ticketOf(linked),
+      description: "",
+      criteria: [],
+      comments: [],
+      attachments: [],
+      linked: [],
+    });
     switch (command) {
+      case "list_trackers":
+        return [{ tracker, open: 1, done: 0 }];
+      case "read_board":
+        return { tracker, sprints: [], tickets: [ticketOf(linked)] };
+      case "read_ticket":
+        return ticket();
+      case "link_pull_request": {
+        const { id, codebase, number } = args as NewPullRequestLink;
+        const repository = "acme/shop";
+        linked = [{ id, codebaseId: codebase.id, repository, number }];
+        return ticket();
+      }
+      case "unlink_pull_request":
+        linked = [];
+        return ticket();
+      case "list_tickets_of_pull_request": {
+        const { id: trackerId, key: trackerKey } = tracker;
+        const ticket = ticketOf(linked);
+        return linked.map(() => ({ trackerId, trackerKey, column, ticket }));
+      }
+      case "list_pull_requests_by_number":
+        return [row(128, "Ask once", { state: "merged" })];
       case "list_workspaces":
         return [workspace];
       case "list_projects":
@@ -510,6 +579,18 @@ describe("a review of a pull request", () => {
     expect(argsOf("delete_review_comment")).toMatchObject([{ revision: 2 }]);
   });
 
+  it("should say which comments an app drafted, here and before it is sent", async () => {
+    const authorApp = "Claude Code";
+    review = { revision: 0, summary: "", comments: [draft({ authorApp })] };
+    await openOne();
+
+    within(screen.getByRole("region", { name: "Your review" })).getByText(
+      authorApp,
+    );
+    await user.click(await button("Send review…"));
+    (await dialog()).getByText(/Claude Code drafted 1 comment/);
+  });
+
   it("should send a review only once the person says so, with the commit that they saw", async () => {
     review = {
       revision: 0,
@@ -592,5 +673,74 @@ describe("a review of a pull request", () => {
     await user.click(await button("pay.ts, line 12"));
     await user.click(await button("Comment on the selected lines"));
     await screen.findByText("This pull request is not open any more.");
+  });
+});
+
+describe("a pull request and the items of trackers", () => {
+  const link = async () => {
+    await user.click(await button("Link an item of a tracker…"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /PAY-4 Pay at once/ }),
+    );
+    await button("Unlink PAY-4");
+  };
+
+  it("should show on the board how far a linked one is, and lead from one to the other", async () => {
+    const { container } = await openOne();
+    expect(commands()).not.toContain("list_pull_requests_by_number");
+    await link();
+    expect((await axe.run(container)).violations).toEqual([]);
+
+    await user.click(await button(/^Story PAY-4 Pay at once/));
+    await user.click(await button("Shop work"));
+
+    const pull = await button("#128 Merged");
+    expect((await axe.run(container)).violations).toEqual([]);
+    const { codebaseId } = linked[0];
+    expect(asked).toContainEqual([
+      "list_pull_requests_by_number",
+      {
+        codebase: {
+          workspaceId: workspace.id,
+          projectId: project.id,
+          id: codebaseId,
+        },
+        numbers: [128],
+      },
+    ]);
+    await user.click(pull);
+    await screen.findByRole("article", { name: "Pull request #128" });
+
+    await user.click(await button("Unlink PAY-4"));
+    await screen.findByText(/^Its board then shows/);
+    expect(linked).toEqual([]);
+  });
+
+  it("should lose its link from the item too", async () => {
+    await openOne();
+    await link();
+    await user.click(await button(/^Story PAY-4 Pay at once/));
+
+    await user.click(await button("Details"));
+    await user.click(await button("Remove the link to #128"));
+
+    await waitFor(() => expect(linked).toEqual([]));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /^#128 / })).toBeNull(),
+    );
+  });
+
+  it("should ask nothing about one of a repository that the person did not turn on", async () => {
+    linked = [
+      { id: "1", codebaseId: id("ee0"), repository: "acme/old", number: 128 },
+    ];
+    await openOne();
+    await user.click(await button("Trackers"));
+    await user.click(await button(/^Shop work/));
+
+    await screen.findByText("#128", { selector: "span > span" });
+
+    expect(screen.queryByRole("button", { name: /^#128 / })).toBeNull();
+    expect(commands()).not.toContain("list_pull_requests_by_number");
   });
 });

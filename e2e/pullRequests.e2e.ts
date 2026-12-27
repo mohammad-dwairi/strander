@@ -9,6 +9,7 @@ import {
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { AiApp } from "./aiApp";
 import { FOLDER, startEmpty } from "./codebase";
 import { reload } from "./reload";
 
@@ -42,6 +43,7 @@ case "$asked" in
   */compare/*) cat parted.json ;;
   */files*) cat files.json ;;
   *'viewer {'*) cat list.json ;;
+  *'n128: pullRequest('*) cat linked.json ;;
   *'pullRequest('*) cat one.json ;;
   *) cat file.json ;;
 esac
@@ -55,6 +57,7 @@ const row = (number: number, title: string, more: object = {}) => ({
   title,
   author: { login: "lena" },
   updatedAt: at,
+  state: "OPEN",
   isDraft: false,
   mergeable: "MERGEABLE",
   reviewDecision: null,
@@ -99,6 +102,15 @@ function writeAnswers() {
             mergeable: "CONFLICTING",
           }),
         ]),
+      },
+    },
+  });
+  answer("linked", {
+    data: {
+      repository: {
+        n128: row(128, "Keep the connection to the bank open", {
+          state: "MERGED",
+        }),
       },
     },
   });
@@ -210,11 +222,34 @@ const call = (command: string, args: object) =>
     command,
     args,
   );
+/** Whether the lines that did not change have the same height on both sides. */
+const areLinesBeside = () =>
+  browser.execute(() => {
+    const topOf = (side: string, words: string) =>
+      [...document.querySelectorAll(`.cm-merge-${side} .cm-line`)]
+        .find((line) => line.textContent.trim() === words)
+        ?.getBoundingClientRect().top;
+    return ["ask();", "}"].every((words) => {
+      const [before, after] = ["a", "b"].map((side) => topOf(side, words));
+      return (
+        before !== undefined &&
+        after !== undefined &&
+        Math.abs(before - after) < 1
+      );
+    });
+  });
 const panel = () => $("section[aria-label='Pull requests']");
 const option = (words: string) =>
   panel().$(`.//*[@role="option"][contains(., "${words}")]`);
 
 describe("Pull requests in the built app", () => {
+  const app = new AiApp();
+
+  after(async () => {
+    app.end();
+    await call("turn_agent_access", { isOn: false });
+  });
+
   before(async () => {
     rmSync(GH, { recursive: true, force: true });
     mkdirSync(GH);
@@ -234,6 +269,19 @@ describe("Pull requests in the built app", () => {
     const projectId = newId();
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
+    const tracker = { workspaceId: id, projectId, id: newId() };
+    await call("create_tracker", {
+      tracker,
+      key: "PAY",
+      details: { name: "Shop work", usesSprints: false },
+    });
+    await call("create_ticket", {
+      tracker,
+      id: newId(),
+      start: { kind: "story", title: "Reuse the connection", partOf: null },
+      properties: [],
+      spot: { beforeId: null },
+    });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
     await reload();
     await $("main").$(`button*=${name}`).click();
@@ -327,11 +375,44 @@ describe("Pull requests in the built app", () => {
     expect(existsSync(`${GH}/sent.json`)).toBe(false);
   });
 
+  it("should show a comment that an AI app drafted, and send nothing for it", async () => {
+    await call("forget_agent", { app: "Claude Code" });
+    await call("turn_agent_access", { isOn: true });
+    await app.greet("claude-code");
+    // The page says what is open once it knows that apps can ask.
+    await browser.pause(500);
+    const read = app.do("read_pull_request", {});
+    await $("[role=alertdialog]").$("button=Allow").click();
+    const { head } = await read;
+    await app.do("comment_on_pull_request", {
+      head,
+      comments: [{ path: "src/payment.ts", line: 4, text: "No test?" }],
+    });
+
+    await expect($(".cm-merge-b")).toHaveText(
+      expect.stringContaining("No test?"),
+    );
+    await expect($("article")).toHaveText(
+      expect.stringContaining("2 comments not sent"),
+    );
+    expect(existsSync(`${GH}/sent.json`)).toBe(false);
+
+    // The notes get higher in a narrow window, and the same lines still stand beside each other.
+    const activity = $("button[aria-label=Activity]");
+    for (let time = 0; time < 2; time++) {
+      await activity.click();
+      await browser.waitUntil(areLinesBeside);
+    }
+  });
+
   it("should send the review as one, with what the person decided", async () => {
     await $("button=Send review…").click();
     await $(`.//label[contains(., "Request changes")]`).click();
     await $("[role=dialog] textarea").click();
     await browser.keys("Close it first.");
+    await expect($("[role=dialog]")).toHaveText(
+      expect.stringContaining("Claude Code drafted 1 comment"),
+    );
     await $("button=Send to GitHub").click();
 
     await expect($("[role=dialog]")).not.toExist();
@@ -346,9 +427,31 @@ describe("Pull requests in the built app", () => {
           line: 3,
           body: "Who closes it?",
         },
+        {
+          path: "src/payment.ts",
+          side: "RIGHT",
+          line: 4,
+          body: "No test?",
+        },
       ],
     });
     await expect($("article").$("span=Not sent")).not.toExist();
+  });
+
+  it("should show on the card of a tracker how far the linked one is", async () => {
+    const page = $("article[aria-label='Pull request #128']");
+    await page.$("button=Overview").click();
+    await page.$("button=Link an item of a tracker…").click();
+    await $(`.//*[@role="menuitem"][contains(., "Reuse the")]`).click();
+    await expect(page.$("button=Unlink")).toBeDisplayed();
+
+    await page.$("button*=Reuse the connection").click();
+    await $("main").$("button=Shop work").click();
+    const pull = $(`.//button[contains(., "#128")][contains(., "Merged")]`);
+    await expect(pull).toBeDisplayed();
+    await pull.click();
+
+    await expect(page).toBeDisplayed();
   });
 
   it("should close its tabs and ask nothing more once it is turned off", async () => {

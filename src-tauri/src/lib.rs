@@ -63,6 +63,7 @@ pub fn run() {
             let records = Records::new_or_from(&data_folder, &config.data_folder(&former));
             let agents = Agents::new(
                 records.clone(),
+                github(),
                 &data_folder,
                 helper(&config, &app.config().identifier)?,
             );

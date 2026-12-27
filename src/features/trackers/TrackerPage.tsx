@@ -18,6 +18,7 @@ import type { TrackerAt } from "../../ipc/types/TrackerAt";
 import { dayOf } from "../home/days";
 import { errorWords } from "../words";
 import { BacklogView, type SprintAsk } from "./BacklogView";
+import type { LinkedPulls } from "../github/linked";
 import { BoardView } from "./BoardView";
 import {
   type TicketTask,
@@ -49,6 +50,7 @@ export interface TrackerPageProps {
   readonly onNew: (properties: readonly TicketProperty[]) => void;
   readonly onDelete: (ticket: TicketSummary) => void;
   readonly onDeleted: () => void;
+  readonly pulls: LinkedPulls;
 }
 
 type Ask =
@@ -75,6 +77,7 @@ export function TrackerPage({
   onNew,
   onDelete,
   onDeleted,
+  pulls,
 }: TrackerPageProps) {
   const { tracker, running } = work;
   const { name, usesSprints } = tracker.details;
@@ -252,6 +255,7 @@ export function TrackerPage({
         <BoardView
           {...shared}
           tickets={onBoard}
+          pulls={pulls}
           lanes={view.lanes}
           closed={view.closed}
           onClosed={(closed) => onView({ closed })}

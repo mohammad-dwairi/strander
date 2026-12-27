@@ -80,7 +80,8 @@ export function UnlinkCodebase({
       {codebase.pullRequestsOf && (
         <p>
           What you wrote in reviews of its pull requests and did not send is
-          deleted. This can’t be undone.
+          deleted, and so are the links from your trackers to them. This can’t
+          be undone.
         </p>
       )}
     </Dialog>

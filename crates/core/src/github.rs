@@ -11,7 +11,7 @@ mod pull;
 mod review;
 mod run;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use serde::Deserialize;
@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::code::{CodeError, LARGEST_FILE, Way, plain_text};
 use crate::git::{CommitId, FileStates, GitError};
 use crate::programs::{Done, words};
-pub use place::{GitHubPlace, GitHubRepository, place};
+pub use place::{GitHubPlace, GitHubRepository, allowed, place, place_of};
 pub use pull::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, PullRequest, PullRequestFiles,
     PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply, ReviewDecision,
@@ -29,7 +29,12 @@ pub use pull::{
 pub use review::{SendError, Verdict, send};
 use run::Program;
 
-const LIST: &str = include_str!("github/list.graphql");
+const LIST: &str = concat!(
+    include_str!("github/list.graphql"),
+    include_str!("github/row.graphql")
+);
+/// What is asked of a pull request that is a row, whatever asks for it.
+const ROW: &str = include_str!("github/row.graphql");
 const READ: &str = include_str!("github/read.graphql");
 const FILE: &str = include_str!("github/file.graphql");
 
@@ -104,6 +109,33 @@ impl GitHub {
         list.read().ok_or(GitHubError::NotShown)
     }
 
+    /// What these pull requests come to, open or not. One that is not there is left out.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`GitHub::pull_requests`] does.
+    pub async fn pull_requests_by_number(
+        &self,
+        repository: &GitHubRepository,
+        numbers: &[u32],
+    ) -> Result<Vec<PullRequest>, GitHubError> {
+        if numbers.is_empty() {
+            return Ok(vec![]);
+        }
+        // Each gets a name of its own in one question, and nothing but numbers of Rust goes into its text.
+        let each: String = (numbers.iter().collect::<BTreeSet<_>>().iter())
+            .map(|number| format!("    n{number}: pullRequest(number: {number}) {{ ...Row }}\n"))
+            .collect();
+        let query = format!(
+            "query ($owner: String!, $name: String!) {{\n  repository(owner: $owner, name: $name) {{\n{each}  }}\n}}\n{ROW}"
+        );
+        let variables = json!({ "owner": repository.owner(), "name": repository.name() });
+        let found: OfRepository<BTreeMap<String, Option<pull::Row>>> =
+            self.query(&query, variables).await?;
+        let found = found.repository.ok_or(GitHubError::NotShown)?;
+        Ok(found.into_values().flatten().map(pull::Row::read).collect())
+    }
+
     /// A pull request with its checks, its commits and what was said about it.
     ///
     /// # Errors
@@ -164,6 +196,34 @@ impl GitHub {
             files,
             is_cut,
         })
+    }
+
+    /// What a pull request changed in one file, as Git writes it, from the head of the first hunk on. GitHub leaves it out when the
+    /// file is no text or when it is long, and there is none for a file that is not changed.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`GitHub::pull_requests`] does.
+    pub async fn patch(
+        &self,
+        repository: &GitHubRepository,
+        number: u32,
+        path: &Way,
+    ) -> Result<Option<String>, GitHubError> {
+        // As a text of JSON it is one of the filter too, where nothing in it can act.
+        let name = json!(path.as_str());
+        let filter =
+            format!("{{count: length, patch: (map(select(.filename == {name})) | .[0].patch)}}");
+        for page in 1..=MOST_FILES / FILES_AT_ONCE {
+            let path = format!(
+                "repos/{repository}/pulls/{number}/files?per_page={FILES_AT_ONCE}&page={page}"
+            );
+            let OnePatch { count, patch } = self.get(&path, &filter).await?;
+            if patch.is_some() || count < FILES_AT_ONCE {
+                return Ok(patch);
+            }
+        }
+        Ok(None)
     }
 
     /// The text of a file at two commits, where it can have two names.
@@ -252,6 +312,12 @@ impl GitHub {
             None => Program::usual().ok_or(GitHubError::NoGh),
         }
     }
+}
+
+#[derive(Deserialize)]
+struct OnePatch {
+    count: usize,
+    patch: Option<String>,
 }
 
 #[derive(Deserialize)]

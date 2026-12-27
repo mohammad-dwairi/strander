@@ -45,6 +45,7 @@ export const useChangedTexts = (changes: readonly ChangeRef[]) =>
 const records = [
   "board",
   "folders",
+  "review",
   "item",
   "items",
   "linked-tickets",

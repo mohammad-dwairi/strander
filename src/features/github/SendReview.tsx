@@ -11,7 +11,7 @@ import { errorWords } from "../words";
 import styles from "./GitHub.module.css";
 import { useOpenOnGitHub, useWriteReview } from "./queries";
 import { MOST_LETTERS } from "./Remarks";
-import { goesWords } from "./words";
+import { draftedWords, goesWords } from "./words";
 
 export interface SendReviewProps {
   readonly codebase: CodebaseOfProject;
@@ -33,6 +33,7 @@ export function SendReview({
   const page = useOpenOnGitHub(codebase);
   const { comments, revision } = review;
   const older = comments.filter(({ commit }) => commit !== pull.head).length;
+  const apps = comments.flatMap(({ authorApp }) => authorApp ?? []);
   const needsWords =
     verdict === "requestChanges" ||
     (verdict === "comment" && comments.length === 0);
@@ -119,6 +120,7 @@ export function SendReview({
         rows={4}
       />
       <p className={styles.small}>{goesWords(comments.length, older)}</p>
+      {apps.length > 0 && <p className={styles.small}>{draftedWords(apps)}</p>}
     </Dialog>
   );
 }
