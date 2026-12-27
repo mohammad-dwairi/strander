@@ -184,7 +184,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
   The projects keep their order at the next launch, and the items do not, because no launch opens them again.
 - **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time.
-- **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
+- **The terminal** is at the bottom of the window, where it takes turns with Git, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
@@ -215,6 +215,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   they say so. What else is staged stays so. What is typed is saved before Git takes the files.
 - **A task of Git** goes through `useGitTasks`, one after another for each codebase, so that its end and its failure are the same in every
   view. Strander knows a failure by Git's English words, `REASONS` in `git.rs`. One that it does not know is told with these.
+- **The commits** are in the panel "Git" at the bottom, `features/git/HistoryPanel.tsx`, which takes turns with the terminal: the branches,
+  the commits of the chosen one or of all, and what the chosen commit changed. A press on a branch only chooses what is listed, and never checks
+  it out. `git/log.rs` gives the commits in parts of 200, in Git's own order, because any other order reads the whole history first. They
+  are read again once a branch moves, and not every two seconds. A search goes through the messages, and a start of a hash finds its commit. A
+  merge is compared with its first parent.
+- **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
+  changes, so it is read once.
 - **What changed in a file** has a tab of its own, "changes", with both states beside each other, and marks beside the lines in the editor.
   Both are `@codemirror/merge`, which gives up exactness on a large text before it holds the window.
 - **Code keeps what the file has**: its line ends, its byte order mark and its rights. A file with more than one kind of line end is
@@ -426,13 +433,13 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
   what stands in it can start programs.
 - The core runs Git in the folder of a linked codebase alone, never in a repository around it, and decides every argument. The
   page names a codebase by its id, a file by its way and a branch by its name, which never starts with a dash. Git is given the
-  names of files as names, not as patterns.
+  names of files as names, not as patterns. A commit is named by its whole hash alone, and what a person looks for is given to it as text.
 - What is read of Git while a person only looks starts no other program and reaches no network, whatever the settings of a
-  repository say: no watcher of files, no filter, no hook, no missing part from a remote. `tests/git.rs` proves it. What the
+  repository say: no watcher of files, no filter, no hook, no missing part from a remote, no check of a signature. `tests/git.rs` proves it. What the
   person asks for runs the hooks of the repository, as everywhere. Only they ask for a commit, a pull or a push, with a button
   or a key: nothing fetches by itself.
 - Git can ask nothing: a password or a key comes from the person's keychain or agent. Strander keeps neither.
-- What Git and a hook say reaches the person as text and never the log, and so do the names of branches and files.
+- What Git and a hook say reaches the person as text and never the log, and so do the names of branches, files and authors, and what a commit says or a person looks for in it.
 - Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn
   the direction of a text, are drawn, so that code does what it seems to do. The clipboard gives it plain text alone.
 - What stands in a file, and its name, never gets into the log.

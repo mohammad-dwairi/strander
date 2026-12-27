@@ -1,10 +1,13 @@
 import {
+  keepPreviousData,
   skipToken,
+  useInfiniteQuery,
   useMutation,
   useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { call } from "../../ipc/commands";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommandError } from "../../ipc/types/CommandError";
@@ -17,6 +20,7 @@ const REST = 10;
 
 const stateKey = (codebaseId?: string) => ["git-state", codebaseId ?? ""];
 const branchesKey = (codebaseId: string) => ["git-branches", codebaseId];
+const commitsKey = (codebaseId: string) => ["git-commits", codebaseId];
 
 /** How long the last reading of each codebase took, in milliseconds. */
 const took = new Map<string, number>();
@@ -78,11 +82,69 @@ export function useFileNow(
   });
 }
 
-/** Every branch that can be checked out, the ones with the newest commit first. */
-export function useBranches(codebase: CodebaseOfProject) {
+/**
+ * Every branch, here and of the remotes, the ones with the newest commit first. While it is watched it is read again and
+ * again: an AI app or a terminal commits too.
+ */
+export function useBranches(codebase: CodebaseOfProject, isWatched = false) {
   return useQuery({
     queryKey: branchesKey(codebase.id),
     queryFn: () => call("list_branches", codebase),
+    refetchInterval: isWatched && AGAIN,
+  });
+}
+
+/** The commits of a branch, or of all of them, the newest first, a part at a time. `find` is in their message or starts their hash. */
+export function useCommits(
+  codebase: CodebaseOfProject,
+  branch: string | null,
+  find: string | null,
+) {
+  return useInfiniteQuery({
+    queryKey: [...commitsKey(codebase.id), branch, find],
+    queryFn: ({ pageParam: skip }) =>
+      call("list_commits", { codebase, branch, find, skip }),
+    initialPageParam: 0,
+    getNextPageParam: ({ next }) => next,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Reads the commits again each time that a branch or what is checked out moves. */
+export function useFreshCommits(codebaseId: string, ...moved: unknown[]) {
+  const cache = useQueryClient();
+  const before = useRef(moved);
+  useEffect(() => {
+    const was = before.current;
+    before.current = moved;
+    if (moved.some((one, at) => was[at] !== undefined && was[at] !== one))
+      void cache.invalidateQueries({ queryKey: commitsKey(codebaseId) });
+  });
+}
+
+/** What a commit says, and which files it changed. */
+export function useCommit(codebase: CodebaseOfProject, commit?: string) {
+  return useQuery({
+    queryKey: ["git-commit", codebase.id, commit],
+    queryFn: commit
+      ? () => call("read_commit", { codebase, commit })
+      : skipToken,
+    // A commit never changes.
+    staleTime: Infinity,
+  });
+}
+
+/** The text of a file before a commit and after it. */
+export function useCommitFile(
+  codebase: CodebaseOfProject,
+  commit: string,
+  path: string,
+) {
+  return useQuery({
+    queryKey: ["git-commit-file", codebase.id, commit, path],
+    queryFn: () => call("read_commit_file", { codebase, commit, path }),
+    staleTime: Infinity,
+    gcTime: 0,
   });
 }
 
@@ -137,9 +199,11 @@ export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
   const refresh = async () => {
     files.checkAll(codebase.id);
     await Promise.all(
-      [stateKey(codebase.id), branchesKey(codebase.id)].map((queryKey) =>
-        cache.invalidateQueries({ queryKey }),
-      ),
+      [
+        stateKey(codebase.id),
+        branchesKey(codebase.id),
+        commitsKey(codebase.id),
+      ].map((queryKey) => cache.invalidateQueries({ queryKey })),
     );
   };
   const { mutateAsync } = useMutation({

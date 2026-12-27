@@ -23,7 +23,7 @@ import { changeWords, colourOf } from "./changes";
 import { choose, type CommitDraft, emptyDraft, isChosen } from "./drafts";
 import styles from "./Git.module.css";
 import { GitBar } from "./GitBar";
-import { useGitTasks } from "./queries";
+import { useGitState, useGitTasks } from "./queries";
 import { Rollback } from "./Rollback";
 
 const ROW_HEIGHT = 24;
@@ -58,6 +58,8 @@ export function CommitPanel({
   onOpen,
   onHide,
 }: CommitPanelProps) {
+  // It asks again and again, also when nothing else on screen does.
+  useGitState(codebase);
   const tasks = useGitTasks(codebase, files);
   const { changes, isHalfDone, isCut } = state;
   const shown = groups

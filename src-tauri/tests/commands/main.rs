@@ -299,6 +299,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_commits",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "branch": null, "find": null, "skip": 0}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_folders",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}"#,
         fails_with: Some("workspace.not-found"),
@@ -386,6 +391,16 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "read_code_file",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "known": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_commit",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "commit": "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_commit_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "commit": "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8", "path": "src/main.rs"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

@@ -6,7 +6,7 @@ use ts_rs::TS;
 use crate::code::Way;
 
 /// The most changed files that are listed, and the most ignored ones.
-const MOST: usize = 5_000;
+pub(super) const MOST: usize = 5_000;
 
 /// What is checked out in a repository, and what was changed since the last commit.
 #[derive(Debug, Default, PartialEq, Eq, Serialize, TS)]

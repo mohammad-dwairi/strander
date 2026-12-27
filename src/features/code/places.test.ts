@@ -4,6 +4,7 @@ import {
   codeTabAt,
   changesTabId,
   codeTabId,
+  commitTabId,
   codeTitle,
   foldersTo,
 } from "./places";
@@ -16,6 +17,11 @@ describe("the places of code", () => {
     expect(codeTabAt(changesTabId(place))).toEqual({
       ...place,
       isChanges: true,
+    });
+    expect(codeTabAt(commitTabId(place, "4f1c2ab"))).toEqual({
+      ...place,
+      isChanges: false,
+      commit: "4f1c2ab",
     });
     expect(codeTabAt("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1")).toBeUndefined();
     expect(codeTabAt("all-document")).toBeUndefined();

@@ -62,6 +62,20 @@ fn should_commit_what_was_changed_and_start_a_branch() {
     let args = of_codebase(json!({"path": "private_name.rs"}));
     let committed = call(&window, "read_committed_file", args);
     assert_eq!(committed, Ok(json!("fn secret() {}\n")));
+    let find = json!({"branch": "faster", "find": "HIDDEN", "skip": 0});
+    let commits = call(&window, "list_commits", of_codebase(find)).unwrap();
+    let id = &commits["commits"][0]["id"];
+    let commit = call(&window, "read_commit", of_codebase(json!({"commit": id}))).unwrap();
+    assert_eq!(commit["message"], "Say hidden_words");
+    assert_eq!(
+        commit["changes"],
+        json!([{"path": "private_name.rs", "kind": "added"}])
+    );
+    let file = of_codebase(json!({"commit": id, "path": "private_name.rs"}));
+    assert_eq!(
+        call(&window, "read_commit_file", file).unwrap(),
+        json!({"before": null, "after": "fn secret() {}\n"})
+    );
     fs::write(folder.join("private_name.rs"), "changed").unwrap();
     let rollback = of_codebase(json!({"paths": ["private_name.rs"]}));
     call(&window, "rollback_files", rollback).unwrap();
@@ -122,6 +136,13 @@ fn should_let_the_page_name_no_option_and_no_file_elsewhere() {
         ("switch_branch", json!({"name": "-f"})),
         ("read_committed_file", json!({"path": "../secret"})),
         ("read_committed_file", json!({"path": ".git/config"})),
+        (
+            "list_commits",
+            json!({"branch": "--output=a", "find": null, "skip": 0}),
+        ),
+        ("read_commit", json!({"commit": "HEAD"})),
+        ("read_commit", json!({"commit": "--output=a"})),
+        ("read_commit_file", json!({"commit": "HEAD", "path": "a"})),
         ("commit_files", json!({"message": "", "paths": ["main.rs"]})),
         (
             "commit_files",

@@ -26,6 +26,7 @@ import {
   changesTabId,
   codeTabAt,
   codeTabId,
+  commitTabId,
   codeTitle,
   nameOf,
 } from "../features/code/places";
@@ -36,8 +37,15 @@ import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
 import { coloursOf, namesColour } from "../features/git/changes";
 import { ChangesPage } from "../features/git/ChangesPage";
+import { CommitFilePage } from "../features/git/CommitFilePage";
 import { CommitPanel } from "../features/git/CommitPanel";
 import { type CommitDraft, emptyDraft } from "../features/git/drafts";
+import {
+  shortHash,
+  wholeHistory,
+  type HistoryView,
+} from "../features/git/history";
+import { HistoryPanel } from "../features/git/HistoryPanel";
 import { useGitState } from "../features/git/queries";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
@@ -161,6 +169,11 @@ export function Frame({
   const [drafts, setDrafts] = useState<Readonly<Record<string, CommitDraft>>>(
     {},
   );
+  /** What the person looks at in the commits of each codebase. */
+  const [histories, setHistories] = useState<
+    Readonly<Record<string, HistoryView>>
+  >({});
+  const [isGitOpen, setGitOpen] = useState(false);
   const [captured, setCaptured] = useState(nothingCaptured);
   const [isNewOpen, setNewOpen] = useState(false);
   // Beside the contents, a narrow window would leave little of the page.
@@ -177,7 +190,10 @@ export function Frame({
   const ticketWidth = usePanelWidth("ticket", 400);
   const activityWidth = usePanelWidth("activity", 320);
   const terminalHeight = usePanelHeight("terminal", 280);
+  const gitHeight = usePanelHeight("git", 348);
   const terminal = useTerminals(terminals);
+  // They take turns at the bottom, and a key shows the terminal too.
+  if (terminal.isShown && isGitOpen) setGitOpen(false);
   const [recent, setRecent] = useState(() => recentProjects(workspace.id));
   const list = projects.data ?? [];
   const byRecent = recentFirst(list, recent);
@@ -258,6 +274,12 @@ export function Frame({
   /** Shows a panel at the left, or hides it when it is there. */
   const switchLeft = (panel: typeof left) =>
     showLeft(left === panel ? undefined : panel);
+  const isGitShown =
+    isGitOpen && !terminal.isShown && codebasePlace && git.data != null;
+  const switchGit = () => {
+    if (!isGitShown) terminals.hide();
+    setGitOpen(!isGitShown);
+  };
   const colours = coloursOf(git.data?.changes);
   const ignored = new Set(git.data?.ignored);
   const openFile = (path: string) =>
@@ -266,6 +288,12 @@ export function Frame({
   const openChanges = (path: string) =>
     codebase &&
     openItem(changesTabId({ codebaseId: codebase.id, path }), project?.id);
+  const openCommitFile = (commit: string, path: string) =>
+    codebase &&
+    openItem(
+      commitTabId({ codebaseId: codebase.id, path }, commit),
+      project?.id,
+    );
   const listed = listedAt(places.itemId);
   const trackers = useTrackerSpace({
     workspaceId: workspace.id,
@@ -298,7 +326,7 @@ export function Frame({
       recordId: item?.id ?? trackers.recordId ?? null,
       codebaseId: codebase?.id ?? null,
       file:
-        file && file.codebaseId === codebase?.id
+        file && !file.commit && file.codebaseId === codebase?.id
           ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
           : null,
     },
@@ -604,11 +632,25 @@ export function Frame({
           >
             <LargeIcon name="terminal" />
           </button>
+          {project && git.data && (
+            <button
+              type="button"
+              aria-label="Git"
+              aria-pressed={isGitShown}
+              className={styles.switch}
+              onClick={switchGit}
+            >
+              <LargeIcon name="branch" />
+            </button>
+          )}
         </div>
         <div
           className={styles.panels}
           style={
-            { "--height-terminal": `${terminalHeight.size}px` } as CSSProperties
+            {
+              "--height-terminal": `${terminalHeight.size}px`,
+              "--height-git": `${gitHeight.size}px`,
+            } as CSSProperties
           }
         >
           <div
@@ -634,7 +676,9 @@ export function Frame({
                 codebase={codebase}
                 onCodebase={openCodebase}
                 openPath={
-                  file?.codebaseId === codebase?.id ? file?.path : undefined
+                  file?.codebaseId === codebase?.id && !file?.commit
+                    ? file?.path
+                    : undefined
                 }
                 onOpen={openFile}
                 openFolders={openFolders}
@@ -751,9 +795,10 @@ export function Frame({
                                   places.tabs.flatMap(
                                     (id) => codeTabAt(id)?.path ?? [],
                                   ),
-                                )}${code.isChanges ? ", changes" : ""}`,
+                                )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : ""}`,
                                 change:
-                                  code.codebaseId === codebase?.id
+                                  code.codebaseId === codebase?.id &&
+                                  !code.commit
                                     ? namesColour(colours, ignored, code.path)
                                     : undefined,
                               }
@@ -780,10 +825,14 @@ export function Frame({
                       onMouseDownCapture={dropRepeatedClick}
                       onClickCapture={dropRepeatedClick}
                     >
-                      {file && places.itemId && !file.isChanges && (
-                        <FileState id={places.itemId} files={codeFiles} />
-                      )}
                       {file &&
+                        places.itemId &&
+                        !file.isChanges &&
+                        !file.commit && (
+                          <FileState id={places.itemId} files={codeFiles} />
+                        )}
+                      {file &&
+                        !file.commit &&
                         file.codebaseId === codebase?.id &&
                         (file.isChanges
                           ? colours.get(file.path) !== "removed" && (
@@ -869,7 +918,15 @@ export function Frame({
                       writings={writings}
                     />
                   )}
-                  {file && filePlace && !file.isChanges && (
+                  {file?.commit && filePlace && (
+                    <CommitFilePage
+                      key={places.itemId}
+                      codebase={filePlace}
+                      commit={file.commit}
+                      path={file.path}
+                    />
+                  )}
+                  {file && filePlace && !file.isChanges && !file.commit && (
                     <FilePage
                       key={places.itemId}
                       codebase={filePlace}
@@ -958,8 +1015,30 @@ export function Frame({
                 {...terminalHeight}
               />
             )}
+            {isGitShown && (
+              <ResizeHandle
+                label="Resize Git"
+                side="bottom"
+                property="--height-git"
+                {...gitHeight}
+              />
+            )}
           </div>
           {terminal.isShown && <TerminalPanel terminals={terminals} />}
+          {isGitShown && (
+            <HistoryPanel
+              key={codebasePlace.id}
+              codebase={codebasePlace}
+              files={codeFiles}
+              view={histories[codebasePlace.id] ?? wholeHistory}
+              onView={(view) =>
+                setHistories((all) => ({ ...all, [codebasePlace.id]: view }))
+              }
+              now={now}
+              onOpen={openCommitFile}
+              onHide={() => setGitOpen(false)}
+            />
+          )}
         </div>
         <div className={styles.stripe} data-side="right">
           {hasDetails && (

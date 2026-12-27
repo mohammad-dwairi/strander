@@ -9,6 +9,7 @@
 //! for, such as a commit, runs the hooks of the repository as it does everywhere.
 
 mod branch;
+mod log;
 mod run;
 mod state;
 
@@ -19,8 +20,9 @@ use serde::{Deserialize, Deserializer};
 use ts_rs::TS;
 
 use crate::code::{CodeError, LARGEST_FILE, Way, plain_text};
-use crate::values::Text;
+use crate::values::{Line, Text};
 pub use branch::{Branch, BranchName};
+pub use log::{Commit, CommitFile, CommitId, CommitLabel, CommitRead, Commits, LabelKind};
 use run::{Done, Git as Program};
 pub use state::{ChangeKind, GitChange, GitState};
 
@@ -106,20 +108,128 @@ impl Repository {
     ///
     /// Fails when it is too large or no text.
     pub async fn committed(&self, way: &Way) -> Result<Option<String>, GitError> {
-        let limit = usize::try_from(LARGEST_FILE).unwrap_or(usize::MAX);
-        let object = format!("HEAD:{}", way.as_str());
-        let done = Program::reading(&self.0)
-            .await?
-            .limit(limit)
-            .run(&["cat-file", "blob", &object])
+        text_at(&Program::reading(&self.0).await?, "HEAD", way).await
+    }
+
+    /// The text of the file at `way` before a commit and after it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when one of them is too large or no text.
+    pub async fn file_of_commit(&self, id: &CommitId, way: &Way) -> Result<CommitFile, GitError> {
+        let git = Program::reading(&self.0).await?;
+        Ok(CommitFile {
+            before: text_at(&git, &format!("{}^1", id.as_str()), way).await?,
+            after: text_at(&git, id.as_str(), way).await?,
+        })
+    }
+
+    /// The commits of a branch, or of every branch and tag, the newest first, without the first `skip` of them. With `find`
+    /// it gives those that have it in their message, and the one that it is the start of the hash of.
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no such branch.
+    pub async fn commits(
+        &self,
+        branch: Option<&BranchName>,
+        find: Option<&Line<250>>,
+        skip: u32,
+    ) -> Result<Commits, GitError> {
+        let from = match branch {
+            Some(name) => {
+                let branches = self.branches().await?;
+                let branch = branches.iter().find(|branch| branch.name == *name);
+                let place = match branch.ok_or(GitError::NoBranch)?.is_remote {
+                    true => "remotes",
+                    false => "heads",
+                };
+                vec![format!("refs/{place}/{}", name.as_str())]
+            }
+            // Before the first commit there is no HEAD.
+            None => [
+                "--ignore-missing",
+                "HEAD",
+                "--branches",
+                "--remotes",
+                "--tags",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        };
+        let git = Program::reading(&self.0).await?;
+        let find = find.map(Line::as_str);
+        let named = match find.filter(|find| log::is_hash(find)) {
+            Some(start) => commit_named(&git, start).await?,
+            None => None,
+        };
+        let count = format!("--max-count={}", log::PART + 1);
+        let skipped = format!("--skip={skip}");
+        let grep = find.map(|find| format!("--grep={find}"));
+        let mut options = vec![&*count, &*skipped];
+        if let Some(grep) = &grep {
+            options.extend([grep, "--fixed-strings", "--regexp-ignore-case"]);
+        }
+        options.extend(from.iter().map(String::as_str));
+        let done = log_of(&git, &options).await?;
+        let mut commits = Commit::parse_all(&done.output);
+        let has_more = done.is_cut || commits.len() > log::PART;
+        commits.truncate(log::PART);
+        let read = u32::try_from(commits.len()).unwrap_or(0);
+        if let Some(named) = named {
+            commits.retain(|commit| commit.id != named.id);
+            if skip == 0 {
+                commits.insert(0, named);
+            }
+        }
+        Ok(Commits {
+            commits,
+            next: (has_more && read > 0).then(|| skip.saturating_add(read)),
+        })
+    }
+
+    /// What a commit says, and which files it changed.
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no such commit.
+    pub async fn commit_read(&self, id: &CommitId) -> Result<CommitRead, GitError> {
+        let git = Program::reading(&self.0).await?;
+        let commit = (commit_named(&git, id.as_str()).await?).ok_or(GitError::NoCommit)?;
+        let message = git
+            .run(&[
+                "log",
+                "--max-count=1",
+                "--no-show-signature",
+                "--encoding=UTF-8",
+                "--format=%B",
+                id.as_str(),
+                "--",
+            ])
             .await?;
-        if done.is_cut {
-            return Err(CodeError::TooLarge.into());
+        let mut args = vec![
+            "diff-tree",
+            "-r",
+            "-z",
+            "--no-commit-id",
+            "--name-status",
+            "--no-renames",
+            "--no-ext-diff",
+            "--root",
+        ];
+        args.extend(commit.parents.first().map(CommitId::as_str));
+        args.extend([id.as_str(), "--"]);
+        let done = git.clone().limit(LONGEST_LIST).run(&args).await?;
+        if !done.is_well && !done.is_cut {
+            return Err(done.into());
         }
-        if !done.is_well {
-            return Ok(None);
-        }
-        Ok(Some(plain_text(done.output)?))
+        let (changes, is_cut) = log::changes(&done.output, done.is_cut);
+        Ok(CommitRead {
+            commit,
+            message: log::message(&message.output),
+            changes,
+            is_cut,
+        })
     }
 
     /// Commits the files at `ways` as they are on the disk, and nothing else. What else is staged stays so.
@@ -195,7 +305,7 @@ impl Repository {
         Ok(())
     }
 
-    /// The branches here, and those of the remotes that are not here yet, the ones with the newest commit first.
+    /// The branches here and those of the remotes, the ones with the newest commit first.
     ///
     /// # Errors
     ///
@@ -207,7 +317,7 @@ impl Repository {
                 "for-each-ref",
                 "--sort=-committerdate",
                 "--count=1000",
-                "--format=%(refname)%00%(symref)",
+                "--format=%(refname)%00%(symref)%00%(objectname)",
                 "refs/heads",
                 "refs/remotes",
             ])
@@ -354,6 +464,55 @@ impl Repository {
     }
 }
 
+/// Says of commits what a list shows of them.
+async fn log_of(git: &Program, options: &[&str]) -> Result<Done, GitError> {
+    let format = format!("--format={}", log::FIELDS);
+    let mut args = vec![
+        "log",
+        "-z",
+        "--decorate=full",
+        "--encoding=UTF-8",
+        // Else the settings could have it start a program for each commit.
+        "--no-show-signature",
+        &format,
+    ];
+    args.extend(options);
+    args.push("--");
+    let done = git.clone().limit(LONGEST_LIST).run(&args).await?;
+    // What is cut ends early, with what was read until then.
+    if done.is_cut { Ok(done) } else { done.well() }
+}
+
+/// The commit whose hash starts with `start`, unless there is none or more than one.
+async fn commit_named(git: &Program, start: &str) -> Result<Option<Commit>, GitError> {
+    let object = format!("{start}^{{commit}}");
+    let done = git
+        .run(&["rev-parse", "--verify", "--quiet", &object])
+        .await?;
+    let id = String::from_utf8_lossy(&done.output).trim().to_owned();
+    // A branch can have such a name too.
+    if !done.is_well || !id.starts_with(&start.to_ascii_lowercase()) {
+        return Ok(None);
+    }
+    let done = log_of(git, &["--max-count=1", &id]).await?;
+    Ok(Commit::parse_all(&done.output).pop())
+}
+
+/// The text of the file at `way` as `commit` has it, or nothing when it is not in it.
+async fn text_at(git: &Program, commit: &str, way: &Way) -> Result<Option<String>, GitError> {
+    let limit = usize::try_from(LARGEST_FILE).unwrap_or(usize::MAX);
+    let object = format!("{commit}:{}", way.as_str());
+    let git = git.clone().limit(limit);
+    let done = git.run(&["cat-file", "blob", &object]).await?;
+    if done.is_cut {
+        return Err(CodeError::TooLarge.into());
+    }
+    if !done.is_well {
+        return Ok(None);
+    }
+    Ok(Some(plain_text(done.output)?))
+}
+
 /// Git reads which files are meant from its input, where there can be any number of them.
 const FROM_INPUT: &str = "--pathspec-from-file=-";
 const WITH_NULLS: &str = "--pathspec-file-nul";
@@ -378,6 +537,8 @@ pub enum GitError {
     Nothing,
     #[error("There is no such branch.")]
     NoBranch,
+    #[error("There is no such commit.")]
+    NoCommit,
     #[error("Git takes no such name for a branch.")]
     NoBranchName,
     #[error("There is a branch of that name already.")]

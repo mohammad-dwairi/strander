@@ -4,7 +4,7 @@ use serde::Serialize;
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use crate::values::{Id, Line};
+use crate::values::{Id, Line, turns_direction};
 
 /// A file that a person attached to a ticket. Strander has a copy of it, so the one that they chose can change or go.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -29,9 +29,8 @@ pub struct Attachment {
 /// The name of the file at `path`, as a line of text: without signs that nobody sees and that turn the direction of a text,
 /// so that a program cannot be named as if it were a picture.
 pub fn attachment_name(path: &Path) -> Option<Line<255>> {
-    let turns = |sign: &char| matches!(sign, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
     let name: String = (path.file_name()?.to_string_lossy().chars())
-        .filter(|sign| !turns(sign))
+        .filter(|sign| !turns_direction(*sign))
         .map(|sign| if sign.is_control() { ' ' } else { sign })
         .collect();
     // A name of the disk is no longer than this in all but a few systems.

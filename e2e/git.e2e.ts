@@ -197,6 +197,38 @@ describe("Git in the built app", () => {
     await expect(nameIn("Commit", "Basket.java")).not.toExist();
   });
 
+  it("should list the commits, find one and show what it changed as text alone", async () => {
+    const said = `Look <img src=x onerror=alert(1)> ${own}`;
+    git("commit", "--allow-empty", "-m", said);
+    await $("button[aria-label=Git]").click();
+    const commits = $("[role=listbox][aria-label=Commits]");
+    const row = (text: string) =>
+      commits.$(`.//*[@role="option"][contains(., "${text}")]`);
+    await expect(row(said)).toHaveText(expect.stringContaining(BRANCH));
+    await expect(row(`Before ${own}`)).toExist();
+    await expect($("[role=listbox] img[src=x]")).not.toExist();
+
+    // One that somebody makes past Strander comes by itself.
+    git("commit", "--allow-empty", "-m", `Past ${own}`);
+    await expect(row(`Past ${own}`)).toExist();
+
+    await $("input[type=search]").setValue(`ask once ${own}`);
+    await expect(row(said)).not.toExist();
+    await row(`Ask once ${own}`).click();
+    const details = $("section[aria-label='Commit details']");
+    await expect(details.$("h3")).toHaveText("2 files changed");
+    await details.$(`.//*[normalize-space(text())="Basket.java"]`).click();
+    await browser.waitUntil(
+      async () => (await count(".cm-merge-b [data-change=modified]")) > 0,
+    );
+    await expect($("main article")).toHaveText(
+      expect.stringContaining("Before"),
+    );
+    git("reset", "--soft", "HEAD~2");
+    await $("button[aria-label='Hide Git']").click();
+    await expect(commits).not.toExist();
+  });
+
   it("should roll back a file, and only once it is confirmed", async () => {
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
     await nameIn("Commit", "Basket.java").click();

@@ -8,6 +8,7 @@ export interface CodePlace {
 
 const PREFIX = "code:";
 const CHANGES = "changes:";
+const COMMIT = /^commit:([0-9a-f]+):/;
 
 /** The id of the tab of a file. No item has it, because theirs are UUIDs. */
 export const codeTabId = ({ codebaseId, path }: CodePlace) =>
@@ -16,21 +17,29 @@ export const codeTabId = ({ codebaseId, path }: CodePlace) =>
 /** The id of the tab that shows what was changed in a file. */
 export const changesTabId = (place: CodePlace) => CHANGES + codeTabId(place);
 
+/** The id of the tab that shows what a commit changed in a file. */
+export const commitTabId = (place: CodePlace, commit: string) =>
+  `commit:${commit}:${codeTabId(place)}`;
+
 export interface CodeTab extends CodePlace {
-  /** Whether it shows what was changed in the file, and not the file itself. */
+  /** Whether it shows what was changed in the file since the last commit, and not the file itself. */
   readonly isChanges: boolean;
+  /** The hash of the commit, when it shows what that one changed in the file. */
+  readonly commit?: string;
 }
 
 /** The file whose tab has that id, or nothing for a tab of anything else. */
 export function codeTabAt(id?: string): CodeTab | undefined {
   const isChanges = id?.startsWith(CHANGES) ?? false;
-  const own = isChanges ? id!.slice(CHANGES.length) : id;
+  const [start, commit] = (id && COMMIT.exec(id)) || [];
+  const own = id?.slice(isChanges ? CHANGES.length : (start?.length ?? 0));
   if (!own?.startsWith(PREFIX)) return undefined;
   const slash = own.indexOf("/");
   return {
     codebaseId: own.slice(PREFIX.length, slash),
     path: own.slice(slash + 1),
     isChanges,
+    ...(commit && { commit }),
   };
 }
 
