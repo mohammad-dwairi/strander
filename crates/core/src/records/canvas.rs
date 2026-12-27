@@ -1,6 +1,8 @@
 //! What is on a canvas: cards, groups around them, and lines between them. Its shape is that of JSON Canvas 1.0
 //! (jsoncanvas.org), so that one can be read from such a file and written to one. It differs in three ways: a card shows an
-//! item by its id where a file has a path, a colour has a name where a file has a number, and nothing is left out.
+//! item by its id where a file has a path, a colour has a name where a file has a number, and nothing is left out. Beyond it
+//! are the shapes of a diagram, and the ends, the dashes and the numbers of its lines. A shape says what it is and never
+//! how it looks, so that a person, a tool and an AI session draw the same diagram.
 
 use std::collections::HashSet;
 
@@ -43,6 +45,7 @@ pub enum CanvasNode {
     Text(TextNode),
     Item(ItemNode),
     Group(GroupNode),
+    Shape(ShapeNode),
 }
 
 /// A card with a text of its own.
@@ -108,7 +111,68 @@ pub struct GroupNode {
     pub label: Text<200>,
 }
 
-/// A line between two nodes.
+/// A part of a diagram, such as a step, a class or a table.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ShapeNode {
+    #[ts(type = "string")]
+    pub id: Id,
+    #[ts(type = "number")]
+    pub x: Place,
+    #[ts(type = "number")]
+    pub y: Place,
+    #[ts(type = "number")]
+    pub width: Size,
+    #[ts(type = "number")]
+    pub height: Size,
+    pub colour: Option<CanvasColour>,
+    pub shape: Shape,
+    /// It can be empty.
+    #[ts(type = "string")]
+    pub name: Text<500>,
+    /// What kind of class it is, such as `interface`, or empty. Other shapes have none.
+    #[ts(type = "string")]
+    pub stereotype: Text<80>,
+    /// The attributes of a class or the columns of a table, one in each. Other shapes have none.
+    #[ts(as = "Vec<String>")]
+    pub fields: List<Text<200>, 50>,
+    /// The operations of a class. Other shapes have none.
+    #[ts(as = "Vec<String>")]
+    pub methods: List<Text<200>, 50>,
+}
+
+/// What a part of a diagram is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Shape {
+    /// A step that is taken.
+    Process,
+    /// Where a flow starts or ends.
+    Terminal,
+    Decision,
+    /// What goes in or comes out.
+    Data,
+    Database,
+    Circle,
+    /// A state of a thing.
+    State,
+    /// The dot that a state diagram starts at, and the one it ends at.
+    Start,
+    End,
+    /// A bar, where a flow parts into several at once or these meet again.
+    Fork,
+    Component,
+    Actor,
+    UseCase,
+    Note,
+    Class,
+    /// A table of a database, or a thing with attributes.
+    Entity,
+}
+
+/// A line between two nodes, or from one back to itself.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -127,6 +191,48 @@ pub struct CanvasEdge {
     /// It can be empty.
     #[ts(type = "string")]
     pub label: Text<200>,
+    /// The first canvases have none of the fields below.
+    #[serde(default)]
+    pub style: LineStyle,
+    /// What stands at its ends, such as how many of a class there can be. Each can be empty.
+    #[serde(default = "nothing")]
+    #[ts(type = "string")]
+    pub from_label: Text<50>,
+    #[serde(default = "nothing")]
+    #[ts(type = "string")]
+    pub to_label: Text<50>,
+    /// Where it passes on its way, so that it keeps off the nodes between. It goes straight when there are none.
+    #[serde(default = "no_bends")]
+    #[ts(as = "Vec<Bend>")]
+    pub bends: List<Bend, 20>,
+}
+
+/// A point that a line passes.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Bend {
+    #[ts(type = "number")]
+    pub x: Place,
+    #[ts(type = "number")]
+    pub y: Place,
+}
+
+fn nothing() -> Text<50> {
+    Text::parse("").expect("no text breaks no rule")
+}
+
+fn no_bends() -> List<Bend, 20> {
+    List::default()
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum LineStyle {
+    #[default]
+    Solid,
+    Dashed,
 }
 
 /// The six colours of JSON Canvas, in the order of their numbers. What each looks like is the page's to say.
@@ -153,12 +259,26 @@ pub enum Side {
     Left,
 }
 
+/// What a line has at an end. In UML it says how two classes are related, and between two tables how many of one belong to
+/// one of the other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum LineEnd {
     None,
     Arrow,
+    /// An arrow of two strokes: a dependency, or a way to go.
+    Open,
+    /// A hollow triangle: what is there is inherited, or implemented when the line is dashed.
+    Triangle,
+    /// A filled diamond: the whole that owns its parts.
+    Diamond,
+    /// A hollow one: the whole that shares them.
+    HollowDiamond,
+    One,
+    ZeroOrOne,
+    OneOrMore,
+    ZeroOrMore,
 }
 
 impl CanvasNode {
@@ -167,16 +287,36 @@ impl CanvasNode {
             Self::Text(node) => node.id,
             Self::Item(node) => node.id,
             Self::Group(node) => node.id,
+            Self::Shape(node) => node.id,
         }
     }
 
-    fn text(&self) -> &str {
+    /// How long its texts are together, in UTF-16 code units.
+    fn length(&self) -> usize {
         match self {
-            Self::Text(node) => node.text.as_str(),
-            Self::Item(_) => "",
-            Self::Group(node) => node.label.as_str(),
+            Self::Text(node) => length(node.text.as_str()),
+            Self::Item(_) => 0,
+            Self::Group(node) => length(node.label.as_str()),
+            Self::Shape(node) => {
+                let rows = node.fields.as_slice().iter().chain(node.methods.as_slice());
+                length(node.name.as_str())
+                    + length(node.stereotype.as_str())
+                    + rows.map(|row| length(row.as_str())).sum::<usize>()
+            }
         }
     }
+}
+
+impl CanvasEdge {
+    fn length(&self) -> usize {
+        length(self.label.as_str())
+            + length(self.from_label.as_str())
+            + length(self.to_label.as_str())
+    }
+}
+
+fn length(text: &str) -> usize {
+    text.encode_utf16().count()
 }
 
 impl TryFrom<Unchecked> for Canvas {
@@ -190,16 +330,13 @@ impl TryFrom<Unchecked> for Canvas {
             return Err("two parts of a canvas have the same id");
         }
         for edge in edges.as_slice() {
-            if edge.from_node == edge.to_node {
-                return Err("a line of a canvas leads back to its own node");
-            }
             if !all.contains(&edge.from_node) || !all.contains(&edge.to_node) {
                 return Err("a line of a canvas leads to a node that is not there");
             }
         }
-        let texts = (nodes.as_slice().iter().map(CanvasNode::text))
-            .chain(edges.as_slice().iter().map(|edge| edge.label.as_str()));
-        if texts.map(|text| text.encode_utf16().count()).sum::<usize>() > MOST_TEXT {
+        let length = (nodes.as_slice().iter().map(CanvasNode::length)).sum::<usize>()
+            + (edges.as_slice().iter().map(CanvasEdge::length)).sum::<usize>();
+        if length > MOST_TEXT {
             return Err("the texts of a canvas are too long together");
         }
         Ok(Self { nodes, edges })
@@ -222,7 +359,8 @@ mod tests {
 
     fn line(from: &str, to: &str) -> Value {
         json!({"id": LINE, "fromNode": from, "fromSide": "right", "fromEnd": "none", "toNode": to, "toSide": "left",
-            "toEnd": "arrow", "colour": "cyan", "label": "elects"})
+            "toEnd": "arrow", "colour": "cyan", "label": "elects", "style": "dashed", "fromLabel": "1",
+            "toLabel": "0..*", "bends": [{"x": 300, "y": -20}]})
     }
 
     fn read(nodes: &[Value], edges: &[Value]) -> Result<Canvas, serde_json::Error> {
@@ -235,7 +373,10 @@ mod tests {
             "colour": "purple", "label": "Consensus"});
         let item = json!({"type": "item", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e04", "x": 0, "y": 0, "width": 400,
             "height": 400, "colour": null, "itemId": ONE});
-        let whole = json!({"nodes": [group, card(ONE), item], "edges": [line(ONE, OTHER)]});
+        let class = json!({"type": "shape", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e05", "x": 0, "y": 0, "width": 220,
+            "height": 140, "colour": null, "shape": "class", "name": "Payment", "stereotype": "interface",
+            "fields": ["amount: Money"], "methods": ["charge()"]});
+        let whole = json!({"nodes": [group, card(ONE), item, class], "edges": [line(ONE, OTHER)]});
 
         let canvas: Canvas = from_value(whole.clone()).expect("it is a canvas");
 
@@ -248,7 +389,26 @@ mod tests {
         assert!(read(&[card(ONE), card(ONE)], &[]).is_err());
         assert!(read(&[card(ONE), card(OTHER), card(LINE)], &[line(ONE, OTHER)]).is_err());
         assert!(read(&[card(ONE)], &[line(ONE, OTHER)]).is_err());
-        assert!(read(&[card(ONE)], &[line(ONE, ONE)]).is_err());
+        assert!(read(&[card(ONE)], &[line(ONE, ONE)]).is_ok());
+    }
+
+    #[test]
+    fn should_read_a_line_of_the_first_canvases() {
+        let mut old = line(ONE, OTHER);
+        for field in ["style", "fromLabel", "toLabel", "bends"] {
+            old.as_object_mut().unwrap().remove(field);
+        }
+
+        let canvas = read(&[card(ONE), card(OTHER)], &[old]).expect("it is a canvas");
+
+        let line = to_value(&canvas.edges.as_slice()[0]).unwrap();
+        assert_eq!(line["style"], "solid");
+        assert_eq!(line["bends"], json!([]));
+        assert_eq!(
+            (&line["fromLabel"], &line["toLabel"]),
+            (&json!(""), &json!(""))
+        );
+        assert_eq!(line["label"], "elects");
     }
 
     #[test]

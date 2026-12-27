@@ -1,20 +1,22 @@
 import type { CSSProperties } from "react";
 import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
-import { Menu, MenuItem } from "../../components/Menu";
+import { Menu, MenuItem, MenuLine } from "../../components/Menu";
+import { Button } from "react-aria-components";
 import { align } from "./board";
 import {
   type BoardActions,
   alignments,
   colourItems,
   directions,
+  shapeItems,
 } from "./BoardMenu";
 import styles from "./Controls.module.css";
 
 /** The room that the bar takes above what is selected, in pixels. */
 const ABOVE = 50;
 /** Half of the widest bar, which stays whole at the edges of the board. */
-const HALF = 124;
+const HALF = 142;
 
 export interface SelectionBarProps {
   /** The middle of what is selected, and its upper edge. */
@@ -99,6 +101,9 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
               />
             ))}
           </Menu>
+          {on.onTidy && (
+            <IconButton icon="tidy" label="Tidy up" onPress={on.onTidy} />
+          )}
           <IconButton icon="group" label="Group" onPress={on.onGroup} />
         </>
       )}
@@ -107,12 +112,13 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
 }
 
 export interface ToolsProps {
+  readonly on: BoardActions;
   readonly onWrite: () => void;
   readonly onPick: () => void;
 }
 
 /** What can be put on the board. */
-export function Tools({ onWrite, onPick }: ToolsProps) {
+export function Tools({ on, onWrite, onPick }: ToolsProps) {
   return (
     <div role="toolbar" aria-label="Add" className={styles.tools}>
       <button
@@ -133,6 +139,23 @@ export function Tools({ onWrite, onPick }: ToolsProps) {
         <Icon name="document" />
         Item
       </button>
+      <Menu
+        label="Add a shape"
+        trigger={
+          <Button aria-label="Add a shape" className={styles.tool}>
+            <Icon name="shape" />
+            Shape
+          </Button>
+        }
+      >
+        {shapeItems(on, {})}
+        <MenuLine />
+        <MenuItem
+          icon={<Icon name="card" />}
+          name="Diagram from text…"
+          onAction={on.onDescribe}
+        />
+      </Menu>
     </div>
   );
 }

@@ -10,6 +10,8 @@ import { kindWords } from "../items/kindWords";
 import type { Writings } from "../items/writings";
 import styles from "./Board.module.css";
 import { type Handle, sides } from "./geometry";
+import { ShapeContent, type ShapePart } from "./ShapeContent";
+import { shapeName } from "./shapes";
 import { ItemContent, ItemWriting } from "./ItemContent";
 
 export interface CardProps {
@@ -32,7 +34,7 @@ export interface CardProps {
   readonly target?: Side;
   /** Takes what is typed in it, while it is written. `most` is how long its text can be. */
   readonly editing?: {
-    readonly onText: (text: string) => void;
+    readonly onText: (text: string, part?: ShapePart) => void;
     readonly most: number;
   };
 }
@@ -64,6 +66,10 @@ export function nameOf(node: CanvasNode, item?: ItemSummary) {
     }
     case "group":
       return node.label ? `Group: ${node.label}` : "Group";
+    case "shape": {
+      const kind = shapeName(node.shape);
+      return node.name ? `${kind}: ${node.name.slice(0, 80)}` : kind;
+    }
   }
 }
 
@@ -114,7 +120,7 @@ export const Card = memo(function Card({
               label="Name of the group"
               isLine
               value={node.label}
-              onChange={editing.onText}
+              onChange={(text) => editing.onText(text)}
               maxLength={Math.min(200, editing.most)}
               placeholder="Name"
               autoFocus
@@ -124,7 +130,10 @@ export const Card = memo(function Card({
           )}
         </div>
       )}
-      {type !== "group" && isDrawn && (
+      {type === "shape" && (
+        <ShapeContent node={node} isDrawn={isDrawn} editing={editing} />
+      )}
+      {(type === "text" || type === "item") && isDrawn && (
         <div
           className={styles.content}
           data-scrolls={(isAlone && !isGrowing) || undefined}

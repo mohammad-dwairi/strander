@@ -55,7 +55,7 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal
+                    terminal, `diagram/` draws a sequence
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -141,11 +141,23 @@ src/                the page
   ones, and a document is one text. A canvas has its cards and lines. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
 - **A canvas** is a board without edges, `features/canvas/`, and looks and works as one of Obsidian does. Its nodes are cards
-  with a text, cards that show another item as it is now, and groups; its edges are lines between two of them. The last
+  with a text, cards that show another item as it is now, groups, and shapes of a diagram; its edges are lines between two of them. The last
   node is drawn above the others. What lies wholly in a group moves with it, and nothing else says that it is in one.
   `records/canvas.rs` has the format and its limits. It says everything that JSON Canvas 1.0 can say of these, so that one
   can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
-  no web pages and no images.
+  no web pages and no images. A shape has no place in JSON Canvas.
+- **A diagram** on a canvas is shapes and lines, so that a person can go on with it. A shape says what it is, such as a
+  decision, a class or a table, and never how it looks: `shapes.ts` has its one form and the size that it needs. The end of
+  a line says how two of them are related. `layout.ts` gives a diagram its places, with dagre: "Tidy up" for what is on the
+  board, and always for a diagram that was read of a text. A line then has `bends`, which lead it around what is between,
+  and loses them when one of its ends moves away alone. The layout runs in the page, so it leaves out the longest lines of
+  a diagram that would hold the window.
+- **A text becomes a diagram** in `features/canvas/mermaid/`, when it is pasted or typed under "Diagram from text…". It is
+  Mermaid, because every AI writes it: flowcharts, classes, tables and states. The parser is Rover's own and takes what a
+  diagram says, not its styles, its settings or its links. A text that it cannot read is refused with the number of the
+  line. A new kind of diagram is a file there.
+- **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
+  wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
 - **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `board.ts` makes one canvas out of
   another, and `Board.tsx` hears the pointer and the keys. A drag is on screen alone until it is let go, and is one step
   to undo. `useHistory.ts` keeps the steps while the canvas is on screen. A card is written with the editor of a document,

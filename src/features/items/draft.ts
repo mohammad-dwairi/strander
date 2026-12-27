@@ -104,10 +104,26 @@ const trimmedCanvas = ({ kind, nodes, edges }: CanvasDraft): CanvasDraft => ({
   nodes: nodes.map((node) => {
     if (node.type === "text") return { ...node, text: node.text.trim() };
     if (node.type === "group") return { ...node, label: node.label.trim() };
-    return node;
+    if (node.type === "item") return node;
+    return {
+      ...node,
+      name: node.name.trim(),
+      stereotype: node.stereotype.trim(),
+      fields: rowsOf(node.fields),
+      methods: rowsOf(node.methods),
+    };
   }),
-  edges: edges.map((edge) => ({ ...edge, label: edge.label.trim() })),
+  edges: edges.map((edge) => ({
+    ...edge,
+    label: edge.label.trim(),
+    fromLabel: edge.fromLabel.trim(),
+    toLabel: edge.toLabel.trim(),
+  })),
 });
+
+/** The rows of a class or a table that say something. */
+const rowsOf = (rows: readonly string[]) =>
+  rows.map((row) => row.trim()).filter(Boolean);
 
 const defaultName = /^scratch\d+$/;
 

@@ -1,0 +1,71 @@
+.sequence {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-size: 13px;
+}
+
+.sequence text {
+  fill: var(--text-default);
+}
+
+.name text {
+  fill: var(--text-strong);
+  font-weight: 500;
+}
+
+.life {
+  stroke: var(--line-control);
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5px;
+}
+
+.box,
+.bar,
+.actor {
+  fill: var(--bg-raised);
+  stroke: var(--line-field);
+  stroke-width: 1.5px;
+}
+
+.bar {
+  fill: var(--bg-row-selected);
+}
+
+.actor {
+  fill: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.75px;
+}
+
+.head {
+  fill: var(--text-muted);
+}
+
+.frame,
+.part {
+  fill: none;
+  stroke: var(--line-control);
+  stroke-width: 1.5px;
+}
+
+.part {
+  stroke-dasharray: 5 4;
+}
+
+.tab {
+  fill: var(--bg-row-selected);
+}
+
+.note rect {
+  fill: var(--canvas-yellow-ground);
+  stroke: var(--canvas-yellow);
+}
+
+.reason {
+  color: var(--text-danger);
+}

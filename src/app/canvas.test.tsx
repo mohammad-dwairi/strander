@@ -359,6 +359,150 @@ describe("what is chosen on a canvas", () => {
   });
 });
 
+describe("a diagram on a canvas", () => {
+  const shape = (last: number, x: number, name: string): CanvasNode => ({
+    type: "shape",
+    id: id(last),
+    x,
+    y: 0,
+    width: 160,
+    height: 80,
+    colour: null,
+    shape: "class",
+    name,
+    stereotype: "",
+    fields: [],
+    methods: [],
+  });
+
+  it("should be made of a text, and say what is wrong with one", async () => {
+    draw([]);
+    await show();
+    await user.click(screen.getByRole("button", { name: "Add a shape" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Diagram from text…" }),
+    );
+    const field = await screen.findByRole("textbox", { name: "Mermaid" });
+    await user.click(field);
+    await user.paste("flowchart TD\n  a[Basket] --> ");
+    await user.click(screen.getByRole("button", { name: "Add diagram" }));
+    expect(
+      await screen.findByText("Line 2: a line leads to nothing."),
+    ).toBeDefined();
+
+    await user.type(field, "b{{Paid?}");
+    await user.click(screen.getByRole("button", { name: "Add diagram" }));
+
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { type: "shape", shape: "process", name: "Basket" },
+        { type: "shape", shape: "decision", name: "Paid?" },
+      ]),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(part("Step: Basket")).toBeDefined();
+    expect(part("Line from Step: Basket to Decision: Paid?")).toBeDefined();
+  });
+
+  it("should be made of a text that is pasted, and be one step to undo", async () => {
+    draw([]);
+    (await show()).focus();
+    clip("paste", "```mermaid\nerDiagram\n  A ||--o{ B : has\n```");
+    await waitFor(() => expect(now().nodes).toHaveLength(2));
+    expect(now().edges).toMatchObject([{ fromEnd: "one", label: "has" }]);
+
+    await user.keyboard("{Meta>}z{/Meta}");
+
+    await waitFor(() => expect(now().nodes).toEqual([]));
+  });
+
+  it("should have a sequence in one card, and a text that only begins as one too", async () => {
+    draw([]);
+    (await show()).focus();
+    clip("paste", "sequenceDiagram\n  Ada->>Bob: Hello");
+    expect(
+      await screen.findByRole("img", { name: "Sequence of Ada, Bob" }),
+    ).toBeDefined();
+
+    board().focus();
+    clip("paste", "flowchart of my dreams");
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { type: "text", text: expect.stringContaining("```mermaid") },
+        { type: "text", text: "flowchart of my dreams" },
+      ]),
+    );
+  });
+
+  it("should have a class that is written row by row, and grows with it", async () => {
+    draw([]);
+    await show();
+    await user.click(screen.getByRole("button", { name: "Add a shape" }));
+    await user.click(await screen.findByRole("menuitem", { name: "UML" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Class" }));
+    await user.click(
+      await screen.findByRole("textbox", { name: "Name of the shape" }),
+    );
+    await user.paste("Order");
+    await user.click(screen.getByRole("textbox", { name: "Attributes" }));
+    await user.paste("+id: string\n\n+total: Money");
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { name: "Order", fields: ["+id: string", "+total: Money"] },
+      ]),
+    );
+    expect(now().nodes[0].height).toBeGreaterThan(80);
+  });
+
+  it("should say how two classes are related, and how many there are", async () => {
+    draw([shape(20, 0, "Order"), shape(21, 400, "Line")]);
+    await show();
+    press(part("Class: Order"));
+    press(part("Class: Line"), { shiftKey: true });
+    fireEvent.contextMenu(part("Class: Line"));
+    await user.click(await screen.findByRole("menuitem", { name: "Connect" }));
+    await waitFor(() => expect(now().edges).toHaveLength(1));
+    const line = part("Line from Class: Order to Class: Line");
+    fireEvent.contextMenu(line);
+    await user.click(await screen.findByRole("menuitem", { name: "Relation" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Composition" }),
+    );
+    fireEvent.contextMenu(line);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit label at end" }),
+    );
+    await user.click(
+      await screen.findByRole("textbox", { name: "Label at the end" }),
+    );
+    await user.paste("1..*");
+    await user.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(now().edges).toMatchObject([
+        { fromEnd: "diamond", toEnd: "none", label: "", toLabel: "1..*" },
+      ]),
+    );
+  });
+
+  it("should be tidied up as one step", async () => {
+    draw([shape(20, 0, "Order"), shape(21, 30, "Line")]);
+    await show();
+    fireEvent.contextMenu(board());
+    await user.click(await screen.findByRole("menuitem", { name: "Tidy up" }));
+
+    await waitFor(() =>
+      expect(now().nodes[1].x).toBeGreaterThanOrEqual(
+        now().nodes[0].x + now().nodes[0].width,
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(now().nodes[1].x).toBe(30));
+  });
+});
+
 describe("a canvas that somebody else wrote", () => {
   it("should draw every hostile text as text", async () => {
     draw(hostileSamples.map(({ text }, at) => card(100 + at, at * 300, text)));
@@ -377,9 +521,62 @@ describe("a canvas that somebody else wrote", () => {
     expect("hostile" in window).toBe(false);
   });
 
+  it("should draw every hostile text on a shape as text", async () => {
+    const samples = hostileSamples
+      .filter(({ text }) => !text.includes("\n"))
+      .slice(0, 30);
+    draw(
+      samples.map(({ text }, at) => ({
+        type: "shape",
+        id: id(100 + at),
+        x: at * 300,
+        y: 0,
+        width: 260,
+        height: 120,
+        colour: null,
+        shape: at % 2 === 0 ? "class" : "process",
+        name: text,
+        stereotype: at % 2 === 0 ? text.slice(0, 80) : "",
+        fields: at % 2 === 0 ? [text] : [],
+        methods: [],
+      })),
+    );
+    await show();
+
+    await waitFor(() =>
+      samples.forEach(({ text }, at) =>
+        expect(
+          board().querySelector(`[data-part="${id(100 + at)}"]`)!.textContent,
+        ).toContain(text),
+      ),
+    );
+    expect(
+      board().querySelector("a, img, script, iframe, form, meta, style"),
+    ).toBeNull();
+    expect("hostile" in window).toBe(false);
+  });
+
   it("should have no accessibility problem that axe can find", async () => {
     draw(
-      [card(20, 0, "One"), card(21, 400, "Two")],
+      [
+        card(20, 0, "One"),
+        card(21, 400, "Two"),
+        {
+          type: "shape",
+          id: id(22),
+          x: 800,
+          y: 0,
+          width: 200,
+          height: 120,
+          colour: null,
+          shape: "class",
+          name: "Order",
+          stereotype: "entity",
+          fields: ["+id: string"],
+          methods: ["+place() void"],
+        },
+        card(23, 1200, "```mermaid\nsequenceDiagram\n  Ada->>Bob: Hello\n```"),
+      ],
       [
         {
           id: id(30),
@@ -391,6 +588,10 @@ describe("a canvas that somebody else wrote", () => {
           toEnd: "arrow",
           colour: null,
           label: "then",
+          style: "solid",
+          fromLabel: "",
+          toLabel: "",
+          bends: [],
         },
       ],
     );

@@ -11,6 +11,8 @@ import ReactMarkdown, {
   type Components,
   type ExtraProps,
 } from "react-markdown";
+import { Sequence } from "../diagram/Sequence";
+import { isSequence } from "../diagram/source";
 import styles from "./Markdown.module.css";
 import { useTree } from "./useTree";
 import { webAddress } from "./webAddress";
@@ -60,6 +62,11 @@ const elements: Components = {
       className={styles.task}
     />
   ),
+  pre: ({ node, children }: Props<"pre">) => {
+    const sequence = sequenceIn(node);
+    if (sequence !== undefined) return <Sequence text={sequence} />;
+    return <pre>{children}</pre>;
+  },
   // One wider than its place scrolls in it, also by the keyboard.
   table: ({ children }: Props<"table">) => (
     <div role="group" aria-label="Table" tabIndex={0} className={styles.table}>
@@ -67,6 +74,19 @@ const elements: Components = {
     </div>
   ),
 };
+
+/** The text of a block of code when it is a sequence diagram, which is drawn and not shown as code. */
+function sequenceIn(node: Props<"pre">["node"]) {
+  const [code] = node?.children ?? [];
+  if (code?.type !== "element" || code.tagName !== "code") return undefined;
+  const { className } = code.properties;
+  if (!Array.isArray(className) || !className.includes("language-mermaid"))
+    return undefined;
+  const text = code.children
+    .map((child) => (child.type === "text" ? child.value : ""))
+    .join("");
+  return isSequence(text) ? text : undefined;
+}
 
 const Level = createContext<MarkdownProps["level"]>(2);
 

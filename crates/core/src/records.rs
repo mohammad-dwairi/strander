@@ -21,7 +21,8 @@ use tokio::task;
 use crate::local::LocalError;
 use crate::values::{Id, Line};
 pub use canvas::{
-    Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd, Side, TextNode,
+    Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd, LineStyle,
+    Shape, ShapeNode, Side, TextNode,
 };
 pub use folder::Folder;
 pub use item::{

@@ -68,6 +68,11 @@ const paths = {
   reset: "M13.2 8a5.2 5.2 0 1 1-1.5-3.7L13.5 6M13.5 2.8V6h-3.2",
   arrow: "M2.5 8h11M9.5 4l4 4-4 4",
   align: "M2.5 2.5v11M5 4.5h8.5V7H5zM5 9.5h5V12H5z",
+  shape:
+    "M2.5 2.5h6v5h-6zM11 7.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M5.5 9.5l2.2 4H3.3z",
+  uml: "M5.5 2.5h5v4h-5zM2 10h4.5v3.5H2zM9.5 10H14v3.5H9.5zM8 6.5v1.7M4.2 10V8.2h7.6V10",
+  table: "M2.5 3h11v10h-11zM2.5 6.2h11M6.2 6.2V13",
+  tidy: "M6 2.5h4V6H6zM2.5 10h4v3.5h-4zM9.5 10h4v3.5h-4zM8 6v2M4.5 10V8h7v2",
   group:
     "M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM5 5h3v2.5H5zM8 8.5h3V11H8z",
   warning: "M8 2.5l6 11H2zM8 6.5v3M8 11.5v.1",
