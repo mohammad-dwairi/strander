@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Banner } from "../components/Banner";
 import { askedOf, linkedPulls } from "../features/github/linked";
 import { pullRequestTabId } from "../features/github/places";
@@ -47,6 +47,8 @@ export interface TrackerSpaceOptions {
   readonly codebases?: readonly Codebase[];
   readonly writings: TicketWritings;
   readonly now: Date;
+  /** What the menu of a tracker offers to pin it to a home page. */
+  readonly pinsOf: (id: string) => ReactNode;
   /** Goes to a tab, of a tracker, of a ticket or of an item. */
   readonly onOpen: (id: string) => void;
   readonly onClose: (ids: readonly string[]) => void;
@@ -74,6 +76,7 @@ export function useTrackerSpace({
   codebases = [],
   writings,
   now,
+  pinsOf,
   onOpen,
   onClose,
 }: TrackerSpaceOptions) {
@@ -219,6 +222,7 @@ export function useTrackerSpace({
         {shared && !place.ticketId && (
           <TrackerPage
             key={shared.tracker.id}
+            pins={pinsOf(shared.tracker.id)}
             at={shared.tracker}
             work={shared.work}
             view={view}

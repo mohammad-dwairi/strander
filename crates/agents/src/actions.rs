@@ -31,8 +31,8 @@ use arguments::{
     ChangeTracker, CommentOnPullRequest, CommentOnTicket, CreateCanvas, CreateDocument,
     CreateFolder, CreatePlan, CreateProject, CreateReminder, CreateScratch, CreateTicket,
     CreateTracker, DrawDiagram, FinishSprint, LinkRecords, ListChanges, ListContents, Move,
-    Nothing, OneChange, PlanSprint, PostAnnouncement, ReadItem, ReadPullRequestFile, ReadTicket,
-    ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
+    Nothing, OneChange, PinRecord, PlanSprint, PostAnnouncement, ReadItem, ReadPullRequestFile,
+    ReadTicket, ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
 };
 pub(crate) use arguments::{
     AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
@@ -106,7 +106,7 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace with its projects.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac, and the announcements on its home page. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project, and the announcements on Home. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
+        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac, and what is announced and pinned on its home page. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project, and what is announced and pinned on Home. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
         "Finds projects, plans, documents, scratches and tickets by the words in their names and texts, in every workspace.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
@@ -139,6 +139,10 @@ actions! {
         "Puts an announcement at the top of the home page of a project, or of Home with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it.";
     ChangeAnnouncement(ChangeAnnouncement), "change_announcement", "Change an announcement", false,
         "Changes the title or the text of an announcement. list_contents has them, with their revisions.";
+    PinRecord(PinRecord), "pin", "Pin something to a home page", false,
+        "Pins a plan, a document, a canvas, a scratch or a tracker to Home or to the home page of its project, where the person finds it at the top. A page has 12 at most.";
+    UnpinRecord(PinRecord), "unpin", "Unpin something from a home page", false,
+        "Takes something from a home page that it is pinned to. It stays where it is. list_contents says what is pinned.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
         "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
     CreatePlan(CreatePlan), "create_plan", "Create a plan", false,
@@ -344,6 +348,8 @@ pub(crate) async fn run(
         Action::ChangeReminder(takes) => organizing::change_reminder(records, takes).await,
         Action::PostAnnouncement(takes) => organizing::post_announcement(records, takes).await,
         Action::ChangeAnnouncement(takes) => organizing::change_announcement(records, takes).await,
+        Action::PinRecord(takes) => organizing::pin(records, takes, true).await,
+        Action::UnpinRecord(takes) => organizing::pin(records, takes, false).await,
         Action::UndoChange(takes) => organizing::undo(records, app, takes).await,
         Action::ChangeComment(takes) => tickets::change_comment(records, open, app, takes).await,
         Action::ChangeCriterion(takes) => tickets::change_criterion(records, open, takes).await,

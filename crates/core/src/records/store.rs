@@ -26,6 +26,7 @@ mod columns;
 mod folders;
 mod import;
 mod items;
+mod pins;
 mod places;
 mod projects;
 mod reminders;

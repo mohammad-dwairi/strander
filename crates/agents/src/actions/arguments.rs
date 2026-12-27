@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strander_board::{BoardBackground, LineChange, NewLine, NewPart, PartChange};
-use strander_core::records::{Colour, Priority, Screens, TicketKind};
+use strander_core::records::{Colour, PinPage, Priority, Screens, TicketKind};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -724,6 +724,32 @@ pub(crate) struct ChangeReminder {
     /// Whether it is done.
     #[serde(default)]
     pub(super) is_done: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PinRecord {
+    /// The id of a plan, a document, a canvas, a scratch or a tracker.
+    pub(super) id: String,
+    /// `home` for Home, which shows what is pinned of the whole workspace, or `project` for the home page of its own project.
+    pub(super) page: GivenPage,
+}
+
+/// A home page that something is pinned to.
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum GivenPage {
+    Home,
+    Project,
+}
+
+impl From<GivenPage> for PinPage {
+    fn from(page: GivenPage) -> Self {
+        match page {
+            GivenPage::Home => Self::Home,
+            GivenPage::Project => Self::Project,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

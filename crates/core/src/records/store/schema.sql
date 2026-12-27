@@ -273,6 +273,17 @@ CREATE TABLE deleted_files (
 CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments
 BEGIN INSERT INTO deleted_files (id) VALUES (OLD.id); END;
 
+-- What is pinned to a home page, an item or a tracker: to Home, or to that of its own project. In the order of the pins.
+CREATE TABLE pins (
+  number INTEGER PRIMARY KEY,
+  item_id TEXT REFERENCES items (id),
+  tracker_id TEXT REFERENCES trackers (id),
+  is_on_home INTEGER NOT NULL,
+  UNIQUE (item_id, is_on_home),
+  UNIQUE (tracker_id, is_on_home),
+  CHECK ((item_id IS NULL) <> (tracker_id IS NULL))
+) STRICT;
+
 -- The plans, documents and canvases that a ticket is linked to.
 CREATE TABLE ticket_links (
   number INTEGER PRIMARY KEY,
@@ -314,7 +325,7 @@ CREATE TABLE changes (
   operation_id INTEGER NOT NULL REFERENCES operations (id) ON DELETE CASCADE,
   -- The project that the record is in, or is.
   project_id TEXT,
-  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `announcement`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
+  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `announcement`, `pin`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
   -- `criterion`, `comment`, `attachment` or `reference`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.

@@ -2,8 +2,8 @@
 
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::records::{
-    Activity, AppName, FoundKind, ItemDetails, RecordError, Records, TicketSpot, TrackerAt,
-    TrackerKey, Whereabouts,
+    Activity, AppName, FoundKind, ItemDetails, PinPage, RecordError, Records, TicketSpot,
+    TrackerAt, TrackerKey, Whereabouts,
 };
 use strander_core::values::{Id, Line};
 
@@ -400,6 +400,10 @@ async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     rows.as_array_mut()
         .unwrap()
         .push(json!(announcements.unwrap()));
+    for project in [project, None] {
+        let pins = records.list_pins(id(WORKSPACE), project).await.unwrap();
+        rows.as_array_mut().unwrap().push(json!(pins));
+    }
     for at in trackers {
         let board = records.read_board(*at).await;
         rows.as_array_mut().unwrap().push(json!(board.ok()));
@@ -474,6 +478,9 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     step!(app.change_reminder(workspace, id(0xd1), 2, reminder, true));
     step!(app.change_announcement(workspace, project, id(0xd2), 1, freeze("Monday")));
     step!(app.create_announcement(workspace, project, id(0xd3), freeze("")));
+    step!(app.set_pin(workspace, project, id(2), PinPage::Home, true));
+    step!(app.set_pin(workspace, project, at.id, PinPage::Project, true));
+    step!(app.set_pin(workspace, project, id(2), PinPage::Home, false));
     let details = from_value(json!({"name": "Payments", "usesSprints": true})).unwrap();
     step!(app.change_tracker(at, 2, details));
     let doing = person.read_board(at).await.unwrap().tracker.columns[1].id;
@@ -502,6 +509,9 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             "finish",
             "change",
             "create",
+            "pin",
+            "pin",
+            "unpin",
             "change",
             "rename-column",
             "start-sprint",

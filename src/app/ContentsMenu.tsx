@@ -37,6 +37,8 @@ export interface ContentsActions {
   readonly onItem: (task: ItemTask, item: ItemSummary) => void;
   /** Sorts what is in a folder by name, or at the top level when it is null. */
   readonly onSort: (id: string | null) => void;
+  /** What the menu of an item offers to pin it to a home page. */
+  readonly pinsOf: (id: string) => ReactNode;
 }
 
 /** What a menu is about: a folder, an item, the group of the scratches, or all that is open. */
@@ -234,6 +236,7 @@ export function ContentsMenu({
         onAction={() => on.onItem("copy", item)}
       />
       {!isScratch && moveTo(itemToMove(item))}
+      {on.pinsOf(item.id)}
       <MenuLine />
       <MenuItem
         icon={<Icon name="trash" />}

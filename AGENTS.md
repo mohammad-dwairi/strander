@@ -116,6 +116,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **An announcement** is what everybody should see first, `features/announcements/`: a title and a short text on a note of paper, pinned to
   the top of a home page, that of a project or Home, until somebody deletes it. It is made from the "+" of the contents, and nothing is
   drawn where there is none. A page has 6 at most, so that they stay worth reading. Each keeps its author and its time.
+- **Whatever is kept in Strander can be pinned** to a home page, `features/pins/`: an item or a tracker, to that of its own project, to Home, or to
+  both. It is above what was opened last, in the order of the pins, and below the announcements. It is pinned and unpinned from any menu of it, and
+  its tile has one with the right button. A page has 12 at most. A pin belongs to nobody, so it changes no revision, and it goes with what it is of.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
