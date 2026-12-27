@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "change_ticket",
     "change_tracker",
     "change_workspace",
+    "check_code_files",
     "close_terminal",
     "commit_files",
     "create_announcement",

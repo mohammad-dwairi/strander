@@ -142,6 +142,24 @@ impl Code {
             .await
     }
 
+    /// Whether each of `files` is there. One that is no way in the codebase is not, such as one that a text made up.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the folder of the codebase is not there.
+    pub async fn are_there(&self, files: Vec<String>) -> Result<Vec<bool>, CodeError> {
+        self.on_disk(move |root| {
+            let is_there = |file: &String| {
+                Way::parse(file)
+                    .ok()
+                    .and_then(|way| resolve(root, &way).ok())
+                    .is_some_and(|path| path.is_file())
+            };
+            Ok(files.iter().map(is_there).collect())
+        })
+        .await
+    }
+
     /// Where the file at `way` is on this Mac, for another app of the person.
     ///
     /// # Errors

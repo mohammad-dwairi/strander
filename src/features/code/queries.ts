@@ -2,6 +2,7 @@ import {
   keepPreviousData,
   skipToken,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -11,10 +12,14 @@ import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommandError } from "../../ipc/types/CommandError";
 import { noteSaved } from "../lastSaved";
+import { codebaseName } from "./places";
 import { type CodeFiles, createCodeFiles } from "./codeFiles";
 
 /** How often what is on screen is read again, in milliseconds: other programs change it too, and nothing tells of it. */
 export const AGAIN = 2000;
+
+/** How often the files that an item links to are looked for again, in milliseconds. */
+const LINKS_AGAIN = 5000;
 
 /** The most folders that the core lists at once. */
 const MOST = 500;
@@ -108,6 +113,51 @@ export function useCodeText(codebase: CodebaseOfProject, path?: string) {
     gcTime: 0,
   });
 }
+
+/**
+ * Which files that an item links to are there, for each codebase: they are named with its folder first, such as
+ * `shop/src/Price.java`. One is nothing while it is not known.
+ */
+export function useLinkedFiles(
+  workspaceId: string,
+  projectId: string | null,
+  codebases: readonly Codebase[] = [],
+  linked: ReadonlySet<string>,
+) {
+  return useQueries({
+    queries: codebases.map((codebase) => {
+      const { id } = codebase;
+      const start = `${codebaseName(codebase)}/`;
+      const files = [...linked]
+        .filter((file) => file.startsWith(start))
+        .slice(0, MOST);
+      return {
+        queryKey: ["linked-files", id, files],
+        queryFn:
+          projectId && files.length > 0
+            ? async () => {
+                const there = await call("check_code_files", {
+                  codebase: { workspaceId, projectId, id },
+                  paths: files.map((file) => file.slice(start.length)),
+                });
+                return Object.fromEntries(
+                  files.map((file, at) => [file, there[at]]),
+                );
+              }
+            : skipToken,
+        refetchInterval: LINKS_AGAIN,
+        // What is known of the others stays while a new one is looked for.
+        placeholderData: keepPreviousData<Record<string, boolean>>,
+        gcTime: 0,
+      };
+    }),
+    combine: dataOf,
+  });
+}
+
+const dataOf = (
+  results: readonly { readonly data?: Record<string, boolean> }[],
+) => results.map(({ data }) => data);
 
 /** The apps on this Mac in which a file can be opened. */
 export function useApps() {

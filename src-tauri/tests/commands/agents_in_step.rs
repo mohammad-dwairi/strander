@@ -70,6 +70,7 @@ const HAS: &[(&str, Has)] = &[
     ("change_ticket", Actions(&["change_ticket"])),
     ("change_tracker", Actions(&["change_tracker"])),
     ("change_workspace", Nothing(Workspace)),
+    ("check_code_files", Nothing(HasItsOwnTools)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),
     ("create_announcement", Actions(&["post_announcement"])),

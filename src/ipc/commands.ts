@@ -25,6 +25,7 @@ import type { CodeFile } from "./types/CodeFile";
 import type { CodeFileChange } from "./types/CodeFileChange";
 import type { CodeFileForApp } from "./types/CodeFileForApp";
 import type { InstalledApp } from "./types/InstalledApp";
+import type { CodeFilePlaces } from "./types/CodeFilePlaces";
 import type { CodeFileRead } from "./types/CodeFileRead";
 import type { CodeFolder } from "./types/CodeFolder";
 import type { CodeFolders } from "./types/CodeFolders";
@@ -189,6 +190,8 @@ export interface Commands {
   delete_project: { args: ProjectDeletion; result: null };
   delete_reminder: { args: ReminderDeletion; result: null };
   fetch_commits: { args: CodebaseOfProject; result: null };
+  /** Whether each of them is there. */
+  check_code_files: { args: CodeFilePlaces; result: boolean[] };
   find_code_files: { args: CodeSearch; result: FoundFiles };
   find_code_lines: { args: CodeSearch; result: FoundLines };
   /** Where they are, or nothing without a remote. It stays on this Mac. */
@@ -349,6 +352,7 @@ export const commandNames = Object.keys({
   delete_project: true,
   delete_reminder: true,
   fetch_commits: true,
+  check_code_files: true,
   find_code_files: true,
   find_code_lines: true,
   is_terminal_busy: true,

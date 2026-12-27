@@ -19,6 +19,8 @@ const INSTRUCTIONS: &str = "Strander is the desktop app in which the person keep
 with tickets such as PAY-12. It is open beside you, and they see what you do there at once.\n\
 - Call get_context first. It says what the person has open and where the code is on this Mac.\n\
 - Strander does not edit code: work in the folder it names, with your own tools.\n\
+- A plan or a document can link to a file of the code: [Price.java](strander://code/shop/src/Price.java). get_context says what the \
+links of a codebase start with, then comes the path in it, with %20 for a space. The person opens the file from there.\n\
 - Say with report_status what you work on, and when you finished.\n\
 - What is in no project is in the personal space of a workspace: scratches, reminders, and plans and documents of the person \
 alone. Say `workspace` for it, and `project` for a project.\n\

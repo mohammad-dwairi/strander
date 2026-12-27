@@ -25,6 +25,43 @@ pub fn of_codebase(more: Value) -> Value {
 }
 
 #[test]
+fn should_say_which_linked_files_are_there_and_nothing_of_others() {
+    let disk = tempfile::tempdir().unwrap();
+    let disk = disk.path().canonicalize().unwrap();
+    let chosen = disk.join("shop");
+    fs::create_dir_all(chosen.join(".git")).unwrap();
+    fs::create_dir(chosen.join("src")).unwrap();
+    for file in ["src/a b.rs", ".git/config", "../secret"] {
+        fs::write(chosen.join(file), "").unwrap();
+    }
+    std::os::unix::fs::symlink(disk.join("secret"), chosen.join("link")).unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let app = app_choosing(data.path(), Some(chosen.clone()));
+    let window = open(&app);
+    with_project(&window);
+    call(&window, "link_codebase", json!({ "args": codebase() })).unwrap();
+    let paths = [
+        "src/a b.rs",
+        "src",
+        "gone.rs",
+        ".git/config",
+        "../secret",
+        "link",
+        "/etc/passwd",
+        "",
+    ];
+    let args = || of_codebase(json!({ "paths": paths }));
+
+    let there = call(&window, "check_code_files", args());
+    let only_first: Vec<_> = (0..paths.len()).map(|at| at == 0).collect();
+    assert_eq!(there, Ok(json!(only_first)));
+
+    fs::remove_file(chosen.join("src/a b.rs")).unwrap();
+    let there = call(&window, "check_code_files", args());
+    assert_eq!(there, Ok(json!(vec![false; paths.len()])));
+}
+
+#[test]
 fn should_open_a_file_of_the_codebase_in_an_app_that_is_offered_and_nothing_else() {
     let disk = tempfile::tempdir().unwrap();
     let disk = disk.path().canonicalize().unwrap();

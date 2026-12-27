@@ -218,6 +218,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
   every two seconds, and follows the disk while nothing is typed in it. Otherwise the person chooses which text stays, and
   neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
+- **A link to a file of the code** is an ordinary link of Markdown in a plan, a document or a scratch, `strander://code/shop/src/Price.java`: the name of the folder
+  of a codebase of the project, and the way in it, percent-encoded, `components/markdown/fileLinks.ts`. So other programs show it as a link, it says what it leads to, and it
+  holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. It is chosen under "/" or with ⌘K. A press on it, or ⌥⏎ in it, opens the
+  tab of the file. When the file is gone, or no such codebase is linked, the link says so: it is looked for every five seconds while the item is on screen. What follows "?" or "#" is
+  left for later. An app writes one itself, and `get_context` says what it starts with.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
   whole workspace with what is Personal, and it says so at its foot. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.
@@ -462,7 +467,9 @@ the browser for a page of GitHub.
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
 - Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
-  followed, and no image is loaded. A long text is read in a worker, which is stopped when it takes too long. Add each new
+  followed, and no image is loaded. One link can be: to a file of a codebase of the project, when the person presses it, and only in an item and once the core said that the file is
+  there. It opens the tab of the file in Strander and nothing else: no app, no browser and no command. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
+  scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
