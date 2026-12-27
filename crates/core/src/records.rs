@@ -7,6 +7,7 @@
 //! through the id of that workspace. Today a database on the Mac is behind them, which also keeps what was changed, by
 //! whom and when. A service takes its place behind the same functions.
 
+mod attachment;
 mod canvas;
 mod codebase;
 mod folder;
@@ -17,13 +18,15 @@ mod store;
 mod ticket;
 mod tracker;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
+use attachment::can_open;
+pub use attachment::{Attachment, attachment_name};
 pub use canvas::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd,
     LineStyle, PageNode, Paper, Shape, ShapeNode, Side, TextNode,
@@ -69,6 +72,10 @@ pub const MOST_TICKETS: usize = 5000;
 pub const MOST_CRITERIA: usize = 100;
 /// The most comments a ticket has.
 pub const MOST_COMMENTS: usize = 1000;
+/// The most files that are attached to a ticket.
+pub const MOST_ATTACHMENTS: usize = 50;
+/// The most bytes of an attached file, 100 MB.
+pub const MOST_BYTES: u32 = 100_000_000;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
@@ -910,6 +917,71 @@ impl Records {
             .await
     }
 
+    /// Attaches a copy of the file at `from` to a ticket. A second call with the same id gives the ticket as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket does not exist, when it has [`MOST_ATTACHMENTS`] already, when `from` is no file
+    /// that can be read or has more than [`MOST_BYTES`], and when the records cannot be read or written.
+    pub async fn attach_file(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        from: PathBuf,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.attach_file(at, ticket, id, &from))
+            .await
+    }
+
+    /// Writes an attached file to `to`, in the place of what is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker, the ticket or the attachment does not exist, when its file is gone, when `to` cannot be written
+    /// or is in Strander's own folder, and when the records cannot be read.
+    pub async fn save_attachment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        to: PathBuf,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.save_attachment(at, ticket, id, &to))
+            .await
+    }
+
+    /// Makes a file of an attachment for another app to open, and gives its path. It is there until the next launch.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker, the ticket or the attachment does not exist, when it is of a kind that is never opened, when
+    /// its file is gone, and when the records cannot be read or the file cannot be written.
+    pub async fn lend_attachment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+    ) -> Result<PathBuf, RecordError> {
+        self.on_disk(move |store| store.lend_attachment(at, ticket, id))
+            .await
+    }
+
+    /// Deletes an attached file for good, Strander's copy of it too.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker, the ticket or the attachment does not exist, and when the records cannot be read or written.
+    pub async fn delete_attachment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.delete_attachment(at, ticket, id))
+            .await
+    }
+
     /// Links a ticket to a plan, a document or a canvas of its project, or takes the link away.
     ///
     /// # Errors
@@ -1056,6 +1128,20 @@ pub enum RecordError {
     CommentChanged,
     #[error("The ticket has {MOST_COMMENTS} comments already.")]
     TooManyComments,
+    #[error("The attachment does not exist in this ticket.")]
+    AttachmentNotFound,
+    #[error("The file is none that can be read.")]
+    AttachmentUnreadable,
+    #[error("The file has more than {MOST_BYTES} bytes.")]
+    AttachmentTooLarge,
+    #[error("The ticket has {MOST_ATTACHMENTS} attachments already.")]
+    TooManyAttachments,
+    #[error("Strander's copy of the file is gone.")]
+    AttachmentMissing,
+    #[error("The file could not be written there.")]
+    AttachmentNotSaved,
+    #[error("A file of this kind is only saved, and never opened.")]
+    AttachmentNotOpened,
     #[error("A newer version of Strander wrote the records.")]
     NewerVersion,
     #[error("The records are damaged: {0}")]

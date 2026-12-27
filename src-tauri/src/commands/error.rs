@@ -142,6 +142,13 @@ impl From<RecordError> for CommandError {
             RecordError::CommentNotFound => "comment.not-found",
             RecordError::CommentChanged => "comment.changed",
             RecordError::TooManyComments => "comment.too-many",
+            RecordError::AttachmentNotFound => "attachment.not-found",
+            RecordError::AttachmentUnreadable => "attachment.unreadable",
+            RecordError::AttachmentTooLarge => "attachment.too-large",
+            RecordError::TooManyAttachments => "attachment.too-many",
+            RecordError::AttachmentMissing => "attachment.missing",
+            RecordError::AttachmentNotSaved => "attachment.not-saved",
+            RecordError::AttachmentNotOpened => "attachment.not-opened",
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
                 log::error!("The records cannot be read: {place}");

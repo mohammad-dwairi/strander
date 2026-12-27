@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { call } from "../../ipc/commands";
+import type { AttachedFiles } from "../../ipc/types/AttachedFiles";
 import type { Board } from "../../ipc/types/Board";
 import type { ColumnName } from "../../ipc/types/ColumnName";
 import type { CommandError } from "../../ipc/types/CommandError";
@@ -284,6 +285,37 @@ export function useTicketTask(at: TrackerAt) {
       void cache.invalidateQueries({ queryKey });
     },
     onError: () => readAll(cache, at),
+  });
+}
+
+/**
+ * Lets the person choose files and attaches them. It waits for nothing and holds nothing up, because the dialog can be open
+ * for long.
+ */
+export function useAttach(tracker: TrackerAt, ticketId: string) {
+  const cache = useQueryClient();
+  return useMutation<AttachedFiles | null, CommandError>({
+    mutationFn: () => call("attach_files", { tracker, ticketId }),
+    onSuccess: (attached) => attached && write(cache, tracker, attached.ticket),
+  });
+}
+
+/** What a person does with an attached file. */
+export interface AttachmentTask {
+  readonly do: "open" | "save" | "delete";
+  readonly id: string;
+}
+
+export function useAttachmentTask(tracker: TrackerAt, ticketId: string) {
+  const cache = useQueryClient();
+  return useMutation<void, CommandError, AttachmentTask>({
+    mutationFn: async ({ do: what, id }) => {
+      const args = { tracker, ticketId, id };
+      if (what === "open") await call("open_attachment", args);
+      else if (what === "save") await call("save_attachment", args);
+      else await write(cache, tracker, await call("delete_attachment", args));
+    },
+    onError: () => readAll(cache, tracker),
   });
 }
 

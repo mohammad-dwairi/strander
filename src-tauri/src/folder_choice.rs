@@ -2,17 +2,15 @@
 //! can ask for the dialog, and learns what was chosen only once it is linked.
 
 use std::path::{Path, PathBuf};
-use std::pin::Pin;
 
 use strander_core::records::{CodebaseFolder, RecordError};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 
-/// What the person chooses, or nothing when they close the dialog.
-type Choice = Pin<Box<dyn Future<Output = Option<PathBuf>> + Send>>;
+use crate::dialog::{self, Choice};
 
 /// Asks the person for a folder, and refuses the ones that no codebase can be.
 pub struct FolderChoice {
-    ask: Box<dyn Fn() -> Choice + Send + Sync>,
+    ask: Box<dyn Fn() -> Choice<Option<PathBuf>> + Send + Sync>,
     home: PathBuf,
     /// The folders that Strander keeps its own files in.
     own: Vec<PathBuf>,
@@ -25,7 +23,7 @@ impl FolderChoice {
     pub fn new(
         home: PathBuf,
         own: Vec<PathBuf>,
-        ask: impl Fn() -> Choice + Send + Sync + 'static,
+        ask: impl Fn() -> Choice<Option<PathBuf>> + Send + Sync + 'static,
     ) -> Self {
         Self {
             ask: Box::new(ask),
@@ -63,20 +61,6 @@ async fn ask<R: Runtime>(app: AppHandle<R>) -> Option<PathBuf> {
     if cfg!(feature = "e2e") {
         return Some("/tmp/strander-e2e-codebase".into());
     }
-    let (sender, mut receiver) = tauri::async_runtime::channel(1);
-    let on_main = app.clone();
-    // macOS takes a dialog from the main thread alone.
-    app.run_on_main_thread(move || {
-        let mut dialog = rfd::AsyncFileDialog::new();
-        if let Some(window) = on_main.get_webview_window(crate::window::MAIN) {
-            dialog = dialog.set_parent(&window);
-        }
-        let chosen = dialog.pick_folder();
-        tauri::async_runtime::spawn(async move {
-            let folder = chosen.await.map(|folder| folder.path().to_owned());
-            sender.send(folder).await.ok();
-        });
-    })
-    .ok()?;
-    receiver.recv().await.flatten()
+    let folder = dialog::ask(app, |dialog| dialog.pick_folder()).await;
+    folder.as_ref().map(dialog::path_of)
 }

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { AttachedFiles } from "./types/AttachedFiles";
 import type { Board } from "./types/Board";
 import type { Branch } from "./types/Branch";
 import type { BranchOfCodebase } from "./types/BranchOfCodebase";
@@ -33,6 +34,7 @@ import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
 import type { LinkedTicket } from "./types/LinkedTicket";
+import type { NewAttachments } from "./types/NewAttachments";
 import type { NewComment } from "./types/NewComment";
 import type { NewCommit } from "./types/NewCommit";
 import type { NewCriterion } from "./types/NewCriterion";
@@ -45,6 +47,7 @@ import type { NewTerminal } from "./types/NewTerminal";
 import type { NewTicket } from "./types/NewTicket";
 import type { NewTracker } from "./types/NewTracker";
 import type { NewWorkspace } from "./types/NewWorkspace";
+import type { OneAttachment } from "./types/OneAttachment";
 import type { OneTicket } from "./types/OneTicket";
 import type { OneTracker } from "./types/OneTracker";
 import type { OpenTerminal } from "./types/OpenTerminal";
@@ -84,6 +87,7 @@ import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
+  attach_files: { args: NewAttachments; result: AttachedFiles | null };
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
@@ -97,6 +101,7 @@ export interface Commands {
   create_project: { args: NewProject; result: Project };
   create_reminder: { args: NewReminder; result: Reminder };
   create_workspace: { args: NewWorkspace; result: Workspace };
+  delete_attachment: { args: OneAttachment; result: Ticket };
   delete_folder: { args: FolderDeletion; result: null };
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
@@ -116,6 +121,7 @@ export interface Commands {
   list_reminders: { args: RemindersOfWorkspace; result: Reminder[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
+  open_attachment: { args: OneAttachment; result: null };
   pull_commits: { args: Pull; result: null };
   push_commits: { args: CodebaseOfProject; result: null };
   /** Nothing when the last commit has no such file. */
@@ -123,6 +129,7 @@ export interface Commands {
   /** Nothing when it has no Git. */
   read_git_state: { args: CodebaseOfProject; result: GitState | null };
   rollback_files: { args: Rollback; result: null };
+  save_attachment: { args: OneAttachment; result: boolean };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
   open_terminal: { args: NewTerminal; result: null };
@@ -169,6 +176,7 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  attach_files: true,
   change_folder: true,
   change_item: true,
   change_project: true,
@@ -182,6 +190,7 @@ export const commandNames = Object.keys({
   create_project: true,
   create_reminder: true,
   create_workspace: true,
+  delete_attachment: true,
   delete_folder: true,
   delete_item: true,
   delete_project: true,
@@ -201,6 +210,7 @@ export const commandNames = Object.keys({
   list_workspaces: true,
   move_folder: true,
   move_item: true,
+  open_attachment: true,
   open_terminal: true,
   pull_commits: true,
   push_commits: true,
@@ -210,6 +220,7 @@ export const commandNames = Object.keys({
   read_item: true,
   read_last_saved: true,
   rollback_files: true,
+  save_attachment: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,

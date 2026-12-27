@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import source from "../../src-tauri/src/commands/error.rs?raw";
-import { errorWords, initialsOf, momentWords, sentenceMoment } from "./words";
+import {
+  errorWords,
+  initialsOf,
+  momentWords,
+  sentenceMoment,
+  sizeWords,
+} from "./words";
 
 it.each([
   ["Checkout speed", "CS"],
@@ -10,6 +16,16 @@ it.each([
   ["🚀", "🚀"],
 ])("should mark %s with %s", (name, initials) => {
   expect(initialsOf(name)).toBe(initials);
+});
+
+it.each([
+  [1, "1 byte"],
+  [999, "999 bytes"],
+  [82_400, "82 kB"],
+  [1_250_000, "1.3 MB"],
+  [100_000_000, "100 MB"],
+])("should say %d bytes as %s", (bytes, words) => {
+  expect(sizeWords(bytes)).toBe(words);
 });
 
 it("should tell a moment by its time today and by its day before", () => {

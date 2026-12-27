@@ -37,6 +37,7 @@ pub(super) enum Record {
     Ticket,
     Criterion,
     Comment,
+    Attachment,
     /// Between a ticket and a plan, a document or a canvas.
     Reference,
 }

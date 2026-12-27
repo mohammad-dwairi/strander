@@ -1,3 +1,10 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 
@@ -15,6 +22,10 @@ const call = <Result>(command: string, args: object) =>
     command,
     args,
   ) as Promise<Result>;
+
+/** The files that the build of these tests chooses, where the person would in the dialogs of the system. */
+const FILES = "/tmp/strander-e2e-files";
+const SAVED = `${FILES}/saved/run.command`;
 
 interface Board {
   readonly tracker: { readonly columns: readonly { readonly id: string }[] };
@@ -162,5 +173,34 @@ describe("a tracker in the built app", () => {
     // Each space comes back to where it was left.
     await $("button[aria-label=Trackers]").click();
     await expect(tab("PAY-3")).toBeDisplayed();
+  });
+
+  it("should attach files, open one, save a program instead, and delete it", async () => {
+    rmSync(FILES, { recursive: true, force: true });
+    mkdirSync(`${FILES}/saved`, { recursive: true });
+    writeFileSync(`${FILES}/Offer.pdf`, "%PDF-");
+    writeFileSync(`${FILES}/run.command`, "#!/bin/sh\n");
+    const files = $("section[aria-label=Attachments]");
+
+    await files.$("button=Attach files…").click();
+    await files.$("button[aria-label='Open Offer.pdf']").click();
+    await files.$("button[aria-label='Save a copy of run.command']").click();
+    await browser.waitUntil(() => existsSync(SAVED));
+    expect(readFileSync(SAVED, "utf8")).toBe("#!/bin/sh\n");
+    await expect($("[role=alert]")).not.toBeExisting();
+
+    // What the person chose can go: Strander has a copy.
+    rmSync(FILES, { recursive: true });
+    await files.$("button[aria-label='Open Offer.pdf']").click();
+    await files.$("li:last-child button[aria-label=More]").click();
+    await $("//*[@role='menuitem'][contains(., 'Delete')]").click();
+    await $("button=Delete file").click();
+    await expect(
+      files.$("button[aria-label='Save a copy of run.command']"),
+    ).not.toBeExisting();
+    await expect(
+      files.$("button[aria-label='Open Offer.pdf']"),
+    ).toBeDisplayed();
+    await expect($("[role=alert]")).not.toBeExisting();
   });
 });

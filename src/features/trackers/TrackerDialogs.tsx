@@ -255,9 +255,9 @@ export function DeleteTracker({
       onClose={onClose}
     >
       <p>
-        The tracker is deleted with all of its items, their comments and its
-        sprints. The plans, documents and canvases that they are linked to stay.
-        This can’t be undone.
+        The tracker is deleted with all of its items, their comments and files,
+        and its sprints. The plans, documents and canvases that they are linked
+        to stay. This can’t be undone.
       </p>
     </Dialog>
   );
@@ -373,7 +373,7 @@ export function DeleteTicket({
       onClose={onClose}
     >
       <p>
-        {work.keyOf(ticket)} is deleted with its comments
+        {work.keyOf(ticket)} is deleted with its comments and files
         {!isEpic && parts > 0 && ` and its ${count(parts, "subtask")}`}.
         {isEpic && parts > 0 && " Its items stay, without an epic."} This can’t
         be undone.

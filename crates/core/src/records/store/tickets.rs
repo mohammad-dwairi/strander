@@ -5,6 +5,7 @@ use serde_json::Value;
 use time::OffsetDateTime;
 
 use super::Store;
+use super::attachments;
 use super::changes::{Operation, Record, value};
 use super::columns::{Json, Moment, Word};
 use super::items::kind_of;
@@ -519,6 +520,7 @@ pub(super) fn forget(
     for (table, record) in [
         ("criteria", Record::Criterion),
         ("comments", Record::Comment),
+        ("attachments", Record::Attachment),
     ] {
         let ids: Vec<Id> = transaction
             .prepare_cached(&format!("SELECT id FROM {table} WHERE ticket_id = ?1"))?
@@ -540,6 +542,7 @@ fn delete(
     for statement in [
         "DELETE FROM ticket_links WHERE ticket_id = ?1",
         "DELETE FROM comments WHERE ticket_id = ?1",
+        "DELETE FROM attachments WHERE ticket_id = ?1",
         "DELETE FROM criteria WHERE ticket_id = ?1",
         "DELETE FROM tickets WHERE id = ?1",
     ] {
@@ -591,7 +594,10 @@ fn set(
 }
 
 /// The person who uses this Mac.
-fn who_writes(transaction: &Transaction<'_>, now: OffsetDateTime) -> rusqlite::Result<Id> {
+pub(super) fn who_writes(
+    transaction: &Transaction<'_>,
+    now: OffsetDateTime,
+) -> rusqlite::Result<Id> {
     let known = transaction
         .prepare_cached("SELECT id FROM people ORDER BY number LIMIT 1")?
         .query_row([], |row| row.get(0))
@@ -702,7 +708,11 @@ fn find(transaction: &Transaction<'_>, tracker: Id, id: Id) -> Result<Kept, Reco
 }
 
 /// The ticket with all that is in it.
-fn whole(transaction: &Transaction<'_>, tracker: Id, id: Id) -> Result<Ticket, RecordError> {
+pub(super) fn whole(
+    transaction: &Transaction<'_>,
+    tracker: Id,
+    id: Id,
+) -> Result<Ticket, RecordError> {
     let kept = find(transaction, tracker, id)?;
     let criteria = transaction
         .prepare_cached("SELECT * FROM criteria WHERE ticket_id = ?1 ORDER BY number")?
@@ -738,6 +748,7 @@ fn whole(transaction: &Transaction<'_>, tracker: Id, id: Id) -> Result<Ticket, R
         description: kept.description,
         criteria,
         comments,
+        attachments: attachments::of_ticket(transaction, id)?,
         linked,
     })
 }
@@ -771,7 +782,7 @@ fn comment_at(
 }
 
 /// Notes that something in the ticket was changed, and gives it as it is now.
-fn touch(
+pub(super) fn touch(
     transaction: &Transaction<'_>,
     tracker: Id,
     id: Id,

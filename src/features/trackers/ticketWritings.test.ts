@@ -32,6 +32,7 @@ const ticket = (title: string, revision = 1, description = ""): Ticket => ({
   description,
   criteria: [],
   comments: [],
+  attachments: [],
   linked: [],
 });
 
