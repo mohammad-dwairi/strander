@@ -267,7 +267,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   repository and the number, `ticket_pull_requests`, and never what the pull request comes to: that is asked of GitHub while the tracker is on
   screen, `features/github/linked.ts`, for the newest 100 of a codebase. A card shows it on a line of its own, which opens the pull request. What cannot be asked
   leaves the number alone, and one of a repository that the codebase does not lead to any more cannot be opened. An app reads the links with
-  the ticket and makes none, because a link has Strander ask GitHub.
+  the ticket, and makes and removes them too, each with a line in Activity. It gives the number, and only for a repository that the person turned on for a
+  codebase of the project. It is told nothing of GitHub by it, not even whether there is such a pull request.
 - **What stands under a line** of a diff, `components/code/lineNotes.ts`, is drawn by the view that has it, and the other side gets the same
   room, so that the same lines stay at the same height.
 - **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, and by "Refresh", because it answers each person only so often. What was

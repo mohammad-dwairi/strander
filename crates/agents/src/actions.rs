@@ -31,8 +31,8 @@ use arguments::{
     ChangeTracker, CommentOnPullRequest, CommentOnTicket, CreateCanvas, CreateDocument,
     CreateFolder, CreatePlan, CreateProject, CreateReminder, CreateScratch, CreateTicket,
     CreateTracker, DrawDiagram, FinishSprint, LinkRecords, ListChanges, ListContents, Move,
-    Nothing, OneChange, PinRecord, PlanSprint, PostAnnouncement, ReadItem, ReadPullRequestFile,
-    ReadTicket, ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
+    Nothing, OneChange, PinRecord, PlanSprint, PostAnnouncement, PullRequestOfTicket, ReadItem,
+    ReadPullRequestFile, ReadTicket, ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
 };
 pub(crate) use arguments::{
     AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
@@ -199,6 +199,10 @@ actions! {
         "Changes the text of a comment that you wrote into the review of the person and that is not sent yet. To take one back, use undo_change.";
     UnlinkRecords(LinkRecords), "unlink", "Take a link away", false,
         "Takes away the link between two things. Both stay.";
+    LinkPullRequest(PullRequestOfTicket), "link_pull_request", "Link a ticket to a pull request", false,
+        "Links a ticket to a pull request on GitHub, so that its card shows the person what became of it: open, a draft, merged or closed, and its checks. It works for a repository that the person let Strander read. Nothing is written on GitHub, and Strander does not check that the pull request is there. Link the one that you opened for the ticket.";
+    UnlinkPullRequest(PullRequestOfTicket), "unlink_pull_request", "Take the link to a pull request away", false,
+        "Takes away the link between a ticket and a pull request. read_ticket has them. Nothing changes on GitHub.";
     LinkRecords(LinkRecords), "link", "Link two things", false,
         "Links two plans, documents or canvases of one project, or one of them with a ticket.";
     ReportStatus(ReportStatus), "report_status", "Say what you are doing", false,
@@ -382,6 +386,8 @@ pub(crate) async fn run(
         Action::ChangeReviewComment(takes) => {
             pull_requests::change_comment(records, open, app, takes).await
         }
+        Action::LinkPullRequest(takes) => pull_requests::link(records, open, takes).await,
+        Action::UnlinkPullRequest(takes) => pull_requests::unlink(records, open, takes).await,
         Action::LinkRecords(takes) => writing::link(records, open, takes, true).await,
         Action::ReportStatus(_)
         | Action::AskPerson(_)
