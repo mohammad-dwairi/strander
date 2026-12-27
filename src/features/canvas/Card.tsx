@@ -26,7 +26,8 @@ export interface CardProps {
   readonly isSelected: boolean;
   /** Whether nothing else is selected, so that the wheel scrolls its text. */
   readonly isAlone: boolean;
-  readonly isInSight: boolean;
+  /** Whether what it says is drawn, which only a card in sight and near enough needs. */
+  readonly isDrawn: boolean;
   /** The side that a line is dragged to. */
   readonly target?: Side;
   /** Takes what is typed in it, while it is written. `most` is how long its text can be. */
@@ -75,7 +76,7 @@ export const Card = memo(function Card({
   writings,
   isSelected,
   isAlone,
-  isInSight,
+  isDrawn,
   target,
   editing,
 }: CardProps) {
@@ -123,7 +124,7 @@ export const Card = memo(function Card({
           )}
         </div>
       )}
-      {type !== "group" && isInSight && (
+      {type !== "group" && isDrawn && (
         <div
           className={styles.content}
           data-scrolls={(isAlone && !isGrowing) || undefined}

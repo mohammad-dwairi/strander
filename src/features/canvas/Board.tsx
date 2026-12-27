@@ -171,6 +171,9 @@ export function Board({
       height: seen.height * 1.5,
     });
 
+  // From farther away a text is a grey line, and hundreds of them make every move slow.
+  const isReadable = view.scale >= 0.2;
+
   const commit = (next: Canvas, part?: string) => {
     setFull(false);
     history.commit(next, part);
@@ -934,7 +937,7 @@ export function Board({
                   writings={writings}
                   isSelected={selected.has(node.id)}
                   isAlone={selected.size === 1 && selected.has(node.id)}
-                  isInSight={isSeen(node)}
+                  isDrawn={isReadable && isSeen(node)}
                   target={
                     line?.over?.id === node.id ? line.over.side : undefined
                   }
