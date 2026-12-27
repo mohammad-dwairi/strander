@@ -1,9 +1,10 @@
 //! What was done is told to the person, with who did it, and can be taken back.
 
 use serde_json::{Value, from_value, json, to_value};
+use strander_core::github::GitHubRepository;
 use strander_core::records::{
-    Activity, AppName, FoundKind, ItemDetails, PinPage, RecordError, Records, TicketSpot,
-    TrackerAt, TrackerKey, Whereabouts,
+    Activity, AppName, CodebaseFolder, FoundKind, ItemDetails, PinPage, RecordError, Records,
+    ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
 };
 use strander_core::values::{Id, Line};
 
@@ -283,6 +284,63 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
     let order: Vec<_> = person.read_board(at).await.unwrap().tickets;
     let order: Vec<_> = order.into_iter().map(|ticket| ticket.id).collect();
     assert_eq!(order, [id(11), id(12)]);
+}
+
+#[tokio::test]
+async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
+    let (folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let code = folder.path().join("shop");
+    std::fs::create_dir(&code).unwrap();
+    let own = folder.path().join("nothing");
+    let code = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
+    let codebase = id(0xf1);
+    (person
+        .link_codebase(id(WORKSPACE), id(PROJECT), codebase, code)
+        .await)
+        .unwrap();
+    let to = ReviewAt {
+        workspace: id(WORKSPACE),
+        project: id(PROJECT),
+        codebase,
+        repository: GitHubRepository::parse("acme/shop").unwrap(),
+        number: 128,
+    };
+    let links = async || {
+        let ticket = person.read_ticket(at, id(12)).await.unwrap();
+        ticket.summary.pull_requests
+    };
+
+    (app.link_pull_request(at, id(12), id(0xf2), to.clone())
+        .await)
+        .unwrap();
+    let there = links().await;
+    let linked = activity(&person).await[0].clone();
+    assert_eq!(to_value(&linked.did).unwrap(), json!({"do": "link"}));
+    (app.undo_change(id(WORKSPACE), linked.id).await).unwrap();
+    assert_eq!(links().await, []);
+    let all = activity(&person).await;
+    assert_eq!(
+        all[0].id, linked.id,
+        "a link that went is told by its own line"
+    );
+
+    let undoing = all[0].undone_by.unwrap();
+    (person.undo_change(id(WORKSPACE), undoing).await).unwrap();
+    assert_eq!(links().await, there);
+    (app.unlink_pull_request(at, id(12), id(0xf2)).await).unwrap();
+    let unlinked = activity(&person).await[0].clone();
+    assert_eq!(to_value(&unlinked.did).unwrap(), json!({"do": "unlink"}));
+    let gone = person.undo_change(id(WORKSPACE), linked.id).await;
+    assert_eq!(gone, Err(RecordError::ChangedSince));
+
+    // Without the codebase there is nothing to link to any more.
+    (person
+        .unlink_codebase(id(WORKSPACE), id(PROJECT), codebase)
+        .await)
+        .unwrap();
+    let nowhere = person.undo_change(id(WORKSPACE), unlinked.id).await;
+    assert_eq!(nowhere, Err(RecordError::CodebaseNotFound));
 }
 
 #[tokio::test]

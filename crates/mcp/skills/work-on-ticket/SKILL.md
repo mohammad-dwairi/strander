@@ -16,6 +16,8 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
    why in a comment.
 7. Write what the next person needs to know with `comment_on_ticket`: what changed, what you checked and what is left. Do not
    retell how you got there. When you cannot finish it, give it back with `release_ticket`.
-8. Move the ticket to the column that means done only when every criterion is met and the person does not want to look first.
+8. When the change is in a pull request, link the ticket to it with `link_pull_request`, so that the board shows what became of
+   it. When Strander says that the person did not turn this on, leave it at the comment.
+9. Move the ticket to the column that means done only when every criterion is met and the person does not want to look first.
    If the board has a column for review, that is the place.
-9. Call `report_status` with `finished` and one sentence for the person.
+10. Call `report_status` with `finished` and one sentence for the person.

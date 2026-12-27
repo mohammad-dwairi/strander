@@ -10,6 +10,7 @@ const added: Readonly<Record<number, string>> = {
   3: "Read the pull request you have open, and draft comments for your review of it. Only you can send them.",
   4: "Post announcements on your home pages, and change what is announced there.",
   5: "Pin things to your home pages, and unpin them.",
+  6: "Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.",
 };
 
 /**
@@ -71,8 +72,8 @@ function Approval({ name: app, covered }: WaitingApp) {
           <dd>
             Projects and folders, plans, documents, canvases and scratches,
             trackers with their items and sprints, reminders, announcements,
-            pins, and comments in your reviews of pull requests. Each change is
-            in Activity, where you can undo it.
+            links to pull requests, pins, and comments in your reviews of pull
+            requests. Each change is in Activity, where you can undo it.
           </dd>
         </div>
         <div>

@@ -442,21 +442,16 @@ impl Store {
             if to.project != at.project_id {
                 return Err(RecordError::CodebaseNotFound);
             }
-            check_codebase(transaction, to)?;
-            let made = transaction.execute(
-                "INSERT INTO ticket_pull_requests (id, ticket_id, codebase_id, repository, pull_request)
-                 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING",
-                params![id, ticket, to.codebase, to.repository, to.number],
-            )?;
-            if made == 0 {
-                return whole(transaction, at.id, ticket);
-            }
+            check_codebase(transaction, to.project, to.codebase)?;
             let link = LinkedPullRequest {
                 id,
                 codebase_id: to.codebase,
                 repository: to.repository.clone(),
                 number: to.number,
             };
+            if insert_pull_request(transaction, ticket, &link)? == 0 {
+                return whole(transaction, at.id, ticket);
+            }
             let now = OffsetDateTime::now_utc();
             place
                 .begin(transaction, now)?
@@ -491,7 +486,7 @@ impl Store {
         of: &ReviewAt,
     ) -> Result<Vec<LinkedTicket>, RecordError> {
         self.read_place(of.workspace, Some(of.project), |transaction, _| {
-            check_codebase(transaction, of)?;
+            check_codebase(transaction, of.project, of.codebase)?;
             let mut linked = transaction.prepare_cached(&format!(
                 "SELECT {SUMMARY}, tickets.tracker_id, trackers.key FROM ticket_pull_requests AS linked
                  JOIN tickets ON tickets.id = linked.ticket_id
@@ -521,6 +516,25 @@ impl Store {
             Ok(linked_tickets(transaction, &mut linked, [item])?)
         })
     }
+}
+
+/// Puts the link into its table, and says how many there are more by it: none when the ticket has one to the same.
+pub(super) fn insert_pull_request(
+    transaction: &Writing<'_>,
+    ticket: Id,
+    link: &LinkedPullRequest,
+) -> rusqlite::Result<usize> {
+    transaction.execute(
+        "INSERT INTO ticket_pull_requests (id, ticket_id, codebase_id, repository, pull_request)
+         VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING",
+        params![
+            link.id,
+            ticket,
+            link.codebase_id,
+            link.repository,
+            link.number
+        ],
+    )
 }
 
 /// The tickets that `statement` finds, each with its tracker and its column.

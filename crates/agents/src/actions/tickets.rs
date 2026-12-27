@@ -17,7 +17,7 @@ use super::arguments::{
 };
 use super::reading::moment;
 use super::writing::{line, list, text};
-use super::{Done, Refusal, WorkPlace, place, trackers};
+use super::{Done, Refusal, WorkPlace, place, pull_requests, trackers};
 use crate::access::is_of;
 use crate::open::OpenNow;
 
@@ -186,9 +186,7 @@ fn describe_whole(
             .collect();
     }
     if !ticket.summary.pull_requests.is_empty() {
-        says["pull_requests"] = (ticket.summary.pull_requests.iter())
-            .map(|link| json!({ "repository": link.repository, "number": link.number }))
-            .collect();
+        says["pull_requests"] = pull_requests::describe_links(&ticket.summary.pull_requests);
     }
     says
 }
