@@ -46,6 +46,7 @@ const records = [
   "announcements",
   "board",
   "folders",
+  "review",
   "item",
   "items",
   "linked-tickets",

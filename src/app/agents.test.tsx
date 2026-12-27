@@ -234,7 +234,7 @@ describe("AI access", () => {
     expect(askedFor("turn_agent_access")).toEqual([{ isOn: true }]);
     await become({
       isOn: true,
-      allowed: [{ name: "Claude Code", allowedAt: at(10, 28), covers: 2 }],
+      allowed: [{ name: "Claude Code", allowedAt: at(10, 28), covers: 3 }],
     });
     expect(dialog.getByText(/^claude mcp add --scope user/)).toBeTruthy();
     expect(dialog.getByText("Allowed today at 10:28")).toBeTruthy();
@@ -425,6 +425,7 @@ describe("an app at work", () => {
       expect(askedFor("note_open").at(-1)).toEqual({
         ...{ workspaceId: workspace.id, projectId: project.id },
         ...{ recordId: place.id, codebaseId: null, file: null },
+        pullRequest: null,
       }),
     );
     cleanup();

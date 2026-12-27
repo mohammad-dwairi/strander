@@ -11,6 +11,7 @@ import { AgentPill } from "../features/agents/AgentPill";
 import { AgentWorkProvider } from "../features/agents/AgentWork";
 import { useAgents, useNoteOpen } from "../features/agents/queries";
 import { byUrgency } from "../features/agents/states";
+import { pullRequestTabId } from "../features/github/places";
 import { trackerTabId } from "../features/trackers/places";
 import type { Activity } from "../ipc/types/Activity";
 import type { ActivityOfPlace } from "../ipc/types/ActivityOfPlace";
@@ -34,6 +35,8 @@ function tabIdOf(place: ActivityOfPlace) {
       return trackerTabId({ trackerId: place.trackerId, ticketId: place.id });
     case "tracker":
       return trackerTabId({ trackerId: place.id });
+    case "pull-request":
+      return pullRequestTabId(place);
   }
 }
 
@@ -45,7 +48,10 @@ export interface AgentSpaceProps {
   /** The id of the tab on screen. */
   readonly tabId?: string;
   /** What the person has open, for the apps that ask. */
-  readonly open: Pick<OpenNow, "recordId" | "codebaseId" | "file">;
+  readonly open: Pick<
+    OpenNow,
+    "recordId" | "codebaseId" | "file" | "pullRequest"
+  >;
   readonly isShown: boolean;
   readonly onShow: (isShown: boolean) => void;
   /** Opens the tab with that id, or without one the home page. */

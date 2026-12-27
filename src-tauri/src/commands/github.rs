@@ -5,7 +5,7 @@ use std::io;
 
 use serde::Deserialize;
 use strander_core::code::Way;
-use strander_core::git::{CommitId, FileStates, GitError, Repository};
+use strander_core::git::{CommitId, FileStates};
 use strander_core::github::{
     self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequestFiles, PullRequestRead,
     PullRequests, Verdict,
@@ -81,22 +81,10 @@ pub struct FileStatesOfPullRequest {
     path_before: Option<Way>,
 }
 
-/// Where the pull requests of a codebase are, or nothing when it has no Git or no remote.
-async fn place_of(codebase: &Codebase) -> Result<Option<GitHubPlace>, GitError> {
-    match Repository::at(codebase.folder.as_path()) {
-        Some(repository) => Ok(github::place(&repository.remotes().await?)),
-        None => Ok(None),
-    }
-}
-
 impl CodebaseOfProject {
-    /// The repository that the person turned this on for. When the remote leads to another one since, they are asked again.
+    /// The repository that the person turned this on for.
     async fn on_github(&self, records: &Records) -> Result<GitHubRepository, CommandError> {
-        let codebase = self.find(records).await?;
-        let place = place_of(&codebase).await.map_err(GitHubError::from)?;
-        let repository = place.and_then(|place| place.repository);
-        let is_allowed = repository.is_some() && repository == codebase.pull_requests_of;
-        Ok((repository.filter(|_| is_allowed)).ok_or(GitHubError::NotAllowed)?)
+        Ok(github::allowed(&self.find(records).await?).await?)
     }
 }
 
@@ -107,7 +95,7 @@ pub async fn find_pull_requests(
     args: Checked<CodebaseOfProject>,
 ) -> Result<Option<GitHubPlace>, CommandError> {
     let Checked(args) = args;
-    Ok(place_of(&args.find(&records).await?).await?)
+    Ok(github::place_of(&args.find(&records).await?).await?)
 }
 
 /// Lets Strander read the pull requests of the repository of a codebase, or not any more.
@@ -122,7 +110,7 @@ pub async fn allow_pull_requests(
     }) = args;
     if repository.is_some() {
         // The one that they were shown, and no other.
-        let place = place_of(&codebase.find(&records).await?).await?;
+        let place = github::place_of(&codebase.find(&records).await?).await?;
         if place.and_then(|place| place.repository) != repository {
             return Err(GitHubError::NotAllowed.into());
         }

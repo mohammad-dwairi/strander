@@ -7,7 +7,8 @@ import { useAgents, useDecide } from "./queries";
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
 const added: Readonly<Record<number, string>> = {
   2: "Create and change projects, folders, canvases, trackers, sprints and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.",
-  3: "Post announcements on your home pages, and change what is announced there.",
+  3: "Read the pull request you have open, and draft comments for your review of it. Only you can send them.",
+  4: "Post announcements on your home pages, and change what is announced there.",
 };
 
 /**
@@ -68,8 +69,9 @@ function Approval({ name: app, covered }: WaitingApp) {
           <dt>It can create and change</dt>
           <dd>
             Projects and folders, plans, documents, canvases and scratches,
-            trackers with their items and sprints, reminders, and announcements.
-            Each change is in Activity, where you can undo it.
+            trackers with their items and sprints, reminders, announcements, and
+            comments in your reviews of pull requests. Each change is in
+            Activity, where you can undo it.
           </dd>
         </div>
         <div>
@@ -82,8 +84,9 @@ function Approval({ name: app, covered }: WaitingApp) {
         <div>
           <dt>It can’t</dt>
           <dd>
-            Delete anything but what it created itself, change your workspaces,
-            or use your settings, terminal, Git or code files through Strander.
+            Delete anything but what it created itself, send a review, change
+            your workspaces, or use your settings, terminal, Git or code files
+            through Strander.
           </dd>
         </div>
       </dl>

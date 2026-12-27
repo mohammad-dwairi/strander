@@ -436,7 +436,7 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "note_open",
-        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "recordId": null, "codebaseId": null, "file": null}"#,
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "recordId": null, "codebaseId": null, "file": null, "pullRequest": null}"#,
         fails_with: None,
     },
     Command {
@@ -716,7 +716,12 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
     );
     mock_builder()
         .manage(PageLimit::default())
-        .manage(Agents::new(records.clone(), folder, helper))
+        .manage(Agents::new(
+            records.clone(),
+            GitHub::with(folder.join("gh")),
+            folder,
+            helper,
+        ))
         .manage(records)
         .manage(Arc::new(Terminals::new(folder, false)))
         .manage(FolderChoice::new(

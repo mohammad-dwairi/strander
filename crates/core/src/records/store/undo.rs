@@ -14,7 +14,7 @@ use super::changes::{Action, Operation, Record, value};
 use super::columns::Moment;
 use super::items::{self, Place};
 use super::tickets::{self, said_of};
-use super::{Store, Writing, trackers};
+use super::{Store, Writing, reviews, trackers};
 use crate::records::{
     RecordError, Sprint, SprintState, TicketProperty, TicketSpot, Tracker, TrackerAt,
 };
@@ -83,6 +83,18 @@ fn undo(
             )?;
             operation.changed(Record::Comment, id, after, before)?;
             touch(transaction, operation, ticket)
+        }
+        (Record::ReviewComment, Action::Create, _, Some(after)) => {
+            check_row(transaction, "review_comments", id, after)?;
+            reviews::delete_comment(transaction, operation, id)
+        }
+        (Record::ReviewComment, Action::Change, Some(before), Some(after)) => {
+            check_row(transaction, "review_comments", id, after)?;
+            transaction.execute(
+                "UPDATE review_comments SET text = ?2, revision = revision + 1, updated_at = ?3 WHERE id = ?1",
+                params![id, before["text"].as_str(), Moment(operation.at)],
+            )?;
+            operation.changed(Record::ReviewComment, id, after, before)
         }
         (Record::Item, Action::Create, _, Some(_)) => {
             let kind = items::kind_of(transaction, at, id)?;
@@ -360,6 +372,7 @@ pub(super) fn check_creation(
     let is_changed = match change.record {
         Record::Criterion => return check_row(transaction, "criteria", id, after),
         Record::Comment => return check_row(transaction, "comments", id, after),
+        Record::ReviewComment => return check_row(transaction, "review_comments", id, after),
         Record::Project => {
             // What an app put into its own project goes with it, and nothing that anybody else did there. What was deleted
             // for good says nothing any more.

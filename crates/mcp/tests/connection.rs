@@ -1,8 +1,10 @@
 //! An AI app, its helper and the open Strander, all with the real protocol and the real socket between them.
 #![cfg(unix)]
 
+use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use std::process::Command;
 use std::time::Duration;
 
 use rmcp::model::{
@@ -12,8 +14,9 @@ use rmcp::model::{
 use rmcp::service::{RoleClient, RunningService};
 use rmcp::{ClientHandler, ServiceExt};
 use serde_json::{Value, json};
-use strander_agents::{AgentStatus, Agents, AgentsState, Answer, Helper};
-use strander_core::records::{AppName, ProjectDetails, Records};
+use strander_agents::{AgentStatus, Agents, AgentsState, Answer, Helper, OpenNow};
+use strander_core::github::GitHub;
+use strander_core::records::{AppName, CodebaseFolder, ProjectDetails, Records};
 use strander_core::values::{Id, Line, Text};
 use strander_mcp::Server;
 use tempfile::TempDir;
@@ -70,7 +73,12 @@ async fn mac_with(workspace: Id, project: Id) -> Mac {
 
 fn agents(folder: &Path, records: &Records) -> Agents {
     let helper = Helper::new("strander-mcp".into(), None, "io.dwairi.strander");
-    Agents::new(records.clone(), folder, helper)
+    Agents::new(
+        records.clone(),
+        GitHub::with(folder.join("gh")),
+        folder,
+        helper,
+    )
 }
 
 async fn start(folder: &Path, name: &'static str) -> Running {
@@ -523,7 +531,7 @@ async fn should_bring_its_skills_with_the_actions() {
     let app = start(mac.folder.path(), "claude-code").await;
 
     let skills = app.list_skills(None).await.unwrap().skills;
-    assert_eq!(skills.len(), 5);
+    assert_eq!(skills.len(), 6);
     for listed in skills {
         let skill = app
             .get_skill(GetSkillRequestParams::new(&listed.uri))
@@ -998,4 +1006,183 @@ async fn should_free_a_ticket_when_it_is_given_back_or_its_agent_goes() {
     assert!(names.contains(&"Claude Code (One)") && names.contains(&"Claude Code (Two)"));
     let (is_done, text) = call(&lead, "claim_ticket", take("PAY-2", "")).await;
     assert!(!is_done && text.contains("`agent`"), "{text}");
+}
+
+const BASE: &str = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
+const HEAD: &str = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
+
+/// A codebase of a repository on GitHub, and a `gh` that knows one pull request of it and writes down what it is asked.
+async fn with_pull_request(mac: &Mac, is_allowed: bool) -> Id {
+    let folder = mac.folder.path();
+    let code = folder.join("shop");
+    fs::create_dir(&code).unwrap();
+    for args in [
+        &["init", "-q"][..],
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/acme/shop.git",
+        ],
+    ] {
+        let git = Command::new("git").args(args).current_dir(&code).status();
+        assert!(git.unwrap().success());
+    }
+    let id = Id::new();
+    let own = folder.join("nothing");
+    let place = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
+    let linked = mac
+        .records
+        .link_codebase(mac.workspace, mac.project, id, place);
+    linked.await.unwrap();
+    if is_allowed {
+        let shop = Some(serde_json::from_value(json!("acme/shop")).unwrap());
+        let allowed = mac
+            .records
+            .allow_pull_requests(mac.workspace, mac.project, id, shop);
+        allowed.await.unwrap();
+    }
+    let nothing = json!({ "pageInfo": {}, "nodes": [] });
+    let pull = json!({ "data": { "repository": { "pullRequest": {
+        "number": 128, "title": "Keep the connection open", "author": { "login": "lena" }, "viewerDidAuthor": false,
+        "createdAt": "2026-12-26T08:00:00Z", "state": "OPEN", "isDraft": false, "body": "It was slow.",
+        "isCrossRepository": false, "headRepositoryOwner": { "login": "acme" }, "headRefName": "keep", "headRefOid": HEAD,
+        "baseRefName": "main", "baseRefOid": BASE, "mergeable": "MERGEABLE", "reviewDecision": null, "additions": 1,
+        "deletions": 1, "changedFiles": 1, "statusCheckRollup": null, "commits": nothing, "comments": nothing,
+        "reviews": nothing, "reviewThreads": nothing } } } });
+    let files = json!([{ "filename": "src/pay.ts", "status": "modified", "previous_filename": null, "additions": 1,
+        "deletions": 1, "hunks": [[17, 3, 17, 3]] }]);
+    let patch = json!({ "count": 1, "patch": "@@ -17,3 +17,3 @@\n same\n-old\n+new\n last" });
+    for (name, answer) in [
+        ("pull", pull),
+        ("parted", json!({ "sha": BASE })),
+        ("files", files),
+        ("patch", patch),
+    ] {
+        fs::write(folder.join(name), answer.to_string()).unwrap();
+    }
+    let script = r#"#!/bin/sh
+cd "$(dirname "$0")"
+echo "$*" >> asked
+case "$*" in
+  *graphql*) cat > /dev/null; cat pull ;;
+  */compare/*) cat parted ;;
+  *"count: length"*) cat patch ;;
+  *) cat files ;;
+esac
+"#;
+    fs::write(folder.join("gh"), script).unwrap();
+    fs::set_permissions(folder.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
+    id
+}
+
+fn open_now(mac: &Mac, pull_request: Value) -> OpenNow {
+    serde_json::from_value(
+        json!({ "workspaceId": mac.workspace, "projectId": mac.project, "recordId": null,
+        "codebaseId": null, "file": null, "pullRequest": pull_request }),
+    )
+    .unwrap()
+}
+
+#[tokio::test]
+async fn should_draft_comments_in_the_open_pull_request_and_send_nothing() {
+    let mac = mac().await;
+    let codebase = with_pull_request(&mac, true).await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    mac.agents.note_open(open_now(&mac, Value::Null));
+    let ((is_done, text), ()) = tokio::join!(
+        call(&app, "read_pull_request", json!({})),
+        allow(&mac.agents, "Claude Code")
+    );
+    assert!(!is_done && text.contains("no pull request open"), "{text}");
+    assert!(!mac.folder.path().join("asked").exists());
+
+    let place = json!({ "codebaseId": codebase, "number": 128 });
+    mac.agents.note_open(open_now(&mac, place));
+    let context = done(&app, "get_context", json!({})).await;
+    assert_eq!(context["pull_request"]["number"], 128);
+    let read = done(&app, "read_pull_request", json!({})).await;
+    assert_eq!((&read["head"], &read["base"]), (&json!(HEAD), &json!(BASE)));
+    assert_eq!(read["files"][0]["path"], "src/pay.ts");
+    let path = json!({ "path": "src/pay.ts" });
+    let file = done(&app, "read_pull_request_file", path).await;
+    assert!(file["lines"].as_str().unwrap().contains("         18 +new"));
+
+    let comment = |line: u32, is_before: bool| json!({ "path": "src/pay.ts", "line": line, "is_before": is_before, "text": "Why?" });
+    // One that GitHub would refuse keeps the others out too.
+    for (comments, says) in [
+        (json!([comment(18, false), comment(20, false)]), "Line 20"),
+        (
+            json!([{ "path": "src/cart.ts", "line": 1, "text": "Why?" }]),
+            "does not change",
+        ),
+        (json!([]), "1 to 20"),
+    ] {
+        let takes = json!({ "head": HEAD, "comments": comments });
+        let (is_done, text) = call(&app, "comment_on_pull_request", takes).await;
+        assert!(!is_done && text.contains(says), "{text}");
+    }
+    let (is_done, text) = call(
+        &app,
+        "comment_on_pull_request",
+        json!({ "head": BASE, "comments": [comment(18, false)] }),
+    )
+    .await;
+    assert!(!is_done && text.contains("other commits"), "{text}");
+    let takes = json!({ "head": HEAD, "comments": [comment(18, false), comment(18, true)] });
+    let drafted = done(&app, "comment_on_pull_request", takes).await;
+
+    let read = done(&app, "read_pull_request", json!({})).await;
+    let comments = &read["review_not_sent"]["comments"];
+    assert_eq!(comments.as_array().unwrap().len(), 2);
+    assert_eq!(
+        (&comments[0]["by"], &comments[1]["is_before"]),
+        (&json!("Claude Code"), &json!(true))
+    );
+    let change = json!({ "comment": drafted["drafted"][0], "revision": 1, "text": "Why twice?" });
+    done(&app, "change_review_comment", change).await;
+
+    // The person sees each in Activity, and the app takes back what it does not mean any more.
+    let changes = done(&app, "list_changes", json!({ "project": mac.project })).await;
+    let changes = changes["changes"].as_array().unwrap();
+    let created: Vec<_> = (changes.iter())
+        .filter(|change| change["did"]["do"] == "comment")
+        .collect();
+    assert_eq!(created.len(), 2, "{changes:?}");
+    done(
+        &app,
+        "undo_change",
+        json!({ "change": created[0]["change"] }),
+    )
+    .await;
+    let read = done(&app, "read_pull_request", json!({})).await;
+    let left = read["review_not_sent"]["comments"]
+        .as_array()
+        .unwrap()
+        .clone();
+    assert_eq!((left.len(), &left[0]["text"]), (1, &json!("Why twice?")));
+
+    let asked = fs::read_to_string(mac.folder.path().join("asked")).unwrap();
+    assert!(!asked.contains("/reviews"), "{asked}");
+}
+
+#[tokio::test]
+async fn should_ask_github_nothing_for_an_app_before_the_person_turned_it_on() {
+    let mac = mac().await;
+    let codebase = with_pull_request(&mac, false).await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    mac.agents.note_open(open_now(
+        &mac,
+        json!({ "codebaseId": codebase, "number": 128 }),
+    ));
+
+    let ((is_done, text), ()) = tokio::join!(
+        call(&app, "read_pull_request", json!({})),
+        allow(&mac.agents, "Claude Code")
+    );
+
+    assert!(!is_done && text.contains("did not turn this on"), "{text}");
+    assert!(!mac.folder.path().join("asked").exists());
 }

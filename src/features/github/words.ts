@@ -118,3 +118,10 @@ export function goesWords(comments: number, older: number): string {
   const are = older === 1 ? "it is" : "they are";
   return `${all}. ${some} as a review before it, because ${are} about an older commit.`;
 }
+
+/** Which of the comments apps drafted, by the app of each. On GitHub nothing says so. */
+export function draftedWords(apps: readonly string[]): string {
+  const names = new Intl.ListFormat("en-US").format(new Set(apps));
+  const some = apps.length === 1 ? "1 comment" : `${apps.length} comments`;
+  return `${names} drafted ${some}. On GitHub, everything is sent in your name.`;
+}

@@ -855,3 +855,48 @@ pub(crate) struct WaitForAnswer {
     /// The id of the question, which ask_person gave.
     pub(crate) question: String,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ReadPullRequestFile {
+    /// The way of the file, as read_pull_request lists it.
+    pub(super) path: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CommentOnPullRequest {
+    /// The `head` of read_pull_request, so that the lines are those that you read.
+    pub(super) head: String,
+    /// The comments, at most 20 at once.
+    pub(super) comments: Vec<LineComment>,
+}
+
+/// A comment on a line, or on some lines that follow each other.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LineComment {
+    /// The way of the file.
+    pub(super) path: String,
+    /// The number of the line, and of the last one when it is about several. It has to be in what read_pull_request_file gave.
+    pub(super) line: u32,
+    /// The number of the first line, when it is about several.
+    #[serde(default)]
+    pub(super) first_line: Option<u32>,
+    /// Whether the numbers are those before the change, for a line that was taken out. Leave it out for those after it.
+    #[serde(default)]
+    pub(super) is_before: Option<bool>,
+    /// The comment, as Markdown.
+    pub(super) text: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChangeReviewComment {
+    /// The id of the comment, which read_pull_request gives.
+    pub(super) comment: String,
+    /// The revision of the comment that you read last.
+    pub(super) revision: u32,
+    /// The whole new comment, as Markdown.
+    pub(super) text: String,
+}

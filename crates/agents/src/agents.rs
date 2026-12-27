@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use strander_core::github::GitHub;
 use strander_core::local::LocalError;
 use strander_core::records::{AppName, Records};
 use strander_core::values::Id;
@@ -39,6 +40,7 @@ pub struct Agents(Arc<Shared>);
 
 struct Shared {
     records: Records,
+    github: GitHub,
     data_folder: PathBuf,
     helper: Helper,
     is_started: OnceCell<()>,
@@ -110,9 +112,10 @@ struct Caller {
 
 impl Agents {
     /// The apps that use `records`, which are in `data_folder`.
-    pub fn new(records: Records, data_folder: &Path, helper: Helper) -> Self {
+    pub fn new(records: Records, github: GitHub, data_folder: &Path, helper: Helper) -> Self {
         Self(Arc::new(Shared {
             records,
+            github,
             data_folder: data_folder.to_owned(),
             helper,
             is_started: OnceCell::new(),
@@ -389,6 +392,7 @@ impl Connection {
                     open: open.as_ref(),
                     app: &self.app,
                     claims: &claims,
+                    github: &self.agents.0.github,
                 };
                 let done = actions::run(&self.records(&caller), &around, action).await?;
                 for ticket in &done.finished {
