@@ -8,6 +8,7 @@ use super::Store;
 use super::changes::{Action, Record, value};
 use super::columns::{Json, Moment, Word};
 use super::projects::{check_workspace, find_project};
+use super::undo::check_creation;
 use crate::records::{
     Activity, ActivityOfPlace, Actor, ChangedText, Did, ItemDetails, RecordError, TextStates,
     TicketText,
@@ -221,13 +222,20 @@ fn activity(
     place: ActivityOfPlace,
     did: Did,
 ) -> Result<Activity, RecordError> {
+    let undone_by = undone_by(transaction, kept.operation)?;
+    let is_kept = kept.actor.app().is_some()
+        && kept.action == Action::Create
+        && !matches!(kept.record, Record::Link | Record::Reference)
+        && undone_by.is_none()
+        && check_creation(transaction, &kept) == Err(RecordError::ChangedSince);
     Ok(Activity {
         id: kept.operation,
         app: kept.actor.app().cloned(),
         project_id: kept.project,
         place,
         did,
-        undone_by: undone_by(transaction, kept.operation)?,
+        undone_by,
+        is_kept,
         at: kept.at,
     })
 }
@@ -236,9 +244,11 @@ fn activity(
 fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
     match (kept.record, kept.action) {
         (Record::Link | Record::Reference, _) => Ok(None),
-        (record, Action::Delete) => Ok(Some(Did::TakeBack {
-            what: read(value(&record)?)?,
-        })),
+        (record, Action::Delete) => {
+            let kind = kept.after.as_ref().map(|after| after["kind"].clone());
+            let what = read(kind.map_or_else(|| value(&record), Ok)?)?;
+            Ok(Some(Did::TakeBack { what }))
+        }
         _ => Ok(None),
     }
 }

@@ -82,9 +82,10 @@ fn undo(
             touch(transaction, operation, ticket)
         }
         (Record::Item, Action::Create, _, Some(_)) => {
-            items::find(transaction, at, id)?.ok_or(RecordError::ItemNotFound)?;
-            check_own(transaction, change, id)?;
-            items::delete(transaction, operation, id)
+            let kind = items::kind_of(transaction, at, id)?;
+            check_creation(transaction, change)?;
+            items::delete(transaction, operation, id)?;
+            operation.took_back(Record::Item, id, &kind)
         }
         (Record::Item, Action::Change, Some(before), Some(after)) => {
             let item = items::find(transaction, at, id)?.ok_or(RecordError::ItemNotFound)?;
@@ -137,8 +138,8 @@ fn undo(
                 (before.as_ref(), after),
             )
         }
-        (Record::Criterion, Action::Create, _, Some(after)) => {
-            check_row(transaction, "criteria", id, after)?;
+        (Record::Criterion, Action::Create, _, Some(_)) => {
+            check_creation(transaction, change)?;
             let ticket = ticket_of(transaction, "criteria", id)?;
             transaction.execute("DELETE FROM criteria WHERE id = ?1", [id])?;
             operation.deleted_for_good(Record::Criterion, id)?;
@@ -157,8 +158,8 @@ fn undo(
                 ticket_of(transaction, "criteria", id)?,
             )
         }
-        (Record::Comment, Action::Create, _, Some(after)) => {
-            check_row(transaction, "comments", id, after)?;
+        (Record::Comment, Action::Create, _, Some(_)) => {
+            check_creation(transaction, change)?;
             let ticket = ticket_of(transaction, "comments", id)?;
             transaction.execute("DELETE FROM comments WHERE id = ?1", [id])?;
             operation.deleted_for_good(Record::Comment, id)?;
@@ -219,23 +220,9 @@ fn undo_ticket(
     let ticket = tickets::find(transaction, tracker.id, id)?;
     match (change.action, states) {
         (Action::Create, (_, Some(_))) => {
-            check_own(transaction, change, id)?;
-            // What others put into it would go with it.
-            let has_more = !tickets::parts_of(transaction, id)?.is_empty()
-                || transaction
-                    .prepare_cached(
-                        "SELECT 1 FROM comments JOIN people ON people.id = author_id
-                         WHERE ticket_id = ?1 AND app IS NOT ?2
-                         UNION ALL SELECT 1 FROM attachments WHERE ticket_id = ?1
-                         UNION ALL SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
-                         WHERE record = 'criterion' AND actor <> ?3
-                         AND record_id IN (SELECT id FROM criteria WHERE ticket_id = ?1)",
-                    )?
-                    .exists(params![id, change.actor.app(), change.actor])?;
-            if has_more {
-                return Err(RecordError::ChangedSince);
-            }
-            tickets::delete(transaction, operation, id)
+            check_creation(transaction, change)?;
+            tickets::delete(transaction, operation, id)?;
+            operation.took_back(Record::Ticket, id, &ticket.summary.kind)
         }
         (Action::Change, (Some(before), Some(after))) => {
             let now = parts_of_ticket(&said_of(&ticket)?);
@@ -304,23 +291,7 @@ fn undo_tracker(
     let id = change.id.ok_or(RecordError::ChangeStays)?;
     match (change.record, change.action, before) {
         (Record::Tracker, Action::Create, _) => {
-            // What an app put into its own tracker goes with it, and nothing that anybody else did there.
-            let is_changed = transaction
-                .prepare_cached(
-                    "WITH inside (id) AS (SELECT ?1
-                       UNION ALL SELECT id FROM tracker_columns WHERE tracker_id = ?1
-                       UNION ALL SELECT id FROM sprints WHERE tracker_id = ?1
-                       UNION ALL SELECT id FROM tickets WHERE tracker_id = ?1
-                       UNION ALL SELECT id FROM criteria WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1)
-                       UNION ALL SELECT id FROM comments WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1))
-                     SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
-                     WHERE record_id IN (SELECT id FROM inside) AND number > ?2 AND actor <> ?3 AND undoes IS NULL
-                     UNION ALL SELECT 1 FROM attachments WHERE ticket_id IN (SELECT id FROM inside)",
-                )?
-                .exists(params![id, change.number, change.actor])?;
-            if is_changed {
-                return Err(RecordError::ChangedSince);
-            }
+            check_creation(transaction, change)?;
             trackers::delete_one(transaction, operation, id)
         }
         (Record::Tracker, Action::Change, Some(before)) => {
@@ -345,13 +316,7 @@ fn undo_tracker(
             operation.changed(Record::Column, id, &now, column)
         }
         (Record::Sprint, Action::Create, _) => {
-            check_own(transaction, change, id)?;
-            let sprint = trackers::find_sprint(transaction, tracker.id, id)?;
-            if sprint.state != SprintState::Planned
-                || !tickets::of_sprint(transaction, tracker.id, id)?.is_empty()
-            {
-                return Err(RecordError::ChangedSince);
-            }
+            check_creation(transaction, change)?;
             transaction.execute("DELETE FROM sprints WHERE id = ?1", [id])?;
             operation.deleted_for_good(Record::Sprint, id)
         }
@@ -381,7 +346,76 @@ fn undo_tracker(
     }
 }
 
-/// What was created goes as a whole, so nobody else may have changed it since.
+/// What was created goes as a whole with what its own app put into it, so nobody else may have changed it since, or put
+/// something into it.
+pub(super) fn check_creation(
+    transaction: &Transaction<'_>,
+    change: &Kept,
+) -> Result<(), RecordError> {
+    let id = change.id.ok_or(RecordError::ChangeStays)?;
+    let after = change.after.as_ref().ok_or(RecordError::ChangeStays)?;
+    let is_changed = match change.record {
+        Record::Criterion => return check_row(transaction, "criteria", id, after),
+        Record::Comment => return check_row(transaction, "comments", id, after),
+        Record::Project => {
+            // What an app put into its own project goes with it, and nothing that anybody else did there. What was deleted
+            // for good says nothing any more.
+            transaction
+                .prepare_cached(
+                    "SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
+                     WHERE project_id = ?1 AND number > ?2 AND actor <> ?3 AND undoes IS NULL
+                     AND coalesce(before, after) IS NOT NULL",
+                )?
+                .exists(params![id, change.number, change.actor])?
+        }
+        Record::Tracker => {
+            // What an app put into its own tracker goes with it, and nothing that anybody else did there.
+            transaction
+                .prepare_cached(
+                    "WITH inside (id) AS (SELECT ?1
+                       UNION ALL SELECT id FROM tracker_columns WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM sprints WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM tickets WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM criteria WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1)
+                       UNION ALL SELECT id FROM comments WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1))
+                     SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
+                     WHERE record_id IN (SELECT id FROM inside) AND number > ?2 AND actor <> ?3 AND undoes IS NULL
+                     UNION ALL SELECT 1 FROM attachments WHERE ticket_id IN (SELECT id FROM inside)",
+                )?
+                .exists(params![id, change.number, change.actor])?
+        }
+        Record::Ticket => {
+            check_own(transaction, change, id)?;
+            // What others put into it would go with it.
+            !tickets::parts_of(transaction, id)?.is_empty()
+                || transaction
+                    .prepare_cached(
+                        "SELECT 1 FROM comments JOIN people ON people.id = author_id
+                         WHERE ticket_id = ?1 AND app IS NOT ?2
+                         UNION ALL SELECT 1 FROM attachments WHERE ticket_id = ?1
+                         UNION ALL SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
+                         WHERE record = 'criterion' AND actor <> ?3
+                         AND record_id IN (SELECT id FROM criteria WHERE ticket_id = ?1)",
+                    )?
+                    .exists(params![id, change.actor.app(), change.actor])?
+        }
+        Record::Sprint => {
+            check_own(transaction, change, id)?;
+            let tracker =
+                tracker_with(transaction, "sprints", id)?.ok_or(RecordError::TrackerNotFound)?;
+            let sprint = trackers::find_sprint(transaction, tracker, id)?;
+            sprint.state != SprintState::Planned
+                || !tickets::of_sprint(transaction, tracker, id)?.is_empty()
+        }
+        _ => return check_own(transaction, change, id),
+    };
+    match is_changed {
+        true => Err(RecordError::ChangedSince),
+        false => Ok(()),
+    }
+}
+
+/// Nobody else may have changed the record itself since.
 fn check_own(transaction: &Transaction<'_>, change: &Kept, id: Id) -> Result<(), RecordError> {
     let is_changed = transaction
         .prepare_cached(

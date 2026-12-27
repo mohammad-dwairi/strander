@@ -150,6 +150,37 @@ async fn should_do_nothing_until_the_person_turns_it_on_and_allows_the_app() {
 }
 
 #[tokio::test]
+async fn should_ask_once_more_when_the_app_can_do_more_than_was_allowed() {
+    let mac = mac().await;
+    let file = mac.folder.path().join("agents.json");
+    let old = json!({ "version": 1, "isOn": true,
+        "allowed": [{ "name": "Claude Code", "allowedAt": "2026-12-20T10:00:00Z" }] });
+    std::fs::write(&file, old.to_string()).unwrap();
+    mac.agents.start().await;
+    let claude = AppName::parse("Claude Code").unwrap();
+    let decide = async |is_allowed| {
+        let state = see(&mac.agents, |state| !state.waiting.is_empty()).await;
+        assert_eq!(state.agents, [], "it did nothing yet");
+        mac.agents.decide(claude.clone(), is_allowed).await.unwrap();
+        state.waiting[0].covered
+    };
+
+    // Not to allow it takes the approval of before away too.
+    let app = start(mac.folder.path(), "claude-code").await;
+    let ((is_done, _), covered) =
+        tokio::join!(call(&app, "list_projects", json!({})), decide(false));
+    assert_eq!((is_done, covered), (false, Some(1)));
+    assert!(mac.agents.look().await.allowed.is_empty());
+
+    let app = start(mac.folder.path(), "claude-code").await;
+    let (_, covered) = tokio::join!(done(&app, "list_projects", json!({})), decide(true));
+    assert_eq!(covered, None);
+    let app = start(mac.folder.path(), "claude-code").await;
+    done(&app, "list_projects", json!({})).await;
+    assert_eq!(mac.agents.look().await.allowed.len(), 1);
+}
+
+#[tokio::test]
 async fn should_refuse_an_app_for_as_long_as_it_runs_when_the_person_says_no() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
@@ -590,6 +621,12 @@ async fn should_build_a_project_around_the_work() {
     let sorted = json!({ "project": id, "folder": inside });
     done(&app, "sort_folder", sorted).await;
     assert_eq!(titles().await[0].0, "One");
+
+    // And back into an order of its own.
+    let first =
+        json!({ "project": id, "id": documents[0], "into_folder": inside, "before": documents[1] });
+    done(&app, "move", first).await;
+    assert_eq!(titles().await[0].0, "Two");
 
     let link = json!({ "one": documents[0], "other": documents[1] });
     done(&app, "link", link.clone()).await;

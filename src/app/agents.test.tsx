@@ -55,7 +55,7 @@ const claude: Agent = {
 const changed: Activity = {
   ...{ id: 7, app: "Claude Code", projectId: project.id, place },
   did: { do: "change", parts: ["steps"] },
-  ...{ undoneBy: null, at: at(10, 33) },
+  ...{ undoneBy: null, isKept: false, at: at(10, 33) },
 };
 
 let state: AgentsState;
@@ -173,7 +173,7 @@ describe("an app that asks to use Strander", () => {
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
 
-    await become({ waiting: ["Claude Code"] });
+    await become({ waiting: [{ name: "Claude Code", covered: null }] });
     const dialog = within(
       await screen.findByRole("alertdialog", {
         name: "Let “Claude Code” use Strander?",
@@ -190,10 +190,25 @@ describe("an app that asks to use Strander", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it("should be allowed once more when it can do more, with what is new", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await become({ waiting: [{ name: "Claude Code", covered: 1 }] });
+    const dialog = within(
+      await screen.findByRole("alertdialog", {
+        name: "Let “Claude Code” do more in Strander?",
+      }),
+    );
+    expect(dialog.getByText("New since you allowed it")).toBeTruthy();
+    expect(dialog.getByText(/^Create and change projects/)).toBeTruthy();
+    await expectAccessible();
+  });
+
   it("should be refused by a dialog that is left", async () => {
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
-    await become({ waiting: ["Codex"] });
+    await become({ waiting: [{ name: "Codex", covered: null }] });
     await screen.findByRole("alertdialog");
 
     await user.keyboard("{Escape}");
@@ -218,7 +233,7 @@ describe("AI access", () => {
     expect(askedFor("turn_agent_access")).toEqual([{ isOn: true }]);
     await become({
       isOn: true,
-      allowed: [{ name: "Claude Code", allowedAt: at(10, 28) }],
+      allowed: [{ name: "Claude Code", allowedAt: at(10, 28), covers: 2 }],
     });
     expect(dialog.getByText(/^claude mcp add --scope user/)).toBeTruthy();
     expect(dialog.getByText("Allowed today at 10:28")).toBeTruthy();
@@ -344,7 +359,12 @@ describe("an app at work", () => {
   });
 
   it("should be followed to a home page by what it did around the items", async () => {
-    const other = { app: "Claude Code", undoneBy: null, at: at(10, 33) };
+    const other = {
+      app: "Claude Code",
+      undoneBy: null,
+      isKept: false,
+      at: at(10, 33),
+    };
     activity = [
       {
         ...{ ...other, id: 8, projectId: project.id },
@@ -355,6 +375,11 @@ describe("an app at work", () => {
         ...{ ...other, id: 7, projectId: null },
         place: { in: "personal" },
         did: { do: "sort" },
+      },
+      {
+        ...{ ...other, id: 6, projectId: project.id, isKept: true },
+        place: { in: "folder", id: id("fd2"), title: "Mine by now" },
+        did: { do: "create" },
       },
     ];
     await openPlan();
@@ -367,6 +392,10 @@ describe("an app at work", () => {
     );
     expect(dialog.getByText(/What is in it stays/)).toBeTruthy();
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(activityPanel().getByText("Mine by now")).toBeTruthy();
+    expect(
+      activityPanel().queryByRole("button", { name: /^Undo.*Mine by now/ }),
+    ).toBeNull();
 
     await user.click(
       activityPanel().getByRole("button", { name: /^Drafts.*Created it/ }),

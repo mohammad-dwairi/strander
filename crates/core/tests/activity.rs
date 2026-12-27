@@ -160,6 +160,13 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
         .map(|one| one.id)
         .collect();
 
+    // The person is not offered to undo what would take their own text with it.
+    let kept = async || {
+        let all = activity(&person).await.into_iter();
+        let creations = all.filter(|one| creations.contains(&one.id));
+        creations.map(|one| one.is_kept).collect::<Vec<_>>()
+    };
+    assert_eq!(kept().await, [true, false]);
     let undone = person.undo_change(id(WORKSPACE), creations[0]).await;
     assert_eq!(undone, Err(RecordError::ChangedSince));
     (person.undo_change(id(WORKSPACE), creations[1]).await).unwrap();
@@ -179,7 +186,7 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
     let told = activity(&person).await.swap_remove(0);
     assert_eq!(
         to_value(&told.did).unwrap(),
-        json!({"do": "take-back", "what": "item"})
+        json!({"do": "take-back", "what": "document"})
     );
     assert_eq!(to_value(&told.place).unwrap()["in"], "project");
     let stays = person.undo_change(id(WORKSPACE), told.id).await;
@@ -293,6 +300,7 @@ async fn should_leave_a_ticket_of_an_app_with_something_of_the_person_in_it() {
         all.iter().find(|one| place(one)).unwrap().id
     };
 
+    assert!(all.iter().all(|one| one.is_kept == (one.id == of(14))));
     let undone = person.undo_change(id(WORKSPACE), of(14)).await;
     assert_eq!(undone, Err(RecordError::ChangedSince));
     (person.undo_change(id(WORKSPACE), of(13)).await).unwrap();

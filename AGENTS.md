@@ -105,6 +105,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole
   workspace, and in a project that of the project, where it takes turns with the details. What the person did to one thing in a row is one line.
   Each change of an app can be undone there, as long as nothing newer is lost by it, and "Show changes" has the text before and after.
+  What an app created is not offered to be undone once somebody else built on it, because their part would go with it.
   When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
@@ -444,7 +445,7 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 - What is typed in a terminal and what it answers never gets into the log.
 - AI access is off until the person turns it on, and turning it off ends every connection. Apps connect through a socket in Strander's data folder that
   only the person's own programs can open. There is no port, no token and no account. Each app is asked about once, by the name that it gives, which Strander
-  cannot check, and says so. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion, but to take back what it did itself.
+  cannot check, and says so. When a new Strander lets apps do more than an approval covers, `COVERS` in `access.rs`, it asks once more and says what is new. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion, but to take back what it did itself.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
 - What an app says of a canvas is worked out by the page's own code, in `crates/board`, so that both put things in the same places. It runs in

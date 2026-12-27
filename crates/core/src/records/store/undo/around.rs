@@ -1,13 +1,13 @@
 //! Takes back what was done around the items: to projects, folders and reminders, and to the order of what is in a folder.
 
-use rusqlite::{Transaction, params};
+use rusqlite::Transaction;
 use serde_json::Value;
 
 use super::super::activity::{Kept, read};
 use super::super::changes::{Action, Operation, Record, value};
 use super::super::items::Place;
 use super::super::{folders, projects, reminders};
-use super::check_own;
+use super::check_creation;
 use crate::records::{Project, RecordError, Reminder};
 use crate::values::Id;
 
@@ -20,18 +20,7 @@ pub(super) fn undo_project(
     let now = projects::find_project(transaction, id)?.ok_or(RecordError::ProjectNotFound)?;
     match (change.action, &change.before, &change.after) {
         (Action::Create, _, Some(_)) => {
-            // What an app put into its own project goes with it, and nothing that anybody else did there. What was deleted
-            // for good says nothing any more.
-            let is_changed = transaction
-                .prepare_cached(
-                    "SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
-                     WHERE project_id = ?1 AND number > ?2 AND actor <> ?3 AND undoes IS NULL
-                     AND coalesce(before, after) IS NOT NULL",
-                )?
-                .exists(params![id, change.number, change.actor])?;
-            if is_changed {
-                return Err(RecordError::ChangedSince);
-            }
+            check_creation(transaction, change)?;
             projects::delete(transaction, operation, id)
         }
         (Action::Change, Some(before), Some(after)) => {
@@ -64,7 +53,7 @@ pub(super) fn undo_reminder(
         .ok_or(RecordError::ReminderNotFound)?;
     match (change.action, &change.before, &change.after) {
         (Action::Create, _, Some(_)) => {
-            check_own(transaction, change, id)?;
+            check_creation(transaction, change)?;
             reminders::delete(transaction, id, operation)
         }
         (Action::Change, Some(before), Some(after)) => {
@@ -124,7 +113,7 @@ pub(super) fn undo_folder(
             operation.moved(change.record, id, was, is)
         }
         (Action::Create, _, Some(_)) => {
-            check_own(transaction, change, id)?;
+            check_creation(transaction, change)?;
             // What was put into it stays, where the folder was.
             folders::delete(transaction, operation, at, id)
         }

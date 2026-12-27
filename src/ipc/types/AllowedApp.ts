@@ -3,4 +3,8 @@
 /**
  * An app that the person let use Strander.
  */
-export type AllowedApp = { name: string, allowedAt: string, };
+export type AllowedApp = { name: string, allowedAt: string, 
+/**
+ * What the approval covers. The first ones did not say it.
+ */
+covers: number, };

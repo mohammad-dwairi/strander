@@ -3,4 +3,4 @@
 /**
  * What was created and is gone.
  */
-export type TakenBack = "project" | "folder" | "item" | "reminder" | "tracker" | "sprint" | "ticket" | "criterion" | "comment";
+export type TakenBack = "project" | "folder" | "plan" | "document" | "canvas" | "scratch" | "item" | "reminder" | "tracker" | "sprint" | "story" | "task" | "bug" | "epic" | "subtask" | "ticket" | "criterion" | "comment";

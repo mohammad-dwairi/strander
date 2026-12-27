@@ -1,15 +1,24 @@
 import { Dialog } from "../../components/Dialog";
+import type { WaitingApp } from "../../ipc/types/WaitingApp";
 import { errorWords } from "../words";
 import styles from "./Access.module.css";
 import { useAgents, useDecide } from "./queries";
 
-/** Asks the person about each app that wants to use Strander for the first time, one after another. */
+/** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
+const added: Readonly<Record<number, string>> = {
+  2: "Create and change projects, folders, canvases, trackers, sprints and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.",
+};
+
+/**
+ * Asks the person about each app that wants to use Strander for the first time, one after another, and about one that they
+ * allowed when it can do more since.
+ */
 export function ApprovalDialog() {
   const app = useAgents()?.waiting[0];
-  return app === undefined ? null : <Approval key={app} app={app} />;
+  return app === undefined ? null : <Approval key={app.name} {...app} />;
 }
 
-function Approval({ app }: { readonly app: string }) {
+function Approval({ name: app, covered }: WaitingApp) {
   const decide = useDecide();
   const say = (isAllowed: boolean) => {
     if (!decide.isPending) decide.mutate({ app, isAllowed });
@@ -17,7 +26,11 @@ function Approval({ app }: { readonly app: string }) {
   return (
     <Dialog
       isAlert
-      title={`Let “${app}” use Strander?`}
+      title={
+        covered === null
+          ? `Let “${app}” use Strander?`
+          : `Let “${app}” do more in Strander?`
+      }
       action="Allow"
       leave="Don’t allow"
       isPending={decide.isPending}
@@ -25,7 +38,24 @@ function Approval({ app }: { readonly app: string }) {
       onSubmit={() => say(true)}
       onClose={() => say(false)}
     >
+      {covered !== null && (
+        <p>
+          You allowed {app} before. Strander was updated since, and apps can do
+          more in it now. If you don’t allow it, {app} can’t use Strander at
+          all.
+        </p>
+      )}
       <dl className={styles.terms}>
+        {covered !== null && (
+          <div>
+            <dt>New since you allowed it</dt>
+            {Object.entries(added)
+              .filter(([since]) => Number(since) > covered)
+              .map(([since, words]) => (
+                <dd key={since}>{words}</dd>
+              ))}
+          </div>
+        )}
         <div>
           <dt>It sees everything you see</dt>
           <dd>

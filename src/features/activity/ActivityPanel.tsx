@@ -117,6 +117,7 @@ export function ActivityPanel({
                             </Button>
                           )}
                           {!(isUndone && isForGood) &&
+                            !one.isKept &&
                             one.did.do !== "take-back" && (
                               <Button
                                 aria-label={`${isUndone ? "Redo" : "Undo"}: ${did}, ${title}`}

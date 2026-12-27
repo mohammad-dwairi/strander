@@ -3,6 +3,7 @@ import type { Agent } from "./Agent";
 import type { AllowedApp } from "./AllowedApp";
 import type { Claim } from "./Claim";
 import type { Helper } from "./Helper";
+import type { WaitingApp } from "./WaitingApp";
 
 /**
  * All that the page shows of AI access.
@@ -19,7 +20,7 @@ changes: number, isOn: boolean, helper: Helper, allowed: Array<AllowedApp>,
 /**
  * The apps that want to use Strander, for the person to decide.
  */
-waiting: string[], 
+waiting: Array<WaitingApp>, 
 /**
  * The apps that did something, the last one first.
  */

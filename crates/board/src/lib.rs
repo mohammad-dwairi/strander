@@ -56,12 +56,7 @@ pub fn change(canvas: &Canvas, changes: &CanvasChanges) -> Result<Canvas, BoardE
         serde_json::to_string(canvas).map_err(|error| failed(&error))?,
         serde_json::to_string(changes).map_err(|error| failed(&error))?,
     ];
-    let runtime = Runtime::new().map_err(|error| failed(&error))?;
-    runtime.set_memory_limit(MOST_MEMORY);
-    runtime.set_max_stack_size(MOST_STACK);
-    let end = Instant::now() + MOST_TIME;
-    runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() > end)));
-    let context = Context::full(&runtime).map_err(|error| failed(&error))?;
+    let context = engine(MOST_TIME).map_err(|error| failed(&error))?;
     let answer = context.with(|engine| run(&engine, given).map_err(BoardError::Failed))?;
     match serde_json::from_str(&answer) {
         Ok(Answer::Canvas(canvas)) => Ok(canvas),
@@ -71,6 +66,16 @@ pub fn change(canvas: &Canvas, changes: &CanvasChanges) -> Result<Canvas, BoardE
             "A canvas cannot hold this: {error}."
         ))),
     }
+}
+
+/// The engine with its limits: it stops by itself after `time`.
+fn engine(time: Duration) -> rquickjs::Result<Context> {
+    let runtime = Runtime::new()?;
+    runtime.set_memory_limit(MOST_MEMORY);
+    runtime.set_max_stack_size(MOST_STACK);
+    let end = Instant::now() + time;
+    runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() > end)));
+    Context::full(&runtime)
 }
 
 fn run(engine: &Ctx<'_>, [canvas, changes]: [String; 2]) -> Result<String, String> {
@@ -173,15 +178,35 @@ mod tests {
 
     #[test]
     fn should_give_the_code_nothing_of_this_mac() {
-        let runtime = Runtime::new().unwrap();
-        let context = Context::full(&runtime).unwrap();
-
-        context.with(|engine| {
+        engine(MOST_TIME).unwrap().with(|engine| {
             for name in ["std", "os", "require", "process", "fetch", "setTimeout"] {
                 let is: String = engine.eval(format!("typeof {name}")).unwrap();
                 assert_eq!(is, "undefined", "{name}");
             }
         });
+    }
+
+    #[test]
+    fn should_stop_what_takes_too_long_or_too_much() {
+        let time = Duration::from_millis(200);
+        let begin = Instant::now();
+        engine(time).unwrap().with(|engine| {
+            // It cannot go on by catching its own end either.
+            let endless = "for (;;) { try { for (;;); } catch {} }";
+            assert!(engine.eval::<(), _>(endless).is_err());
+        });
+        assert!(begin.elapsed() >= time && begin.elapsed() < MOST_TIME / 2);
+
+        for code in [
+            "const all = []; for (;;) all.push('x'.repeat(1e6) + all.length)",
+            "const deeper = () => 1 + deeper(); deeper()",
+        ] {
+            engine(MOST_TIME).unwrap().with(|engine| {
+                assert!(engine.eval::<(), _>(code).is_err(), "{code}");
+                assert_eq!(engine.eval::<u32, _>("1 + 1").unwrap(), 2);
+            });
+        }
+        assert!(begin.elapsed() < MOST_TIME, "it was not the time");
     }
 
     #[test]

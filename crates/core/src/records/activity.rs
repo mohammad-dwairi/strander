@@ -23,6 +23,8 @@ pub struct Activity {
     pub did: Did,
     /// The change that took this one back, which can be undone in turn.
     pub undone_by: Option<u32>,
+    /// Whether it created something that somebody else built on since, which undoing it would delete too. So it stays.
+    pub is_kept: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub at: OffsetDateTime,
@@ -149,11 +151,21 @@ pub enum Did {
 pub enum TakenBack {
     Project,
     Folder,
-    /// A plan, a document, a canvas or a scratch.
+    Plan,
+    Document,
+    Canvas,
+    Scratch,
+    /// One of these, when nobody noted which.
     Item,
     Reminder,
     Tracker,
     Sprint,
+    Story,
+    Task,
+    Bug,
+    Epic,
+    Subtask,
+    /// One of these, when nobody noted which.
     Ticket,
     Criterion,
     Comment,

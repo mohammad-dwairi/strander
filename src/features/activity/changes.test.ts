@@ -114,7 +114,8 @@ const did = (
   of = "one",
   undoneBy: number | null = null,
 ): Activity => ({
-  ...{ id, app, projectId: null, undoneBy, at: "2026-12-01T08:00:00Z" },
+  ...{ id, app, projectId: null, undoneBy, isKept: false },
+  at: "2026-12-01T08:00:00Z",
   place: { in: "item", id: of, kind: "plan", title: of },
   did: what,
 });
@@ -162,6 +163,7 @@ it("should say what was done around the items", () => {
     didWords({
       ...{ id: 1, app: "Claude Code", projectId: null, at: "", place, did },
       undoneBy: null,
+      isKept: false,
     });
   const title = "Payments";
   const project = { in: "project" as const, id: "p", title };
@@ -177,7 +179,7 @@ it("should say what was done around the items", () => {
     says(reminder, { do: "change", parts: ["day"] }),
     says(reminder, { do: "finish", isDone: true }),
     says(reminder, { do: "move-into", folder: null }),
-    says(project, { do: "take-back", what: "folder" }),
+    says(project, { do: "take-back", what: "document" }),
   ]).toEqual([
     "Changed the description and color",
     "Renamed it",
@@ -187,11 +189,18 @@ it("should say what was done around the items", () => {
     "Changed the day",
     "Marked it as done",
     "Moved it to the top level",
-    "Deleted a folder that it had created",
+    "Deleted a document that it had created",
   ]);
   expect(
     hasTexts({
-      ...{ id: 1, app: null, projectId: null, at: "", undoneBy: null },
+      ...{
+        id: 1,
+        app: null,
+        projectId: null,
+        at: "",
+        undoneBy: null,
+        isKept: false,
+      },
       ...{ place: project, did: { do: "change", parts: ["description"] } },
     }),
   ).toBe(false);

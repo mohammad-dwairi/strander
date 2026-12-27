@@ -13,7 +13,7 @@ use tokio::task;
 use tokio::time::timeout;
 use ts_rs::TS;
 
-use crate::access::{Access, AllowedApp, Helper, agent_name, is_of};
+use crate::access::{Access, AllowedApp, COVERS, Helper, WaitingApp, agent_name, is_of};
 use crate::actions::{
     self, Action, Around, AskPerson, ClaimTicket, Done, GivenStatus, Refusal, ReleaseTicket,
     ReportStatus, WaitForAnswer,
@@ -76,8 +76,7 @@ pub struct AgentsState {
     pub helper: Helper,
     pub allowed: Vec<AllowedApp>,
     /// The apps that want to use Strander, for the person to decide.
-    #[ts(type = "string[]")]
-    pub waiting: Vec<AppName>,
+    pub waiting: Vec<WaitingApp>,
     /// The apps that did something, the last one first.
     pub agents: Vec<Agent>,
     /// The tickets that they have taken.
@@ -203,11 +202,17 @@ impl Agents {
             let allowed_at = OffsetDateTime::now_utc();
             let name = app.clone();
             self.keep(|access| {
-                if !access.has(&name) {
-                    access.allowed.push(AllowedApp { name, allowed_at });
-                }
+                access.forget(&name);
+                access.allowed.push(AllowedApp {
+                    name,
+                    allowed_at,
+                    covers: COVERS,
+                });
             })
             .await?;
+        } else if !is_allowed {
+            // Who may not do all of it may do nothing, also not what was allowed before.
+            self.keep(|access| access.forget(&app)).await?;
         }
         let mut state = self.state();
         let (decided, waiting) =
@@ -231,8 +236,7 @@ impl Agents {
     pub async fn forget(&self, app: &AppName) -> Result<AgentsState, AccessError> {
         self.start().await;
         let _changing = self.0.changing.lock().await;
-        self.keep(|access| access.allowed.retain(|allowed| allowed.name != *app))
-            .await?;
+        self.keep(|access| access.forget(app)).await?;
         for session in &mut self.state().sessions {
             if is_of(&session.agent.app, app) {
                 session.is_shown = false;
@@ -277,10 +281,13 @@ impl Agents {
             .map(|session| session.agent.clone())
             .collect();
         agents.sort_by_key(|agent| std::cmp::Reverse(agent.at));
-        let mut waiting: Vec<AppName> = Vec::new();
-        for (_, app) in &state.waiting {
-            if !waiting.contains(app) {
-                waiting.push(app.clone());
+        let mut waiting: Vec<WaitingApp> = Vec::new();
+        for (_, name) in &state.waiting {
+            if !waiting.iter().any(|app| app.name == *name) {
+                waiting.push(WaitingApp {
+                    name: name.clone(),
+                    covered: state.access.covered(name),
+                });
             }
         }
         AgentsState {
