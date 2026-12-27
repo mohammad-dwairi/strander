@@ -8,4 +8,8 @@ export type Codebase = { id: string, folder: string, createdAt: string,
 /**
  * Whether the person lets Strander read the worktrees of its repository, which can be outside of the folder.
  */
-readsWorktrees: boolean, };
+readsWorktrees: boolean, 
+/**
+ * The repository whose pull requests the person lets Strander read on GitHub, or nothing while they did not.
+ */
+pullRequestsOf: string | null, };

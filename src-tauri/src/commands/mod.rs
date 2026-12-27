@@ -11,6 +11,7 @@ pub mod codebases;
 pub mod error;
 pub mod folders;
 pub mod git;
+pub mod github;
 pub mod items;
 pub mod logging;
 pub mod projects;
@@ -69,6 +70,14 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         git::read_worktree_file,
         git::rollback_files,
         git::switch_branch,
+        github::allow_pull_requests,
+        github::find_pull_requests,
+        github::list_pull_request_files,
+        github::list_pull_requests,
+        github::open_gh_page,
+        github::open_on_github,
+        github::read_pull_request,
+        github::read_pull_request_file,
         items::change_item,
         items::create_item,
         items::delete_item,

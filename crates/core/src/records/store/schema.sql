@@ -85,7 +85,7 @@ CREATE TABLE reminders (
 CREATE INDEX reminders_by_workspace ON reminders (workspace_id);
 
 -- A folder with code that is linked to a project, as its whole path on this Mac, and whether the person lets Strander read
--- the worktrees of its repository.
+-- the worktrees of its repository, and which repository's pull requests on GitHub, if any.
 CREATE TABLE codebases (
   number INTEGER PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
@@ -93,6 +93,7 @@ CREATE TABLE codebases (
   folder TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   reads_worktrees INTEGER NOT NULL DEFAULT 0,
+  pull_requests_of TEXT,
   UNIQUE (project_id, folder)
 ) STRICT;
 

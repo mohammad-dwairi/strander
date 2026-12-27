@@ -1,0 +1,125 @@
+query ($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number
+      title
+      author {
+        login
+      }
+      viewerDidAuthor
+      createdAt
+      state
+      isDraft
+      body
+      isCrossRepository
+      headRepositoryOwner {
+        login
+      }
+      headRefName
+      headRefOid
+      baseRefName
+      baseRefOid
+      mergeable
+      reviewDecision
+      additions
+      deletions
+      changedFiles
+      statusCheckRollup {
+        contexts(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
+          nodes {
+            __typename
+            ... on CheckRun {
+              name
+              status
+              conclusion
+              checkSuite {
+                workflowRun {
+                  workflow {
+                    name
+                  }
+                }
+              }
+            }
+            ... on StatusContext {
+              context
+              state
+            }
+          }
+        }
+      }
+      commits(last: 100) {
+        pageInfo {
+          hasPreviousPage
+        }
+        nodes {
+          commit {
+            oid
+            messageHeadline
+            authoredDate
+            author {
+              name
+            }
+          }
+        }
+      }
+      comments(last: 50) {
+        pageInfo {
+          hasPreviousPage
+        }
+        nodes {
+          author {
+            login
+          }
+          createdAt
+          body
+          isMinimized
+        }
+      }
+      reviews(
+        last: 50
+        states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED]
+      ) {
+        pageInfo {
+          hasPreviousPage
+        }
+        nodes {
+          author {
+            login
+          }
+          submittedAt
+          state
+          body
+        }
+      }
+      reviewThreads(last: 50) {
+        pageInfo {
+          hasPreviousPage
+        }
+        nodes {
+          path
+          line
+          originalLine
+          isResolved
+          isOutdated
+          comments(first: 30) {
+            pageInfo {
+              hasNextPage
+            }
+            nodes {
+              author {
+                login
+              }
+              createdAt
+              body
+              state
+              isMinimized
+            }
+          }
+        }
+      }
+    }
+  }
+}

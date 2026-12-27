@@ -8,6 +8,7 @@ use serde::de::value::{Error, StrDeserializer};
 use serde::de::{DeserializeOwned, IntoDeserializer};
 use time::OffsetDateTime;
 
+use crate::github::GitHubRepository;
 use crate::local::LocalError;
 use crate::records::{Actor, CodebaseFolder, CommentText, TrackerKey};
 use crate::values::{Day, Id, Line, Text, Whole};
@@ -73,6 +74,18 @@ impl ToSql for CodebaseFolder {
 impl FromSql for CodebaseFolder {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::kept(value.as_str()?).ok_or_else(|| refused("it is no path of a folder"))
+    }
+}
+
+impl ToSql for GitHubRepository {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.to_string().to_sql(column)
+    }
+}
+
+impl FromSql for GitHubRepository {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).ok_or_else(|| refused("it is no repository of GitHub"))
     }
 }
 

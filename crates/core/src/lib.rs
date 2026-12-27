@@ -4,8 +4,10 @@
 pub mod code;
 pub mod config;
 pub mod git;
+pub mod github;
 pub mod local;
 pub mod logging;
+mod programs;
 pub mod records;
 pub mod terminals;
 pub mod values;

@@ -110,6 +110,7 @@ import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
 import { usePresentKey } from "./usePresentKey";
 import { useProjectKeys } from "./useProjectKeys";
+import { usePullRequestSpace } from "./usePullRequestSpace";
 import { useTerminalKey } from "./useTerminalKey";
 import { useTrackerSpace } from "./useTrackerSpace";
 
@@ -168,6 +169,7 @@ export function Frame({
   const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
   const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
   const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false);
+  const [isPullsOpen, setPullsOpen] = usePanelShown("pull-requests", false);
   /** The commits that are being prepared, by their codebases. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, CommitDraft>>>(
     {},
@@ -254,21 +256,24 @@ export function Frame({
       id: file.codebaseId,
     };
   /**
-   * What is at the left, where these take turns: the contents, and of the open project its trackers, its code and what
-   * was changed in that. Only the person changes it, and what is open stays open meanwhile.
+   * What is at the left, where these take turns: the contents, and of the open project its trackers, its code, what was
+   * changed in that and its pull requests. Only the person changes it, and what is open stays open meanwhile.
    */
   const left =
     project && isCommitOpen && git.data
       ? "commit"
-      : project && isCodeOpen
-        ? "code"
-        : project && isTrackersOpen
-          ? "trackers"
-          : isContentsShown
-            ? "contents"
-            : undefined;
+      : project && isPullsOpen && git.data
+        ? "pull requests"
+        : project && isCodeOpen
+          ? "code"
+          : project && isTrackersOpen
+            ? "trackers"
+            : isContentsShown
+              ? "contents"
+              : undefined;
   const showLeft = (panel?: typeof left) => {
     setCommitOpen(panel === "commit");
+    setPullsOpen(panel === "pull requests");
     setCodeOpen(panel === "code");
     setTrackersOpen(panel === "trackers");
     // The others are there in a project alone, and leave the contents as they are everywhere else.
@@ -315,11 +320,24 @@ export function Frame({
     onOpen: (id) => openItem(id, project?.id),
     onClose: places.closeItems,
   });
+  const pulls = usePullRequestSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    codebases: codebases.data,
+    codebase: git.data ? codebase : undefined,
+    now,
+    tabs: places.tabs,
+    openId: places.itemId,
+    onOpen: (id) => openItem(id, project?.id),
+    onClose: places.closeItems,
+    onTerminal: () => terminals.show(),
+  });
   const item = itemList.find(({ id }) => id === places.itemId);
   const isHome =
     !listed &&
     !file &&
     !trackers.isOpen &&
+    !pulls.isOpen &&
     changeTabAt(places.itemId) === undefined &&
     !itemList.some(({ id }) => id === places.itemId);
   /** Home itself, and not the home page of a project. */
@@ -350,7 +368,7 @@ export function Frame({
   };
   const openId =
     item?.id ??
-    (listed || file || trackers.isOpen || agents.isOpen
+    (listed || file || trackers.isOpen || pulls.isOpen || agents.isOpen
       ? places.itemId
       : undefined);
   const hasDetails =
@@ -629,6 +647,9 @@ export function Frame({
               <LargeIcon name="commit" />
             </button>
           )}
+          {pulls.button(left === "pull requests", () =>
+            switchLeft("pull requests"),
+          )}
           <button
             type="button"
             aria-label="Terminal"
@@ -718,6 +739,7 @@ export function Frame({
                 onHide={() => showLeft()}
               />
             )}
+            {left === "pull requests" && pulls.panel(() => showLeft())}
             {left === "contents" && (
               <Contents
                 isOfProject={project !== undefined}
@@ -784,7 +806,8 @@ export function Frame({
                   <header className={styles.tabs}>
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
-                        const known = trackers.tab(id) ?? agents.tab(id);
+                        const known =
+                          trackers.tab(id) ?? pulls.tab(id) ?? agents.tab(id);
                         if (known) return known;
                         const what = listedAt(id);
                         if (what)
@@ -967,6 +990,7 @@ export function Frame({
                     />
                   )}
                   {trackers.page}
+                  {pulls.page}
                   {agents.page}
                   {listed && (
                     <AllOf
@@ -1097,7 +1121,7 @@ export function Frame({
         way={
           file && codebase
             ? [codebaseName(codebase), ...file.path.split("/")]
-            : trackers.way
+            : (trackers.way ?? pulls.way)
         }
         writings={writings}
         codeFiles={codeFiles}
@@ -1154,6 +1178,7 @@ export function Frame({
           codebase={unlinked}
           onUnlinked={() => {
             codeFiles.drop(unlinked.id);
+            pulls.closeOf(unlinked.id);
             places.closeItems(
               places.tabs.filter(
                 (id) => codeTabAt(id)?.codebaseId === unlinked.id,

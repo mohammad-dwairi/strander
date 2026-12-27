@@ -6,6 +6,7 @@ use time::OffsetDateTime;
 use super::Store;
 use super::changes::Record;
 use super::columns::Moment;
+use crate::github::GitHubRepository;
 use crate::records::{Codebase, CodebaseFolder, MOST_CODEBASES, RecordError};
 use crate::values::Id;
 
@@ -60,6 +61,7 @@ impl Store {
                 folder,
                 created_at: OffsetDateTime::now_utc(),
                 reads_worktrees: false,
+                pull_requests_of: None,
             };
             transaction.execute(
                 "INSERT INTO codebases (id, project_id, folder, created_at) VALUES (?1, ?2, ?3, ?4)",
@@ -78,18 +80,29 @@ impl Store {
         id: Id,
         is_allowed: bool,
     ) -> Result<Codebase, RecordError> {
+        self.change_codebase(workspace, project, id, |codebase| {
+            codebase.reads_worktrees = is_allowed;
+        })
+    }
+
+    /// Changes what Strander may read of a codebase.
+    fn change_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        change: impl FnOnce(&mut Codebase),
+    ) -> Result<Codebase, RecordError> {
         self.write_place(workspace, Some(project), |transaction, at| {
             let before = find(transaction, project, id)?.ok_or(RecordError::CodebaseNotFound)?;
-            if before.reads_worktrees == is_allowed {
+            let mut after = before.clone();
+            change(&mut after);
+            if after == before {
                 return Ok(before);
             }
-            let after = Codebase {
-                reads_worktrees: is_allowed,
-                ..before.clone()
-            };
             transaction.execute(
-                "UPDATE codebases SET reads_worktrees = ?2 WHERE id = ?1",
-                params![id, is_allowed],
+                "UPDATE codebases SET reads_worktrees = ?2, pull_requests_of = ?3 WHERE id = ?1",
+                params![id, after.reads_worktrees, after.pull_requests_of],
             )?;
             at.begin(transaction, OffsetDateTime::now_utc())?.changed(
                 Record::Codebase,
@@ -98,6 +111,18 @@ impl Store {
                 &after,
             )?;
             Ok(after)
+        })
+    }
+
+    pub(in crate::records) fn allow_pull_requests(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        of: Option<GitHubRepository>,
+    ) -> Result<Codebase, RecordError> {
+        self.change_codebase(workspace, project, id, |codebase| {
+            codebase.pull_requests_of = of;
         })
     }
 
@@ -142,5 +167,6 @@ fn codebase_of(row: &Row<'_>) -> rusqlite::Result<Codebase> {
         folder: row.get("folder")?,
         created_at,
         reads_worktrees: row.get("reads_worktrees")?,
+        pull_requests_of: row.get("pull_requests_of")?,
     })
 }

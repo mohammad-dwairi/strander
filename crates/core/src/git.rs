@@ -22,10 +22,11 @@ use tokio::task;
 use ts_rs::TS;
 
 use crate::code::{Code, CodeError, LARGEST_FILE, Way, plain_text};
+use crate::programs::{Done, words};
 use crate::values::{Line, Text};
 pub use branch::{Branch, BranchName};
 pub use log::{Commit, CommitId, CommitLabel, CommitRead, Commits, FileStates, LabelKind};
-use run::{Done, Git as Program};
+use run::Git as Program;
 pub use state::{ChangeKind, GitChange, GitState};
 pub use worktree::{Worktree, WorktreeId};
 
@@ -528,6 +529,24 @@ impl Repository {
         })
     }
 
+    /// The remotes, each with its name and the address that is fetched from. It can have a key in it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Git is not there or refuses the repository.
+    pub async fn remotes(&self) -> Result<Vec<(String, String)>, GitError> {
+        let git = Program::reading(&self.0).await?;
+        let done = git.run(&["remote", "--verbose"]).await?.well()?;
+        let output = String::from_utf8_lossy(&done.output).into_owned();
+        let remotes = output.lines().filter_map(|line| {
+            let (name, rest) = line.split_once('\t')?;
+            // In a clone without all of its files, more stands behind it.
+            let (address, _) = rest.rsplit_once(" (fetch)")?;
+            Some((name.to_owned(), address.to_owned()))
+        });
+        Ok(remotes.collect())
+    }
+
     /// The state, unless the person has to finish something first.
     async fn state_to_change(&self) -> Result<GitState, GitError> {
         let state = self.state().await?;
@@ -772,38 +791,9 @@ impl From<Done> for GitError {
     }
 }
 
-/// What a program wrote for a terminal, without the signs that colour it or move the cursor.
-fn words(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes).replace("\r\n", "\n");
-    let mut plain = String::with_capacity(text.len());
-    let mut signs = text.chars();
-    while let Some(sign) = signs.next() {
-        match sign {
-            '\u{1b}' => {
-                if signs.next() == Some('[') {
-                    signs.find(|sign| ('@'..='~').contains(sign));
-                }
-            }
-            // A line that is written over, as the progress of a push is.
-            '\r' => plain.truncate(plain.rfind('\n').map_or(0, |end| end + 1)),
-            '\n' | '\t' => plain.push(sign),
-            sign if sign.is_control() => {}
-            sign => plain.push(sign),
-        }
-    }
-    plain
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn should_leave_out_what_only_a_terminal_reads() {
-        let said = "\u{1b}[31merror\u{1b}[0m: no\r\nCounting 10%\rCounting 100%\ndone\u{7}\n";
-
-        assert_eq!(words(said.as_bytes()), "error: no\nCounting 100%\ndone\n");
-    }
 
     #[test]
     fn should_give_the_end_of_what_git_said_when_the_reason_is_unknown() {

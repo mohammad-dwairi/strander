@@ -21,7 +21,7 @@ const SHORTEST_HASH: usize = 4;
 pub struct CommitId(String);
 
 impl CommitId {
-    pub(super) fn parse(text: &str) -> Option<Self> {
+    pub(crate) fn parse(text: &str) -> Option<Self> {
         // SHA-1 or SHA-256.
         let is_one = matches!(text.len(), 40 | 64)
             && (text.bytes()).all(|sign| matches!(sign, b'0'..=b'9' | b'a'..=b'f'));

@@ -1,0 +1,219 @@
+//! The pull requests of the codebases of a project. The page names a codebase by its id, a pull request by its number and a
+//! file by its way, and never a repository to ask about that its Git does not name.
+
+use std::io;
+
+use serde::Deserialize;
+use strander_core::code::Way;
+use strander_core::git::{CommitId, FileStates, GitError, Repository};
+use strander_core::github::{
+    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequestFiles, PullRequestRead,
+    PullRequests,
+};
+use strander_core::records::{Codebase, Records};
+use tauri::State;
+use ts_rs::TS;
+
+use super::arguments::{Checked, NoArguments};
+use super::codebases::CodebaseOfProject;
+use super::error::CommandError;
+use crate::web::Browser;
+
+/// The repository whose pull requests Strander may read for a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestAccess {
+    codebase: CodebaseOfProject,
+    /// As the person was shown it, such as `acme/shop`, or null for none any more.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    repository: Option<GitHubRepository>,
+}
+
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestOfCodebase {
+    codebase: CodebaseOfProject,
+    number: u32,
+}
+
+/// The page of GitHub to open: that of a pull request, or with all of them.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct PageOfGitHub {
+    codebase: CodebaseOfProject,
+    #[serde(deserialize_with = "Option::deserialize")]
+    number: Option<u32>,
+}
+
+/// The files of a pull request to list, as it was read.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct FilesOfPullRequest {
+    codebase: CodebaseOfProject,
+    number: u32,
+    #[ts(type = "string")]
+    base: CommitId,
+    #[ts(type = "string")]
+    head: CommitId,
+}
+
+/// A file to read at the commit that a pull request is compared with, and at its last one.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FileStatesOfPullRequest {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    base: CommitId,
+    #[ts(type = "string")]
+    head: CommitId,
+    #[ts(type = "string")]
+    path: Way,
+    /// The name that it had before, when it has another one.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    path_before: Option<Way>,
+}
+
+/// Where the pull requests of a codebase are, or nothing when it has no Git or no remote.
+async fn place_of(codebase: &Codebase) -> Result<Option<GitHubPlace>, GitError> {
+    match Repository::at(codebase.folder.as_path()) {
+        Some(repository) => Ok(github::place(&repository.remotes().await?)),
+        None => Ok(None),
+    }
+}
+
+impl CodebaseOfProject {
+    /// The repository that the person turned this on for. When the remote leads to another one since, they are asked again.
+    async fn on_github(&self, records: &Records) -> Result<GitHubRepository, CommandError> {
+        let codebase = self.find(records).await?;
+        let place = place_of(&codebase).await.map_err(GitHubError::from)?;
+        let repository = place.and_then(|place| place.repository);
+        let is_allowed = repository.is_some() && repository == codebase.pull_requests_of;
+        Ok((repository.filter(|_| is_allowed)).ok_or(GitHubError::NotAllowed)?)
+    }
+}
+
+/// Where the pull requests of a codebase are, as its Git says it. Nothing is asked over the network.
+#[tauri::command]
+pub async fn find_pull_requests(
+    records: State<'_, Records>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<Option<GitHubPlace>, CommandError> {
+    let Checked(args) = args;
+    Ok(place_of(&args.find(&records).await?).await?)
+}
+
+/// Lets Strander read the pull requests of the repository of a codebase, or not any more.
+#[tauri::command]
+pub async fn allow_pull_requests(
+    records: State<'_, Records>,
+    args: Checked<PullRequestAccess>,
+) -> Result<Codebase, CommandError> {
+    let Checked(PullRequestAccess {
+        codebase,
+        repository,
+    }) = args;
+    if repository.is_some() {
+        // The one that they were shown, and no other.
+        let place = place_of(&codebase.find(&records).await?).await?;
+        if place.and_then(|place| place.repository) != repository {
+            return Err(GitHubError::NotAllowed.into());
+        }
+    }
+    let (workspace, project) = (codebase.workspace_id, codebase.project_id);
+    Ok(records
+        .allow_pull_requests(workspace, project, codebase.id, repository)
+        .await?)
+}
+
+/// The open pull requests of a codebase.
+#[tauri::command]
+pub async fn list_pull_requests(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<PullRequests, CommandError> {
+    let Checked(args) = args;
+    let repository = args.on_github(&records).await?;
+    Ok(github.pull_requests(&repository).await?)
+}
+
+/// A pull request with its checks, its commits and what was said about it.
+#[tauri::command]
+pub async fn read_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<PullRequestRead, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github.pull_request(&repository, args.number).await?)
+}
+
+/// The files that a pull request changes.
+#[tauri::command]
+pub async fn list_pull_request_files(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<FilesOfPullRequest>,
+) -> Result<PullRequestFiles, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github
+        .files(&repository, args.number, &args.base, &args.head)
+        .await?)
+}
+
+/// The text of a file before a pull request and after it.
+#[tauri::command]
+pub async fn read_pull_request_file(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<FileStatesOfPullRequest>,
+) -> Result<FileStates, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    let before = args.path_before.as_ref().unwrap_or(&args.path);
+    Ok(github
+        .file(&repository, (&args.base, before), (&args.head, &args.path))
+        .await?)
+}
+
+/// Opens a page of GitHub in the person's browser.
+#[tauri::command]
+pub async fn open_on_github(
+    records: State<'_, Records>,
+    browser: State<'_, Browser>,
+    args: Checked<PageOfGitHub>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    opened(browser.show(&repository, args.number))
+}
+
+/// Opens the page where GitHub gives `gh` in the person's browser.
+#[tauri::command]
+pub async fn open_gh_page(
+    browser: State<'_, Browser>,
+    args: Checked<NoArguments>,
+) -> Result<(), CommandError> {
+    let Checked(NoArguments {}) = args;
+    opened(browser.show_gh())
+}
+
+fn opened(is_open: io::Result<bool>) -> Result<(), CommandError> {
+    match is_open {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(CommandError::user(
+            "github.no-browser",
+            "No app opened the page.",
+        )),
+        Err(error) => Err(CommandError::internal(error)),
+    }
+}

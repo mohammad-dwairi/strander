@@ -1,0 +1,389 @@
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { FileStatesOfPullRequest } from "../ipc/types/FileStatesOfPullRequest";
+import type { GitHubPlace } from "../ipc/types/GitHubPlace";
+import type { PageOfGitHub } from "../ipc/types/PageOfGitHub";
+import type { PullRequest } from "../ipc/types/PullRequest";
+import type { PullRequestAccess } from "../ipc/types/PullRequestAccess";
+import type { PullRequestFiles } from "../ipc/types/PullRequestFiles";
+import type { PullRequestRead } from "../ipc/types/PullRequestRead";
+import type { PullRequests } from "../ipc/types/PullRequests";
+import type { Remark } from "../ipc/types/Remark";
+import { App } from "./App";
+
+const at = "2026-12-01T08:00:00Z";
+const dates = { createdAt: at, updatedAt: at };
+const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`;
+const workspace = { id: id("ea1"), revision: 1, name: "Acme", ...dates };
+const project = {
+  id: id("e01"),
+  workspaceId: workspace.id,
+  revision: 1,
+  colour: "teal",
+  details: { name: "Checkout speed", description: "" },
+  ...dates,
+};
+const BASE = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
+const HEAD = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
+const PARTED = "1111111111111111111111111111111111111111";
+
+const row = (
+  number: number,
+  title: string,
+  more: Partial<PullRequest> = {},
+): PullRequest => ({
+  number,
+  title,
+  author: "lena",
+  updatedAt: at,
+  isDraft: false,
+  hasConflicts: false,
+  decision: null,
+  checks: null,
+  ...more,
+});
+
+const remark = (more: Partial<Remark>): Remark => ({
+  kind: "comment",
+  author: "mo",
+  at,
+  text: "",
+  path: null,
+  line: null,
+  isResolved: false,
+  isOutdated: false,
+  replies: [],
+  isCut: false,
+  ...more,
+});
+
+const HOSTILE = "<img src=x onerror=alert(1)>";
+
+const one: PullRequestRead = {
+  number: 128,
+  title: `Ask once ${HOSTILE}`,
+  author: "lena",
+  isOwn: false,
+  createdAt: at,
+  state: "open",
+  isDraft: false,
+  text: `It is **slow**. ${HOSTILE}`,
+  from: "lena:faster",
+  into: "main",
+  base: BASE,
+  head: HEAD,
+  hasConflicts: false,
+  decision: "reviewRequired",
+  additions: 12,
+  deletions: 3,
+  fileCount: 2,
+  checks: [
+    { name: "Check / Linux", state: "passed" },
+    { name: "Check / Mac", state: "failed" },
+  ],
+  commits: [{ id: HEAD, subject: "Ask once", author: "Lena", authoredAt: at }],
+  remarks: [
+    remark({ text: "Thanks" }),
+    remark({
+      kind: "onFile",
+      text: "Twice?",
+      path: "src/pay.ts",
+      line: 12,
+      isResolved: true,
+      replies: [{ author: "lena", at, text: "Once" }],
+    }),
+    remark({ kind: "approved", author: "ada" }),
+  ],
+  isCut: false,
+};
+
+const files: PullRequestFiles = {
+  base: PARTED,
+  files: [
+    {
+      path: "src/cart.ts",
+      pathBefore: null,
+      kind: "added",
+      additions: 1,
+      deletions: 0,
+    },
+    {
+      path: "src/pay.ts",
+      pathBefore: "src/old.ts",
+      kind: "modified",
+      additions: 1,
+      deletions: 1,
+    },
+  ],
+  isCut: false,
+};
+
+/** What the core says next, how it fails at what, and what it was asked. */
+let place: GitHubPlace | null;
+let allowed: string | null;
+let list: PullRequests;
+let failing: Record<string, string>;
+let asked: [command: string, args: unknown][];
+
+beforeEach(() => {
+  localStorage.clear();
+  place = { remote: "origin", host: "github.com", repository: "acme/shop" };
+  allowed = null;
+  list = {
+    viewer: "mo",
+    waiting: [row(128, "Ask once", { checks: "failed", decision: "approved" })],
+    own: [
+      row(131, "Later", { author: "mo", isDraft: true, checks: "running" }),
+    ],
+    others: [row(119, "Other", { hasConflicts: true, checks: "failed" })],
+    isCut: false,
+  };
+  failing = {};
+  asked = [];
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown };
+    if (/pull_request|github|gh_page/.test(command))
+      asked.push([command, args]);
+    if (failing[command])
+      throw { kind: "user", message: "It failed.", code: failing[command] };
+    const codebase = () => ({
+      id: id("ee0"),
+      folder: "/Users/someone/shop",
+      createdAt: at,
+      readsWorktrees: false,
+      pullRequestsOf: allowed,
+    });
+    switch (command) {
+      case "list_workspaces":
+        return [workspace];
+      case "list_projects":
+        return [project];
+      case "read_last_saved":
+        return { at: null };
+      case "list_codebases":
+        return [codebase()];
+      case "read_git_state":
+        return {
+          head: HEAD,
+          branch: "main",
+          upstream: null,
+          ahead: 0,
+          behind: 0,
+          changes: [],
+          isCut: false,
+          ignored: [],
+          isHalfDone: false,
+        };
+      case "find_pull_requests":
+        return place;
+      case "allow_pull_requests":
+        allowed = (args as PullRequestAccess).repository;
+        return codebase();
+      case "list_pull_requests":
+        return list;
+      case "read_pull_request":
+        return one;
+      case "list_pull_request_files":
+        return files;
+      case "read_pull_request_file":
+        return (args as FileStatesOfPullRequest).pathBefore
+          ? { before: "ask();\nask();\n", after: "ask();\n" }
+          : { before: null, after: `// ${HOSTILE}\n` };
+      case "open_on_github":
+      case "open_gh_page":
+        return null;
+      case "watch_agents":
+        return new Promise(() => {});
+      default:
+        return [];
+    }
+  });
+});
+
+const user = userEvent.setup();
+const panel = () =>
+  within(screen.getByRole("region", { name: "Pull requests" }));
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const commands = () => asked.map(([command]) => command);
+
+async function open() {
+  const view = render(<App />);
+  await user.click(await screen.findByRole("option", { name: /Checkout/ }));
+  await user.click(await button("Pull requests"));
+  return view;
+}
+
+async function openOne() {
+  allowed = "acme/shop";
+  const view = await open();
+  await user.click(await panel().findByRole("option", { name: /Ask once/ }));
+  await screen.findByRole("heading", { level: 1 });
+  return view;
+}
+
+describe("the pull requests of a codebase", () => {
+  it("should ask GitHub nothing before the person turns it on, and nothing after they turn it off", async () => {
+    await open();
+
+    await panel().findByText(/about acme\/shop alone/);
+    expect(new Set(commands())).toEqual(new Set(["find_pull_requests"]));
+
+    await user.click(await button("Turn on for shop"));
+    await user.click(await panel().findByRole("option", { name: /Ask once/ }));
+    await button("Close #128");
+    await user.click(panel().getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Turn off for shop" }),
+    );
+
+    await button("Turn on for shop");
+    expect(allowed).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close #128" })).toBeNull();
+  });
+
+  it("should stay offline when the remote leads to another repository since", async () => {
+    allowed = "acme/other";
+    await open();
+
+    await button("Turn on for shop");
+    expect(commands()).not.toContain("list_pull_requests");
+  });
+
+  it.each([
+    [
+      { remote: "origin", host: "gitlab.com", repository: null },
+      /“origin” of shop is on gitlab.com/,
+    ],
+    [
+      { remote: "backup", host: null, repository: null },
+      /“backup” of shop is not on a server/,
+    ],
+    [null, /shop has no remote yet/],
+  ])("should have nothing to turn on for %o", async (where, words) => {
+    place = where;
+    await open();
+
+    await panel().findByText(words);
+    expect(screen.queryByRole("button", { name: /Turn on/ })).toBeNull();
+  });
+
+  it("should list each group with what stands in the way of each one", async () => {
+    allowed = "acme/shop";
+    const { container } = await open();
+
+    const rows = await panel().findAllByRole("option");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Ask once#128 lenaChecks failed",
+      "Later#131 moDraftChecks running",
+      "Other#119 lenaMerge conflicts",
+    ]);
+    for (const name of ["Waiting for your review", "Yours", "Others"])
+      expect(panel().getByText(name)).toBeDefined();
+    await user.click(panel().getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Open on GitHub" }),
+    );
+    const [, args] = asked.find(([command]) => command === "open_on_github")!;
+    expect((args as PageOfGitHub).number).toBeNull();
+    expect((await axe.run(container)).violations).toEqual([]);
+  });
+
+  it("should guide a person who has no gh", async () => {
+    allowed = "acme/shop";
+    failing = { list_pull_requests: "github.no-gh" };
+    await open();
+
+    await panel().findByText("brew install gh");
+    panel().getByText("gh auth login");
+    await user.click(await button("Open the download page"));
+    expect(commands()).toContain("open_gh_page");
+    failing = {};
+    await user.click(await button("Look again"));
+    await panel().findByRole("option", { name: /Ask once/ });
+  });
+
+  it.each([
+    ["github.not-signed-in", "gh auth login"],
+    ["github.no-scope", /gh auth refresh .*repo/],
+    ["github.single-sign-on", /gh auth refresh/],
+    ["github.not-shown", /gh auth switch/],
+  ])("should say what helps against %s", async (code, command) => {
+    allowed = "acme/shop";
+    failing = { list_pull_requests: code };
+    await open();
+
+    await panel().findByText(command);
+    await button("Open the terminal");
+  });
+
+  it("should keep what was read when GitHub cannot be reached", async () => {
+    allowed = "acme/shop";
+    await open();
+    await panel().findByRole("option", { name: /Ask once/ });
+    failing = { list_pull_requests: "github.unreachable" };
+
+    await user.click(await button("Refresh"));
+
+    await panel().findByText(
+      /GitHub cannot be reached. You see the pull requests as they were at/,
+    );
+    panel().getByRole("option", { name: /Ask once/ });
+  });
+
+  it("should show what a pull request says, its state and what was said, as text", async () => {
+    const { container } = await openOne();
+    const page = within(
+      screen.getByRole("article", { name: "Pull request #128" }),
+    );
+
+    expect(page.getByRole("heading", { level: 1 }).textContent).toBe(one.title);
+    page.getByText("slow", { selector: "strong" });
+    page.getByText("1 of 2 checks failed");
+    page.getByText("Check / Mac");
+    expect(page.queryByText("Check / Linux")).toBeNull();
+    await user.click(page.getByRole("button", { name: "Show all checks" }));
+    page.getByText("Check / Linux");
+    page.getByText("A review is required");
+    page.getByText("No merge conflicts with main");
+    page.getByText("Resolved");
+    page.getByText("Once");
+    expect(container.querySelector("article [onerror]")).toBeNull();
+    expect((await axe.run(container)).violations).toEqual([]);
+
+    await user.click(page.getByRole("radio", { name: "Commits" }));
+    within(page.getByRole("list", { name: "Commits" })).getByText("9e8d7c6");
+  });
+
+  it("should show the changes of a file since the branch parted", async () => {
+    await openOne();
+
+    await user.click(await button("pay.ts, line 12"));
+
+    const list = await screen.findByRole("listbox", {
+      name: "Files of the pull request",
+    });
+    const rows = within(list).getAllByRole("option");
+    expect(rows.map((row) => row.getAttribute("aria-selected"))).toEqual([
+      "false",
+      "true",
+    ]);
+    await screen.findByText("main, src/old.ts");
+    const file = asked.find(
+      ([command]) => command === "read_pull_request_file",
+    )![1] as FileStatesOfPullRequest;
+    expect([file.base, file.head, file.path, file.pathBefore]).toEqual([
+      PARTED,
+      HEAD,
+      "src/pay.ts",
+      "src/old.ts",
+    ]);
+    await user.click(rows[0]);
+    await waitFor(() =>
+      expect(document.querySelector("article")!.textContent).toContain(HOSTILE),
+    );
+    expect(document.querySelector("article [onerror]")).toBeNull();
+  });
+});
