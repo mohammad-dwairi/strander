@@ -1,4 +1,5 @@
-//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads and writes them.
+//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes and
+//! searches them.
 //!
 //! Whoever asks names a file by its way from the folder of the codebase, and nothing outside that folder can be reached: a
 //! way never goes up, and a link in the folder that leads out of it is refused. Neither can Git's own folder, because what
@@ -8,6 +9,7 @@
 //! order mark that the file has.
 
 mod file;
+mod search;
 mod way;
 
 use std::io;
@@ -19,6 +21,10 @@ use ts_rs::TS;
 
 pub(crate) use file::plain_text;
 pub use file::{FileText, Stamp};
+pub use search::{
+    FoundFile, FoundFiles, FoundLine, FoundLines, MOST_FOUND_FILES, MOST_FOUND_LINES, Marked,
+    Sought,
+};
 pub use way::Way;
 pub(crate) use way::is_of_git;
 
@@ -134,6 +140,26 @@ impl Code {
     pub async fn write(&self, way: Way, stamp: Stamp, text: FileText) -> Result<Stamp, CodeError> {
         self.on_disk(move |root| file::write(&resolve(root, &way)?, &stamp, &text))
             .await
+    }
+
+    /// The files whose names fit to `sought`, the best ones first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the folder of the codebase is not there.
+    pub async fn find_files(&self, sought: Sought) -> Result<FoundFiles, CodeError> {
+        self.on_disk(move |root| Ok(search::files(root, &sought)))
+            .await
+    }
+
+    /// The lines of the files that have `sought` in them, without telling capitals apart. Only a file that can be opened
+    /// is looked through.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the folder of the codebase is not there.
+    pub async fn find_lines(&self, sought: Sought) -> Result<FoundLines, CodeError> {
+        self.on_disk(move |root| search::lines(root, &sought)).await
     }
 
     /// Runs `work` on the blocking pool with the folder of the codebase, once it is sure that it still is that one.

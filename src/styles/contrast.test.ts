@@ -221,6 +221,7 @@ const pairs: readonly Pair[] = [
     ],
   ),
   ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
+  ["text-strong", 4.5, ["code-found"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ];
 

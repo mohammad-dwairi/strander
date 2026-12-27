@@ -1,0 +1,8 @@
+/* A grid, because WebKit gives the editor its whole height in a box that only shrinks to its own. */
+.view {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}

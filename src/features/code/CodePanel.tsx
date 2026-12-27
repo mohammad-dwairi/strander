@@ -54,6 +54,8 @@ export interface CodePanelProps {
   readonly files: CodeFiles;
   /** Shows what was changed since the last commit. */
   readonly onCommit: () => void;
+  /** Opens the search for a text. */
+  readonly onFind: () => void;
   readonly onHide: () => void;
 }
 
@@ -74,6 +76,7 @@ export function CodePanel({
   onUnlink,
   files,
   onCommit,
+  onFind,
   onHide,
 }: CodePanelProps) {
   /** Counts how often the person asked for the open file. */
@@ -120,6 +123,12 @@ export function CodePanel({
         )}
         {codebase && (
           <>
+            <IconButton
+              icon="find"
+              label="Find text in the code"
+              shortcut="⇧⌘F"
+              onPress={onFind}
+            />
             <IconButton
               icon="target"
               label="Show the open file"

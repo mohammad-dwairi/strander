@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,6 +10,9 @@ import type { CodeEntry } from "../ipc/types/CodeEntry";
 import type { CodeFileChange } from "../ipc/types/CodeFileChange";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
+import type { CodeSearch } from "../ipc/types/CodeSearch";
+import type { FoundFiles } from "../ipc/types/FoundFiles";
+import type { FoundLines } from "../ipc/types/FoundLines";
 import { App } from "./App";
 
 const dates = {
@@ -32,6 +36,33 @@ let chosen: string | null;
 let refusal: string | undefined;
 let files: Record<string, string>;
 let saved: CodeFileChange[];
+/** What was looked for, and what holds the next answer back. */
+let searches: string[];
+let held: Promise<void> | undefined;
+
+/** Every place of `part` in `text`, as the core marks them. */
+const marksOf = (text: string, part: string): [number, number][] =>
+  [...text.toLowerCase().matchAll(new RegExp(part, "g"))].map(({ index }) => [
+    index,
+    index + part.length,
+  ]);
+const findFiles = (sought: string): FoundFiles => ({
+  files: Object.keys(files)
+    .filter((path) => path.toLowerCase().includes(sought))
+    .map((path) => ({ path, marks: marksOf(path, sought) })),
+  isCut: false,
+});
+const findLines = (sought: string): FoundLines => ({
+  lines: Object.entries(files).flatMap(([path, text]) =>
+    text.split("\n").flatMap((text, index) => {
+      const marks = marksOf(text, sought);
+      return marks.length
+        ? [{ path, line: index + 1, at: marks[0], text, marks }]
+        : [];
+    }),
+  ),
+  isCut: false,
+});
 
 const entriesOf = (folder: string): CodeEntry[] => {
   const start = folder && `${folder}/`;
@@ -64,6 +95,8 @@ beforeEach(() => {
     "README.md": "# Shop\n",
   };
   saved = [];
+  searches = [];
+  held = undefined;
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
     switch (command) {
@@ -107,6 +140,13 @@ beforeEach(() => {
           entries: entriesOf(path),
           isCut: false,
         }));
+      case "find_code_files":
+      case "find_code_lines": {
+        const { sought } = args as CodeSearch;
+        searches.push(sought);
+        const found = command === "find_code_files" ? findFiles : findLines;
+        return Promise.resolve(held).then(() => found(sought.toLowerCase()));
+      }
       case "read_code_file": {
         const { path, known } = args as CodeFileRead;
         const text = files[path];
@@ -275,5 +315,120 @@ describe("code in a project", () => {
     await panel().findByRole("button", { name: "Link a codebase…" });
     expect(tabs().queryByRole("button", { name: "README.md" })).toBeNull();
     expect(Object.keys(files)).toHaveLength(3);
+  });
+});
+
+describe("the search in code", () => {
+  const dialog = () => within(screen.getByRole("dialog"));
+  const field = () => dialog().getByRole<HTMLInputElement>("combobox");
+  const chosen = () => dialog().findByRole("option", { selected: true });
+  const editor = (name: string) => screen.findByRole("textbox", { name });
+  /** What is selected in an editor, with the number of its line. */
+  const selected = (element: HTMLElement) => {
+    const { state } = EditorView.findFromDOM(element)!;
+    const { from, to } = state.selection.main;
+    return [state.doc.lineAt(from).number, state.sliceDoc(from, to)];
+  };
+
+  it("should open a file by its name with the keys alone", async () => {
+    await open();
+    await link();
+    await row("README.md");
+    await user.keyboard("{Shift>}{Meta>}o{/Meta}{/Shift}");
+    expect(document.activeElement).toBe(field());
+    await user.keyboard("m");
+    await waitFor(() =>
+      expect(dialog().getAllByRole("option")).toHaveLength(2),
+    );
+
+    expect((await chosen()).textContent).toBe("main.rssrc");
+    expect((await chosen()).querySelector("mark")?.textContent).toBe("m");
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect((await chosen()).textContent).toBe("README.md");
+    expect(field().getAttribute("aria-activedescendant")).toBe(
+      (await chosen()).id,
+    );
+    await user.keyboard("{ArrowUp}{Enter}");
+
+    const file = await editor("main.rs");
+    await waitFor(() => expect(document.activeElement).toBe(file));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(tabs().getByRole("button", { name: "main.rs" })).toBeTruthy();
+  });
+
+  it("should find a text, show the lines around it, and open the file there", async () => {
+    files["src/main.rs"] = "// one\nfn total() {}\n// a total\n";
+    const { baseElement } = await open();
+    await link();
+    await row("README.md");
+    await user.click(
+      panel().getByRole("button", { name: "Find text in the code" }),
+    );
+    await user.keyboard("total");
+    await waitFor(() =>
+      expect(dialog().getAllByRole("option")).toHaveLength(2),
+    );
+    await user.keyboard("{ArrowDown}");
+
+    const preview = within(dialog().getByRole("region", { name: "Preview" }));
+    expect(preview.getByRole("heading").textContent).toBe("src/main.rs");
+    expect((await preview.findByLabelText("main.rs")).textContent).toContain(
+      "fn total() {}",
+    );
+    expect(dialog().getByRole("status").textContent).toBe("2 lines");
+    const { violations } = await axe.run(baseElement, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations).toEqual([]);
+    await user.keyboard("{Enter}");
+    expect(selected(await editor("main.rs"))).toEqual([3, "total"]);
+
+    // What was typed last is there again, and leads to another place in the open file.
+    await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}");
+    expect(field().value).toBe("total");
+    await user.click((await dialog().findAllByRole("option"))[0]);
+    expect(selected(await editor("main.rs"))).toEqual([2, "total"]);
+  });
+
+  it("should look only for the last of what is typed, and open it even when Return comes first", async () => {
+    await open();
+    await link();
+    await row("README.md");
+    let release = () => {};
+    held = new Promise((resolve) => (release = resolve));
+    await user.keyboard("{Shift>}{Meta>}o{/Meta}{/Shift}readme{Enter}");
+    expect(searches).toEqual(["r"]);
+    release();
+
+    await editor("README.md");
+    expect(searches).toEqual(["r", "readme"]);
+  });
+
+  it("should say that nothing was found, go to the other kind by its key, and draw signs that nobody sees", async () => {
+    files["src/main.rs"] = "let a = 1; // \u202e admin\n";
+    await open();
+    await link();
+    await row("README.md");
+    await user.keyboard("{Shift>}{Meta>}o{/Meta}{/Shift}admin");
+    await dialog().findByText("No file has that name.");
+    await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}");
+
+    expect((await chosen()).textContent).toContain("// • admin");
+    expect(document.activeElement).toBe(field());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should show where code is linked when there is none, and do nothing on Home", async () => {
+    render(<App />);
+    await screen.findByRole("option", { name: /Checkout/ });
+    await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}");
+    expect(screen.queryByRole("region", { name: "Code" })).toBeNull();
+    await user.click(screen.getByRole("option", { name: /Checkout/ }));
+    await screen.findByRole("button", { name: "Code" });
+    await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}");
+
+    await panel().findByRole("button", { name: "Link a codebase…" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
