@@ -25,6 +25,7 @@ export interface Appearance {
   readonly codeTheme: CodeTheme;
 }
 
+/** `public/firstTheme.js` reads it too, before the page is there. */
 const THEME = "theme";
 const CODE_THEME = "code-theme";
 

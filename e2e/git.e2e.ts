@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { FOLDER, REMOTE, startEmpty } from "./codebase";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -9,9 +10,6 @@ interface Core {
   };
 }
 
-/** The folder that the build of these tests chooses, and what it is pushed to. Both stay. */
-const FOLDER = "/tmp/strander-e2e-codebase";
-const REMOTE = "/tmp/strander-e2e-remote.git";
 const FILE = "src/shop/Basket.java";
 const OLD = "src/shop/Old.java";
 /** What no run before had. */
@@ -71,9 +69,9 @@ const count = (selector: string) =>
 
 describe("Git in the built app", () => {
   before(async () => {
+    startEmpty();
     mkdirSync(`${FOLDER}/src/shop`, { recursive: true });
     execFileSync("git", ["init", "--bare", REMOTE]);
-    git("init");
     for (const [name, value] of [
       ["user.name", "Someone"],
       ["user.email", "someone@example.com"],
@@ -115,7 +113,7 @@ describe("Git in the built app", () => {
 
   it("should count what was changed and colour it in the tree", async () => {
     await expect($("button*=1 added")).toHaveText("1 added1 modified1 deleted");
-    await expect(nameIn("Code", "src")).toHaveAttribute(
+    await expect(nameIn("Code", "src/shop")).toHaveAttribute(
       "data-change",
       "modified",
     );
@@ -195,12 +193,16 @@ describe("Git in the built app", () => {
     expect(git("status", "--porcelain").trim()).toBe(`?? ${NEW}`);
     expect(readFileSync(`${FOLDER}/${FILE}`, "utf8")).toBe(AFTER);
     await expect(nameIn("Commit", `New${own}.java`)).toExist();
+    // The list is read again once the push is done.
+    await expect(nameIn("Commit", "Basket.java")).not.toExist();
   });
 
   it("should roll back a file, and only once it is confirmed", async () => {
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
     await nameIn("Commit", "Basket.java").click();
-    await $("button[aria-label='Rollback…']").click();
+    const rollback = $("button[aria-label='Rollback…']");
+    await rollback.waitForEnabled();
+    await rollback.click();
     await expect($("[role=dialog]")).toHaveText(
       expect.stringContaining("This can’t be undone."),
     );

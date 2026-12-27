@@ -59,6 +59,26 @@ it("should go along with the Mac only when the person chose that", () => {
   forget();
 });
 
+it("should have its theme before the page is drawn, the same that it has after", async () => {
+  const start = () => {
+    vi.resetModules();
+    // @ts-expect-error It is a script of the page and gives nothing.
+    return import("../../public/firstTheme.js");
+  };
+  for (const isLight of [true, false])
+    for (const kept of ["dark", "light", "system", "sepia", undefined]) {
+      mac(isLight);
+      if (kept === undefined) localStorage.clear();
+      else localStorage.setItem("theme", kept);
+
+      dataset.theme = "";
+      await start();
+      const first = dataset.theme;
+      showAppearance();
+      expect([kept, isLight, first]).toEqual([kept, isLight, dataset.theme]);
+    }
+});
+
 it("should take no theme that there is none of", () => {
   mac(false);
   localStorage.setItem("theme", "sepia");

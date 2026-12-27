@@ -46,6 +46,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         // The window-state plugin places the window first, so that it never jumps.
         .visible(false);
 
+    // A Mac stops drawing a window that others cover, and what the tests wait for would never come.
+    #[cfg(feature = "e2e")]
+    let builder = builder.always_on_top(true);
+
     // The page draws the title bar's content under the window's controls.
     #[cfg(target_os = "macos")]
     let builder = builder
