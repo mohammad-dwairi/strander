@@ -10,7 +10,13 @@ import type { CanvasNode } from "../../ipc/types/CanvasNode";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { LineEnd } from "../../ipc/types/LineEnd";
 import type { Spot } from "./Board";
-import { align, type Alignment, colour, colourOf, type Ids } from "./board";
+import {
+  align,
+  type Alignment,
+  colour,
+  colourOf,
+  type Ids,
+} from "./boardState";
 import { colours } from "./colours";
 import styles from "./Controls.module.css";
 import type { Point } from "./geometry";
@@ -18,7 +24,7 @@ import { ShapeIcon } from "./ShapeContent";
 import { hasRows, isBare, flowShapes, table, umlShapes } from "./shapes";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
 import type { Shape } from "../../ipc/types/Shape";
-import { grown } from "./board";
+import { grown } from "./boardState";
 
 /** What can be done on a board, wherever it is asked for. */
 export interface BoardActions {

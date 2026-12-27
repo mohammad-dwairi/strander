@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../markdown/Markdown";
-import { drawSequence } from "./sequence";
+import { drawSequence } from "./drawSequence";
 import { linesIn, widthOf } from "./textSize";
 
 const talk = `sequenceDiagram

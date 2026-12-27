@@ -17,7 +17,7 @@ import {
   remove,
   toFront,
   withContents,
-} from "./board";
+} from "./boardState";
 import { doTouch } from "./geometry";
 
 const card = (id: string, x: number, y: number, text = id): CanvasNode => ({

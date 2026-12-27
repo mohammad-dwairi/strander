@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineBetween } from "./board";
+import { lineBetween } from "./boardState";
 import {
   boundsOf,
   curveBetween,

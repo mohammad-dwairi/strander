@@ -95,6 +95,7 @@ export default defineConfig({
       "eslint.config.test.ts",
       "workflows.test.ts",
       "dependencies.test.ts",
+      "fileNames.test.ts",
     ],
   },
 });

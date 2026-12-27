@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
-import { emptyShape, lineBetween, move } from "./board";
+import { emptyShape, lineBetween, move } from "./boardState";
 import { boundsOf, curveBetween, doTouch, endsOf, isWithin } from "./geometry";
 import { directionOf, tidied } from "./layout";
 

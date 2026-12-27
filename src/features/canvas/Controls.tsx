@@ -3,7 +3,7 @@ import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../../components/Menu";
 import { Button } from "react-aria-components";
-import { align } from "./board";
+import { align } from "./boardState";
 import {
   type BoardActions,
   alignments,

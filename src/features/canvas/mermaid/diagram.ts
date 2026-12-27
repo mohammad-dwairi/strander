@@ -12,7 +12,7 @@ import {
   lineBetween,
   MOST_EDGES,
   MOST_NODES,
-} from "../board";
+} from "../boardState";
 import { type Direction, laidOut } from "../layout";
 import { fitted, MOST_NAME, MOST_ROW, MOST_ROWS } from "../shapes";
 

@@ -1,4 +1,4 @@
-import { drawSequence } from "../../../components/diagram/sequence";
+import { drawSequence } from "../../../components/diagram/drawSequence";
 import { withoutFence } from "../../../components/diagram/source";
 import { GRID } from "../geometry";
 

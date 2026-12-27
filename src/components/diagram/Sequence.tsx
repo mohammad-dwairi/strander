@@ -5,7 +5,7 @@ import {
   LOOP,
   type SequenceDrawing,
   TAB,
-} from "./sequence";
+} from "./drawSequence";
 import styles from "./Sequence.module.css";
 import { DiagramError } from "./source";
 import { LINE, widthOf } from "./textSize";

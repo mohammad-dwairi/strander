@@ -5,7 +5,7 @@ import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
 import type { Side } from "../../ipc/types/Side";
-import { type Ids, isGroup, move, withContents } from "./board";
+import { type Ids, isGroup, move, withContents } from "./boardState";
 import {
   type Box,
   boundsOf,
