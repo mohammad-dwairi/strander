@@ -7,10 +7,10 @@ export const config: WebdriverIO.Config = {
       browserName: "tauri",
       "wdio:tauriServiceOptions": {
         // The app that `pnpm check:app` builds with the `e2e` feature, relative to the repository's root.
-        appBinaryPath: "target/debug/rover",
+        appBinaryPath: "target/debug/strander",
         windowLabel: "main",
         // Files and a log of the tests' own, apart from those of a person.
-        env: { ROVER_PROFILE: "e2e" },
+        env: { STRANDER_PROFILE: "e2e" },
       },
     },
   ],

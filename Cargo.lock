@@ -2571,11 +2571,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "rover"
+name = "strander"
 version = "0.1.0"
 dependencies = [
  "log",
- "rover-core",
+ "strander-core",
  "serde",
  "serde_json",
  "syn 2.0.119",
@@ -2590,7 +2590,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rover-core"
+name = "strander-core"
 version = "0.1.0"
 dependencies = [
  "atomic-write-file",

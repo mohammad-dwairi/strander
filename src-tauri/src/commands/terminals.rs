@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use rover_core::terminals::{Cells, Size, Terminals};
-use rover_core::values::Id;
 use serde::Deserialize;
+use strander_core::terminals::{Cells, Size, Terminals};
+use strander_core::values::Id;
 use tauri::State;
 use tauri::ipc::Response;
 use ts_rs::TS;

@@ -64,7 +64,7 @@ const closedLink =
 const openLink =
   /^([<xo])?(--|==|-\.)([^|]+?)(-{2,}[->xo]?|={2,}[=>xo]?|\.+-[>xo]?)(?=[\s\p{L}\p{N}_|]|$)/u;
 
-/** What says how something looks or acts and not what it is. A diagram of Rover has one look, and nothing in it acts. */
+/** What says how something looks or acts and not what it is. A diagram of Strander has one look, and nothing in it acts. */
 const ignored =
   /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/;
 

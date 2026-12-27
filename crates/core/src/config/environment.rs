@@ -2,8 +2,8 @@ use std::ffi::{OsStr, OsString};
 
 use super::{ConfigError, Configuration};
 
-const PROFILE: &str = "ROVER_PROFILE";
-const LOG_LEVEL: &str = "ROVER_LOG_LEVEL";
+const PROFILE: &str = "STRANDER_PROFILE";
+const LOG_LEVEL: &str = "STRANDER_LOG_LEVEL";
 
 /// The variables that are for this launch of the app alone. A program that the app starts never gets them.
 pub(crate) const OWN_VARIABLES: [&str; 3] = [PROFILE, LOG_LEVEL, "TAURI_WEBDRIVER_PORT"];
@@ -15,9 +15,9 @@ const LOCALE: [&str; 3] = ["LC_ALL", "LC_CTYPE", "LANG"];
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Environment {
-    /// The profile named by `ROVER_PROFILE`, when the build accepts one.
+    /// The profile named by `STRANDER_PROFILE`, when the build accepts one.
     pub profile: Option<Profile>,
-    /// The level named by `ROVER_LOG_LEVEL`, `info` when it is not set.
+    /// The level named by `STRANDER_LOG_LEVEL`, `info` when it is not set.
     pub log_level: LogLevel,
     /// Whether the launch names a language, for the programs that the app starts. One from the Finder does not.
     pub has_locale: bool,

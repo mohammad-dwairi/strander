@@ -35,7 +35,7 @@ class NoPlace extends Error {}
 
 const drawsNothing = ["definition", "footnoteDefinition", "html"];
 
-/** Reads what the parser of Rover's Markdown made of a text into what the editor shows. */
+/** Reads what the parser of Strander's Markdown made of a text into what the editor shows. */
 export function open(
   text: string,
   { children }: Root,

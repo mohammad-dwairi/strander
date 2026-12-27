@@ -1,10 +1,10 @@
 //! The items of a project and of a workspace, kept in a real folder.
 
-use rover_core::records::{
+use serde_json::{from_value, json};
+use strander_core::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
 };
-use rover_core::values::{Id, Line};
-use serde_json::{from_value, json};
+use strander_core::values::{Id, Line};
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()

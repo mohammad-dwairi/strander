@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use rover_core::config::Config;
-use rover_core::logging::{Masker, PageLimit, Secrets};
-use rover_core::records::Records;
-use rover_core::terminals::Terminals;
+use strander_core::config::Config;
+use strander_core::logging::{Masker, PageLimit, Secrets};
+use strander_core::records::Records;
+use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -11,6 +11,8 @@ compile_error!(
     "the `e2e` feature drives the window from a local port; it is for debug builds only"
 );
 
+/// The identifier of the app while it was called Rover, which is the name of its data folder.
+const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
 pub mod commands;
@@ -21,7 +23,7 @@ mod window_state;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let config = Config::load(CONFIGURATION).unwrap_or_else(|error| {
-        eprintln!("Rover cannot start. {error}");
+        eprintln!("Strander cannot start. {error}");
         std::process::exit(1);
     });
 
@@ -45,8 +47,12 @@ pub fn run() {
                 config.environment.log_level,
                 masker,
             );
-            let folder = config.data_folder(&app.path().app_data_dir()?);
-            app.manage(Records::new(&folder));
+            let app_data = app.path().app_data_dir()?;
+            let former = app_data.with_file_name(FORMER_IDENTIFIER);
+            app.manage(Records::new_or_from(
+                &config.data_folder(&app_data),
+                &config.data_folder(&former),
+            ));
             app.manage(Arc::new(Terminals::new(
                 &app.path().home_dir()?,
                 config.environment.has_locale,
@@ -66,7 +72,7 @@ pub fn context<R: Runtime>() -> tauri::Context<R> {
 
 #[cfg(test)]
 mod tests {
-    use rover_core::config::Configuration;
+    use strander_core::config::Configuration;
 
     use super::CONFIGURATION;
 

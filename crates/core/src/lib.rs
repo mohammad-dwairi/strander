@@ -1,4 +1,4 @@
-//! What Rover does without a window. This crate never depends on Tauri, so its logic is tested without starting the
+//! What Strander does without a window. This crate never depends on Tauri, so its logic is tested without starting the
 //! app.
 
 pub mod config;

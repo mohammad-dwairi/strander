@@ -47,11 +47,11 @@ impl Config {
 pub enum ConfigError {
     #[error("The build's configuration is not valid: {0}.")]
     Configuration(#[from] serde_json::Error),
-    #[error("ROVER_PROFILE is set, but this build does not accept profiles. Unset it.")]
+    #[error("STRANDER_PROFILE is set, but this build does not accept profiles. Unset it.")]
     ProfileNotAllowed,
-    #[error("ROVER_PROFILE must be 1 to 32 characters of a to z, 0 to 9 and -.")]
+    #[error("STRANDER_PROFILE must be 1 to 32 characters of a to z, 0 to 9 and -.")]
     InvalidProfile,
-    #[error("ROVER_LOG_LEVEL must be error, warn, info or debug.")]
+    #[error("STRANDER_LOG_LEVEL must be error, warn, info or debug.")]
     InvalidLogLevel,
 }
 
@@ -63,7 +63,7 @@ pub(crate) mod tests {
     pub(crate) fn config(profile: Option<&str>) -> Config {
         let configuration = configuration::tests::with_profiles(true);
         let environment = Environment::read_from(&configuration, |name| match (name, profile) {
-            ("ROVER_PROFILE", Some(profile)) => Some(profile.into()),
+            ("STRANDER_PROFILE", Some(profile)) => Some(profile.into()),
             _ => None,
         })
         .expect("the environment is valid");

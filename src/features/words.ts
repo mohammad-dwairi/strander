@@ -44,7 +44,7 @@ const reasons: Record<string, string> = {
   "workspace.not-found": "This workspace does not exist any more.",
   "workspace.changed":
     "This workspace changed after you opened it. Save again to keep what you wrote here.",
-  "workspace.too-many": "Rover keeps 50 workspaces at most.",
+  "workspace.too-many": "Strander keeps 50 workspaces at most.",
   "project.not-found": "This project does not exist any more.",
   "project.changed":
     "This project changed after you opened it. Save again to keep what you wrote here.",
@@ -60,7 +60,7 @@ const reasons: Record<string, string> = {
   "item.too-many":
     "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
   "item.damaged":
-    "A file with items is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
+    "A file with items is damaged, so Strander left it untouched. Restore it from a backup of the items folder, then try again.",
   "item.no-folder": "A scratch stays outside every folder.",
   "folder.not-found": "This folder does not exist any more.",
   "folder.changed":
@@ -76,18 +76,18 @@ const reasons: Record<string, string> = {
   "reminder.too-many":
     "There are 500 reminders already, which is the most. Finish or delete one first.",
   "reminder.damaged":
-    "A file with reminders is damaged, so Rover left it untouched. Restore it from a backup of the reminders folder, then try again.",
+    "A file with reminders is damaged, so Strander left it untouched. Restore it from a backup of the reminders folder, then try again.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",
   "records.newer-version":
-    "A newer version of Rover saved your workspaces. Update Rover to open them.",
+    "A newer version of Strander saved your workspaces. Update Strander to open them.",
   "records.damaged":
-    "The file with your workspaces is damaged or missing, so Rover left it untouched. Restore the folder io.dwairi.rover from a backup, then try again.",
+    "The file with your workspaces is damaged or missing, so Strander left it untouched. Restore the folder io.dwairi.strander from a backup, then try again.",
   "records.update-failed":
-    "This version of Rover could not take over your workspaces, so it left them as they were. Make sure that there is space on the disk, then try again. If it fails again, go back to the version of Rover that you had before.",
+    "This version of Strander could not take over your workspaces, so it left them as they were. Make sure that there is space on the disk, then try again. If it fails again, go back to the version of Strander that you had before.",
   "arguments.invalid":
-    "Rover did not accept what you wrote. Check each field and try again.",
+    "Strander did not accept what you wrote. Check each field and try again.",
 };
 
 /** What a person can do about a failure. */
@@ -95,6 +95,6 @@ export function errorWords({ code, details }: CommandError) {
   const id = (details as { id?: unknown } | undefined)?.id;
   return (
     reasons[code] ??
-    `Something went wrong in Rover. Try again.${typeof id === "string" ? ` The log has the details under ${id}.` : ""}`
+    `Something went wrong in Strander. Try again.${typeof id === "string" ? ` The log has the details under ${id}.` : ""}`
   );
 }

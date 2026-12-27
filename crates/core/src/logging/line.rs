@@ -54,7 +54,7 @@ mod tests {
             &masker,
             datetime!(2026-12-24 10:00:00.5 +3),
             Level::Warn,
-            "rover::local",
+            "strander::local",
             "first\npassword=hunter2",
         );
 
@@ -64,7 +64,7 @@ mod tests {
             json!({
                 "time": "2026-12-24T07:00:00.5Z",
                 "level": "WARN",
-                "target": "rover::local",
+                "target": "strander::local",
                 "message": "first\npassword=[masked]",
             })
         );

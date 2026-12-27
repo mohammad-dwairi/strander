@@ -49,7 +49,7 @@ impl Shell {
         command.cwd(folder);
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
-        command.env("TERM_PROGRAM", "Rover");
+        command.env("TERM_PROGRAM", "Strander");
         command.env_remove("TERM_PROGRAM_VERSION");
         command.env_remove("TERM_SESSION_ID");
         if !has_locale {
@@ -88,7 +88,7 @@ impl Shell {
         let waiting = Arc::clone(&shell);
         thread::spawn(move || {
             if let Err(error) = child.wait() {
-                log::warn!("Rover does not know how a shell ended: {error}");
+                log::warn!("Strander does not know how a shell ended: {error}");
             }
             waiting.is_gone.store(true, Ordering::Release);
             // A program that the shell left behind can hold the terminal open, so its end is not waited for.

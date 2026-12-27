@@ -6,17 +6,17 @@ use std::path::{Path, PathBuf};
 use std::thread;
 
 use log::{Level, Log, Record};
-use rover_core::config::LogLevel;
-use rover_core::logging::{Masker, Secrets};
-use rover_lib::logging::{builder, install};
 use serde_json::{Value, json};
+use strander_core::config::LogLevel;
+use strander_core::logging::{Masker, Secrets};
+use strander_lib::logging::{builder, install};
 use tauri::App;
 use tauri::test::{MockRuntime, mock_builder};
 
 /// A logger as the app makes it, writing to `folder`, with the app it was made for.
 fn logger(folder: &Path, level: LogLevel, secrets: &Secrets) -> (App<MockRuntime>, Box<dyn Log>) {
     let app = mock_builder()
-        .build(rover_lib::context())
+        .build(strander_lib::context())
         .expect("the app builds");
     let masker = Masker::new(Some(Path::new("/Users/someone")), secrets.clone());
     let (_, _, logger) = builder(folder.to_path_buf(), level, masker)
@@ -127,7 +127,7 @@ fn should_write_only_records_at_the_level_and_above() {
 fn should_keep_the_core_to_300_lines_and_300_warnings_a_minute_in_the_app_s_log() {
     let folder = tempfile::tempdir().unwrap();
     let app = mock_builder()
-        .build(rover_lib::context())
+        .build(strander_lib::context())
         .expect("the app builds");
     let masker = Masker::new(Some(Path::new("/Users/someone")), Secrets::default());
     install(
@@ -149,7 +149,7 @@ fn should_keep_the_core_to_300_lines_and_300_warnings_a_minute_in_the_app_s_log(
     let count = |part: &str| text.lines().filter(|line| line.contains(part)).count();
     // A line of a library in the app would take the place of one of the flood's.
     assert_eq!(count(r#""level":"INFO""#), 301, "300 and the page's own");
-    assert_eq!(count("Rover drops"), 1);
+    assert_eq!(count("Strander drops"), 1);
     assert_eq!(count("a call failed"), 1);
     assert_eq!(count("a line of the page"), 1);
     assert_eq!(count("/Users/someone"), 0);
@@ -161,7 +161,7 @@ fn should_go_on_without_the_log_when_its_folder_cannot_be_made() {
     let folder = parent.path().join("logs");
     fs::write(&folder, "a file where the folder goes").unwrap();
     let app = mock_builder()
-        .build(rover_lib::context())
+        .build(strander_lib::context())
         .expect("the app builds");
     let masker = Masker::new(None, Secrets::default());
 

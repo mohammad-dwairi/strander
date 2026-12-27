@@ -1,8 +1,8 @@
 //! The projects of a workspace.
 
-use rover_core::records::{Project, ProjectDetails, Records};
-use rover_core::values::Id;
 use serde::Deserialize;
+use strander_core::records::{Project, ProjectDetails, Records};
+use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

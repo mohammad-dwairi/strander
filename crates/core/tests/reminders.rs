@@ -1,8 +1,8 @@
 //! The reminders of a workspace, kept in a real folder.
 
-use rover_core::records::{MOST_REMINDERS, RecordError, Records, ReminderDetails};
-use rover_core::values::{Id, Line};
 use serde_json::{from_value, json};
+use strander_core::records::{MOST_REMINDERS, RecordError, Records, ReminderDetails};
+use strander_core::values::{Id, Line};
 
 const WORKSPACE: usize = 0xa1;
 

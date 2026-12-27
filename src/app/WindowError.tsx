@@ -26,7 +26,7 @@ export class WindowError extends Component<Props, { hasFailed: boolean }> {
     return (
       <main className={styles.window}>
         <Banner onRetry={() => this.setState({ hasFailed: false })}>
-          Something went wrong in Rover. What you saved is safe.
+          Something went wrong in Strander. What you saved is safe.
         </Banner>
       </main>
     );

@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use rover_core::config::Config;
+use strander_core::config::Config;
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 use tauri_plugin_window_state::{Builder, DEFAULT_FILENAME, StateFlags};

@@ -24,7 +24,7 @@ import { rowType } from "./useRefusedDrops";
 export interface RowDrag {
   readonly folders: readonly Folder[];
   readonly items: readonly ItemSummary[];
-  /** The rows of Rover's own that stand first. A drop on "Home", which is the first, goes to the top level. */
+  /** The rows of Strander's own that stand first. A drop on "Home", which is the first, goes to the top level. */
   readonly first: readonly string[];
   readonly onMove: (what: Movable, spot: Spot) => void;
 }

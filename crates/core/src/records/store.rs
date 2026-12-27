@@ -1,10 +1,11 @@
-//! The database of every record, `rover.db` in the data folder: SQLite, in the app itself. Each function here is one
+//! The database of every record, `strander.db` in the data folder: SQLite, in the app itself. Each function here is one
 //! transaction, so that a change and what [`changes`] says of it are both there or neither is, whatever happens to
 //! the app meanwhile. Another process can read and write it at the same time.
 //!
-//! What cannot be read is refused and stays as it is, and so does what a newer Rover wrote.
+//! What cannot be read is refused and stays as it is, and so does what a newer Strander wrote.
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -24,7 +25,9 @@ mod projects;
 mod reminders;
 mod update;
 
-pub(super) const FILE_NAME: &str = "rover.db";
+pub(super) const FILE_NAME: &str = "strander.db";
+/// The name of the database while Strander was called Rover.
+const FORMER_FILE_NAME: &str = "rover.db";
 /// The tables of the last version. Every change of one, or of what one says, is made here and as a new step of
 /// [`update::STEPS`], for the databases that are there.
 const TABLES: &str = include_str!("store/schema.sql");
@@ -35,13 +38,16 @@ const WAIT: Duration = Duration::from_secs(5);
 #[derive(Debug)]
 pub(super) struct Store {
     data_folder: PathBuf,
+    /// Where Strander kept the database while it was called Rover.
+    former_folder: Option<PathBuf>,
     connection: Mutex<Option<Connection>>,
 }
 
 impl Store {
-    pub(super) fn new(data_folder: &Path) -> Self {
+    pub(super) fn new(data_folder: &Path, former_folder: Option<&Path>) -> Self {
         Self {
             data_folder: data_folder.to_owned(),
+            former_folder: former_folder.map(Path::to_owned),
             connection: Mutex::new(None),
         }
     }
@@ -71,7 +77,12 @@ impl Store {
         let mut kept = (self.connection.lock()).unwrap_or_else(PoisonError::into_inner);
         let connection = match &mut *kept {
             Some(connection) => connection,
-            None => kept.insert(open(&self.data_folder, update::STEPS)?),
+            None => {
+                if let Some(former) = &self.former_folder {
+                    take_over(former, &self.data_folder)?;
+                }
+                kept.insert(open(&self.data_folder, update::STEPS)?)
+            }
         };
         let done = (|| {
             let transaction = connection.transaction_with_behavior(behavior)?;
@@ -85,6 +96,22 @@ impl Store {
         }
         done
     }
+}
+
+/// Copies the database from when Strander was called Rover, once: when there is none of Strander yet. That one stays as it
+/// is, for the person to go back to.
+fn take_over(former_folder: &Path, data_folder: &Path) -> Result<(), RecordError> {
+    let on_disk = |error: io::Error| RecordError::Storage(error.to_string());
+    let former = former_folder.join(FORMER_FILE_NAME);
+    if fs::exists(data_folder.join(FILE_NAME)).map_err(on_disk)?
+        || !fs::exists(&former).map_err(on_disk)?
+    {
+        return Ok(());
+    }
+    fs::create_dir_all(data_folder).map_err(on_disk)?;
+    update::copy(&former, data_folder, FILE_NAME)?;
+    log::info!("The database from when Strander was called Rover was copied.");
+    Ok(())
 }
 
 /// Opens the database and brings it to the version after the last of `steps`.
@@ -121,7 +148,7 @@ fn open(data_folder: &Path, steps: &[Step]) -> Result<Connection, RecordError> {
     Ok(connection)
 }
 
-/// Makes the tables of a new database, with what an older Rover kept in files, or brings those of an older version to
+/// Makes the tables of a new database, with what an older Strander kept in files, or brings those of an older version to
 /// this one, all at once or not at all.
 fn prepare(
     connection: &mut Connection,
@@ -131,7 +158,7 @@ fn prepare(
     // Only outside a transaction, and SQLite as it is built here has them on.
     connection.pragma_update(None, "foreign_keys", false)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    // Another Rover can have made them since the file was opened, also a newer one.
+    // Another Strander can have made them since the file was opened, also a newer one.
     let found = version(&transaction)?;
     let left = steps_left(found, steps)?;
     if found == 0 {

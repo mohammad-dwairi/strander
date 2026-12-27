@@ -73,7 +73,7 @@ impl<L: Log> LimitedLog<L> {
                     .level(record.level().min(Level::Warn))
                     .target(module_path!())
                     .args(format_args!(
-                        "Rover drops {kind} past {CORE_LINES} in a minute: {dropped} since the last notice"
+                        "Strander drops {kind} past {CORE_LINES} in a minute: {dropped} since the last notice"
                     ))
                     .build(),
             );
@@ -141,7 +141,7 @@ mod tests {
         fn count(&self, text: &str) -> (usize, usize) {
             let lines = std::mem::take(&mut *self.log.lines.lock().unwrap());
             let count = |text: &str| lines.iter().filter(|line| line.1.contains(text)).count();
-            (count(text), count("Rover drops"))
+            (count(text), count("Strander drops"))
         }
     }
 
@@ -247,14 +247,14 @@ mod tests {
         let lines = log.log.lines.lock().unwrap();
         let notices: Vec<_> = lines
             .iter()
-            .filter(|line| line.1.contains("Rover drops"))
+            .filter(|line| line.1.contains("Strander drops"))
             .map(|line| line.1.as_str())
             .collect();
         assert_eq!(
             notices,
             [
-                "Rover drops lines that are no warning past 300 in a minute: 1 since the last notice",
-                "Rover drops lines that are no warning past 300 in a minute: 4700 since the last notice",
+                "Strander drops lines that are no warning past 300 in a minute: 1 since the last notice",
+                "Strander drops lines that are no warning past 300 in a minute: 4700 since the last notice",
             ]
         );
     }

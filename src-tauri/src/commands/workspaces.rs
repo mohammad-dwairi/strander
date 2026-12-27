@@ -1,8 +1,8 @@
 //! The person's workspaces.
 
-use rover_core::records::{LastSaved, Records, Workspace};
-use rover_core::values::{Id, Line};
 use serde::Deserialize;
+use strander_core::records::{LastSaved, Records, Workspace};
+use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
 

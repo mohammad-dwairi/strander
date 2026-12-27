@@ -100,7 +100,7 @@ impl<T: DeserializeOwned> FromSql for Word<T> {
         let word: StrDeserializer<'_, Error> = value.as_str()?.into_deserializer();
         T::deserialize(word)
             .map(Self)
-            .map_err(|_| refused("it is no word that Rover knows"))
+            .map_err(|_| refused("it is no word that Strander knows"))
     }
 }
 

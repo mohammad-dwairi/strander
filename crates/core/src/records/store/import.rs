@@ -1,4 +1,4 @@
-//! What an older Rover kept in JSON files beside where the database is now: `projects.json` with the workspaces and the
+//! What an older Strander kept in JSON files beside where the database is now: `projects.json` with the workspaces and the
 //! projects, the items of each in the folder `items`, and the reminders in the folder `reminders`.
 //!
 //! The files are read into a new database whole, or it is not made and they stay as they are. After that they are put
@@ -28,7 +28,7 @@ mod version_2;
 const SET_ASIDE: &str = "before-database";
 const REMINDERS: &str = "reminders";
 const REMINDERS_VERSION: u64 = 1;
-/// The version of the `projects.json` that is left in the place of the old one, and has nothing in it: an older Rover
+/// The version of the `projects.json` that is left in the place of the old one, and has nothing in it: an older Strander
 /// refuses it, where it would begin anew without the file.
 const MOVED: u64 = projects_file::VERSION + 1;
 
@@ -137,8 +137,8 @@ pub(super) fn set_aside(data_folder: &Path) {
         return;
     }
     match move_files(data_folder, &path) {
-        Ok(folder) => log::info!("The files of an older Rover are in {folder} now."),
-        Err(error) => log::warn!("The files of an older Rover were not put aside: {error}"),
+        Ok(folder) => log::info!("The files of an older Strander are in {folder} now."),
+        Err(error) => log::warn!("The files of an older Strander were not put aside: {error}"),
     }
 }
 
@@ -190,7 +190,7 @@ fn reminders_path(data_folder: &Path, workspace: crate::values::Id) -> std::path
         .join(format!("{workspace}.json"))
 }
 
-/// The name of a file with that of its folder, for the log: both are Rover's own.
+/// The name of a file with that of its folder, for the log: both are Strander's own.
 fn name_of(path: &Path) -> String {
     let folder = path.parent().and_then(Path::file_name);
     let names = folder.into_iter().chain(path.file_name());

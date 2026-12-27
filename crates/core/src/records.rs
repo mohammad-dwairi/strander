@@ -1,4 +1,4 @@
-//! What a person keeps in Rover: workspaces, in each its projects, and in each project its items: plans and documents.
+//! What a person keeps in Strander: workspaces, in each its projects, and in each project its items: plans and documents.
 //! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
@@ -33,7 +33,7 @@ pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};
 use store::Store;
 
-/// The most workspaces Rover keeps.
+/// The most workspaces Strander keeps.
 pub const MOST_WORKSPACES: usize = 50;
 /// The most projects a workspace has, so that its list stays quick to read and to draw.
 pub const MOST_PROJECTS: usize = 500;
@@ -52,7 +52,13 @@ pub struct Records(Arc<Store>);
 impl Records {
     /// The records kept in `data_folder`, which the first call creates. Nothing is read until then.
     pub fn new(data_folder: &Path) -> Self {
-        Self(Arc::new(Store::new(data_folder)))
+        Self(Arc::new(Store::new(data_folder, None)))
+    }
+
+    /// The same, but when there are none yet the first call copies those that Strander kept in `former_folder` while it was
+    /// called Rover.
+    pub fn new_or_from(data_folder: &Path, former_folder: &Path) -> Self {
+        Self(Arc::new(Store::new(data_folder, Some(former_folder))))
     }
 
     /// Every workspace, the oldest first.
@@ -528,7 +534,7 @@ pub enum RecordError {
     LinkToItself,
     #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
-    #[error("A file of items that an older Rover wrote is damaged: {0}")]
+    #[error("A file of items that an older Strander wrote is damaged: {0}")]
     ItemsDamaged(String),
     #[error("The reminder does not exist in this workspace.")]
     ReminderNotFound,
@@ -536,13 +542,15 @@ pub enum RecordError {
     ReminderChanged,
     #[error("There are {MOST_REMINDERS} reminders already.")]
     TooManyReminders,
-    #[error("A file of reminders that an older Rover wrote is damaged: {0}")]
+    #[error("A file of reminders that an older Strander wrote is damaged: {0}")]
     RemindersDamaged(String),
-    #[error("A newer version of Rover wrote the records.")]
+    #[error("A newer version of Strander wrote the records.")]
     NewerVersion,
     #[error("The records are damaged: {0}")]
     Damaged(String),
-    #[error("The records could not be brought to this version of Rover, and are as they were: {0}")]
+    #[error(
+        "The records could not be brought to this version of Strander, and are as they were: {0}"
+    )]
     UpdateFailed(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),

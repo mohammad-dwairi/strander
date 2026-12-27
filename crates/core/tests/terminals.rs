@@ -5,9 +5,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use rover_core::terminals::{Size, TerminalError, Terminals};
-use rover_core::values::Id;
 use serde_json::{from_value, json};
+use strander_core::terminals::{Size, TerminalError, Terminals};
+use strander_core::values::Id;
 use tokio::time::timeout;
 
 const LONG: Duration = Duration::from_secs(20);
@@ -69,7 +69,7 @@ async fn should_run_the_shell_in_the_folder_with_a_terminal_and_letters_of_every
     let shown = read_until(&terminals, id(1), "UTF-8=").await;
 
     assert!(shown.contains("on=31 97="), "{shown}");
-    assert!(shown.contains("as=xterm-256color=Rover="), "{shown}");
+    assert!(shown.contains("as=xterm-256color=Strander="), "{shown}");
     let name = path.file_name().unwrap().to_str().unwrap();
     let shown: String = shown.split_whitespace().collect();
     assert!(shown.contains(&format!("{name}=on=")), "{shown}");

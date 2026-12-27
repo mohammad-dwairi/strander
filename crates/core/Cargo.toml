@@ -1,6 +1,6 @@
 [package]
-name = "rover-core"
-description = "What Rover does without a window"
+name = "strander-core"
+description = "What Strander does without a window"
 version.workspace = true
 edition.workspace = true
 

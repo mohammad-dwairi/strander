@@ -1,5 +1,5 @@
 {
-  "name": "rover",
+  "name": "strander",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "format": "prettier --write . && cargo fmt --all",
     "check": "pnpm install --frozen-lockfile && pnpm check:page && pnpm check:rust",
     "check:page": "prettier --check . && eslint . && stylelint \"src/**/*.css\" && tsc && tsc -p tsconfig.page.json && tsc -p e2e && vitest run && pnpm build",
-    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --features rover/e2e --locked -- -D warnings && pnpm types && cargo test --workspace --locked && pnpm check:types",
+    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --features strander/e2e --locked -- -D warnings && pnpm types && cargo test --workspace --locked && pnpm check:types",
     "check:app": "pnpm install --frozen-lockfile && tauri build --debug --no-bundle --features e2e -- --locked && wdio run e2e/wdio.conf.ts",
     "types": "rm -rf src/ipc/types && cargo test --workspace --locked export_bindings",
     "check:types": "! git status --porcelain -- src/ipc/types | grep ."

@@ -201,7 +201,7 @@ const textOf = (id: string) => {
   return "text" in content ? content.text : content;
 };
 
-/** Starts Rover, which enters the only workspace. */
+/** Starts Strander, which enters the only workspace. */
 async function enter() {
   render(<App />);
   await screen.findByRole("textbox", { name: "Write something down" });
@@ -272,7 +272,7 @@ describe("the home of a project", () => {
     failures.list_items = "item.damaged";
     await goTo("Checkout speed");
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "Rover left it untouched",
+      "Strander left it untouched",
     );
     failures = {};
 

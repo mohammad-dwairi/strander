@@ -14,7 +14,7 @@ use super::LocalError;
 ///
 /// # Errors
 ///
-/// Fails, and leaves the file as it is, when it cannot be read, when a newer version of Rover wrote it and when it does
+/// Fails, and leaves the file as it is, when it cannot be read, when a newer version of Strander wrote it and when it does
 /// not parse. What a person wrote is in it, so it is never replaced by an empty one.
 pub(crate) fn read<T: DeserializeOwned>(
     path: &Path,

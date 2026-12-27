@@ -2,10 +2,10 @@
 
 use std::fmt::Display;
 
-use rover_core::records::RecordError;
-use rover_core::terminals::TerminalError;
 use serde::Serialize;
 use serde_json::{Value, json};
+use strander_core::records::RecordError;
+use strander_core::terminals::TerminalError;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -62,7 +62,7 @@ impl CommandError {
         Self::new(
             ErrorKind::Internal,
             "app.internal",
-            "Something went wrong in Rover.".into(),
+            "Something went wrong in Strander.".into(),
             Some(json!({ "id": id })),
         )
     }
@@ -123,7 +123,7 @@ impl From<RecordError> for CommandError {
                 log::error!("The database was not brought to this version: {cause}");
                 return Self::user(
                     "records.update-failed",
-                    "The records could not be brought to this version of Rover.",
+                    "The records could not be brought to this version of Strander.",
                 );
             }
             RecordError::Storage(_) => return Self::internal(error),

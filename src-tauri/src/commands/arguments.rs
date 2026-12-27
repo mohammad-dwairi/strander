@@ -1,7 +1,7 @@
 //! The arguments of a command.
 //!
 //! A command takes its arguments as one structure that refuses unknown fields, wrapped in [`Checked`]. The values in it
-//! come from `rover_core::values` or refuse what is out of their limit in another way while the structure is read, so a
+//! come from `strander_core::values` or refuse what is out of their limit in another way while the structure is read, so a
 //! command never runs on arguments it would refuse.
 
 use serde::de::Deserialize;
