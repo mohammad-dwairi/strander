@@ -114,7 +114,7 @@ export function ProjectSettings({
         apart={
           <div className={styles.danger}>
             <p className={styles.what}>
-              Deletes the project and everything in it, for good.
+              Deletes the project and everything in it. This can’t be undone.
             </p>
             <Button
               isDisabled={change.isPending}

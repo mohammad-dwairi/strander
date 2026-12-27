@@ -229,6 +229,29 @@ describe("the terminals", () => {
     await waitFor(() => expect(called("close_terminal")).toHaveLength(1));
   });
 
+  it("should change places without a word to what runs in them, and stay on screen", async () => {
+    const { user } = await start();
+    await user.click(screen.getByRole("button", { name: "New terminal" }));
+    await waitFor(() => expect(shells.size).toBe(2));
+    const before = calls.length;
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("button", { name: "Local" }),
+    });
+    await user.click(
+      await screen.findByRole("menuitem", { name: /Move right/ }),
+    );
+
+    expect(tabs()).toEqual(["Local (2)", "Local"]);
+    await waitFor(() => expect(terminalHasFocus()).toBe(true));
+    expect(calls).toHaveLength(before);
+    expect(
+      screen
+        .getByRole("button", { name: "Local (2)" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+  });
+
   it("should close with the last shell that ends", async () => {
     const { id, terminals } = await start();
 

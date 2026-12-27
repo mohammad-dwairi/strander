@@ -98,6 +98,11 @@ src/                the page
   nowhere else: no page, list or tab offers to edit or to delete a project. Most people of an organisation will only read
   one, so its page has to make sense without. Before a project is deleted, the person types its name.
 - **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
+- **The order of tabs is the person's own.** `components/TabOrder.tsx` gives it to every row of tabs, so that all of them
+  move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
+  drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
+  The projects keep their order at the next launch, and the items do not, because no launch opens them again.
+- **Before something is deleted**, Rover says what goes, and then "This can’t be undone.", in these words each time.
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login

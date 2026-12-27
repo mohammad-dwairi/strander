@@ -1,5 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -658,6 +659,10 @@ describe("the projects that are open", () => {
       .getAllByRole("button")
       .find((tab) => tab.getAttribute("aria-current"))
       ?.textContent?.replace(/^[A-Z]{2}/, "");
+  const tabButton = (name: string) =>
+    within(screen.getByRole("navigation", { name: "Open projects" }))
+      .getAllByRole("button", { name: new RegExp(`${name}$`) })
+      .find((button) => !button.getAttribute("aria-label"))!;
   const openBoth = async () => {
     await show("Checkout speed");
     await openProjects();
@@ -770,6 +775,19 @@ describe("the projects that are open", () => {
         "menuitem",
       ),
     ).toHaveLength(1);
+  });
+
+  it("should stand in the order that the person gives them, also at the next launch", async () => {
+    await openBoth();
+    act(() => tabButton("Teach consensus").focus());
+    await user.keyboard("{Meta>}{Alt>}{ArrowLeft}{/Alt}{/Meta}");
+    expect(tabs()).toEqual(["Teach consensus", "Checkout speed"]);
+    expect(current()).toBe("Teach consensus");
+    cleanup();
+
+    await show("Checkout speed");
+
+    expect(tabs()).toEqual(["Teach consensus", "Checkout speed"]);
   });
 
   it("should never offer to create another from inside one", async () => {

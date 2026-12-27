@@ -1,0 +1,47 @@
+.dragged {
+  opacity: 0.5;
+}
+
+/* The spot between two tabs that a drop goes to. Over the row, whose edge would cut it. */
+.line {
+  position: fixed;
+  z-index: 5;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: translateX(-1px);
+}
+
+.line::before {
+  position: absolute;
+  top: -4px;
+  left: -2px;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  content: "";
+}
+
+/* What is dragged, beside the pointer. */
+.preview {
+  position: fixed;
+  z-index: 5;
+  max-width: 240px;
+  padding: 5px 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-strong);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  transform: translate(10px, 12px);
+  white-space: nowrap;
+}
+
+.preview[data-left] {
+  transform: translate(calc(-100% - 6px), 12px);
+}

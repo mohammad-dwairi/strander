@@ -280,6 +280,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
               openId={project.id}
               onGoTo={goTo}
               onClose={closeProject}
+              onMove={places.moveProject}
             />
           )
         }
@@ -411,6 +412,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
                       onClose={closeItem}
+                      onMove={places.moveItem}
                     />
                     <span
                       className={styles.actions}
