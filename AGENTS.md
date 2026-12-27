@@ -220,6 +220,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   it out. `git/log.rs` gives the commits in parts of 200, in Git's own order, because any other order reads the whole history first. They
   are read again once a branch moves, and not every two seconds. A search goes through the messages, and a start of a hash finds its commit. A
   merge is compared with its first parent.
+- **The worktrees** take turns with the commits in the panel "Git", `git/worktree.rs` and `WorktreeList.tsx`, because agents work in them. Each row
+  has what is checked out, its folder, its last commit and how many files are changed. That a worktree exists is read in the linked folder. What
+  is in the others is read only once the person allowed it, for each codebase, `reads_worktrees`, and this can be taken back in the menu of the panel.
+  Only the rows in sight are read, every ten seconds, and the chosen one every two. A file that was changed there has a tab, named by the folder of the worktree.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
 - **What changed in a file** has a tab of its own, "changes", with both states beside each other, and marks beside the lines in the editor.
@@ -384,7 +388,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
 everything through commands, holds no secret and never reaches the network. It never reads a file itself: the core reads
-and writes for it what is in the codebases that a person linked and the files that they attached, and nothing else. The processes
+and writes for it what is in the codebases that a person linked and the files that they attached, reads the worktrees that they allowed, and nothing else. The processes
 that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, and the app for an attached file.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
@@ -431,13 +435,17 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
   so that no program looks like a picture.
 - Git's own folder, `.git`, is neither listed nor read nor written, under any spelling that the disk of a Mac takes for it, because
   what stands in it can start programs.
-- The core runs Git in the folder of a linked codebase alone, never in a repository around it, and decides every argument. The
+- The core runs Git in the folder of a linked codebase and in the worktrees that the person allowed alone, never in a repository around it, and decides every argument. The
   page names a codebase by its id, a file by its way and a branch by its name, which never starts with a dash. Git is given the
   names of files as names, not as patterns. A commit is named by its whole hash alone, and what a person looks for is given to it as text.
 - What is read of Git while a person only looks starts no other program and reaches no network, whatever the settings of a
   repository say: no watcher of files, no filter, no hook, no missing part from a remote, no check of a signature. `tests/git.rs` proves it. What the
   person asks for runs the hooks of the repository, as everywhere. Only they ask for a commit, a pull or a push, with a button
   or a key: nothing fetches by itself.
+- The worktrees of a repository can be outside of the folder that a person linked. Strander reads them once the person said so in the window, for each
+  codebase, and never writes in one. No command takes the path of one: the page names it by an id, which the core looks up in the list of the repository
+  each time. A repository can name any folder there, so the folder has to name this repository too, with a `.git` that is no link, and the rules on
+  which folder can be linked bind it as well. Only what was changed there, and the text of a file, can be asked for, and it is read as in a codebase.
 - Git can ask nothing: a password or a key comes from the person's keychain or agent. Strander keeps neither.
 - What Git and a hook say reaches the person as text and never the log, and so do the names of branches, files and authors, and what a commit says or a person looks for in it.
 - Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn

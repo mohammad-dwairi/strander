@@ -26,7 +26,7 @@ import type { ColumnName } from "./types/ColumnName";
 import type { CommandError } from "./types/CommandError";
 import type { CommentChange } from "./types/CommentChange";
 import type { CommentDeletion } from "./types/CommentDeletion";
-import type { CommitFile } from "./types/CommitFile";
+import type { FileStates } from "./types/FileStates";
 import type { CommitOfCodebase } from "./types/CommitOfCodebase";
 import type { CommitRead } from "./types/CommitRead";
 import type { Commits } from "./types/Commits";
@@ -100,11 +100,16 @@ import type { TrackerChange } from "./types/TrackerChange";
 import type { TrackerDeletion } from "./types/TrackerDeletion";
 import type { TrackersOfProject } from "./types/TrackersOfProject";
 import type { TrackerSummary } from "./types/TrackerSummary";
+import type { Worktree } from "./types/Worktree";
+import type { WorktreeAccess } from "./types/WorktreeAccess";
+import type { WorktreeOfCodebase } from "./types/WorktreeOfCodebase";
+import type { FileOfWorktree } from "./types/FileOfWorktree";
 import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
+  allow_worktrees: { args: WorktreeAccess; result: Codebase };
   attach_files: { args: NewAttachments; result: AttachedFiles | null };
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
@@ -130,6 +135,8 @@ export interface Commands {
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
   list_branches: { args: CodebaseOfProject; result: Branch[] };
+  /** As the repository names them. Nothing is read in them. */
+  list_worktrees: { args: CodebaseOfProject; result: Worktree[] };
   list_commits: { args: CommitsOfCodebase; result: Commits };
   list_code_folders: { args: CodeFolders; result: CodeFolder[] };
   list_codebases: { args: CodebasesOfProject; result: Codebase[] };
@@ -143,8 +150,10 @@ export interface Commands {
   open_attachment: { args: OneAttachment; result: null };
   pull_commits: { args: Pull; result: null };
   push_commits: { args: CodebaseOfProject; result: null };
+  read_worktree: { args: WorktreeOfCodebase; result: GitState };
+  read_worktree_file: { args: FileOfWorktree; result: FileStates };
   read_commit: { args: CommitOfCodebase; result: CommitRead };
-  read_commit_file: { args: FileOfCommit; result: CommitFile };
+  read_commit_file: { args: FileOfCommit; result: FileStates };
   /** Nothing when the last commit has no such file. */
   read_committed_file: { args: CommittedFile; result: string | null };
   /** Nothing when it has no Git. */
@@ -210,6 +219,7 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  allow_worktrees: true,
   attach_files: true,
   change_folder: true,
   change_item: true,
@@ -235,6 +245,7 @@ export const commandNames = Object.keys({
   link_items: true,
   list_branches: true,
   list_commits: true,
+  list_worktrees: true,
   list_code_folders: true,
   list_codebases: true,
   list_folders: true,
@@ -251,6 +262,8 @@ export const commandNames = Object.keys({
   push_commits: true,
   read_code_file: true,
   read_commit: true,
+  read_worktree: true,
+  read_worktree_file: true,
   read_commit_file: true,
   read_committed_file: true,
   read_git_state: true,

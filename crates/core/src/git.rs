@@ -12,19 +12,22 @@ mod branch;
 mod log;
 mod run;
 mod state;
+mod worktree;
 
 use std::path::{Path, PathBuf};
 
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer};
+use tokio::task;
 use ts_rs::TS;
 
-use crate::code::{CodeError, LARGEST_FILE, Way, plain_text};
+use crate::code::{Code, CodeError, LARGEST_FILE, Way, plain_text};
 use crate::values::{Line, Text};
 pub use branch::{Branch, BranchName};
-pub use log::{Commit, CommitFile, CommitId, CommitLabel, CommitRead, Commits, LabelKind};
+pub use log::{Commit, CommitId, CommitLabel, CommitRead, Commits, FileStates, LabelKind};
 use run::{Done, Git as Program};
 pub use state::{ChangeKind, GitChange, GitState};
+pub use worktree::{Worktree, WorktreeId};
 
 /// How much Git may say about the files that were changed, in bytes.
 const LONGEST_LIST: usize = 8 * 1024 * 1024;
@@ -75,6 +78,20 @@ impl Repository {
     ///
     /// Fails when Git is not there or refuses the repository.
     pub async fn state(&self) -> Result<GitState, GitError> {
+        // A folder that is ignored as a whole is one entry, and Git does not look into it.
+        self.status("--ignored=matching").await
+    }
+
+    /// The same without what Git ignores, which takes less time.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Repository::state`] does.
+    pub async fn changes(&self) -> Result<GitState, GitError> {
+        self.status("--ignored=no").await
+    }
+
+    async fn status(&self, ignored: &str) -> Result<GitState, GitError> {
         let git = Program::reading(&self.0).await?;
         let done = git
             .clone()
@@ -85,8 +102,7 @@ impl Repository {
                 "--branch",
                 "-z",
                 "--untracked-files=all",
-                // A folder that is ignored as a whole is one entry, and Git does not look into it.
-                "--ignored=matching",
+                ignored,
                 "--no-renames",
                 // Else Git would run in each of them, with settings of their own.
                 "--ignore-submodules=dirty",
@@ -116,11 +132,81 @@ impl Repository {
     /// # Errors
     ///
     /// Fails when one of them is too large or no text.
-    pub async fn file_of_commit(&self, id: &CommitId, way: &Way) -> Result<CommitFile, GitError> {
+    pub async fn file_of_commit(&self, id: &CommitId, way: &Way) -> Result<FileStates, GitError> {
         let git = Program::reading(&self.0).await?;
-        Ok(CommitFile {
+        Ok(FileStates {
             before: text_at(&git, &format!("{}^1", id.as_str()), way).await?,
             after: text_at(&git, id.as_str(), way).await?,
+        })
+    }
+
+    /// The worktrees of the repository, the main one first, with the last commit of each. It is read in the folder of this
+    /// one, and nothing is read in the others.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Git is not there or refuses the repository.
+    pub async fn worktrees(&self) -> Result<Vec<Worktree>, GitError> {
+        let git = Program::reading(&self.0).await?;
+        let mut worktrees = self.named_worktrees(&git).await?;
+        let mut args = vec!["--no-walk", "--ignore-missing"];
+        args.extend((worktrees.iter()).filter_map(|one| Some(one.head.as_ref()?.as_str())));
+        if args.len() == 2 {
+            return Ok(worktrees);
+        }
+        let commits = Commit::parse_all(&log_of(&git, &args).await?.output);
+        for worktree in &mut worktrees {
+            let last = (commits.iter()).find(|commit| Some(&commit.id) == worktree.head.as_ref());
+            worktree.commit = last.cloned();
+        }
+        Ok(worktrees)
+    }
+
+    /// The folder of the worktree `id`, once it is sure that it belongs to this repository: that it is named here does not
+    /// say so. Whether the person lets Strander read it is for the caller to know.
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no such worktree, or its folder is not there.
+    pub async fn worktree(&self, id: &WorktreeId) -> Result<PathBuf, GitError> {
+        let git = Program::reading(&self.0).await?;
+        let worktrees = self.named_worktrees(&git).await?;
+        let named = worktrees.iter().find(|worktree| worktree.id == *id);
+        let named = PathBuf::from(&named.ok_or(GitError::NoWorktree)?.folder);
+        let common = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+        let common = git.run(&common).await?.well()?.output;
+        let common = String::from_utf8_lossy(&common)
+            .trim_end_matches('\n')
+            .to_owned();
+        task::spawn_blocking(move || worktree::belonging(&named, Path::new(&common)))
+            .await
+            .map_err(|error| GitError::System(error.to_string()))?
+            .ok_or(GitError::NoWorktree)
+    }
+
+    async fn named_worktrees(&self, git: &Program) -> Result<Vec<Worktree>, GitError> {
+        let list = ["worktree", "list", "--porcelain", "-z"];
+        let done = git.run(&list).await?;
+        if !done.is_well && !done.is_cut {
+            return Err(done.into());
+        }
+        Ok(Worktree::parse_all(&done.output, &self.0))
+    }
+
+    /// The text of the file at `way` in the last commit, and as it is on the disk by now.
+    ///
+    /// # Errors
+    ///
+    /// Fails when one of them is too large or no text.
+    pub async fn file_now(&self, way: &Way) -> Result<FileStates, GitError> {
+        let after = match Code::new(&self.0).read(way.clone(), None).await {
+            Ok(file) => file.map(|file| file.text),
+            Err(CodeError::NotFound) => None,
+            Err(error) => return Err(error.into()),
+        };
+        Ok(FileStates {
+            before: self.committed(way).await?,
+            after,
         })
     }
 
@@ -537,6 +623,10 @@ pub enum GitError {
     Nothing,
     #[error("There is no such branch.")]
     NoBranch,
+    #[error("There is no such worktree.")]
+    NoWorktree,
+    #[error("The person did not let Strander read the worktrees.")]
+    WorktreesNotAllowed,
     #[error("There is no such commit.")]
     NoCommit,
     #[error("Git takes no such name for a branch.")]

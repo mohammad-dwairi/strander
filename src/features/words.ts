@@ -158,6 +158,10 @@ const reasons: Record<string, string> = {
     "Git does not know who commits. Set your name and address in the terminal, with “git config --global user.name” and “git config --global user.email”, then commit again.",
   "git.nothing": "The files that you chose have no uncommitted changes.",
   "git.no-branch": "This branch does not exist any more.",
+  "git.no-worktree":
+    "This worktree does not exist any more, or it belongs to another repository.",
+  "git.worktrees-not-allowed":
+    "Strander does not read the worktrees of this codebase until you allow it.",
   "git.no-commit": "This commit does not exist any more.",
   "git.no-branch-name":
     "Git takes no such name for a branch. Use letters, digits, dashes and slashes.",

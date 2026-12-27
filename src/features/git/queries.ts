@@ -10,10 +10,12 @@ import {
 import { useEffect, useRef } from "react";
 import { call } from "../../ipc/commands";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
+import type { Codebase } from "../../ipc/types/Codebase";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { PullKind } from "../../ipc/types/PullKind";
 import type { CodeFiles } from "../code/codeFiles";
-import { AGAIN } from "../code/queries";
+import { AGAIN, codebasesKey } from "../code/queries";
+import { noteSaved } from "../lastSaved";
 
 /** A repository that takes long to be read is read less often, so that it is at rest most of the time. */
 const REST = 10;
@@ -22,7 +24,13 @@ const stateKey = (codebaseId?: string) => ["git-state", codebaseId ?? ""];
 const branchesKey = (codebaseId: string) => ["git-branches", codebaseId];
 const commitsKey = (codebaseId: string) => ["git-commits", codebaseId];
 
-/** How long the last reading of each codebase took, in milliseconds. */
+/** How often a worktree is read that is in the list alone, in milliseconds. */
+const SELDOM = 10_000;
+
+const worktreesKey = (codebaseId: string) => ["git-worktrees", codebaseId];
+const worktreeKey = (codebaseId: string) => ["git-worktree", codebaseId];
+
+/** How long the last reading of each codebase and worktree took, in milliseconds. */
 const took = new Map<string, number>();
 
 /**
@@ -145,6 +153,73 @@ export function useCommitFile(
     queryFn: () => call("read_commit_file", { codebase, commit, path }),
     staleTime: Infinity,
     gcTime: 0,
+  });
+}
+
+/** The worktrees of the repository, the main one first. An agent makes one at any time. */
+export function useWorktrees(codebase: CodebaseOfProject, isShown = true) {
+  return useQuery({
+    queryKey: worktreesKey(codebase.id),
+    queryFn: isShown ? () => call("list_worktrees", codebase) : skipToken,
+    refetchInterval: AGAIN,
+  });
+}
+
+/** What was changed in a worktree since its last commit. Nothing is read without an id. */
+export function useWorktree(
+  codebase: CodebaseOfProject,
+  worktree?: string,
+  isChosen = false,
+) {
+  const timed = `${codebase.id} ${worktree}`;
+  return useQuery({
+    queryKey: [...worktreeKey(codebase.id), "state", worktree],
+    queryFn: worktree
+      ? async () => {
+          const start = performance.now();
+          try {
+            return await call("read_worktree", { codebase, worktree });
+          } finally {
+            took.set(timed, performance.now() - start);
+          }
+        }
+      : skipToken,
+    refetchInterval: () =>
+      Math.max(isChosen ? AGAIN : SELDOM, REST * (took.get(timed) ?? 0)),
+  });
+}
+
+/** The text of a file of a worktree in the last commit there, and as it is on the disk by now. */
+export function useWorktreeFile(
+  codebase: CodebaseOfProject,
+  worktree: string,
+  path: string,
+) {
+  return useQuery({
+    queryKey: [...worktreeKey(codebase.id), "file", worktree, path],
+    queryFn: () =>
+      call("read_worktree_file", { worktree: { codebase, worktree }, path }),
+    refetchInterval: AGAIN,
+    gcTime: 0,
+  });
+}
+
+/** Lets Strander read the worktrees of a codebase, or not any more. */
+export function useAllowWorktrees(codebase: CodebaseOfProject) {
+  const cache = useQueryClient();
+  const { workspaceId, projectId, id } = codebase;
+  return useMutation({
+    mutationFn: (isAllowed: boolean) =>
+      call("allow_worktrees", { codebase, isAllowed }),
+    onSuccess: (changed) => {
+      noteSaved(cache, workspaceId);
+      cache.setQueryData<Codebase[]>(
+        codebasesKey(workspaceId, projectId),
+        (all) => all?.map((one) => (one.id === id ? changed : one)),
+      );
+      // What was read before is gone too, also from a tab.
+      void cache.resetQueries({ queryKey: worktreeKey(id) });
+    },
   });
 }
 

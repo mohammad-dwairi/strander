@@ -22,10 +22,16 @@
 .sides > span {
   position: absolute;
   left: 14px;
+  max-width: calc(50% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sides > span + span {
   left: calc(50% + 14px);
+  /* The buttons are at its end. */
+  max-width: calc(50% - 82px);
 }
 
 .view {

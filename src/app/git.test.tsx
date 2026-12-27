@@ -16,7 +16,11 @@ import type { Commit } from "../ipc/types/Commit";
 import type { CommitOfCodebase } from "../ipc/types/CommitOfCodebase";
 import type { CommitsOfCodebase } from "../ipc/types/CommitsOfCodebase";
 import type { CommittedFile } from "../ipc/types/CommittedFile";
+import type { FileOfWorktree } from "../ipc/types/FileOfWorktree";
 import type { GitState } from "../ipc/types/GitState";
+import type { Worktree } from "../ipc/types/Worktree";
+import type { WorktreeAccess } from "../ipc/types/WorktreeAccess";
+import type { WorktreeOfCodebase } from "../ipc/types/WorktreeOfCodebase";
 import { App } from "./App";
 
 const dates = {
@@ -37,6 +41,7 @@ const codebase = {
   id: id("ee0"),
   folder: "/Users/someone/shop",
   createdAt: dates.createdAt,
+  readsWorktrees: false,
 };
 
 const HASH = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
@@ -49,6 +54,24 @@ const commit = (id: string, subject: string): Commit => ({
   authoredAt: "2026-12-01T08:00:00Z",
   labels: [],
 });
+
+const worktree = (id: string, folder: string, branch: string): Worktree => ({
+  id,
+  folder,
+  branch,
+  commit: commit(HASH, "Ask <b>once</b>"),
+  isLinked: false,
+  isLocked: false,
+  isGone: false,
+});
+const worktrees: Worktree[] = [
+  { ...worktree("aa", codebase.folder, "main"), isLinked: true },
+  {
+    ...worktree("bb", "/tmp/of an agent", "faster"),
+    isLocked: true,
+  },
+  { ...worktree("cc", "/tmp/old", ""), branch: null, isGone: true },
+];
 
 const entry = (name: string) => ({ name, isFolder: false, isPackage: false });
 const folders: Record<string, ReturnType<typeof entry>[]> = {
@@ -65,6 +88,9 @@ const folders: Record<string, ReturnType<typeof entry>[]> = {
 let state: GitState | null;
 let branches: Branch[];
 let commits: Commit[];
+let readsWorktrees: boolean;
+/** The worktrees that were read, and the files in them. */
+let read: string[];
 /** What the list of commits was asked for. */
 let listed: Omit<CommitsOfCodebase, "codebase">[];
 let failing: Record<string, { code: string; details?: unknown }>;
@@ -114,6 +140,8 @@ beforeEach(() => {
     commit(OTHER, "First"),
   ];
   listed = [];
+  readsWorktrees = false;
+  read = [];
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
@@ -133,7 +161,7 @@ beforeEach(() => {
       case "read_last_saved":
         return { at: null };
       case "list_codebases":
-        return [codebase];
+        return [{ ...codebase, readsWorktrees }];
       case "list_code_folders":
         return (args as CodeFolders).folders.map((path) => ({
           path,
@@ -181,6 +209,19 @@ beforeEach(() => {
           before: "fn main() {\n}\n",
           after: "fn main() {\n  ask();\n}\n",
         };
+      case "list_worktrees":
+        return worktrees;
+      case "allow_worktrees":
+        readsWorktrees = (args as WorktreeAccess).isAllowed;
+        return { ...codebase, readsWorktrees };
+      case "read_worktree":
+        read.push((args as WorktreeOfCodebase).worktree);
+        return state;
+      case "read_worktree_file": {
+        const { worktree, path } = args as FileOfWorktree;
+        read.push(`${worktree.worktree} ${path}`);
+        return { before: "fn main() {\n}\n", after: "// <b>agent</b>\n" };
+      }
       case "watch_agents":
         return new Promise(() => {});
       default:
@@ -588,5 +629,79 @@ describe("the commits of a codebase", () => {
     expect(screen.queryByRole("region", { name: "Git" })).toBeNull();
     await user.click(await button("Git"));
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("First");
+  });
+});
+
+describe("the worktrees of a codebase", () => {
+  const openWorktrees = async () => {
+    const opened = await open("Git");
+    await user.click(await screen.findByRole("radio", { name: "Worktrees" }));
+    return {
+      ...opened,
+      list: within(await screen.findByRole("listbox", { name: "Worktrees" })),
+    };
+  };
+  const details = () =>
+    within(screen.getByRole("region", { name: "Worktree details" }));
+
+  it("should read only the linked folder until the person allows the others", async () => {
+    const { list, container } = await openWorktrees();
+    const row = await list.findByRole("option", {
+      name: /of an agent/,
+    });
+    expect(row.textContent).toBe(
+      "fasterof an agentLockedAsk <b>once</b>1 December",
+    );
+    await waitFor(() => expect(read).toEqual(["aa"]));
+    // The question is there at once, with where the worktree is.
+    expect(details().getByText(/It never writes in them/)).toBeTruthy();
+    expect(details().getByText("/tmp/of an agent")).toBeTruthy();
+    const { violations } = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations).toEqual([]);
+
+    await user.click(await button("Allow reading"));
+    await details().findByText("3 uncommitted changes");
+    await waitFor(() => expect(row.textContent).toContain("3 changed"));
+    expect(read).toContain("bb");
+    expect(read).not.toContain("cc");
+
+    await user.click(
+      within(screen.getByRole("region", { name: "Git" })).getByRole("button", {
+        name: "More",
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Stop reading worktrees" }),
+    );
+    expect(await button("Allow reading")).toBeTruthy();
+    expect(row.textContent).not.toContain("changed");
+  });
+
+  it("should show what was changed in a file there, and the commits of its branch", async () => {
+    readsWorktrees = true;
+    await openWorktrees();
+    await user.click(await details().findByText("main.rs"));
+    const page = await screen.findByRole("article", {
+      name: "Changes in main.rs, of an agent",
+    });
+    await waitFor(() => expect(page.textContent).toContain("<b>agent</b>"));
+    expect(read).toContain("bb src/main.rs");
+    expect(await button("main.rs, of an agent")).toBeTruthy();
+
+    await user.click(await button("Show commits"));
+    await screen.findByRole("listbox", { name: "Commits" });
+    await waitFor(() => expect(listed.at(-1)?.branch).toBe("faster"));
+  });
+
+  it("should say so when the folder of one is gone", async () => {
+    readsWorktrees = true;
+    const { list } = await openWorktrees();
+    await user.click(
+      await list.findByRole("option", { name: /HEAD at 4f1c2ab/ }),
+    );
+    await details().findByText(/does not find the folder/);
+    expect(read).not.toContain("cc");
   });
 });

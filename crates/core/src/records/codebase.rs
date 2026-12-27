@@ -21,6 +21,8 @@ pub struct Codebase {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub created_at: OffsetDateTime,
+    /// Whether the person lets Strander read the worktrees of its repository, which can be outside of the folder.
+    pub reads_worktrees: bool,
 }
 
 /// The folder of a codebase: its whole path, without a link on it.

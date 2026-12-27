@@ -51,8 +51,17 @@ impl FolderChoice {
         let Some(folder) = (self.ask)().await else {
             return Ok(None);
         };
+        self.check(&folder).map(Some)
+    }
+
+    /// The folder at `path`, unless no codebase can be there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the folder cannot be a codebase.
+    pub fn check(&self, path: &Path) -> Result<CodebaseFolder, RecordError> {
         let own: Vec<&Path> = self.own.iter().map(PathBuf::as_path).collect();
-        CodebaseFolder::choose(&folder, &self.home, &own).map(Some)
+        CodebaseFolder::choose(path, &self.home, &own)
     }
 }
 

@@ -784,3 +784,84 @@ async fn should_say_what_a_commit_changed_and_give_both_states_of_a_file() {
     let gone: CommitId = from_value(json!("1".repeat(40))).unwrap();
     assert_eq!(repository.commit_read(&gone).await, Err(GitError::NoCommit));
 }
+
+#[tokio::test]
+async fn should_list_the_worktrees_and_read_what_was_changed_in_one() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let agent = folder.with_file_name("of an agent");
+    git(
+        &folder,
+        &["worktree", "add", "-b", "faster", agent.to_str().unwrap()],
+    );
+    commit_past(&agent, "new.rs", "new\n");
+    fs::write(agent.join("main.rs"), "changed\n").unwrap();
+    fs::remove_file(agent.join("new.rs")).unwrap();
+    fs::write(agent.join(".git-not"), "").unwrap();
+
+    for (from, linked) in [(&folder, 0), (&agent, 1)] {
+        let repository = at(from);
+        let worktrees = repository.worktrees().await.unwrap();
+        let about = worktrees.iter().map(|one| {
+            let subject = &one.commit.as_ref().unwrap().subject;
+            (one.branch.as_deref().unwrap(), subject.as_str())
+        });
+        assert_eq!(
+            about.collect::<Vec<_>>(),
+            [("main", "First"), ("faster", "Elsewhere")]
+        );
+        assert!(worktrees[linked].is_linked && !worktrees[1 - linked].is_linked);
+        let main = repository.worktree(&worktrees[0].id).await;
+        assert_eq!(main.as_ref(), Ok(&folder));
+        let found = repository.worktree(&worktrees[1].id).await.unwrap();
+        assert_eq!(found, agent);
+
+        let there = at(&found);
+        let state = there.changes().await.unwrap();
+        assert_eq!(state.branch.as_deref(), Some("faster"));
+        assert_eq!(state.changes.len(), 3);
+        let file = there.file_now(&way("main.rs")).await.unwrap();
+        assert_eq!(
+            (file.before.as_deref(), file.after.as_deref()),
+            (Some("fn main() {}\n"), Some("changed\n"))
+        );
+        let gone = there.file_now(&way("new.rs")).await.unwrap();
+        assert_eq!((gone.before.as_deref(), gone.after), (Some("new\n"), None));
+    }
+
+    fs::rename(&agent, folder.with_file_name("moved")).unwrap();
+    let worktrees = at(&folder).worktrees().await.unwrap();
+    assert!(worktrees[1].is_gone);
+    let gone = at(&folder).worktree(&worktrees[1].id).await;
+    assert_eq!(gone, Err(GitError::NoWorktree));
+}
+
+#[tokio::test]
+async fn should_take_no_folder_for_a_worktree_that_does_not_name_the_repository_too() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let agent = folder.with_file_name("agent");
+    git(&folder, &["worktree", "add", agent.to_str().unwrap()]);
+    let another = disk.repository("another");
+    let own = disk.repository("own");
+    let theirs = own.with_file_name("theirs");
+    git(&own, &["worktree", "add", theirs.to_str().unwrap()]);
+    let plain = folder.with_file_name("plain");
+    fs::create_dir(&plain).unwrap();
+    let linked = folder.with_file_name("linked");
+    fs::create_dir(&linked).unwrap();
+    std::os::unix::fs::symlink(folder.join(".git"), linked.join(".git")).unwrap();
+
+    // What came with a repository can say that any folder is one of its worktrees.
+    let says = folder.join(".git/worktrees/agent/gitdir");
+    for place in [&another, &theirs, &plain, &linked] {
+        fs::write(&says, format!("{}\n", place.join(".git").display())).unwrap();
+        let worktrees = at(&folder).worktrees().await.unwrap();
+        let named = worktrees.iter().find(|one| Path::new(&one.folder) == place);
+        let named = named.expect("the repository names it");
+
+        let found = at(&folder).worktree(&named.id).await;
+
+        assert_eq!(found, Err(GitError::NoWorktree), "{place:?}");
+    }
+}

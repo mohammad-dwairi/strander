@@ -18,7 +18,7 @@ export const AGAIN = 2000;
 /** The most folders that the core lists at once. */
 const MOST = 500;
 
-const codebasesKey = (workspaceId: string, projectId: string) => [
+export const codebasesKey = (workspaceId: string, projectId: string) => [
   "codebases",
   workspaceId,
   projectId,

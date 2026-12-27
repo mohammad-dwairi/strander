@@ -212,6 +212,8 @@ impl From<GitError> for CommandError {
             GitError::NoIdentity => "git.no-identity",
             GitError::Nothing => "git.nothing",
             GitError::NoBranch => "git.no-branch",
+            GitError::NoWorktree => "git.no-worktree",
+            GitError::WorktreesNotAllowed => "git.worktrees-not-allowed",
             GitError::NoCommit => "git.no-commit",
             GitError::NoBranchName => "git.no-branch-name",
             GitError::BranchTaken => "git.branch-taken",

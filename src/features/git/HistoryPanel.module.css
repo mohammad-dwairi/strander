@@ -31,6 +31,35 @@
   font-size: 12px;
 }
 
+.views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: 12px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-tab);
+}
+
+.view {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+}
+
+.view[data-selected] {
+  background: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
+
+.view[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 .columns {
   display: flex;
   flex: 1;
@@ -40,6 +69,7 @@
 
 .branches,
 .commits,
+.worktrees,
 .details {
   display: flex;
   flex-direction: column;
@@ -52,7 +82,8 @@
   border-right: 1px solid var(--line-soft);
 }
 
-.commits {
+.commits,
+.worktrees {
   flex: 1 1 0;
 }
 
@@ -200,6 +231,47 @@
   min-width: 80px;
 }
 
+.branch {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  gap: 6px;
+  min-width: 80px;
+}
+
+.branch > svg {
+  flex: none;
+}
+
+.branch > .subject {
+  min-width: 0;
+}
+
+.place,
+.last {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  flex: 0 2 140px;
+}
+
+.last {
+  flex: 1 2 0;
+}
+
+.changed {
+  flex: none;
+  width: 84px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
 .labels {
   display: flex;
   flex: 1 2 auto;
@@ -252,7 +324,8 @@
   text-align: right;
 }
 
-.commit[data-selected] :is(.name, .more, .author, .time) {
+.commit[data-selected]
+  :is(.name, .more, .author, .time, .place, .last, .changed) {
   color: var(--text-default);
 }
 
@@ -315,4 +388,42 @@
   margin-top: 6px;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.worktrees {
+  padding-top: 6px;
+}
+
+.worktrees .labels {
+  flex: none;
+}
+
+.path {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: flex;
+  flex: none;
+  padding: 0 16px 12px;
+}
+
+.allow {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px;
+}
+
+.allow > h3 {
+  margin: 0 0 6px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.allow > p {
+  margin-bottom: 12px;
 }

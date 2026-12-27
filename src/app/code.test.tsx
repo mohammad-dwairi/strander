@@ -89,6 +89,7 @@ beforeEach(() => {
           id: (args as CodebaseOfProject).id,
           folder: chosen,
           createdAt: dates.createdAt,
+          readsWorktrees: false,
         };
         linked = [...linked, codebase];
         return codebase;

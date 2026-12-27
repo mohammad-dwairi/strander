@@ -4,4 +4,8 @@
  * A folder with code on this Mac that a person linked to a project. What is in it is not Strander's: `code` reads and writes
  * the files, and nothing of them is kept here.
  */
-export type Codebase = { id: string, folder: string, createdAt: string, };
+export type Codebase = { id: string, folder: string, createdAt: string, 
+/**
+ * Whether the person lets Strander read the worktrees of its repository, which can be outside of the folder.
+ */
+readsWorktrees: boolean, };

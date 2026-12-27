@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-allow-worktrees"
+description = "Enables the allow_worktrees command without any pre-configured scope."
+commands.allow = ["allow_worktrees"]
+
+[[permission]]
+identifier = "deny-allow-worktrees"
+description = "Denies the allow_worktrees command without any pre-configured scope."
+commands.deny = ["allow_worktrees"]

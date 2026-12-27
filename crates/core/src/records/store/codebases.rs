@@ -59,6 +59,7 @@ impl Store {
                 id,
                 folder,
                 created_at: OffsetDateTime::now_utc(),
+                reads_worktrees: false,
             };
             transaction.execute(
                 "INSERT INTO codebases (id, project_id, folder, created_at) VALUES (?1, ?2, ?3, ?4)",
@@ -67,6 +68,36 @@ impl Store {
             at.begin(transaction, codebase.created_at)?
                 .created(Record::Codebase, id, &codebase)?;
             Ok(codebase)
+        })
+    }
+
+    pub(in crate::records) fn allow_worktrees(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        is_allowed: bool,
+    ) -> Result<Codebase, RecordError> {
+        self.write_place(workspace, Some(project), |transaction, at| {
+            let before = find(transaction, project, id)?.ok_or(RecordError::CodebaseNotFound)?;
+            if before.reads_worktrees == is_allowed {
+                return Ok(before);
+            }
+            let after = Codebase {
+                reads_worktrees: is_allowed,
+                ..before.clone()
+            };
+            transaction.execute(
+                "UPDATE codebases SET reads_worktrees = ?2 WHERE id = ?1",
+                params![id, is_allowed],
+            )?;
+            at.begin(transaction, OffsetDateTime::now_utc())?.changed(
+                Record::Codebase,
+                id,
+                &before,
+                &after,
+            )?;
+            Ok(after)
         })
     }
 
@@ -110,5 +141,6 @@ fn codebase_of(row: &Row<'_>) -> rusqlite::Result<Codebase> {
         id: row.get("id")?,
         folder: row.get("folder")?,
         created_at,
+        reads_worktrees: row.get("reads_worktrees")?,
     })
 }

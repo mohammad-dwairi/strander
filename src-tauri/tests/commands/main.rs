@@ -58,6 +58,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "allow_worktrees",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "isAllowed": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "answer_agent",
         valid_args: r#"{"questionId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "text": "Twice"}"#,
         fails_with: None,
@@ -344,6 +349,11 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "list_worktrees",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "move_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null, "beforeId": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -431,6 +441,16 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "read_ticket",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_worktree",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "worktree": "0123456789abcdef"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_worktree_file",
+        valid_args: r#"{"worktree": {"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "worktree": "0123456789abcdef"}, "path": "src/main.rs"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

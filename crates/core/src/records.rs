@@ -573,6 +573,22 @@ impl Records {
             .await
     }
 
+    /// Lets Strander read the worktrees of the repository in the codebase `id`, or not any more.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read or written.
+    pub async fn allow_worktrees(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        is_allowed: bool,
+    ) -> Result<Codebase, RecordError> {
+        self.on_disk(move |store| store.allow_worktrees(workspace, project, id, is_allowed))
+            .await
+    }
+
     /// Takes the codebase `id` out of `project`, if it is there. Its folder stays as it is.
     ///
     /// # Errors
