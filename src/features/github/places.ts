@@ -1,3 +1,5 @@
+import type { ReviewSpot } from "../../ipc/types/ReviewSpot";
+
 /** A pull request of a codebase. */
 export interface PullRequestPlace {
   readonly codebaseId: string;
@@ -16,11 +18,23 @@ export function pullRequestTabAt(id?: string): PullRequestPlace | undefined {
   return codebaseId ? { codebaseId, number: Number(number) } : undefined;
 }
 
+/** A comment that the person writes right now, which nobody keeps yet. */
+export interface OpenComment {
+  /** That of the comment, also of one that is there already. */
+  readonly id: string;
+  readonly spot: ReviewSpot;
+  readonly text: string;
+  /** The one that is changed, or nothing for a new one. */
+  readonly revision?: number;
+}
+
 /** What a person looks at in a pull request. */
 export interface PullRequestView {
   readonly part: "overview" | "commits" | "files";
   /** The way of the file that is chosen, or nothing for the first one. */
   readonly path?: string;
+  /** What they were writing stays while they look at something else. */
+  readonly writing?: readonly OpenComment[];
 }
 
 export const firstView: PullRequestView = { part: "overview" };

@@ -217,6 +217,9 @@ pub(super) fn delete(
         "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",
         "DELETE FROM items WHERE project_id = ?1",
         "DELETE FROM folders WHERE project_id = ?1",
+        "DELETE FROM review_comments WHERE review_id IN (SELECT reviews.id FROM reviews
+           JOIN codebases ON codebases.id = codebase_id WHERE project_id = ?1)",
+        "DELETE FROM reviews WHERE codebase_id IN (SELECT id FROM codebases WHERE project_id = ?1)",
         "DELETE FROM codebases WHERE project_id = ?1",
         "DELETE FROM projects WHERE id = ?1",
     ] {

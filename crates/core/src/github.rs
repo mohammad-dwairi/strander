@@ -2,12 +2,13 @@
 //!
 //! The person's own `gh`, GitHub's command-line tool, asks for them, so their key stays with it: Strander never asks for the
 //! key and never sees it. It is asked about the one repository that the person turned this on for, and nothing but
-//! `github.com` is reached. Nothing here writes to GitHub.
+//! `github.com` is reached. All of it only reads, but [`send`], which sends a review that the person wrote.
 //!
 //! What GitHub answers was written by anybody. It is read into the types here, and what does not fit is refused.
 
 mod place;
 mod pull;
+mod review;
 mod run;
 
 use std::collections::HashSet;
@@ -22,9 +23,10 @@ use crate::git::{CommitId, FileStates, GitError};
 use crate::programs::{Done, words};
 pub use place::{GitHubPlace, GitHubRepository, place};
 pub use pull::{
-    Check, CheckState, CommitOfPullRequest, FileOfPullRequest, PullRequest, PullRequestFiles,
+    Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, PullRequest, PullRequestFiles,
     PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply, ReviewDecision,
 };
+pub use review::{SendError, Verdict, send};
 use run::Program;
 
 const LIST: &str = include_str!("github/list.graphql");
@@ -37,6 +39,13 @@ const FILES_AT_ONCE: usize = 100;
 const MOST_FILES: usize = 1_000;
 /// How much of what `gh` said reaches the person, from its end.
 const LONGEST_WORDS: usize = 2_000;
+
+/// What is asked of each file. What was changed in it would be most of the answer, so of that there is only where: the numbers
+/// of each head of a hunk, such as `@@ -17,7 +17 @@`, in which a count of one is left out.
+const FILES: &str = r#"[.[] | {filename, status, previous_filename, additions, deletions, hunks: [
+  (.patch // "") | split("\n")[] | select(startswith("@@ "))
+  | capture("^@@ -(?<a>[0-9]+)(,(?<b>[0-9]+))? [+](?<c>[0-9]+)(,(?<d>[0-9]+))? @@")
+  | [.a, .b // "1", .c, .d // "1"] | map(tonumber)]}]"#;
 
 /// What reaches GitHub for the person.
 #[derive(Debug, Clone, Default)]
@@ -142,13 +151,7 @@ impl GitHub {
             let path = format!(
                 "repos/{repository}/pulls/{number}/files?per_page={FILES_AT_ONCE}&page={page}"
             );
-            // Without what was changed in them, which would be most of it.
-            let some: Vec<pull::File> = self
-                .get(
-                    &path,
-                    "[.[] | {filename, status, previous_filename, additions, deletions}]",
-                )
-                .await?;
+            let some: Vec<pull::File> = self.get(&path, FILES).await?;
             let is_last = some.len() < FILES_AT_ONCE;
             files.extend(some.into_iter().filter_map(pull::File::read));
             is_cut = !is_last && files.len() >= MOST_FILES;
@@ -234,6 +237,13 @@ impl GitHub {
             return Err(done.into());
         }
         serde_json::from_slice(&done.output).map_err(|_| unknown())
+    }
+
+    /// Sends `what` to an address of GitHub's REST.
+    async fn post(&self, path: &str, what: &Value) -> Result<Done, GitHubError> {
+        let args = ["--method", "POST", "--input", "-", path];
+        let input = what.to_string().into_bytes();
+        self.program()?.run(&args, Some(input)).await
     }
 
     fn program(&self) -> Result<Program, GitHubError> {

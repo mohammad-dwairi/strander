@@ -3,29 +3,40 @@ import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import type { Check } from "../../ipc/types/Check";
+import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
-import type { Remark } from "../../ipc/types/Remark";
-import { nameOf } from "../code/places";
+import type { Review } from "../../ipc/types/Review";
 import { sentenceMoment } from "../words";
 import styles from "./GitHub.module.css";
-import {
-  checksWords,
-  checkWords,
-  remarkWords,
-  type Said,
-  stateWords,
-} from "./words";
+import type { OpenComment } from "./places";
+import { CommentForm, OneRemark, OwnComment } from "./Remarks";
+import { checksWords, checkWords, type Said, stateWords } from "./words";
 
-export interface PullRequestOverviewProps {
+export interface PullRequestOverviewProps extends ReviewProps {
+  readonly codebase: CodebaseOfProject;
   readonly pull: PullRequestRead;
   readonly now: Date;
   /** Shows what was changed in a file. */
   readonly onOpenFile: (path: string) => void;
 }
 
+export interface ReviewProps {
+  /** What the person did not send yet. */
+  readonly review?: Review;
+  /** The comments that they write right now. */
+  readonly writing: readonly OpenComment[];
+  readonly onWrite: (comment: OpenComment) => void;
+  readonly onStop: (id: string) => void;
+}
+
 /** What a pull request is for, what stands in its way, and what was said about it. */
 export function PullRequestOverview({
+  codebase,
   pull,
+  review,
+  writing,
+  onWrite,
+  onStop,
   now,
   onOpenFile,
 }: PullRequestOverviewProps) {
@@ -58,6 +69,42 @@ export function PullRequestOverview({
             <p className={styles.quiet}>It has no description.</p>
           )}
         </section>
+        {review && review.comments.length > 0 && (
+          <section aria-labelledby="pull-request-review">
+            <h2 id="pull-request-review" className={styles.section}>
+              Your review
+            </h2>
+            <p className={styles.quiet}>Only you see this until you send it.</p>
+            <ol className={styles.talk}>
+              {review.comments.map((comment) => {
+                const { id } = comment;
+                const open = writing.find((one) => one.id === id);
+                return (
+                  <li key={id}>
+                    {open ? (
+                      <CommentForm
+                        codebase={codebase}
+                        number={pull.number}
+                        open={open}
+                        onChange={onWrite}
+                        onClose={() => onStop(id)}
+                      />
+                    ) : (
+                      <OwnComment
+                        codebase={codebase}
+                        number={pull.number}
+                        comment={comment}
+                        isOlder={comment.commit !== pull.head}
+                        onEdit={onWrite}
+                        onOpenFile={onOpenFile}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
         <section aria-labelledby="pull-request-talk">
           <h2 id="pull-request-talk" className={styles.section}>
             Conversation
@@ -122,52 +169,5 @@ function Checks({ checks }: { readonly checks: readonly Check[] }) {
         </ul>
       )}
     </li>
-  );
-}
-
-function OneRemark({
-  remark,
-  now,
-  onOpenFile,
-}: {
-  readonly remark: Remark;
-  readonly now: Date;
-  readonly onOpenFile: (path: string) => void;
-}) {
-  const { kind, author, at, text, path, line, replies } = remark;
-  return (
-    <div className={styles.remark}>
-      <p className={styles.who}>
-        <strong>{author}</strong> {remarkWords[kind]}{" "}
-        {kind === "onFile" &&
-          (path ? (
-            <Button kind="quiet" onPress={() => onOpenFile(path)}>
-              {`${nameOf(path)}${line === null ? "" : `, line ${line}`}`}
-            </Button>
-          ) : (
-            "a file"
-          ))}{" "}
-        {sentenceMoment(at, now)}
-        {remark.isResolved && <span className={styles.mark}>Resolved</span>}
-        {remark.isOutdated && <span className={styles.mark}>Outdated</span>}
-      </p>
-      {text.trim() && <Markdown text={text} level={3} />}
-      {replies.length > 0 && (
-        <ol className={styles.replies}>
-          {replies.map((reply, index) => (
-            <li key={`${reply.at} ${index}`}>
-              <p className={styles.who}>
-                <strong>{reply.author}</strong> answered{" "}
-                {sentenceMoment(reply.at, now)}
-              </p>
-              <Markdown text={reply.text} level={3} />
-            </li>
-          ))}
-        </ol>
-      )}
-      {remark.isCut && (
-        <p className={styles.quiet}>There are more answers on GitHub.</p>
-      )}
-    </div>
   );
 }
