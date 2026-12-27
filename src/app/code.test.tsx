@@ -123,6 +123,7 @@ beforeEach(() => {
           folder: chosen,
           createdAt: dates.createdAt,
           readsWorktrees: false,
+          pullRequestsOf: null,
         };
         linked = [...linked, codebase];
         return codebase;

@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::task;
 
+use crate::github::GitHubRepository;
 use crate::local::LocalError;
 use crate::values::{Id, Line};
 pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TakenBack, TextStates};
@@ -586,6 +587,22 @@ impl Records {
         is_allowed: bool,
     ) -> Result<Codebase, RecordError> {
         self.on_disk(move |store| store.allow_worktrees(workspace, project, id, is_allowed))
+            .await
+    }
+
+    /// Lets Strander read the pull requests of one repository on GitHub for the codebase `id`, or none any more.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read or written.
+    pub async fn allow_pull_requests(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        of: Option<GitHubRepository>,
+    ) -> Result<Codebase, RecordError> {
+        self.on_disk(move |store| store.allow_pull_requests(workspace, project, id, of))
             .await
     }
 

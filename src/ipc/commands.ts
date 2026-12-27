@@ -104,6 +104,15 @@ import type { TrackerChange } from "./types/TrackerChange";
 import type { TrackerDeletion } from "./types/TrackerDeletion";
 import type { TrackersOfProject } from "./types/TrackersOfProject";
 import type { TrackerSummary } from "./types/TrackerSummary";
+import type { PullRequestAccess } from "./types/PullRequestAccess";
+import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
+import type { PageOfGitHub } from "./types/PageOfGitHub";
+import type { FilesOfPullRequest } from "./types/FilesOfPullRequest";
+import type { FileStatesOfPullRequest } from "./types/FileStatesOfPullRequest";
+import type { GitHubPlace } from "./types/GitHubPlace";
+import type { PullRequests } from "./types/PullRequests";
+import type { PullRequestRead } from "./types/PullRequestRead";
+import type { PullRequestFiles } from "./types/PullRequestFiles";
 import type { Worktree } from "./types/Worktree";
 import type { WorktreeAccess } from "./types/WorktreeAccess";
 import type { WorktreeOfCodebase } from "./types/WorktreeOfCodebase";
@@ -113,6 +122,7 @@ import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
+  allow_pull_requests: { args: PullRequestAccess; result: Codebase };
   allow_worktrees: { args: WorktreeAccess; result: Codebase };
   attach_files: { args: NewAttachments; result: AttachedFiles | null };
   change_folder: { args: FolderChange; result: Folder };
@@ -136,6 +146,8 @@ export interface Commands {
   fetch_commits: { args: CodebaseOfProject; result: null };
   find_code_files: { args: CodeSearch; result: FoundFiles };
   find_code_lines: { args: CodeSearch; result: FoundLines };
+  /** Where they are, or nothing without a remote. It stays on this Mac. */
+  find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
@@ -144,6 +156,12 @@ export interface Commands {
   /** As the repository names them. Nothing is read in them. */
   list_worktrees: { args: CodebaseOfProject; result: Worktree[] };
   list_commits: { args: CommitsOfCodebase; result: Commits };
+  /** This and what reads one ask GitHub. */
+  list_pull_requests: { args: CodebaseOfProject; result: PullRequests };
+  list_pull_request_files: {
+    args: FilesOfPullRequest;
+    result: PullRequestFiles;
+  };
   list_code_folders: { args: CodeFolders; result: CodeFolder[] };
   list_codebases: { args: CodebasesOfProject; result: Codebase[] };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
@@ -154,8 +172,16 @@ export interface Commands {
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
   open_attachment: { args: OneAttachment; result: null };
+  /** In the person's browser. */
+  open_gh_page: { args: Record<string, never>; result: null };
+  open_on_github: { args: PageOfGitHub; result: null };
   pull_commits: { args: Pull; result: null };
   push_commits: { args: CodebaseOfProject; result: null };
+  read_pull_request: { args: PullRequestOfCodebase; result: PullRequestRead };
+  read_pull_request_file: {
+    args: FileStatesOfPullRequest;
+    result: FileStates;
+  };
   read_worktree: { args: WorktreeOfCodebase; result: GitState };
   read_worktree_file: { args: FileOfWorktree; result: FileStates };
   read_commit: { args: CommitOfCodebase; result: CommitRead };
@@ -225,7 +251,15 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  allow_pull_requests: true,
   allow_worktrees: true,
+  find_pull_requests: true,
+  list_pull_requests: true,
+  list_pull_request_files: true,
+  open_gh_page: true,
+  open_on_github: true,
+  read_pull_request: true,
+  read_pull_request_file: true,
   attach_files: true,
   change_folder: true,
   change_item: true,

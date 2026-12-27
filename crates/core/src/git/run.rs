@@ -1,18 +1,13 @@
 //! Git as a program: which one it is, what it is given, and how long it may take.
 
-use std::io;
 use std::path::Path;
-use std::process::Stdio;
-use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
-use tokio::process::{Child, Command};
-use tokio::task::JoinHandle;
-use tokio::time::timeout;
+use tokio::process::Command;
 
 use super::{GitError, LONGEST_ANSWER};
 use crate::config::OWN_VARIABLES;
+use crate::programs::{self, Done, Failed};
 
 /// How long Git may take for what it does on this Mac. A hook can run every test of a codebase.
 const AT_HOME: Duration = Duration::from_secs(10 * 60);
@@ -20,8 +15,6 @@ const AT_HOME: Duration = Duration::from_secs(10 * 60);
 const READING: Duration = Duration::from_secs(60);
 /// How long what goes over the network may take.
 const NETWORK: Duration = Duration::from_secs(30 * 60);
-/// How long what Git wrote last may take to arrive after its end. A program that it left behind can hold its output open.
-const LAST_WORDS: Duration = Duration::from_millis(500);
 
 /// Where Git is on a Mac. The one in `/usr/bin` only stands in for the tools of Apple: without these it asks the person to
 /// install them, each time that it is started.
@@ -33,10 +26,6 @@ const PLACES: [&str; 5] = [
     "/Library/Developer/CommandLineTools/usr/bin/git",
     "/Applications/Xcode.app/Contents/Developer/usr/bin/git",
 ];
-
-/// Where Git and the hooks look for programs on a Mac: an app that the Finder starts is told of the system's own alone.
-#[cfg(target_os = "macos")]
-const PATH: &str = "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/opt/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
 
 /// Variables of another Git that started Strander, such as from a hook, which would lead this one to another repository.
 const OF_ANOTHER: [&str; 9] = [
@@ -62,16 +51,6 @@ pub(super) struct Git {
     time: Duration,
     limit: usize,
     input: Option<Vec<u8>>,
-}
-
-/// What Git did.
-#[derive(Debug)]
-pub(super) struct Done {
-    pub(super) is_well: bool,
-    /// Whether it had more to say than was read.
-    pub(super) is_cut: bool,
-    pub(super) output: Vec<u8>,
-    pub(super) errors: Vec<u8>,
 }
 
 impl Git {
@@ -142,31 +121,16 @@ impl Git {
 
     /// Runs Git with `args`, and waits for its end.
     pub(super) async fn run(&self, args: &[&str]) -> Result<Done, GitError> {
-        let mut child = self.command(args).spawn().map_err(|error| {
-            if error.kind() == io::ErrorKind::NotFound {
-                GitError::Missing
-            } else {
-                GitError::System(error.to_string())
-            }
-        })?;
-        if let (Some(mut stdin), Some(input)) = (child.stdin.take(), self.input.clone()) {
-            // Git can end before it has read all of it, and says why itself.
-            tokio::spawn(async move { stdin.write_all(&input).await });
-        }
-        let output = Reading::start(child.stdout.take(), self.limit);
-        let errors = Reading::start(child.stderr.take(), LONGEST_ANSWER);
-        let Ok(status) = timeout(self.time, child.wait()).await else {
-            end(&mut child);
-            return Err(GitError::TooSlow);
-        };
-        let status = status.map_err(|error| GitError::System(error.to_string()))?;
-        let (output, is_cut) = output.end().await;
-        let (errors, _) = errors.end().await;
-        Ok(Done {
-            is_well: status.success(),
-            is_cut,
-            output,
-            errors,
+        let ran = programs::run(
+            self.command(args),
+            self.input.clone(),
+            self.time,
+            self.limit,
+        );
+        ran.await.map_err(|failed| match failed {
+            Failed::Missing => GitError::Missing,
+            Failed::TooSlow => GitError::TooSlow,
+            Failed::System(cause) => GitError::System(cause),
         })
     }
 
@@ -196,23 +160,13 @@ impl Git {
         command.env_remove("LANGUAGE");
         command.env("LC_MESSAGES", "C");
         #[cfg(target_os = "macos")]
-        command.env("PATH", PATH).env("LC_CTYPE", "UTF-8");
+        command.env("PATH", programs::PATH).env("LC_CTYPE", "UTF-8");
         // A name is a name, also with a `*` in it.
         command.args(["--no-pager", "--literal-pathspecs"]);
         for setting in &self.settings {
             command.args(["-c", setting]);
         }
         command.args(args);
-        command.stdin(if self.input.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        });
-        command.stdout(Stdio::piped()).stderr(Stdio::piped());
-        // With the programs that it starts, so that all of them can be ended.
-        #[cfg(unix)]
-        command.process_group(0);
-        command.kill_on_drop(true);
         command
     }
 }
@@ -225,54 +179,4 @@ fn program() -> Option<&'static str> {
 #[cfg(not(target_os = "macos"))]
 fn program() -> Option<&'static str> {
     Some("git")
-}
-
-/// Ends Git, and the programs that it started.
-fn end(child: &mut Child) {
-    #[cfg(unix)]
-    if let Some(group) = child.id().and_then(|id| i32::try_from(id).ok()) {
-        use nix::sys::signal::{Signal, killpg};
-        use nix::unistd::Pid;
-
-        let _ = killpg(Pid::from_raw(group), Signal::SIGTERM);
-    }
-    let _ = child.start_kill();
-}
-
-/// What is read of a pipe while the program runs.
-struct Reading {
-    kept: Arc<Mutex<Vec<u8>>>,
-    limit: usize,
-    task: JoinHandle<()>,
-}
-
-impl Reading {
-    /// Reads up to `limit` bytes. The pipe is closed after that, which ends the program.
-    fn start(pipe: Option<impl AsyncRead + Unpin + Send + 'static>, limit: usize) -> Self {
-        let kept = Arc::<Mutex<Vec<u8>>>::default();
-        let own = Arc::clone(&kept);
-        let task = tokio::spawn(async move {
-            let Some(mut pipe) = pipe else { return };
-            let mut bytes = vec![0; 64 * 1024];
-            while let Ok(count @ 1..) = pipe.read(&mut bytes).await {
-                let mut kept = own.lock().unwrap_or_else(PoisonError::into_inner);
-                kept.extend_from_slice(&bytes[..count]);
-                if kept.len() > limit {
-                    return;
-                }
-            }
-        });
-        Self { kept, limit, task }
-    }
-
-    /// What was read, and whether there was more.
-    async fn end(mut self) -> (Vec<u8>, bool) {
-        if timeout(LAST_WORDS, &mut self.task).await.is_err() {
-            self.task.abort();
-        }
-        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        let is_cut = kept.len() > self.limit;
-        kept.truncate(self.limit);
-        (std::mem::take(&mut kept), is_cut)
-    }
 }

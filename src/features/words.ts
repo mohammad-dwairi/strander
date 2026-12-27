@@ -186,6 +186,25 @@ const reasons: Record<string, string> = {
   "git.refused": "Git refused this.",
   "git.unsaved":
     "A file that is open could not be saved, so nothing was done. Look at it first.",
+  "github.no-gh":
+    "gh, the command-line tool of GitHub, is not on this Mac. Install it with “brew install gh”, then try again.",
+  "github.not-signed-in":
+    "gh is not signed in. Sign in with “gh auth login” in the terminal, then try again.",
+  "github.no-scope":
+    "The key of gh does not allow this. Get one that does with “gh auth refresh --scopes repo” in the terminal, then try again.",
+  "github.single-sign-on":
+    "The organization asks for its single sign-on. Allow gh there with “gh auth refresh” in the terminal, then try again.",
+  "github.not-shown":
+    "GitHub does not show this repository to the account that gh uses.",
+  "github.no-pull-request": "This pull request does not exist any more.",
+  "github.unreachable": "GitHub cannot be reached.",
+  "github.too-often":
+    "GitHub answers no more questions of yours for now. Try again in an hour.",
+  "github.not-allowed":
+    "Pull requests are turned off for this repository. Turn them on in the panel “Pull requests”.",
+  "github.too-slow": "GitHub took too long to answer.",
+  "github.refused": "GitHub or gh refused this.",
+  "github.no-browser": "No app on your Mac opened this page.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",

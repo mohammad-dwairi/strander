@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use super::RecordError;
 use crate::code::is_of_git;
+use crate::github::GitHubRepository;
 use crate::values::Id;
 
 /// A folder with code on this Mac that a person linked to a project. What is in it is not Strander's: `code` reads and writes
@@ -23,6 +24,9 @@ pub struct Codebase {
     pub created_at: OffsetDateTime,
     /// Whether the person lets Strander read the worktrees of its repository, which can be outside of the folder.
     pub reads_worktrees: bool,
+    /// The repository whose pull requests the person lets Strander read on GitHub, or nothing while they did not.
+    #[ts(type = "string | null")]
+    pub pull_requests_of: Option<GitHubRepository>,
 }
 
 /// The folder of a codebase: its whole path, without a link on it.

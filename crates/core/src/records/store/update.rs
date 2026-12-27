@@ -27,6 +27,7 @@ pub(super) const STEPS: &[Step] = &[
     know_more_colours,
     know_apps,
     know_worktrees,
+    know_pull_requests,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -109,6 +110,12 @@ fn know_worktrees(transaction: &Transaction<'_>) -> Result<(), RecordError> {
     transaction.execute_batch(
         "ALTER TABLE codebases ADD COLUMN reads_worktrees INTEGER NOT NULL DEFAULT 0",
     )?;
+    Ok(())
+}
+
+/// Strander can read the pull requests of a codebase from now on, once the person turns it on. Nobody did before.
+fn know_pull_requests(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch("ALTER TABLE codebases ADD COLUMN pull_requests_of TEXT")?;
     Ok(())
 }
 

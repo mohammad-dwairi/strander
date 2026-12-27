@@ -42,6 +42,7 @@ const codebase = {
   folder: "/Users/someone/shop",
   createdAt: dates.createdAt,
   readsWorktrees: false,
+  pullRequestsOf: null,
 };
 
 const HASH = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";

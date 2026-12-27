@@ -10,6 +10,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
+use strander_core::github::GitHubRepository;
 use strander_core::records::{
     AppName, CodebaseFolder, Colour, Records, TicketSpot, TrackerAt, TrackerKey,
 };
@@ -39,6 +40,8 @@ const HAS_MORE_COLOURS: u32 = 9;
 const HAS_APPS: u32 = 10;
 /// The first version that knows whether the worktrees of a codebase may be read.
 const HAS_WORKTREES: u32 = 11;
+/// The first version that knows whose pull requests may be read.
+const HAS_PULL_REQUESTS: u32 = 12;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -126,6 +129,13 @@ async fn fill_codebase(records: &Records) {
     assert!(!linked.await.unwrap().reads_worktrees);
     let allowed = records.allow_worktrees(acme, project, id(81), true);
     allowed.await.unwrap();
+    fill_pull_requests(records).await;
+}
+
+async fn fill_pull_requests(records: &Records) {
+    let shop = GitHubRepository::parse("acme/shop");
+    let allowed = records.allow_pull_requests(id(ACME), id(PROJECT), id(81), shop);
+    allowed.await.unwrap();
 }
 
 async fn check_codebase(records: &Records) {
@@ -133,7 +143,7 @@ async fn check_codebase(records: &Records) {
     assert_eq!(codebases.len(), 1);
     has(
         &codebases[0],
-        &json!({"id": id(81), "folder": "/usr", "readsWorktrees": true}),
+        &json!({"id": id(81), "folder": "/usr", "readsWorktrees": true, "pullRequestsOf": "acme/shop"}),
     );
 }
 
@@ -347,6 +357,8 @@ async fn check(records: &Records, version: u32) {
 
     if version < HAS_WORKTREES {
         fill_codebase(records).await;
+    } else if version < HAS_PULL_REQUESTS {
+        fill_pull_requests(records).await;
     }
     check_codebase(records).await;
 }
@@ -384,7 +396,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_WORKTREES).await;
+    check(&records, HAS_PULL_REQUESTS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

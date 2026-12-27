@@ -1,0 +1,16 @@
+query ($owner: String!, $name: String!, $before: String!, $after: String!) {
+  repository(owner: $owner, name: $name) {
+    before: object(expression: $before) {
+      ...File
+    }
+    after: object(expression: $after) {
+      ...File
+    }
+  }
+}
+
+fragment File on Blob {
+  text
+  byteSize
+  isTruncated
+}
