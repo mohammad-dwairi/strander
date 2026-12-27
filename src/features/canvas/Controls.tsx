@@ -1,8 +1,8 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../../components/Menu";
-import { Button } from "react-aria-components";
+import type { PressEvent } from "react-aria-components";
 import { align } from "./boardState";
 import {
   type BoardActions,
@@ -12,6 +12,7 @@ import {
   shapeItems,
 } from "./BoardMenu";
 import styles from "./Controls.module.css";
+import { type Tool, tools } from "./tools";
 
 /** The room that the bar takes above what is selected, in pixels. */
 const ABOVE = 50;
@@ -104,7 +105,12 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
           {on.onTidy && (
             <IconButton icon="tidy" label="Tidy up" onPress={on.onTidy} />
           )}
-          <IconButton icon="group" label="Group" onPress={on.onGroup} />
+          <IconButton
+            icon="group"
+            label="Group"
+            shortcut="⌘G"
+            onPress={on.onGroup}
+          />
         </>
       )}
     </div>
@@ -112,50 +118,62 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
 }
 
 export interface ToolsProps {
-  readonly on: BoardActions;
-  readonly onWrite: () => void;
+  readonly tool: Tool;
+  readonly onTool: (tool: Tool) => void;
+  /** Asks which item a new card shows. */
   readonly onPick: () => void;
+  /** Asks for a text that says what is in a diagram. */
+  readonly onDescribe: () => void;
+  readonly isShapesOpen: boolean;
+  readonly onShapesOpen: (isOpen: boolean) => void;
 }
 
-/** What can be put on the board. */
-export function Tools({ on, onWrite, onPick }: ToolsProps) {
+/** What the pointer does on the board, and what can be put there. */
+export function Tools({
+  tool,
+  onTool,
+  onPick,
+  onDescribe,
+  isShapesOpen,
+  onShapesOpen,
+}: ToolsProps) {
   return (
-    <div role="toolbar" aria-label="Add" className={styles.tools}>
-      <button
-        type="button"
-        aria-label="Add a card"
-        className={styles.tool}
-        onClick={onWrite}
-      >
-        <Icon name="card" />
-        Card
-      </button>
-      <button
-        type="button"
-        aria-label="Add an item"
-        className={styles.tool}
-        onClick={onPick}
-      >
-        <Icon name="document" />
-        Item
-      </button>
+    <div role="toolbar" aria-label="Tools" className={styles.tools}>
+      {tools.map((part) => (
+        <Fragment key={part[0].id}>
+          {part.map(({ id, icon, label, key }) => (
+            <IconButton
+              key={id}
+              icon={icon}
+              label={label}
+              shortcut={key}
+              aria-pressed={tool === id}
+              onPress={() => onTool(id)}
+            />
+          ))}
+          <span className={styles.line} />
+        </Fragment>
+      ))}
       <Menu
         label="Add a shape"
-        trigger={
-          <Button aria-label="Add a shape" className={styles.tool}>
-            <Icon name="shape" />
-            Shape
-          </Button>
-        }
+        isOpen={isShapesOpen}
+        onOpenChange={onShapesOpen}
+        trigger={<IconButton icon="shape" label="Add a shape" shortcut="S" />}
       >
-        {shapeItems(on, {})}
+        {shapeItems((shape) => onTool(shape))}
         <MenuLine />
         <MenuItem
           icon={<Icon name="card" />}
           name="Diagram from text…"
-          onAction={on.onDescribe}
+          onAction={onDescribe}
         />
       </Menu>
+      <IconButton
+        icon="document"
+        label="Add an item"
+        shortcut="I"
+        onPress={onPick}
+      />
     </div>
   );
 }
@@ -163,6 +181,8 @@ export function Tools({ on, onWrite, onPick }: ToolsProps) {
 export interface ViewControlsProps {
   readonly scale: number;
   readonly onZoom: (to: (scale: number) => number) => void;
+  /** Called after a press with the pointer, so that the keys are for the board again. */
+  readonly onPointed: () => void;
   readonly onShowAll: () => void;
   /** Nothing while there is nothing to undo, or to do again. */
   readonly onUndo?: () => void;
@@ -173,33 +193,43 @@ export interface ViewControlsProps {
 export function ViewControls({
   scale,
   onZoom,
+  onPointed,
   onShowAll,
   onUndo,
   onRedo,
 }: ViewControlsProps) {
+  const then =
+    (act: () => void) =>
+    ({ pointerType }: PressEvent) => {
+      act();
+      if (pointerType !== "keyboard" && pointerType !== "virtual") onPointed();
+    };
   return (
     <div className={styles.view}>
       <div role="toolbar" aria-label="Zoom" className={styles.stack}>
         <IconButton
           icon="plus"
           label="Zoom in"
-          onPress={() => onZoom((scale) => scale * 1.25)}
+          shortcut="⌘+"
+          onPress={then(() => onZoom((scale) => scale * 1.25))}
         />
         <IconButton
           icon="reset"
           label={`Reset zoom, now ${Math.round(scale * 100)}%`}
-          onPress={() => onZoom(() => 1)}
+          shortcut="⌘0"
+          onPress={then(() => onZoom(() => 1))}
         />
         <IconButton
           icon="fit"
           label="Zoom to fit"
           shortcut="⇧1"
-          onPress={onShowAll}
+          onPress={then(onShowAll)}
         />
         <IconButton
           icon="minus"
           label="Zoom out"
-          onPress={() => onZoom((scale) => scale / 1.25)}
+          shortcut="⌘−"
+          onPress={then(() => onZoom((scale) => scale / 1.25))}
         />
       </div>
       <div role="toolbar" aria-label="History" className={styles.stack}>

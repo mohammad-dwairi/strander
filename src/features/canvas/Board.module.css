@@ -19,8 +19,26 @@
   touch-action: none;
 }
 
+.board[data-tool="hand"] {
+  cursor: grab;
+}
+
+.board:is([data-tool="make"], [data-tool="line"]) {
+  cursor: crosshair;
+}
+
 .board[data-panning] {
   cursor: grabbing;
+}
+
+/* Nothing on the board answers the pointer meanwhile: it takes all of it along, or draws over it. */
+.board:is([data-tool="hand"], [data-tool="make"]) .world,
+.board:is([data-tool="hand"], [data-tool="make"]) .world * {
+  pointer-events: none !important;
+}
+
+.board[data-tool="line"] .node * {
+  cursor: crosshair !important;
 }
 
 .world {
@@ -416,6 +434,23 @@
 
 .hint {
   top: 45%;
+}
+
+.tip {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: 7px;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tip:empty {
+  display: none;
 }
 
 .full {
