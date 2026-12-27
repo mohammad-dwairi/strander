@@ -9,7 +9,7 @@ use time::{Date, Month};
 use uuid::{Uuid, Variant};
 
 /// The id of a record: a version 7 UUID of the RFC 9562 variant, in canonical form, lowercase with hyphens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct Id(Uuid);
 
 impl Id {

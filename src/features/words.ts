@@ -60,7 +60,7 @@ const reasons: Record<string, string> = {
   "item.too-many":
     "There are 500 of these here already, which is the most. Delete one that you no longer need first.",
   "item.damaged":
-    "The file with these items is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
+    "A file with items is damaged, so Rover left it untouched. Restore it from a backup of the items folder, then try again.",
   "item.no-folder": "A scratch stays outside every folder.",
   "folder.not-found": "This folder does not exist any more.",
   "folder.changed":
@@ -76,14 +76,14 @@ const reasons: Record<string, string> = {
   "reminder.too-many":
     "There are 500 reminders already, which is the most. Finish or delete one first.",
   "reminder.damaged":
-    "The file with your reminders is damaged, so Rover left it untouched. Restore it from a backup of the reminders folder, then try again.",
+    "A file with reminders is damaged, so Rover left it untouched. Restore it from a backup of the reminders folder, then try again.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":
-    "The file with your workspaces is damaged, so Rover left it untouched. Restore projects.json from a backup, then try again.",
+    "The file with your workspaces is damaged or missing, so Rover left it untouched. Restore the folder io.dwairi.rover from a backup, then try again.",
   "arguments.invalid":
     "Rover did not accept what you wrote. Check each field and try again.",
 };

@@ -116,7 +116,7 @@ impl From<RecordError> for CommandError {
             }
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
-                log::error!("The file of the records does not parse: {place}");
+                log::error!("The records cannot be read: {place}");
                 return Self::user("records.damaged", "The file of the records is damaged.");
             }
             RecordError::Storage(_) => return Self::internal(error),

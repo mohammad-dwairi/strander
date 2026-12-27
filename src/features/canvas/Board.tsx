@@ -206,10 +206,6 @@ export function Board({
       y: (event.clientY - top - view.y) / view.scale,
     };
   };
-  const middle = (): Point => ({
-    x: seen.x + seen.width / 2,
-    y: seen.y + seen.height / 2,
-  });
 
   /** Puts a node on the board: around its spot, or where the loose line ends. */
   const put = (

@@ -3,8 +3,7 @@
 use serde::Deserialize;
 use time::OffsetDateTime;
 
-use super::{Colour, ProjectDetails, Workspace};
-use crate::records;
+use crate::records::{self, Colour, ProjectDetails, Workspace};
 use crate::values::{Id, Line};
 
 #[derive(Deserialize)]

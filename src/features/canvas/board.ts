@@ -120,11 +120,6 @@ export const remove = ({ nodes, edges }: Canvas, ids: Ids): Canvas => ({
   ),
 });
 
-export const add = (canvas: Canvas, ...nodes: CanvasNode[]): Canvas => ({
-  ...canvas,
-  nodes: [...canvas.nodes, ...nodes],
-});
-
 export const lineBetween = (
   id: string,
   [fromNode, fromSide]: readonly [string, Side],

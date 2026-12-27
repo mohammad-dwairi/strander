@@ -27,7 +27,10 @@ pnpm tauri build --debug --bundles app       # an app to open: target/debug/bund
 
 Start it with `ROVER_PROFILE=<name>` to keep that launch's workspaces apart from your own.
 
-Your workspaces and projects are in `~/Library/Application Support/io.dwairi.rover/projects.json`, what is in each
-project and in each workspace itself in a file of the folder `items` beside it, the reminders in the folder `reminders`,
-and the log is in
-`~/Library/Logs/io.dwairi.rover/`.
+Everything you keep is in one SQLite database, `rover.db` in `~/Library/Application Support/io.dwairi.rover/`, and the log
+is in `~/Library/Logs/io.dwairi.rover/`. To copy the database, quit Rover and take the whole folder: what was written last
+can still be in the file `rover.db-wal` beside it.
+
+A Rover from before the database kept JSON files. The first start with the database reads them into it and moves them,
+unchanged, into the folder `before-database`. To go back to such a Rover, quit, move `rover.db` and the files whose names
+start with it elsewhere, and move what is in `before-database` back. What you wrote since is then in the database alone.

@@ -182,7 +182,8 @@ function nearestLine(
     for (const at of linesOf(other, axis))
       for (const line of own) {
         const by = at - line;
-        if (Math.abs(by) <= Math.abs(best?.by ?? reach)) best = { by, at };
+        const far = Math.abs(by);
+        if (best ? far < Math.abs(best.by) : far <= reach) best = { by, at };
       }
   return best;
 }

@@ -44,14 +44,6 @@ pub(crate) fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalErr
     Ok(())
 }
 
-/// Removes the file at `path`. One that is not there is removed already.
-pub(crate) fn remove(path: &Path) -> Result<(), LocalError> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
-        _ => Ok(()),
-    }
-}
-
 /// When the file at `path` was last written. A missing file gives `None`.
 pub(crate) fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
     match fs::metadata(path).and_then(|file| file.modified()) {
