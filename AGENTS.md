@@ -126,11 +126,21 @@ src/                the page
 - **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. Its keys
   are in `rowKeys` there, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
   button opens a `ContextMenu` of `components/Menu.tsx`, for any other view too.
-- **An item** is a plan, a document or a scratch. It is in one project, or in the workspace itself, where the id of the
+- **An item** is a plan, a document, a canvas or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
-  ones, and a document is one text. The core says of each section whether it is written, so that whoever reads an item is
+  ones, and a document is one text. A canvas has its cards and lines. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
+- **A canvas** is a board without edges, `features/canvas/`, and looks and works as one of Obsidian does. Its nodes are cards
+  with a text, cards that show another item as it is now, and groups; its edges are lines between two of them. The last
+  node is drawn above the others. What lies wholly in a group moves with it, and nothing else says that it is in one.
+  `records/canvas.rs` has the format and its limits. It says everything that JSON Canvas 1.0 can say of these, so that one
+  can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
+  no web pages and no images.
+- **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `board.ts` makes one canvas out of
+  another, and `Board.tsx` hears the pointer and the keys. A drag is on screen alone until it is let go, and is one step
+  to undo. `useHistory.ts` keeps the steps while the canvas is on screen. A card is written with the editor of a document,
+  and an item in the place where it is shown, where it saves itself.
 - **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
   the text. An item whose name is cleared keeps the last one.
 - **A scratch** asks for nothing: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
@@ -202,7 +212,7 @@ ask for is the person's shell in a terminal.
   fills the screen. macOS hides the window's three buttons in full screen, so `src/app/WindowControls.tsx` draws them
   there, and there alone.
 - A drag from outside is refused by `src/app/useRefusedDrops.ts`: files, links and text. Only a row of the contents can be
-  dropped, by its own type. Tauri's own handler of drags is off for it, because it takes every drag before the page.
+  dropped, by its own type: in the contents, and on a canvas, which shows the item then. Tauri's own handler of drags is off for it, because it takes every drag before the page.
 - The web view's own menu has "Reload" in it, which loses what is typed. `src/app/useContextMenu.ts` keeps it from the
   window, but where a text is written or words are selected: the menu there has "Copy" and "Paste" and no "Reload". In a
   debug build it has "Inspect Element" too.
@@ -217,7 +227,8 @@ ask for is the person's shell in a terminal.
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
-  because it is a page that somebody else wrote. Nothing can be dropped into a text.
+  because it is a page that somebody else wrote. Nothing can be dropped into a text. A canvas takes the
+  plain text alone too.
 - A terminal is the most that the page can reach: whoever runs a script in the page can type into a shell. So the content
   policy, `freezePrototype` and the rules on text above are what stands before it, and none is loosened for it: what
   xterm.js does against them is changed by `vite.config.ts` when the page is built, which fails when a new version does

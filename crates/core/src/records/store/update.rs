@@ -16,7 +16,10 @@ pub(super) type Step = fn(&Transaction<'_>) -> Result<(), RecordError>;
 
 /// Every step there was, the one from version 1 to version 2 first. A new one goes to the end and raises the version by
 /// that alone. One that was released never changes, because a person's database may have been through it.
-pub(super) const STEPS: &[Step] = &[];
+pub(super) const STEPS: &[Step] = &[
+    // 2: a canvas is a kind of item. No table changes, but a Rover that does not know the kind cannot read one.
+    |_| Ok(()),
+];
 
 /// The database as it was before the last update. There is one alone, because it also has what was deleted for good since.
 pub(super) const COPY: &str = "rover-before-update.db";
