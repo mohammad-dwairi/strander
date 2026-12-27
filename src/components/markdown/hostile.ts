@@ -41,6 +41,11 @@ export const hostileSamples: readonly HostileSample[] = [
   link("a web link with a user name", "https://bank.test@web.invalid/"),
   link("a link to a location of the app", "/settings"),
   link("a link to the app's own origin", "tauri://localhost/settings"),
+  link("a link to a file outside the code", "strander://code/shop/../passwd"),
+  link("a link up in signs", "strander://code/shop/%2E%2E/passwd"),
+  link("a link to a folder of code alone", "strander://code/shop"),
+  link("a link to a file with an unseen sign", "strander://code/a/%E2%80%AEb"),
+  link("a link to another part of the app", "strander://settings/shop/a"),
   link("a link without a scheme", "//web.invalid/"),
   link("a link to a part of the page", "#root"),
   {

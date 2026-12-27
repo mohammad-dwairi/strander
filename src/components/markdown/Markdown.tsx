@@ -5,14 +5,17 @@ import {
   createContext,
   type ReactNode,
   use,
+  useEffect,
   useMemo,
 } from "react";
 import ReactMarkdown, {
   type Components,
+  defaultUrlTransform,
   type ExtraProps,
 } from "react-markdown";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
+import { FileLinksContext, fileOf, noteOf } from "./fileLinks";
 import styles from "./Markdown.module.css";
 import { useTree } from "./useTree";
 import { webAddress } from "./webAddress";
@@ -43,12 +46,46 @@ function Address({ to, children }: { to?: string; children: ReactNode }) {
   );
 }
 
+/** The words of a link to a file of the code, which open it where the text may do so and the file is there. */
+function FileLink({ file, children }: { file: string; children: ReactNode }) {
+  const links = use(FileLinksContext);
+  const ask = links?.ask;
+  useEffect(() => ask?.([file]), [ask, file]);
+  const state = links?.states.get(file);
+  const words = typeof children === "string" ? children : "";
+  return (
+    <>
+      {links && state === "there" ? (
+        <button
+          type="button"
+          title={`Open ${file}`}
+          className={styles.file}
+          // Around it can be a block that is there to be written in.
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={() => links.open(file)}
+        >
+          {children}
+        </button>
+      ) : (
+        children
+      )}
+      <span className={styles.address}>{noteOf(file, words, state)}</span>
+    </>
+  );
+}
+
+/** Keeps the addresses of files of the code too, which `Address` would not show and nothing else follows. */
+const urlTransform = (url: string) =>
+  fileOf(url) ? url : defaultUrlTransform(url);
+
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
 const elements: Components = {
   a: ({ node, href, children }: Props<"a">) => {
     const { dataFootnoteRef, dataFootnoteBackref } = node?.properties ?? {};
     if (dataFootnoteBackref !== undefined) return null;
     if (dataFootnoteRef) return children;
+    const file = fileOf(href);
+    if (file) return <FileLink file={file}>{children}</FileLink>;
     return <Address to={href}>{children}</Address>;
   },
   img: ({ src, alt }: Props<"img">) => (
@@ -165,6 +202,7 @@ export function MarkdownTree({
         <ReactMarkdown
           rehypePlugins={[[given, tree]]}
           components={components}
+          urlTransform={urlTransform}
         />
       ),
     [tree],
@@ -192,7 +230,8 @@ function Drawn({ text, level }: MarkdownProps) {
 
 /**
  * Draws Markdown, which only this file may. The text says what is a heading, a list or a table, and never how one
- * looks. Nothing in it acts: HTML is text, no link can be followed and no image is loaded.
+ * looks. Nothing in it acts: HTML is text, no image is loaded, and no link can be followed but one to a file of the code,
+ * in a text of the person’s own project.
  */
 export function Markdown(props: MarkdownProps) {
   return (

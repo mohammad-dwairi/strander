@@ -91,6 +91,13 @@
   pointer-events: none;
 }
 
+.file {
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .address {
   color: var(--text-muted);
 }

@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { FOLDER, startEmpty } from "./codebase";
@@ -78,11 +79,25 @@ describe("code in the built app", () => {
     await call("create_workspace", { id, name });
     // With a second one there is a choice to make.
     await call("create_workspace", { id: newId(), name: "Another" });
+    const projectId = newId();
     await call("create_project", {
       workspaceId: id,
-      id: newId(),
+      id: projectId,
       details: { name: "Checkout speed", description: "" },
     });
+    const link = `strander://code/${basename(FOLDER)}/src/shop/Checkout.java`;
+    await call("create_item", {
+      workspaceId: id,
+      projectId,
+      id: newId(),
+      folderId: null,
+      details: {
+        title: "How prices are made",
+        content: { kind: "document", text: `See [Checkout.java](${link}).` },
+      },
+    });
+    // No app was chosen here yet, also when these tests ran before.
+    await browser.execute(() => localStorage.removeItem("last-app"));
     await reload();
     await $("main").$(`button*=${name}`).click();
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
@@ -335,6 +350,47 @@ describe("code in the built app", () => {
 
     await browser.waitUntil(async () =>
       (await editor().getText()).includes("class Checkout"),
+    );
+  });
+
+  it("should open a file from a link in a document, and say there when it is gone", async () => {
+    const text = $("main [aria-label=Text]");
+    const link = text.$("[data-file]");
+    await $("button[aria-label=Contents]").click();
+    const item = `.//*[@role="row"][contains(., "How prices are made")]`;
+    await $(item).click();
+    await link.waitForDisplayed();
+
+    await link.click();
+    await browser.waitUntil(async () =>
+      (await editor().getText()).includes("class Checkout"),
+    );
+
+    renameSync(FILE, `${FILE}.old`);
+    await $(item).click();
+    await expect(text).toHaveText(
+      expect.stringContaining("Checkout.java (the file is gone)"),
+    );
+    await expect(link).not.toBeExisting();
+    renameSync(`${FILE}.old`, FILE);
+  });
+
+  it("should link a file that the person chooses", async () => {
+    await $("main [aria-label=Text] p").click();
+    await browser.keys(["End"]);
+    await browser.keys([..." /link"]);
+    await browser.keys("Enter");
+    await $("[role=dialog] input").waitForDisplayed();
+    await browser.keys([..."pri"]);
+    await $("[role=dialog] [role=menuitem]").waitForDisplayed();
+    await browser.keys("Enter");
+    await $("[role=dialog]").waitForExist({ reverse: true });
+    await expect($("main [data-file*='Price.kt']")).toHaveText("Price.kt");
+
+    // The person goes on in the text, and what they type is no part of the link.
+    await browser.keys([..." too"]);
+    await expect($("main [aria-label=Text] p")).toHaveText(
+      expect.stringMatching(/\. Price\.kt too$/),
     );
   });
 

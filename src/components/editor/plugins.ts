@@ -4,6 +4,7 @@ import { keymap } from "prosemirror-keymap";
 import { Fragment, type Node, Slice } from "prosemirror-model";
 import {
   type Command,
+  type EditorState,
   NodeSelection,
   Plugin,
   PluginKey,
@@ -15,7 +16,6 @@ import { baseKeymap, chainCommands } from "prosemirror-commands";
 import { readSyntaxAside } from "../markdown/readAside";
 import { readSyntax } from "../markdown/tree";
 import { SHORT } from "../markdown/useTree";
-import { webAddress } from "../markdown/webAddress";
 import { isTextLine } from "./blocks";
 import {
   backspace,
@@ -36,7 +36,8 @@ import {
   walk,
 } from "./commands";
 import styles from "./Editor.module.css";
-import { findKinds, type Kind, type Offer } from "./kinds";
+import { type FileKind, findKinds, type Kind, type Offer } from "./kinds";
+import { chooseFile, hasFiles, links, openFile } from "./links";
 import { marked } from "./marked";
 import { open, type ReadOptions } from "./read";
 import { markdownRules } from "./rules";
@@ -59,16 +60,26 @@ export const slashKey = new PluginKey<Slash | undefined>("slash");
 type SlashChange = { from: number } | { chosen: number } | "close";
 
 /** Puts a kind of block in the place of "/" and what was typed after it. */
-export function pickKind(view: EditorView, kind: Kind) {
+export function pickKind(view: EditorView, kind: Kind | FileKind) {
   const slash = slashKey.getState(view.state);
   if (!slash) return;
   const { head } = view.state.selection;
-  inTurn((state, step) => {
-    step?.(state.tr.delete(slash.from, head));
-    return true;
-  }, turnInto[kind.id])(view.state, view.dispatch);
+  inTurn(
+    (state, step) => {
+      step?.(state.tr.delete(slash.from, head));
+      return true;
+    },
+    kind.id === "file" ? () => true : turnInto[kind.id],
+  )(view.state, view.dispatch);
   view.focus();
+  if (kind.id === "file") void chooseFile(view);
 }
+
+/** What is offered in a text by now. */
+export const offerIn = (state: EditorState, offer: Offer): Offer => ({
+  ...offer,
+  hasFiles: hasFiles(state),
+});
 
 function slashMenu(offer: Offer) {
   return new Plugin<Slash | undefined>({
@@ -87,7 +98,8 @@ function slashMenu(offer: Offer) {
         const typed = isIn ? state.doc.textBetween(from, head) : "";
         if (!/^\/[^\s/][^/]*$|^\/$/.test(typed)) return undefined;
         const query = typed.slice(1);
-        if (findKinds(offer, query).length === 0) return undefined;
+        if (findKinds(offerIn(state, offer), query).length === 0)
+          return undefined;
         if (change) return { from, query, chosen: change.chosen };
         return {
           from,
@@ -119,7 +131,7 @@ function slashMenu(offer: Offer) {
         const slash = slashKey.getState(view.state);
         // An input method that composes a word takes these keys itself.
         if (!slash || event.isComposing) return false;
-        const kinds = findKinds(offer, slash.query);
+        const kinds = findKinds(offerIn(view.state, offer), slash.query);
         const go = (change: SlashChange) => {
           view.dispatch(view.state.tr.setMeta(slashKey, change));
           return true;
@@ -169,50 +181,6 @@ const focus = new Plugin<boolean>({
 
 export const hasFocus = (state: Parameters<typeof focusKey.getState>[0]) =>
   focusKey.getState(state) ?? false;
-
-/** The addresses that links lead to, after their words, as in a text that is only read: nothing leads there. */
-function addressesOf(doc: Node) {
-  const shown: Decoration[] = [];
-  doc.descendants((node, at, parent, place) => {
-    const link = marks.link.isInSet(node.marks);
-    if (!link) return;
-    // One link can be in more than one piece, such as one that is bold in part.
-    const next = parent!.maybeChild(place + 1);
-    if (next && link.isInSet(next.marks)) return;
-    let words = "";
-    for (let before = place; before >= 0; before -= 1) {
-      const piece = parent!.child(before);
-      if (!link.isInSet(piece.marks)) break;
-      words = piece.textContent + words;
-    }
-    const address = webAddress(link.attrs.href as string);
-    if (!address || address === words || address === `${words}/`) return;
-    const text = ` (${address})`;
-    shown.push(
-      Decoration.widget(
-        at + node.nodeSize,
-        () => {
-          const element = document.createElement("span");
-          element.className = styles.address;
-          element.textContent = text;
-          return element;
-        },
-        { side: 1, marks: [], key: text, ignoreSelection: true },
-      ),
-    );
-  });
-  return DecorationSet.create(doc, shown);
-}
-
-const addresses: Plugin<DecorationSet> = new Plugin({
-  state: {
-    init: (_, { doc }) => addressesOf(doc),
-    apply: (tr, before) => (tr.docChanged ? addressesOf(tr.doc) : before),
-  },
-  props: {
-    decorations: (state) => addresses.getState(state),
-  },
-});
 
 const HINT = "Write, or press / to add something";
 
@@ -384,6 +352,7 @@ const keys: Record<string, Command> = {
   "Mod-d": onBlock(duplicateBlock),
   "Mod-Alt-ArrowUp": moveBlock(-1),
   "Mod-Alt-ArrowDown": moveBlock(1),
+  "Alt-Enter": openFile,
   "Mod-Enter": chainCommands(
     toggleTaskAround,
     goBelow,
@@ -444,6 +413,8 @@ export const pluginsFor = ({
   placeholder,
   ...read
 }: PluginOptions) => [
+  // Before the menu, which asks it whether there are files to link.
+  links,
   slashMenu({ level, hasScreens }),
   new Plugin({
     props: {
@@ -463,7 +434,6 @@ export const pluginsFor = ({
   keymap(baseKeymap),
   history(),
   focus,
-  addresses,
   marked,
   hints(placeholder),
   presses,

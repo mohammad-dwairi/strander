@@ -10,9 +10,12 @@ import {
 } from "react";
 import { Input, TextField, ToggleButton, Toolbar } from "react-aria-components";
 import { Icon, type IconName } from "../Icon";
+import { Button } from "../Button";
+import { fileOf } from "../markdown/fileLinks";
 import { webAddress } from "../markdown/webAddress";
 import { linkAt, setLink, toggle } from "./commands";
 import styles from "./Editor.module.css";
+import { chooseFile, hasFiles } from "./links";
 import { hasFocus } from "./plugins";
 import { scaleOf } from "./scaleOf";
 import { marks } from "./schema";
@@ -81,6 +84,14 @@ export function FormatBar({ view, state }: FormatBarProps) {
             if (href !== undefined) run(setLink(href));
             else view.focus();
           }}
+          onFile={
+            hasFiles(state)
+              ? () => {
+                  setLinking(false);
+                  void chooseFile(view);
+                }
+              : undefined
+          }
         />
       </Bar>
     );
@@ -172,10 +183,13 @@ function topOfSight(element: Element) {
 function Address({
   href,
   onDone,
+  onFile,
 }: {
   readonly href: string;
   /** Gets nothing when the link stays as it was. */
   readonly onDone: (href?: string) => void;
+  /** Chooses a file of the code instead, where there is one. */
+  readonly onFile?: () => void;
 }) {
   const [typed, setTyped] = useState(href);
   const [isWrong, setWrong] = useState(false);
@@ -187,7 +201,8 @@ function Address({
     const whole = /^[a-z][a-z\d+.-]*:/i.test(address)
       ? address
       : `https://${address}`;
-    if (!/\s/.test(whole) && webAddress(whole)) onDone(whole);
+    if (!/\s/.test(whole) && (webAddress(whole) || fileOf(whole)))
+      onDone(whole);
     else setWrong(true);
   }
   return (
@@ -217,6 +232,11 @@ function Address({
         <span role="alert" className={styles.wrong}>
           This is no web address.
         </span>
+      )}
+      {onFile && (
+        <Button kind="quiet" onPress={onFile}>
+          Choose a file
+        </Button>
       )}
     </form>
   );

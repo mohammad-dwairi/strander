@@ -1115,6 +1115,10 @@ async fn should_draft_comments_in_the_open_pull_request_and_send_nothing() {
     mac.agents.note_open(open_now(&mac, place));
     let context = done(&app, "get_context", json!({})).await;
     assert_eq!(context["pull_request"]["number"], 128);
+    assert_eq!(
+        context["codebase"]["links_start_with"],
+        "strander://code/shop/"
+    );
     let read = done(&app, "read_pull_request", json!({})).await;
     assert_eq!((&read["head"], &read["base"]), (&json!(HEAD), &json!(BASE)));
     assert_eq!(read["files"][0]["path"], "src/pay.ts");

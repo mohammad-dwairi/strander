@@ -21,5 +21,8 @@ the person, who reads it once and decides.
    - **Decisions**: each with its reason, and with what was not chosen. Leave out what was never in doubt.
    - **Steps**: each one line that begins with a verb and can be checked when it is done.
    - **Open questions**: only what the person has to answer.
+
+   Where it is about a file of the code, link the name of the file with an address such as
+   strander://code/shop/src/Price.java, whose start `get_context` gives.
 6. Link it with `link` to the documents it came from.
 7. Say with `report_status` that you finished, and which question matters most.

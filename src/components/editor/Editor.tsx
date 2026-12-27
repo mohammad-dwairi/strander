@@ -4,6 +4,7 @@ import { EditorView } from "prosemirror-view";
 import {
   type MouseEvent,
   useCallback,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -17,8 +18,10 @@ import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
 import { BlockHandle } from "./BlockHandle";
 import styles from "./Editor.module.css";
+import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
 import type { Level } from "./kinds";
+import { linkedFiles, setFiles } from "./links";
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open } from "./read";
@@ -55,7 +58,8 @@ export interface EditorProps {
 
 /**
  * A text that looks finished while it is written. It is Markdown before and after: what nobody changes stays sign for
- * sign, and the text says what is a heading or a list and never how one looks. Nothing in it acts, as in `Markdown`.
+ * sign, and the text says what is a heading or a list and never how one looks. Nothing in it acts but a link to a file of
+ * the code, as in `Markdown`.
  */
 export function Editor({ text, onChange, ...props }: EditorProps) {
   const [opened, setOpened] = useState({ text, turn: 0 });
@@ -231,6 +235,13 @@ function Surface({
   useEffect(() => {
     if (view) mark(view, marked);
   }, [view, marked]);
+
+  const files = use(FileLinksContext);
+  const ask = files?.ask;
+  useEffect(() => ask?.(linkedFiles(state.doc)), [ask, state.doc]);
+  useEffect(() => {
+    if (view) setFiles(view, files);
+  }, [view, files]);
 
   function onMouseDown(event: MouseEvent) {
     if (!view || event.button !== 0) return;

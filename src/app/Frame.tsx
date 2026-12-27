@@ -22,6 +22,7 @@ import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
+import { FileLinks } from "./FileLinks";
 import { FileMenu } from "../features/code/FileMenu";
 import { FilePage, FileState } from "../features/code/FilePage";
 import {
@@ -1036,11 +1037,14 @@ export function Frame({
                     />
                   )}
                   {place && item.kind !== "canvas" && (
-                    <ItemPage
+                    <FileLinks
                       key={place.id}
-                      place={place}
-                      writings={writings}
-                    />
+                      place={here}
+                      codebases={project ? codebases.data : undefined}
+                      onOpen={(file) => openItem(codeTabId(file), project?.id)}
+                    >
+                      <ItemPage place={place} writings={writings} />
+                    </FileLinks>
                   )}
                   {file?.commit && filePlace && (
                     <CommitFilePage

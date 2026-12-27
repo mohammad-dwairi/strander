@@ -14,6 +14,16 @@ export interface Kind {
   readonly also: string;
 }
 
+/** A link to a file of the code, which is no block and is chosen first. */
+export type FileKind = Omit<Kind, "id"> & { readonly id: "file" };
+
+const file: FileKind = {
+  id: "file",
+  name: "Link to a file",
+  icon: "link",
+  also: "code source",
+};
+
 const kinds: readonly Kind[] = [
   { id: "text", name: "Text", icon: "text", also: "paragraph plain body" },
   {
@@ -97,15 +107,21 @@ export const kindsFor = (level: Level) => (level === 2 ? kinds : inSection);
 export interface Offer {
   readonly level: Level;
   readonly hasScreens: boolean;
+  /** Whether there is code to link to. */
+  readonly hasFiles?: boolean;
 }
 
 /** The kinds whose name, or another word for it, has a word that starts with what is typed. */
 export function findKinds(
-  { level, hasScreens }: Offer,
+  { level, hasScreens, hasFiles }: Offer,
   query: string,
-): readonly Kind[] {
+): readonly (Kind | FileKind)[] {
   const wanted = query.trim().toLowerCase();
-  const all = [...kindsFor(level), ...(hasScreens ? [screenBreak] : [])];
+  const all = [
+    ...kindsFor(level),
+    ...(hasScreens ? [screenBreak] : []),
+    ...(hasFiles ? [file] : []),
+  ];
   return all.filter(({ name, also }) =>
     ` ${name} ${also}`.toLowerCase().includes(` ${wanted}`),
   );

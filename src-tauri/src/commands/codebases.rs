@@ -58,6 +58,17 @@ pub struct CodeFolders {
     folders: List<Way, 500>,
 }
 
+/// Files of a codebase that a text links to.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeFilePlaces {
+    codebase: CodebaseOfProject,
+    /// As the text has them, so one of them can be no way at all.
+    #[ts(type = "string[]")]
+    paths: List<String, 500>,
+}
+
 /// A file of a codebase to read, unless it still is as the page has it.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -200,6 +211,17 @@ pub async fn write_code_file(
     let Checked(args) = args;
     let code = args.codebase.code(&records).await?;
     Ok(code.write(args.path, args.stamp, args.text).await?)
+}
+
+/// Whether each of some files is there.
+#[tauri::command]
+pub async fn check_code_files(
+    records: State<'_, Records>,
+    args: Checked<CodeFilePlaces>,
+) -> Result<Vec<bool>, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.are_there(args.paths.into()).await?)
 }
 
 /// The files of a codebase whose names fit.

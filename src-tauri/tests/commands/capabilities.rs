@@ -42,6 +42,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-change-ticket",
         "allow-change-tracker",
         "allow-change-workspace",
+        "allow-check-code-files",
         "allow-close-terminal",
         "allow-commit-files",
         "allow-create-announcement",
