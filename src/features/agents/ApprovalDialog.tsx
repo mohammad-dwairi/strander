@@ -36,8 +36,9 @@ function Approval({ app }: { readonly app: string }) {
         <div>
           <dt>It can create and change</dt>
           <dd>
-            Plans, documents, scratches and the items of your trackers. Each
-            change is in Activity, where you can undo it.
+            Projects and folders, plans, documents, canvases and scratches,
+            trackers with their items and sprints, and reminders. Each change is
+            in Activity, where you can undo it.
           </dd>
         </div>
         <div>
@@ -50,8 +51,8 @@ function Approval({ app }: { readonly app: string }) {
         <div>
           <dt>It can’t</dt>
           <dd>
-            Delete anything, or use your settings, terminal, Git or code files
-            through Strander.
+            Delete anything but what it created itself, change your workspaces,
+            or use your settings, terminal, Git or code files through Strander.
           </dd>
         </div>
       </dl>

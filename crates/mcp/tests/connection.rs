@@ -277,6 +277,13 @@ async fn should_replace_words_of_a_document_only_when_they_are_there_once() {
     assert!(!call(&app, "change_document", change("two")).await.0);
     assert!(!call(&app, "change_document", change("four")).await.0);
     done(&app, "change_document", change("Two two")).await;
+    let takes = json!({ "workspace": mac.workspace });
+    let last = done(&app, "list_changes", takes).await["changes"][0]["change"].clone();
+    let change = done(&app, "read_change", json!({ "change": last })).await;
+    assert_eq!(
+        change["states"]["before"]["content"]["text"],
+        "One two.\n\nTwo two."
+    );
 
     let read = done(&app, "read_item", json!({ "id": document["id"] })).await;
     assert_eq!(read["text"], "One two.\n\nthree.");
@@ -421,12 +428,71 @@ async fn should_plan_and_follow_work_on_a_board() {
 }
 
 #[tokio::test]
+async fn should_draw_on_a_canvas_and_change_what_is_there() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let (_, created) = tokio::join!(
+        allow(&mac.agents, "Claude Code"),
+        done(
+            &app,
+            "create_canvas",
+            json!({ "project": mac.project, "title": "Checkout",
+                "diagram": "flowchart TD\n  A[Basket] --> B{Paid?}" })
+        )
+    );
+    let id = &created["id"];
+    let read = done(&app, "read_item", json!({ "id": id })).await;
+    let part = |read: &Value, text: &str| {
+        let parts = read["parts"].as_array().unwrap();
+        parts
+            .iter()
+            .find(|part| part["text"] == text)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(part(&read, "Paid?")["kind"], "decision");
+    assert_eq!(read["lines"][0]["to"], part(&read, "Paid?")["id"]);
+
+    let changed = done(
+        &app,
+        "change_canvas",
+        json!({ "id": id, "revision": read["revision"],
+            "add_parts": [
+                { "key": "after", "kind": "group", "text": "After" },
+                { "key": "send", "kind": "process", "text": "Send it", "group": "after", "color": "green" },
+            ],
+            "add_lines": [{ "from": part(&read, "Paid?")["id"], "to": "send", "label": "yes" }],
+            "change_parts": [{ "id": part(&read, "Basket")["id"], "text": "Full basket" }] }),
+    )
+    .await;
+    assert_eq!(changed["new_parts"].as_array().unwrap().len(), 2);
+    let read = done(&app, "read_item", json!({ "id": id })).await;
+    let sent = part(&read, "Send it");
+    assert_eq!(sent["group"], part(&read, "After")["id"]);
+    assert_eq!(sent["color"], "green");
+    assert_eq!(read["lines"][1]["label"], "yes");
+    part(&read, "Full basket");
+
+    let old = json!({ "id": id, "revision": created["revision"], "diagram": "erDiagram\n  A ||--|| B : is" });
+    let (is_done, text) = call(&app, "draw_diagram", old).await;
+    assert!(!is_done && text.contains("Read it again"), "{text}");
+    let wrong = json!({ "id": id, "revision": read["revision"], "diagram": "flowchart TD\n  A[" });
+    let (is_done, text) = call(&app, "draw_diagram", wrong).await;
+    assert!(!is_done && text.contains("Line 2"), "{text}");
+    let other = json!({ "id": id, "revision": read["revision"],
+        "add_parts": [{ "key": "a", "kind": "item", "item": id }] });
+    let (is_done, text) = call(&app, "change_canvas", other).await;
+    assert!(!is_done && text.contains("none of them"), "{text}");
+}
+
+#[tokio::test]
 async fn should_bring_its_skills_with_the_actions() {
     let mac = mac().await;
     let app = start(mac.folder.path(), "claude-code").await;
 
     let skills = app.list_skills(None).await.unwrap().skills;
-    assert_eq!(skills.len(), 3);
+    assert_eq!(skills.len(), 5);
     for listed in skills {
         let skill = app
             .get_skill(GetSkillRequestParams::new(&listed.uri))
@@ -467,4 +533,390 @@ async fn should_open_its_socket_to_the_person_alone_and_end_with_whoever_says_no
     let mut answer = vec![0; 1000];
     let length = stream.read(&mut answer).await.unwrap();
     assert!(String::from_utf8_lossy(&answer[..length]).contains("Start the app again"));
+}
+
+#[tokio::test]
+async fn should_build_a_project_around_the_work() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let project = json!({ "workspace": mac.workspace, "name": "Lighthouse", "color": "teal" });
+    let (project, ()) = tokio::join!(
+        done(&app, "create_project", project),
+        allow(&mac.agents, "Claude Code")
+    );
+    assert_eq!(project["color"], "teal");
+    let id = &project["id"];
+    let words = json!({ "id": id, "revision": project["revision"], "description": "A story." });
+    let project = done(&app, "change_project", words).await;
+    assert_eq!(
+        (&project["name"], &project["description"]),
+        (&json!("Lighthouse"), &json!("A story."))
+    );
+
+    let folder = done(
+        &app,
+        "create_folder",
+        json!({ "project": id, "name": "Drafts" }),
+    )
+    .await;
+    let renamed = json!({ "project": id, "folder": folder["id"], "revision": folder["revision"], "name": "Notes" });
+    done(&app, "rename_folder", renamed).await;
+    let mut documents = Vec::new();
+    for title in ["Two", "One"] {
+        let takes =
+            json!({ "project": id, "title": title, "text": title, "screens": "breaks_only" });
+        documents.push(done(&app, "create_document", takes).await["id"].clone());
+    }
+    let read = done(&app, "read_item", json!({ "id": documents[0] })).await;
+    assert_eq!(read["screens"], "breaks_only");
+    for document in &documents {
+        let into = json!({ "project": id, "id": document, "into_folder": folder["id"] });
+        done(&app, "move", into).await;
+    }
+    let titles = async || {
+        let items = done(&app, "list_contents", json!({ "project": id })).await["items"].clone();
+        let of = |item: &Value| (item["title"].clone(), item["folder"].clone());
+        items.as_array().unwrap().iter().map(of).collect::<Vec<_>>()
+    };
+    let inside = &folder["id"];
+    assert_eq!(
+        titles().await,
+        [
+            (json!("Two"), inside.clone()),
+            (json!("One"), inside.clone())
+        ]
+    );
+    let sorted = json!({ "project": id, "folder": inside });
+    done(&app, "sort_folder", sorted).await;
+    assert_eq!(titles().await[0].0, "One");
+
+    let link = json!({ "one": documents[0], "other": documents[1] });
+    done(&app, "link", link.clone()).await;
+    done(&app, "unlink", link).await;
+    let read = done(&app, "read_item", json!({ "id": documents[0] })).await;
+    assert!(
+        read["linked"]
+            .as_array()
+            .is_none_or(|linked| linked.is_empty()),
+        "{read}"
+    );
+
+    let wrong = json!({ "project": id, "id": documents[0], "before": documents[1] });
+    let (is_done, text) = call(&app, "move", wrong).await;
+    assert!(!is_done && text.contains("before"), "{text}");
+}
+
+#[tokio::test]
+async fn should_plan_and_run_sprints_in_a_tracker_that_it_created() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let takes =
+        json!({ "project": mac.project, "name": "Payments", "key": "PAY", "uses_sprints": false });
+    let (tracker, ()) = tokio::join!(
+        done(&app, "create_tracker", takes.clone()),
+        allow(&mac.agents, "Claude Code")
+    );
+    assert!(
+        !call(&app, "create_tracker", takes).await.0,
+        "the key is taken"
+    );
+    let id = &tracker["id"];
+    let (is_done, text) = call(&app, "plan_sprint", json!({ "tracker": id })).await;
+    assert!(!is_done && text.contains("without sprints"), "{text}");
+
+    let change = json!({ "id": id, "revision": tracker["revision"], "name": "Paying", "uses_sprints": true,
+        "rename_columns": [{ "column": tracker["columns"][0]["name"], "name": "Ready" }] });
+    let tracker = done(&app, "change_tracker", change.clone()).await;
+    assert_eq!(
+        (&tracker["name"], &tracker["columns"][0]["name"]),
+        (&json!("Paying"), &json!("Ready"))
+    );
+    assert!(!call(&app, "change_tracker", change).await.0, "it is newer");
+    let twice = json!({ "id": id, "revision": tracker["revision"],
+        "rename_columns": [{ "column": tracker["columns"][1]["name"], "name": "ready" }] });
+    assert!(!call(&app, "change_tracker", twice).await.0);
+
+    let sprint = tracker["sprints"][0].clone();
+    let start_it = |more: Value| {
+        let mut takes = json!({ "tracker": id, "sprint": sprint["sprint"], "revision": sprint["revision"], "start": true });
+        takes
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        takes
+    };
+    assert!(!call(&app, "change_sprint", start_it(json!({}))).await.0);
+    let days =
+        json!({ "goal": "Pay by card", "first_day": "2027-01-11", "last_day": "2027-01-24" });
+    let running = done(&app, "change_sprint", start_it(days)).await;
+    assert_eq!(running["sprints"][0]["state"], "running");
+    let planned = done(&app, "plan_sprint", json!({ "tracker": id })).await;
+    let next = &planned["sprints"][1]["sprint"];
+    let task =
+        json!({ "tracker": id, "kind": "task", "title": "Cards", "sprint": sprint["sprint"] });
+    done(&app, "create_ticket", task).await;
+    let finish = json!({ "tracker": id, "sprint": sprint["sprint"], "unfinished_into": next });
+    done(&app, "finish_sprint", finish).await;
+    let ticket = done(&app, "read_ticket", json!({ "ticket": "PAY-1" })).await;
+    assert_eq!(&ticket["sprint"], next);
+
+    done(
+        &app,
+        "comment_on_ticket",
+        json!({ "ticket": "PAY-1", "text": "Startd." }),
+    )
+    .await;
+    done(
+        &app,
+        "add_criterion",
+        json!({ "ticket": "PAY-1", "text": "It pays" }),
+    )
+    .await;
+    let read = done(&app, "read_ticket", json!({ "ticket": "PAY-1" })).await;
+    let comment = &read["comments"][0];
+    let better = json!({ "ticket": "PAY-1", "comment": comment["id"], "revision": comment["revision"], "text": "Started." });
+    done(&app, "change_comment", better).await;
+    let criterion = &read["criteria"][0];
+    let reword = json!({ "ticket": "PAY-1", "criterion": criterion["id"], "was": "It pays", "text": "A card pays" });
+    done(&app, "change_criterion", reword.clone()).await;
+    assert!(!call(&app, "change_criterion", reword).await.0);
+    let read = done(&app, "read_ticket", json!({ "ticket": "PAY-1" })).await;
+    assert_eq!(
+        (&read["comments"][0]["text"], &read["criteria"][0]["text"]),
+        (&json!("Started."), &json!("A card pays"))
+    );
+}
+
+#[tokio::test]
+async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let takes = json!({ "workspace": mac.workspace, "text": "Call the bank", "day": "2027-01-11" });
+    let (reminder, ()) = tokio::join!(
+        done(&app, "create_reminder", takes),
+        allow(&mac.agents, "Claude Code")
+    );
+    let later = json!({ "workspace": mac.workspace, "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12" });
+    let later = done(&app, "change_reminder", later).await;
+    assert_eq!(
+        (&later["day"], &later["text"]),
+        (&json!("2027-01-12"), &json!("Call the bank"))
+    );
+
+    let changes = async |app: &Running| {
+        let takes = json!({ "workspace": mac.workspace });
+        done(app, "list_changes", takes).await["changes"].clone()
+    };
+    let last = changes(&app).await[0].clone();
+    assert_eq!(last["by"], "Claude Code");
+    let undo = json!({ "change": last["change"] });
+    done(&app, "undo_change", undo).await;
+    let listed = async || {
+        let takes = json!({ "workspace": mac.workspace });
+        done(&app, "list_contents", takes).await["reminders"].clone()
+    };
+    assert_eq!(listed().await[0]["day"], "2027-01-11");
+
+    let other = start(mac.folder.path(), "other-app").await;
+    let first = changes(&app).await;
+    let first = (first.as_array().unwrap().iter())
+        .find(|one| one["did"]["do"] == "create")
+        .unwrap()["change"]
+        .clone();
+    let undo = json!({ "change": first });
+    let ((is_done, text), ()) = tokio::join!(
+        call(&other, "undo_change", undo.clone()),
+        allow(&mac.agents, "other-app")
+    );
+    assert!(!is_done && text.contains("not yours"), "{text}");
+    done(&app, "undo_change", undo).await;
+    assert_eq!(listed().await, json!([]));
+
+    let person = mac.records.list_reminders(mac.workspace).await.unwrap();
+    assert!(person.is_empty());
+}
+
+/// A tracker with `count` tasks, for a team to work through, and the id of it.
+async fn full_tracker(mac: &Mac, lead: &Running, count: usize) -> Value {
+    let takes =
+        json!({ "project": mac.project, "name": "Payments", "key": "PAY", "uses_sprints": false });
+    let (tracker, ()) = tokio::join!(
+        done(lead, "create_tracker", takes),
+        allow(&mac.agents, "Claude Code")
+    );
+    for number in 1..=count {
+        let task = json!({ "tracker": tracker["id"], "kind": "task", "title": format!("Task {number}"),
+            "description": format!("Do {number}. {}", "Word ".repeat(400)), "criteria": ["It works"] });
+        done(lead, "create_ticket", task).await;
+    }
+    tracker["id"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn should_let_a_team_work_through_a_tracker_without_two_on_one_ticket() {
+    const TICKETS: usize = 24;
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let lead = start(mac.folder.path(), "claude-code").await;
+    let tracker = full_tracker(&mac, &lead, TICKETS).await;
+    let whole = json!({ "id": tracker, "with_details": true });
+    let before = done(&lead, "read_tracker", whole).await;
+
+    // Six agents by connections of their own, and two that share one and say who they are.
+    let shared = std::sync::Arc::new(start(mac.folder.path(), "claude-code").await);
+    let mut team = tokio::task::JoinSet::new();
+    for number in 0..8 {
+        let app = match number < 6 {
+            true => std::sync::Arc::new(start(mac.folder.path(), "claude-code").await),
+            false => shared.clone(),
+        };
+        team.spawn(async move {
+            let me = format!("Agent {number}");
+            let mut mine = Vec::new();
+            // Each tries every one, in the same order, so they meet all the time.
+            for ticket in 1..=TICKETS {
+                let ticket = format!("PAY-{ticket}");
+                let takes = json!({ "ticket": ticket, "agent": me });
+                if !call(&app, "claim_ticket", takes).await.0 {
+                    continue;
+                }
+                let read = json!({ "ticket": ticket, "agent": me });
+                let read = done(&app, "read_ticket", read).await;
+                assert_eq!(read["taken_by"], format!("Claude Code ({me})"));
+                let tick = json!({ "ticket": ticket, "criterion": read["criteria"][0]["id"], "is_done": true, "agent": me });
+                done(&app, "tick_criterion", tick).await;
+                let text = json!({ "ticket": ticket, "text": "It works now.", "agent": me });
+                done(&app, "comment_on_ticket", text).await;
+                let finish = json!({ "ticket": ticket, "column": "Done", "agent": me });
+                done(&app, "change_ticket", finish).await;
+                mine.push(ticket);
+            }
+            mine
+        });
+    }
+    let mut all: Vec<_> = team.join_all().await.concat();
+
+    all.sort();
+    let count = all.len();
+    all.dedup();
+    assert_eq!((count, all.len()), (TICKETS, TICKETS), "each once: {all:?}");
+    let news = json!({ "id": tracker, "changed_since": before["as_of"], "with_details": true });
+    let mut news = done(&lead, "read_tracker", news).await;
+    let mut tickets = news["tickets"].as_array().unwrap().clone();
+    while news.get("next_after").is_some() {
+        let next = json!({ "id": tracker, "changed_since": before["as_of"], "with_details": true, "after": news["next_after"] });
+        news = done(&lead, "read_tracker", next).await;
+        tickets.extend(news["tickets"].as_array().unwrap().iter().cloned());
+    }
+    assert_eq!(tickets.len(), TICKETS);
+    for ticket in &tickets {
+        assert_eq!(ticket["column"], "Done", "{ticket}");
+        assert_eq!(ticket["criteria"][0]["is_done"], true);
+        let comments = ticket["comments"].as_array().unwrap();
+        assert_eq!(comments.len(), 1, "{ticket}");
+        let by = comments[0]["by"].as_str().unwrap();
+        assert!(by.starts_with("Claude Code (Agent "), "{by}");
+        assert!(ticket.get("taken_by").is_none());
+    }
+    let state = mac.agents.look().await;
+    assert!(state.claims.is_empty());
+    assert_eq!(state.waiting, []);
+}
+
+#[tokio::test]
+async fn should_give_a_whole_tracker_in_parts_that_say_what_is_left() {
+    const TICKETS: usize = 40;
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let tracker = full_tracker(&mac, &app, TICKETS).await;
+
+    let mut names = Vec::new();
+    let mut takes = json!({ "id": tracker, "with_details": true });
+    loop {
+        let part = done(&app, "read_tracker", takes.clone()).await;
+        assert!(part.to_string().len() < 60_000);
+        for ticket in part["tickets"].as_array().unwrap() {
+            assert!(ticket["description"].as_str().unwrap().len() > 2000);
+            assert_eq!(ticket["criteria"][0]["text"], "It works");
+            names.push(ticket["ticket"].as_str().unwrap().to_owned());
+        }
+        if part.get("next_after").is_none() {
+            assert!(part.get("more_tickets").is_none());
+            break;
+        }
+        assert_eq!(part["more_tickets"], TICKETS - names.len());
+        // Somebody finishes one that was read, which leaves none of the others out.
+        let finish = json!({ "ticket": names[names.len() - 2], "column": "Done" });
+        done(&app, "change_ticket", finish).await;
+        takes["after"] = part["next_after"].clone();
+    }
+    let every: Vec<_> = (1..=TICKETS)
+        .map(|number| format!("PAY-{number}"))
+        .collect();
+    assert_eq!(names, every);
+
+    let all = done(
+        &app,
+        "read_tracker",
+        json!({ "id": tracker, "with_done": true }),
+    )
+    .await;
+    let quiet = json!({ "id": tracker, "changed_since": all["as_of"] });
+    let quiet = done(&app, "read_tracker", quiet).await;
+    assert_eq!(quiet["tickets"], json!([]));
+    let words = json!({ "ticket": "PAY-3", "text": "Look at this." });
+    done(&app, "comment_on_ticket", words).await;
+    let news = json!({ "id": tracker, "changed_since": quiet["as_of"] });
+    let news = done(&app, "read_tracker", news).await;
+    let names: Vec<_> = (news["tickets"].as_array().unwrap().iter())
+        .map(|ticket| ticket["ticket"].clone())
+        .collect();
+    assert_eq!(names, ["PAY-3"]);
+}
+
+#[tokio::test]
+async fn should_free_a_ticket_when_it_is_given_back_or_its_agent_goes() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let lead = start(mac.folder.path(), "claude-code").await;
+    full_tracker(&mac, &lead, 2).await;
+    let take = |ticket: &str, agent: &str| json!({ "ticket": ticket, "agent": agent });
+    done(&lead, "claim_ticket", take("PAY-1", "One")).await;
+
+    // Also one that gives the same name is another one, for all that Strander knows.
+    for agent in ["One", "Two"] {
+        let (is_done, text) = call(&lead, "claim_ticket", take("PAY-1", agent)).await;
+        assert!(!is_done && text.contains("Claude Code (One) has"), "{text}");
+    }
+    let other = start(mac.folder.path(), "codex-mcp-client").await;
+    let ((is_done, _), ()) = tokio::join!(
+        call(&other, "release_ticket", json!({ "ticket": "PAY-1" })),
+        allow(&mac.agents, "Codex")
+    );
+    assert!(!is_done);
+    done(&lead, "release_ticket", json!({ "ticket": "PAY-1" })).await;
+    done(&lead, "claim_ticket", take("PAY-1", "Two")).await;
+
+    done(&other, "claim_ticket", json!({ "ticket": "PAY-2" })).await;
+    assert_eq!(mac.agents.look().await.claims.len(), 2);
+    other.cancel().await.unwrap();
+    see(&mac.agents, |state| state.claims.len() == 1).await;
+    let (is_done, text) = call(&lead, "claim_ticket", take("PAY-2", "One")).await;
+    assert!(!is_done && text.contains("under way"), "{text}");
+    let resumed = json!({ "ticket": "PAY-2", "agent": "One", "resume": true });
+    done(&lead, "claim_ticket", resumed).await;
+
+    let shown = mac.agents.look().await;
+    let names: Vec<_> = shown
+        .agents
+        .iter()
+        .map(|agent| agent.app.as_str())
+        .collect();
+    assert!(names.contains(&"Claude Code (One)") && names.contains(&"Claude Code (Two)"));
+    let (is_done, text) = call(&lead, "claim_ticket", take("PAY-2", "")).await;
+    assert!(!is_done && text.contains("`agent`"), "{text}");
 }

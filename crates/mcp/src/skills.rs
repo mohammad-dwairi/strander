@@ -18,7 +18,13 @@ macro_rules! sources {
     };
 }
 
-const SOURCES: [Source; 3] = sources!["plan-the-work", "plan-to-tickets", "work-on-ticket"];
+const SOURCES: [Source; 5] = sources![
+    "draw-on-canvas",
+    "plan-the-work",
+    "plan-to-tickets",
+    "work-as-a-team",
+    "work-on-ticket"
+];
 
 pub(crate) fn all() -> Vec<Skill> {
     SOURCES.iter().map(Source::skill).collect()

@@ -19,6 +19,7 @@ pnpm check:page     # its part for the page
 pnpm check:rust     # its part for the Rust code
 pnpm check:app      # a debug build of the app, and the tests in e2e/ that drive it
 pnpm format         # format everything
+pnpm board          # write the code of a canvas that the core runs, in crates/board/src/board.js
 pnpm types          # write the page's types of the core's Rust types, in src/ipc/types
 pnpm tauri dev      # the app, with hot reload
 pnpm tauri build    # the release app
@@ -52,6 +53,8 @@ crates/agents/      strander-agents: what AI apps on this Mac may do here, witho
   src/actions/      the actions, each with what it takes and gives
   src/agents.rs     who is allowed, who is connected and what each one does
   src/door.rs       the private socket that they come through
+crates/board/       strander-board: changes to a canvas for an AI app, by the same code as the page's
+  src/board.js      that code of `src/features/canvas`, written by `pnpm board`
 crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks MCP and passes each action on
   skills/           the skills that it offers, one folder each, built into it
 src-tauri/          the app crate: the window and the commands
@@ -104,11 +107,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   Each change of an app can be undone there, as long as nothing newer is lost by it, and "Show changes" has the text before and after.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
-  thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and create and change
-  plans, documents, scratches and tickets. It says whether it means a project or the personal space of a workspace, because the oldest workspaces
-  have the id of their first project. It deletes nothing. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+  thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
+  by hand. Left out are deletions, workspaces, the settings, which folders and files Strander reaches, and code, Git and terminals, for which it has its own
+  tools. `src-tauri/tests/commands/agents_in_step.rs` has each command with the action that does the same, or why there is none, and a new command fails
+  there until somebody says it. An app says whether it means a project or the personal space of a workspace, because the oldest workspaces
+  have the id of their first project. It deletes nothing but what it made itself, by undoing
+  that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
 - **What an app does is what it said to Strander**, and Strander never looks into another program or its settings. It is at work, asks, or finished
   because it said so, and is quiet when nothing was heard of it for two minutes. Marks of what it wrote stay while it is at work.
+- **Several agents** of one app can work at once, by a connection each or by one that they share, where each gives its name with every action:
+  what "Claude Code (Tester)" did is under that name. One takes a ticket before it works on it, and only one gets it, `claims.rs`. Who has what is
+  kept nowhere: it ends with the connection, and the column stays. A tracker is read whole, in parts that say what is left, or only what changed.
 - **A skill** is a folder in `crates/mcp/skills` with a `SKILL.md`, which tells an AI app how to do one kind of work with the actions. It is built
   into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there.
 - **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
@@ -434,9 +443,13 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 - What is typed in a terminal and what it answers never gets into the log.
 - AI access is off until the person turns it on, and turning it off ends every connection. Apps connect through a socket in Strander's data folder that
   only the person's own programs can open. There is no port, no token and no account. Each app is asked about once, by the name that it gives, which Strander
-  cannot check, and says so. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion.
+  cannot check, and says so. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion, but to take back what it did itself.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
+- What an app says of a canvas is worked out by the page's own code, in `crates/board`, so that both put things in the same places. It runs in
+  QuickJS, an engine compiled into the core that knows the language alone: no file, network, process or command. The code is that of this
+  repository, and what an app writes goes in and out as text and is never run. It gets 256 MB, 20 seconds and a small stack, and what comes out is checked as
+  any other canvas. A test fails when that code is not what `src/features/canvas` gives.
 - The helper reaches the Strander that it was built with and no other one, by the identifier of the app.
 - The helper opens no file but the socket, starts no program and reaches no network. It says why it cannot reach Strander, and nothing of what is in it.
 - The environment is read in `strander_core::config` alone, which refuses a value it does not know. A shell inherits it

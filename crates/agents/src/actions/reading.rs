@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use strander_core::records::{
-    Content, Found, FoundKind, Item, ItemKind, Records, TrackerSummary, Whereabouts,
+    Content, Found, FoundKind, Item, Records, Screens, TrackerSummary, Whereabouts,
 };
 use strander_core::values::{Id, Line};
 use time::OffsetDateTime;
@@ -8,7 +8,7 @@ use time::format_description::well_known::Rfc3339;
 
 use super::arguments::{ListContents, ReadItem, Search};
 use super::place::{self, Place};
-use super::{Done, Refusal, code};
+use super::{Done, Refusal, canvas, code, organizing};
 use crate::open::OpenNow;
 
 /// The most items of an answer. An app cuts one that is too long, wherever that is.
@@ -91,9 +91,7 @@ pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
     let mut all = Vec::new();
     for workspace in records.list_workspaces().await? {
         let projects = records.list_projects(workspace.id).await?;
-        let projects = projects.iter().map(|project| {
-            json!({ "id": project.id, "name": project.details.name, "description": project.details.description })
-        });
+        let projects = projects.iter().map(organizing::describe_project);
         all.push(json!({
             "id": workspace.id,
             "name": workspace.name,
@@ -110,16 +108,19 @@ pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<D
         takes.workspace.as_deref(),
     )
     .await?;
-    let folders = records.list_folders(workspace, project).await?;
-    let items = records.list_items(workspace, project).await?;
+    let mut folders = records.list_folders(workspace, project).await?;
+    let mut items = records.list_items(workspace, project).await?;
+    // The order of the person, in each folder.
+    folders.sort_by_key(|folder| folder.place);
+    items.sort_by_key(|item| item.place);
     let skip = takes.skip.unwrap_or(0);
     let shown = items.iter().skip(skip).take(MOST_ITEMS).map(|item| {
-        json!({ "id": item.id, "kind": item.kind, "title": item.title, "folder": item.folder_id,
+        json!({ "id": item.id, "kind": item.kind, "title": item.title, "folder": item.folder_id, "place": item.place,
             "changed": moment(item.updated_at) })
     });
     let mut says = json!({
         "folders": folders.iter()
-            .map(|folder| json!({ "id": folder.id, "name": folder.name, "in": folder.parent_id }))
+            .map(organizing::describe_folder)
             .collect::<Vec<_>>(),
         "items": shown.collect::<Vec<_>>(),
     });
@@ -139,11 +140,9 @@ pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<D
         }
         None => {
             let reminders = records.list_reminders(workspace).await?;
-            let reminders = reminders.iter().map(|reminder| {
-                json!({ "text": reminder.details.text, "day": reminder.details.day,
-                    "is_done": reminder.done_at.is_some() })
-            });
-            says["reminders"] = reminders.collect();
+            says["reminders"] = (reminders.iter())
+                .map(organizing::describe_reminder)
+                .collect();
         }
     }
     Ok(Done::read(says))
@@ -234,12 +233,16 @@ pub(super) fn describe(item: &Item) -> Value {
             says["steps"] = json!(plan.steps);
             says["open_questions"] = json!(plan.open_questions);
         }
-        Content::Document(document) => says["text"] = json!(document.text),
+        Content::Document(document) => {
+            says["text"] = json!(document.text);
+            says["screens"] = json!(match document.screens {
+                Screens::Headings => "large_headings",
+                Screens::AllHeadings => "all_headings",
+                Screens::Breaks => "breaks_only",
+            });
+        }
         Content::Scratch(scratch) => says["text"] = json!(scratch.text),
-        Content::Canvas(canvas) => says["canvas"] = json!(canvas),
-    }
-    if content.kind() == ItemKind::Canvas {
-        says["note"] = "You can read this, and only the person changes it.".into();
+        Content::Canvas(canvas) => canvas::describe(canvas, &mut says),
     }
     says
 }

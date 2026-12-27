@@ -5,7 +5,7 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
 use super::Store;
-use super::changes::{Record, Spot};
+use super::changes::{Operation, Record, Spot};
 use super::columns::{Moment, Word};
 use super::items::{Place, kind_of};
 use crate::records::{Folder, ItemKind, MOST_FOLDERS, RecordError};
@@ -71,18 +71,8 @@ impl Store {
         self.write_place(workspace, project, |transaction, at| {
             let all = folders(transaction, at)?;
             let before = folder_at(&all, id, revision)?;
-            check_name(&all, id, before.parent_id, &name)?;
             let now = OffsetDateTime::now_utc();
-            let after = Folder {
-                revision: revision + 1,
-                name,
-                updated_at: now,
-                ..before.clone()
-            };
-            transaction.execute(
-                "UPDATE folders SET revision = ?2, name = ?3, updated_at = ?4 WHERE id = ?1",
-                params![id, after.revision, after.name, Moment(now)],
-            )?;
+            let after = rename(transaction, &all, before, name, now)?;
             let operation = at.begin(transaction, now)?;
             operation.changed(Record::Folder, id, before, &after)?;
             Ok(after)
@@ -98,25 +88,9 @@ impl Store {
         before: Option<Id>,
     ) -> Result<(), RecordError> {
         self.write_place(workspace, project, |transaction, at| {
-            let all = folders(transaction, at)?;
-            let folder = find(&all, id)?;
-            check_folder(transaction, at, parent)?;
-            if is_within(&all, parent, id) {
-                return Err(RecordError::FolderInItself);
-            }
-            check_name(&all, id, parent, &folder.name)?;
+            find(&folders(transaction, at)?, id)?;
             let was = spot(transaction, at, id)?;
-            if before != Some(id) {
-                let place = place_for(transaction, at, parent, before)?;
-                transaction.execute(
-                    "UPDATE folders SET place = ?2 WHERE id = ?1",
-                    params![id, place],
-                )?;
-            }
-            transaction.execute(
-                "UPDATE folders SET parent_id = ?2 WHERE id = ?1",
-                params![id, parent],
-            )?;
+            put_folder(transaction, at, id, parent, before)?;
             let is = spot(transaction, at, id)?;
             at.begin(transaction, OffsetDateTime::now_utc())?
                 .moved(Record::Folder, id, was, is)
@@ -131,44 +105,9 @@ impl Store {
         revision: u32,
     ) -> Result<(), RecordError> {
         self.write_place(workspace, project, |transaction, at| {
-            let all = folders(transaction, at)?;
-            let folder = folder_at(&all, id, revision)?;
-            let parent = folder.parent_id;
-            let others: Vec<_> = (all.iter())
-                .filter(|other| other.id != id)
-                .cloned()
-                .collect();
-            for inner in others.iter().filter(|inner| inner.parent_id == Some(id)) {
-                check_name(&others, inner.id, parent, &inner.name)?;
-            }
-            let after = spot(transaction, at, id)?.before_id;
-            let inside = rows_in(transaction, at, Some(id))?;
+            folder_at(&folders(transaction, at)?, id, revision)?;
             let operation = at.begin(transaction, OffsetDateTime::now_utc())?;
-            // What was in it stands together where it was, in the order it had. What follows makes room.
-            push_back(transaction, at, i64::from(folder.place) + 1, inside.len())?;
-            for (number, row) in inside.iter().enumerate() {
-                transaction.execute(
-                    match row.record {
-                        Record::Folder => {
-                            "UPDATE folders SET parent_id = ?2, place = ?3 WHERE id = ?1"
-                        }
-                        _ => "UPDATE items SET folder_id = ?2, place = ?3 WHERE id = ?1",
-                    },
-                    params![row.id, parent, i64::from(folder.place) + number as i64],
-                )?;
-                let next = inside.get(number + 1).map(|next| next.id);
-                let was = Spot {
-                    folder_id: Some(id),
-                    before_id: next,
-                };
-                let is = Spot {
-                    folder_id: parent,
-                    before_id: next.or(after),
-                };
-                operation.moved(row.record, row.id, was, is)?;
-            }
-            transaction.execute("DELETE FROM folders WHERE id = ?1", [id])?;
-            operation.deleted(Record::Folder, id, folder)
+            delete(transaction, &operation, at, id)
         })
     }
 
@@ -181,23 +120,9 @@ impl Store {
         before: Option<Id>,
     ) -> Result<(), RecordError> {
         self.write_place(workspace, project, |transaction, at| {
-            let kind = kind_of(transaction, at, id)?;
-            check_folder(transaction, at, folder)?;
-            if folder.is_some() && kind == ItemKind::Scratch {
-                return Err(RecordError::ScratchInFolder);
-            }
+            kind_of(transaction, at, id)?;
             let was = spot(transaction, at, id)?;
-            if before != Some(id) {
-                let place = place_for(transaction, at, folder, before)?;
-                transaction.execute(
-                    "UPDATE items SET place = ?2 WHERE id = ?1",
-                    params![id, place],
-                )?;
-            }
-            transaction.execute(
-                "UPDATE items SET folder_id = ?2 WHERE id = ?1",
-                params![id, folder],
-            )?;
+            put_item(transaction, at, id, folder, before)?;
             let is = spot(transaction, at, id)?;
             at.begin(transaction, OffsetDateTime::now_utc())?
                 .moved(Record::Item, id, was, is)
@@ -241,6 +166,152 @@ impl Store {
                 .sorted(id, &before, &ids(&rows))
         })
     }
+}
+
+/// Gives a folder another name, which no other one beside it has.
+pub(super) fn rename(
+    transaction: &Transaction<'_>,
+    all: &[Folder],
+    before: &Folder,
+    name: Line<80>,
+    now: OffsetDateTime,
+) -> Result<Folder, RecordError> {
+    check_name(all, before.id, before.parent_id, &name)?;
+    let after = Folder {
+        revision: before.revision + 1,
+        name,
+        updated_at: now,
+        ..before.clone()
+    };
+    transaction.execute(
+        "UPDATE folders SET revision = ?2, name = ?3, updated_at = ?4 WHERE id = ?1",
+        params![after.id, after.revision, after.name, Moment(now)],
+    )?;
+    Ok(after)
+}
+
+/// Puts a folder into another one, or at the top level, right before what `before` names or behind all.
+pub(super) fn put_folder(
+    transaction: &Transaction<'_>,
+    at: Place,
+    id: Id,
+    parent: Option<Id>,
+    before: Option<Id>,
+) -> Result<(), RecordError> {
+    let all = folders(transaction, at)?;
+    let folder = find(&all, id)?;
+    check_folder(transaction, at, parent)?;
+    if is_within(&all, parent, id) {
+        return Err(RecordError::FolderInItself);
+    }
+    check_name(&all, id, parent, &folder.name)?;
+    if before != Some(id) {
+        let place = place_for(transaction, at, parent, before)?;
+        transaction.execute(
+            "UPDATE folders SET place = ?2 WHERE id = ?1",
+            params![id, place],
+        )?;
+    }
+    transaction.execute(
+        "UPDATE folders SET parent_id = ?2 WHERE id = ?1",
+        params![id, parent],
+    )?;
+    Ok(())
+}
+
+/// The same for an item.
+pub(super) fn put_item(
+    transaction: &Transaction<'_>,
+    at: Place,
+    id: Id,
+    folder: Option<Id>,
+    before: Option<Id>,
+) -> Result<(), RecordError> {
+    let kind = kind_of(transaction, at, id)?;
+    check_folder(transaction, at, folder)?;
+    if folder.is_some() && kind == ItemKind::Scratch {
+        return Err(RecordError::ScratchInFolder);
+    }
+    if before != Some(id) {
+        let place = place_for(transaction, at, folder, before)?;
+        transaction.execute(
+            "UPDATE items SET place = ?2 WHERE id = ?1",
+            params![id, place],
+        )?;
+    }
+    transaction.execute(
+        "UPDATE items SET folder_id = ?2 WHERE id = ?1",
+        params![id, folder],
+    )?;
+    Ok(())
+}
+
+/// Deletes a folder. What was in it stands together where it was, in the order it had.
+pub(super) fn delete(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    at: Place,
+    id: Id,
+) -> Result<(), RecordError> {
+    let all = folders(transaction, at)?;
+    let folder = find(&all, id)?;
+    let parent = folder.parent_id;
+    let others: Vec<_> = (all.iter())
+        .filter(|other| other.id != id)
+        .cloned()
+        .collect();
+    for inner in others.iter().filter(|inner| inner.parent_id == Some(id)) {
+        check_name(&others, inner.id, parent, &inner.name)?;
+    }
+    let after = spot(transaction, at, id)?.before_id;
+    let inside = rows_in(transaction, at, Some(id))?;
+    // What follows makes room.
+    push_back(transaction, at, i64::from(folder.place) + 1, inside.len())?;
+    for (number, row) in inside.iter().enumerate() {
+        transaction.execute(
+            match row.record {
+                Record::Folder => "UPDATE folders SET parent_id = ?2, place = ?3 WHERE id = ?1",
+                _ => "UPDATE items SET folder_id = ?2, place = ?3 WHERE id = ?1",
+            },
+            params![row.id, parent, i64::from(folder.place) + number as i64],
+        )?;
+        let next = inside.get(number + 1).map(|next| next.id);
+        let was = Spot {
+            folder_id: Some(id),
+            before_id: next,
+        };
+        let is = Spot {
+            folder_id: parent,
+            before_id: next.or(after),
+        };
+        operation.moved(row.record, row.id, was, is)?;
+    }
+    transaction.execute("DELETE FROM folders WHERE id = ?1", [id])?;
+    operation.deleted(Record::Folder, id, folder)
+}
+
+/// Gives what is in a folder the order `into`, when it still has the order `from`. The scratches have an order of their own.
+pub(super) fn reorder(
+    transaction: &Transaction<'_>,
+    at: Place,
+    parent: Option<Id>,
+    from: &[Id],
+    into: &[Id],
+) -> Result<bool, RecordError> {
+    let mut rows = rows_in(transaction, at, parent)?;
+    rows.retain(|row| !row.is_scratch);
+    if !rows.iter().map(|row| &row.id).eq(from) || from.len() != into.len() {
+        return Ok(false);
+    }
+    for (id, place) in into.iter().zip(rows.iter().map(|row| row.place)) {
+        for statement in [
+            "UPDATE folders SET place = ?2 WHERE id = ?1",
+            "UPDATE items SET place = ?2 WHERE id = ?1",
+        ] {
+            transaction.execute(statement, params![id, place])?;
+        }
+    }
+    Ok(true)
 }
 
 /// A folder or an item as one of what stands in a folder, or at the top level.
@@ -293,7 +364,7 @@ fn rows_in(
 }
 
 /// Where the folder or the item `id` is, which must be there.
-fn spot(transaction: &Transaction<'_>, at: Place, id: Id) -> Result<Spot, RecordError> {
+pub(super) fn spot(transaction: &Transaction<'_>, at: Place, id: Id) -> Result<Spot, RecordError> {
     let folder_id: Option<Id> = transaction
         .prepare_cached(
             "SELECT parent_id FROM folders WHERE id = ?1
@@ -355,7 +426,7 @@ fn push_back(
 }
 
 /// Every folder of the place, the oldest first.
-fn folders(transaction: &Transaction<'_>, at: Place) -> rusqlite::Result<Vec<Folder>> {
+pub(super) fn folders(transaction: &Transaction<'_>, at: Place) -> rusqlite::Result<Vec<Folder>> {
     transaction
         .prepare_cached(
             "SELECT * FROM folders WHERE workspace_id = ?1 AND project_id IS ?2 ORDER BY number",
@@ -386,7 +457,7 @@ fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> 
         .exists([id])
 }
 
-fn find(folders: &[Folder], id: Id) -> Result<&Folder, RecordError> {
+pub(super) fn find(folders: &[Folder], id: Id) -> Result<&Folder, RecordError> {
     (folders.iter())
         .find(|folder| folder.id == id)
         .ok_or(RecordError::FolderNotFound)

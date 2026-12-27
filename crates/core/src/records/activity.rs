@@ -28,7 +28,7 @@ pub struct Activity {
     pub at: OffsetDateTime,
 }
 
-/// The item or the ticket that something was done in.
+/// What something was done to, as it is called now.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(tag = "in", rename_all = "lowercase", rename_all_fields = "camelCase")]
 #[ts(export)]
@@ -49,6 +49,29 @@ pub enum ActivityOfPlace {
         /// Its name, as in `PAY-12`.
         name: String,
     },
+    /// The tracker itself, with its columns and its sprints.
+    Tracker {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    Project {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    Folder {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
+    /// What stands at the top of the personal space of a workspace, in no folder.
+    Personal,
+    Reminder {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
 }
 
 /// What was done.
@@ -66,16 +89,53 @@ pub enum Did {
     MoveTo {
         column: String,
     },
-    /// A ticket stands somewhere else in its order.
+    /// It stands somewhere else in its order.
     Reorder,
+    /// An item or a folder was put into the folder of this name, or out of all of them.
+    MoveInto {
+        #[ts(type = "string | null")]
+        folder: Option<String>,
+    },
+    /// What is in a folder was put in order by name.
+    Sort,
+    /// A reminder was done, or is to be done after all.
+    Finish {
+        is_done: bool,
+    },
     Comment,
+    ChangeComment,
     AddCriterion,
     ChangeCriterion {
         text: String,
         is_done: bool,
     },
+    /// A criterion says this from now on.
+    RewordCriterion {
+        text: String,
+    },
     Link,
     Unlink,
+    /// Sprints were turned on or off in a tracker, and perhaps it got another name with it.
+    UseSprints {
+        is_on: bool,
+    },
+    /// A column of a tracker got this name.
+    RenameColumn {
+        name: String,
+    },
+    /// The sprint with this number was planned, changed or started.
+    CreateSprint {
+        sprint: u32,
+    },
+    ChangeSprint {
+        sprint: u32,
+    },
+    StartSprint {
+        sprint: u32,
+    },
+    FinishSprint {
+        sprint: u32,
+    },
 }
 
 /// What a change of a text did.

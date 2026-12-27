@@ -8,13 +8,14 @@ use ts_rs::TS;
 
 use crate::actions::WorkPlace;
 
-/// An app at work, as the page shows it.
+/// An app at work, or one of its agents, as the page shows it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Agent {
     #[ts(type = "string")]
     pub id: Id,
+    /// Its name, and that of the agent when it gives one, as "Claude Code (Tester)".
     #[ts(type = "string")]
     pub app: AppName,
     pub status: AgentStatus,
@@ -72,6 +73,8 @@ pub struct Answer {
 #[derive(Debug)]
 pub(crate) struct Session {
     pub(crate) agent: Agent,
+    /// The connection that it comes by, which several agents of one app can share.
+    pub(crate) connection: Id,
     /// Whether the person sees it, which they do from the first thing it does.
     pub(crate) is_shown: bool,
     /// The answer to the last question.
@@ -88,7 +91,7 @@ pub(crate) enum AnswerState {
 }
 
 impl Session {
-    pub(crate) fn new(app: AppName) -> Self {
+    pub(crate) fn new(connection: Id, app: AppName) -> Self {
         Self {
             agent: Agent {
                 id: Id::new(),
@@ -99,6 +102,7 @@ impl Session {
                 summary: None,
                 is_here: true,
             },
+            connection,
             is_shown: false,
             answered: None,
         }
@@ -172,7 +176,7 @@ mod tests {
     use super::*;
 
     fn asking() -> (Session, Id) {
-        let mut session = Session::new(AppName::parse("Claude Code").unwrap());
+        let mut session = Session::new(Id::new(), AppName::parse("Claude Code").unwrap());
         let choices = vec![Line::parse("Yes").unwrap()];
         let id = session.ask(Text::parse("Ship it?").unwrap(), choices);
         (session, id)

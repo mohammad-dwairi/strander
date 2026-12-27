@@ -20,7 +20,7 @@ type Place = Whole<-1_000_000, 1_000_000>;
 type Size = Whole<20, 20_000>;
 
 /// A canvas. The first node is drawn below all others and the last one above them, but a group is below every card.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(try_from = "Unchecked")]
 #[ts(export)]
 pub struct Canvas {
@@ -335,6 +335,18 @@ impl CanvasNode {
             Self::Group(node) => node.id,
             Self::Shape(node) => node.id,
         }
+    }
+
+    /// Where it is and how large: its left, its top, its width and its height.
+    pub fn bounds(&self) -> [i32; 4] {
+        let (x, y, width, height) = match self {
+            Self::Text(node) => (node.x, node.y, node.width, node.height),
+            Self::Page(node) => (node.x, node.y, node.width, node.height),
+            Self::Item(node) => (node.x, node.y, node.width, node.height),
+            Self::Group(node) => (node.x, node.y, node.width, node.height),
+            Self::Shape(node) => (node.x, node.y, node.width, node.height),
+        };
+        [x.get(), y.get(), width.get(), height.get()]
     }
 
     /// How long its texts are together, in UTF-16 code units.

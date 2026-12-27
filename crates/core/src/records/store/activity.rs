@@ -49,10 +49,13 @@ impl Store {
             // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
                 "{KEPT} WHERE workspace_id = ?1 AND undoes IS NULL AND (?2 IS NULL OR project_id = ?2)
-                 AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person'
-                   AND record IN ('ticket', 'comment', 'criterion', 'link', 'reference'))
+                 AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
                  AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
-                   AND (other.number < changes.number OR other.record_id IS NOT changes.record_id))
+                   AND other.number <> changes.number
+                   AND (other.number < changes.number OR other.record_id IS NOT changes.record_id)
+                   -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
+                   AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
+                   AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
                  ORDER BY operation_id DESC"
             ))?;
             let mut done = Vec::new();
@@ -154,14 +157,38 @@ pub(super) fn undone_by(transaction: &Transaction<'_>, id: u32) -> rusqlite::Res
 
 /// What `kept` did, or nothing when what it was about is gone or nothing of it can be told.
 fn activity_of(transaction: &Transaction<'_>, kept: Kept) -> Result<Option<Activity>, RecordError> {
-    let Some(id) = kept.id else { return Ok(None) };
+    let Some(id) = kept.id else {
+        // Only the top level, whose order can change, has no id.
+        let place = match kept.project {
+            Some(project) => named_place(transaction, Record::Project, project)?,
+            None => Some(ActivityOfPlace::Personal),
+        };
+        return told(transaction, kept, place);
+    };
     let place = match kept.record {
         Record::Item | Record::Link => item_place(transaction, id)?,
         Record::Ticket | Record::Reference => ticket_place(transaction, id)?,
+        Record::Tracker => tracker_place(transaction, Some(id))?,
+        Record::Column => tracker_place(
+            transaction,
+            tracker_with(transaction, "tracker_columns", id)?,
+        )?,
+        Record::Sprint => tracker_place(transaction, tracker_with(transaction, "sprints", id)?)?,
         Record::Criterion => of_part(transaction, "criteria", id)?,
         Record::Comment => of_part(transaction, "comments", id)?,
+        Record::Project | Record::Folder | Record::Reminder => {
+            named_place(transaction, kept.record, id)?
+        }
         _ => None,
     };
+    told(transaction, kept, place)
+}
+
+fn told(
+    transaction: &Transaction<'_>,
+    kept: Kept,
+    place: Option<ActivityOfPlace>,
+) -> Result<Option<Activity>, RecordError> {
     let (Some(place), Some(did)) = (place, did(transaction, &kept)?) else {
         return Ok(None);
     };
@@ -182,11 +209,90 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
         (Record::Link | Record::Reference, Action::Delete, ..) => Did::Unlink,
         (Record::Comment, Action::Create, _, Some(_)) => Did::Comment,
         (Record::Criterion, Action::Create, _, Some(_)) => Did::AddCriterion,
-        (Record::Criterion, Action::Change, _, Some(after)) => Did::ChangeCriterion {
-            text: after["text"].as_str().unwrap_or_default().to_owned(),
-            is_done: after["isDone"] == true,
+        (Record::Comment, Action::Change, _, Some(_)) => Did::ChangeComment,
+        (Record::Criterion, Action::Change, Some(before), Some(after)) => {
+            let text = after["text"].as_str().unwrap_or_default().to_owned();
+            match before["text"] == after["text"] {
+                true => Did::ChangeCriterion {
+                    text,
+                    is_done: after["isDone"] == true,
+                },
+                false => Did::RewordCriterion { text },
+            }
+        }
+        (Record::Project | Record::Folder | Record::Reminder, Action::Create, _, Some(_)) => {
+            Did::Create
+        }
+        (Record::Folder, Action::Sort, ..) => Did::Sort,
+        (Record::Folder, Action::Change, ..) => Did::Change {
+            parts: vec!["title".to_owned()],
         },
-        (Record::Item | Record::Ticket, Action::Create, _, Some(_)) => Did::Create,
+        (Record::Item | Record::Folder, Action::Move, Some(before), Some(after)) => {
+            if before["folderId"] == after["folderId"] {
+                Did::Reorder
+            } else {
+                Did::MoveInto {
+                    folder: transaction
+                        .prepare_cached("SELECT name FROM folders WHERE id = ?1")?
+                        .query_row([after["folderId"].as_str()], |row| row.get(0))
+                        .optional()?,
+                }
+            }
+        }
+        (Record::Project, Action::Change, Some(before), Some(after)) => {
+            let parts = |kept: &Value| {
+                Map::from_iter([
+                    ("title".to_owned(), kept["details"]["name"].clone()),
+                    (
+                        "description".to_owned(),
+                        kept["details"]["description"].clone(),
+                    ),
+                    ("colour".to_owned(), kept["colour"].clone()),
+                ])
+            };
+            Did::Change {
+                parts: changed_parts(&parts(before), &parts(after)),
+            }
+        }
+        (Record::Reminder, Action::Change, Some(before), Some(after)) => {
+            match before["doneAt"].is_null() == after["doneAt"].is_null() {
+                true => Did::Change {
+                    parts: changed_parts(
+                        &parts_of(&before["details"]),
+                        &parts_of(&after["details"]),
+                    ),
+                },
+                false => Did::Finish {
+                    is_done: !after["doneAt"].is_null(),
+                },
+            }
+        }
+        (Record::Item | Record::Ticket | Record::Tracker, Action::Create, _, Some(_)) => {
+            Did::Create
+        }
+        (Record::Tracker, Action::Change, Some(before), Some(after)) => {
+            let uses = |kept: &Value| kept["details"]["usesSprints"] == true;
+            match uses(before) == uses(after) {
+                true => Did::Change {
+                    parts: vec!["title".to_owned()],
+                },
+                false => Did::UseSprints { is_on: uses(after) },
+            }
+        }
+        (Record::Column, Action::Change, _, Some(after)) => Did::RenameColumn {
+            name: after["name"].as_str().unwrap_or_default().to_owned(),
+        },
+        (Record::Sprint, Action::Create, _, Some(after)) => Did::CreateSprint {
+            sprint: read(after["number"].clone())?,
+        },
+        (Record::Sprint, Action::Change, Some(before), Some(after)) => {
+            let sprint = read(after["number"].clone())?;
+            match before["state"] == after["state"] {
+                true => Did::ChangeSprint { sprint },
+                false if after["state"] == "finished" => Did::FinishSprint { sprint },
+                false => Did::StartSprint { sprint },
+            }
+        }
         (Record::Ticket, Action::Move, ..) => Did::Reorder,
         (Record::Item, Action::Change, Some(before), Some(after)) => Did::Change {
             parts: changed_parts(&parts_of_item(before), &parts_of_item(after)),
@@ -247,6 +353,55 @@ fn ticket_place(
         .optional()?)
 }
 
+/// A project, a folder or a reminder.
+fn named_place(
+    transaction: &Transaction<'_>,
+    record: Record,
+    id: Id,
+) -> Result<Option<ActivityOfPlace>, RecordError> {
+    let sql = match record {
+        Record::Project => "SELECT name FROM projects WHERE id = ?1",
+        Record::Folder => "SELECT name FROM folders WHERE id = ?1",
+        _ => "SELECT text FROM reminders WHERE id = ?1",
+    };
+    let title: Option<String> = transaction
+        .prepare_cached(sql)?
+        .query_row([id], |row| row.get(0))
+        .optional()?;
+    Ok(title.map(|title| match record {
+        Record::Project => ActivityOfPlace::Project { id, title },
+        Record::Folder => ActivityOfPlace::Folder { id, title },
+        _ => ActivityOfPlace::Reminder { id, title },
+    }))
+}
+
+fn tracker_place(
+    transaction: &Transaction<'_>,
+    id: Option<Id>,
+) -> Result<Option<ActivityOfPlace>, RecordError> {
+    Ok(transaction
+        .prepare_cached("SELECT id, name FROM trackers WHERE id = ?1")?
+        .query_row([id], |row| {
+            Ok(ActivityOfPlace::Tracker {
+                id: row.get("id")?,
+                title: row.get("name")?,
+            })
+        })
+        .optional()?)
+}
+
+/// The tracker that has the column or the sprint `id`.
+pub(super) fn tracker_with(
+    transaction: &Transaction<'_>,
+    table: &str,
+    id: Id,
+) -> rusqlite::Result<Option<Id>> {
+    transaction
+        .prepare_cached(&format!("SELECT tracker_id FROM {table} WHERE id = ?1"))?
+        .query_row([id], |row| row.get(0))
+        .optional()
+}
+
 /// The ticket that has the criterion or the comment `id`.
 fn of_part(
     transaction: &Transaction<'_>,
@@ -291,6 +446,10 @@ pub(super) fn parts_of_ticket(kept: &Value) -> Map<String, Value> {
     (PARTS.into_iter())
         .map(|name| (name.to_owned(), kept[name].clone()))
         .collect()
+}
+
+fn parts_of(kept: &Value) -> Map<String, Value> {
+    kept.as_object().cloned().unwrap_or_default()
 }
 
 /// The names of the parts that say something else after a change.

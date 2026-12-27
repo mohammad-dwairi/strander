@@ -20,9 +20,10 @@ use crate::access::app_name;
 use crate::agents::Agents;
 use crate::wire::{self, FromHelper, FromStrander};
 
-/// The most connections at once, and the most calls of each that run at once.
-const MOST_CONNECTIONS: usize = 32;
-const MOST_CALLS: usize = 8;
+/// The most connections at once, and the most calls of each that run at once: a whole team can come by one, and each that
+/// asks the person waits.
+const MOST_CONNECTIONS: usize = 64;
+const MOST_CALLS: usize = 64;
 const LONGEST_HELLO: Duration = Duration::from_secs(5);
 
 /// Open until it is dropped, and with it every connection.

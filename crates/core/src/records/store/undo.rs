@@ -1,17 +1,23 @@
 //! Takes back what one operation did. Only the parts that it changed go back, and only while they still are as it left them, so
 //! that nothing which was written since is ever lost.
 
-use rusqlite::{Transaction, params};
+mod around;
+
+use rusqlite::{OptionalExtension, Transaction, params};
 use serde_json::{Value, json};
 
 use super::activity::{
-    Kept, changed_parts, changes_of, item_details, parts_of_item, parts_of_ticket, read, undone_by,
+    Kept, changed_parts, changes_of, item_details, parts_of_item, parts_of_ticket, read,
+    tracker_with, undone_by,
 };
-use super::changes::{Action, Operation, Record};
+use super::changes::{Action, Operation, Record, value};
+use super::columns::Moment;
 use super::items::{self, Place};
 use super::tickets::{self, said_of};
 use super::{Store, Writing, trackers};
-use crate::records::{RecordError, TicketProperty, TicketSpot, Tracker, TrackerAt};
+use crate::records::{
+    RecordError, Sprint, SprintState, TicketProperty, TicketSpot, Tracker, TrackerAt,
+};
 use crate::values::Id;
 
 impl Store {
@@ -29,6 +35,9 @@ impl Store {
                 .map_err(|_| RecordError::ChangeNotFound)?;
             let mut operation = at.begin(transaction, time::OffsetDateTime::now_utc())?;
             operation.undoes(id.into())?;
+            // With sprints a tracker got its first one, which goes with the tracker, and stays when sprints are turned off.
+            let tracker = (changes.iter()).position(|change| change.record == Record::Tracker);
+            let changes = tracker.map_or(&changes[..], |at| &changes[at..=at]);
             for change in changes.iter().rev() {
                 undo(transaction, &operation, at, change)?;
             }
@@ -43,8 +52,35 @@ fn undo(
     at: Place,
     change: &Kept,
 ) -> Result<(), RecordError> {
+    if change.record == Record::Folder
+        || (change.record, change.action) == (Record::Item, Action::Move)
+    {
+        return around::undo_folder(transaction, operation, at, change);
+    }
     let id = change.id.ok_or(RecordError::ChangeStays)?;
     match (change.record, change.action, &change.before, &change.after) {
+        (Record::Project, ..) => around::undo_project(transaction, operation, change, id),
+        (Record::Reminder, ..) => {
+            around::undo_reminder(transaction, operation, at.workspace, change, id)
+        }
+        (Record::Comment, Action::Change, Some(before), Some(after)) => {
+            let (ticket, text) = transaction
+                .prepare_cached("SELECT ticket_id, text FROM comments WHERE id = ?1")?
+                .query_row([id], |row| {
+                    Ok((row.get::<_, Id>(0)?, row.get::<_, String>(1)?))
+                })
+                .optional()?
+                .ok_or(RecordError::ChangedSince)?;
+            if after["text"] != text {
+                return Err(RecordError::ChangedSince);
+            }
+            transaction.execute(
+                "UPDATE comments SET text = ?2, revision = revision + 1, updated_at = ?3 WHERE id = ?1",
+                params![id, before["text"].as_str(), Moment(operation.at)],
+            )?;
+            operation.changed(Record::Comment, id, after, before)?;
+            touch(transaction, operation, ticket)
+        }
         (Record::Item, Action::Create, _, Some(_)) => {
             items::find(transaction, at, id)?.ok_or(RecordError::ItemNotFound)?;
             check_own(transaction, change, id)?;
@@ -79,6 +115,27 @@ fn undo(
                 },
             )?;
             undo_ticket(transaction, operation, &tracker, change, (before, after))
+        }
+        (Record::Tracker | Record::Column | Record::Sprint, _, before, Some(after)) => {
+            let project_id = at.project.ok_or(RecordError::ProjectNotFound)?;
+            let tracker = match change.record {
+                Record::Column => tracker_with(transaction, "tracker_columns", id)?,
+                Record::Sprint => tracker_with(transaction, "sprints", id)?,
+                _ => Some(id),
+            };
+            let at = TrackerAt {
+                workspace_id: at.workspace,
+                project_id,
+                id: tracker.ok_or(RecordError::TrackerNotFound)?,
+            };
+            let tracker = trackers::find(transaction, at)?;
+            undo_tracker(
+                transaction,
+                operation,
+                tracker,
+                change,
+                (before.as_ref(), after),
+            )
         }
         (Record::Criterion, Action::Create, _, Some(after)) => {
             check_row(transaction, "criteria", id, after)?;
@@ -231,6 +288,94 @@ fn undo_ticket(
                 params![id, place],
             )?;
             operation.moved(Record::Ticket, id, after, before)
+        }
+        _ => Err(RecordError::ChangeStays),
+    }
+}
+
+/// Takes back what was done to a tracker itself, to one of its columns or to one of its sprints.
+fn undo_tracker(
+    transaction: &Writing<'_>,
+    operation: &Operation<'_>,
+    mut tracker: Tracker,
+    change: &Kept,
+    (before, after): (Option<&Value>, &Value),
+) -> Result<(), RecordError> {
+    let id = change.id.ok_or(RecordError::ChangeStays)?;
+    match (change.record, change.action, before) {
+        (Record::Tracker, Action::Create, _) => {
+            // What an app put into its own tracker goes with it, and nothing that anybody else did there.
+            let is_changed = transaction
+                .prepare_cached(
+                    "WITH inside (id) AS (SELECT ?1
+                       UNION ALL SELECT id FROM tracker_columns WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM sprints WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM tickets WHERE tracker_id = ?1
+                       UNION ALL SELECT id FROM criteria WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1)
+                       UNION ALL SELECT id FROM comments WHERE ticket_id IN (SELECT id FROM tickets WHERE tracker_id = ?1))
+                     SELECT 1 FROM changes JOIN operations ON operations.id = operation_id
+                     WHERE record_id IN (SELECT id FROM inside) AND number > ?2 AND actor <> ?3 AND undoes IS NULL
+                     UNION ALL SELECT 1 FROM attachments WHERE ticket_id IN (SELECT id FROM inside)",
+                )?
+                .exists(params![id, change.number, change.actor])?;
+            if is_changed {
+                return Err(RecordError::ChangedSince);
+            }
+            trackers::delete_one(transaction, operation, id)
+        }
+        (Record::Tracker, Action::Change, Some(before)) => {
+            let now = tracker.clone();
+            let mut details = value(&now.details)?;
+            around::go_back(&mut details, &before["details"], &after["details"])?;
+            tracker.details = read(details)?;
+            tracker.revision += 1;
+            tracker.updated_at = operation.at;
+            trackers::save(transaction, &tracker)?;
+            operation.changed(Record::Tracker, id, &now, &tracker)
+        }
+        (Record::Column, Action::Change, Some(before)) => {
+            let column = (tracker.columns.iter_mut().find(|column| column.id == id))
+                .ok_or(RecordError::ColumnNotFound)?;
+            let now = column.clone();
+            if value(&now.name)? != after["name"] {
+                return Err(RecordError::ChangedSince);
+            }
+            column.name = read(before["name"].clone())?;
+            trackers::save_column(transaction, column)?;
+            operation.changed(Record::Column, id, &now, column)
+        }
+        (Record::Sprint, Action::Create, _) => {
+            check_own(transaction, change, id)?;
+            let sprint = trackers::find_sprint(transaction, tracker.id, id)?;
+            if sprint.state != SprintState::Planned
+                || !tickets::of_sprint(transaction, tracker.id, id)?.is_empty()
+            {
+                return Err(RecordError::ChangedSince);
+            }
+            transaction.execute("DELETE FROM sprints WHERE id = ?1", [id])?;
+            operation.deleted_for_good(Record::Sprint, id)
+        }
+        (Record::Sprint, Action::Change, Some(before)) => {
+            let now = trackers::find_sprint(transaction, tracker.id, id)?;
+            if value(&now.details)? != after["details"] || value(&now.state)? != after["state"] {
+                return Err(RecordError::ChangedSince);
+            }
+            let back = Sprint {
+                revision: now.revision + 1,
+                details: read(before["details"].clone())?,
+                state: read(before["state"].clone())?,
+                result: read(before["result"].clone())?,
+                ..now.clone()
+            };
+            let is_running =
+                |sprint: &Sprint| sprint.id != id && sprint.state == SprintState::Running;
+            if back.state == SprintState::Running
+                && (trackers::sprints_of(transaction, tracker.id)?.iter()).any(is_running)
+            {
+                return Err(RecordError::SprintRunning);
+            }
+            trackers::save_sprint(transaction, &back)?;
+            operation.changed(Record::Sprint, id, &now, &back)
         }
         _ => Err(RecordError::ChangeStays),
     }

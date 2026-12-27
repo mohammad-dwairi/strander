@@ -2,6 +2,7 @@ import { Banner } from "../../components/Banner";
 import { WritingField } from "../../components/WritingField";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
+import { FreshNote, useFreshNodes } from "../agents/AgentWork";
 import { useWriting } from "../items/useWriting";
 import type { Writings } from "../items/writings";
 import { errorWords } from "../words";
@@ -27,26 +28,32 @@ export function CanvasPage({
   onPresent,
 }: CanvasPageProps) {
   const { writing, failure, onRetry } = useWriting(place, writings);
+  const { nodes: fresh, who } = useFreshNodes(place.id);
   const draft = writing?.draft;
   const content = draft?.content;
   return (
     <article className={styles.page}>
       {draft && (
-        <div
-          role="heading"
-          aria-level={1}
-          aria-label={draft.title.trim() || "No name"}
-          className={styles.title}
-        >
-          <WritingField
-            label="Name"
-            isLine
-            value={draft.title}
-            onChange={(title) => writings.change(place.id, { ...draft, title })}
-            maxLength={120}
-            placeholder="Name"
-          />
-        </div>
+        <header className={styles.header}>
+          <div
+            role="heading"
+            aria-level={1}
+            aria-label={draft.title.trim() || "No name"}
+            className={styles.title}
+          >
+            <WritingField
+              label="Name"
+              isLine
+              value={draft.title}
+              onChange={(title) =>
+                writings.change(place.id, { ...draft, title })
+              }
+              maxLength={120}
+              placeholder="Name"
+            />
+          </div>
+          <FreshNote part={who === undefined ? undefined : { who }} />
+        </header>
       )}
       {failure && (
         <div className={styles.failure}>
@@ -57,6 +64,7 @@ export function CanvasPage({
         <Board
           place={place}
           canvas={content}
+          fresh={fresh}
           onChange={({ nodes, edges, background }) =>
             writings.change(place.id, {
               ...draft,

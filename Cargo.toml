@@ -1,5 +1,5 @@
 [workspace]
-members = ["src-tauri", "crates/core", "crates/agents", "crates/mcp"]
+members = ["src-tauri", "crates/core", "crates/agents", "crates/board", "crates/mcp"]
 resolver = "3"
 
 [workspace.package]
@@ -13,3 +13,7 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# An engine that is not optimized takes ten times as long, in the tests too.
+[profile.dev.package.rquickjs-sys]
+opt-level = 3

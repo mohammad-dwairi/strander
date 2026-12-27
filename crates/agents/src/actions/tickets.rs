@@ -1,81 +1,168 @@
+use std::collections::HashMap;
+
 use serde_json::{Value, json};
 use strander_core::records::{
-    ActivityOfPlace, Board, Column, ColumnMeaning, CommentText, Records, SprintState, Ticket,
-    TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary, TicketText, Tracker,
-    TrackerAt,
+    ActivityOfPlace, AppName, Board, Column, ColumnMeaning, CommentText, ItemSummary, RecordError,
+    Records, SprintState, Ticket, TicketKind, TicketProperty, TicketSpot, TicketStart,
+    TicketSummary, TicketText, Tracker, TrackerAt,
 };
 use strander_core::values::{Day, Id, Line, Whole};
 
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
 use super::arguments::{
-    AddCriterion, ChangeTicket, Clearable, CommentOnTicket, CreateTicket, GivenPriority,
-    ReadTicket, ReadTracker, TickCriterion,
+    AddCriterion, ChangeComment, ChangeCriterion, ChangeTicket, Clearable, CommentOnTicket,
+    CreateTicket, GivenKind, GivenPriority, ReadTicket, ReadTracker, TickCriterion,
 };
 use super::reading::moment;
 use super::writing::{line, list, text};
-use super::{Done, Refusal, WorkPlace, place};
+use super::{Done, Refusal, WorkPlace, place, trackers};
+use crate::access::is_of;
 use crate::open::OpenNow;
 
-/// The most tickets of an answer.
+/// The most tickets of an answer, and how long one with their details gets before it stops, in bytes. One ticket that is longer
+/// comes whole, alone.
 const MOST_TICKETS: usize = 150;
+const LONGEST_DETAILS: usize = 50_000;
 
-pub(super) async fn read_tracker(records: &Records, takes: ReadTracker) -> Result<Done, Refusal> {
+type Holders = HashMap<Id, AppName>;
+
+pub(super) async fn read_tracker(
+    records: &Records,
+    claims: &Holders,
+    takes: ReadTracker,
+) -> Result<Done, Refusal> {
     let at = place::tracker(records, &takes.id).await?;
     let board = records.read_board(at).await?;
-    let is_done = |ticket: &TicketSummary| {
-        column_of(&board.tracker, ticket)
-            .is_some_and(|column| column.meaning == ColumnMeaning::Done)
-    };
-    let with_done = takes.with_done.unwrap_or(false);
-    let tickets: Vec<_> = (board.tickets.iter())
-        .filter(|ticket| with_done || !is_done(ticket))
-        .collect();
-    let skip = takes.skip.unwrap_or(0);
-    let shown = tickets.iter().skip(skip).take(MOST_TICKETS);
-    let shown: Vec<_> = shown
-        .map(|ticket| describe_summary(&board, ticket))
-        .collect();
-
-    let tracker = &board.tracker;
-    let columns = tracker.columns.iter();
-    let columns = columns.map(|column| json!({ "name": column.name, "means": column.meaning }));
-    let mut says = json!({
-        "id": tracker.id,
-        "key": tracker.key,
-        "name": tracker.details.name,
-        "columns": columns.collect::<Vec<_>>(),
-        "tickets": shown,
+    let since = takes.changed_since.as_deref().map(|given| {
+        Refusal::of(
+            "changed_since",
+            OffsetDateTime::parse(given.trim(), &Rfc3339)
+                .map_err(|_| "it is the `as_of` of an answer before"),
+        )
     });
-    if tracker.details.uses_sprints {
+    let since = since.transpose()?;
+    let with_done = takes.with_done.unwrap_or(false) || since.is_some();
+    // Whoever goes on names a ticket and not a number, because others finish some meanwhile.
+    let begin = match &takes.after {
+        Some(name) => {
+            let id = other(&board, name)?;
+            1 + (board.tickets.iter().position(|ticket| ticket.id == id)).unwrap_or(0)
+        }
+        None => 0,
+    };
+    let is_open = |ticket: &&TicketSummary| meaning(&board, ticket) != Some(ColumnMeaning::Done);
+    let is_asked = |ticket: &&TicketSummary| {
+        (with_done || is_open(ticket)) && since.is_none_or(|since| ticket.updated_at > since)
+    };
+    let left: Vec<_> = board.tickets[begin..].iter().filter(is_asked).collect();
+    let items = match takes.with_details.unwrap_or(false) {
+        true => Some(
+            records
+                .list_items(at.workspace_id, Some(at.project_id))
+                .await?,
+        ),
+        false => None,
+    };
+    let mut shown = Vec::new();
+    let mut length = 0;
+    for ticket in left.iter().take(MOST_TICKETS) {
+        let says = match &items {
+            Some(items) => match records.read_ticket(at, ticket.id).await {
+                Ok(ticket) => describe_whole(&board, claims, items, &ticket),
+                // Somebody deleted it just now.
+                Err(RecordError::TicketNotFound) => continue,
+                Err(error) => return Err(error.into()),
+            },
+            None => describe_summary(&board, claims, ticket),
+        };
+        length += says.to_string().len();
+        if items.is_some() && !shown.is_empty() && length > LONGEST_DETAILS {
+            break;
+        }
+        shown.push((ticket.id, says));
+    }
+
+    let mut says = trackers::describe(&board);
+    let last = (shown.last()).and_then(|(id, _)| left.iter().position(|ticket| ticket.id == *id));
+    let more = left.len() - last.map_or(0, |last| last + 1);
+    says["tickets"] = shown.into_iter().map(|(_, says)| says).collect();
+    if board.tracker.details.uses_sprints {
         let sprints = (board.sprints.iter())
-            .filter(|sprint| with_done || sprint.state != SprintState::Finished)
-            .map(|sprint| json!({ "sprint": sprint.sprint_number, "state": sprint.state, "details": sprint.details }));
-        says["sprints"] = sprints.collect();
+            .filter(|sprint| with_done || sprint.state != SprintState::Finished);
+        says["sprints"] = sprints.map(trackers::describe_sprint).collect();
     }
-    let left = tickets.len().saturating_sub(skip + MOST_TICKETS);
-    if left > 0 {
-        says["more_tickets"] = left.into();
+    if let Some(last) = last.filter(|_| more > 0) {
+        says["more_tickets"] = more.into();
+        says["next_after"] = name_of(&board.tracker, left[last]).into();
     }
-    let hidden = board.tickets.len() - tickets.len();
-    if hidden > 0 {
+    let hidden = board
+        .tickets
+        .iter()
+        .filter(|ticket| !is_open(ticket))
+        .count();
+    if hidden > 0 && !with_done {
         says["tickets_done_and_not_listed"] = hidden.into();
     }
-    Ok(Done::read(says))
+    // The moment of the last change that is in this answer: whatever comes later is newer than that.
+    let newest = board.tickets.iter().map(|ticket| ticket.updated_at).max();
+    if let Some(moment) = newest.max(since).and_then(|at| at.format(&Rfc3339).ok()) {
+        says["as_of"] = moment.into();
+    }
+    let mut done = Done::read(says);
+    // The person can have moved one there.
+    done.finished = (board.tickets.iter())
+        .filter(|ticket| claims.contains_key(&ticket.id) && !is_open(ticket))
+        .map(|ticket| ticket.id)
+        .collect();
+    Ok(done)
+}
+
+/// Whether nobody has to do anything for a ticket any more.
+pub(crate) async fn is_done(records: &Records, at: TrackerAt, id: Id) -> Result<bool, Refusal> {
+    let board = records.read_board(at).await?;
+    let ticket = board.tickets.iter().find(|ticket| ticket.id == id);
+    Ok(ticket.is_some_and(|ticket| meaning(&board, ticket) == Some(ColumnMeaning::Done)))
 }
 
 pub(super) async fn read(
     records: &Records,
     open: Option<&OpenNow>,
+    claims: &Holders,
     takes: ReadTicket,
 ) -> Result<Done, Refusal> {
     let (at, id) = place::ticket(records, open, &takes.ticket).await?;
     let ticket = records.read_ticket(at, id).await?;
     let board = records.read_board(at).await?;
-
-    let mut says = describe_summary(&board, &ticket.summary);
-    says["id"] = json!(id);
-    says["revision"] = ticket.summary.revision.into();
+    let items = match ticket.linked.is_empty() {
+        true => Vec::new(),
+        false => {
+            records
+                .list_items(at.workspace_id, Some(at.project_id))
+                .await?
+        }
+    };
+    let mut says = describe_whole(&board, claims, &items, &ticket);
     says["project"] = json!(at.project_id);
     says["tracker"] = json!(at.id);
+    says["has"] = (board.tickets.iter())
+        .filter(|other| other.parent_id == Some(id))
+        .map(|other| describe_summary(&board, claims, other))
+        .collect();
+    Ok(Done::read(says))
+}
+
+/// A ticket with everything that is written in it.
+fn describe_whole(
+    board: &Board,
+    claims: &Holders,
+    items: &[ItemSummary],
+    ticket: &Ticket,
+) -> Value {
+    let mut says = describe_summary(board, claims, &ticket.summary);
+    says["id"] = json!(ticket.summary.id);
+    says["revision"] = ticket.summary.revision.into();
     says["description"] = json!(ticket.description);
     says["criteria"] = (ticket.criteria.iter())
         .map(|criterion| json!({ "id": criterion.id, "text": criterion.text, "is_done": criterion.is_done }))
@@ -86,27 +173,75 @@ pub(super) async fn read(
                 .author_app
                 .as_ref()
                 .map_or("the person", |app| app.as_str());
-            json!({ "by": by, "at": moment(comment.created_at), "text": comment.text })
+            json!({ "id": comment.id, "revision": comment.revision, "by": by, "at": moment(comment.created_at), "text": comment.text })
         })
         .collect();
-    let attachments = ticket.attachments.iter();
-    says["attachments"] = attachments
+    says["attachments"] = (ticket.attachments.iter())
         .map(|attachment| json!(attachment.name))
         .collect();
-    says["has"] = (board.tickets.iter())
-        .filter(|other| other.parent_id == Some(id))
-        .map(|other| describe_summary(&board, other))
-        .collect();
     if !ticket.linked.is_empty() {
-        let items = records
-            .list_items(at.workspace_id, Some(at.project_id))
-            .await?;
         says["linked"] = (items.iter())
             .filter(|item| ticket.linked.contains(&item.id))
             .map(|item| json!({ "id": item.id, "kind": item.kind, "title": item.title }))
             .collect();
     }
-    Ok(Done::read(says))
+    says
+}
+
+/// Begins the work on a ticket that the caller has just taken.
+pub(crate) async fn claim(
+    records: &Records,
+    at: TrackerAt,
+    id: Id,
+    is_resumed: bool,
+) -> Result<Done, Refusal> {
+    let board = records.read_board(at).await?;
+    let ticket =
+        (board.tickets.iter().find(|ticket| ticket.id == id)).ok_or(RecordError::TicketNotFound)?;
+    let first = first_column(&board, ColumnMeaning::Doing)?;
+    let ticket = match meaning(&board, ticket) {
+        Some(ColumnMeaning::Done) => {
+            return Err(Refusal::new("This ticket is done. Take another one."));
+        }
+        Some(ColumnMeaning::Doing) if !is_resumed => {
+            return Err(Refusal::new(
+                "This ticket is under way already, by the person or by an agent that went. Take another one, or ask the person. With `resume` you take it and go on with it.",
+            ));
+        }
+        Some(ColumnMeaning::Doing) => records.read_ticket(at, id).await?,
+        _ => {
+            let column = vec![TicketProperty::Column(first)];
+            records.arrange_ticket(at, id, column, None).await?
+        }
+    };
+    Ok(saved(at, &board.tracker, &ticket))
+}
+
+/// Puts a ticket back for somebody else.
+pub(crate) async fn release(
+    records: &Records,
+    at: TrackerAt,
+    id: Id,
+    name: Option<&str>,
+) -> Result<Done, Refusal> {
+    let board = records.read_board(at).await?;
+    let to = match name {
+        Some(name) => column(&board.tracker, name)?,
+        None => first_column(&board, ColumnMeaning::ToDo)?,
+    };
+    let column = vec![TicketProperty::Column(to)];
+    let ticket = records.arrange_ticket(at, id, column, None).await?;
+    Ok(saved(at, &board.tracker, &ticket))
+}
+
+fn first_column(board: &Board, meaning: ColumnMeaning) -> Result<Id, Refusal> {
+    let found = (board.tracker.columns.iter()).find(|column| column.meaning == meaning);
+    (found.map(|column| column.id))
+        .ok_or_else(|| Refusal::new("The tracker has no column that means this."))
+}
+
+fn meaning(board: &Board, ticket: &TicketSummary) -> Option<ColumnMeaning> {
+    column_of(&board.tracker, ticket).map(|column| column.meaning)
 }
 
 pub(super) async fn create(records: &Records, takes: CreateTicket) -> Result<Done, Refusal> {
@@ -131,6 +266,7 @@ pub(super) async fn create(records: &Records, takes: CreateTicket) -> Result<Don
         .map(|one| line("criteria", one))
         .collect::<Result<_, _>>()?;
     let properties = Given {
+        kind: None,
         column: takes.column,
         epic: takes.epic,
         sprint: takes.sprint,
@@ -174,6 +310,7 @@ pub(super) async fn change(
 
     let clear = takes.clear.unwrap_or_default();
     let mut properties = Given {
+        kind: takes.kind,
         column: takes.column,
         epic: takes.epic,
         sprint: takes.sprint,
@@ -195,6 +332,13 @@ pub(super) async fn change(
         .map(|name| other(&board, name))
         .transpose()?;
 
+    let to_end = takes.to_end.unwrap_or(false);
+    if to_end && before.is_some() {
+        return Err(Refusal::new(
+            "Give either `before` or `to_end`, and not both.",
+        ));
+    }
+
     if takes.title.is_some() || takes.description.is_some() {
         let revision = takes.revision.ok_or_else(|| {
             Refusal::new("A new title or description needs the `revision` that you read last.")
@@ -210,10 +354,8 @@ pub(super) async fn change(
         let text = TicketText { title, description };
         ticket = records.change_ticket(at, id, revision, text).await?;
     }
-    if !properties.is_empty() || before.is_some() {
-        let spot = before.map(|before| TicketSpot {
-            before_id: Some(before),
-        });
+    if !properties.is_empty() || before.is_some() || to_end {
+        let spot = (before.is_some() || to_end).then_some(TicketSpot { before_id: before });
         ticket = records.arrange_ticket(at, id, properties, spot).await?;
     }
     Ok(saved(at, &board.tracker, &ticket))
@@ -231,6 +373,50 @@ pub(super) async fn comment(
     )?;
     let ticket = records.add_comment(at, id, Id::new(), comment).await?;
     done(records, at, &ticket).await
+}
+
+pub(super) async fn change_comment(
+    records: &Records,
+    open: Option<&OpenNow>,
+    app: &AppName,
+    takes: ChangeComment,
+) -> Result<Done, Refusal> {
+    let (at, id) = place::ticket(records, open, &takes.ticket).await?;
+    let comment = place::id("comment", &takes.comment)?;
+    let ticket = records.read_ticket(at, id).await?;
+    let known = (ticket.comments.iter().find(|one| one.id == comment))
+        .ok_or_else(|| Refusal::new("The ticket has no such comment. read_ticket has them."))?;
+    // It stays under the name of its author, so nobody else puts words into it.
+    if (known.author_app.as_ref()).is_none_or(|author| !is_of(author, app)) {
+        return Err(Refusal::new(
+            "This comment is not yours. Write one of your own with comment_on_ticket.",
+        ));
+    }
+    let said = text("text", Some(&takes.text))?;
+    let said = Refusal::of("text", CommentText::try_from(said))?;
+    let change = records.change_comment(at, id, comment, takes.revision, said);
+    done(records, at, &change.await?).await
+}
+
+pub(super) async fn change_criterion(
+    records: &Records,
+    open: Option<&OpenNow>,
+    takes: ChangeCriterion,
+) -> Result<Done, Refusal> {
+    let (at, id) = place::ticket(records, open, &takes.ticket).await?;
+    let criterion = place::id("criterion", &takes.criterion)?;
+    let said = line("text", &takes.text)?;
+    let ticket = records.read_ticket(at, id).await?;
+    let known = (ticket.criteria.iter().find(|one| one.id == criterion))
+        .ok_or_else(|| Refusal::new("The ticket has no such criterion. read_ticket has them."))?;
+    // A criterion has no revision, so its words say what the change was made on.
+    if known.text.as_str() != takes.was.trim() {
+        return Err(Refusal::new(
+            "The criterion does not say `was` any more. Read the ticket again, and make your change on what it says now.",
+        ));
+    }
+    let change = records.change_criterion(at, id, criterion, said, known.is_done);
+    done(records, at, &change.await?).await
 }
 
 pub(super) async fn add_criterion(
@@ -266,6 +452,7 @@ async fn done(records: &Records, at: TrackerAt, ticket: &Ticket) -> Result<Done,
 
 /// What is said of a ticket beside its text, not checked yet.
 struct Given {
+    kind: Option<GivenKind>,
     column: Option<String>,
     epic: Option<String>,
     sprint: Option<u32>,
@@ -278,6 +465,9 @@ struct Given {
 impl Given {
     fn check(self, board: &Board) -> Result<Vec<TicketProperty>, Refusal> {
         let mut all = Vec::new();
+        if let Some(kind) = self.kind {
+            all.push(TicketProperty::Kind(kind.into()));
+        }
         if let Some(name) = &self.column {
             all.push(TicketProperty::Column(column(&board.tracker, name)?));
         }
@@ -312,7 +502,7 @@ impl Given {
     }
 }
 
-fn column(tracker: &Tracker, name: &str) -> Result<Id, Refusal> {
+pub(super) fn column(tracker: &Tracker, name: &str) -> Result<Id, Refusal> {
     let is_named = |column: &&Column| {
         column.name.as_str().to_lowercase() == name.trim().to_lowercase()
             || column.id.to_string() == name
@@ -346,7 +536,7 @@ fn other(board: &Board, name: &str) -> Result<Id, Refusal> {
     })
 }
 
-fn describe_summary(board: &Board, ticket: &TicketSummary) -> Value {
+fn describe_summary(board: &Board, claims: &Holders, ticket: &TicketSummary) -> Value {
     let name = |id: Id| {
         let found = board.tickets.iter().find(|other| other.id == id);
         found.map(|other| name_of(&board.tracker, other))
@@ -384,6 +574,16 @@ fn describe_summary(board: &Board, ticket: &TicketSummary) -> Value {
         says["criteria_met"] =
             format!("{} of {}", ticket.criteria_done, ticket.criteria_count).into();
     }
+    if ticket.comment_count > 0 {
+        says["comment_count"] = ticket.comment_count.into();
+    }
+    // One that is done is nobody's any more, whoever moved it there.
+    if let Some(holder) = claims.get(&ticket.id)
+        && meaning(board, ticket) != Some(ColumnMeaning::Done)
+    {
+        says["taken_by"] = json!(holder);
+    }
+    says["changed"] = moment(ticket.updated_at).into();
     says
 }
 
@@ -396,7 +596,11 @@ fn saved(at: TrackerAt, tracker: &Tracker, ticket: &Ticket) -> Done {
         "revision": summary.revision,
         "column": column_of(tracker, summary).map(|column| &column.name),
     });
-    Done::at(says, place_of(at, tracker, summary))
+    let is_done =
+        column_of(tracker, summary).is_some_and(|column| column.meaning == ColumnMeaning::Done);
+    let mut done = Done::at(says, place_of(at, tracker, summary));
+    done.finished.extend(is_done.then_some(summary.id));
+    done
 }
 
 pub(super) fn place_of(at: TrackerAt, tracker: &Tracker, ticket: &TicketSummary) -> WorkPlace {

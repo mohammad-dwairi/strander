@@ -8,7 +8,13 @@ import type { Project } from "../../ipc/types/Project";
 import { dayName, dayOf } from "../home/days";
 import { errorWords, momentWords } from "../words";
 import styles from "./ActivityPanel.module.css";
-import { deletedByUndo, didWords, hasTexts, shownOf } from "./activityWords";
+import {
+  deletedByUndo,
+  didWords,
+  hasTexts,
+  shownOf,
+  titleOf,
+} from "./activityWords";
 import { PlaceIcon } from "./PlaceIcon";
 import { useActivity, useUndoChange } from "./queries";
 
@@ -47,7 +53,7 @@ export function ActivityPanel({
   const days = [...new Set(shown.map(doneOn))];
   /** Where it is, in the activity of the whole workspace. */
   const whereWords = (one: Activity) =>
-    projectId
+    projectId || ["project", "personal"].includes(one.place.in)
       ? []
       : one.projectId === null
         ? ["Personal"]
@@ -77,6 +83,7 @@ export function ActivityPanel({
                 .map((one) => {
                   const { id, app, at, place, undoneBy } = one;
                   const did = didWords(one);
+                  const title = titleOf(place);
                   const isUndone = undoneBy !== null;
                   const isForGood = deletedByUndo(one) !== undefined;
                   return (
@@ -87,7 +94,7 @@ export function ActivityPanel({
                       >
                         <PlaceIcon place={place} />
                         <span className={styles.words}>
-                          <span className={styles.name}>{place.title}</span>
+                          <span className={styles.name}>{title}</span>
                           <span className={styles.about}>
                             {[
                               ...(isUndone ? ["Undone"] : app ? [app] : []),
@@ -102,7 +109,7 @@ export function ActivityPanel({
                         <span className={styles.actions}>
                           {hasTexts(one) && !isUndone && (
                             <Button
-                              aria-label={`Show changes: ${did}, ${place.title}`}
+                              aria-label={`Show changes: ${did}, ${title}`}
                               className={styles.action}
                               onPress={() => onShowChange(one)}
                             >
@@ -111,7 +118,7 @@ export function ActivityPanel({
                           )}
                           {!(isUndone && isForGood) && (
                             <Button
-                              aria-label={`${isUndone ? "Redo" : "Undo"}: ${did}, ${place.title}`}
+                              aria-label={`${isUndone ? "Redo" : "Undo"}: ${did}, ${title}`}
                               className={styles.action}
                               isDisabled={undoing.isPending}
                               onPress={() =>
@@ -146,7 +153,9 @@ export function ActivityPanel({
           onClose={() => setAsked(undefined)}
         >
           <p>
-            To undo what {asked.app} did, it is deleted with everything in it.
+            {asked.place.in === "folder"
+              ? `To undo what ${asked.app} did, the folder is deleted. What is in it stays, where the folder was.`
+              : `To undo what ${asked.app} did, it is deleted with everything in it.`}{" "}
             This can’t be undone.
           </p>
         </Dialog>

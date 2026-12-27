@@ -85,6 +85,7 @@ beforeEach(() => {
       profile: null,
     },
     agents: [],
+    claims: [],
   };
   activity = [];
   item = {
@@ -340,6 +341,47 @@ describe("an app at work", () => {
     expect(
       askedFor("undo_change").map((args) => (args as { id: number }).id),
     ).toEqual([9, 7, 6]);
+  });
+
+  it("should be followed to a home page by what it did around the items", async () => {
+    const other = { app: "Claude Code", undoneBy: null, at: at(10, 33) };
+    activity = [
+      {
+        ...{ ...other, id: 8, projectId: project.id },
+        place: { in: "folder", id: id("fd1"), title: "Drafts" },
+        did: { do: "create" },
+      },
+      {
+        ...{ ...other, id: 7, projectId: null },
+        place: { in: "personal" },
+        did: { do: "sort" },
+      },
+    ];
+    await openPlan();
+    await user.click(await button("Activity"));
+    await user.click(
+      await activityPanel().findByRole("button", { name: /^Undo: Created/ }),
+    );
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Delete “Drafts”?" }),
+    );
+    expect(dialog.getByText(/What is in it stays/)).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    await user.click(
+      activityPanel().getByRole("button", { name: /^Drafts.*Created it/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Checkout speed" }),
+    ).toBeTruthy();
+    await user.click(
+      activityPanel().getByRole("button", { name: /^Personal.*Sorted/ }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { level: 1, name: "Checkout speed" }),
+      ).toBeNull(),
+    );
   });
 
   it("should be told what the person has open, and only while apps can connect", async () => {

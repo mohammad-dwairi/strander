@@ -10,6 +10,7 @@
 mod access;
 pub mod actions;
 mod agents;
+mod claims;
 #[cfg(unix)]
 mod door;
 #[cfg(not(unix))]
@@ -21,5 +22,6 @@ pub mod wire;
 
 pub use access::{AllowedApp, Helper};
 pub use agents::{AccessError, Agents, AgentsState};
+pub use claims::Claim;
 pub use open::{OpenFile, OpenNow};
 pub use sessions::{Agent, AgentStatus, Answer, Question};

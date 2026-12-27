@@ -99,6 +99,8 @@ export interface BoardProps {
     readonly id: string;
   };
   readonly canvas: Canvas;
+  /** The nodes that an AI app at work has just added or changed. */
+  readonly fresh: ReadonlySet<string>;
   readonly onChange: (canvas: Canvas) => void;
   /** What a card can show: every plan, document and canvas of the place. */
   readonly items: readonly ItemSummary[];
@@ -185,6 +187,7 @@ function keepInSight(view: View, cursor: DOMRect, board: HTMLElement): View {
 export function Board({
   place,
   canvas: saved,
+  fresh,
   onChange,
   items,
   writings,
@@ -1240,6 +1243,7 @@ export function Board({
                   item={itemOf(node)}
                   place={place}
                   writings={writings}
+                  isFresh={fresh.has(node.id)}
                   isSelected={selected.has(node.id)}
                   isAlone={selected.size === 1 && selected.has(node.id)}
                   isDrawn={isReadable && isSeen(node)}

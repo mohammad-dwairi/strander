@@ -3,4 +3,4 @@
 /**
  * What was done.
  */
-export type Did = { "do": "create" } | { "do": "change", parts: Array<string>, } | { "do": "move-to", column: string, } | { "do": "reorder" } | { "do": "comment" } | { "do": "add-criterion" } | { "do": "change-criterion", text: string, isDone: boolean, } | { "do": "link" } | { "do": "unlink" };
+export type Did = { "do": "create" } | { "do": "change", parts: Array<string>, } | { "do": "move-to", column: string, } | { "do": "reorder" } | { "do": "move-into", folder: string | null, } | { "do": "sort" } | { "do": "finish", isDone: boolean, } | { "do": "comment" } | { "do": "change-comment" } | { "do": "add-criterion" } | { "do": "change-criterion", text: string, isDone: boolean, } | { "do": "reword-criterion", text: string, } | { "do": "link" } | { "do": "unlink" } | { "do": "use-sprints", isOn: boolean, } | { "do": "rename-column", name: string, } | { "do": "create-sprint", sprint: number, } | { "do": "change-sprint", sprint: number, } | { "do": "start-sprint", sprint: number, } | { "do": "finish-sprint", sprint: number, };

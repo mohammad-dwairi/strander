@@ -1,12 +1,22 @@
+import { Icon } from "../../components/Icon";
 import type { ActivityOfPlace } from "../../ipc/types/ActivityOfPlace";
 import { KindIcon } from "../items/KindIcon";
-import { KindMark } from "../trackers/Marks";
+import { KindMark, TrackerIcon } from "../trackers/Marks";
 
 /** The icon of what something was done in. */
 export function PlaceIcon({ place }: { readonly place: ActivityOfPlace }) {
-  return place.in === "item" ? (
-    <KindIcon kind={place.kind} />
-  ) : (
-    <KindMark kind={place.kind} />
-  );
+  switch (place.in) {
+    case "item":
+      return <KindIcon kind={place.kind} />;
+    case "ticket":
+      return <KindMark kind={place.kind} />;
+    case "tracker":
+      return <TrackerIcon />;
+    case "reminder":
+      return <Icon name="clock" />;
+    case "personal":
+      return <Icon name="home" />;
+    default:
+      return <Icon name="folder" />;
+  }
 }

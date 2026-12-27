@@ -55,6 +55,12 @@ export function usePlaces(workspaceId: string) {
     /** Goes to the home page of what is on screen. */
     goHome: () => change(projectId, ({ tabs }) => ({ tabs })),
 
+    /** Goes to the home page of a project, or to that of the workspace itself. */
+    goHomeOf(project?: string) {
+      change(project, ({ tabs }) => ({ tabs }));
+      show(project);
+    },
+
     /** Goes to an item of a project, or to one of the workspace itself, in a tab of its own. */
     openItem(itemId: string, project?: string) {
       change(project, ({ tabs }) => ({
