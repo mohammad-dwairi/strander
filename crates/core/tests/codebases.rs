@@ -180,6 +180,51 @@ async fn should_list_folders_first_and_leave_out_what_is_of_git() {
 }
 
 #[tokio::test]
+async fn should_list_folders_with_nothing_but_a_folder_in_them_as_one() {
+    let (disk, code) = code();
+    for folder in [
+        "app/src/main/java/com/acme/shop/price",
+        "app/src/main/java/com/acme/shop/basket",
+        "app/src/main/resources/db/migration",
+        "app/src/test/kotlin/com/acme",
+        "empty/folder",
+        "nested/repository/.git",
+        "nested/repository/src",
+    ] {
+        fs::create_dir_all(disk.path().join(folder)).unwrap();
+    }
+    fs::write(disk.path().join("empty/.DS_Store"), "").unwrap();
+
+    let ways = [
+        "",
+        "app/src",
+        "app/src/main",
+        "app/src/main/java",
+        "app/src/main/java/com/acme/shop",
+    ];
+    let listed = code.list(ways.map(way).to_vec()).await.unwrap();
+
+    let names = listed.into_iter().map(|folder| {
+        let names = folder.entries.into_iter().map(|entry| {
+            let kind = if entry.is_package { " (package)" } else { "" };
+            entry.name + kind
+        });
+        names.collect::<Vec<_>>()
+    });
+    assert_eq!(
+        names.collect::<Vec<_>>(),
+        [
+            vec!["app/src", "empty/folder", "nested/repository"],
+            // The folder that packages are in stays by itself.
+            vec!["main", "test/kotlin"],
+            vec!["java", "resources/db/migration"],
+            vec!["com/acme/shop (package)"],
+            vec!["basket (package)", "price (package)"],
+        ]
+    );
+}
+
+#[tokio::test]
 async fn should_say_that_a_folder_has_more_than_is_listed() {
     let (disk, code) = code();
     for number in 0..=MOST_ENTRIES {
@@ -289,6 +334,8 @@ async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
     symlink(at(".git"), at("git")).unwrap();
     symlink(at(".git/config"), at("config")).unwrap();
     symlink("real.txt", at("link.txt")).unwrap();
+    fs::create_dir(at("only")).unwrap();
+    symlink(elsewhere.path(), at("only/link")).unwrap();
 
     for out in ["file", "folder/secret", "git/config", "config"] {
         let read = code.read(way(out), None).await;
@@ -300,6 +347,9 @@ async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
     }
     let listed = code.list(vec![way("folder"), way("git")]).await;
     assert_eq!(listed, Ok(vec![]));
+    let root = code.list(vec![way("")]).await.unwrap().remove(0);
+    let names: Vec<_> = root.entries.iter().map(|entry| &*entry.name).collect();
+    assert!(names.contains(&"only"), "a link is not followed: {names:?}");
 
     let real = code.read(way("link.txt"), None).await.unwrap().unwrap();
     (code.write(way("link.txt"), real.stamp, text("new")).await).unwrap();

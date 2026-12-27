@@ -12,10 +12,8 @@ import {
   HighlightStyle,
   indentOnInput,
   indentUnit,
-  LanguageDescription,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { languages } from "@codemirror/language-data";
 import {
   highlightSelectionMatches,
   search,
@@ -34,6 +32,7 @@ import {
   rectangularSelection,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { languageOf } from "./languages";
 
 export interface CodeEditorProps {
   /** The name of the file, which tells the language. */
@@ -135,9 +134,11 @@ const look = EditorView.theme(
       fontSize: "13px",
     },
     "&.cm-focused": { outline: "none" },
+    // Where a click puts the cursor, which is also beside a line and below the last one.
     ".cm-scroller": {
       fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
       lineHeight: "1.6",
+      cursor: "text",
     },
     ".cm-content": { padding: "8px 0", caretColor: "var(--text-strong)" },
     ".cm-line": { padding: "0 16px 0 8px" },
@@ -146,12 +147,13 @@ const look = EditorView.theme(
       color: "var(--code-gutter)",
       backgroundColor: "var(--bg-panel)",
       border: "0",
+      cursor: "default",
     },
     ".cm-lineNumbers .cm-gutterElement": {
       minWidth: "44px",
       padding: "0 6px 0 12px",
     },
-    ".cm-foldGutter .cm-gutterElement": { width: "14px", cursor: "default" },
+    ".cm-foldGutter .cm-gutterElement": { width: "14px" },
     ".cm-activeLine": { backgroundColor: "var(--code-line)" },
     ".cm-activeLineGutter": {
       color: "var(--text-default)",
@@ -282,7 +284,7 @@ export function createCodeEditor({
       }),
     ],
   });
-  void LanguageDescription.matchFilename(languages, name)
+  void languageOf(name)
     ?.load()
     .then(
       (support) => {
@@ -290,7 +292,7 @@ export function createCodeEditor({
           view.dispatch({ effects: language.reconfigure(support) });
       },
       // Without its language, the code is there without colours.
-      () => {},
+      (error: unknown) => console.error(error),
     );
 
   return {

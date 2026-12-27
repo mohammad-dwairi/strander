@@ -18,7 +18,7 @@ import type { CommandError } from "../../ipc/types/CommandError";
 import { errorWords } from "../words";
 import styles from "./CodePanel.module.css";
 import { FileIcon } from "./FileIcon";
-import { codebaseName, foldersTo } from "./places";
+import { codebaseName, foldersTo, nameOf } from "./places";
 import { useCodeFolders } from "./queries";
 
 const ROW_HEIGHT = 24;
@@ -169,8 +169,11 @@ interface FilesProps {
 
 interface Row {
   readonly path: string;
-  readonly name: string;
+  /** What the row says. A folder with nothing but another one in it is in one row with that one. */
+  readonly title: string;
   readonly isFolder: boolean;
+  /** The ways of the folders that it stands for, the outermost first. */
+  readonly folders: readonly string[];
   /** What is in an open folder. */
   readonly rows: readonly Row[];
 }
@@ -217,13 +220,15 @@ function Files({
     if (!isSeen) box.scrollTop = top - (box.clientHeight - ROW_HEIGHT) / 2;
   });
 
+  const folders = new Map(foldersIn(rows));
+  // Each folder of a row is opened by itself: they come apart as soon as a file is put between them.
   const toggle = (path: string) =>
     onOpenFolders((open) => {
-      const next = new Set(open);
-      if (!next.delete(path)) next.add(path);
-      return next;
+      const own = folders.get(path) ?? [path];
+      return open.has(path)
+        ? new Set([...open].filter((folder) => !own.includes(folder)))
+        : new Set([...open, ...own]);
     });
-  const folders = new Set(foldersIn(rows));
 
   return (
     <>
@@ -252,9 +257,11 @@ function Files({
               }
             }}
             expandedKeys={open}
-            onExpandedChange={(keys) =>
-              onOpenFolders(() => new Set([...keys].map(String)))
-            }
+            onExpandedChange={(keys) => {
+              const next = new Set([...keys].map(String));
+              for (const path of folders.keys())
+                if (next.has(path) !== open.has(path)) toggle(path);
+            }}
           >
             {rows.map(drawRow)}
           </Tree>
@@ -268,13 +275,13 @@ function Files({
     </>
   );
 
-  function drawRow({ path, name, isFolder, rows }: Row) {
+  function drawRow({ path, title, isFolder, rows }: Row) {
     const isOpen = open.has(path);
     return (
       <TreeItem
         key={path}
         id={path}
-        textValue={name}
+        textValue={title}
         hasChildItems={isFolder}
         className={styles.row}
       >
@@ -286,8 +293,8 @@ function Files({
           ) : (
             <span className={styles.chevron} />
           )}
-          <FileIcon name={name} isFolder={isFolder} isOpen={isOpen} />
-          <span className={styles.name}>{name}</span>
+          <FileIcon name={nameOf(path)} isFolder={isFolder} isOpen={isOpen} />
+          <span className={styles.name}>{title}</span>
         </TreeItemContent>
         {rows.map(drawRow)}
       </TreeItem>
@@ -302,11 +309,14 @@ function rowsOf(
 ): readonly Row[] {
   const byPath = new Map(folders.map((folder) => [folder.path, folder]));
   const within = (path: string): readonly Row[] =>
-    byPath.get(path)?.entries.map(({ name, isFolder }) => {
+    byPath.get(path)?.entries.map(({ name, isFolder, isPackage }) => {
       const own = path ? `${path}/${name}` : name;
       return {
         path: own,
-        name,
+        title: isPackage ? name.replaceAll("/", ".") : name,
+        folders: isFolder
+          ? foldersTo(`${own}/`).slice(path ? path.split("/").length : 0)
+          : [],
         isFolder,
         rows: isFolder && open.has(own) ? within(own) : [],
       };
@@ -317,7 +327,12 @@ function rowsOf(
 const inSight = (rows: readonly Row[]): readonly string[] =>
   rows.flatMap((row) => [row.path, ...inSight(row.rows)]);
 
-const foldersIn = (rows: readonly Row[]): readonly string[] =>
+/** The rows of folders by their ways, each with the folders that it stands for. */
+const foldersIn = (
+  rows: readonly Row[],
+): readonly (readonly [string, readonly string[]])[] =>
   rows.flatMap((row) =>
-    row.isFolder ? [row.path, ...foldersIn(row.rows)] : [],
+    row.isFolder
+      ? [[row.path, row.folders] as const, ...foldersIn(row.rows)]
+      : [],
   );

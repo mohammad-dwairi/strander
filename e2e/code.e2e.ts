@@ -11,6 +11,7 @@ interface Core {
 /** The folder that the build of these tests chooses, where the person would in the dialog of the system. It stays. */
 const FOLDER = "/tmp/strander-e2e-codebase";
 const FILE = `${FOLDER}/src/shop/Checkout.java`;
+const KOTLIN = `${FOLDER}/src/main/kotlin/com/acme/shop/Price.kt`;
 const JAVA = `package shop;
 
 /** Prices a basket. */
@@ -39,6 +40,15 @@ const row = (name: string) =>
   panel().$(`.//*[@role="row"][.//*[normalize-space(text())="${name}"]]`);
 const editor = () => $("main .cm-content");
 
+/** The colour that a word of the code is drawn in. */
+const colourOf = (word: string) =>
+  browser.execute((word) => {
+    const span = [...document.querySelectorAll(".cm-line span")].find(
+      (span) => span.textContent === word,
+    );
+    return span && getComputedStyle(span).color;
+  }, word);
+
 /** Pastes `text` into what has the focus, with a page beside it as a browser puts it there. */
 const paste = (text: string) =>
   browser.execute((text) => {
@@ -60,6 +70,8 @@ describe("code in the built app", () => {
     mkdirSync(`${FOLDER}/.git`, { recursive: true });
     writeFileSync(FILE, JAVA);
     writeFileSync(`${FOLDER}/README.md`, "# Shop\n");
+    mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true });
+    writeFileSync(KOTLIN, "// A price.\nfun price(): Int = round(400)\n");
     await browser.switchToWindow("main");
     const id = newId();
     const name = `Workspace ${id}`;
@@ -96,13 +108,6 @@ describe("code in the built app", () => {
     await row("Checkout.java").click();
     await editor().waitForDisplayed();
 
-    const colourOf = (word: string) =>
-      browser.execute((word) => {
-        const span = [...document.querySelectorAll(".cm-line span")].find(
-          (span) => span.textContent === word,
-        );
-        return span && getComputedStyle(span).color;
-      }, word);
     await browser.waitUntil(
       async () => (await colourOf("class")) === "rgb(207, 142, 109)",
     );
@@ -121,6 +126,31 @@ describe("code in the built app", () => {
     );
     expect(icons.length).toBeGreaterThan(3);
     expect(icons).not.toContain(false);
+  });
+
+  it("should have the cursor for text over the code alone", async () => {
+    const cursors = await browser.execute(() =>
+      ["main .cm-scroller", "main .cm-line", "main .cm-gutters", "header"].map(
+        (part) => getComputedStyle(document.querySelector(part)!).cursor,
+      ),
+    );
+    expect(cursors).toEqual(["text", "text", "default", "default"]);
+  });
+
+  it("should open Kotlin in its colours, in a package that is one row", async () => {
+    await row("main/kotlin").click();
+    await row("com.acme.shop").click();
+    await row("Price.kt").click();
+
+    await browser.waitUntil(
+      async () => (await colourOf("fun")) === "rgb(207, 142, 109)",
+    );
+    expect(await colourOf("round")).toBe(await colourOf("price"));
+    expect(await colourOf("400")).toBe("rgb(42, 172, 184)");
+    await row("Checkout.java").click();
+    await browser.waitUntil(async () =>
+      (await editor().getText()).includes("class Checkout"),
+    );
   });
 
   it("should draw what stands in a file as text", async () => {

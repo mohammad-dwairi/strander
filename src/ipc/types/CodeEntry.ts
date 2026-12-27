@@ -3,4 +3,13 @@
 /**
  * A file or a folder of a codebase.
  */
-export type CodeEntry = { name: string, isFolder: boolean, };
+export type CodeEntry = { 
+/**
+ * Its name. A folder with nothing but another folder in it is one entry with that one, so this is the way to the last
+ * of them, such as `com/acme/shop`.
+ */
+name: string, isFolder: boolean, 
+/**
+ * Whether it is a package of Java, Kotlin, Scala or Groovy, which their people write as `com.acme.shop`.
+ */
+isPackage: boolean, };

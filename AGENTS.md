@@ -120,6 +120,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
   unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and
   shows one codebase at a time, chosen at its top. It is there in a project alone.
+- **A folder of a codebase with nothing but another folder in it** is one row with that one, `docs/api`, and a package below
+  `src/main/java` and its like is written `com.acme.shop`. The core says what is one, `code.rs`, with every list. Each
+  folder of such a row is open by itself, so that nothing closes when a file is put between them.
 - **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the
   open ones above every view, with their editor, so that the cursor and what can be undone stay. A file saves itself, once
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
@@ -129,7 +132,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   only read, and so is a locked one. What is no text in UTF-8, or larger than 2 MB, is not opened.
 - **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
   every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. Its colours
-  are `--code-*`. The icons of files are those of the Material Icon Theme, which the build puts beside the page.
+  are `--code-*`. `languages.ts` there says which language a file is in, and `languages.test.ts` proves each one under a
+  frozen prototype, as in the app: one that fails there has no colours. The icons of files are those of the Material Icon
+  Theme, which the build puts beside the page.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
   once can come in either order.
@@ -295,8 +300,8 @@ person's shell in a terminal.
   plain text alone too.
 - A terminal is the most that the page can reach: whoever runs a script in the page can type into a shell. So the content
   policy, `freezePrototype` and the rules on text above are what stands before it, and none is loosened for it: what
-  xterm.js does against them is changed by `vite.config.ts` when the page is built, which fails when a new version does
-  more.
+  xterm.js and the languages of CodeMirror do against them is changed by `vite.config.ts` when the page is built, which
+  fails when a new version does more.
 - A folder is linked by the person alone, in the dialog of the system, which the core opens after Strander has said what a
   link allows. No command takes the path of a folder: the page names a codebase by its id, and a file by its way in it. A
   way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder

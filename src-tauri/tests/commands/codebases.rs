@@ -49,7 +49,7 @@ fn should_link_the_folder_that_the_person_chooses_and_open_and_save_a_file_in_it
     assert_eq!(
         call(&window, "list_code_folders", folders),
         Ok(
-            json!([{"path": "", "entries": [{"name": "main.rs", "isFolder": false}], "isCut": false}])
+            json!([{"path": "", "entries": [{"name": "main.rs", "isFolder": false, "isPackage": false}], "isCut": false}])
         )
     );
     let read = |known: Value| {

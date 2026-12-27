@@ -5,6 +5,7 @@ import axe from "axe-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Codebase } from "../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../ipc/types/CodebaseOfProject";
+import type { CodeEntry } from "../ipc/types/CodeEntry";
 import type { CodeFileChange } from "../ipc/types/CodeFileChange";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
@@ -32,15 +33,24 @@ let refusal: string | undefined;
 let files: Record<string, string>;
 let saved: CodeFileChange[];
 
-const entriesOf = (folder: string) => {
+const entriesOf = (folder: string): CodeEntry[] => {
   const start = folder && `${folder}/`;
   const names = Object.keys(files)
     .filter((path) => path.startsWith(start))
     .map((path) => path.slice(start.length).split("/"));
-  return [...new Set(names.map(([name]) => name))].map((name) => ({
-    name,
-    isFolder: names.some((steps) => steps[0] === name && steps.length > 1),
-  }));
+  return [...new Set(names.map(([name]) => name))].map((name) => {
+    const isFolder = names.some(
+      (steps) => steps[0] === name && steps.length > 1,
+    );
+    // As the core does: a folder is in one entry with the only folder in it.
+    const within = isFolder ? entriesOf(start + name) : [];
+    const isAlone = within.length === 1 && within[0].isFolder;
+    return {
+      name: isAlone ? `${name}/${within[0].name}` : name,
+      isFolder,
+      isPackage: isFolder && folder.endsWith("java"),
+    };
+  });
 };
 
 beforeEach(() => {
@@ -182,6 +192,35 @@ describe("code in a project", () => {
     expect(
       (await screen.findByRole("textbox", { name: "main.rs" })).textContent,
     ).toContain("// new");
+  });
+
+  it("should show folders with nothing but a folder in them in one row, until a file is put between them", async () => {
+    files = {
+      "app/java/com/acme/shop/Checkout.java": "",
+      "app/java/com/acme/shop/Price.java": "",
+      "app/java/module-info.java": "",
+      "docs/api/index.md": "",
+    };
+    await open();
+    await link();
+    await row("docs/api");
+    await user.click(await row("app/java"));
+    await user.click(await row("com.acme.shop"));
+    await row("Checkout.java");
+
+    files["app/java/com/acme/Main.java"] = "";
+    // The panel reads the folders again every two seconds.
+    await panel().findByRole("row", { name: "com.acme" }, { timeout: 4000 });
+
+    expect(await row("shop")).toBeTruthy();
+    expect(await row("Main.java")).toBeTruthy();
+    expect(await row("Checkout.java")).toBeTruthy();
+    await user.click(await row("com.acme"));
+    await waitFor(() =>
+      expect(panel().queryByRole("row", { name: "shop" })).toBeNull(),
+    );
+    await user.keyboard("{ArrowRight}");
+    expect(await row("Checkout.java")).toBeTruthy();
   });
 
   it("should ask which text stays when another program writes in the file too", async () => {
