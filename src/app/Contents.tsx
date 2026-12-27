@@ -18,7 +18,7 @@ import {
 import { Banner } from "../components/Banner";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { Menu, MenuLine } from "../components/Menu";
+import { Menu, MenuItem, MenuLine } from "../components/Menu";
 import {
   type Movable,
   pathTo,
@@ -78,6 +78,8 @@ export interface ContentsProps extends ContentsActions {
   /** Whether the menu of what can be created is open, which a key opens too. */
   readonly isNewOpen: boolean;
   readonly onNewOpen: (isOpen: boolean) => void;
+  /** Asks for an announcement on the home page of what is open. */
+  readonly onAnnounce: () => void;
 }
 
 /** A menu that is open, and the row it is about. */
@@ -107,6 +109,7 @@ export function Contents({
   onHide,
   isNewOpen,
   onNewOpen,
+  onAnnounce,
   ...on
 }: ContentsProps) {
   const { onOpen, onTask, onItem } = on;
@@ -261,6 +264,11 @@ export function Contents({
           {newItems(place, true)}
           <MenuLine />
           {newScratch(place)}
+          <MenuItem
+            icon={<Icon name="announcement" />}
+            name="New announcement"
+            onAction={onAnnounce}
+          />
         </Menu>
         <IconButton
           icon="target"

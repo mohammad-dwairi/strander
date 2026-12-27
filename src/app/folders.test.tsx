@@ -107,6 +107,7 @@ beforeEach(() => {
       case "list_projects":
         return [project];
       case "list_recent_items":
+      case "list_announcements":
       case "list_reminders":
         return [];
       case "read_last_saved":
@@ -589,6 +590,7 @@ describe("the controls of the contents", () => {
       "New canvas",
       "New folder",
       "New scratch",
+      "New announcement",
     ]);
   });
 });

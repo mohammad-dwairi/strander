@@ -1,0 +1,71 @@
+.section {
+  container-type: inline-size;
+}
+
+/* The pin of a note stands out of it at the top. */
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 20px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+
+.note {
+  position: relative;
+  flex: 1 1 280px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 22px 22px 16px;
+  border-radius: 4px;
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-page);
+}
+
+.note::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pin);
+  box-shadow: var(--shadow-pin);
+}
+
+/* On the page of a project, everything that is chosen or pressed has its colour, and so has the pin. */
+.note[data-of="project"]::before {
+  background: var(--action);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  min-width: 0;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin-top: 4px;
+  color: var(--text-default);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.by {
+  margin-top: 12px;
+  color: var(--text-muted);
+}

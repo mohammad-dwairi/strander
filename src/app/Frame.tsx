@@ -15,6 +15,7 @@ import { LargeIcon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
 import { AccessDialog } from "../features/agents/AccessDialog";
 import { changeTabAt } from "../features/activity/places";
+import { NewAnnouncement } from "../features/announcements/AnnouncementForm";
 import { CanvasPage } from "../features/canvas/CanvasPage";
 import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
@@ -117,6 +118,7 @@ import { useTrackerSpace } from "./useTrackerSpace";
 type OpenDialog =
   | "rename-workspace"
   | "new-project"
+  | "new-announcement"
   | "project-settings"
   | `new-${(typeof projectKinds)[number]}`
   | "rename-item"
@@ -766,6 +768,7 @@ export function Frame({
                 onHide={() => showLeft()}
                 isNewOpen={isNewOpen}
                 onNewOpen={setNewOpen}
+                onAnnounce={() => setDialog("new-announcement")}
               />
             )}
             <main className={styles.main}>
@@ -1144,6 +1147,17 @@ export function Frame({
           workspaceId={workspace.id}
           onCreated={({ id }) => {
             goTo(id);
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog === "new-announcement" && (
+        <NewAnnouncement
+          place={here}
+          page={project ? `the home page of ${project.details.name}` : "Home"}
+          onPosted={() => {
+            goHome();
             close();
           }}
           onClose={close}

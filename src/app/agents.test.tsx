@@ -118,6 +118,7 @@ beforeEach(() => {
           : [];
       case "list_folders":
       case "list_recent_items":
+      case "list_announcements":
       case "list_reminders":
       case "list_codebases":
       case "list_trackers":

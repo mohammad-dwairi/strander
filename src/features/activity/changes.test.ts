@@ -168,6 +168,7 @@ it("should say what was done around the items", () => {
   const title = "Payments";
   const project = { in: "project" as const, id: "p", title };
   const tracker = { in: "tracker" as const, id: "t", title };
+  const announcement = { in: "announcement" as const, id: "a", title };
   const reminder = { in: "reminder" as const, id: "r", title };
 
   expect([
@@ -179,6 +180,7 @@ it("should say what was done around the items", () => {
     says(reminder, { do: "change", parts: ["day"] }),
     says(reminder, { do: "finish", isDone: true }),
     says(reminder, { do: "move-into", folder: null }),
+    says(announcement, { do: "change", parts: ["title", "text"] }),
     says(project, { do: "take-back", what: "document" }),
   ]).toEqual([
     "Changed the description and color",
@@ -189,6 +191,7 @@ it("should say what was done around the items", () => {
     "Changed the day",
     "Marked it as done",
     "Moved it to the top level",
+    "Changed the title and text",
     "Deleted a document that it had created",
   ]);
   expect(

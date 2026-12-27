@@ -42,6 +42,8 @@ const HAS_APPS: u32 = 10;
 const HAS_WORKTREES: u32 = 11;
 /// The first version that knows whose pull requests may be read.
 const HAS_PULL_REQUESTS: u32 = 12;
+/// The first version with announcements.
+const HAS_ANNOUNCEMENTS: u32 = 13;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -119,6 +121,27 @@ async fn fill(records: &Records) {
     fill_attachment(records).await;
     fill_by_app(records).await;
     fill_codebase(records).await;
+    fill_announcements(records).await;
+}
+
+async fn fill_announcements(records: &Records) {
+    for (announcement, project) in [(91, None), (92, Some(id(PROJECT)))] {
+        let says = details(json!({"title": "Code freeze 🎉", "text": "Only fixes.\nAsk first."}));
+        let made = records.create_announcement(id(ACME), project, id(announcement), says);
+        made.await.unwrap();
+    }
+}
+
+async fn check_announcements(records: &Records) {
+    for (announcement, project) in [(91, None), (92, Some(id(PROJECT)))] {
+        let all = records.list_announcements(id(ACME), project).await.unwrap();
+        assert_eq!(all.len(), 1);
+        has(
+            &all[0],
+            &json!({"id": id(announcement), "revision": 1, "authorApp": null,
+                "details": {"title": "Code freeze 🎉", "text": "Only fixes.\nAsk first."}}),
+        );
+    }
 }
 
 async fn fill_codebase(records: &Records) {
@@ -361,6 +384,11 @@ async fn check(records: &Records, version: u32) {
         fill_pull_requests(records).await;
     }
     check_codebase(records).await;
+
+    if version < HAS_ANNOUNCEMENTS {
+        fill_announcements(records).await;
+    }
+    check_announcements(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -396,7 +424,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_PULL_REQUESTS).await;
+    check(&records, HAS_ANNOUNCEMENTS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

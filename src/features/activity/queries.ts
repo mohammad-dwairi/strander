@@ -43,6 +43,7 @@ export const useChangedTexts = (changes: readonly ChangeRef[]) =>
 
 /** What is read of the records of a workspace, by the first word of its key. */
 const records = [
+  "announcements",
   "board",
   "folders",
   "item",

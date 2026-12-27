@@ -18,6 +18,7 @@ use self::update::Step;
 use super::{Actor, RecordError};
 
 mod activity;
+mod announcements;
 mod attachments;
 mod changes;
 mod codebases;

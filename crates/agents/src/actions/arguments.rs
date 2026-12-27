@@ -728,6 +728,43 @@ pub(crate) struct ChangeReminder {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct PostAnnouncement {
+    /// The id of the project whose home page it is on.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for its Home.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
+    /// What it is about, in one line of at most 120 characters.
+    pub(super) title: String,
+    /// What else there is to know, as plain text of at most 1000 characters. One or two sentences are read best.
+    #[serde(default)]
+    pub(super) text: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChangeAnnouncement {
+    /// The id of the project whose home page it is on.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for its Home.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
+    /// The id of the announcement.
+    pub(super) announcement: String,
+    /// The revision that you read last.
+    pub(super) revision: u32,
+    /// Its new title.
+    #[serde(default)]
+    pub(super) title: Option<String>,
+    /// Its new text.
+    #[serde(default)]
+    pub(super) text: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ListChanges {
     /// The id of the project.
     #[serde(default)]

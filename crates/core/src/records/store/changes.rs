@@ -28,6 +28,7 @@ pub(super) enum Record {
     Item,
     Link,
     Reminder,
+    Announcement,
     Codebase,
     Tracker,
     Column,

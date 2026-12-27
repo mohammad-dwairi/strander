@@ -24,12 +24,12 @@ use strander_core::values::Id;
 use ts_rs::TS;
 
 use arguments::{
-    AddCriterion, ChangeCanvas, ChangeComment, ChangeCriterion, ChangeDocument, ChangePlan,
-    ChangeProject, ChangeReminder, ChangeSprint, ChangeTicket, ChangeTracker, CommentOnTicket,
-    CreateCanvas, CreateDocument, CreateFolder, CreatePlan, CreateProject, CreateReminder,
-    CreateScratch, CreateTicket, CreateTracker, DrawDiagram, FinishSprint, LinkRecords,
-    ListChanges, ListContents, Move, Nothing, OneChange, PlanSprint, ReadItem, ReadTicket,
-    ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
+    AddCriterion, ChangeAnnouncement, ChangeCanvas, ChangeComment, ChangeCriterion, ChangeDocument,
+    ChangePlan, ChangeProject, ChangeReminder, ChangeSprint, ChangeTicket, ChangeTracker,
+    CommentOnTicket, CreateCanvas, CreateDocument, CreateFolder, CreatePlan, CreateProject,
+    CreateReminder, CreateScratch, CreateTicket, CreateTracker, DrawDiagram, FinishSprint,
+    LinkRecords, ListChanges, ListContents, Move, Nothing, OneChange, PlanSprint, PostAnnouncement,
+    ReadItem, ReadTicket, ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
 };
 pub(crate) use arguments::{
     AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
@@ -102,7 +102,7 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace with its projects.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
+        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac, and the announcements on its home page. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project, and the announcements on Home. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
         "Finds projects, plans, documents, scratches and tickets by the words in their names and texts, in every workspace.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
@@ -131,6 +131,10 @@ actions! {
         "Creates a reminder in the personal space: one line for the person alone, with the day it is for. It has no time, and nothing rings: Strander shows it on Home from that day on.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
         "Changes the text or the day of a reminder, or says whether it is done. list_contents with `workspace` has them.";
+    PostAnnouncement(PostAnnouncement), "post_announcement", "Post an announcement", false,
+        "Puts an announcement at the top of the home page of a project, or of Home with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it.";
+    ChangeAnnouncement(ChangeAnnouncement), "change_announcement", "Change an announcement", false,
+        "Changes the title or the text of an announcement. list_contents has them, with their revisions.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
         "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
     CreatePlan(CreatePlan), "create_plan", "Create a plan", false,
@@ -265,6 +269,7 @@ impl From<RecordError> for Refusal {
             | RecordError::ProjectChanged
             | RecordError::FolderChanged
             | RecordError::ReminderChanged
+            | RecordError::AnnouncementChanged
             | RecordError::CommentChanged
             | RecordError::TicketChanged
             | RecordError::TrackerChanged
@@ -306,6 +311,8 @@ pub(crate) async fn run(
         Action::Move(takes) => organizing::move_record(records, takes).await,
         Action::CreateReminder(takes) => organizing::create_reminder(records, takes).await,
         Action::ChangeReminder(takes) => organizing::change_reminder(records, takes).await,
+        Action::PostAnnouncement(takes) => organizing::post_announcement(records, takes).await,
+        Action::ChangeAnnouncement(takes) => organizing::change_announcement(records, takes).await,
         Action::UndoChange(takes) => organizing::undo(records, app, takes).await,
         Action::ChangeComment(takes) => tickets::change_comment(records, open, app, takes).await,
         Action::ChangeCriterion(takes) => tickets::change_criterion(records, open, takes).await,

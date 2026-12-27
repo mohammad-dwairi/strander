@@ -9,8 +9,12 @@ import {
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Announcement } from "../ipc/types/Announcement";
+import type { AnnouncementChange } from "../ipc/types/AnnouncementChange";
+import type { AnnouncementDeletion } from "../ipc/types/AnnouncementDeletion";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { NewAnnouncement } from "../ipc/types/NewAnnouncement";
 import type { NewItem } from "../ipc/types/NewItem";
 import type { NewReminder } from "../ipc/types/NewReminder";
 import type { Project } from "../ipc/types/Project";
@@ -77,10 +81,26 @@ const reminder = (
   ...dates,
 });
 
+const announcement = (
+  last: string,
+  title: string,
+  authorApp: string | null = null,
+): Announcement => ({
+  id: id(last),
+  revision: 1,
+  details: { title, text: "Only fixes." },
+  authorId: id("aa1"),
+  authorApp,
+  createdAt: "2027-01-12T08:00:00Z",
+  updatedAt: "2027-01-12T08:00:00Z",
+});
+
 /** What the core holds, what it was asked to keep, and the failure that each command meets. */
 let projects: Project[];
 let recents: RecentItem[];
 let reminders: Reminder[];
+/** Those of each home page, by its project, or "" for Home. */
+let announcements: Record<string, Announcement[]>;
 let scratches: NewItem[];
 let failures: Record<string, string>;
 let asked: string[];
@@ -97,6 +117,7 @@ beforeEach(() => {
   projects = [checkout];
   recents = [];
   reminders = [];
+  announcements = {};
   scratches = [];
   failures = {};
   asked = [];
@@ -151,6 +172,39 @@ beforeEach(() => {
           },
           ...{ did: { do: "create" }, at: item.updatedAt },
         }));
+      case "list_announcements": {
+        const { projectId } = args as { projectId: string | null };
+        return announcements[projectId ?? ""] ?? [];
+      }
+      case "create_announcement": {
+        const { id, projectId, details } = args as NewAnnouncement;
+        const created = { ...announcement("ed9", ""), id, details };
+        const key = projectId ?? "";
+        announcements[key] = [created, ...(announcements[key] ?? [])];
+        return created;
+      }
+      case "change_announcement": {
+        const { id, projectId, revision, details } = args as AnnouncementChange;
+        const key = projectId ?? "";
+        const before = announcements[key].find((one) => one.id === id)!;
+        if (before.revision !== revision) refuse("announcement.changed");
+        const changed = {
+          ...before,
+          revision: revision + 1,
+          details,
+          updatedAt: NOW.toISOString(),
+        };
+        announcements[key] = announcements[key].map((one) =>
+          one === before ? changed : one,
+        );
+        return changed;
+      }
+      case "delete_announcement": {
+        const { id, projectId } = args as AnnouncementDeletion;
+        const key = projectId ?? "";
+        announcements[key] = announcements[key].filter((one) => one.id !== id);
+        return null;
+      }
       case "list_reminders":
         return reminders;
       case "create_item": {
@@ -276,6 +330,7 @@ describe("Home", () => {
       "New canvas",
       "New folder",
       "New scratch",
+      "New announcement",
     ]);
   });
 
@@ -430,6 +485,112 @@ describe("what comes to mind", () => {
     await user.type(line(), "   {Enter}");
 
     expect(scratches).toEqual([]);
+  });
+});
+
+describe("the announcements", () => {
+  const all = async () =>
+    within(await main().findByRole("region", { name: "Announcements" }));
+  const post = async (title: string) => {
+    await user.keyboard("{Meta>}n{/Meta}");
+    await choose("New announcement");
+    const dialog = within(
+      screen.getByRole("dialog", { name: "New announcement" }),
+    );
+    if (title) await user.type(dialog.getByLabelText("Title"), title);
+    await user.click(dialog.getByRole("button", { name: "Post" }));
+    return dialog;
+  };
+
+  it("should be at the top of Home, with who wrote each and when", async () => {
+    announcements[""] = [
+      announcement("ea2", "Office closed", "Claude Code"),
+      announcement("ea3", "Code freeze"),
+    ];
+    announcements[checkout.id] = [announcement("ea4", "Only there")];
+    await show();
+
+    const list = await all();
+    expect(
+      list.getAllByRole("listitem").map(({ textContent }) => textContent),
+    ).toEqual([
+      "Office closedOnly fixes.Claude Code · 12 January",
+      "Code freezeOnly fixes.You · 12 January",
+    ]);
+    const region = main().getByRole("region", { name: "Announcements" });
+    expect(
+      region.compareDocumentPosition(line()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await expectAccessible();
+  });
+
+  it("should take no room when there is none", async () => {
+    await show();
+
+    expect(main().queryByRole("region", { name: "Announcements" })).toBeNull();
+  });
+
+  it("should be posted to the project that is open, and lead to its home page", async () => {
+    await show();
+    await user.click(main().getByRole("option", { name: "Checkout speed" }));
+    await main().findByRole("heading", { level: 1, name: "Checkout speed" });
+    const dialog = await post("");
+    expect(dialog.getByText("Give the announcement a title.")).toBeTruthy();
+    expect(dialog.getByText(/the home page of Checkout speed/)).toBeTruthy();
+    await user.type(dialog.getByLabelText("Title"), " Code freeze ");
+    await user.click(dialog.getByRole("button", { name: "Post" }));
+
+    await (await all()).findByRole("heading", { name: "Code freeze" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(announcements).toMatchObject({
+      [checkout.id]: [{ details: { title: "Code freeze", text: "" } }],
+    });
+  });
+
+  it("should be edited, and say so", async () => {
+    announcements[""] = [announcement("ea3", "Code freeze")];
+    await show();
+    await user.click((await all()).getByRole("button", { name: "More" }));
+    await choose("Edit…");
+    const title = screen.getByLabelText<HTMLInputElement>("Title");
+    expect(title.value).toBe("Code freeze");
+    await user.type(title, " until Monday");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await main().findByRole("heading", { name: "Code freeze until Monday" });
+    expect(main().getByText(/· edited$/)).toBeTruthy();
+  });
+
+  it("should be deleted once the person says so", async () => {
+    announcements[""] = [announcement("ea3", "Code freeze")];
+    await show();
+    await user.click((await all()).getByRole("button", { name: "More" }));
+    await choose("Delete…");
+    expect(screen.getByText(/This can’t be undone\.$/)).toBeTruthy();
+    expect(announcements[""]).toHaveLength(1);
+    await user.click(
+      screen.getByRole("button", { name: "Delete announcement" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        main().queryByRole("region", { name: "Announcements" }),
+      ).toBeNull(),
+    );
+    expect(announcements[""]).toEqual([]);
+  });
+
+  it("should say why one cannot be posted, and keep what was typed", async () => {
+    failures.create_announcement = "announcement.too-many";
+    await show();
+    const dialog = await post("One more");
+
+    expect((await dialog.findByRole("alert")).textContent).toContain(
+      "6 announcements at most",
+    );
+    expect(dialog.getByLabelText<HTMLInputElement>("Title").value).toBe(
+      "One more",
+    );
   });
 });
 

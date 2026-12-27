@@ -1,4 +1,4 @@
-//! Takes back what was done around the items: to projects, folders and reminders, and to the order of what is in a folder.
+//! Takes back what was done around the items: to projects, folders, reminders and announcements, and to the order of what is in a folder.
 
 use rusqlite::Transaction;
 use serde_json::Value;
@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::super::activity::{Kept, read};
 use super::super::changes::{Action, Operation, Record, value};
 use super::super::items::Place;
-use super::super::{folders, projects, reminders};
+use super::super::{announcements, folders, projects, reminders};
 use super::check_creation;
 use crate::records::{Project, RecordError, Reminder};
 use crate::values::Id;
@@ -69,6 +69,29 @@ pub(super) fn undo_reminder(
             };
             reminders::save(transaction, &back)?;
             operation.changed(Record::Reminder, id, &now, &back)
+        }
+        _ => Err(RecordError::ChangeStays),
+    }
+}
+
+pub(super) fn undo_announcement(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    at: Place,
+    change: &Kept,
+    id: Id,
+) -> Result<(), RecordError> {
+    let now = announcements::find(transaction, at, id)?;
+    match (change.action, &change.before, &change.after) {
+        (Action::Create, _, Some(_)) => {
+            check_creation(transaction, change)?;
+            announcements::delete(transaction, operation, id)
+        }
+        (Action::Change, Some(before), Some(after)) => {
+            let mut details = value(&now.details)?;
+            go_back(&mut details, &before["details"], &after["details"])?;
+            announcements::save(transaction, operation, now, read(details)?)?;
+            Ok(())
         }
         _ => Err(RecordError::ChangeStays),
     }

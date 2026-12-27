@@ -7,6 +7,7 @@ import { useAgents, useDecide } from "./queries";
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
 const added: Readonly<Record<number, string>> = {
   2: "Create and change projects, folders, canvases, trackers, sprints and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.",
+  3: "Post announcements on your home pages, and change what is announced there.",
 };
 
 /**
@@ -67,8 +68,8 @@ function Approval({ name: app, covered }: WaitingApp) {
           <dt>It can create and change</dt>
           <dd>
             Projects and folders, plans, documents, canvases and scratches,
-            trackers with their items and sprints, and reminders. Each change is
-            in Activity, where you can undo it.
+            trackers with their items and sprints, reminders, and announcements.
+            Each change is in Activity, where you can undo it.
           </dd>
         </div>
         <div>

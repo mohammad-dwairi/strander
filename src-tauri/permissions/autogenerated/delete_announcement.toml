@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-announcement"
+description = "Enables the delete_announcement command without any pre-configured scope."
+commands.allow = ["delete_announcement"]
+
+[[permission]]
+identifier = "deny-delete-announcement"
+description = "Denies the delete_announcement command without any pre-configured scope."
+commands.deny = ["delete_announcement"]

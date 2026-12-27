@@ -22,6 +22,8 @@ const paths = {
   "chevron-down": "M4.5 6.5L8 10l3.5-3.5",
   "chevron-right": "M6.5 4.5L10 8l-3.5 3.5",
   "chevron-left": "M9.5 4.5L6 8l3.5 3.5",
+  announcement:
+    "M2.5 6.5h2.8L11 3.3v9.4L5.3 9.5H2.5zM5.3 9.5l.8 3.7M13 6.6v2.8",
   plan: "M3 3.5h10M3 8h10M3 12.5h6",
   document: "M3.5 2.5h9V10L9 13.5H3.5zM12.5 10H9v3.5",
   canvas: "M2.5 3h5v4h-5zM8.5 9h5v4h-5zM5 7v4h3.5",

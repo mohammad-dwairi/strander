@@ -198,6 +198,9 @@ const pairs: readonly Pair[] = [
   ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
   ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
   ["paper-light-default", 4.5, ["paper-light-note"]],
+  // The pins of the announcements, on Home and in a project.
+  ["pin", 3, ["paper-light"]],
+  ["action", 3, ["paper-light"]],
   ["paper-dark-accent", 3, ["paper-dark", "paper-dark-selected"]],
   ["paper-dark-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
   ["paper-dark-default", 4.5, ["paper-dark-note"]],

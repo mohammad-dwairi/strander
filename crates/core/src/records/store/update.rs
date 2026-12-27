@@ -28,6 +28,7 @@ pub(super) const STEPS: &[Step] = &[
     know_apps,
     know_worktrees,
     know_pull_requests,
+    know_announcements,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -116,6 +117,27 @@ fn know_worktrees(transaction: &Transaction<'_>) -> Result<(), RecordError> {
 /// Strander can read the pull requests of a codebase from now on, once the person turns it on. Nobody did before.
 fn know_pull_requests(transaction: &Transaction<'_>) -> Result<(), RecordError> {
     transaction.execute_batch("ALTER TABLE codebases ADD COLUMN pull_requests_of TEXT")?;
+    Ok(())
+}
+
+/// A project and a workspace can have announcements from now on. Those from before have none.
+fn know_announcements(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE announcements (
+           number INTEGER PRIMARY KEY,
+           id TEXT NOT NULL UNIQUE,
+           workspace_id TEXT NOT NULL REFERENCES workspaces (id),
+           project_id TEXT REFERENCES projects (id),
+           revision INTEGER NOT NULL,
+           title TEXT NOT NULL,
+           text TEXT NOT NULL,
+           author_id TEXT NOT NULL REFERENCES people (id),
+           created_at INTEGER NOT NULL,
+           updated_at INTEGER NOT NULL
+         ) STRICT;
+         CREATE INDEX announcements_by_place ON announcements (workspace_id, project_id);
+         CREATE INDEX announcements_by_project ON announcements (project_id);",
+    )?;
     Ok(())
 }
 
