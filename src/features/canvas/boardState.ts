@@ -1,7 +1,9 @@
+import type { Bend } from "../../ipc/types/Bend";
 import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasColour } from "../../ipc/types/CanvasColour";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
+import type { Shape } from "../../ipc/types/Shape";
 import type { Side } from "../../ipc/types/Side";
 import {
   type Box,
@@ -13,6 +15,7 @@ import {
   type Point,
   toGrid,
 } from "./geometry";
+import { fitted } from "./shapes";
 
 /** The most that a canvas holds. The core refuses more. */
 export const MOST_NODES = 500;
@@ -31,7 +34,18 @@ export const firstSize = {
   item: { width: 400, height: 400 },
   group: { width: 400, height: 300 },
 } as const;
-export const leastSize: Point = { x: 80, y: 40 };
+export const leastSize = ({ type }: CanvasNode): Point =>
+  type === "shape" ? { x: 8, y: 8 } : { x: 80, y: 40 };
+
+/** A shape without words. */
+export const emptyShape = (shape: Shape) => ({
+  type: "shape" as const,
+  shape,
+  name: "",
+  stereotype: "",
+  fields: [] as string[],
+  methods: [] as string[],
+});
 
 export const place = (value: number) =>
   Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)));
@@ -47,17 +61,31 @@ const placed = <Node extends CanvasNode>(node: Node, box: Partial<Box>) => {
   };
 };
 
+/** How much is written on a node. */
+export function lengthOf(node: CanvasNode) {
+  switch (node.type) {
+    case "text":
+      return node.text.length;
+    case "group":
+      return node.label.length;
+    case "item":
+      return 0;
+    case "shape":
+      return [node.name, node.stereotype, ...node.fields, ...node.methods].join(
+        "",
+      ).length;
+  }
+}
+
 /** Every text of a canvas, to be counted against the most of it. */
 export const textLength = ({ nodes, edges }: Canvas) =>
   nodes.reduce(
-    (sum, node) =>
-      sum +
-      (node.type === "text"
-        ? node.text.length
-        : node.type === "group"
-          ? node.label.length
-          : 0),
-    edges.reduce((sum, { label }) => sum + label.length, 0),
+    (sum, node) => sum + lengthOf(node),
+    edges.reduce(
+      (sum, { label, fromLabel, toLabel }) =>
+        sum + label.length + fromLabel.length + toLabel.length,
+      0,
+    ),
   );
 
 /** The nodes that move together: the chosen ones, and what lies wholly in a chosen group. */
@@ -93,8 +121,35 @@ export const changeEdge = (
 export const putNode = (canvas: Canvas, id: string, box: Partial<Box>) =>
   change(canvas, id, (node) => placed(node, box));
 
+/** Makes a shape large enough for what is written on it. */
+export const grown = (node: CanvasNode): CanvasNode => {
+  if (node.type !== "shape") return node;
+  const least = fitted(node);
+  const width = Math.max(node.width, least.width);
+  const height = Math.max(node.height, least.height);
+  // It grows around its middle, so that the lines that meet it there stay straight.
+  return placed(node, {
+    x: node.x - (width - node.width) / 2,
+    width,
+    height,
+  });
+};
+
+const shifted = (bends: readonly Bend[], by: Point): Bend[] =>
+  bends.map(({ x, y }) => ({ x: place(x + by.x), y: place(y + by.y) }));
+
+/** A line of which one end moves away is not led around other nodes any more: that way was for where it was. */
+const follow = (edge: CanvasEdge, ids: Ids, by: Point): CanvasEdge => {
+  const ends = [edge.fromNode, edge.toNode].filter((id) => ids.has(id));
+  if (edge.bends.length === 0 || ends.length === 0) return edge;
+  return {
+    ...edge,
+    bends: ends.length === 2 ? shifted(edge.bends, by) : [],
+  };
+};
+
 export const move = (canvas: Canvas, ids: Ids, by: Point): Canvas => ({
-  ...canvas,
+  edges: canvas.edges.map((edge) => follow(edge, ids, by)),
   nodes: canvas.nodes.map((node) =>
     ids.has(node.id)
       ? placed(node, { x: node.x + by.x, y: node.y + by.y })
@@ -134,7 +189,22 @@ export const lineBetween = (
   toEnd: "arrow",
   colour: null,
   label: "",
+  style: "solid",
+  fromLabel: "",
+  toLabel: "",
+  bends: [],
 });
+
+/** What a new line between two nodes says first: a reference between two tables, and an association between classes. */
+export function usualEnds(
+  from?: CanvasNode,
+  to?: CanvasNode,
+): Pick<CanvasEdge, "fromEnd" | "toEnd"> {
+  const are = (shape: Shape) =>
+    [from, to].every((node) => node?.type === "shape" && node.shape === shape);
+  if (are("entity")) return { fromEnd: "one", toEnd: "zeroOrMore" };
+  return { fromEnd: "none", toEnd: are("class") ? "open" : "arrow" };
+}
 
 /** Joins two nodes on their nearest sides. */
 export function connect(
@@ -145,7 +215,10 @@ export function connect(
 ): Canvas {
   const [fromSide, toSide] = nearestSides(from, to);
   const line = lineBetween(id, [from.id, fromSide], [to.id, toSide]);
-  return { ...canvas, edges: [...canvas.edges, line] };
+  return {
+    ...canvas,
+    edges: [...canvas.edges, { ...line, ...usualEnds(from, to) }],
+  };
 }
 
 /** Gives nodes and lines a colour, or takes it away. */
@@ -191,6 +264,7 @@ export function copyOf(some: Canvas, by: Point, newId: () => string): Canvas {
     ),
     edges: some.edges.map((edge) => ({
       ...edge,
+      bends: shifted(edge.bends, by),
       id: newId(),
       fromNode: ids.get(edge.fromNode)!,
       toNode: ids.get(edge.toNode)!,

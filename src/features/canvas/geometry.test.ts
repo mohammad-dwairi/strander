@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { lineBetween } from "./boardState";
 import {
   boundsOf,
   curveBetween,
+  endsOf,
   nearestSide,
   nearestSides,
   resized,
@@ -30,17 +32,41 @@ describe("a line", () => {
   });
 
   it("should leave a side straight, and have its label in the middle", () => {
-    const heads = { from: false, to: false };
     const { path, middle } = curveBetween(
-      { x: 0, y: 0 },
-      "right",
-      { x: 200, y: 100 },
-      "left",
-      heads,
+      { point: { x: 0, y: 0 }, side: "right", end: "none" },
+      { point: { x: 200, y: 100 }, side: "left", end: "none" },
     );
 
     expect(path).toMatch(/^M0,0 C\d[\d.]*,0 /);
     expect(middle).toEqual({ x: 100, y: 50 });
+  });
+
+  it("should pass its bends straight, and have its label on the middle one", () => {
+    const { path, middle } = curveBetween(
+      { point: { x: 0, y: 0 }, side: "bottom", end: "none" },
+      { point: { x: 0, y: 300 }, side: "top", end: "none" },
+      [
+        { x: 80, y: 100 },
+        { x: 80, y: 150 },
+        { x: 80, y: 200 },
+      ],
+    );
+
+    expect(path).toContain("C80,125 80,125 80,150");
+    expect(middle).toEqual({ x: 80, y: 150 });
+  });
+
+  it("should leave and reach a node at two spots of a side when it leads back to it", () => {
+    const line = {
+      ...lineBetween("line", ["one", "right"], ["one", "right"]),
+      toEnd: "arrow",
+    } as const;
+    const { from, to } = endsOf(line, box(0, 0), box(0, 0));
+
+    expect(from.point.x).toBe(100);
+    expect(to.point.x).toBe(100);
+    expect(Math.abs(from.point.y - to.point.y)).toBe(28);
+    expect(curveBetween(from, to).middle.x).toBeGreaterThan(130);
   });
 });
 

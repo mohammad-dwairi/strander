@@ -39,13 +39,17 @@
   outline: none;
 }
 
-.node:not([data-type="group"]) {
+.node:not([data-type="group"], [data-type="shape"]) {
   border: 1.5px solid var(--ink, var(--line-control));
   background: var(--tint, var(--bg-raised));
   box-shadow: var(--shadow-card);
 }
 
-.node[data-selected]:not([data-type="group"]) {
+.node[data-type="shape"][data-selected]:not([data-colour]) {
+  --ink: var(--accent);
+}
+
+.node[data-selected]:not([data-type="group"], [data-type="shape"]) {
   border-color: var(--ink, var(--accent));
   box-shadow:
     0 0 0 1.5px var(--ink, var(--accent)),
@@ -256,8 +260,25 @@
   stroke-width: 2px;
 }
 
+.stroke[data-style="dashed"] {
+  stroke-dasharray: 7 5;
+}
+
 .head {
-  fill: var(--ink, var(--line-field));
+  --drawn: var(--ink, var(--line-field));
+
+  fill: var(--drawn);
+}
+
+.head:is([data-look="hollow"], [data-look="lines"]) {
+  fill: var(--bg-panel);
+  stroke: var(--drawn);
+  stroke-linejoin: round;
+  stroke-width: 1.75px;
+}
+
+.head[data-look="lines"] {
+  fill: none;
 }
 
 .reach {
@@ -276,7 +297,7 @@
 }
 
 .line[data-selected] .head {
-  fill: var(--ink, var(--accent));
+  --drawn: var(--ink, var(--accent));
 }
 
 .end {
@@ -310,6 +331,54 @@
 .lineLabel[data-editing] {
   z-index: 1000;
   min-width: 90px;
+  box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
+}
+
+.endLabel {
+  position: absolute;
+  z-index: 0;
+  padding: 0 4px;
+  color: var(--ink, var(--text-muted));
+  white-space: nowrap;
+}
+
+.endLabel[data-side="top"] {
+  transform: translate(calc(-100% - 6px), calc(-100% - 6px));
+}
+
+.endLabel[data-side="top"][data-back] {
+  transform: translate(6px, calc(-100% - 6px));
+}
+
+.endLabel[data-side="bottom"] {
+  transform: translate(calc(-100% - 6px), 6px);
+}
+
+.endLabel[data-side="bottom"][data-back] {
+  transform: translate(6px, 6px);
+}
+
+.endLabel[data-side="right"] {
+  transform: translate(6px, calc(-100% - 6px));
+}
+
+.endLabel[data-side="right"][data-back] {
+  transform: translate(6px, 6px);
+}
+
+.endLabel[data-side="left"] {
+  transform: translate(calc(-100% - 6px), calc(-100% - 6px));
+}
+
+.endLabel[data-side="left"][data-back] {
+  transform: translate(calc(-100% - 6px), 6px);
+}
+
+.endLabel[data-editing] {
+  z-index: 1000;
+  min-width: 60px;
+  border-radius: 5px;
+  background: var(--bg-panel);
   box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
 }
 

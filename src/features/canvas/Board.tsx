@@ -32,7 +32,11 @@ import {
   isGroup,
   join,
   leastSize,
+  grown,
   lineBetween,
+  lengthOf,
+  emptyShape,
+  usualEnds,
   MOST_EDGES,
   MOST_TEXT,
   move,
@@ -42,15 +46,24 @@ import {
   textLength,
   toFront,
   withContents,
-} from "./board";
+} from "./boardState";
 import { BoardMenu, type BoardActions } from "./BoardMenu";
 import { Card, handleOf, nameOf } from "./Card";
+import { DiagramDialog } from "./DiagramDialog";
+import { sequenceCard } from "./mermaid/sequenceCard";
+import { isDiagram, readDiagram } from "./mermaid/read";
+import { DiagramError, isSequence } from "../../components/diagram/source";
+import { arranged, tidied } from "./layout";
+import { type ShapePart, written } from "./ShapeContent";
+import { fitted, isBare } from "./shapes";
+import type { Shape } from "../../ipc/types/Shape";
 import { SelectionBar, Tools, ViewControls } from "./Controls";
 import {
   type Box,
   boundsOf,
   boxBetween,
   doTouch,
+  shiftsOf,
   GRID,
   type Guide,
   isWithin,
@@ -62,7 +75,7 @@ import {
   snapMoved,
   toGrid,
 } from "./geometry";
-import { Curve, Line, LineLabel, middleOfLine } from "./Lines";
+import { Curve, EndLabels, Line, LineLabel, middleOfLine } from "./Lines";
 import { track } from "./track";
 import { lastCopied, rememberCopied } from "./clipboard";
 import { useHistory } from "./useHistory";
@@ -138,6 +151,9 @@ export function Board({
   const [live, setLive] = useState(still);
   const [chosen, setChosen] = useState(NONE);
   const [editingId, setEditing] = useState<string>();
+  /** The end of the line whose label there is written, and nothing for the label in its middle. */
+  const [editingEnd, setEditingEnd] = useState<"from" | "to">();
+  const [isDescribing, setDescribing] = useState(false);
   const [menu, setMenu] = useState<{ at: Point; spot: Spot }>();
   const [picking, setPicking] = useState<Spot>();
   const [isFull, setFull] = useState(false);
@@ -152,6 +168,7 @@ export function Board({
   const canvas = live.canvas ?? saved;
   const { nodes, edges } = canvas;
   const byId = new Map(nodes.map((node) => [node.id, node]));
+  const shifts = shiftsOf(canvas);
   // What was undone, or deleted elsewhere, is not chosen any more.
   const selected: Ids = new Set(
     [...nodes, ...edges].map(({ id }) => id).filter((id) => chosen.has(id)),
@@ -215,10 +232,12 @@ export function Board({
     node:
       | { type: "text"; text: string }
       | { type: "item"; itemId: string }
-      | { type: "group"; label: string },
+      | { type: "group"; label: string }
+      | ReturnType<typeof emptyShape>,
     { at, line }: Spot,
   ) => {
-    const { width, height } = firstSize[node.type];
+    const { width, height } =
+      node.type === "shape" ? fitted(node) : firstSize[node.type];
     const side = line && opposite(line.from.side);
     const meets = side
       ? pointOn({ x: 0, y: 0, width, height }, side)
@@ -230,14 +249,28 @@ export function Board({
         })
       : openSpot(nodes, { width, height }, seen);
     const id = newId();
-    const created = { ...node, id, ...spot, width, height, colour: null };
+    const created = {
+      ...node,
+      id,
+      ...spot,
+      width,
+      height,
+      colour: null,
+    } as CanvasNode;
     grow({ nodes: [created], edges: [] }, (canvas) =>
       line && side
         ? {
             ...canvas,
             edges: [
               ...canvas.edges,
-              lineBetween(newId(), [line.from.id, line.from.side], [id, side]),
+              {
+                ...lineBetween(
+                  newId(),
+                  [line.from.id, line.from.side],
+                  [id, side],
+                ),
+                ...usualEnds(byId.get(line.from.id), created),
+              },
             ],
           }
         : canvas,
@@ -247,14 +280,51 @@ export function Board({
   const write = (spot: Spot) =>
     setEditing(put({ type: "text", text: "" }, spot));
 
+  const addShape = (shape: Shape, spot: Spot) => {
+    const id = put(emptyShape(shape), spot);
+    if (!isBare(shape)) setEditing(id);
+  };
+  /** Puts a diagram that was read of a text where there is room for it. */
+  const addDiagram = (diagram: Canvas) => {
+    const box = boundsOf(diagram.nodes)!;
+    const { x, y } = openSpot(nodes, box, seen);
+    const by = { x: x - box.x, y: y - box.y };
+    grow(
+      {
+        ...move(diagram, new Set(diagram.nodes.map(({ id }) => id)), by),
+      },
+      (canvas) => canvas,
+    );
+    if (hasRoomFor(saved, diagram)) show({ ...box, x, y });
+  };
+  /** Puts what a text says on the board, and throws a `DiagramError` when it is no diagram. */
+  const describe = (text: string) => {
+    if (!isSequence(text)) return addDiagram(readDiagram(text));
+    const { width, height, text: own } = sequenceCard(text);
+    const spot = openSpot(nodes, { width, height }, seen);
+    const node = {
+      type: "text",
+      id: newId(),
+      ...spot,
+      width,
+      height,
+      colour: null,
+      text: own,
+    } as const;
+    grow({ nodes: [node], edges: [] }, (canvas) => canvas);
+    show({ ...spot, width, height });
+  };
+
   const canEdit = (id: string) => {
     const node = byId.get(id);
+    if (node?.type === "shape") return !isBare(node.shape);
     if (node?.type !== "item") return true;
     const kind = itemOf(node)?.kind;
     return kind === "plan" || kind === "document";
   };
-  const edit = (id: string) => {
+  const edit = (id: string, end?: "from" | "to") => {
     const node = byId.get(id);
+    setEditingEnd(end);
     if (canEdit(id)) {
       setChosen(new Set([id]));
       setEditing(id);
@@ -307,6 +377,12 @@ export function Board({
     onWrite: write,
     onPick: setPicking,
     onGroup: group,
+    onShape: addShape,
+    onDescribe: () => setDescribing(true),
+    onTidy:
+      arranged(saved, selected).size > 1
+        ? () => commit(tidied(saved, selected))
+        : undefined,
     onNewGroup: (spot) => setEditing(put({ type: "group", label: "" }, spot)),
     onConnect: () => {
       const [from, to] = selectedNodes;
@@ -442,7 +518,7 @@ export function Board({
           node,
           handle,
           { x: by.x / view.scale, y: by.y / view.scale },
-          leastSize,
+          leastSize(node),
           isSpace.current ? undefined : { others, reach: 6 / view.scale },
         );
         const { x, y, width, height } = box;
@@ -485,18 +561,17 @@ export function Board({
                   saved,
                   edge.id,
                   edge.end === "to"
-                    ? { toNode: over.id, toSide: over.side }
-                    : { fromNode: over.id, fromSide: over.side },
+                    ? { toNode: over.id, toSide: over.side, bends: [] }
+                    : { fromNode: over.id, fromSide: over.side, bends: [] },
                 )
               : remove(saved, new Set([edge.id])),
           );
         else if (over) {
           const id = newId();
-          const added = lineBetween(
-            id,
-            [from.id, from.side],
-            [over.id, over.side],
-          );
+          const added = {
+            ...lineBetween(id, [from.id, from.side], [over.id, over.side]),
+            ...usualEnds(byId.get(from.id), byId.get(over.id)),
+          };
           if (!hasRoomFor(saved, { nodes: [], edges: [added] }))
             return setFull(true);
           commit({ ...saved, edges: [...saved.edges, added] });
@@ -555,10 +630,12 @@ export function Board({
   const onDoubleClick = (event: MouseEvent) => {
     if (isWriting(event.target)) return;
     const id = partOf(event.target)?.dataset.part;
+    const end = (event.target as Element).closest<HTMLElement>("[data-at]")
+      ?.dataset.at as "from" | "to" | undefined;
     const isName = (event.target as Element).closest("[data-label]") !== null;
     const node = id && byId.get(id);
     // Within a group a card is written as anywhere else on the board.
-    if (id && !(node && isGroup(node) && !isName)) edit(id);
+    if (id && !(node && isGroup(node) && !isName)) edit(id, end);
     else write({ at: pointAt(event) });
   };
 
@@ -716,7 +793,9 @@ export function Board({
           ? node.text
           : node.type === "group"
             ? node.label
-            : itemOf(node)?.title,
+            : node.type === "shape"
+              ? [node.name, ...node.fields, ...node.methods].join("\n")
+              : itemOf(node)?.title,
       )
       .filter(Boolean)
       .join("\n\n");
@@ -751,6 +830,13 @@ export function Board({
     // The core takes no sign that nobody sees, but a line's end and a tab.
     const text = words.replace(/[^\P{Cc}\n\t]/gu, "");
     if (!text.trim()) return;
+    if (isDiagram(text) || isSequence(text))
+      try {
+        return describe(text);
+      } catch (error) {
+        // What cannot be read as a diagram is a text as any other.
+        if (!(error instanceof DiagramError)) throw error;
+      }
     if (text.length > 10_000) return setFull(true);
     put({ type: "text", text }, {});
   };
@@ -765,9 +851,12 @@ export function Board({
   };
 
   /** Takes what is typed in a card, and makes the card as high as its text. */
-  const type = (id: string, text: string) => {
+  const type = (id: string, text: string, part: ShapePart = "name") => {
     const edge = edges.find((edge) => edge.id === id);
-    if (edge) return commit(changeEdge(saved, id, { label: text }), id);
+    if (edge) {
+      const label = editingEnd ? (`${editingEnd}Label` as const) : "label";
+      return commit(changeEdge(saved, id, { [label]: text }), id);
+    }
     const element = board.current!.querySelector<HTMLElement>(
       `[data-part="${id}"]`,
     )!;
@@ -775,6 +864,7 @@ export function Board({
     commit(
       change(saved, id, (node) => {
         if (node.type === "group") return { ...node, label: text };
+        if (node.type === "shape") return grown(written(node, part, text));
         if (node.type !== "text") return node;
         const isHigher = element.offsetHeight > node.height;
         const height = isHigher ? Math.min(20_000, needed) : node.height;
@@ -797,6 +887,7 @@ export function Board({
           .map((edge) => ({
             ...middleOfLine({
               edge,
+              shift: shifts.get(edge.id),
               from: byId.get(edge.fromNode)!,
               to: byId.get(edge.toNode)!,
             }),
@@ -873,6 +964,7 @@ export function Board({
                     edge={edge}
                     from={byId.get(edge.fromNode)!}
                     to={byId.get(edge.toNode)!}
+                    shift={shifts.get(edge.id)}
                     name={`Line from ${nameOf(byId.get(edge.fromNode)!, itemOf(byId.get(edge.fromNode)))} to ${nameOf(byId.get(edge.toNode)!, itemOf(byId.get(edge.toNode)))}${edge.label && `: ${edge.label}`}`}
                     isSelected={selected.has(edge.id)}
                   />
@@ -887,11 +979,9 @@ export function Board({
                   from={{
                     point: pointOn(start, line.from.side),
                     side: line.from.side,
-                    hasHead: looseEdge
-                      ? looseEdge[
-                          line.edge?.end === "to" ? "fromEnd" : "toEnd"
-                        ] === "arrow"
-                      : false,
+                    end: looseEdge
+                      ? looseEdge[line.edge?.end === "to" ? "fromEnd" : "toEnd"]
+                      : usualEnds(start, over).fromEnd,
                   }}
                   to={{
                     point:
@@ -899,12 +989,11 @@ export function Board({
                         ? pointOn(over, line.over.side)
                         : line.to,
                     side: line.over?.side ?? opposite(line.from.side),
-                    hasHead: looseEdge
-                      ? looseEdge[
-                          line.edge?.end === "to" ? "toEnd" : "fromEnd"
-                        ] === "arrow"
-                      : true,
+                    end: looseEdge
+                      ? looseEdge[line.edge?.end === "to" ? "toEnd" : "fromEnd"]
+                      : usualEnds(start, over).toEnd,
                   }}
+                  style={looseEdge?.style}
                 />
               </g>
             )}
@@ -915,10 +1004,22 @@ export function Board({
               edge={edge}
               at={middleOfLine({
                 edge,
+                shift: shifts.get(edge.id),
                 from: byId.get(edge.fromNode)!,
                 to: byId.get(edge.toNode)!,
               })}
-              isEditing={edge.id === editingId}
+              isEditing={edge.id === editingId && !editingEnd}
+              onChange={(label) => type(edge.id, label)}
+            />
+          ))}
+          {edges.map((edge) => (
+            <EndLabels
+              key={edge.id}
+              edge={edge}
+              from={byId.get(edge.fromNode)!}
+              to={byId.get(edge.toNode)!}
+              shift={shifts.get(edge.id)}
+              editing={edge.id === editingId ? editingEnd : undefined}
               onChange={(label) => type(edge.id, label)}
             />
           ))}
@@ -944,15 +1045,8 @@ export function Board({
                   editing={
                     node.id === editingId
                       ? {
-                          onText: (text) => type(node.id, text),
-                          most:
-                            MOST_TEXT -
-                            textLength(saved) +
-                            (node.type === "text"
-                              ? node.text.length
-                              : node.type === "group"
-                                ? node.label.length
-                                : 0),
+                          onText: (text, part) => type(node.id, text, part),
+                          most: MOST_TEXT - textLength(saved) + lengthOf(node),
                         }
                       : undefined
                   }
@@ -1001,7 +1095,11 @@ export function Board({
           top={
             // Above the name of an item or a group, which stands over it.
             (bounds.y -
-              (selectedNodes.some(({ type }) => type !== "text") ? 26 : 0)) *
+              (selectedNodes.some(
+                ({ type }) => type === "item" || type === "group",
+              )
+                ? 26
+                : 0)) *
               view.scale +
             view.y
           }
@@ -1009,7 +1107,14 @@ export function Board({
           on={actions}
         />
       )}
-      <Tools onWrite={() => write({})} onPick={() => setPicking({})} />
+      <Tools
+        on={actions}
+        onWrite={() => write({})}
+        onPick={() => setPicking({})}
+      />
+      {isDescribing && (
+        <DiagramDialog onRead={describe} onClose={() => setDescribing(false)} />
+      )}
       <ViewControls
         scale={view.scale}
         onZoom={zoom}

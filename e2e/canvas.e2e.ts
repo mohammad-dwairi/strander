@@ -43,6 +43,24 @@ describe("a canvas in the built app", () => {
     toEnd: "arrow",
     colour: "cyan",
     label: "<img src=x onerror=alert(1)>",
+    style: "dashed",
+    fromLabel: "",
+    toLabel: "<svg onload=alert(1)>",
+    bends: [],
+  };
+  const shape = {
+    type: "shape",
+    id: newId(),
+    x: 0,
+    y: -300,
+    width: 300,
+    height: 120,
+    colour: null,
+    shape: "class",
+    name: "<script>window.hostile = true</script>",
+    stereotype: "<b>bold</b>",
+    fields: ["<img src=x onerror='window.hostile = true'>"],
+    methods: [],
   };
   const lastCard = async () => {
     const item = await call("read_item", { workspaceId, projectId, id });
@@ -69,7 +87,7 @@ describe("a canvas in the built app", () => {
       folderId: null,
       details: {
         title: "Hostile canvas",
-        content: { kind: "canvas", nodes: cards, edges: [edge] },
+        content: { kind: "canvas", nodes: [shape, ...cards], edges: [edge] },
       },
     });
     await browser.refresh();
@@ -110,6 +128,10 @@ describe("a canvas in the built app", () => {
     await expect($("[aria-label=Board]")).toHaveText(
       expect.stringContaining(edge.label),
     );
+    for (const words of [edge.toLabel, shape.name, shape.fields[0]])
+      await expect($("[aria-label=Board]")).toHaveText(
+        expect.stringContaining(words),
+      );
     const found = await browser.execute(() => ({
       acted: "hostile" in window,
       path: location.pathname,
@@ -140,5 +162,31 @@ describe("a canvas in the built app", () => {
     await browser.keys("ArrowRight");
 
     await browser.waitUntil(async () => (await lastCard()).x === x + 20);
+  });
+
+  it("should draw a diagram and a sequence of texts, laid out", async () => {
+    const add = async (text: string) => {
+      await $("button[aria-label='Add a shape']").click();
+      await $(
+        "//*[@role='menuitem'][contains(., 'Diagram from text')]",
+      ).click();
+      const field = $("[role=dialog] textarea");
+      await field.waitForDisplayed();
+      await field.setValue(text);
+      await $("[role=dialog]").$("button=Add diagram").click();
+      await $("[role=dialog]").waitForExist({ reverse: true });
+    };
+    await add("flowchart TD\nfirst --> second");
+    await add("sequenceDiagram\nAda->>Bob: Hello");
+
+    await $("svg[aria-label='Sequence of Ada, Bob']").waitForExist();
+    const isBelow = await browser.execute(() => {
+      const top = (name: string) =>
+        document
+          .querySelector(`[aria-label="Step: ${name}"]`)!
+          .getBoundingClientRect().top;
+      return top("second") > top("first");
+    });
+    expect(isBelow).toBe(true);
   });
 });

@@ -1,0 +1,156 @@
+.outline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.body,
+.marks {
+  stroke: var(--ink, var(--line-field));
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.body {
+  fill: var(--tint, var(--bg-raised));
+}
+
+:global([data-selected]) > .outline .body {
+  stroke-width: 3px;
+}
+
+.marks {
+  fill: none;
+}
+
+/* The two dots and the bar of a flow are full. */
+.outline:is([data-shape="start"], [data-shape="fork"]) .body,
+.outline[data-shape="end"] .marks {
+  fill: var(--ink, var(--text-muted));
+}
+
+.outline[data-shape="component"] .marks {
+  stroke-width: 1.2px;
+}
+
+.icon {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+  stroke-width: 1.25px;
+}
+
+.icon[data-full] {
+  fill: currentcolor;
+}
+
+.words textarea {
+  text-align: inherit;
+}
+
+.words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--text-default);
+}
+
+.name {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.words[data-shape="decision"] .name {
+  max-width: 74%;
+  padding: 0;
+}
+
+.words[data-shape="useCase"] .name {
+  max-width: 84%;
+  padding: 0;
+}
+
+.words[data-shape="circle"] .name {
+  padding: 0 4px;
+}
+
+.words[data-shape="data"] .name {
+  padding: 0 24px;
+}
+
+.words[data-shape="database"] .name {
+  padding-top: 8px;
+}
+
+.words[data-shape="note"] .name {
+  padding: 0 18px;
+  text-align: start;
+}
+
+.words[data-shape="actor"] {
+  align-items: flex-end;
+}
+
+.words[data-shape="actor"] .name {
+  padding: 0;
+}
+
+.words[data-rows] {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.head {
+  padding: 8px 14px;
+  background: color-mix(
+    in srgb,
+    var(--ink, var(--text-muted)) 14%,
+    transparent
+  );
+  border-radius: 5px 5px 0 0;
+  text-align: center;
+}
+
+.title {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stereotype {
+  color: var(--text-default);
+}
+
+.rows {
+  padding: 7px 14px;
+  border-top: 1px solid var(--ink, var(--line-field));
+}
+
+.row {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What is written grows out of its shape for as long as it takes. */
+:global([data-editing]) > .words {
+  overflow: visible;
+}
+
+:global([data-editing]) > .words .name {
+  min-width: 60px;
+}

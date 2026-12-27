@@ -11,7 +11,7 @@ import { useWriting } from "../items/useWriting";
 import type { Writings } from "../items/writings";
 import { errorWords } from "../words";
 import styles from "./ItemContent.module.css";
-import { boundsOf, curveBetween, pointOn } from "./geometry";
+import { boundsOf, curveBetween, endsOf } from "./geometry";
 
 export interface ItemContentProps {
   readonly place: ItemOfPlace;
@@ -135,22 +135,21 @@ function SmallBoard({ canvas: { nodes, edges } }: { readonly canvas: Canvas }) {
             rx="8"
           />
         ))}
-      {edges.map(({ id, fromNode, fromSide, toNode, toSide, colour }) => (
-        <path
-          key={id}
-          data-colour={colour ?? undefined}
-          className={styles.edge}
-          d={
-            curveBetween(
-              pointOn(boxes.get(fromNode)!, fromSide),
-              fromSide,
-              pointOn(boxes.get(toNode)!, toSide),
-              toSide,
-              { from: false, to: false },
-            ).path
-          }
-        />
-      ))}
+      {edges.map((edge) => {
+        const ends = endsOf(
+          edge,
+          boxes.get(edge.fromNode)!,
+          boxes.get(edge.toNode)!,
+        );
+        return (
+          <path
+            key={edge.id}
+            data-colour={edge.colour ?? undefined}
+            className={styles.edge}
+            d={curveBetween(ends.from, ends.to, edge.bends).path}
+          />
+        );
+      })}
     </svg>
   );
 }

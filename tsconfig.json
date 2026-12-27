@@ -24,6 +24,7 @@
     "vite.config.ts",
     "eslint.config.test.ts",
     "workflows.test.ts",
-    "dependencies.test.ts"
+    "dependencies.test.ts",
+    "fileNames.test.ts"
   ]
 }

@@ -1,0 +1,176 @@
+import { v7 as newId } from "uuid";
+import type { Canvas } from "../../../ipc/types/Canvas";
+import type { CanvasEdge } from "../../../ipc/types/CanvasEdge";
+import type { CanvasNode } from "../../../ipc/types/CanvasNode";
+import type { LineEnd } from "../../../ipc/types/LineEnd";
+import type { LineStyle } from "../../../ipc/types/LineStyle";
+import type { Shape } from "../../../ipc/types/Shape";
+import { DiagramError } from "../../../components/diagram/source";
+import {
+  emptyShape,
+  firstSize,
+  lineBetween,
+  MOST_EDGES,
+  MOST_NODES,
+} from "../boardState";
+import { type Direction, laidOut } from "../layout";
+import { fitted, MOST_NAME, MOST_ROW, MOST_ROWS } from "../shapes";
+
+interface Part {
+  readonly shape: Shape;
+  readonly name: string;
+  readonly stereotype: string;
+  readonly fields: readonly string[];
+  readonly methods: readonly string[];
+  readonly group?: string;
+}
+
+interface Group {
+  readonly name: string;
+  readonly parent?: string;
+}
+
+export interface Relation {
+  readonly from: string;
+  readonly to: string;
+  readonly fromEnd?: LineEnd;
+  readonly toEnd?: LineEnd;
+  readonly style?: LineStyle;
+  readonly label?: string;
+  readonly fromLabel?: string;
+  readonly toLabel?: string;
+}
+
+/** Collects what a text says of a diagram, by the names that it uses, and makes a canvas of it. */
+export class DiagramBuilder {
+  direction: Direction = "TB";
+  readonly #parts = new Map<string, Part>();
+  readonly #groups = new Map<string, Group>();
+  readonly #relations: Relation[] = [];
+
+  has(id: string) {
+    return this.#parts.has(id) || this.#groups.has(id);
+  }
+
+  /** Adds a part, or says more of one that is there. */
+  part(id: string, more: Partial<Part> = {}, line = 1) {
+    const before = this.#parts.get(id);
+    if (!before && this.#parts.size + this.#groups.size >= MOST_NODES)
+      throw new DiagramError(
+        line,
+        `a canvas has room for ${MOST_NODES} parts at most.`,
+      );
+    const part = { ...emptyShape("process"), name: id, ...before, ...more };
+    this.#parts.set(id, {
+      ...part,
+      name: part.name.slice(0, MOST_NAME),
+      stereotype: part.stereotype.slice(0, 80),
+      // A part is in the first group that names it.
+      group: before?.group ?? more.group,
+    });
+  }
+
+  row(id: string, kind: "fields" | "methods", row: string, line: number) {
+    const rows = this.#parts.get(id)![kind];
+    if (rows.length >= MOST_ROWS)
+      throw new DiagramError(line, `“${id}” has more than ${MOST_ROWS} rows.`);
+    this.part(id, { [kind]: [...rows, row.slice(0, MOST_ROW)] });
+  }
+
+  group(id: string, name: string, parent?: string) {
+    this.#groups.set(id, { name: name.slice(0, 200), parent });
+  }
+
+  relate(relation: Relation, line: number) {
+    if (this.#relations.length >= MOST_EDGES)
+      throw new DiagramError(
+        line,
+        `a canvas has room for ${MOST_EDGES} lines at most.`,
+      );
+    this.#relations.push(relation);
+  }
+
+  /** The diagram on a board, laid out, with its upper left corner anywhere. */
+  build(): Canvas {
+    // A group can be named before the text says that it is one.
+    const parts = [...this.#parts].filter(([id]) => !this.#groups.has(id));
+    if (parts.length === 0)
+      throw new DiagramError(1, "there is nothing in this diagram.");
+    const ids = new Map(
+      [...this.#groups.keys(), ...parts.map(([id]) => id)].map((id) => [
+        id,
+        newId(),
+      ]),
+    );
+    const parents = new Map<string, string | undefined>();
+    const nodes: CanvasNode[] = [];
+    // A group that has nothing in it says nothing.
+    const isFull = (id: string): boolean =>
+      parts.some(([, { group }]) => group === id) ||
+      [...this.#groups].some(
+        ([inner, { parent }]) => parent === id && inner !== id && isFull(inner),
+      );
+    for (const [id, { name, parent }] of this.#groups) {
+      if (!isFull(id)) {
+        ids.delete(id);
+        continue;
+      }
+      const own = ids.get(id)!;
+      parents.set(own, parent && ids.get(parent));
+      nodes.push({
+        type: "group",
+        id: own,
+        x: 0,
+        y: 0,
+        ...firstSize.group,
+        colour: null,
+        label: name,
+      });
+    }
+    for (const [id, part] of parts) {
+      const { shape, name, stereotype, fields, methods, group } = part;
+      const own = ids.get(id)!;
+      parents.set(own, group && ids.get(group));
+      const words = {
+        shape,
+        name,
+        stereotype,
+        fields: [...fields],
+        methods: [...methods],
+      };
+      nodes.push({
+        type: "shape",
+        id: own,
+        x: 0,
+        y: 0,
+        ...fitted(words),
+        colour: null,
+        ...words,
+      });
+    }
+    const edges = this.#relations.flatMap((relation): CanvasEdge[] => {
+      const from = ids.get(relation.from);
+      const to = ids.get(relation.to);
+      if (!from || !to) return [];
+      return [
+        {
+          ...lineBetween(newId(), [from, "bottom"], [to, "top"]),
+          fromEnd: relation.fromEnd ?? "none",
+          toEnd: relation.toEnd ?? "none",
+          style: relation.style ?? "solid",
+          label: (relation.label ?? "").slice(0, 200),
+          fromLabel: (relation.fromLabel ?? "").slice(0, 50),
+          toLabel: (relation.toLabel ?? "").slice(0, 50),
+        },
+      ];
+    });
+    return laidOut({ nodes, edges }, parents, this.direction);
+  }
+}
+
+/** The direction that a word of Mermaid says. */
+export function directionFrom(word: string): Direction | undefined {
+  if (word === "TD") return "TB";
+  return ["TB", "BT", "LR", "RL"].find((one) => one === word) as
+    Direction | undefined;
+}

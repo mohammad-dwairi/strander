@@ -77,11 +77,12 @@ export function TextArea({
   label,
   help,
   placeholder,
+  rows = 5,
   ...props
-}: TextFieldProps) {
+}: TextFieldProps & { readonly rows?: number }) {
   return (
     <AriaTextField {...props} className={styles.field}>
-      <Parts label={label} help={help} placeholder={placeholder} rows={5} />
+      <Parts label={label} help={help} placeholder={placeholder} rows={rows} />
     </AriaTextField>
   );
 }

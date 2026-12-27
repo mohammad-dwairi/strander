@@ -9,7 +9,8 @@ Rover is built with Tauri 2: a Rust core, and a React and TypeScript page in the
 first. This version has workspaces and projects, plans, documents and canvases, which can be linked to each other, scratches for what is
 written down in a hurry, and Home, a calm page to start the day with: what comes to mind, what there is to do today, and
 what was worked on last. A terminal at the bottom of the window runs the person's own shell. Every plan has the same sections, and every document the same
-look. A canvas is a board without edges, for cards, the items themselves, groups around them and lines between them. Rover keeps all of it in files on the Mac, and signs nobody in yet.
+look. A canvas is a board without edges, for cards, the items themselves, groups around them and lines between them. It
+has diagrams too: flowcharts, UML, tables and sequences, which can be pasted as Mermaid. Rover keeps all of it in files on the Mac, and signs nobody in yet.
 
 Read [AGENTS.md](AGENTS.md) before changing anything.
 
