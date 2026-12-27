@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it } from "vitest";
+import { dayOf } from "../features/home/days";
 import type { Commands } from "../ipc/commands";
 import type { Ticket } from "../ipc/types/Ticket";
 import type { TicketProperty } from "../ipc/types/TicketProperty";
@@ -651,8 +652,10 @@ describe("an item of a tracker", () => {
     await user.keyboard("{Escape}");
 
     await user.click(beside.getByRole("button", { name: /^Due/ }));
-    await user.click((await screen.findAllByRole("button", { name: /15/ }))[0]);
-    await waitFor(() => expect(ticket().due).toMatch(/-15$/));
+    await choose(/^Tomorrow/);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    await waitFor(() => expect(ticket().due).toBe(dayOf(tomorrow)));
   });
 
   it("should lead to a document that it is linked to, which leads back", async () => {
