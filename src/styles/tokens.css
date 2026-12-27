@@ -31,11 +31,12 @@
   --danger-hover: #b84a35;
   --on-colour: #ffffff;
 
-  /* The icon of each kind of item. */
+  /* The icon of each kind of item, and of a tracker. */
   --kind-plan: #7fa8ff;
   --kind-document: #d8b56f;
   --kind-canvas: #b99cf0;
   --kind-scratch: #7cc2a3;
+  --kind-tracker: #5fb9c4;
 
   /* What a program in the terminal means by the name of a colour. */
   --term-black: #000000;

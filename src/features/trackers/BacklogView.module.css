@@ -1,0 +1,90 @@
+.scroller {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px 20px;
+  overflow: auto;
+  container: tracker / inline-size;
+}
+
+.section {
+  margin-bottom: 12px;
+  padding: 6px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 4px 0 10px;
+}
+
+.name {
+  flex: none;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--diff-modified);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.note {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal {
+  padding: 0 10px 8px;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  padding: 6px 10px;
+  color: var(--text-muted);
+}
+
+.past {
+  margin-top: 18px;
+  padding: 0 6px;
+}
+
+.pastName {
+  padding: 0 10px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.past > button {
+  margin-left: 2px;
+}
+
+.finished {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

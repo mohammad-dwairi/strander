@@ -41,8 +41,8 @@ export function DeleteProject({
     >
       <p>
         Everything in this project is deleted: its plans, its documents, its
-        canvases and its folders. The code that is linked to it stays on your
-        Mac. This can’t be undone.
+        canvases, its folders and its trackers with all that is in them. The
+        code that is linked to it stays on your Mac. This can’t be undone.
       </p>
       <TextField
         label={`Type “${details.name}” to delete it`}

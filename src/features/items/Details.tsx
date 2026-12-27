@@ -1,15 +1,5 @@
-import {
-  Autocomplete,
-  Button,
-  Dialog,
-  DialogTrigger,
-  Input,
-  Menu,
-  MenuItem,
-  Popover,
-  SearchField,
-  useFilter,
-} from "react-aria-components";
+import type { ReactNode } from "react";
+import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
@@ -19,6 +9,7 @@ import { errorWords } from "../words";
 import styles from "./Details.module.css";
 import { KindIcon } from "./KindIcon";
 import { kindWords, sectionWords } from "./kindWords";
+import { LinkPicker } from "./LinkPicker";
 import { useChangeLink, useItem } from "./queries";
 
 export interface DetailsProps {
@@ -29,6 +20,8 @@ export interface DetailsProps {
   readonly items: readonly ItemSummary[];
   readonly onOpen: (id: string) => void;
   readonly onHide: () => void;
+  /** What else is known of it, which is no item itself. */
+  readonly children?: ReactNode;
 }
 
 /** What is known of the open item: whether it has each section of its format, and what it is linked to. */
@@ -39,6 +32,7 @@ export function Details({
   items,
   onOpen,
   onHide,
+  children,
 }: DetailsProps) {
   const place = { workspaceId, projectId, id: item.id };
   const whole = useItem(place);
@@ -101,6 +95,7 @@ export function Details({
           )}
           {link.error && <Banner>{errorWords(link.error)}</Banner>}
         </section>
+        {children}
       </div>
     </section>
   );
@@ -117,60 +112,5 @@ function FormatRow({ section, state }: Part) {
         </span>
       )}
     </li>
-  );
-}
-
-/** Finds one of the other items by its name. */
-function LinkPicker({
-  label,
-  items,
-  onPick,
-}: {
-  readonly label: string;
-  readonly items: readonly ItemSummary[];
-  readonly onPick: (id: string) => void;
-}) {
-  const { contains } = useFilter({ sensitivity: "base" });
-  return (
-    <DialogTrigger>
-      <Button className={`${styles.row} ${styles.add}`}>
-        <Icon name="plus" />
-        {label}
-      </Button>
-      <Popover className={styles.popover} placement="bottom end">
-        <Dialog aria-label={label} className={styles.picker}>
-          {({ close }) => (
-            <Autocomplete filter={contains}>
-              <SearchField aria-label="Find by name" autoFocus>
-                <Input placeholder="Find by name" className={styles.find} />
-              </SearchField>
-              <Menu
-                aria-label="Names"
-                className={styles.menu}
-                renderEmptyState={() => (
-                  <p className={styles.nothing}>Nothing has that name.</p>
-                )}
-              >
-                {items.map(({ id, kind, title }) => (
-                  <MenuItem
-                    key={id}
-                    id={id}
-                    textValue={title}
-                    className={styles.item}
-                    onAction={() => {
-                      onPick(id);
-                      close();
-                    }}
-                  >
-                    <KindIcon kind={kind} />
-                    <span className={styles.name}>{title}</span>
-                  </MenuItem>
-                ))}
-              </Menu>
-            </Autocomplete>
-          )}
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
   );
 }

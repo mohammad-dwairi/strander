@@ -70,6 +70,36 @@ const reasons: Record<string, string> = {
   "folder.in-itself": "A folder cannot go into itself.",
   "folder.too-many":
     "There are 200 folders here already, which is the most. Delete one that you no longer need first.",
+  "tracker.not-found": "This tracker does not exist any more.",
+  "tracker.changed":
+    "This tracker changed after you opened it. Try again if you still want to.",
+  "tracker.key-taken":
+    "Another tracker of this workspace has that key already. Choose another one.",
+  "tracker.too-many":
+    "A project has 50 trackers at most. Delete one that you no longer need first.",
+  "column.not-found": "This column does not exist any more.",
+  "sprint.not-found": "This sprint does not exist any more.",
+  "sprint.changed":
+    "This sprint changed after you opened it. Try again if you still want to.",
+  "sprint.started": "This sprint was started already.",
+  "sprint.another-runs": "Another sprint is running. Finish that one first.",
+  "sprint.not-running": "This sprint is not running.",
+  "sprint.finished": "This sprint is finished, so it stays as it is.",
+  "sprint.too-many": "A tracker has 500 sprints at most.",
+  "ticket.not-found":
+    "This item does not exist any more. Copy what you still need from here.",
+  "ticket.changed":
+    "This item changed after you opened it. Try again to keep what you wrote here.",
+  "ticket.does-not-fit":
+    "That does not go together with this kind of item. Look at it again, then try once more.",
+  "ticket.too-many":
+    "There are 5000 items in this tracker, which is the most. Delete some that you no longer need first.",
+  "criterion.not-found": "This criterion does not exist any more.",
+  "criterion.too-many": "An item has 100 acceptance criteria at most.",
+  "comment.not-found": "This comment does not exist any more.",
+  "comment.changed":
+    "This comment changed after you opened it. Try again to keep what you wrote here.",
+  "comment.too-many": "An item has 1000 comments at most.",
   "reminder.not-found": "This reminder does not exist any more.",
   "reminder.changed":
     "This reminder changed after you opened Home. Try again if you still want to.",

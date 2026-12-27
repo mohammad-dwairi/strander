@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Banner } from "../components/Banner";
 import type { CodeFiles } from "../features/code/codeFiles";
 import type { Writings } from "../features/items/writings";
+import type { TicketWritings } from "../features/trackers/ticketWritings";
 import { errorWords } from "../features/words";
 import { WorkspaceChoice } from "../features/workspaces/WorkspaceChoice";
 import {
@@ -22,6 +23,7 @@ export interface EntryProps {
   readonly error: CommandError | null;
   readonly writings: Writings;
   readonly codeFiles: CodeFiles;
+  readonly ticketWritings: TicketWritings;
   readonly onOpen: (id: string) => void;
   readonly onRetry: () => void;
 }
@@ -32,6 +34,7 @@ export function Entry({
   error,
   writings,
   codeFiles,
+  ticketWritings,
   onOpen,
   onRetry,
 }: EntryProps) {
@@ -63,7 +66,12 @@ export function Entry({
           </div>
         </main>
       </div>
-      <StatusBar writings={writings} codeFiles={codeFiles} now={now} />
+      <StatusBar
+        writings={writings}
+        codeFiles={codeFiles}
+        ticketWritings={ticketWritings}
+        now={now}
+      />
       {isCreating && (
         <NewWorkspace
           onCreated={({ id }) => onOpen(id)}
