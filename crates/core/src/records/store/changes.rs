@@ -31,6 +31,14 @@ pub(super) enum Record {
     Link,
     Reminder,
     Codebase,
+    Tracker,
+    Column,
+    Sprint,
+    Ticket,
+    Criterion,
+    Comment,
+    /// Between a ticket and a plan, a document or a canvas.
+    Reference,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -88,7 +96,8 @@ impl<'t> Operation<'t> {
         self.add(Action::Create, record, Some(id), None, Some(value(after)?))
     }
 
-    /// Takes the saves right before this one into it, so that an hour of writing is a few changes and not a thousand.
+    /// Takes the saves right before this one into it, so that an hour of writing is a few changes and not a thousand. An
+    /// operation that did more than one thing stays as it is.
     pub(super) fn changed(
         &self,
         record: Record,
@@ -103,7 +112,9 @@ impl<'t> Operation<'t> {
                  JOIN operations ON operations.id = operation_id
                  WHERE changes.number =
                    (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
-                 AND action = ?3 AND actor = ?4",
+                 AND action = ?3 AND actor = ?4
+                 AND NOT EXISTS (SELECT 1 FROM changes other
+                   WHERE other.operation_id = operations.id AND other.number <> changes.number)",
             )?
             .query_row(
                 params![id, Word(record), Word(Action::Change), PERSON],
@@ -136,8 +147,8 @@ impl<'t> Operation<'t> {
         &self,
         record: Record,
         id: Id,
-        before: Spot,
-        after: Spot,
+        before: impl Serialize,
+        after: impl Serialize,
     ) -> Result<(), RecordError> {
         let (before, after) = (value(&before)?, value(&after)?);
         self.add(Action::Move, record, Some(id), Some(before), Some(after))
@@ -191,12 +202,32 @@ impl<'t> Operation<'t> {
 
     /// Two items are linked, or are not any more.
     pub(super) fn linked(&self, one: Id, other: Id, is_linked: bool) -> Result<(), RecordError> {
+        self.paired(Record::Link, one, other, is_linked)
+    }
+
+    /// The same for a ticket and an item.
+    pub(super) fn referred(
+        &self,
+        ticket: Id,
+        item: Id,
+        is_linked: bool,
+    ) -> Result<(), RecordError> {
+        self.paired(Record::Reference, ticket, item, is_linked)
+    }
+
+    fn paired(
+        &self,
+        record: Record,
+        one: Id,
+        other: Id,
+        is_linked: bool,
+    ) -> Result<(), RecordError> {
         let pair = Some(json!([one, other]));
         let (action, before, after) = match is_linked {
             true => (Action::Create, None, pair),
             false => (Action::Delete, pair, None),
         };
-        self.add(action, Record::Link, Some(one), before, after)
+        self.add(action, record, Some(one), before, after)
     }
 
     fn add(
@@ -233,6 +264,6 @@ pub(super) fn forget_old(transaction: &Transaction<'_>) -> Result<(), RecordErro
     Ok(())
 }
 
-fn value(record: &impl Serialize) -> Result<Value, RecordError> {
+pub(super) fn value(record: &impl Serialize) -> Result<Value, RecordError> {
     serde_json::to_value(record).map_err(|error| RecordError::Storage(error.to_string()))
 }

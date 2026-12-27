@@ -13,6 +13,8 @@ pub mod logging;
 pub mod projects;
 pub mod reminders;
 pub mod terminals;
+pub mod tickets;
+pub mod trackers;
 pub mod workspaces;
 
 use tauri::Runtime;
@@ -66,6 +68,30 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         terminals::read_terminal,
         terminals::resize_terminal,
         terminals::write_terminal,
+        tickets::add_comment,
+        tickets::add_criterion,
+        tickets::arrange_ticket,
+        tickets::change_comment,
+        tickets::change_criterion,
+        tickets::change_ticket,
+        tickets::create_ticket,
+        tickets::delete_comment,
+        tickets::delete_criterion,
+        tickets::delete_ticket,
+        tickets::link_ticket,
+        tickets::list_linked_tickets,
+        tickets::read_ticket,
+        trackers::change_sprint,
+        trackers::change_tracker,
+        trackers::create_sprint,
+        trackers::create_tracker,
+        trackers::delete_sprint,
+        trackers::delete_tracker,
+        trackers::finish_sprint,
+        trackers::list_trackers,
+        trackers::read_board,
+        trackers::rename_column,
+        trackers::start_sprint,
         workspaces::change_workspace,
         workspaces::create_workspace,
         workspaces::list_workspaces,

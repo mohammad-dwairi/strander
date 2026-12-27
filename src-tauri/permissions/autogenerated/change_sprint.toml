@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-sprint"
+description = "Enables the change_sprint command without any pre-configured scope."
+commands.allow = ["change_sprint"]
+
+[[permission]]
+identifier = "deny-change-sprint"
+description = "Denies the change_sprint command without any pre-configured scope."
+commands.deny = ["change_sprint"]

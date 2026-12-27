@@ -191,6 +191,7 @@ impl Store {
     ) -> Result<(), RecordError> {
         self.write(|transaction| {
             project_at(transaction, workspace, id, revision)?;
+            super::trackers::delete_all_of(transaction, id)?;
             for statement in [
                 // Both items of a link are in one project.
                 "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",

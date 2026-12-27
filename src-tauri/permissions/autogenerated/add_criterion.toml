@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-add-criterion"
+description = "Enables the add_criterion command without any pre-configured scope."
+commands.allow = ["add_criterion"]
+
+[[permission]]
+identifier = "deny-add-criterion"
+description = "Denies the add_criterion command without any pre-configured scope."
+commands.deny = ["add_criterion"]

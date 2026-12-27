@@ -9,8 +9,8 @@ use serde::de::{DeserializeOwned, IntoDeserializer};
 use time::OffsetDateTime;
 
 use crate::local::LocalError;
-use crate::records::CodebaseFolder;
-use crate::values::{Day, Id, Line, Text};
+use crate::records::{CodebaseFolder, CommentText, TrackerKey};
+use crate::values::{Day, Id, Line, Text, Whole};
 
 fn refused(reason: impl Into<String>) -> FromSqlError {
     FromSqlError::Other(reason.into().into())
@@ -73,6 +73,42 @@ impl ToSql for CodebaseFolder {
 impl FromSql for CodebaseFolder {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::kept(value.as_str()?).ok_or_else(|| refused("it is no path of a folder"))
+    }
+}
+
+impl ToSql for TrackerKey {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(column)
+    }
+}
+
+impl FromSql for TrackerKey {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).ok_or_else(|| refused("it is no key of a tracker"))
+    }
+}
+
+impl ToSql for CommentText {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(column)
+    }
+}
+
+impl FromSql for CommentText {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::try_from(Text::column_result(value)?).map_err(refused)
+    }
+}
+
+impl<const MIN: i32, const MAX: i32> ToSql for Whole<MIN, MAX> {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.get().to_sql(column)
+    }
+}
+
+impl<const MIN: i32, const MAX: i32> FromSql for Whole<MIN, MAX> {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::new(i32::column_result(value)?).map_err(refused)
     }
 }
 

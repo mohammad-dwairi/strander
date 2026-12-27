@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-board"
+description = "Enables the read_board command without any pre-configured scope."
+commands.allow = ["read_board"]
+
+[[permission]]
+identifier = "deny-read-board"
+description = "Denies the read_board command without any pre-configured scope."
+commands.deny = ["read_board"]

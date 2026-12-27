@@ -1,5 +1,6 @@
 //! What a person keeps in Strander: workspaces, in each its projects, and in each project its items: plans and documents.
-//! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders.
+//! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders. A
+//! project has trackers beside its items, with its work as tickets.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
@@ -13,6 +14,8 @@ mod item;
 mod model;
 mod reminder;
 mod store;
+mod ticket;
+mod tracker;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -34,6 +37,14 @@ pub use item::{
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};
 use store::Store;
+pub use ticket::{
+    Comment, CommentText, Criterion, Labels, LinkedTicket, Points, Priority, Ticket, TicketKind,
+    TicketProperty, TicketSpot, TicketStart, TicketSummary, TicketText,
+};
+pub use tracker::{
+    Board, Column, ColumnMeaning, Sprint, SprintDays, SprintDetails, SprintResult, SprintState,
+    Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
+};
 
 /// The most workspaces Strander keeps.
 pub const MOST_WORKSPACES: usize = 50;
@@ -48,6 +59,16 @@ pub const MOST_FOLDERS: usize = 200;
 pub const MOST_CODEBASES: usize = 50;
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;
+/// The most trackers a project has.
+pub const MOST_TRACKERS: usize = 50;
+/// The most sprints a tracker has, with the finished ones.
+pub const MOST_SPRINTS: usize = 500;
+/// The most tickets a tracker has, with its epics and subtasks, so that its board stays quick to read and to draw.
+pub const MOST_TICKETS: usize = 5000;
+/// The most criteria a ticket has.
+pub const MOST_CRITERIA: usize = 100;
+/// The most comments a ticket has.
+pub const MOST_COMMENTS: usize = 1000;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
@@ -549,6 +570,377 @@ impl Records {
             .await
     }
 
+    /// Every tracker of `project`, the oldest first, with how much there is to do in it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, and when the records cannot be read.
+    pub async fn list_trackers(
+        &self,
+        workspace: Id,
+        project: Id,
+    ) -> Result<Vec<TrackerSummary>, RecordError> {
+        self.on_disk(move |store| store.list_trackers(workspace, project))
+            .await
+    }
+
+    /// The tracker `at` with its sprints and tickets, all that its board and its backlog show.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the tracker in it does not exist, and when the records cannot be read.
+    pub async fn read_board(&self, at: TrackerAt) -> Result<Board, RecordError> {
+        self.on_disk(move |store| store.read_board(at)).await
+    }
+
+    /// Creates the tracker `at`, with the columns that a new one has, and with a first sprint when it uses them. A second call
+    /// with the same ids gives the tracker that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project does not exist or has [`MOST_TRACKERS`] already, when another tracker of the workspace has
+    /// the key, and when the records cannot be read or written.
+    pub async fn create_tracker(
+        &self,
+        at: TrackerAt,
+        key: TrackerKey,
+        details: TrackerDetails,
+    ) -> Result<Tracker, RecordError> {
+        self.on_disk(move |store| store.create_tracker(at, key, details))
+            .await
+    }
+
+    /// Replaces the details of the tracker, when it still is at `revision`. Its sprints and points stay when it uses them no
+    /// more.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker does not exist or was changed since, and when the records cannot be read or written.
+    pub async fn change_tracker(
+        &self,
+        at: TrackerAt,
+        revision: u32,
+        details: TrackerDetails,
+    ) -> Result<Tracker, RecordError> {
+        self.on_disk(move |store| store.change_tracker(at, revision, details))
+            .await
+    }
+
+    /// Gives the column `id` of the tracker another name. The last one wins.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the column in it does not exist, and when the records cannot be read or written.
+    pub async fn rename_column(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        name: Line<40>,
+    ) -> Result<Tracker, RecordError> {
+        self.on_disk(move |store| store.rename_column(at, id, name))
+            .await
+    }
+
+    /// Deletes the tracker with all of its tickets for good, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_tracker`] does.
+    pub async fn delete_tracker(&self, at: TrackerAt, revision: u32) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.delete_tracker(at, revision))
+            .await
+    }
+
+    /// Plans the sprint `id`, behind all others. A second call with the same ids gives the sprint that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker does not exist or has [`MOST_SPRINTS`] already, and when the records cannot be read or
+    /// written.
+    pub async fn create_sprint(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        details: SprintDetails,
+    ) -> Result<Sprint, RecordError> {
+        self.on_disk(move |store| store.create_sprint(at, id, details))
+            .await
+    }
+
+    /// Replaces the goal and the days of the sprint `id`, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the sprint in it does not exist, when the sprint was changed since, and when the records
+    /// cannot be read or written.
+    pub async fn change_sprint(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        revision: u32,
+        details: SprintDetails,
+    ) -> Result<Sprint, RecordError> {
+        self.on_disk(move |store| store.change_sprint(at, id, revision, details))
+            .await
+    }
+
+    /// Starts the sprint `id` with these details, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_sprint`] does, when the sprint was started before, and when another one runs.
+    pub async fn start_sprint(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        revision: u32,
+        details: SprintDetails,
+    ) -> Result<Sprint, RecordError> {
+        self.on_disk(move |store| store.start_sprint(at, id, revision, details))
+            .await
+    }
+
+    /// Finishes the sprint `id` and keeps what was done in it. Its tickets that are not done go to the sprint `next`, or back to
+    /// the backlog without one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or one of the sprints in it does not exist, when `id` does not run or `next` was started
+    /// before, and when the records cannot be read or written.
+    pub async fn finish_sprint(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        next: Option<Id>,
+    ) -> Result<Sprint, RecordError> {
+        self.on_disk(move |store| store.finish_sprint(at, id, next))
+            .await
+    }
+
+    /// Deletes the sprint `id`, when it still is at `revision` and was not started. Its tickets go back to the backlog.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_sprint`] does, and when the sprint was started.
+    pub async fn delete_sprint(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.delete_sprint(at, id, revision))
+            .await
+    }
+
+    /// The ticket `id` of the tracker, whole.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket in it does not exist, and when the records cannot be read.
+    pub async fn read_ticket(&self, at: TrackerAt, id: Id) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.read_ticket(at, id)).await
+    }
+
+    /// Creates the ticket `id` with these choices, at `spot`. A second call with the same ids gives the ticket that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker does not exist or has [`MOST_TICKETS`] already, when a choice names something that does not
+    /// exist or does not fit the kind, and when the records cannot be read or written.
+    pub async fn create_ticket(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        start: TicketStart,
+        properties: Vec<TicketProperty>,
+        spot: TicketSpot,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.create_ticket(at, id, start, &properties, spot))
+            .await
+    }
+
+    /// Replaces what is written in the ticket `id`, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket in it does not exist, when the ticket was written since, and when the records
+    /// cannot be read or written.
+    pub async fn change_ticket(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        revision: u32,
+        text: TicketText,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.change_ticket(at, id, revision, text))
+            .await
+    }
+
+    /// Makes choices about the ticket `id`, puts it somewhere else in the order of the tracker, or both. The last call wins, and
+    /// the revision of what is written stays.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket in it does not exist, when a choice names something that does not exist or
+    /// does not fit the kind, and when the records cannot be read or written.
+    pub async fn arrange_ticket(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        properties: Vec<TicketProperty>,
+        spot: Option<TicketSpot>,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.arrange_ticket(at, id, &properties, spot))
+            .await
+    }
+
+    /// Deletes the ticket `id` for good, when it still is at `revision`, with its criteria, its comments and its subtasks. The
+    /// tickets of an epic stay, and are in none then.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_ticket`] does.
+    pub async fn delete_ticket(
+        &self,
+        at: TrackerAt,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.delete_ticket(at, id, revision))
+            .await
+    }
+
+    /// Adds the criterion `id` to a ticket, behind all others. A second call with the same ids changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket in it does not exist, when the ticket has [`MOST_CRITERIA`] already, and when
+    /// the records cannot be read or written.
+    pub async fn add_criterion(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        text: Line<500>,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.add_criterion(at, ticket, id, text))
+            .await
+    }
+
+    /// Replaces the criterion `id` of a ticket. It is one line, so the last change wins.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the criterion does not exist in that ticket, and when the records cannot be read or written.
+    pub async fn change_criterion(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        text: Line<500>,
+        is_done: bool,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.change_criterion(at, ticket, id, text, is_done))
+            .await
+    }
+
+    /// Deletes the criterion `id` of a ticket for good.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_criterion`] does.
+    pub async fn delete_criterion(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.delete_criterion(at, ticket, id))
+            .await
+    }
+
+    /// Adds the comment `id` to a ticket. A second call with the same ids changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker or the ticket in it does not exist, when the ticket has [`MOST_COMMENTS`] already, and when
+    /// the records cannot be read or written.
+    pub async fn add_comment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        text: CommentText,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.add_comment(at, ticket, id, text))
+            .await
+    }
+
+    /// Replaces the text of the comment `id`, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the comment does not exist in that ticket or was changed since, and when the records cannot be read or
+    /// written.
+    pub async fn change_comment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        revision: u32,
+        text: CommentText,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.change_comment(at, ticket, id, revision, text))
+            .await
+    }
+
+    /// Deletes the comment `id` for good, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_comment`] does.
+    pub async fn delete_comment(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        id: Id,
+        revision: u32,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.delete_comment(at, ticket, id, revision))
+            .await
+    }
+
+    /// Links a ticket to a plan, a document or a canvas of its project, or takes the link away.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the tracker, the ticket or the item does not exist, and when the records cannot be read or written.
+    pub async fn link_ticket(
+        &self,
+        at: TrackerAt,
+        ticket: Id,
+        item: Id,
+        is_linked: bool,
+    ) -> Result<Ticket, RecordError> {
+        self.on_disk(move |store| store.link_ticket(at, ticket, item, is_linked))
+            .await
+    }
+
+    /// Every ticket of `project` that is linked to `item`, of any tracker, the one that was linked first at the start.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the item in it does not exist, and when the records cannot be read.
+    pub async fn list_linked_tickets(
+        &self,
+        workspace: Id,
+        project: Id,
+        item: Id,
+    ) -> Result<Vec<LinkedTicket>, RecordError> {
+        self.on_disk(move |store| store.list_linked_tickets(workspace, project, item))
+            .await
+    }
+
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
@@ -622,6 +1014,48 @@ pub enum RecordError {
     NoCodebase,
     #[error("The project has {MOST_CODEBASES} codebases already.")]
     TooManyCodebases,
+    #[error("The tracker does not exist in this project.")]
+    TrackerNotFound,
+    #[error("The tracker was changed since it was read.")]
+    TrackerChanged,
+    #[error("Another tracker of the workspace has that key.")]
+    TrackerKeyTaken,
+    #[error("The project has {MOST_TRACKERS} trackers already.")]
+    TooManyTrackers,
+    #[error("The column does not exist in this tracker.")]
+    ColumnNotFound,
+    #[error("The sprint does not exist in this tracker.")]
+    SprintNotFound,
+    #[error("The sprint was changed since it was read.")]
+    SprintChanged,
+    #[error("The sprint was started before.")]
+    SprintStarted,
+    #[error("Another sprint of the tracker is running.")]
+    SprintRunning,
+    #[error("The sprint is not running.")]
+    SprintNotRunning,
+    #[error("Nothing goes into a sprint that is finished.")]
+    SprintFinished,
+    #[error("The tracker has {MOST_SPRINTS} sprints already.")]
+    TooManySprints,
+    #[error("The ticket does not exist in this tracker.")]
+    TicketNotFound,
+    #[error("The ticket was written since it was read.")]
+    TicketChanged,
+    #[error("A ticket of this kind cannot have that.")]
+    TicketDoesNotFit,
+    #[error("The tracker has {MOST_TICKETS} tickets already.")]
+    TooManyTickets,
+    #[error("The criterion does not exist in this ticket.")]
+    CriterionNotFound,
+    #[error("The ticket has {MOST_CRITERIA} criteria already.")]
+    TooManyCriteria,
+    #[error("The comment does not exist in this ticket.")]
+    CommentNotFound,
+    #[error("The comment was changed since it was read.")]
+    CommentChanged,
+    #[error("The ticket has {MOST_COMMENTS} comments already.")]
+    TooManyComments,
     #[error("A newer version of Strander wrote the records.")]
     NewerVersion,
     #[error("The records are damaged: {0}")]

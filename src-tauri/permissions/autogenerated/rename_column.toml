@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rename-column"
+description = "Enables the rename_column command without any pre-configured scope."
+commands.allow = ["rename_column"]
+
+[[permission]]
+identifier = "deny-rename-column"
+description = "Denies the rename_column command without any pre-configured scope."
+commands.deny = ["rename_column"]
