@@ -128,6 +128,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   there until somebody says it. An app says whether it means a project or the personal space of a workspace, because the oldest workspaces
   have the id of their first project. It deletes nothing but what it made itself, by undoing
   that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+- **An app finds its project by its folder**: `list_projects` has the folders of the codebases, and `get_context` what the person has on screen, which can be
+  another project. The words that the helper gives at its start say so within the first 512 characters, because Codex counts on no more of them.
 - **An app and a pull request**: it reads the one that the person has on screen and no other, `actions/pull_requests.rs`, and drafts comments in the review of the
   person, under its own name. It says nothing on GitHub: only the person sends a review, says what it comes to and writes its summary. A draft that GitHub would
   refuse is refused at once, because it would keep the whole review from being sent.

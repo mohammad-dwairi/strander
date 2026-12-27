@@ -253,6 +253,47 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
 }
 
 #[tokio::test]
+async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
+    let mac = mac().await;
+    let shop = mac.folder.path().join("shop");
+    fs::create_dir(&shop).unwrap();
+    let own = mac.folder.path().join("nothing");
+    let folder = CodebaseFolder::choose(&shop, "/nowhere".as_ref(), &[&own]).unwrap();
+    let linked = (mac.records).link_codebase(mac.workspace, mac.project, Id::new(), folder.clone());
+    linked.await.unwrap();
+    let other = Id::new();
+    let details = ProjectDetails {
+        name: Line::parse("Garden").unwrap(),
+        description: Text::default(),
+    };
+    let created = mac.records.create_project(mac.workspace, other, details);
+    created.await.unwrap();
+    let open = OpenNow {
+        project_id: Some(other),
+        ..open_now(&mac, Value::Null)
+    };
+    mac.agents.note_open(open);
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+
+    let told = app.peer_info().unwrap().instructions.clone().unwrap();
+    let first: String = told.chars().take(512).collect();
+    assert!(first.contains("Begin with list_projects. Your project is the one with the folder"));
+    assert!(told.chars().count() < 4096);
+    let (all, ()) = tokio::join!(
+        done(&app, "list_projects", json!({})),
+        allow(&mac.agents, "Claude Code")
+    );
+    let projects = all["workspaces"][0]["projects"].as_array().unwrap();
+    let has = |project: &&Value| project["codebases"] == json!([folder.as_path()]);
+    let mine: Vec<_> = projects.iter().filter(has).collect();
+    assert_eq!((projects.len(), mine.len()), (2, 1));
+    assert_eq!(mine[0]["id"], json!(mac.project));
+    let context = done(&app, "get_context", json!({})).await;
+    assert_eq!(context["project"]["id"], json!(other));
+}
+
+#[tokio::test]
 async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
     // Strander gave the first workspace of an older person the id of their first project.
     let id = Id::new();
@@ -938,7 +979,12 @@ async fn should_give_a_whole_tracker_in_parts_that_say_what_is_left() {
     let mut takes = json!({ "id": tracker, "with_details": true });
     loop {
         let part = done(&app, "read_tracker", takes.clone()).await;
-        assert!(part.to_string().len() < 60_000);
+        // With more, Claude Code puts the answer into a file.
+        let (length, is_last) = (
+            part.to_string().chars().count(),
+            part.get("next_after").is_none(),
+        );
+        assert!(length < 50_000 && (is_last || length > 35_000), "{length}");
         for ticket in part["tickets"].as_array().unwrap() {
             assert!(ticket["description"].as_str().unwrap().len() > 2000);
             assert_eq!(ticket["criteria"][0]["text"], "It works");
