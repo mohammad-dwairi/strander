@@ -23,25 +23,11 @@
   transform: translateX(-50%);
 }
 
-.tool {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-default);
-}
-
-.tool > svg {
-  color: var(--text-muted);
-}
-
-.tool:hover {
-  background: var(--bg-button-hover);
-  color: var(--text-strong);
+/* Between two parts of the bar. */
+.line {
+  width: 1px;
+  margin: 5px 4px;
+  background: var(--line-control);
 }
 
 .view {

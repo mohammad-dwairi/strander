@@ -159,6 +159,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   line. A new kind of diagram is a file there.
 - **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
   wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
+- **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a shape, a group or a line, with
+  the key that most whiteboards have for each. Its button and its tooltip follow from there. A tool that makes something
+  gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is
+  on the board or in one of its bars, and never in a text.
 - **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `boardState.ts` makes one canvas out of
   another, and `Board.tsx` hears the pointer and the keys. A drag is on screen alone until it is let go, and is one step
   to undo. `useHistory.ts` keeps the steps while the canvas is on screen. A card is written with the editor of a document,

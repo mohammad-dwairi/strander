@@ -76,6 +76,14 @@ import {
   toGrid,
 } from "./geometry";
 import { Curve, EndLabels, Line, LineLabel, middleOfLine } from "./Lines";
+import {
+  isMaking,
+  letterOf,
+  type Made,
+  tipOf,
+  type Tool,
+  toolOfKey,
+} from "./tools";
 import { track } from "./track";
 import { lastCopied, rememberCopied } from "./clipboard";
 import { useHistory } from "./useHistory";
@@ -119,6 +127,8 @@ interface Live {
 export interface Spot {
   /** Anywhere that is free and in sight when it is not said. */
   readonly at?: Point;
+  /** How large it was drawn, for what is not as large as it is made. */
+  readonly box?: Box;
   readonly line?: LooseLine;
 }
 
@@ -144,6 +154,10 @@ export function Board({
 }: BoardProps) {
   const board = useRef<HTMLDivElement>(null);
   const isSpace = useRef(false);
+  /** The same, for the look of the pointer. */
+  const [isSpaceHeld, setSpaceHeld] = useState(false);
+  const [tool, setTool] = useState<Tool>("select");
+  const [isShapesOpen, setShapesOpen] = useState(false);
   /** Whether the text that is written has use for the key that was pressed. */
   const isForText = useRef(false);
   /** Whether the focus moves by the key for it. */
@@ -200,15 +214,16 @@ export function Board({
     if (!hasRoomFor(saved, some)) return setFull(true);
     commit(next(join(saved, some)));
     setChosen(new Set(some.nodes.map(({ id }) => id)));
-    // In the frame after the next, once a dialog that closes has given the focus back to what opened it.
+    focusLater(() => focusPart(some.nodes[0].id));
+  };
+  /** Moves the focus in the frame after the next, once what closes has given it back to what opened it. */
+  const focusLater = (focus: () => void) =>
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const { activeElement } = document;
-        if (!activeElement || !isWriting(activeElement))
-          focusPart(some.nodes[0].id);
+        if (!activeElement || !isWriting(activeElement)) focus();
       }),
     );
-  };
   const focusBoard = () => board.current?.focus({ preventScroll: true });
   /** Takes a step back or forth. What had the focus can go with it, and the keys have to work on after it. */
   const go = (step: () => void) => {
@@ -234,20 +249,26 @@ export function Board({
       | { type: "item"; itemId: string }
       | { type: "group"; label: string }
       | ReturnType<typeof emptyShape>,
-    { at, line }: Spot,
+    { at, box, line }: Spot,
   ) => {
-    const { width, height } =
-      node.type === "shape" ? fitted(node) : firstSize[node.type];
+    const first = node.type === "shape" ? fitted(node) : firstSize[node.type];
+    const least = node.type === "shape" ? first : { width: 80, height: 40 };
+    const width = box ? Math.max(least.width, toGrid(box.width)) : first.width;
+    const height = box
+      ? Math.max(least.height, toGrid(box.height))
+      : first.height;
     const side = line && opposite(line.from.side);
     const meets = side
       ? pointOn({ x: 0, y: 0, width, height }, side)
       : { x: width / 2, y: height / 2 };
-    const spot = at
-      ? freeSpot(nodes, {
-          x: toGrid(at.x - meets.x),
-          y: toGrid(at.y - meets.y),
-        })
-      : openSpot(nodes, { width, height }, seen);
+    const spot = box
+      ? { x: toGrid(box.x), y: toGrid(box.y) }
+      : at
+        ? freeSpot(nodes, {
+            x: toGrid(at.x - meets.x),
+            y: toGrid(at.y - meets.y),
+          })
+        : openSpot(nodes, { width, height }, seen);
     const id = newId();
     const created = {
       ...node,
@@ -283,6 +304,22 @@ export function Board({
   const addShape = (shape: Shape, spot: Spot) => {
     const id = put(emptyShape(shape), spot);
     if (!isBare(shape)) setEditing(id);
+  };
+  const newGroup = (spot: Spot) =>
+    setEditing(put({ type: "group", label: "" }, spot));
+  /** Makes what the tool is for, and gives the pointer back to choose and to move. */
+  const make = (made: Made, spot: Spot) => {
+    setTool("select");
+    if (made === "card") write(spot);
+    else if (made === "group") newGroup(spot);
+    else addShape(made, spot);
+  };
+  const choose = (tool: Tool) => {
+    setTool(tool);
+    setEditing(undefined);
+    if (isMaking(tool)) setChosen(NONE);
+    focusBoard();
+    focusLater(focusBoard);
   };
   /** Puts a diagram that was read of a text where there is room for it. */
   const addDiagram = (diagram: Canvas) => {
@@ -383,7 +420,7 @@ export function Board({
       arranged(saved, selected).size > 1
         ? () => commit(tidied(saved, selected))
         : undefined,
-    onNewGroup: (spot) => setEditing(put({ type: "group", label: "" }, spot)),
+    onNewGroup: newGroup,
     onConnect: () => {
       const [from, to] = selectedNodes;
       const next = connect(saved, newId(), from, to);
@@ -441,6 +478,21 @@ export function Board({
       onPress: () => {
         if (!isAdding) setChosen(NONE);
       },
+      onEnd: () => setLive(still),
+    });
+  };
+
+  /** Makes something where the pointer is pressed, or as large as it is dragged. */
+  const lay = (event: PointerEvent, made: Made) => {
+    const at = pointAt(event);
+    let box: Box | undefined;
+    track(event, {
+      onMove: (event) => {
+        box = boxBetween(at, pointAt(event));
+        setLive({ frame: box });
+      },
+      onDrop: () => make(made, { box }),
+      onPress: () => make(made, { at }),
       onEnd: () => setLive(still),
     });
   };
@@ -553,6 +605,7 @@ export function Board({
       },
       onDrop: (event) => {
         if (!loose) return;
+        setTool("select");
         const { edge, over, from } = loose;
         if (edge)
           commit(
@@ -594,13 +647,28 @@ export function Board({
   const onPointerDown = (event: PointerEvent) => {
     const { target, button } = event;
     if (isWriting(target)) return;
-    if (button === 1 || (button === 0 && isSpace.current)) return pan(event);
+    const isHand = isSpace.current || tool === "hand";
+    if (button === 1 || (button === 0 && isHand)) {
+      focusBoard();
+      return pan(event);
+    }
     if (button !== 0 || event.ctrlKey) return;
     // The focus goes where it belongs here, and no words are selected.
     event.preventDefault();
     setEditing(undefined);
     const part = partOf(target);
     const id = part?.dataset.part;
+    if (isMaking(tool)) {
+      focusBoard();
+      return lay(event, tool);
+    }
+    if (tool === "line") {
+      focusBoard();
+      const node = id && byId.get(id);
+      if (!node) return;
+      const side = nearestSide(node, pointAt(event));
+      return draw(event, { from: { id, side } });
+    }
     if (!part || !id) {
       focusBoard();
       return frame(event);
@@ -628,7 +696,7 @@ export function Board({
   };
 
   const onDoubleClick = (event: MouseEvent) => {
-    if (isWriting(event.target)) return;
+    if (isWriting(event.target) || tool !== "select") return;
     const id = partOf(event.target)?.dataset.part;
     const end = (event.target as Element).closest<HTMLElement>("[data-at]")
       ?.dataset.at as "from" | "to" | undefined;
@@ -722,8 +790,10 @@ export function Board({
         case " ":
           return () => {
             isSpace.current = true;
+            setSpaceHeld(true);
           };
         case "Escape":
+          if (tool !== "select") return () => choose("select");
           return selected.size > 0
             ? () => {
                 setChosen(NONE);
@@ -731,6 +801,7 @@ export function Board({
               }
             : undefined;
         case "Enter":
+          if (isMaking(tool)) return () => make(tool, {});
           return () => only && edit(only);
         case "Delete":
         case "Backspace":
@@ -751,6 +822,41 @@ export function Board({
     action();
   };
 
+  /** The keys that work beside the board too, such as after a press in one of its bars. */
+  const onToolKey = (event: KeyboardEvent) => {
+    const { target, currentTarget, key, shiftKey, altKey, repeat } = event;
+    // A menu and a dialog are no part of the board, but tell it of their keys.
+    const isHere = currentTarget.contains(target as Node);
+    if (!isHere || event.defaultPrevented || altKey || isWriting(target))
+      return;
+    const letter = letterOf(event);
+    const act = (): (() => void) | undefined => {
+      if (event.metaKey || event.ctrlKey)
+        switch (letter) {
+          case "=":
+          case "+":
+            return () => zoom((scale) => scale * 1.25);
+          case "-":
+            return () => zoom((scale) => scale / 1.25);
+          case "0":
+            return () => zoom(() => 1);
+          case "g":
+            return shiftKey ? undefined : group;
+          default:
+            return undefined;
+        }
+      if (shiftKey || repeat) return undefined;
+      if (letter === "s") return () => setShapesOpen(true);
+      if (letter === "i") return () => setPicking({});
+      const next = key === "Escape" ? "select" : toolOfKey(letter);
+      return next && next !== tool ? () => choose(next) : undefined;
+    };
+    const action = act();
+    if (!action) return;
+    event.preventDefault();
+    action();
+  };
+
   useEffect(() => {
     const element = board.current!;
     const listening = new AbortController();
@@ -758,6 +864,7 @@ export function Board({
     const release = (event?: Event) => {
       if (event instanceof window.KeyboardEvent && event.key !== " ") return;
       isSpace.current = false;
+      setSpaceHeld(false);
     };
     const press = ({ key }: { readonly key?: string }) => {
       isTabbing.current = key === "Tab";
@@ -901,14 +1008,17 @@ export function Board({
     view.scale *
     2 ** Math.max(0, Math.ceil(Math.log2(0.6 / view.scale)));
 
+  const tip = isStill && !menu ? tipOf(tool) : undefined;
+
   return (
-    <div className={styles.around}>
+    <div className={styles.around} onKeyDown={onToolKey}>
       <div
         ref={board}
         role="group"
         aria-label="Board"
         tabIndex={0}
         data-panning={live.isPanning}
+        data-tool={isSpaceHeld ? "hand" : isMaking(tool) ? "make" : tool}
         className={styles.board}
         style={{
           backgroundSize: `${spacing}px ${spacing}px`,
@@ -1078,11 +1188,14 @@ export function Board({
           ))}
         </div>
       </div>
-      {nodes.length === 0 && (
+      {nodes.length === 0 && !live.frame && (
         <p className={styles.hint}>
-          Double-click anywhere to write a card, or add one below.
+          Double-click anywhere to write a card, or choose a tool below.
         </p>
       )}
+      <p role="status" className={styles.tip}>
+        {tip}
+      </p>
       {isFull && (
         <p role="status" className={styles.full}>
           There is no more room on this canvas. It holds 500 cards, 1,000 lines
@@ -1108,9 +1221,12 @@ export function Board({
         />
       )}
       <Tools
-        on={actions}
-        onWrite={() => write({})}
+        tool={tool}
+        onTool={choose}
         onPick={() => setPicking({})}
+        onDescribe={actions.onDescribe}
+        isShapesOpen={isShapesOpen}
+        onShapesOpen={setShapesOpen}
       />
       {isDescribing && (
         <DiagramDialog onRead={describe} onClose={() => setDescribing(false)} />
@@ -1118,6 +1234,7 @@ export function Board({
       <ViewControls
         scale={view.scale}
         onZoom={zoom}
+        onPointed={focusBoard}
         onShowAll={actions.onShowAll}
         onUndo={undo}
         onRedo={redo}

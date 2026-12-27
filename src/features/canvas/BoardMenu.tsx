@@ -96,14 +96,14 @@ const ways: readonly {
 ];
 
 /** The shapes that can be put on the board, as items of a menu. */
-export const shapeItems = ({ onShape }: BoardActions, spot: Spot) => {
+export const shapeItems = (onShape: (shape: Shape) => void) => {
   const items = (shapes: typeof flowShapes) =>
     shapes.map(({ id, name }) => (
       <MenuItem
         key={id}
         icon={<ShapeIcon shape={id} />}
         name={name}
-        onAction={() => onShape(id, spot)}
+        onAction={() => onShape(id)}
       />
     ));
   return (
@@ -117,7 +117,7 @@ export const shapeItems = ({ onShape }: BoardActions, spot: Spot) => {
       <MenuItem
         icon={<Icon name="table" />}
         name={table.name}
-        onAction={() => onShape(table.id, spot)}
+        onAction={() => onShape(table.id)}
       />
     </>
   );
@@ -307,7 +307,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         onAction={() => on.onPick(spot)}
       />
       <Submenu icon={<Icon name="shape" />} name="Add a shape">
-        {shapeItems(on, spot)}
+        {shapeItems((shape) => on.onShape(shape, spot))}
       </Submenu>
     </>
   );
@@ -451,6 +451,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         <MenuItem
           icon={<Icon name="group" />}
           name="Group"
+          shortcut="⌘G"
           onAction={on.onGroup}
         />
       )}

@@ -144,8 +144,32 @@ describe("a canvas in the built app", () => {
     expect(found).toEqual({ acted: false, path: "/", elements: [] });
   });
 
+  it("should move with the hand, and show it", async () => {
+    const isAt = () =>
+      browser.execute(
+        (id) =>
+          document.querySelector(`[data-part="${id}"]`)!.getBoundingClientRect()
+            .left,
+        cards[0].id,
+      );
+    const before = await isAt();
+    await $("button[aria-label=Hand]").click();
+    expect((await $("[aria-label=Board]").getCSSProperty("cursor")).value).toBe(
+      "grab",
+    );
+    await $("[aria-label=Board]").dragAndDrop({ x: 60, y: 40 });
+    await browser.waitUntil(async () => (await isAt()) > before + 40);
+    await browser.keys("v");
+
+    await expect($("button[aria-label=Select]")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("should take a new card that is written and moved", async () => {
     await $("button[aria-label='Add a card']").click();
+    await browser.keys("Enter");
     await browser.waitUntil(() =>
       browser.execute(
         () => document.activeElement?.getAttribute("aria-label") === "Card",

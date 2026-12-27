@@ -280,6 +280,126 @@ describe("the keys of a canvas", () => {
   });
 });
 
+describe("the tools of a canvas", () => {
+  const tool = (name: string) => screen.getByRole("button", { name });
+  const isOn = (name: string) =>
+    tool(name).getAttribute("aria-pressed") === "true";
+  /** Drags the pointer over the board, from one place to another. */
+  const drag = (
+    from: Element,
+    [x, y]: [number, number],
+    [toX, toY]: [number, number],
+  ) => {
+    const at = { clientX: toX, clientY: toY, buttons: 1 };
+    fireEvent.pointerDown(from, { button: 0, clientX: x, clientY: y });
+    fireEvent.pointerMove(window, at);
+    fireEvent.pointerUp(window, at);
+  };
+  const placeOfAll = () =>
+    (board().firstElementChild as HTMLElement).style.transform;
+
+  it("should be taken by their keys, also after a press in a bar", async () => {
+    draw([card(20, 0, "One")]);
+    (await show()).focus();
+    expect(isOn("Select")).toBe(true);
+
+    await user.keyboard("h");
+    expect(isOn("Hand")).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(isOn("Select")).toBe(true);
+    await user.click(tool("Zoom in"));
+    await user.keyboard("r");
+    expect(isOn("Add a step")).toBe(true);
+    expect(screen.getByText(/^Step: click to place it/)).toBeDefined();
+    // The same key on a keyboard for Arabic.
+    fireEvent.keyDown(board(), { key: "ر", code: "KeyV" });
+
+    expect(isOn("Select")).toBe(true);
+  });
+
+  it("should leave the letters to a text", async () => {
+    draw([]);
+    await user.dblClick(await show());
+    await user.click(await screen.findByRole("textbox", { name: "Card" }));
+    await user.keyboard("hand");
+
+    await waitFor(() => expect(now().nodes).toMatchObject([{ text: "hand" }]));
+    expect(isOn("Select")).toBe(true);
+  });
+
+  it("should take the whole board along with the hand, and with the space bar", async () => {
+    draw([card(20, 0, "One")]);
+    (await show()).focus();
+    await user.click(tool("Hand"));
+    const before = placeOfAll();
+    drag(part("Card: One"), [10, 10], [60, 30]);
+    const after = placeOfAll();
+    expect(after).not.toBe(before);
+
+    await user.click(tool("Select"));
+    fireEvent.keyDown(board(), { key: " " });
+    drag(part("Card: One"), [10, 10], [60, 30]);
+    fireEvent.keyUp(board(), { key: " " });
+
+    expect(placeOfAll()).not.toBe(after);
+    expect(board().dataset.tool).toBe("select");
+    expect(now().nodes[0]).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it("should make a shape as large as it is dragged, and then choose again", async () => {
+    draw([]);
+    (await show()).focus();
+    await user.keyboard("r");
+    drag(board(), [100, 100], [400, 300]);
+    await user.click(
+      await screen.findByRole("textbox", { name: "Name of the shape" }),
+    );
+    await user.paste("Pay");
+
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { shape: "process", name: "Pay", width: 300, height: 200 },
+      ]),
+    );
+    expect(isOn("Select")).toBe(true);
+  });
+
+  it("should draw a line from one card to another", async () => {
+    draw([card(20, 0, "One"), card(21, 400, "Two")]);
+    (await show()).focus();
+    await user.keyboard("a");
+    const elementsFromPoint = document.elementsFromPoint;
+    document.elementsFromPoint = () => [part("Card: Two")];
+    drag(part("Card: One"), [200, 40], [420, 40]);
+    document.elementsFromPoint = elementsFromPoint;
+
+    await waitFor(() =>
+      expect(now().edges).toMatchObject([
+        { fromNode: id(20), toNode: id(21), toEnd: "arrow" },
+      ]),
+    );
+    expect(isOn("Select")).toBe(true);
+  });
+
+  it("should zoom by the keys, and make a group", async () => {
+    draw([card(20, 0, "One")]);
+    (await show()).focus();
+    await user.keyboard("{Meta>}0{/Meta}{Meta>}={/Meta}");
+    expect(placeOfAll()).toContain("scale(1.25)");
+    await user.keyboard("{Meta>}0{/Meta}");
+    expect(placeOfAll()).toContain("scale(1)");
+
+    await user.keyboard("{Meta>}a{/Meta}{Meta>}g{/Meta}");
+
+    expect(
+      await screen.findByRole("textbox", { name: "Name of the group" }),
+    ).toBeDefined();
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([{ type: "text" }, { type: "group" }]),
+    );
+  });
+});
+
 describe("what is chosen on a canvas", () => {
   beforeEach(() => draw([card(20, 0, "One"), card(21, 400, "Two")]));
   const chooseBoth = () => {
@@ -440,6 +560,9 @@ describe("a diagram on a canvas", () => {
     await user.click(screen.getByRole("button", { name: "Add a shape" }));
     await user.click(await screen.findByRole("menuitem", { name: "UML" }));
     await user.click(await screen.findByRole("menuitem", { name: "Class" }));
+    // The keys are for the board again once the menu is closed.
+    await waitFor(() => expect(board()).toBe(document.activeElement));
+    await user.keyboard("{Enter}");
     await user.click(
       await screen.findByRole("textbox", { name: "Name of the shape" }),
     );
