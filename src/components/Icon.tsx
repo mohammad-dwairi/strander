@@ -53,6 +53,8 @@ const paths = {
   grip: "M6 4h.1M10 4h.1M6 8h.1M10 8h.1M6 12h.1M10 12h.1",
   up: "M8 13V3.5M4 7.5l4-4 4 4",
   down: "M8 3v9.5M4 8.5l4 4 4-4",
+  left: "M13 8H3.5M7.5 4l-4 4 4 4",
+  right: "M3 8h9.5M8.5 4l4 4-4 4",
   copy: "M6 6h7v7H6zM10 6V3H3v7h3",
   terminal:
     "M3 3h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM4.8 6l2 2-2 2M8.5 10h2.7",

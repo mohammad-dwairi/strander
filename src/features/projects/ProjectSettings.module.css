@@ -1,0 +1,14 @@
+/* Apart from what is changed often, at the end. */
+.danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-control);
+}
+
+.what {
+  color: var(--text-muted);
+}

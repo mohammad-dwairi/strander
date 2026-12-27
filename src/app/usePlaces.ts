@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { moved } from "../components/moved";
 import { keepIds, keptIds } from "./keptIds";
 
 /** What a project, or the workspace itself, has open. It stays while the person is in another project. */
@@ -72,6 +73,17 @@ export function usePlaces(workspaceId: string) {
           itemId: itemId === id ? neighbour(tabs, left, id) : itemId,
         };
       }),
+
+    /** Puts a tab before another one, or at the end when that is null. */
+    moveItem: (id: string, beforeId: string | null) =>
+      change(projectId, (place) => ({
+        ...place,
+        tabs: moved(place.tabs, id, beforeId),
+      })),
+
+    /** Puts the tab of a project before another one, or at the end when that is null. */
+    moveProject: (id: string, beforeId: string | null) =>
+      keep(moved(projectIds, id, beforeId)),
 
     /**
      * Closes the tab of a project, with all that is open in it. The one on screen gives its place to its neighbour, or

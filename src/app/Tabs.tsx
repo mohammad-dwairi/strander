@@ -1,6 +1,9 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
-import { type Listed, ListedIcon } from "./lists";
+import { MenuItem, MenuLine } from "../components/Menu";
+import { useTabOrder } from "../components/TabOrder";
+import { PRESENT_KEYS } from "../features/items/ItemActions";
+import { type Listed, listedAt, ListedIcon } from "./lists";
 import styles from "./Tabs.module.css";
 
 /** The tab of an item, or of the page with all of a kind. */
@@ -17,10 +20,47 @@ export interface TabsProps {
   readonly onHome: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
+  /** Puts a tab before another one, or at the end when that is null. */
+  readonly onMove: (id: string, beforeId: string | null) => void;
+  /** Goes to a document and presents it. */
+  readonly onPresent: (id: string) => void;
 }
 
-/** The home page of what is open, and the tabs beside it. */
-export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
+/** The home page of what is open, which stays the first, and the tabs beside it. */
+export function Tabs({
+  tabs,
+  openId,
+  onHome,
+  onOpen,
+  onClose,
+  onMove,
+  onPresent,
+}: TabsProps) {
+  const order = useTabOrder({
+    tabs: tabs.map(({ id, title }) => ({ id, name: title })),
+    onMove,
+    menuStart: (id) =>
+      // The page with all documents is none.
+      !listedAt(id) &&
+      tabs.some((tab) => tab.id === id && tab.what === "document") && (
+        <>
+          <MenuItem
+            icon={<Icon name="present" />}
+            name="Present"
+            shortcut={id === openId ? PRESENT_KEYS : undefined}
+            onAction={() => onPresent(id)}
+          />
+          <MenuLine />
+        </>
+      ),
+    menuEnd: (id) => (
+      <MenuItem
+        icon={<Icon name="close" />}
+        name="Close"
+        onAction={() => onClose(id)}
+      />
+    ),
+  });
   return (
     <nav aria-label="Tabs" className={styles.tabs}>
       <span className={styles.tab} data-open={!openId || undefined}>
@@ -36,7 +76,7 @@ export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
       {tabs.map(({ id, what, title }) => (
         <span
           key={id}
-          className={styles.tab}
+          {...order.tab(id, styles.tab)}
           data-open={id === openId || undefined}
         >
           <Button
@@ -56,6 +96,7 @@ export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
           </Button>
         </span>
       ))}
+      {order.over}
     </nav>
   );
 }

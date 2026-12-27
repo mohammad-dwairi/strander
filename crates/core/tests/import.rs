@@ -397,7 +397,10 @@ async fn should_make_the_goals_of_the_second_version_descriptions() {
         .unwrap();
 
     assert_eq!((projects.len(), projects[0].revision), (1, 3));
-    assert_eq!(projects[0].details.description.as_str(), "Ship it");
+    assert_eq!(
+        json!(projects[0].details),
+        json!({"name": "One", "description": "Ship it"})
+    );
 }
 
 #[tokio::test]
@@ -448,6 +451,13 @@ async fn should_read_the_items_of_every_older_version() {
                 .all(|item| item.kind == ItemKind::Document && item.revision == 3)
         );
         assert_eq!(items[0].linked, [id(12)]);
+        for (number, title) in [(11, "Zebra"), (12, "Ant")] {
+            let read = records.read_item(workspace, at, id(number)).await.unwrap();
+            assert_eq!(
+                json!(read.details),
+                json!({"title": title, "content": {"kind": "document", "text": "One leader.", "screens": "headings"}})
+            );
+        }
         let folders = records.list_folders(workspace, at).await.unwrap();
         let mut order: Vec<_> = (folders.iter().map(|folder| (folder.place, folder.id)))
             .chain(items.iter().map(|item| (item.place, item.id)))

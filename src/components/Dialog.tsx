@@ -19,6 +19,8 @@ export interface DialogProps {
   readonly isPending: boolean;
   /** Why the last try failed. */
   readonly problem?: string;
+  /** What stands apart from the task, under it. */
+  readonly apart?: ReactNode;
   /** Called when every field of the content is valid. The dialog stays open until the caller removes it. */
   readonly onSubmit: () => void;
   /** Called when the person leaves with Escape or "Cancel". */
@@ -33,6 +35,7 @@ export function Dialog({
   kind = "primary",
   isPending,
   problem,
+  apart,
   onSubmit,
   onClose,
 }: DialogProps) {
@@ -57,6 +60,7 @@ export function Dialog({
             <div className={styles.body}>
               {children}
               {problem && <Banner>{problem}</Banner>}
+              {apart}
             </div>
             <footer className={styles.footer}>
               <Button onPress={onClose}>Cancel</Button>

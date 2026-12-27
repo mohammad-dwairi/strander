@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { v7 as newId } from "uuid";
+import { moved } from "../../components/moved";
 import { createScreen, type Screen } from "../../components/terminal/screen";
 import type { CommandError } from "../../ipc/types/CommandError";
 import {
@@ -12,7 +13,7 @@ import {
 
 export interface OpenTerminal {
   readonly id: string;
-  /** "Local", and "Local (2)" for another one. */
+  /** "Local", and "Local (2)" for another one, until the person gives it a name. */
   readonly name: string;
   readonly screen: Screen;
 }
@@ -41,6 +42,9 @@ export interface Terminals {
   /** Opens another one. */
   readonly open: () => void;
   readonly select: (id: string) => void;
+  readonly rename: (id: string, name: string) => void;
+  /** Puts one before another, or at the end when that is null. What runs in them is not told. */
+  readonly move: (id: string, beforeId: string | null) => void;
   /** Ends one with everything that runs in it. The last one takes the panel with it. */
   readonly close: (id: string) => void;
 }
@@ -133,6 +137,21 @@ export function createTerminals(): Terminals {
     select(id) {
       state.list.find((one) => one.id === id)?.screen.focus();
       set({ currentId: id });
+    },
+    rename(id, name) {
+      set({
+        list: state.list.map((one) => (one.id === id ? { ...one, name } : one)),
+      });
+    },
+    move(id, beforeId) {
+      const ids = moved(
+        state.list.map((one) => one.id),
+        id,
+        beforeId,
+      );
+      set({
+        list: ids.map((id) => state.list.find((one) => one.id === id)!),
+      });
     },
     close(id) {
       drop(id, true);

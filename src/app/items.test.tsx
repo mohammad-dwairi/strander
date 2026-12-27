@@ -850,17 +850,38 @@ describe("a document that is presented", () => {
     expect(place().getAttribute("aria-label")).toBe("Screen 1 of 3");
   });
 
-  it("should be offered under the right button on its tab and its page", async () => {
-    await show("Raft in one page");
-    const page = screen.getByRole("article");
-    const onTab = tab("Raft in one page")!;
+  it("should be offered under the right button on its page and on its tab", async () => {
+    await show("Under 400 ms");
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: tab("Under 400 ms")!,
+    });
+    await screen.findByRole("menuitem", { name: /^Move left/ });
+    expect(screen.queryByRole("menuitem", { name: /^Present/ })).toBeNull();
+    await user.keyboard("{Escape}");
 
-    for (const target of [page, onTab]) {
-      await user.pointer({ keys: "[MouseRight]", target });
+    await user.click(tab("Home")!);
+    await user.click(button(/Raft in one page/));
+    for (const isOpen of [true, false]) {
+      if (!isOpen) await user.click(tab("Under 400 ms")!);
+      await user.pointer({
+        keys: "[MouseRight]",
+        target: tab("Raft in one page")!,
+      });
       await screen.findByRole("menuitem", { name: /^Present/ });
-      await user.keyboard("{Escape}");
-      expect(screen.queryByRole("menu")).toBeNull();
+      expect(screen.getAllByRole("menu")).toHaveLength(1);
+      if (isOpen) await user.keyboard("{Escape}");
     }
+    await user.click(screen.getByRole("menuitem", { name: /^Present/ }));
+    await screen.findByRole("dialog", { name: "Presenting Raft in one page" });
+    await user.keyboard("{Escape}");
+
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("article"),
+    });
+    await screen.findByRole("menuitem", { name: /^Present/ });
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
   });
 
   it("should be offered for a document alone", async () => {
