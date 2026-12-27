@@ -156,7 +156,7 @@ describe("an AI app that uses the built app", () => {
     await entry.waitForDisplayed();
     await $("button[aria-label=Trackers]").click();
     await $("section[aria-label=Trackers]").$("button*=Payments").click();
-    const moved = $("main button[data-agent]");
+    const moved = $("main li > [data-agent]");
     await expect(moved).toHaveText(
       expect.stringMatching(/Moved by Claude Code/) as unknown as string,
     );

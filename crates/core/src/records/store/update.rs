@@ -29,6 +29,7 @@ pub(super) const STEPS: &[Step] = &[
     know_worktrees,
     know_pull_requests,
     know_reviews,
+    know_pull_requests_of_tickets,
     know_announcements,
 ];
 
@@ -152,6 +153,23 @@ fn know_reviews(transaction: &Transaction<'_>) -> Result<(), RecordError> {
            updated_at INTEGER NOT NULL
          ) STRICT;
          CREATE INDEX review_comments_by_review ON review_comments (review_id);",
+    )?;
+    Ok(())
+}
+
+/// A ticket can be linked to pull requests from now on. None was before.
+fn know_pull_requests_of_tickets(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE ticket_pull_requests (
+           number INTEGER PRIMARY KEY,
+           id TEXT NOT NULL UNIQUE,
+           ticket_id TEXT NOT NULL REFERENCES tickets (id),
+           codebase_id TEXT NOT NULL REFERENCES codebases (id),
+           repository TEXT NOT NULL,
+           pull_request INTEGER NOT NULL,
+           UNIQUE (ticket_id, codebase_id, repository, pull_request)
+         ) STRICT;
+         CREATE INDEX ticket_pull_requests_by_codebase ON ticket_pull_requests (codebase_id, repository, pull_request);",
     )?;
     Ok(())
 }

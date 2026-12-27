@@ -138,6 +138,10 @@ impl Store {
             };
             let operation = at.begin(transaction, OffsetDateTime::now_utc())?;
             reviews::delete_all_of(transaction, &operation, id)?;
+            transaction.execute(
+                "DELETE FROM ticket_pull_requests WHERE codebase_id = ?1",
+                [id],
+            )?;
             transaction.execute("DELETE FROM codebases WHERE id = ?1", [id])?;
             operation.deleted(Record::Codebase, id, &codebase)
         })

@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { Banner } from "../components/Banner";
+import { askedOf, linkedPulls } from "../features/github/linked";
+import { pullRequestTabId } from "../features/github/places";
+import { useLinkedPulls } from "../features/github/queries";
+import { TicketsOfPullRequest } from "../features/trackers/LinkedPullRequests";
 import { LinkedTickets } from "../features/trackers/LinkedTickets";
 import { KindMark, TrackerIcon } from "../features/trackers/Marks";
 import { trackerTabAt, trackerTabId } from "../features/trackers/places";
@@ -24,6 +28,7 @@ import { startOf, TrackerPage } from "../features/trackers/TrackerPage";
 import { TrackersPanel } from "../features/trackers/TrackersPanel";
 import { firstView, type TrackerView } from "../features/trackers/view";
 import { errorWords } from "../features/words";
+import type { Codebase } from "../ipc/types/Codebase";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { TicketKind } from "../ipc/types/TicketKind";
 import type { TicketProperty } from "../ipc/types/TicketProperty";
@@ -38,6 +43,8 @@ export interface TrackerSpaceOptions {
   readonly tabs: readonly string[];
   readonly openId?: string;
   readonly items: readonly ItemSummary[];
+  /** Those of the project. */
+  readonly codebases?: readonly Codebase[];
   readonly writings: TicketWritings;
   readonly now: Date;
   /** Goes to a tab, of a tracker, of a ticket or of an item. */
@@ -64,6 +71,7 @@ export function useTrackerSpace({
   tabs,
   openId,
   items,
+  codebases = [],
   writings,
   now,
   onOpen,
@@ -87,6 +95,13 @@ export function useTrackerSpace({
   const place = trackerTabAt(openId);
   const work = place && works.get(place.trackerId);
   const ticket = work?.ticket(place?.ticketId);
+  // Of the tracker on screen alone, because GitHub is asked for it.
+  const links = work?.tickets.flatMap(({ pullRequests }) => pullRequests) ?? [];
+  const pulls = linkedPulls(
+    codebases,
+    useLinkedPulls(workspaceId, projectId, askedOf(codebases, links)),
+    (link) => onOpen(pullRequestTabId(link)),
+  );
   // One that is gone has no page. Until it is read, nothing is known of it.
   const isOpen =
     place !== undefined &&
@@ -126,6 +141,7 @@ export function useTrackerSpace({
       writings,
       items,
       onOpenItem: onOpen,
+      pulls,
     };
   const deleted =
     ask?.do === "delete-ticket" ? work?.ticket(ask.id) : undefined;
@@ -208,6 +224,7 @@ export function useTrackerSpace({
             view={view}
             onView={(change) => setView(place.trackerId, change)}
             now={now}
+            pulls={pulls}
             onOpenTab={(id) => open(place.trackerId, id)}
             onNew={(properties) => newTicket("task", properties)}
             onDelete={({ id }) => setAsk({ do: "delete-ticket", id })}
@@ -270,6 +287,22 @@ export function useTrackerSpace({
           workspaceId={workspaceId}
           projectId={projectId}
           itemId={itemId}
+          onOpen={open}
+        />
+      ),
+
+    /** The tickets that are linked to a pull request, for its page. */
+    linkedToPull: (codebaseId: string, number: number) =>
+      projectId &&
+      list && (
+        <TicketsOfPullRequest
+          codebase={{ workspaceId, projectId, id: codebaseId }}
+          number={number}
+          trackers={list.map(({ tracker }) => ({
+            workspaceId,
+            projectId,
+            id: tracker.id,
+          }))}
           onOpen={open}
         />
       ),

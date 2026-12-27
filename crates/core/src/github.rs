@@ -11,7 +11,7 @@ mod pull;
 mod review;
 mod run;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use serde::Deserialize;
@@ -29,7 +29,12 @@ pub use pull::{
 pub use review::{SendError, Verdict, send};
 use run::Program;
 
-const LIST: &str = include_str!("github/list.graphql");
+const LIST: &str = concat!(
+    include_str!("github/list.graphql"),
+    include_str!("github/row.graphql")
+);
+/// What is asked of a pull request that is a row, whatever asks for it.
+const ROW: &str = include_str!("github/row.graphql");
 const READ: &str = include_str!("github/read.graphql");
 const FILE: &str = include_str!("github/file.graphql");
 
@@ -102,6 +107,33 @@ impl GitHub {
         });
         let list: pull::List = self.query(LIST, variables).await?;
         list.read().ok_or(GitHubError::NotShown)
+    }
+
+    /// What these pull requests come to, open or not. One that is not there is left out.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`GitHub::pull_requests`] does.
+    pub async fn pull_requests_by_number(
+        &self,
+        repository: &GitHubRepository,
+        numbers: &[u32],
+    ) -> Result<Vec<PullRequest>, GitHubError> {
+        if numbers.is_empty() {
+            return Ok(vec![]);
+        }
+        // Each gets a name of its own in one question, and nothing but numbers of Rust goes into its text.
+        let each: String = (numbers.iter().collect::<BTreeSet<_>>().iter())
+            .map(|number| format!("    n{number}: pullRequest(number: {number}) {{ ...Row }}\n"))
+            .collect();
+        let query = format!(
+            "query ($owner: String!, $name: String!) {{\n  repository(owner: $owner, name: $name) {{\n{each}  }}\n}}\n{ROW}"
+        );
+        let variables = json!({ "owner": repository.owner(), "name": repository.name() });
+        let found: OfRepository<BTreeMap<String, Option<pull::Row>>> =
+            self.query(&query, variables).await?;
+        let found = found.repository.ok_or(GitHubError::NotShown)?;
+        Ok(found.into_values().flatten().map(pull::Row::read).collect())
     }
 
     /// A pull request with its checks, its commits and what was said about it.

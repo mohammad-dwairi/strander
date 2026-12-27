@@ -7,11 +7,13 @@ use serde::Deserialize;
 use strander_core::code::Way;
 use strander_core::git::{CommitId, FileStates};
 use strander_core::github::{
-    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequestFiles, PullRequestRead,
-    PullRequests, Verdict,
+    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequest, PullRequestFiles,
+    PullRequestRead, PullRequests, Verdict,
 };
-use strander_core::records::{Codebase, CommentText, Records, Review, ReviewAt, ReviewSpot};
-use strander_core::values::{Id, Text};
+use strander_core::records::{
+    Codebase, CommentText, LinkedTicket, Records, Review, ReviewAt, ReviewSpot, Ticket, TrackerAt,
+};
+use strander_core::values::{Id, List, Text};
 use tauri::State;
 use ts_rs::TS;
 
@@ -38,6 +40,45 @@ pub struct PullRequestAccess {
 pub struct PullRequestOfCodebase {
     codebase: CodebaseOfProject,
     number: u32,
+}
+
+/// The most pull requests that are asked for at once.
+const MOST_AT_ONCE: usize = 100;
+
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct NumbersOfPullRequests {
+    codebase: CodebaseOfProject,
+    #[ts(type = "number[]")]
+    numbers: List<u32, MOST_AT_ONCE>,
+}
+
+/// A pull request to link a ticket to.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewPullRequestLink {
+    tracker: TrackerAt,
+    #[ts(type = "string")]
+    ticket_id: Id,
+    /// Of the link.
+    #[ts(type = "string")]
+    id: Id,
+    codebase: CodebaseOfProject,
+    number: u32,
+}
+
+/// The link of a ticket to a pull request, by its id.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestLink {
+    tracker: TrackerAt,
+    #[ts(type = "string")]
+    ticket_id: Id,
+    #[ts(type = "string")]
+    id: Id,
 }
 
 /// The page of GitHub to open: that of a pull request, or with all of them.
@@ -131,6 +172,56 @@ pub async fn list_pull_requests(
     let Checked(args) = args;
     let repository = args.on_github(&records).await?;
     Ok(github.pull_requests(&repository).await?)
+}
+
+/// What the pull requests come to that tickets are linked to.
+#[tauri::command]
+pub async fn list_pull_requests_by_number(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<NumbersOfPullRequests>,
+) -> Result<Vec<PullRequest>, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github
+        .pull_requests_by_number(&repository, args.numbers.as_slice())
+        .await?)
+}
+
+/// The tickets that are linked to a pull request.
+#[tauri::command]
+pub async fn list_tickets_of_pull_request(
+    records: State<'_, Records>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<Vec<LinkedTicket>, CommandError> {
+    let Checked(args) = args;
+    let of = args.codebase.review(&records, args.number).await?;
+    Ok(records.list_tickets_of_pull_request(of).await?)
+}
+
+/// Links a ticket to a pull request of a codebase of its project.
+#[tauri::command]
+pub async fn link_pull_request(
+    records: State<'_, Records>,
+    args: Checked<NewPullRequestLink>,
+) -> Result<Ticket, CommandError> {
+    let Checked(args) = args;
+    let to = args.codebase.review(&records, args.number).await?;
+    Ok(records
+        .link_pull_request(args.tracker, args.ticket_id, args.id, to)
+        .await?)
+}
+
+/// Takes the link of a ticket to a pull request away.
+#[tauri::command]
+pub async fn unlink_pull_request(
+    records: State<'_, Records>,
+    args: Checked<PullRequestLink>,
+) -> Result<Ticket, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .unlink_pull_request(args.tracker, args.ticket_id, args.id)
+        .await?)
 }
 
 /// A pull request with its checks, its commits and what was said about it.

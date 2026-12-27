@@ -40,6 +40,7 @@ pub struct PullRequest {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,
+    pub state: PullRequestState,
     pub is_draft: bool,
     /// Whether it cannot be merged because of what the other branch got since. GitHub can need a moment to know.
     pub has_conflicts: bool,
@@ -306,12 +307,13 @@ struct OpenOnes {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Row {
+pub(super) struct Row {
     number: u32,
     title: String,
     author: Option<Actor>,
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
+    state: PullRequestState,
     is_draft: bool,
     mergeable: Mergeable,
     review_decision: Option<ReviewDecision>,
@@ -370,12 +372,13 @@ impl List {
 }
 
 impl Row {
-    fn read(self) -> PullRequest {
+    pub(super) fn read(self) -> PullRequest {
         PullRequest {
             number: self.number,
             title: line(&self.title),
             author: name_of(self.author),
             updated_at: self.updated_at,
+            state: self.state,
             is_draft: self.is_draft,
             has_conflicts: self.mergeable == Mergeable::Conflicting,
             decision: self.review_decision,

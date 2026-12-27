@@ -39,6 +39,7 @@ const ticket = (
   criteriaCount: 0,
   commentCount: 0,
   linkCount: 0,
+  pullRequests: [],
   createdAt: at,
   updatedAt: at,
   ...more,

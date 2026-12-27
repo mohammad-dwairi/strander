@@ -11,7 +11,7 @@ export type Tone = "good" | "bad" | "busy" | "plain";
 
 export interface Said {
   readonly tone: Tone;
-  readonly icon: IconName;
+  readonly icon?: IconName;
   readonly words: string;
 }
 
@@ -35,6 +35,17 @@ export function rowWords(one: PullRequest): Said | undefined {
   if (one.decision === "approved") return good("Approved");
   if (one.checks === "passed") return good("Checks passed");
   return undefined;
+}
+
+/** The same for one that a ticket is linked to, which can be merged by now. Something is always said of it. */
+export function linkedWords(one: PullRequest): Said {
+  if (one.state === "merged") return good("Merged");
+  if (one.state === "closed") return bad("Closed");
+  const said = rowWords(one);
+  if (said) return said;
+  return one.isDraft
+    ? { tone: "plain", icon: "pencil", words: "Draft" }
+    : { tone: "plain", words: "Open" };
 }
 
 const count = (checks: readonly Check[], state: CheckState) =>

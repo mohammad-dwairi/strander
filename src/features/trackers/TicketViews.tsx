@@ -24,6 +24,7 @@ export interface TicketBesideProps
 export function TicketBeside({
   items,
   onOpenItem,
+  pulls,
   onOpenTab,
   onDelete,
   onClose,
@@ -53,7 +54,16 @@ export function TicketBeside({
         <TicketBody key={summary.id} {...of} isBeside>
           <div className={styles.properties}>
             <TicketProperties
-              {...{ tracker, work, summary, now, items, onOpen, onOpenItem }}
+              {...{
+                tracker,
+                work,
+                summary,
+                now,
+                items,
+                onOpen,
+                onOpenItem,
+                pulls,
+              }}
             />
           </div>
         </TicketBody>

@@ -14,6 +14,9 @@ import { Icon } from "../../components/Icon";
 import { Menu, MenuItem } from "../../components/Menu";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { TicketProperty } from "../../ipc/types/TicketProperty";
+import type { LinkedPullRequest } from "../../ipc/types/LinkedPullRequest";
+import type { LinkedPulls } from "../github/linked";
+import { SaidOf } from "../github/Said";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
 import type { TrackerAt } from "../../ipc/types/TrackerAt";
 import { dayName, dayOf, nearDays } from "../home/days";
@@ -38,6 +41,7 @@ export interface TicketPropertiesProps {
   readonly items: readonly ItemSummary[];
   readonly onOpen: (ticketId: string) => void;
   readonly onOpenItem: (id: string) => void;
+  readonly pulls: LinkedPulls;
 }
 
 /** The choices about a ticket, each with a menu, and the plans, documents and canvases that it is linked to. */
@@ -49,6 +53,7 @@ export function TicketProperties({
   items,
   onOpen,
   onOpenItem,
+  pulls,
 }: TicketPropertiesProps) {
   const { id, kind, labels, points, due, priority } = summary;
   const task = useTicketTask(tracker);
@@ -276,6 +281,24 @@ export function TicketProperties({
             ))}
           </ul>
         )}
+        {summary.pullRequests.length > 0 && (
+          <ul aria-label="Pull requests" className={details.list}>
+            {summary.pullRequests.map((link) => (
+              <PullOfTicket
+                key={link.id}
+                link={link}
+                pulls={pulls}
+                onUnlink={() =>
+                  task.mutate({
+                    id,
+                    do: "unlink-pull-request",
+                    linkId: link.id,
+                  })
+                }
+              />
+            ))}
+          </ul>
+        )}
         {others.length > 0 ? (
           <LinkPicker
             label="Link a plan, document or canvas"
@@ -283,7 +306,7 @@ export function TicketProperties({
             onPick={(id) => link(id, true)}
           />
         ) : (
-          linked.length === 0 && (
+          linked.length + summary.pullRequests.length === 0 && (
             <p className={details.nothing}>
               There is no plan, document or canvas here to link to yet.
             </p>
@@ -292,6 +315,44 @@ export function TicketProperties({
       </section>
       {task.error && <Banner>{errorWords(task.error)}</Banner>}
     </>
+  );
+}
+
+function PullOfTicket({
+  link,
+  pulls,
+  onUnlink,
+}: {
+  readonly link: LinkedPullRequest;
+  readonly pulls: LinkedPulls;
+  readonly onUnlink: () => void;
+}) {
+  const said = pulls.said(link);
+  const open = pulls.opens(link);
+  const about = (
+    <>
+      <Icon name="pull-request" />
+      <span className={details.name}>#{link.number}</span>
+      {said && <SaidOf said={said} />}
+    </>
+  );
+  return (
+    <li className={details.link}>
+      {open ? (
+        <Button className={details.row} onPress={open}>
+          {about}
+        </Button>
+      ) : (
+        <span className={details.row}>{about}</span>
+      )}
+      <Button
+        aria-label={`Remove the link to #${link.number}`}
+        className={details.remove}
+        onPress={onUnlink}
+      >
+        <Icon name="close" />
+      </Button>
+    </li>
   );
 }
 

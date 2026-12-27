@@ -90,6 +90,7 @@ const make = (
       criteriaCount: 0,
       commentCount: 0,
       linkCount: 0,
+      pullRequests: [],
       ...dates,
       ...chosen(properties),
     },

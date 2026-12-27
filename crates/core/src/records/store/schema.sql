@@ -282,6 +282,18 @@ CREATE TABLE ticket_links (
 ) STRICT;
 CREATE INDEX ticket_links_by_item ON ticket_links (item_id);
 
+-- The pull requests on GitHub that a ticket is linked to. What each comes to is asked of GitHub and kept nowhere.
+CREATE TABLE ticket_pull_requests (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  ticket_id TEXT NOT NULL REFERENCES tickets (id),
+  codebase_id TEXT NOT NULL REFERENCES codebases (id),
+  repository TEXT NOT NULL,
+  pull_request INTEGER NOT NULL,
+  UNIQUE (ticket_id, codebase_id, repository, pull_request)
+) STRICT;
+CREATE INDEX ticket_pull_requests_by_codebase ON ticket_pull_requests (codebase_id, repository, pull_request);
+
 -- One thing that somebody did, with all that it changed. An id is never given twice, and a later operation has a higher
 -- one, so whoever has read up to an id finds everything since.
 CREATE TABLE operations (

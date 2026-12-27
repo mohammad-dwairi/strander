@@ -10,7 +10,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::Writing;
 use super::columns::{Json, Moment, Word};
-use crate::records::{Actor, RecordError};
+use crate::records::{Actor, LinkedPullRequest, RecordError};
 use crate::values::Id;
 
 /// How long a change is kept.
@@ -42,6 +42,8 @@ pub(super) enum Record {
     Attachment,
     /// Between a ticket and a plan, a document or a canvas.
     Reference,
+    /// Between a ticket and a pull request on GitHub.
+    PullRequest,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -248,6 +250,16 @@ impl<'t> Operation<'t> {
         self.paired(Record::Reference, ticket, item, is_linked)
     }
 
+    /// The same for a ticket and a pull request.
+    pub(super) fn linked_pull_request(
+        &self,
+        ticket: Id,
+        link: &LinkedPullRequest,
+        is_linked: bool,
+    ) -> Result<(), RecordError> {
+        self.joined(Record::PullRequest, ticket, value(link)?, is_linked)
+    }
+
     fn paired(
         &self,
         record: Record,
@@ -255,10 +267,19 @@ impl<'t> Operation<'t> {
         other: Id,
         is_linked: bool,
     ) -> Result<(), RecordError> {
-        let pair = Some(json!([one, other]));
+        self.joined(record, one, json!([one, other]), is_linked)
+    }
+
+    fn joined(
+        &self,
+        record: Record,
+        one: Id,
+        link: Value,
+        is_linked: bool,
+    ) -> Result<(), RecordError> {
         let (action, before, after) = match is_linked {
-            true => (Action::Create, None, pair),
-            false => (Action::Delete, pair, None),
+            true => (Action::Create, None, Some(link)),
+            false => (Action::Delete, Some(link), None),
         };
         self.add(action, record, Some(one), before, after)
     }

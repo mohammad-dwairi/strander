@@ -44,8 +44,9 @@ const HAS_WORKTREES: u32 = 11;
 const HAS_PULL_REQUESTS: u32 = 12;
 /// The first version that keeps reviews.
 const HAS_REVIEWS: u32 = 13;
+const HAS_PULL_REQUESTS_OF_TICKETS: u32 = 14;
 /// The first version with announcements.
-const HAS_ANNOUNCEMENTS: u32 = 14;
+const HAS_ANNOUNCEMENTS: u32 = 15;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -124,6 +125,7 @@ async fn fill(records: &Records) {
     fill_by_app(records).await;
     fill_codebase(records).await;
     fill_review(records).await;
+    fill_linked_pull_request(records).await;
     fill_announcements(records).await;
 }
 
@@ -314,6 +316,19 @@ async fn check_review(records: &Records) {
     has(&review["comments"][0], &comment);
 }
 
+async fn fill_linked_pull_request(records: &Records) {
+    let linked = records.link_pull_request(tracker(), id(STORY), id(95), review());
+    linked.await.unwrap();
+}
+
+async fn check_linked_pull_request(records: &Records) {
+    let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+    assert_eq!(
+        to_value(story.summary.pull_requests).unwrap(),
+        json!([{"id": id(95), "codebaseId": id(81), "repository": "acme/shop", "number": 7}])
+    );
+}
+
 fn has(found: &impl Serialize, expected: &Value) {
     let found = to_value(found).unwrap();
     let expected = expected.as_object().unwrap();
@@ -424,6 +439,10 @@ async fn check(records: &Records, version: u32) {
         fill_review(records).await;
     }
     check_review(records).await;
+    if version < HAS_PULL_REQUESTS_OF_TICKETS {
+        fill_linked_pull_request(records).await;
+    }
+    check_linked_pull_request(records).await;
     if version < HAS_ANNOUNCEMENTS {
         fill_announcements(records).await;
     }

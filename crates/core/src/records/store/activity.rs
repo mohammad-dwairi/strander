@@ -188,7 +188,7 @@ fn activity_of(
     };
     let place = match kept.record {
         Record::Item | Record::Link => item_place(transaction, id)?,
-        Record::Ticket | Record::Reference => ticket_place(transaction, id)?,
+        Record::Ticket | Record::Reference | Record::PullRequest => ticket_place(transaction, id)?,
         Record::Tracker => tracker_place(transaction, Some(id))?,
         Record::Column => tracker_place(
             transaction,
@@ -226,7 +226,10 @@ fn activity(
     let undone_by = undone_by(transaction, kept.operation)?;
     let is_kept = kept.actor.app().is_some()
         && kept.action == Action::Create
-        && !matches!(kept.record, Record::Link | Record::Reference)
+        && !matches!(
+            kept.record,
+            Record::Link | Record::Reference | Record::PullRequest
+        )
         && undone_by.is_none()
         && check_creation(transaction, &kept) == Err(RecordError::ChangedSince);
     Ok(Activity {
@@ -244,7 +247,7 @@ fn activity(
 /// That something is gone which its own app had created: of all deletions the list has these alone.
 fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
     match (kept.record, kept.action) {
-        (Record::Link | Record::Reference, _) => Ok(None),
+        (Record::Link | Record::Reference | Record::PullRequest, _) => Ok(None),
         (record, Action::Delete) => {
             let kind = kept.after.as_ref().map(|after| after["kind"].clone());
             let what = read(kind.map_or_else(|| value(&record), Ok)?)?;
@@ -256,8 +259,8 @@ fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
 
 fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, RecordError> {
     let did = match (kept.record, kept.action, &kept.before, &kept.after) {
-        (Record::Link | Record::Reference, Action::Create, ..) => Did::Link,
-        (Record::Link | Record::Reference, Action::Delete, ..) => Did::Unlink,
+        (Record::Link | Record::Reference | Record::PullRequest, Action::Create, ..) => Did::Link,
+        (Record::Link | Record::Reference | Record::PullRequest, Action::Delete, ..) => Did::Unlink,
         (Record::Comment | Record::ReviewComment, Action::Create, _, Some(_)) => Did::Comment,
         (Record::Criterion, Action::Create, _, Some(_)) => Did::AddCriterion,
         (Record::Comment | Record::ReviewComment, Action::Change, _, Some(_)) => Did::ChangeComment,

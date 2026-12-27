@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon, LargeIcon } from "../components/Icon";
 import { codebaseName } from "../features/code/places";
 import {
@@ -26,6 +26,8 @@ export interface PullRequestSpaceProps {
   readonly onOpen: (id: string) => void;
   readonly onClose: (ids: string[]) => void;
   readonly onTerminal: () => void;
+  /** The items of trackers that a pull request is linked to. */
+  readonly linkedTo: (codebaseId: string, number: number) => ReactNode;
 }
 
 /** What each part of the window shows of the pull requests of a project. */
@@ -40,6 +42,7 @@ export function usePullRequestSpace({
   onOpen,
   onClose,
   onTerminal,
+  linkedTo,
 }: PullRequestSpaceProps) {
   /** What the person looks at in each pull request, by the id of its tab. */
   const [views, setViews] = useState<Readonly<Record<string, PullRequestView>>>(
@@ -121,6 +124,7 @@ export function usePullRequestSpace({
         view={views[openId] ?? firstView}
         onView={(view) => setViews((all) => ({ ...all, [openId]: view }))}
         onTerminal={onTerminal}
+        linked={linkedTo(open.codebaseId, open.number)}
         now={now}
       />
     ),
