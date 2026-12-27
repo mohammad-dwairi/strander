@@ -1,0 +1,144 @@
+import { $, $$, browser, expect } from "@wdio/globals";
+import { v7 as newId } from "uuid";
+import { hostileSamples } from "../src/components/markdown/hostile.ts";
+
+interface Core {
+  readonly __TAURI_INTERNALS__: {
+    readonly invoke: (command: string, args: object) => Promise<unknown>;
+  };
+}
+
+/** Calls a command as the page does. */
+const call = (command: string, args: object) =>
+  browser.execute(
+    (command, args) =>
+      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    command,
+    args,
+  );
+
+describe("a canvas in the built app", () => {
+  const workspaceId = newId();
+  const projectId = newId();
+  const id = newId();
+  const workspace = `Workspace ${workspaceId}`;
+  const name = `Project ${projectId}`;
+  const cards = hostileSamples.map(({ text }, at) => ({
+    type: "text",
+    id: newId(),
+    x: (at % 8) * 300,
+    y: Math.floor(at / 8) * 200,
+    width: 260,
+    height: 120,
+    colour: at % 2 === 0 ? "red" : null,
+    text,
+  }));
+  const edge = {
+    id: newId(),
+    fromNode: cards[0].id,
+    fromSide: "right",
+    fromEnd: "none",
+    toNode: cards[1].id,
+    toSide: "left",
+    toEnd: "arrow",
+    colour: "cyan",
+    label: "<img src=x onerror=alert(1)>",
+  };
+  const lastCard = async () => {
+    const item = await call("read_item", { workspaceId, projectId, id });
+    const { details } = item as {
+      details: { content: { nodes: typeof cards } };
+    };
+    return details.content.nodes.at(-1)!;
+  };
+
+  before(async () => {
+    await browser.switchToWindow("main");
+    await call("create_workspace", { id: workspaceId, name: workspace });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
+    await call("create_project", {
+      workspaceId,
+      id: projectId,
+      details: { name, description: "" },
+    });
+    await call("create_item", {
+      workspaceId,
+      projectId,
+      id,
+      folderId: null,
+      details: {
+        title: "Hostile canvas",
+        content: { kind: "canvas", nodes: cards, edges: [edge] },
+      },
+    });
+    await browser.refresh();
+    await $("main").$(`button*=${workspace}`).click();
+    await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
+    await $("main").$("button*=Hostile canvas").click();
+    await $("[aria-label=Board]").waitForDisplayed();
+  });
+
+  after(() =>
+    call("delete_project", { workspaceId, id: projectId, revision: 1 }),
+  );
+
+  it("should fit on the screen, with every card in its place", async () => {
+    // The places and the zoom are styles that the content policy has to leave to the page.
+    const isInPlace = await browser.execute(
+      (first, last) => {
+        const boxOf = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        const board = boxOf("[aria-label=Board]");
+        const one = boxOf(`[data-part="${first}"][role=group]`);
+        const other = boxOf(`[data-part="${last}"][role=group]`);
+        return (
+          one.left > board.left &&
+          one.top > board.top &&
+          other.bottom < board.bottom &&
+          other.top > one.bottom
+        );
+      },
+      cards[0].id,
+      cards.at(-1)!.id,
+    );
+    expect(isInPlace).toBe(true);
+    expect(await $$("[aria-label=Board] path").length).toBeGreaterThan(0);
+  });
+
+  it("should draw every hostile text, and nothing in it should act", async () => {
+    await expect($("[aria-label=Board]")).toHaveText(
+      expect.stringContaining(edge.label),
+    );
+    const found = await browser.execute(() => ({
+      acted: "hostile" in window,
+      path: location.pathname,
+      elements: [
+        ...document.querySelectorAll(
+          "[aria-label=Board] :is(a, img, script, iframe, form, svg[onload], meta, style, [style*=fixed])",
+        ),
+      ].map(({ outerHTML }) => outerHTML),
+    }));
+    expect(found).toEqual({ acted: false, path: "/", elements: [] });
+  });
+
+  it("should take a new card that is written and moved", async () => {
+    await $("button[aria-label='Add a card']").click();
+    await browser.waitUntil(() =>
+      browser.execute(
+        () => document.activeElement?.getAttribute("aria-label") === "Card",
+      ),
+    );
+    for (const key of "Pays **now**") await browser.keys(key);
+    await $("strong=now").waitForDisplayed();
+    await browser.keys("Escape");
+    await browser.waitUntil(
+      async () => (await lastCard()).text === "Pays **now**",
+    );
+    const { x } = await lastCard();
+
+    await browser.keys("ArrowRight");
+
+    await browser.waitUntil(async () => (await lastCard()).x === x + 20);
+  });
+});

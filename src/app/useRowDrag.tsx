@@ -14,6 +14,7 @@ import {
   type Movable,
   type Spot,
 } from "../features/folders/tree";
+import { itemDragType } from "../features/items/itemDragType";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import styles from "./Contents.module.css";
@@ -79,7 +80,15 @@ export function useRowDrag({ folders, items, first, onMove }: RowDrag) {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: ([key]) => {
       dragged.current = movable(key);
-      return dragged.current ? [{ [rowType]: dragged.current.name }] : [];
+      const what = dragged.current;
+      if (!what) return [];
+      const item = items.find(
+        ({ id, kind }) => id === key && kind !== "scratch",
+      );
+      // A canvas takes an item too, which it shows on a card.
+      return [
+        { [rowType]: what.name, ...(item && { [itemDragType]: item.id }) },
+      ];
     },
     renderDragPreview: ([{ [rowType]: name }]) => (
       <div className={styles.preview}>{name}</div>

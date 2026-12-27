@@ -1,0 +1,73 @@
+.selection,
+.tools,
+.stack {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    var(--shadow-card);
+}
+
+.selection {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.tools {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-default);
+}
+
+.tool > svg {
+  color: var(--text-muted);
+}
+
+.tool:hover {
+  background: var(--bg-button-hover);
+  color: var(--text-strong);
+}
+
+.view {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack {
+  flex-direction: column;
+}
+
+.stack button[data-disabled] {
+  opacity: 0.4;
+}
+
+.swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border: 1.5px solid var(--ink, var(--line-field));
+  border-radius: 50%;
+  background: var(--ink, transparent);
+}

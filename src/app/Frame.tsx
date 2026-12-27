@@ -9,6 +9,7 @@ import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
+import { CanvasPage } from "../features/canvas/CanvasPage";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
@@ -77,8 +78,7 @@ type OpenDialog =
   | "rename-workspace"
   | "new-project"
   | "project-settings"
-  | "new-plan"
-  | "new-document"
+  | `new-${(typeof projectKinds)[number]}`
   | "rename-item"
   | "delete-item";
 
@@ -166,12 +166,13 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
-    ...(items.data ? [] : (["plan", "document"] as const)),
+    ...(items.data ? [] : projectKinds),
     ...(own.data ? [] : (["scratch"] as const)),
     ...(canCreate ? [] : (["project"] as const)),
   ];
   const newScratch = useCreateItem();
   const close = () => setDialog(undefined);
+  const newKind = projectKinds.find((kind) => dialog === `new-${kind}`);
   // What is written is saved, and ends, wherever the person goes.
   const goTo = (id?: string) => {
     // Its own tab leads nowhere else, so what is written in it goes on.
@@ -270,9 +271,10 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     openItem(id, project?.id);
     setPresentedId(id);
   };
-  /** Opens the menu of the open item beside the pointer, on its page. */
+  /** Opens the menu of the open item beside the pointer, on its page. A part of it with a menu of its own opens that one. */
   const openMenu = (event: MouseEvent) => {
-    if (!place || hasOwnMenu(event.nativeEvent)) return;
+    if (!place || event.defaultPrevented || hasOwnMenu(event.nativeEvent))
+      return;
     event.preventDefault();
     setMenuAt({ x: event.clientX, y: event.clientY });
   };
@@ -505,7 +507,16 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       </Banner>
                     </div>
                   )}
-                  {place && (
+                  {place && item.kind === "canvas" && (
+                    <CanvasPage
+                      key={place.id}
+                      place={place}
+                      items={itemList}
+                      writings={writings}
+                      onOpen={(id) => openItem(id, project?.id)}
+                    />
+                  )}
+                  {place && item.kind !== "canvas" && (
                     <ItemPage
                       key={place.id}
                       place={place}
@@ -655,11 +666,11 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
           onClose={close}
         />
       )}
-      {(dialog === "new-plan" || dialog === "new-document") && (
+      {newKind && (
         <NewItem
           workspaceId={workspace.id}
           projectId={project?.id ?? null}
-          kind={dialog === "new-plan" ? "plan" : "document"}
+          kind={newKind}
           folder={newIn}
           onCreated={(created) => {
             openItem(created.id, project?.id);

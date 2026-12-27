@@ -30,7 +30,7 @@ export const rowKeys = {
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
   readonly onOpen: (id: string) => void;
-  /** Creates a plan or a document in what is open, in a folder of it, and a scratch in the workspace. */
+  /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in the workspace. */
   readonly onCreate: (what: Listed, folder?: Folder) => void;
   /** Does something with folders that asks first. */
   readonly onTask: (task: FolderTask) => void;
@@ -77,6 +77,7 @@ export function newItems(props: CreateItemsProps, isWhole = false): ReactNode {
     <>
       {newItem("plan", name(kindWords.plan.one), props)}
       {newItem("document", name(kindWords.document.one), props)}
+      {newItem("canvas", name(kindWords.canvas.one), props)}
       <MenuItem
         icon={<Icon name="folder-plus" />}
         name={name("folder")}

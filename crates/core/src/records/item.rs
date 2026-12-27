@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
+use super::canvas::Canvas;
 use crate::values::{Id, Line, List, Text};
 
 /// An item as the page gets it.
@@ -76,6 +77,7 @@ pub struct RecentItem {
 pub enum ItemKind {
     Plan,
     Document,
+    Canvas,
     Scratch,
 }
 
@@ -96,6 +98,7 @@ pub struct ItemDetails {
 pub enum Content {
     Plan(Plan),
     Document(Document),
+    Canvas(Canvas),
     Scratch(Scratch),
 }
 
@@ -185,6 +188,7 @@ pub enum Section {
     Steps,
     OpenQuestions,
     Text,
+    Cards,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -201,7 +205,7 @@ impl ItemKind {
     /// Whether a project has items of this kind, or else a workspace itself.
     pub(super) fn is_in(self, project: Option<Id>) -> bool {
         match self {
-            Self::Plan | Self::Document => true,
+            Self::Plan | Self::Document | Self::Canvas => true,
             Self::Scratch => project.is_none(),
         }
     }
@@ -212,6 +216,7 @@ impl Content {
         match self {
             Self::Plan(_) => ItemKind::Plan,
             Self::Document(_) => ItemKind::Document,
+            Self::Canvas(_) => ItemKind::Canvas,
             Self::Scratch(_) => ItemKind::Scratch,
         }
     }
@@ -246,6 +251,12 @@ impl Content {
             ],
             Self::Document(Document { text, .. }) | Self::Scratch(Scratch { text }) => {
                 vec![part(Section::Text, written(!text.as_str().is_empty()))]
+            }
+            Self::Canvas(canvas) => {
+                vec![part(
+                    Section::Cards,
+                    written(!canvas.nodes.as_slice().is_empty()),
+                )]
             }
         }
     }
@@ -316,6 +327,9 @@ mod tests {
 
         assert!(read(json!({"kind": "document", "text": ""})).is_ok());
         assert!(read(json!({"kind": "scratch", "text": ""})).is_ok());
+        assert!(read(json!({"kind": "canvas", "nodes": [], "edges": []})).is_ok());
+        assert!(read(json!({"kind": "canvas", "nodes": [], "edges": [], "text": ""})).is_err());
+        assert!(read(json!({"kind": "canvas", "nodes": []})).is_err());
         assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());

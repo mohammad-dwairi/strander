@@ -40,8 +40,8 @@ export function DeleteProject({
       onClose={onClose}
     >
       <p>
-        Everything in this project is deleted: its plans, its documents and its
-        folders. This can’t be undone.
+        Everything in this project is deleted: its plans, its documents, its
+        canvases and its folders. This can’t be undone.
       </p>
       <TextField
         label={`Type “${details.name}” to delete it`}

@@ -1,5 +1,5 @@
 import type { Root } from "mdast";
-import { EditorState } from "prosemirror-state";
+import { EditorState, Selection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
   type MouseEvent,
@@ -41,6 +41,8 @@ export interface EditorProps {
   readonly hasScreens?: boolean;
   /** Whether it is all of the page, so that a press anywhere below it goes on writing. */
   readonly isPage?: boolean;
+  /** Whether it is in a small box that can be zoomed: there it has no handles beside its blocks, only their keys. */
+  readonly isInCard?: boolean;
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
   readonly autoFocus?: boolean;
 }
@@ -113,6 +115,7 @@ function Surface({
   keepsLines = false,
   hasScreens = false,
   isPage = false,
+  isInCard = false,
   autoFocus = false,
 }: SurfaceProps) {
   const [{ opened, state: first }] = useState(() => {
@@ -193,7 +196,12 @@ function Surface({
         const isWriting = document.activeElement?.matches(
           "input, textarea, [contenteditable=true]",
         );
-        if (hadFocus && !isWriting) view.focus();
+        if (!hadFocus || isWriting) return;
+        if (isInCard)
+          view.dispatch(
+            view.state.tr.setSelection(Selection.atEnd(view.state.doc)),
+          );
+        view.focus();
       });
       return () => {
         cancelAnimationFrame(frame);
@@ -201,7 +209,7 @@ function Surface({
         view.destroy();
       };
     },
-    [first, hadFocus, label, level, opened],
+    [first, hadFocus, isInCard, label, level, opened],
   );
 
   function onMouseDown(event: MouseEvent) {
@@ -218,12 +226,13 @@ function Surface({
     <div
       className={styles.surface}
       data-page={isPage || undefined}
+      data-in-card={isInCard || undefined}
       onMouseDown={onMouseDown}
     >
       <div ref={mount} />
       {view && (
         <>
-          <BlockHandle view={view} state={state} level={level} />
+          {!isInCard && <BlockHandle view={view} state={state} level={level} />}
           <SlashMenu view={view} state={state} offer={{ level, hasScreens }} />
           <FormatBar view={view} state={state} />
         </>

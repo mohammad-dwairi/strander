@@ -1,3 +1,4 @@
+import type { Canvas } from "../../ipc/types/Canvas";
 import type { Screens } from "../../ipc/types/Screens";
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemKind } from "../../ipc/types/ItemKind";
@@ -25,6 +26,10 @@ export interface DocumentDraft {
   readonly screens: Screens;
 }
 
+export interface CanvasDraft extends Canvas {
+  readonly kind: "canvas";
+}
+
 export interface ScratchDraft {
   readonly kind: "scratch";
   readonly text: string;
@@ -32,17 +37,25 @@ export interface ScratchDraft {
 
 export interface Draft {
   readonly title: string;
-  readonly content: PlanDraft | DocumentDraft | ScratchDraft;
+  readonly content: PlanDraft | DocumentDraft | CanvasDraft | ScratchDraft;
 }
 
 /** Whether nothing is written in it but its title. */
-export const isBlank = (content: Draft["content"]) =>
-  content.kind === "plan"
-    ? !content.goal &&
-      !content.approach &&
-      !content.openQuestions &&
-      content.decisions.length + content.steps.length === 0
-    : !content.text;
+export function isBlank(content: Draft["content"]) {
+  switch (content.kind) {
+    case "plan":
+      return (
+        !content.goal &&
+        !content.approach &&
+        !content.openQuestions &&
+        content.decisions.length + content.steps.length === 0
+      );
+    case "canvas":
+      return content.nodes.length === 0;
+    default:
+      return !content.text;
+  }
+}
 
 export function draftOf({ title, content }: ItemDetails): Draft {
   if (content.kind !== "plan") return { title, content };
@@ -59,6 +72,8 @@ export function detailsOf(
   lastTitle: string,
 ): ItemDetails {
   const named = title.trim() || lastTitle;
+  if (content.kind === "canvas")
+    return { title: named, content: trimmedCanvas(content) };
   if (content.kind !== "plan")
     return {
       title: named,
@@ -82,6 +97,17 @@ export function detailsOf(
     },
   };
 }
+
+/** Without the blanks around each text, which the core cuts too. */
+const trimmedCanvas = ({ kind, nodes, edges }: CanvasDraft): CanvasDraft => ({
+  kind,
+  nodes: nodes.map((node) => {
+    if (node.type === "text") return { ...node, text: node.text.trim() };
+    if (node.type === "group") return { ...node, label: node.label.trim() };
+    return node;
+  }),
+  edges: edges.map((edge) => ({ ...edge, label: edge.label.trim() })),
+});
 
 const defaultName = /^scratch\d+$/;
 
@@ -112,20 +138,24 @@ export function copyName(title: string, items: readonly ItemSummary[]) {
 
 /** A new item of a kind, in its format and with nothing written in it. */
 export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
-  return {
-    title,
-    content:
-      kind === "document"
-        ? { kind, text: "", screens: "headings" }
-        : kind === "scratch"
-          ? { kind, text: "" }
-          : {
-              kind,
-              goal: "",
-              approach: "",
-              decisions: [],
-              steps: [],
-              openQuestions: "",
-            },
-  };
+  switch (kind) {
+    case "plan":
+      return {
+        title,
+        content: {
+          kind,
+          goal: "",
+          approach: "",
+          decisions: [],
+          steps: [],
+          openQuestions: "",
+        },
+      };
+    case "canvas":
+      return { title, content: { kind, nodes: [], edges: [] } };
+    case "document":
+      return { title, content: { kind, text: "", screens: "headings" } };
+    default:
+      return { title, content: { kind, text: "" } };
+  }
 }

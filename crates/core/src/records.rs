@@ -6,6 +6,7 @@
 //! through the id of that workspace. Today a database on the Mac is behind them, which also keeps what was changed, by
 //! whom and when. A service takes its place behind the same functions.
 
+mod canvas;
 mod folder;
 mod item;
 mod model;
@@ -19,6 +20,9 @@ use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
+pub use canvas::{
+    Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd, Side, TextNode,
+};
 pub use folder::Folder;
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,

@@ -1,0 +1,409 @@
+import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it } from "vitest";
+import { hostileSamples } from "../components/markdown/hostile";
+import type { Canvas } from "../ipc/types/Canvas";
+import type { CanvasNode } from "../ipc/types/CanvasNode";
+import type { Item } from "../ipc/types/Item";
+import type { ItemChange } from "../ipc/types/ItemChange";
+import type { ItemDetails } from "../ipc/types/ItemDetails";
+import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
+import type { NewItem } from "../ipc/types/NewItem";
+import { App } from "./App";
+
+const dates = {
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+};
+const id = (last: number) =>
+  `0193b5e2-7c4a-7d3e-9f21-${last.toString().padStart(12, "0")}`;
+const acme = { id: id(1), revision: 1, name: "Acme", ...dates };
+const checkout = {
+  id: id(2),
+  workspaceId: acme.id,
+  revision: 1,
+  colour: "teal",
+  details: { name: "Checkout speed", description: "" },
+  ...dates,
+};
+const item = (last: number, details: ItemDetails): Item => ({
+  id: id(last),
+  projectId: checkout.id,
+  folderId: null,
+  place: last,
+  revision: 1,
+  details,
+  format: [],
+  ...dates,
+});
+const raft = item(10, {
+  title: "Raft in one page",
+  content: {
+    kind: "document",
+    text: "One leader takes every write.",
+    screens: "headings",
+  },
+});
+const card = (last: number, x: number, text: string): CanvasNode => ({
+  type: "text",
+  id: id(last),
+  x,
+  y: 0,
+  width: 260,
+  height: 80,
+  colour: null,
+  text,
+});
+
+let kept: Item[];
+/** Puts a canvas with these on it into the project. */
+function draw(nodes: CanvasNode[], edges: Canvas["edges"] = []) {
+  const content = { kind: "canvas", nodes, edges } as const;
+  kept = [raft, item(11, { title: "How it works", content })];
+}
+const now = () => kept[1].details.content as Canvas;
+
+beforeEach(() => {
+  localStorage.clear();
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown };
+    const at = () => kept.find(({ id }) => id === (args as ItemOfPlace).id)!;
+    switch (command) {
+      case "list_workspaces":
+        return [acme];
+      case "list_projects":
+        return [checkout];
+      case "read_last_saved":
+        return { at: null };
+      case "list_folders":
+      case "list_recent_items":
+      case "list_reminders":
+        return [];
+      case "list_items":
+        return kept
+          .filter((i) => i.projectId === (args as ItemOfPlace).projectId)
+          .map(({ id, folderId, place, revision, details, updatedAt }) => ({
+            id,
+            folderId,
+            place,
+            revision,
+            updatedAt,
+            kind: details.content.kind,
+            title: details.title,
+            linked: [],
+          }));
+      case "read_item":
+        return at();
+      case "create_item": {
+        const { id, projectId, details } = args as NewItem;
+        kept = [...kept, { ...item(0, details), id, projectId }];
+        return kept.at(-1);
+      }
+      case "change_item": {
+        const { details } = args as ItemChange;
+        const before = at();
+        const changed = { ...before, details, revision: before.revision + 1 };
+        kept = kept.map((other) => (other === before ? changed : other));
+        return changed;
+      }
+    }
+  });
+});
+
+// Nothing is laid out here, so nothing is at the pointer.
+document.elementFromPoint = () => null;
+document.elementsFromPoint = () => [];
+
+const user = userEvent.setup();
+const board = () => screen.getByRole("group", { name: "Board" });
+const part = (name: string | RegExp) =>
+  within(board()).getByRole("group", { name });
+const saved = () => screen.findByText("Saved");
+/** Presses on a part of the board, and lets go. */
+const press = (element: Element, more: object = {}) => {
+  fireEvent.pointerDown(element, { button: 0, isPrimary: true, ...more });
+  fireEvent.pointerUp(element, { button: 0, isPrimary: true, ...more });
+};
+async function show() {
+  render(<App />);
+  await user.click(
+    await screen.findByRole("option", { name: /Checkout speed/ }),
+  );
+  await user.click(await screen.findByRole("row", { name: "How it works" }));
+  return screen.findByRole("group", { name: "Board" });
+}
+/** Lets the clipboard tell of a copy, a cut or a paste, as a browser does. */
+function clip(type: "copy" | "cut" | "paste", text = "", html = "") {
+  const kept = new Map([
+    ["text/plain", text],
+    ["text/html", html],
+  ]);
+  const clipboardData = {
+    getData: (type: string) => kept.get(type) ?? "",
+    setData: (type: string, text: string) => kept.set(type, text),
+  };
+  const event = createEvent[type](document.activeElement!, { clipboardData });
+  fireEvent(document.activeElement!, event);
+  return kept.get("text/plain")!;
+}
+
+describe("a canvas", () => {
+  it("should be created by name, as any other item is", async () => {
+    draw([]);
+    await show();
+    await user.keyboard("{Meta>}n{/Meta}");
+    await user.click(screen.getByRole("menuitem", { name: "New canvas" }));
+    await user.type(
+      within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" }),
+      "Sketch{Enter}",
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "Sketch" });
+    expect(kept.at(-1)!.details).toEqual({
+      title: "Sketch",
+      content: { kind: "canvas", nodes: [], edges: [] },
+    });
+    expect(screen.getByText(/Double-click anywhere/)).toBeDefined();
+  });
+
+  it("should take a card where it is double-clicked, and save its text", async () => {
+    draw([]);
+    await user.dblClick(await show());
+    await user.click(await screen.findByRole("textbox", { name: "Card" }));
+    await user.paste("Pays **now**");
+    await saved();
+    await user.keyboard("{Escape}");
+
+    expect(now().nodes).toMatchObject([{ type: "text", text: "Pays **now**" }]);
+    expect(part("Card: Pays **now**")).toBe(document.activeElement);
+    expect(screen.queryByRole("textbox", { name: "Card" })).toBeNull();
+  });
+
+  it("should show what an item says, and take a change of it there", async () => {
+    draw([{ ...card(20, 0, ""), type: "item", itemId: raft.id } as CanvasNode]);
+    await show();
+    const shown = part("Document: Raft in one page");
+    await within(shown).findByText("One leader takes every write.");
+
+    await user.dblClick(shown);
+    await user.click(await within(shown).findByRole("textbox"));
+    await user.paste("Always. ");
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(kept[0].details.content).toMatchObject({
+        text: expect.stringContaining("Always. ") as string,
+      }),
+    );
+  });
+
+  it("should say so when an item that it shows was deleted", async () => {
+    draw([{ ...card(20, 0, ""), type: "item", itemId: id(99) } as CanvasNode]);
+    await show();
+
+    expect(
+      within(part("Item that is gone")).getByText(
+        "What this card showed was deleted.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("should add an item that is found by its name", async () => {
+    draw([]);
+    await show();
+    await user.click(screen.getByRole("button", { name: "Add an item" }));
+    await user.keyboard("raft");
+    await user.click(await screen.findByRole("menuitem", { name: /Raft/ }));
+
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([{ type: "item", itemId: raft.id }]),
+    );
+  });
+});
+
+describe("the keys of a canvas", () => {
+  beforeEach(() => draw([card(20, 0, "One"), card(21, 400, "Two")]));
+
+  it("should move, remove and bring back what is chosen", async () => {
+    await show();
+    press(part("Card: One"));
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    await waitFor(() => expect(now().nodes[0].x).toBe(40));
+
+    await user.keyboard("{Backspace}");
+    expect(screen.queryByRole("group", { name: "Card: One" })).toBeNull();
+    await user.keyboard("{Meta>}z{/Meta}");
+    expect(part("Card: One")).toBeDefined();
+    await user.keyboard("{Meta>}z{/Meta}");
+
+    await waitFor(() => expect(now().nodes[0].x).toBe(0));
+  });
+
+  it("should reach every card, and write in the one that has the focus", async () => {
+    await show();
+    board().focus();
+
+    await user.tab();
+    expect(part("Card: One")).toBe(document.activeElement);
+    await user.tab();
+    await user.keyboard("{Enter}");
+
+    expect(
+      within(part("Card: Two")).getByRole("textbox", { name: "Card" }),
+    ).toBeDefined();
+  });
+
+  it("should copy cards, and take nothing but the words of a page", async () => {
+    await show();
+    await user.keyboard("{Escape}");
+    board().focus();
+    await user.keyboard("{Meta>}a{/Meta}");
+    const words = clip("copy");
+    expect(words).toBe("One\n\nTwo");
+
+    clip("paste", words);
+    await waitFor(() => expect(now().nodes).toHaveLength(4));
+    clip("paste", "Plain", "<b onclick='alert()'>Rich</b>");
+
+    await waitFor(() =>
+      expect(now().nodes.at(-1)).toMatchObject({ text: "Plain" }),
+    );
+  });
+});
+
+describe("what is chosen on a canvas", () => {
+  beforeEach(() => draw([card(20, 0, "One"), card(21, 400, "Two")]));
+  const chooseBoth = () => {
+    press(part("Card: One"));
+    press(part("Card: Two"), { shiftKey: true });
+  };
+
+  it("should open its own menu, and never that of the page", async () => {
+    await show();
+    // The menu of the page would shut the other one again, or keep it from being used.
+    const watching = new MutationObserver(() => undefined);
+    watching.observe(document.body, { childList: true, subtree: true });
+    fireEvent.contextMenu(part("Card: Two"));
+    const added = watching
+      .takeRecords()
+      .flatMap(({ addedNodes }) => [...addedNodes])
+      .filter((node) => node instanceof HTMLElement);
+    watching.disconnect();
+
+    const menus = added.flatMap((node) => [
+      ...node.querySelectorAll("[role=menu]"),
+    ]);
+    expect(menus.map((menu) => menu.getAttribute("aria-label"))).toEqual([
+      "Selection",
+    ]);
+  });
+
+  it("should be joined by a line, from its menu", async () => {
+    await show();
+    chooseBoth();
+    fireEvent.contextMenu(part("Card: Two"));
+    await user.click(await screen.findByRole("menuitem", { name: "Connect" }));
+
+    await waitFor(() =>
+      expect(now().edges).toMatchObject([
+        {
+          fromNode: id(20),
+          fromSide: "right",
+          toNode: id(21),
+          toSide: "left",
+          toEnd: "arrow",
+        },
+      ]),
+    );
+    expect(
+      within(board()).getByRole("group", {
+        name: "Line from Card: One to Card: Two",
+      }),
+    ).toBeDefined();
+  });
+
+  it("should get a colour, and a group around it with a name", async () => {
+    await show();
+    chooseBoth();
+    await user.click(screen.getByRole("button", { name: "Colour" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Green" }));
+    await waitFor(() =>
+      expect(now().nodes.map(({ colour }) => colour)).toEqual([
+        "green",
+        "green",
+      ]),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Group" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: "Name of the group" }),
+      "Today{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(now().nodes.at(-1)).toMatchObject({
+        type: "group",
+        label: "Today",
+        x: -20,
+      }),
+    );
+  });
+});
+
+describe("a canvas that somebody else wrote", () => {
+  it("should draw every hostile text as text", async () => {
+    draw(hostileSamples.map(({ text }, at) => card(100 + at, at * 300, text)));
+    await show();
+
+    await waitFor(() =>
+      hostileSamples.forEach(({ words }, at) =>
+        expect(
+          board().querySelector(`[data-part="${id(100 + at)}"]`)!.textContent,
+        ).toContain(words.split("\n")[0].trim()),
+      ),
+    );
+    expect(
+      board().querySelector("a, img, script, iframe, form, meta, style"),
+    ).toBeNull();
+    expect("hostile" in window).toBe(false);
+  });
+
+  it("should have no accessibility problem that axe can find", async () => {
+    draw(
+      [card(20, 0, "One"), card(21, 400, "Two")],
+      [
+        {
+          id: id(30),
+          fromNode: id(20),
+          fromSide: "right",
+          fromEnd: "none",
+          toNode: id(21),
+          toSide: "left",
+          toEnd: "arrow",
+          colour: null,
+          label: "then",
+        },
+      ],
+    );
+    await show();
+    press(part("Card: One"));
+
+    const { violations } = await axe.run(document.body, {
+      rules: {
+        "color-contrast": { enabled: false },
+        region: { enabled: false },
+      },
+    });
+
+    expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+  });
+});

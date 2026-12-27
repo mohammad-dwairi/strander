@@ -14,6 +14,7 @@ import { webAddress } from "../markdown/webAddress";
 import { linkAt, setLink, toggle } from "./commands";
 import styles from "./Editor.module.css";
 import { hasFocus } from "./plugins";
+import { scaleOf } from "./scaleOf";
 import { marks } from "./schema";
 
 const formats = [
@@ -139,12 +140,14 @@ function Bar({
     const page = element.offsetParent?.getBoundingClientRect();
     if (!page) return;
     const { left, top, bottom } = view.coordsAtPos(from);
-    const { offsetHeight: height, offsetWidth: width } = element;
+    const scale = scaleOf(element.offsetParent);
+    const height = element.offsetHeight * scale;
+    const width = element.offsetWidth * scale;
     const isBelow = top - height - 8 < topOfSight(element);
     const at = isBelow ? bottom + 8 : top - height - 8;
     const most = page.width - width;
-    element.style.left = `${Math.max(0, Math.min(left - page.left, most))}px`;
-    element.style.top = `${at - page.top}px`;
+    element.style.left = `${Math.max(0, Math.min(left - page.left, most)) / scale}px`;
+    element.style.top = `${(at - page.top) / scale}px`;
   }, [view, from]);
   return (
     <Toolbar ref={bar} aria-label={label} className={styles.bar}>

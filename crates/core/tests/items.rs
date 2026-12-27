@@ -372,3 +372,37 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
         Err(RecordError::WorkspaceNotFound)
     );
 }
+
+#[tokio::test]
+async fn should_keep_a_canvas_with_its_cards_and_lines() {
+    let (folder, records) = records().await;
+    let (card, shown) = (id(0xc1), id(0xc2));
+    let details: ItemDetails = from_value(json!({"title": "How it works", "content": {
+        "kind": "canvas",
+        "nodes": [
+            {"type": "text", "id": card, "x": -20, "y": 0, "width": 260, "height": 80, "colour": "red",
+             "text": "Pays"},
+            {"type": "item", "id": shown, "x": 400, "y": 0, "width": 400, "height": 400, "colour": null,
+             "itemId": id(1)},
+        ],
+        "edges": [{"id": id(0xc3), "fromNode": card, "fromSide": "right", "fromEnd": "none",
+            "toNode": shown, "toSide": "left", "toEnd": "arrow", "colour": null, "label": "as in"}],
+    }}))
+    .unwrap();
+    create(&records, 1, document("Raft in one page")).await;
+    create(&records, 2, details.clone()).await;
+
+    // What a card shows can be deleted, and the canvas stays as it is.
+    (records
+        .delete_item(id(WORKSPACE), Some(id(PROJECT)), id(1), 1)
+        .await)
+        .unwrap();
+    let records = Records::new(folder.path());
+
+    let kept = (records
+        .read_item(id(WORKSPACE), Some(id(PROJECT)), id(2))
+        .await)
+        .unwrap();
+    assert_eq!(kept.details, details);
+    assert_eq!(list(&records).await[0].kind, ItemKind::Canvas);
+}
