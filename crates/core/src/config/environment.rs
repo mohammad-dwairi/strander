@@ -5,6 +5,12 @@ use super::{ConfigError, Configuration};
 const PROFILE: &str = "ROVER_PROFILE";
 const LOG_LEVEL: &str = "ROVER_LOG_LEVEL";
 
+/// The variables that are for this launch of the app alone. A program that the app starts never gets them.
+pub(crate) const OWN_VARIABLES: [&str; 3] = [PROFILE, LOG_LEVEL, "TAURI_WEBDRIVER_PORT"];
+
+/// The variables that can name the language of a program, each enough by itself.
+const LOCALE: [&str; 3] = ["LC_ALL", "LC_CTYPE", "LANG"];
+
 /// The environment variables a launch accepts, each checked before anything uses it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -13,6 +19,8 @@ pub struct Environment {
     pub profile: Option<Profile>,
     /// The level named by `ROVER_LOG_LEVEL`, `info` when it is not set.
     pub log_level: LogLevel,
+    /// Whether the launch names a language, for the programs that the app starts. One from the Finder does not.
+    pub has_locale: bool,
 }
 
 /// The name of a profile: 1 to 32 characters of `a` to `z`, `0` to `9` and `-`, so it is safe in a path.
@@ -49,7 +57,13 @@ impl Environment {
             .map(|value| LogLevel::parse(&value))
             .transpose()?
             .unwrap_or_default();
-        Ok(Self { profile, log_level })
+        let has_locale =
+            (LOCALE.iter()).any(|name| variable(name).is_some_and(|value| !value.is_empty()));
+        Ok(Self {
+            profile,
+            log_level,
+            has_locale,
+        })
     }
 }
 
@@ -121,6 +135,16 @@ mod tests {
 
         assert_eq!(environment.profile, None);
         assert_eq!(environment.log_level, LogLevel::Info);
+    }
+
+    #[test]
+    fn should_tell_whether_the_launch_names_a_language() {
+        let has_locale = |variables| read(true, variables).unwrap().has_locale;
+
+        assert!(has_locale(&[("LANG", "en_GB.UTF-8")]));
+        assert!(has_locale(&[("LC_CTYPE", "UTF-8")]));
+        assert!(!has_locale(&[("LANG", "")]));
+        assert!(!has_locale(&[]));
     }
 
     #[test]

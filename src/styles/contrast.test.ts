@@ -40,7 +40,14 @@ const glows = [
   "glow-blue",
 ];
 
-it.each([
+/** Every colour of the terminal but black, which a program draws grounds with. */
+const ofTerminal = Object.keys(tokens).filter(
+  (name) => name.startsWith("term-") && name !== "term-black",
+);
+
+type Pair = [ink: string, least: number, on: string[]];
+
+it.each<Pair>([
   ["text-strong", 4.5, [...grounds, ...glows]],
   ["text-default", 4.5, [...grounds, ...glows]],
   ["text-muted", 4.5, ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover"]],
@@ -67,6 +74,7 @@ it.each([
   ["kind-plan", 3, grounds],
   ["kind-document", 3, grounds],
   ["kind-scratch", 3, grounds],
+  ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",
   (ink, least, on) => {

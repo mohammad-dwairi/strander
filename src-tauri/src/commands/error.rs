@@ -3,6 +3,7 @@
 use std::fmt::Display;
 
 use rover_core::records::RecordError;
+use rover_core::terminals::TerminalError;
 use serde::Serialize;
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -119,6 +120,17 @@ impl From<RecordError> for CommandError {
                 return Self::user("records.damaged", "The file of the records is damaged.");
             }
             RecordError::Storage(_) => return Self::internal(error),
+        };
+        Self::user(code, error.to_string())
+    }
+}
+
+impl From<TerminalError> for CommandError {
+    fn from(error: TerminalError) -> Self {
+        let code = match error {
+            TerminalError::NotFound => "terminal.not-found",
+            TerminalError::TooMany => "terminal.too-many",
+            TerminalError::System(_) => return Self::internal(error),
         };
         Self::user(code, error.to_string())
     }

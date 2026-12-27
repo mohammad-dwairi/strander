@@ -77,6 +77,9 @@ const reasons: Record<string, string> = {
     "There are 500 reminders already, which is the most. Finish or delete one first.",
   "reminder.damaged":
     "The file with your reminders is damaged, so Rover left it untouched. Restore it from a backup of the reminders folder, then try again.",
+  "terminal.not-found": "This terminal is not open any more.",
+  "terminal.too-many":
+    "There are 20 terminals open, which is the most. Close one first.",
   "records.newer-version":
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCreateWritings } from "../features/items/queries";
+import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
 import { Entry } from "./Entry";
 import { Frame } from "./Frame";
@@ -14,6 +15,8 @@ export function Window() {
   const [openId, setOpenId] = useState<string>();
   // Above both, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings();
+  // Above both too: a program goes on while the person is in another project or workspace.
+  const [terminals] = useState(createTerminals);
   /** Whether the person asked for the choice, which is there also when it has one workspace. */
   const [isChoosing, setChoosing] = useState(false);
   const { data } = workspaces;
@@ -36,6 +39,7 @@ export function Window() {
         key={workspace.id}
         workspace={workspace}
         writings={writings}
+        terminals={terminals}
         onLeave={() => {
           writings.end();
           setOpenId(undefined);

@@ -6,6 +6,7 @@ const COMMANDS: &[&str] = &[
     "change_project",
     "change_reminder",
     "change_workspace",
+    "close_terminal",
     "create_folder",
     "create_item",
     "create_project",
@@ -15,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "delete_item",
     "delete_project",
     "delete_reminder",
+    "is_terminal_busy",
     "link_items",
     "list_folders",
     "list_items",
@@ -24,11 +26,15 @@ const COMMANDS: &[&str] = &[
     "list_workspaces",
     "move_folder",
     "move_item",
+    "open_terminal",
     "read_item",
     "read_last_saved",
+    "read_terminal",
+    "resize_terminal",
     "sort_folder",
     "unlink_items",
     "write_log",
+    "write_terminal",
 ];
 
 fn main() {

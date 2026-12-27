@@ -18,6 +18,7 @@ import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewWorkspace } from "./types/NewWorkspace";
+import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
 import type { NewReminder } from "./types/NewReminder";
 import type { Project } from "./types/Project";
@@ -31,6 +32,8 @@ import type { ReminderChange } from "./types/ReminderChange";
 import type { ReminderDeletion } from "./types/ReminderDeletion";
 import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
+import type { TerminalInput } from "./types/TerminalInput";
+import type { TerminalSize } from "./types/TerminalSize";
 import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
 
@@ -41,6 +44,7 @@ interface Commands {
   change_project: { args: ProjectChange; result: Project };
   change_reminder: { args: ReminderChange; result: Reminder };
   change_workspace: { args: WorkspaceChange; result: Workspace };
+  close_terminal: { args: OpenTerminal; result: null };
   create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
@@ -50,6 +54,7 @@ interface Commands {
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
   delete_reminder: { args: ReminderDeletion; result: null };
+  is_terminal_busy: { args: OpenTerminal; result: boolean };
   link_items: { args: ItemLink; result: null };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
   list_items: { args: ItemsOfPlace; result: ItemSummary[] };
@@ -60,10 +65,15 @@ interface Commands {
   move_folder: { args: FolderMove; result: null };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
+  open_terminal: { args: TerminalSize; result: null };
   read_item: { args: ItemOfPlace; result: Item };
   read_last_saved: { args: SavedInWorkspace; result: LastSaved };
+  /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
+  read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] };
+  resize_terminal: { args: TerminalSize; result: null };
   unlink_items: { args: ItemLink; result: null };
   write_log: { args: PageLine; result: null };
+  write_terminal: { args: TerminalInput; result: null };
 }
 
 export type CommandName = keyof Commands;
@@ -75,6 +85,7 @@ export const commandNames = Object.keys({
   change_project: true,
   change_reminder: true,
   change_workspace: true,
+  close_terminal: true,
   create_folder: true,
   create_item: true,
   create_project: true,
@@ -84,6 +95,7 @@ export const commandNames = Object.keys({
   delete_item: true,
   delete_project: true,
   delete_reminder: true,
+  is_terminal_busy: true,
   link_items: true,
   list_folders: true,
   list_items: true,
@@ -93,11 +105,15 @@ export const commandNames = Object.keys({
   list_workspaces: true,
   move_folder: true,
   move_item: true,
+  open_terminal: true,
   read_item: true,
   read_last_saved: true,
   sort_folder: true,
+  read_terminal: true,
+  resize_terminal: true,
   unlink_items: true,
   write_log: true,
+  write_terminal: true,
 } satisfies Record<CommandName, true>);
 
 /**

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-is-terminal-busy"
+description = "Enables the is_terminal_busy command without any pre-configured scope."
+commands.allow = ["is_terminal_busy"]
+
+[[permission]]
+identifier = "deny-is-terminal-busy"
+description = "Denies the is_terminal_busy command without any pre-configured scope."
+commands.deny = ["is_terminal_busy"]

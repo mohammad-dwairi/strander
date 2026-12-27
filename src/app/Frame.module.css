@@ -56,6 +56,27 @@
   color: var(--text-strong);
 }
 
+/* At the lower end, as what it opens is at the bottom of the window. */
+.switch[data-at="end"] {
+  margin-top: auto;
+}
+
+.panels {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.upper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+}
+
 .main {
   position: relative;
   display: flex;
