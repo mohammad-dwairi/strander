@@ -2,44 +2,45 @@
   container-type: inline-size;
 }
 
-/* The pin of a note stands out of it at the top. */
 .notes {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px 20px;
+  gap: 16px;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 0;
   list-style: none;
 }
 
 .note {
-  position: relative;
+  --text-muted: var(--announcement-muted);
+  --bg-frame-hover: color-mix(in srgb, var(--text-strong) 11%, transparent);
+
   display: flex;
   flex: 1 1 280px;
-  flex-direction: column;
+  gap: 14px;
   box-sizing: border-box;
   min-width: 0;
-  padding: 22px 22px 16px;
-  border-radius: 4px;
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-page);
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--announcement-ground);
 }
 
-.note::before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  left: calc(50% - 8px);
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--pin);
-  box-shadow: var(--shadow-pin);
+.sign {
+  flex: none;
+  color: var(--accent);
 }
 
-/* On the page of a project, everything that is chosen or pressed has its colour, and so has the pin. */
-.note[data-of="project"]::before {
-  background: var(--action);
+.sign svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .head {

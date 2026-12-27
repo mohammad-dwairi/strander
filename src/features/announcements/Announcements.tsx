@@ -15,7 +15,7 @@ export interface AnnouncementsProps extends AnnouncementsOfPlace {
 }
 
 /**
- * What everybody should see first, as notes that are pinned to the top of a home page: that of a project, or Home without
+ * What everybody should see first, at the top of a home page: that of a project, or Home without
  * one. Nothing is drawn where there is none.
  */
 export function Announcements({
@@ -37,39 +37,39 @@ export function Announcements({
         {announcements.map((announcement) => {
           const { id, details, authorApp, createdAt, updatedAt } = announcement;
           return (
-            <li
-              key={id}
-              className={styles.note}
-              data-paper="light"
-              data-of={projectId ? "project" : "home"}
-            >
-              <div className={styles.head}>
-                <h2 className={`selectable ${styles.title}`}>
-                  {details.title}
-                </h2>
-                <MoreMenu>
-                  <MenuItem
-                    icon={<Icon name="pencil" />}
-                    name="Edit…"
-                    onAction={() => setTask({ do: "edit", id })}
-                  />
-                  <MenuItem
-                    icon={<Icon name="trash" />}
-                    name="Delete…"
-                    onAction={() => setTask({ do: "delete", id })}
-                  />
-                </MoreMenu>
+            <li key={id} className={styles.note}>
+              <span className={styles.sign}>
+                <Icon name="announcement" />
+              </span>
+              <div className={styles.words}>
+                <div className={styles.head}>
+                  <h2 className={`selectable ${styles.title}`}>
+                    {details.title}
+                  </h2>
+                  <MoreMenu>
+                    <MenuItem
+                      icon={<Icon name="pencil" />}
+                      name="Edit…"
+                      onAction={() => setTask({ do: "edit", id })}
+                    />
+                    <MenuItem
+                      icon={<Icon name="trash" />}
+                      name="Delete…"
+                      onAction={() => setTask({ do: "delete", id })}
+                    />
+                  </MoreMenu>
+                </div>
+                {details.text && (
+                  <p className={`selectable ${styles.text}`}>{details.text}</p>
+                )}
+                <p className={styles.by}>
+                  {authorApp ?? "You"} ·{" "}
+                  <time dateTime={createdAt} title={exactMoment(createdAt)}>
+                    {momentWords(createdAt, now)}
+                  </time>
+                  {updatedAt !== createdAt && " · edited"}
+                </p>
               </div>
-              {details.text && (
-                <p className={`selectable ${styles.text}`}>{details.text}</p>
-              )}
-              <p className={styles.by}>
-                {authorApp ?? "You"} ·{" "}
-                <time dateTime={createdAt} title={exactMoment(createdAt)}>
-                  {momentWords(createdAt, now)}
-                </time>
-                {updatedAt !== createdAt && " · edited"}
-              </p>
             </li>
           );
         })}
