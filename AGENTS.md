@@ -17,7 +17,6 @@ pnpm install        # exact install from the lockfile
 pnpm check          # formatting, linters, types, every test that needs no window, and a build of the page
 pnpm check:page     # its part for the page
 pnpm check:rust     # its part for the Rust code
-pnpm check:app      # a debug build of the app, and the tests in e2e/ that drive it
 pnpm format         # format everything
 pnpm board          # write the code of a canvas that the core runs, in crates/board/src/board.js
 pnpm types          # write the page's types of the core's Rust types, in src/ipc/types
@@ -38,7 +37,7 @@ need. See a change working in the app too.
 ```
 crates/core/        strander-core: everything Strander does without a window. It never depends on Tauri
   src/code/         the files of the codebases that a person linked, and nothing beside them
-  src/git.rs        Git in those codebases: what was changed, commits, branches, pull and push
+  src/git.rs        Git in those codebases: what was changed, commits, branches, pull and push x
     git/run.rs      the one place that starts Git
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
