@@ -90,6 +90,10 @@
   --text-removed: #ef9280;
   --text-removed-ground: #3a2f33;
 
+  /* An announcement: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
+  --announcement-ground: color-mix(in srgb, var(--accent) 20%, var(--bg-panel));
+  --announcement-muted: #b4b5bf;
+
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
 
@@ -148,7 +152,6 @@
   --paper-light-accent: #2f5fc4;
   --paper-light-note: #f0dfa0;
   --paper-light-note-line: #94771a;
-  --pin: #c4493a;
   --paper-dark: #2b2926;
   --paper-dark-raised: #37342f;
   --paper-dark-hover: #38352f;
@@ -166,20 +169,6 @@
 
   --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
   --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
-
-  /* An announcement: dark with an edge that glows in the dark theme, and paper with a pin in it in the light one. */
-  --note-ground: linear-gradient(
-    color-mix(in srgb, var(--accent) 13%, var(--bg-panel)),
-    var(--bg-panel) 75%
-  );
-  --note-corner: 10px;
-  --note-pin-home: transparent;
-  --note-pin-project: transparent;
-  --shadow-pin: none;
-  --shadow-note:
-    0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent),
-    0 0 8px color-mix(in srgb, var(--accent) 30%, transparent),
-    0 0 32px color-mix(in srgb, var(--accent) 32%, transparent);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
 }
 
@@ -246,6 +235,8 @@
   --graph-orange: #8a490e;
   --graph-cyan: #217c88;
 
+  --announcement-muted: #4f525c;
+
   --marker: #d92d20;
 
   --agent-working: #1f6e35;
@@ -284,14 +275,6 @@
   --canvas-cyan-ground: #e0f1f3;
   --canvas-purple-ground: #eeeafb;
 
-  --note-ground: var(--paper-light);
-  --note-corner: 4px;
-  --note-pin-home: var(--pin);
-  --note-pin-project: var(--action);
-  --shadow-pin:
-    inset -2px -2px 3px rgb(0 0 0 / 25%),
-    inset 2px 2px 3px rgb(255 255 255 / 35%), 0 3px 4px rgb(0 0 0 / 35%);
-  --shadow-note: var(--shadow-page);
   --shadow-card: 0 1px 4px rgb(30 34 50 / 14%);
   --shadow-page: 0 1px 3px rgb(30 34 50 / 18%), 0 8px 24px rgb(30 34 50 / 12%);
   --shadow-raised:

@@ -114,8 +114,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   What an app created is not offered to be undone once somebody else built on it, because their part would go with it.
   When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
 - **An announcement** is what everybody should see first, `features/announcements/`: a title and a short text at
-  the top of a home page, that of a project or Home, until somebody deletes it. In the dark theme it is dark, with an edge that glows in the colour
-  of the project, and in the light one it is a note of paper with a pin in it, `--note-*`. It is made from the "+" of the contents, and nothing is
+  the top of a home page, that of a project or Home, until somebody deletes it. Its ground is a quiet tint of the project's colour. It is made from the "+" of the contents, and nothing is
   drawn where there is none. A page has 6 at most, so that they stay worth reading. Each keeps its author and its time.
 - **Whatever is kept in Strander can be pinned** to a home page, `features/pins/`: an item or a tracker, to that of its own project, to Home, or to
   both. It is above what was opened last, in the order of the pins, and below the announcements. It is pinned and unpinned from any menu of it, and

@@ -198,9 +198,6 @@ const pairs: readonly Pair[] = [
   ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
   ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
   ["paper-light-default", 4.5, ["paper-light-note"]],
-  // The pins of the announcements, on Home and in a project.
-  ["pin", 3, ["paper-light"]],
-  ["action", 3, ["paper-light"]],
   ["paper-dark-accent", 3, ["paper-dark", "paper-dark-selected"]],
   ["paper-dark-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
   ["paper-dark-default", 4.5, ["paper-dark-note"]],
@@ -243,26 +240,27 @@ it.each(
   },
 );
 
-it.each(["", ...ofProjects])(
-  "should have words that can be read at the top of an announcement in the dark theme, where it is lightest, %s",
-  (colour) => {
-    const tokens = colour ? both[`dark, ${colour}`] : dark;
-    const mixed =
-      /--note-ground: linear-gradient\(\s*color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/;
-    const share = Number(mixed.exec(css)?.[1]) / 100;
+it.each(Object.keys(both))(
+  "should have words and a sign that can be told apart from the tint of an announcement in the %s theme",
+  (theme) => {
+    const tokens = both[theme];
+    const tint =
+      /--announcement-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/;
+    const share = Number(tint.exec(css)?.[1]) / 100;
     const part = (name: string, start: number) =>
       parseInt(tokens[name].slice(start, start + 2), 16);
-    const top = [1, 3, 5].map((start) =>
+    const mixed = [1, 3, 5].map((start) =>
       Math.round(
         share * part("accent", start) + (1 - share) * part("bg-panel", start),
       )
         .toString(16)
         .padStart(2, "0"),
     );
-    const noted = { ...tokens, "note-top": `#${top.join("")}` };
+    const tinted = { ...tokens, tint: `#${mixed.join("")}` };
 
-    for (const ink of ["text-strong", "text-default", "text-muted"])
-      expect(contrast(noted, ink, "note-top")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tinted, "accent", "tint")).toBeGreaterThanOrEqual(3);
+    for (const ink of ["text-strong", "text-default", "announcement-muted"])
+      expect(contrast(tinted, ink, "tint")).toBeGreaterThanOrEqual(4.5);
   },
 );
 
