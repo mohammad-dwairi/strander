@@ -66,6 +66,7 @@ mod tests {
     use std::path::PathBuf;
 
     use rusqlite::TransactionBehavior;
+    use serde_json::{Value, json};
     use tempfile::TempDir;
 
     use super::super::{open, version};
@@ -87,6 +88,27 @@ mod tests {
     };
     const LOSE_WORKSPACES: Step = |transaction| {
         transaction.execute_batch("DELETE FROM workspaces")?;
+        Ok(())
+    };
+    /// Gives every plan another shape: `approach` is called `how`, and a step can be done.
+    const RESHAPE_PLANS: Step = |transaction| {
+        let mut plans = transaction.prepare("SELECT id, content FROM items WHERE kind = 'plan'")?;
+        let plans = plans
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<Vec<(String, String)>, _>>()?;
+        for (id, content) in plans {
+            let mut plan: Value = serde_json::from_str(&content).unwrap();
+            let plan = plan.as_object_mut().unwrap();
+            let how = plan.remove("approach").unwrap();
+            plan.insert("how".into(), how);
+            for step in plan["steps"].as_array_mut().unwrap() {
+                *step = json!({"text": step.take(), "done": false});
+            }
+            transaction.execute(
+                "UPDATE items SET content = ?2 WHERE id = ?1",
+                [id, json!(plan).to_string()],
+            )?;
+        }
         Ok(())
     };
     const FAIL: Step = |_| Err(RecordError::Storage("no space".into()));
@@ -135,6 +157,50 @@ mod tests {
             projects, 1,
             "what points to a table that is made anew stays"
         );
+    }
+
+    /// Every item with all that is kept of it: its content, and its other columns as one text.
+    fn items(connection: &Connection) -> Vec<(String, Value)> {
+        let mut rows = connection
+            .prepare(
+                "SELECT json_array(number, id, workspace_id, project_id, folder_id, place, revision, kind, title,
+                                   created_at, updated_at), content
+                   FROM items ORDER BY number",
+            )
+            .unwrap();
+        let items = rows
+            .query_map([], |row| Ok((row.get(0)?, row.get::<_, String>(1)?)))
+            .unwrap();
+        items
+            .map(Result::unwrap)
+            .map(|(rest, content)| (rest, serde_json::from_str(&content).unwrap()))
+            .collect()
+    }
+
+    #[test]
+    fn should_move_an_old_record_to_a_new_shape_with_all_that_was_written_in_it() {
+        let folder = data_folder();
+        let old = items(&at(&folder, FILE_NAME));
+        let decisions =
+            json!([{"title": "Send receipts later", "why": "They are slow", "insteadOf": ""}]);
+        assert_eq!(
+            old[0].1,
+            json!({"kind": "plan", "goal": "Nobody waits", "approach": "", "decisions": decisions,
+                "steps": ["Keep the connection warm", "Measure"], "openQuestions": "Which bank?"})
+        );
+
+        let new = items(&open(folder.path(), &[RESHAPE_PLANS]).unwrap());
+
+        assert_eq!(
+            new[0].1,
+            json!({"kind": "plan", "goal": "Nobody waits", "how": "", "decisions": decisions,
+                "steps": [{"text": "Keep the connection warm", "done": false}, {"text": "Measure", "done": false}],
+                "openQuestions": "Which bank?"})
+        );
+        assert_eq!(new[0].0, old[0].0, "its name, its place and its times stay");
+        assert_eq!(new[1..], old[1..], "and so does every other item");
+        assert_eq!(new.len(), 3);
+        assert_eq!(items(&at(&folder, COPY)), old, "the copy has the old shape");
     }
 
     #[test]
