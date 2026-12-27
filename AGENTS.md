@@ -56,6 +56,7 @@ src-tauri/          the app crate: the window and the commands
   src/commands/     the commands, one file per area
   build.rs          every command, by name
   capabilities/     what the window may call
+  icons/            the icon of the app: `icon.svg`, and what `pnpm tauri icon` makes of it for each size
 src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
