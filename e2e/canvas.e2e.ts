@@ -33,6 +33,14 @@ describe("a canvas in the built app", () => {
     colour: at % 2 === 0 ? "red" : null,
     text,
   }));
+  /** The same texts again on pages, beside the cards: a board that is shown from farther away draws no text. */
+  const pages = cards.map((card, at) => ({
+    ...card,
+    type: "page",
+    id: newId(),
+    x: card.x + 20,
+    paper: at % 2 === 0 ? "light" : "dark",
+  }));
   const edge = {
     id: newId(),
     fromNode: cards[0].id,
@@ -87,7 +95,11 @@ describe("a canvas in the built app", () => {
       folderId: null,
       details: {
         title: "Hostile canvas",
-        content: { kind: "canvas", nodes: [shape, ...cards], edges: [edge] },
+        content: {
+          kind: "canvas",
+          nodes: [shape, ...pages, ...cards],
+          edges: [edge],
+        },
       },
     });
     await browser.refresh();
@@ -186,6 +198,45 @@ describe("a canvas in the built app", () => {
     await browser.keys("ArrowRight");
 
     await browser.waitUntil(async () => (await lastCard()).x === x + 20);
+  });
+
+  it("should take a new page with the texture of paper, and follow what is written", async () => {
+    await $("button[aria-label='Add a page']").click();
+    await browser.keys("Enter");
+    const isWritten = () =>
+      browser.execute(
+        () => document.activeElement?.getAttribute("aria-label") === "Page",
+      );
+    await browser.waitUntil(isWritten);
+    for (const key of "## Notes") await browser.keys(key);
+    for (let line = 0; line < 45; line++) await browser.keys("Enter");
+    await browser.keys("x");
+    await browser.waitUntil(async () => (await lastCard()).text.endsWith("x"));
+
+    const { height, text } = await lastCard();
+    expect(text.startsWith("## Notes")).toBe(true);
+    expect(height).toBeGreaterThan(1080);
+    // The content policy has to let the picture of the paper through.
+    const { isPaper, isInSight } = await browser.execute(async () => {
+      const boxOf = (element: Element) => element.getBoundingClientRect();
+      const field = document.activeElement!;
+      const sheet = field.closest("[data-paper]")!;
+      const [, address] = /url\("(.+?)"\)/.exec(
+        getComputedStyle(sheet).backgroundImage,
+      )!;
+      const picture = new Image();
+      picture.src = address;
+      await picture.decode();
+      const board = boxOf(document.querySelector("[aria-label=Board]")!);
+      const last = boxOf(field.lastElementChild!);
+      return {
+        isPaper: picture.naturalWidth > 0,
+        isInSight: last.top > board.top && last.bottom < board.bottom,
+      };
+    });
+    expect(isPaper).toBe(true);
+    expect(isInSight).toBe(true);
+    await browser.keys("Escape");
   });
 
   it("should draw a diagram and a sequence of texts, laid out", async () => {

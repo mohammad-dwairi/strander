@@ -9,6 +9,7 @@ import {
   alignments,
   colourItems,
   directions,
+  paperItems,
   shapeItems,
 } from "./BoardMenu";
 import styles from "./Controls.module.css";
@@ -36,6 +37,7 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
   const [only] = selected.size === 1 ? selected : [];
   const [node] = nodes;
   const item = nodes.length === 1 ? itemOf(node) : undefined;
+  const papers = paperItems(on);
   const place: CSSProperties = {
     left: Math.max(HALF, Math.min(left, width - HALF)),
     top: Math.max(8, top - ABOVE),
@@ -59,6 +61,11 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
       >
         {colourItems(on)}
       </Menu>
+      {papers && (
+        <Menu label="Paper" trigger={<IconButton icon="paper" label="Paper" />}>
+          {papers}
+        </Menu>
+      )}
       <IconButton
         icon="fit"
         label="Zoom to selection"
@@ -78,6 +85,13 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
           icon="open"
           label="Open"
           onPress={() => on.onOpen(item.id)}
+        />
+      )}
+      {only && papers && (
+        <IconButton
+          icon="present"
+          label="Present"
+          onPress={() => on.onPresent(only)}
         />
       )}
       {edges.length > 0 && nodes.length === 0 && (
@@ -184,6 +198,8 @@ export interface ViewControlsProps {
   /** Called after a press with the pointer, so that the keys are for the board again. */
   readonly onPointed: () => void;
   readonly onShowAll: () => void;
+  readonly hasDots: boolean;
+  readonly onDots: () => void;
   /** Nothing while there is nothing to undo, or to do again. */
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
@@ -195,6 +211,8 @@ export function ViewControls({
   onZoom,
   onPointed,
   onShowAll,
+  hasDots,
+  onDots,
   onUndo,
   onRedo,
 }: ViewControlsProps) {
@@ -246,6 +264,15 @@ export function ViewControls({
           shortcut="⇧⌘Z"
           isDisabled={!onRedo}
           onPress={onRedo}
+        />
+      </div>
+      <div role="toolbar" aria-label="Background" className={styles.stack}>
+        <IconButton
+          icon="dots"
+          label={hasDots ? "Hide the dots" : "Show the dots"}
+          shortcut="⌘’"
+          aria-pressed={hasDots}
+          onPress={then(onDots)}
         />
       </div>
     </div>

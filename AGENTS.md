@@ -142,11 +142,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   ones, and a document is one text. A canvas has its cards and lines. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
 - **A canvas** is a board without edges, `features/canvas/`, and looks and works as one of Obsidian does. Its nodes are cards
-  with a text, cards that show another item as it is now, groups, and shapes of a diagram; its edges are lines between two of them. The last
+  with a text, pages, cards that show another item as it is now, groups, and shapes of a diagram; its edges are lines between two of them. The last
   node is drawn above the others. What lies wholly in a group moves with it, and nothing else says that it is in one.
   `records/canvas.rs` has the format and its limits. It says everything that JSON Canvas 1.0 can say of these, so that one
   can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
-  no web pages and no images. A shape has no place in JSON Canvas.
+  no web pages and no images. A shape, a page and the background have no place in JSON Canvas. `background` says whether the
+  board has its dots, for each canvas, and everything falls onto the same places without them.
+- **A page** on a canvas is a sheet of paper with a text as long as a document's, in the same editor with all that it has: the
+  handles, the screen breaks and the presentation too. What the editor learns for a document, a page has by that. It gets
+  higher with its text, and the board goes along with the cursor. A page is on light or on dark paper, `data-paper`,
+  which gives the tokens other colours in `base.css`, so nothing that is drawn on one knows it. The app itself stays dark.
+  `paper.png` is the grain, light and dark specks that show the ground through, and joins itself on every side.
 - **A diagram** on a canvas is shapes and lines, so that a person can go on with it. A shape says what it is, such as a
   decision, a class or a table, and never how it looks: `shapes.ts` has its one form and the size that it needs. The end of
   a line says how two of them are related. `layout.ts` gives a diagram its places, with dagre: "Tidy up" for what is on the
@@ -159,7 +165,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   line. A new kind of diagram is a file there.
 - **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
   wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
-- **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a shape, a group or a line, with
+- **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a page, a shape, a group or a line, with
   the key that most whiteboards have for each. Its button and its tooltip follow from there. A tool that makes something
   gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is
   on the board or in one of its bars, and never in a text.

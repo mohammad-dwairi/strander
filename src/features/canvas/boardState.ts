@@ -3,6 +3,7 @@ import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasColour } from "../../ipc/types/CanvasColour";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
+import type { Paper } from "../../ipc/types/Paper";
 import type { Shape } from "../../ipc/types/Shape";
 import type { Side } from "../../ipc/types/Side";
 import {
@@ -25,17 +26,25 @@ export const MOST_TEXT = 200_000;
 const FARTHEST = 1_000_000;
 
 export type Ids = ReadonlySet<string>;
+/** Nodes and the lines between them: all of a canvas, or some that are not on one yet. */
+export type Parts = Pick<Canvas, "nodes" | "edges">;
 
 export const isGroup = (node: CanvasNode) => node.type === "group";
 
 /** The size that a node has first, and the one that it keeps at least. */
 export const firstSize = {
   text: { width: 260, height: 80 },
+  /** As high and wide as a sheet of A4. It gets higher with its text. */
+  page: { width: 760, height: 1080 },
   item: { width: 400, height: 400 },
   group: { width: 400, height: 300 },
 } as const;
-export const leastSize = ({ type }: CanvasNode): Point =>
-  type === "shape" ? { x: 8, y: 8 } : { x: 80, y: 40 };
+export const leastSize = ({ type }: Pick<CanvasNode, "type">): Point =>
+  type === "shape"
+    ? { x: 8, y: 8 }
+    : type === "page"
+      ? { x: 320, y: 200 }
+      : { x: 80, y: 40 };
 
 /** A shape without words. */
 export const emptyShape = (shape: Shape) => ({
@@ -65,6 +74,7 @@ const placed = <Node extends CanvasNode>(node: Node, box: Partial<Box>) => {
 export function lengthOf(node: CanvasNode) {
   switch (node.type) {
     case "text":
+    case "page":
       return node.text.length;
     case "group":
       return node.label.length;
@@ -78,7 +88,7 @@ export function lengthOf(node: CanvasNode) {
 }
 
 /** Every text of a canvas, to be counted against the most of it. */
-export const textLength = ({ nodes, edges }: Canvas) =>
+export const textLength = ({ nodes, edges }: Parts) =>
   nodes.reduce(
     (sum, node) => sum + lengthOf(node),
     edges.reduce(
@@ -148,7 +158,12 @@ const follow = (edge: CanvasEdge, ids: Ids, by: Point): CanvasEdge => {
   };
 };
 
-export const move = (canvas: Canvas, ids: Ids, by: Point): Canvas => ({
+export const move = <Some extends Parts>(
+  canvas: Some,
+  ids: Ids,
+  by: Point,
+): Some => ({
+  ...canvas,
   edges: canvas.edges.map((edge) => follow(edge, ids, by)),
   nodes: canvas.nodes.map((node) =>
     ids.has(node.id)
@@ -167,9 +182,10 @@ export const toFront = (canvas: Canvas, ids: Ids): Canvas => ({
 });
 
 /** Takes away nodes and lines, with every line that led to one of the nodes. */
-export const remove = ({ nodes, edges }: Canvas, ids: Ids): Canvas => ({
-  nodes: nodes.filter(({ id }) => !ids.has(id)),
-  edges: edges.filter(
+export const remove = (canvas: Canvas, ids: Ids): Canvas => ({
+  ...canvas,
+  nodes: canvas.nodes.filter(({ id }) => !ids.has(id)),
+  edges: canvas.edges.filter(
     ({ id, fromNode, toNode }) =>
       !ids.has(id) && !ids.has(fromNode) && !ids.has(toNode),
   ),
@@ -223,12 +239,25 @@ export function connect(
 
 /** Gives nodes and lines a colour, or takes it away. */
 export const colour = (
-  { nodes, edges }: Canvas,
+  canvas: Canvas,
   ids: Ids,
   colour: CanvasColour | null,
 ): Canvas => ({
-  nodes: nodes.map((node) => (ids.has(node.id) ? { ...node, colour } : node)),
-  edges: edges.map((edge) => (ids.has(edge.id) ? { ...edge, colour } : edge)),
+  ...canvas,
+  nodes: canvas.nodes.map((node) =>
+    ids.has(node.id) ? { ...node, colour } : node,
+  ),
+  edges: canvas.edges.map((edge) =>
+    ids.has(edge.id) ? { ...edge, colour } : edge,
+  ),
+});
+
+/** Lays the text of the chosen pages on another paper. */
+export const onPaper = (canvas: Canvas, ids: Ids, paper: Paper): Canvas => ({
+  ...canvas,
+  nodes: canvas.nodes.map((node) =>
+    node.type === "page" && ids.has(node.id) ? { ...node, paper } : node,
+  ),
 });
 
 /** The colour that all of them have, null for none, or nothing when they differ. */
@@ -242,7 +271,7 @@ export function colourOf({ nodes, edges }: Canvas, ids: Ids) {
 }
 
 /** Some of a canvas: its chosen nodes with what lies in them, and the lines between these. */
-export function pick(canvas: Canvas, ids: Ids): Canvas {
+export function pick(canvas: Parts, ids: Ids): Parts {
   const all = withContents(canvas.nodes, ids);
   return {
     nodes: canvas.nodes.filter(({ id }) => all.has(id)),
@@ -253,7 +282,7 @@ export function pick(canvas: Canvas, ids: Ids): Canvas {
 }
 
 /** The same again, with ids of its own. */
-export function copyOf(some: Canvas, by: Point, newId: () => string): Canvas {
+export function copyOf(some: Parts, by: Point, newId: () => string): Parts {
   const ids = new Map(some.nodes.map(({ id }) => [id, newId()]));
   return {
     nodes: some.nodes.map((node) =>
@@ -273,12 +302,13 @@ export function copyOf(some: Canvas, by: Point, newId: () => string): Canvas {
 }
 
 /** Puts some of a canvas into another one, which has none of its ids. */
-export const join = (canvas: Canvas, some: Canvas): Canvas => ({
+export const join = (canvas: Canvas, some: Parts): Canvas => ({
+  ...canvas,
   nodes: [...canvas.nodes, ...some.nodes],
   edges: [...canvas.edges, ...some.edges],
 });
 
-export const hasRoomFor = (canvas: Canvas, some: Canvas) =>
+export const hasRoomFor = (canvas: Canvas, some: Parts) =>
   canvas.nodes.length + some.nodes.length <= MOST_NODES &&
   canvas.edges.length + some.edges.length <= MOST_EDGES &&
   textLength(canvas) + textLength(some) <= MOST_TEXT;

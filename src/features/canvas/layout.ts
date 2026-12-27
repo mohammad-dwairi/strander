@@ -1,11 +1,16 @@
 import { Graph, layout as arrange } from "@dagrejs/dagre";
 import { wrapped } from "../../components/diagram/textSize";
 import type { Bend } from "../../ipc/types/Bend";
-import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
 import type { Side } from "../../ipc/types/Side";
-import { type Ids, isGroup, move, withContents } from "./boardState";
+import {
+  type Ids,
+  isGroup,
+  move,
+  type Parts,
+  withContents,
+} from "./boardState";
 import {
   type Box,
   boundsOf,
@@ -364,10 +369,10 @@ function pack(boxes: readonly Box[]): Point[] {
 
 /** Lays out whole nodes and the lines between them, each part that hangs together by itself. */
 function arrangeAll(
-  { nodes, edges }: Canvas,
+  { nodes, edges }: Parts,
   parents: ReadonlyMap<string, string | undefined>,
   direction: Direction,
-): Canvas {
+): Parts {
   const parts = [...partsOf(nodes, edges, parents).values()].map((nodes) => {
     const ids = new Set(nodes.map(({ id }) => id));
     const own = edges.filter(({ fromNode }) => ids.has(fromNode));
@@ -411,19 +416,19 @@ function arrangeAll(
 
 /** Lays out a diagram that has no places yet. `parents` has the group of each node that is in one. */
 export const laidOut = (
-  diagram: Canvas,
+  diagram: Parts,
   parents: ReadonlyMap<string, string | undefined>,
   direction: Direction,
 ) => arrangeAll(diagram, parents, direction);
 
 /** The nodes that a layout of the chosen ones arranges: those with what is in them, or all when none is chosen. */
-export const arranged = ({ nodes }: Canvas, ids: Ids): Ids =>
+export const arranged = ({ nodes }: Parts, ids: Ids): Ids =>
   ids.size > 0 ? withContents(nodes, ids) : new Set(nodes.map(({ id }) => id));
 
 /** Arranges the chosen nodes anew, or all of them, where they are now. The way of their lines stays. */
-export function tidied(canvas: Canvas, ids: Ids): Canvas {
+export function tidied<Some extends Parts>(canvas: Some, ids: Ids): Some {
   const all = arranged(canvas, ids);
-  const some: Canvas = {
+  const some: Parts = {
     nodes: canvas.nodes.filter(({ id }) => all.has(id)),
     edges: canvas.edges.filter(
       ({ fromNode, toNode }) => all.has(fromNode) && all.has(toNode),
@@ -446,6 +451,7 @@ export function tidied(canvas: Canvas, ids: Ids): Canvas {
   const nodes = new Map(inside.nodes.map((node) => [node.id, node]));
   const edges = new Map(inside.edges.map((edge) => [edge.id, edge]));
   return {
+    ...canvas,
     nodes: canvas.nodes.map((node) => nodes.get(node.id) ?? node),
     edges: canvas.edges.map((edge) => {
       const own = edges.get(edge.id);

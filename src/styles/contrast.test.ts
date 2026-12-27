@@ -88,6 +88,24 @@ it.each<Pair>([
   // The name of a group on its colour, and the label of a line in its own.
   ["bg-panel", 4.5, ofCanvas],
   ...ofCanvas.map((ink): Pair => [ink, 4.5, ["bg-panel", `${ink}-ground`]]),
+  ...["light", "dark"].flatMap((name): Pair[] => {
+    const paper = `paper-${name}`;
+    const grounds = ["", "-raised", "-hover", "-selected"].map(
+      (ground) => paper + ground,
+    );
+    return [
+      [`${paper}-strong`, 4.5, grounds],
+      [`${paper}-default`, 4.5, grounds],
+      [`${paper}-muted`, 4.5, grounds.slice(0, 3)],
+      [`${paper}-field`, 3, grounds.slice(0, 2)],
+    ];
+  }),
+  ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
+  ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
+  ["paper-light-default", 4.5, ["paper-light-note"]],
+  ["accent", 3, ["paper-dark", "paper-dark-selected"]],
+  ["text-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
+  ["paper-dark-default", 4.5, ["canvas-yellow-ground"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",

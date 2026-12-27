@@ -14,6 +14,8 @@ export interface CanvasPageProps {
   readonly items: readonly ItemSummary[];
   readonly writings: Writings;
   readonly onOpen: (itemId: string) => void;
+  /** Shows a page of the canvas over the whole screen. */
+  readonly onPresent: (pageId: string) => void;
 }
 
 /** A canvas, whose board fills the page under its name. It saves itself as any other item does. */
@@ -22,6 +24,7 @@ export function CanvasPage({
   items,
   writings,
   onOpen,
+  onPresent,
 }: CanvasPageProps) {
   const { writing, failure, onRetry } = useWriting(place, writings);
   const draft = writing?.draft;
@@ -54,10 +57,10 @@ export function CanvasPage({
         <Board
           place={place}
           canvas={content}
-          onChange={({ nodes, edges }) =>
+          onChange={({ nodes, edges, background }) =>
             writings.change(place.id, {
               ...draft,
-              content: { kind: "canvas", nodes, edges },
+              content: { kind: "canvas", nodes, edges, background },
             })
           }
           items={items.filter(
@@ -65,6 +68,7 @@ export function CanvasPage({
           )}
           writings={writings}
           onOpen={onOpen}
+          onPresent={onPresent}
         />
       )}
     </article>

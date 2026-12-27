@@ -28,29 +28,43 @@ function useWholeScreen(isWanted: boolean) {
 
 export interface PresentingProps {
   readonly place: ItemOfPlace;
+  /** The page of the canvas that is presented, or nothing for a document. */
+  readonly pageId?: string;
   readonly writings: Writings;
   readonly onEnd: () => void;
 }
 
-/** The open document over the whole screen, as it is typed by now. One that cannot be read says so on its page. */
-export function Presenting({ place, writings, onEnd }: PresentingProps) {
+/** The open document, or a page of the open canvas, over the whole screen, as it is typed by now. One that cannot be read says so on its page. */
+export function Presenting({
+  place,
+  pageId,
+  writings,
+  onEnd,
+}: PresentingProps) {
   const { data, error } = useItem(place);
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(
     place.id,
   );
   const { title, content } = writing?.draft ?? data?.details ?? {};
-  const hasFailed = !content && error !== null;
+  const shown =
+    content?.kind === "canvas"
+      ? content.nodes.find((node) => node.id === pageId && node.type === "page")
+      : content;
+  const hasFailed = content ? !shown : error !== null;
   useEffect(() => {
     if (hasFailed) onEnd();
   }, [hasFailed, onEnd]);
-  const isThere = content?.kind === "document";
-  useWholeScreen(isThere);
-  if (!isThere) return null;
+  const isPage =
+    shown !== undefined && "type" in shown && shown.type === "page";
+  const isDocument =
+    shown !== undefined && "kind" in shown && shown.kind === "document";
+  useWholeScreen(isPage || isDocument);
+  if (!isPage && !isDocument) return null;
   return (
     <Presentation
       title={title!.trim() || writing?.saved.title || "No name"}
-      text={content.text}
-      screens={content.screens}
+      text={shown.text}
+      screens={isDocument ? shown.screens : "headings"}
       onEnd={onEnd}
     />
   );

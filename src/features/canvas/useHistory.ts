@@ -12,14 +12,17 @@ interface Steps {
   readonly part?: string;
 }
 
+const isSame = (one: Canvas | undefined, other: Canvas) =>
+  one?.nodes === other.nodes &&
+  one.edges === other.edges &&
+  one.background === other.background;
+
 const NONE: Steps = { past: [], future: [] };
 
 /** Changes of a canvas that can be undone, for as long as it is on screen. */
 export function useHistory(now: Canvas, onChange: (canvas: Canvas) => void) {
   const [steps, setSteps] = useState(NONE);
-  const isLast =
-    steps.last?.nodes === now.nodes && steps.last.edges === now.edges;
-  const { past, future, part } = isLast ? steps : NONE;
+  const { past, future, part } = isSame(steps.last, now) ? steps : NONE;
   const go = (steps: Steps & { readonly last: Canvas }) => {
     setSteps(steps);
     onChange(steps.last);
@@ -27,10 +30,10 @@ export function useHistory(now: Canvas, onChange: (canvas: Canvas) => void) {
   return {
     /** Makes a step. Steps after each other that are part of the same thing are undone together. */
     commit(next: Canvas, partOf?: string) {
-      if (next.nodes === now.nodes && next.edges === now.edges) return;
-      const isSame = partOf !== undefined && partOf === part;
+      if (isSame(next, now)) return;
+      const goesOn = partOf !== undefined && partOf === part;
       go({
-        past: isSame ? past : [...past, now].slice(-MOST),
+        past: goesOn ? past : [...past, now].slice(-MOST),
         future: [],
         last: next,
         part: partOf,

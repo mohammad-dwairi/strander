@@ -99,10 +99,11 @@ export function detailsOf(
 }
 
 /** Without the blanks around each text, which the core cuts too. */
-const trimmedCanvas = ({ kind, nodes, edges }: CanvasDraft): CanvasDraft => ({
-  kind,
-  nodes: nodes.map((node) => {
-    if (node.type === "text") return { ...node, text: node.text.trim() };
+const trimmedCanvas = (canvas: CanvasDraft): CanvasDraft => ({
+  ...canvas,
+  nodes: canvas.nodes.map((node) => {
+    if (node.type === "text" || node.type === "page")
+      return { ...node, text: node.text.trim() };
     if (node.type === "group") return { ...node, label: node.label.trim() };
     if (node.type === "item") return node;
     return {
@@ -113,7 +114,7 @@ const trimmedCanvas = ({ kind, nodes, edges }: CanvasDraft): CanvasDraft => ({
       methods: rowsOf(node.methods),
     };
   }),
-  edges: edges.map((edge) => ({
+  edges: canvas.edges.map((edge) => ({
     ...edge,
     label: edge.label.trim(),
     fromLabel: edge.fromLabel.trim(),
@@ -168,7 +169,10 @@ export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
         },
       };
     case "canvas":
-      return { title, content: { kind, nodes: [], edges: [] } };
+      return {
+        title,
+        content: { kind, nodes: [], edges: [], background: "dots" },
+      };
     case "document":
       return { title, content: { kind, text: "", screens: "headings" } };
     default:

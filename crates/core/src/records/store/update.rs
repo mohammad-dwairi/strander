@@ -16,7 +16,12 @@ pub(super) type Step = fn(&Transaction<'_>) -> Result<(), RecordError>;
 
 /// Every step there was, the one from version 1 to version 2 first. A new one goes to the end and raises the version by
 /// that alone. One that was released never changes, because a person's database may have been through it.
-pub(super) const STEPS: &[Step] = &[let_documents_be_presented, know_canvases, know_diagrams];
+pub(super) const STEPS: &[Step] = &[
+    let_documents_be_presented,
+    know_canvases,
+    know_diagrams,
+    know_pages,
+];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
 /// default, so nothing is written here, and an older Rover refuses what it does not know.
@@ -31,6 +36,11 @@ fn know_canvases(_: &Transaction<'_>) -> Result<(), RecordError> {
 
 /// A canvas can have the shapes of a diagram from now on. The lines of one from before are read with what they lack.
 fn know_diagrams(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// A canvas can have pages of paper from now on, and be without its dots. One from before is read with dots.
+fn know_pages(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 

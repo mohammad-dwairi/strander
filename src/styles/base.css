@@ -63,6 +63,41 @@ body {
   --tint: var(--canvas-purple-ground);
 }
 
+/* What is drawn on paper has the colours of ink on it, in the names that it uses anywhere else. */
+[data-paper="light"] {
+  color-scheme: light;
+
+  --bg-panel: var(--paper-light);
+  --bg-raised: var(--paper-light-raised);
+  --bg-row-hover: var(--paper-light-hover);
+  --bg-button-hover: var(--paper-light-hover);
+  --bg-row-selected: var(--paper-light-selected);
+  --text-strong: var(--paper-light-strong);
+  --text-default: var(--paper-light-default);
+  --text-muted: var(--paper-light-muted);
+  --text-danger: var(--paper-light-danger);
+  --line-soft: var(--paper-light-line);
+  --line-control: var(--paper-light-control);
+  --line-field: var(--paper-light-field);
+  --accent: var(--paper-light-accent);
+  --canvas-yellow: var(--paper-light-note-line);
+  --canvas-yellow-ground: var(--paper-light-note);
+}
+
+[data-paper="dark"] {
+  --bg-panel: var(--paper-dark);
+  --bg-raised: var(--paper-dark-raised);
+  --bg-row-hover: var(--paper-dark-hover);
+  --bg-button-hover: var(--paper-dark-hover);
+  --bg-row-selected: var(--paper-dark-selected);
+  --text-strong: var(--paper-dark-strong);
+  --text-default: var(--paper-dark-default);
+  --text-muted: var(--paper-dark-muted);
+  --line-soft: var(--paper-dark-line);
+  --line-control: var(--paper-dark-control);
+  --line-field: var(--paper-dark-field);
+}
+
 h1,
 h2,
 p,

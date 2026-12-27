@@ -1,9 +1,9 @@
-import type { Canvas } from "../../ipc/types/Canvas";
+import type { Parts } from "./boardState";
 
 interface Copied {
   /** What the clipboard has of it, for any other place. */
   readonly words: string;
-  readonly some: Canvas;
+  readonly some: Parts;
 }
 
 let last: Copied | undefined;

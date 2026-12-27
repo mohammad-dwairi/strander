@@ -43,6 +43,8 @@ export interface EditorProps {
   readonly isPage?: boolean;
   /** Whether it is in a small box that can be zoomed: there it has no handles beside its blocks, only their keys. */
   readonly isInCard?: boolean;
+  /** Where on the screen the cursor starts, and at the end of a text that says none. */
+  readonly startsAt?: { readonly x: number; readonly y: number } | "end";
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
   readonly autoFocus?: boolean;
 }
@@ -116,6 +118,7 @@ function Surface({
   hasScreens = false,
   isPage = false,
   isInCard = false,
+  startsAt,
   autoFocus = false,
 }: SurfaceProps) {
   const [{ opened, state: first }] = useState(() => {
@@ -129,6 +132,7 @@ function Surface({
     return { opened, state: EditorState.create({ doc: opened.doc, plugins }) };
   });
   const [hadFocus] = useState(autoFocus);
+  const [start] = useState(isInCard ? "end" : startsAt);
   const [view, setView] = useState<EditorView>();
   const [state, setState] = useState(first);
   const [isFull, setFull] = useState(false);
@@ -197,10 +201,17 @@ function Surface({
           "input, textarea, [contenteditable=true]",
         );
         if (!hadFocus || isWriting) return;
-        if (isInCard)
+        if (start) {
+          const { doc, tr } = view.state;
+          const at =
+            start !== "end" &&
+            view.posAtCoords({ left: start.x, top: start.y });
           view.dispatch(
-            view.state.tr.setSelection(Selection.atEnd(view.state.doc)),
+            tr.setSelection(
+              at ? Selection.near(doc.resolve(at.pos)) : Selection.atEnd(doc),
+            ),
           );
+        }
         view.focus();
       });
       return () => {
@@ -209,7 +220,7 @@ function Surface({
         view.destroy();
       };
     },
-    [first, hadFocus, isInCard, label, level, opened],
+    [first, hadFocus, start, label, level, opened],
   );
 
   function onMouseDown(event: MouseEvent) {

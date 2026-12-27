@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
-import { emptyShape, lineBetween, move } from "./boardState";
+import { emptyShape, lineBetween, move, type Parts } from "./boardState";
 import { boundsOf, curveBetween, doTouch, endsOf, isWithin } from "./geometry";
 import { directionOf, tidied } from "./layout";
 
@@ -17,12 +16,12 @@ const step = (id: string, x: number, y: number): CanvasNode => ({
 });
 const line = (from: string, to: string) =>
   lineBetween(`${from}-${to}`, [from, "bottom"], [to, "top"]);
-const at = (canvas: Canvas, id: string) =>
+const at = (canvas: Parts, id: string) =>
   canvas.nodes.find((node) => node.id === id)!;
 const none = new Set<string>();
 
 describe("a diagram that is tidied up", () => {
-  const messy: Canvas = {
+  const messy: Parts = {
     nodes: [step("a", 500, 40), step("b", 510, 50), step("c", 0, 300)],
     edges: [line("a", "b"), line("b", "c"), line("a", "c")],
   };

@@ -4,7 +4,7 @@ import {
   type TextLine,
   withoutFence,
 } from "../../../components/diagram/source";
-import type { Canvas } from "../../../ipc/types/Canvas";
+import type { Parts } from "../boardState";
 import { readClasses } from "./classes";
 import { readEntities } from "./entities";
 import { readFlowchart } from "./flowchart";
@@ -16,7 +16,7 @@ const MOST_LINE = 2_000;
 
 const kinds: readonly (readonly [
   RegExp,
-  (header: string, lines: readonly TextLine[]) => Canvas,
+  (header: string, lines: readonly TextLine[]) => Parts,
 ])[] = [
   [/^(flowchart|graph)(-elk)?(\s|;|$)/, readFlowchart],
   [/^classDiagram(-v2)?$/, readClasses],
@@ -31,7 +31,7 @@ export function isDiagram(text: string) {
 }
 
 /** Reads a diagram that is written as Mermaid, and lays it out. A text that is none throws a `DiagramError`. */
-export function readDiagram(text: string): Canvas {
+export function readDiagram(text: string): Parts {
   const source = withoutFence(text).replace(/\r\n?/g, "\n");
   if (source.length > MOST_SOURCE)
     throw new DiagramError(1, "this text is too long for one diagram.");

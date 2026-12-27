@@ -21,6 +21,7 @@ import {
 } from "./commands";
 import styles from "./Editor.module.css";
 import { kindsFor, type Level } from "./kinds";
+import { scaleOf } from "./scaleOf";
 
 export interface BlockHandleProps {
   readonly view: EditorView;
@@ -41,7 +42,10 @@ function unitBeside(view: EditorView, y: number): Unit | undefined {
   const { left, top, bottom } = view.dom.getBoundingClientRect();
   if (y < top || y > bottom) return undefined;
   // Far enough in that the words of an item are nearer than those around its list.
-  const found = view.posAtCoords({ left: left + 30, top: y });
+  const found = view.posAtCoords({
+    left: left + 30 * scaleOf(view.dom),
+    top: y,
+  });
   if (!found) return undefined;
   const { doc } = view.state;
   const place = found.inside >= 0 ? found.inside : found.pos;
@@ -56,7 +60,7 @@ function middleOf(view: EditorView, { at, node }: Unit) {
   const box = boxOf(view, at);
   if (!box) return undefined;
   if (node.isAtom || node.type.spec.code)
-    return box.top + Math.min(box.height / 2, 20);
+    return box.top + Math.min(box.height / 2, 20 * scaleOf(view.dom));
   const { top, bottom } = view.coordsAtPos(
     Selection.near(view.state.doc.resolve(at + 1)).from,
   );
@@ -98,7 +102,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       const found = unitBeside(view, event.clientY);
       const middle = found && middleOf(view, found);
       if (!found || middle === undefined) return setBeside(undefined);
-      const top = middle - page.getBoundingClientRect().top;
+      const top = (middle - page.getBoundingClientRect().top) / scaleOf(page);
       setBeside((before) =>
         before?.unit.node === found.node &&
         before.unit.at === found.at &&
@@ -147,6 +151,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
     /** Draws the line where the block would go, and scrolls near an edge. */
     function follow() {
       const page = button.offsetParent!.getBoundingClientRect();
+      const scale = scaleOf(button.offsetParent);
       const lines = gaps!.flatMap((gap) => {
         const box = boxOf(view, gap.beside);
         return box ? [{ gap, y: box[gap.edge], left: box.left }] : [];
@@ -157,8 +162,8 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
       target = nearest.gap;
       const offset = nearest.gap.edge === "top" ? -5 : 5;
       setLine({
-        top: nearest.y - page.top + offset,
-        left: nearest.left - page.left,
+        top: (nearest.y - page.top) / scale + offset,
+        left: (nearest.left - page.left) / scale,
       });
       if (scroller) {
         const { top, bottom } = scroller.getBoundingClientRect();
