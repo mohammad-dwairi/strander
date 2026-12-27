@@ -15,7 +15,7 @@ let write: ReturnType<typeof createWriter>;
 /** Opens a text with the cursor where "^" stands in it, or at its end. */
 function start(
   marked: string,
-  { level = 2 as Level, keepsLines = false } = {},
+  { level = 2 as Level, keepsLines = false, hasScreens = false } = {},
 ) {
   const text = marked.replace("^", "");
   const opened = open(text, readSyntax(text), { keepsLines });
@@ -25,7 +25,7 @@ function start(
     {
       state: EditorState.create({
         doc: opened.doc,
-        plugins: pluginsFor({ level, placeholder: "", keepsLines }),
+        plugins: pluginsFor({ level, hasScreens, placeholder: "", keepsLines }),
       }),
     },
   );
@@ -319,5 +319,18 @@ describe("the clipboard", () => {
     expect(clipboardText(doc.slice(0, doc.content.size))).toBe(all);
     select("b");
     expect(clipboardText(view.state.selection.content())).toBe("b");
+  });
+});
+
+describe("a screen break", () => {
+  it("should be put in with / where a text can be presented, and nowhere else", () => {
+    start("one^", { hasScreens: true });
+    type("{Enter}/screen{Enter}two");
+    expect(now()).toBe("one\n\n<!-- pagebreak -->\n\ntwo");
+    view.destroy();
+
+    start("one^");
+    type("{Enter}/screen{Enter}two");
+    expect(now()).toBe("one\n\n/screen\n\ntwo");
   });
 });

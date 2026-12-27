@@ -4,38 +4,38 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Popover, type PopoverProps } from "react-aria-components";
 import { Icon } from "../Icon";
 import styles from "./Editor.module.css";
-import { findKinds, type Level } from "./kinds";
+import { findKinds, type Offer } from "./kinds";
 import { pickKind, slashKey } from "./plugins";
 
 export interface SlashMenuProps {
   readonly view: EditorView;
   readonly state: EditorState;
-  readonly level: Level;
+  readonly offer: Offer;
 }
 
 /** The room that the whole list takes, in pixels. */
-const HEIGHT = 290;
+const HEIGHT = 318;
 
 /**
  * The kinds of block that can be added where "/" was typed. The cursor stays in the text, where the person goes on typing
  * to find one, so this is no menu of React Aria, which would take the focus: the text itself hears the keys.
  */
-export function SlashMenu({ view, state, level }: SlashMenuProps) {
+export function SlashMenu({ view, state, offer }: SlashMenuProps) {
   const slash = slashKey.getState(state);
   return slash ? (
-    <Kinds key={slash.from} {...{ view, level }} {...slash} />
+    <Kinds key={slash.from} {...{ view, offer }} {...slash} />
   ) : null;
 }
 
 interface KindsProps {
   readonly view: EditorView;
-  readonly level: Level;
+  readonly offer: Offer;
   readonly from: number;
   readonly query: string;
   readonly chosen: number;
 }
 
-function Kinds({ view, level, from, query, chosen }: KindsProps) {
+function Kinds({ view, offer, from, query, chosen }: KindsProps) {
   const anchor = useRef<HTMLSpanElement>(null);
   // Chosen once: a list that gets shorter as the person types would go from one side of the line to the other.
   const [placement] = useState<PopoverProps["placement"]>(() =>
@@ -77,7 +77,7 @@ function Kinds({ view, level, from, query, chosen }: KindsProps) {
           aria-label="Add"
           className={styles.kinds}
         >
-          {findKinds(level, query).map((kind, place) => (
+          {findKinds(offer, query).map((kind, place) => (
             <li
               key={kind.id}
               id={`${styles.kinds}-${place}`}

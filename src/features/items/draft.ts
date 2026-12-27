@@ -1,3 +1,4 @@
+import type { Screens } from "../../ipc/types/Screens";
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemKind } from "../../ipc/types/ItemKind";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
@@ -21,6 +22,7 @@ export interface PlanDraft {
 export interface DocumentDraft {
   readonly kind: "document";
   readonly text: string;
+  readonly screens: Screens;
 }
 
 export interface ScratchDraft {
@@ -60,7 +62,7 @@ export function detailsOf(
   if (content.kind !== "plan")
     return {
       title: named,
-      content: { kind: content.kind, text: content.text.trim() },
+      content: { ...content, text: content.text.trim() },
     };
   return {
     title: named,
@@ -113,15 +115,17 @@ export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
   return {
     title,
     content:
-      kind !== "plan"
-        ? { kind, text: "" }
-        : {
-            kind,
-            goal: "",
-            approach: "",
-            decisions: [],
-            steps: [],
-            openQuestions: "",
-          },
+      kind === "document"
+        ? { kind, text: "", screens: "headings" }
+        : kind === "scratch"
+          ? { kind, text: "" }
+          : {
+              kind,
+              goal: "",
+              approach: "",
+              decisions: [],
+              steps: [],
+              openQuestions: "",
+            },
   };
 }

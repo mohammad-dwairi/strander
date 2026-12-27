@@ -138,6 +138,13 @@ export const isFullScreen = () =>
     () => false,
   );
 
+/** Lets the window fill the screen, as the Mac's green button does. */
+export function enterFullScreen() {
+  invoke("plugin:window|set_fullscreen", { value: true }).catch(() =>
+    logError("The window could not fill the screen"),
+  );
+}
+
 /** Gives the window its size and the Mac's own frame back. */
 export function leaveFullScreen() {
   invoke("plugin:window|set_fullscreen", { value: false }).catch(() =>

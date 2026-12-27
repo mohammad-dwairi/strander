@@ -6,6 +6,7 @@ import type {
   RootContent,
 } from "mdast";
 import type { Mark, Node } from "prosemirror-model";
+import { isScreenBreak } from "../markdown/screens";
 import { marks, nodes, schema, taskAttrs } from "./schema";
 
 /** Where a block came from, so that one that nobody changed is written back sign for sign. */
@@ -148,6 +149,11 @@ export function open(
         );
       case "thematicBreak":
         return nodes.rule.create();
+      case "html":
+        // Within a list or a quote it is only a comment, because a screen never starts there.
+        if (!isInside && isScreenBreak(node.value))
+          return nodes.screen_break.create();
+        return sourceOf(node, asWritten(node, isInside));
       default:
         return sourceOf(node, asWritten(node, isInside));
     }

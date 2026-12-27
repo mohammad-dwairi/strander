@@ -185,6 +185,11 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
                     .await
                     .unwrap()
             );
+            let mut was = was.clone();
+            if was["details"]["content"]["kind"] == "document" {
+                // The files said nothing of a presentation.
+                was["details"]["content"]["screens"] = json!("headings");
+            }
             for (field, was) in was.as_object().unwrap() {
                 assert_eq!(&whole[field], was, "{field}");
             }
@@ -450,7 +455,7 @@ async fn should_read_the_items_of_every_older_version() {
             let read = records.read_item(workspace, at, id(number)).await.unwrap();
             assert_eq!(
                 json!(read.details),
-                json!({"title": title, "content": {"kind": "document", "text": "One leader."}})
+                json!({"title": title, "content": {"kind": "document", "text": "One leader.", "screens": "headings"}})
             );
         }
         let folders = records.list_folders(workspace, at).await.unwrap();

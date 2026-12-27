@@ -84,6 +84,18 @@ export const schema = new Schema({
       toDOM: () => ["pre", { spellcheck: "false" }, 0],
     },
     rule: { group: "block", toDOM: () => ["hr"] },
+    /** Where a new screen starts when the text is presented. */
+    screen_break: {
+      group: "block",
+      toDOM: () => [
+        "div",
+        {
+          role: "separator",
+          "aria-label": "Screen break",
+          "data-screen-break": "",
+        },
+      ],
+    },
     text: { group: "inline" },
     line_end: {
       /** A line that ends without a sign for it. Other places draw it as a space. */

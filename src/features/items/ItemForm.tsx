@@ -71,6 +71,7 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
           placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
           maxLength={50_000}
           keepsLines={isScratch}
+          hasScreens={!isScratch}
           isPage
           autoFocus={wasBlank || isScratch}
         />

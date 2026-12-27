@@ -51,6 +51,14 @@ fenced
   html
 </div>
 
+A paragraph right before a break
+<!--pagebreak-->
+and one right after.
+
+- a list with a break
+
+  <!-- pagebreak -->
+
 - a list with a table
 
   | a |
@@ -141,9 +149,10 @@ describe("what is written", () => {
         nodes.ordered_list.create(null, [li("first"), li("second")]),
         nodes.blockquote.create(null, p(t("quote"))),
         nodes.rule.create(),
+        nodes.screen_break.create(),
         nodes.code_block.create({ language: "ts" }, t("let a;")),
       ),
-      "## Plan\n\nA **bold** and *light*\n\n- one\n- two\n\n* [ ] open\n* [x] done\n\n1. first\n2. second\n\n> quote\n\n---\n\n```ts\nlet a;\n```",
+      "## Plan\n\nA **bold** and *light*\n\n- one\n- two\n\n* [ ] open\n* [x] done\n\n1. first\n2. second\n\n> quote\n\n---\n\n<!-- pagebreak -->\n\n```ts\nlet a;\n```",
     ],
     [
       "blanks outside of the marks",
@@ -190,7 +199,8 @@ describe("what is written", () => {
         return t(text.join(""), ...names);
       });
     const block = (depth: number): Node => {
-      const kind = next(depth > 2 ? 2 : 8);
+      // Only at the top of a text does a new screen start.
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 9);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -206,6 +216,7 @@ describe("what is written", () => {
         return nodes.blockquote.create(null, [block(depth + 1), p(line())]);
       if (kind === 5) return nodes.code_block.create(null, t("``` a\n  b\n"));
       if (kind === 6) return nodes.rule.create();
+      if (kind === 8) return nodes.screen_break.create();
       return p(line());
     };
     const failures: string[] = [];

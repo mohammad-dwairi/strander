@@ -71,6 +71,7 @@ it.each<Pair>([
   ],
   ["line-field", 3, ["bg-field", "bg-raised", "bg-panel"]],
   ["accent", 3, grounds],
+  ["marker", 3, ["bg-panel", "bg-raised"]],
   ["kind-plan", 3, grounds],
   ["kind-document", 3, grounds],
   ["kind-scratch", 3, grounds],

@@ -1,6 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { Icon } from "../../components/Icon";
-import { MenuItem, MoreMenu } from "../../components/Menu";
+import {
+  ContextMenu,
+  MenuItem,
+  MenuLine,
+  MoreMenu,
+  Submenu,
+} from "../../components/Menu";
+import type { Screens } from "../../ipc/types/Screens";
 import styles from "./ItemActions.module.css";
 import { isUnsaved, type Writing, type Writings } from "./writings";
 
@@ -10,7 +17,22 @@ export interface ItemActionsProps {
   /** Nothing for a scratch, which is in no folder. */
   readonly onMove?: () => void;
   readonly onDelete: () => void;
+  /** Nothing for what is no document. */
+  readonly onPresent?: () => void;
+  /** Where the page was pressed with the right button, which opens the same menu there. */
+  readonly menuAt?: { readonly x: number; readonly y: number };
+  readonly onMenuClose: () => void;
 }
+
+/** Where a new screen starts when a document is presented, beside the breaks that the person made. */
+const screenWords: Record<Screens, string> = {
+  headings: "Headings",
+  "all-headings": "Headings and small headings",
+  breaks: "Screen breaks only",
+};
+
+/** The keys that present the open document, or the one whose row has the focus. */
+export const PRESENT_KEYS = "⌥⌘P";
 
 /** What can be done with the open item, and whether what is typed in it is saved. */
 export function ItemActions({
@@ -18,28 +40,67 @@ export function ItemActions({
   writings,
   onMove,
   onDelete,
+  onPresent,
+  menuAt,
+  onMenuClose,
 }: ItemActionsProps) {
   const all = useSyncExternalStore(writings.subscribe, writings.all);
   const writing = all.get(id);
+  const draft = writing?.draft;
+  const content = draft?.content;
+  const items = (
+    <>
+      {onPresent && (
+        <MenuItem
+          icon={<Icon name="present" />}
+          name="Present"
+          shortcut={PRESENT_KEYS}
+          onAction={onPresent}
+        />
+      )}
+      {onPresent && content?.kind === "document" && (
+        <Submenu icon={<Icon name="screen-break" />} name="New screen at">
+          {(Object.keys(screenWords) as Screens[]).map((screens) => (
+            <MenuItem
+              key={screens}
+              name={screenWords[screens]}
+              isCurrent={screens === content.screens}
+              onAction={() =>
+                writings.change(id, {
+                  ...draft!,
+                  content: { ...content, screens },
+                })
+              }
+            />
+          ))}
+        </Submenu>
+      )}
+      {onPresent && <MenuLine />}
+      {onMove && (
+        <MenuItem
+          icon={<Icon name="move" />}
+          name="Move to…"
+          onAction={onMove}
+        />
+      )}
+      <MenuItem
+        icon={<Icon name="trash" />}
+        name="Delete"
+        onAction={onDelete}
+      />
+    </>
+  );
   return (
     <>
       <span role="status" className={styles.state}>
         {writing && stateWords(writing)}
       </span>
-      <MoreMenu>
-        {onMove && (
-          <MenuItem
-            icon={<Icon name="move" />}
-            name="Move to…"
-            onAction={onMove}
-          />
-        )}
-        <MenuItem
-          icon={<Icon name="trash" />}
-          name="Delete"
-          onAction={onDelete}
-        />
-      </MoreMenu>
+      <MoreMenu>{items}</MoreMenu>
+      {menuAt && (
+        <ContextMenu label="More" at={menuAt} onClose={onMenuClose}>
+          {items}
+        </ContextMenu>
+      )}
     </>
   );
 }

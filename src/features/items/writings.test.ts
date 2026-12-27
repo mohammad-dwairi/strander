@@ -13,7 +13,10 @@ const version = (text: string, revision = 1): Item => ({
   folderId: null,
   place: 1,
   revision,
-  details: { title: "Raft", content: { kind: "document", text } },
+  details: {
+    title: "Raft",
+    content: { kind: "document", text, screens: "headings" },
+  },
   format: [{ section: "text", state: "written" }],
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-01T08:00:00Z",
@@ -30,7 +33,10 @@ let elsewhere: Item;
 let writings: ReturnType<typeof createWritings>;
 
 const type = (text: string) =>
-  writings.change(id, { title: "Raft", content: { kind: "document", text } });
+  writings.change(id, {
+    title: "Raft",
+    content: { kind: "document", text, screens: "headings" },
+  });
 const refusal = (code: string): CommandError => ({
   kind: "user",
   code,

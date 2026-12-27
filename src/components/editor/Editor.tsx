@@ -37,6 +37,8 @@ export interface EditorProps {
   readonly maxLength: number;
   /** Whether each line stays one, for a text that was never written as Markdown. */
   readonly keepsLines?: boolean;
+  /** Whether it can be presented, so that a person may say where a new screen starts. */
+  readonly hasScreens?: boolean;
   /** Whether it is all of the page, so that a press anywhere below it goes on writing. */
   readonly isPage?: boolean;
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
@@ -109,12 +111,18 @@ function Surface({
   placeholder,
   maxLength,
   keepsLines = false,
+  hasScreens = false,
   isPage = false,
   autoFocus = false,
 }: SurfaceProps) {
   const [{ opened, state: first }] = useState(() => {
     const opened = open(text, syntax, { keepsLines });
-    const plugins = pluginsFor({ level, placeholder, keepsLines });
+    const plugins = pluginsFor({
+      level,
+      hasScreens,
+      placeholder,
+      keepsLines,
+    });
     return { opened, state: EditorState.create({ doc: opened.doc, plugins }) };
   });
   const [hadFocus] = useState(autoFocus);
@@ -216,7 +224,7 @@ function Surface({
       {view && (
         <>
           <BlockHandle view={view} state={state} level={level} />
-          <SlashMenu view={view} state={state} level={level} />
+          <SlashMenu view={view} state={state} offer={{ level, hasScreens }} />
           <FormatBar view={view} state={state} />
         </>
       )}

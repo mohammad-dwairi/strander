@@ -69,7 +69,11 @@ const plan = item(1, {
 });
 const raft = item(2, {
   title: "Raft in one page",
-  content: { kind: "document", text: "One leader takes every write." },
+  content: {
+    kind: "document",
+    text: "One leader takes every write.",
+    screens: "headings",
+  },
 });
 
 /** What the core holds, the changes that reached it, and the failure that each call of a command meets. */
@@ -236,10 +240,10 @@ async function show(title?: string) {
   await main().findByRole("heading", { level: 1, name: title });
 }
 
-async function expectAccessible() {
+async function expectAccessible(within = document.body) {
   // jsdom lays nothing out, so contrast is checked on the tokens instead.
   const rules = { "color-contrast": { enabled: false } };
-  const { violations } = await axe.run(document.body, { rules });
+  const { violations } = await axe.run(within, { rules });
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 }
 
@@ -371,7 +375,10 @@ describe("a plan", () => {
       plan,
       {
         ...raft,
-        details: { ...raft.details, content: { kind: "document", text: "" } },
+        details: {
+          ...raft.details,
+          content: { kind: "document", text: "", screens: "headings" },
+        },
       },
     ];
     await show();
@@ -612,7 +619,10 @@ describe("the items around the open one", () => {
 
 describe("what a workspace has of its own", () => {
   const own = (last: number, title: string, details: Partial<Item> = {}) => ({
-    ...item(last, { title, content: { kind: "document", text: title } }),
+    ...item(last, {
+      title,
+      content: { kind: "document", text: title, screens: "headings" },
+    }),
     projectId: null,
     ...details,
   });
@@ -777,5 +787,108 @@ describe("what a workspace has of its own", () => {
 
     await main().findByRole("heading", { name: "Choose a workspace" });
     expect(await screen.findByText("Not saved: Holidays")).toBeTruthy();
+  });
+});
+
+describe("a document that is presented", () => {
+  const text =
+    "One leader.\n\n## Why\n\nIt settles all.\n\n### And then\n\nMore.";
+  const long = {
+    ...raft,
+    details: {
+      ...raft.details,
+      content: { kind: "document", text, screens: "headings" } as const,
+    },
+  };
+  const place = () => screen.getByRole("status", { name: /^Screen/ });
+
+  it("should open over the window from its keys, and give the page back", async () => {
+    kept = [plan, long];
+    await show("Raft in one page");
+    await screen.findByRole("textbox", { name: "Text" });
+
+    await user.keyboard("{Control>}{Alt>}[KeyP]{/Alt}{/Control}");
+
+    const shown = await screen.findByRole("dialog", {
+      name: "Presenting Raft in one page",
+    });
+    expect(within(shown).getByText("One leader.")).toBeTruthy();
+    expect(within(shown).queryByText("It settles all.")).toBeNull();
+    // What is behind it is out of reach in a browser, and only hidden here.
+    await expectAccessible(shown);
+    await user.keyboard("{ArrowRight}");
+    expect(within(shown).getByText("It settles all.")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(changes).toEqual([]);
+  });
+
+  it("should keep with it where a new screen starts, and present what is typed by now", async () => {
+    kept = [plan, long];
+    await show("Raft in one page");
+    await screen.findByRole("textbox", { name: "Text" });
+    await write("Text", "Now ");
+
+    await user.click(button("More"));
+    await user.hover(screen.getByRole("menuitem", { name: "New screen at" }));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: "Headings and small headings",
+      }),
+    );
+    await waitFor(() =>
+      expect(changes.at(-1)?.content).toMatchObject({
+        text: `Now ${text}`,
+        screens: "all-headings",
+      }),
+    );
+
+    await user.click(button("More"));
+    await user.click(await screen.findByRole("menuitem", { name: /^Present/ }));
+    const shown = await screen.findByRole("dialog");
+    expect(within(shown).getByText("Now One leader.")).toBeTruthy();
+    expect(place().getAttribute("aria-label")).toBe("Screen 1 of 3");
+  });
+
+  it("should be offered under the right button on its page and on its tab", async () => {
+    await show("Under 400 ms");
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: tab("Under 400 ms")!,
+    });
+    await screen.findByRole("menuitem", { name: /^Move left/ });
+    expect(screen.queryByRole("menuitem", { name: /^Present/ })).toBeNull();
+    await user.keyboard("{Escape}");
+
+    await user.click(tab("Home")!);
+    await user.click(button(/Raft in one page/));
+    for (const isOpen of [true, false]) {
+      if (!isOpen) await user.click(tab("Under 400 ms")!);
+      await user.pointer({
+        keys: "[MouseRight]",
+        target: tab("Raft in one page")!,
+      });
+      await screen.findByRole("menuitem", { name: /^Present/ });
+      expect(screen.getAllByRole("menu")).toHaveLength(1);
+      if (isOpen) await user.keyboard("{Escape}");
+    }
+    await user.click(screen.getByRole("menuitem", { name: /^Present/ }));
+    await screen.findByRole("dialog", { name: "Presenting Raft in one page" });
+    await user.keyboard("{Escape}");
+
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("article"),
+    });
+    await screen.findByRole("menuitem", { name: /^Present/ });
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+  });
+
+  it("should be offered for a document alone", async () => {
+    await show("Under 400 ms");
+    await user.click(button("More"));
+
+    await screen.findByRole("menuitem", { name: "Delete" });
+    expect(screen.queryByRole("menuitem", { name: /^Present/ })).toBeNull();
   });
 });
