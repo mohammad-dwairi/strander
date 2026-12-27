@@ -254,6 +254,16 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "find_code_files",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "sought": "price"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "find_code_lines",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "sought": "price"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "finish_sprint",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "nextId": null}"#,
         fails_with: Some("workspace.not-found"),

@@ -41,6 +41,8 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         attachments::open_attachment,
         attachments::save_attachment,
         codebases::allow_worktrees,
+        codebases::find_code_files,
+        codebases::find_code_lines,
         codebases::link_codebase,
         codebases::list_code_folders,
         codebases::list_codebases,

@@ -41,6 +41,8 @@ const COMMANDS: &[&str] = &[
     "delete_tracker",
     "dismiss_agent",
     "fetch_commits",
+    "find_code_files",
+    "find_code_lines",
     "finish_sprint",
     "forget_agent",
     "is_terminal_busy",

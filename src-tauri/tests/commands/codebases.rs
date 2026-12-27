@@ -61,6 +61,19 @@ fn should_link_the_folder_that_the_person_chooses_and_open_and_save_a_file_in_it
     assert_eq!(file["canWrite"], true);
     assert_eq!(read(file["stamp"].clone()), Ok(Value::Null));
 
+    let find = |command: &str, sought: &str| {
+        call(&window, command, of_codebase(json!({"sought": sought})))
+    };
+    assert_eq!(
+        find("find_code_files", "main"),
+        Ok(json!({"files": [{"path": "main.rs", "marks": [[0, 4]]}], "isCut": false}))
+    );
+    let line = json!({"path": "main.rs", "line": 1, "at": [3, 15], "text": "fn private_name() {}", "marks": [[3, 15]]});
+    assert_eq!(
+        find("find_code_lines", "private_name"),
+        Ok(json!({"lines": [line], "isCut": false}))
+    );
+
     let write = |stamp: &Value| {
         let change = json!({"path": "main.rs", "stamp": stamp, "text": "fn secret_name() {}\n"});
         call(&window, "write_code_file", of_codebase(change))

@@ -5,6 +5,7 @@ import {
   type CodeText,
   createCodeEditor,
 } from "../../components/code/codeEditor";
+import type { CodePlace } from "../../components/code/codePlace";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CodeFile } from "../../ipc/types/CodeFile";
 import type { CodeFileChange } from "../../ipc/types/CodeFileChange";
@@ -61,6 +62,8 @@ export function createCodeFiles(core: CodeCore) {
   const listeners = new Set<() => void>();
   const rests = new Map<string, ReturnType<typeof setTimeout>>();
   const reading = new Set<string>();
+  /** The files that are not read yet and that the person goes on in, some at a place. */
+  const awaited = new Map<string, CodePlace | undefined>();
 
   function put(id: string, file?: OpenFile) {
     const next = new Map(all);
@@ -68,6 +71,7 @@ export function createCodeFiles(core: CodeCore) {
     else {
       clearTimeout(rests.get(id));
       rests.delete(id);
+      awaited.delete(id);
       next.get(id)?.editor?.dispose();
       next.delete(id);
     }
@@ -119,6 +123,10 @@ export function createCodeFiles(core: CodeCore) {
       isUnsaved: false,
       error: undefined,
     });
+    if (!awaited.has(id)) return;
+    const place = awaited.get(id);
+    awaited.delete(id);
+    editor.goTo(place);
   }
 
   /** Reads a file again, unless a save is under way, which would make what is read old. */
@@ -194,6 +202,23 @@ export function createCodeFiles(core: CodeCore) {
       look();
     });
 
+  /** Opens a file, or goes on with it when it is open. */
+  function open(codebase: CodebaseOfProject, path: string) {
+    const id = codeTabId({ codebaseId: codebase.id, path });
+    if (all.has(id)) update(id, { isEnding: false });
+    else
+      put(id, {
+        codebase,
+        path,
+        canWrite: true,
+        isUnsaved: false,
+        isSaving: false,
+        isChanged: false,
+        isEnding: false,
+      });
+    return check(id);
+  }
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -201,21 +226,15 @@ export function createCodeFiles(core: CodeCore) {
     },
     all: () => all,
 
-    /** Opens a file, or goes on with it when it is open. */
-    open(codebase: CodebaseOfProject, path: string) {
+    open,
+
+    /** Opens a file with the cursor in it, at a place or where it was, once it is read. */
+    goTo(codebase: CodebaseOfProject, path: string, place?: CodePlace) {
       const id = codeTabId({ codebaseId: codebase.id, path });
-      if (all.has(id)) update(id, { isEnding: false });
-      else
-        put(id, {
-          codebase,
-          path,
-          canWrite: true,
-          isUnsaved: false,
-          isSaving: false,
-          isChanged: false,
-          isEnding: false,
-        });
-      return check(id);
+      const editor = all.get(id)?.editor;
+      if (editor) editor.goTo(place);
+      else awaited.set(id, place);
+      return open(codebase, path);
     },
 
     check,

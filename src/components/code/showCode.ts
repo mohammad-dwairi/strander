@@ -1,0 +1,58 @@
+import { EditorState } from "@codemirror/state";
+import { Decoration, EditorView } from "@codemirror/view";
+import { shownCode } from "./codeLook";
+import { type CodePlace, placeIn } from "./codePlace";
+
+export interface ShownCodeProps {
+  /** The name of the file, which tells the language. */
+  readonly name: string;
+  readonly text: string;
+  readonly place: CodePlace;
+}
+
+const line = Decoration.line({ class: "cm-foundLine" });
+const found = Decoration.mark({ class: "cm-found" });
+
+const look = EditorView.theme({
+  ".cm-scroller": { cursor: "text" },
+  ".cm-foundLine": { backgroundColor: "var(--code-line)" },
+  ".cm-found": { backgroundColor: "var(--code-found)" },
+});
+
+/** Draws the lines around a place in a file, to read alone, until the function that it returns is called. */
+export function showCode(
+  host: HTMLElement,
+  { name, text, place }: ShownCodeProps,
+) {
+  let isDisposed = false;
+  const code = shownCode(name);
+  const state = EditorState.create({
+    doc: text,
+    extensions: [
+      code.extensions,
+      look,
+      EditorState.readOnly.of(true),
+      EditorView.editable.of(false),
+      EditorView.contentAttributes.of({ "aria-label": name }),
+      EditorView.decorations.of((view) => {
+        const { from, to } = placeIn(view.state.doc, place);
+        const start = view.state.doc.lineAt(from).from;
+        return Decoration.set([
+          line.range(start),
+          ...(to > from ? [found.range(from, to)] : []),
+        ]);
+      }),
+    ],
+  });
+  const view = new EditorView({ state, parent: host });
+  view.dispatch({
+    effects: EditorView.scrollIntoView(placeIn(state.doc, place).from, {
+      y: "center",
+    }),
+  });
+  void code.colour(view, () => isDisposed);
+  return () => {
+    isDisposed = true;
+    view.destroy();
+  };
+}

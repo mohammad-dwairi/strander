@@ -2,7 +2,9 @@
 //! file by its way within it: which folder that is, only the core and the person know.
 
 use serde::Deserialize;
-use strander_core::code::{Code, CodeFile, CodeFolder, FileText, Stamp, Way};
+use strander_core::code::{
+    Code, CodeFile, CodeFolder, FileText, FoundFiles, FoundLines, Sought, Stamp, Way,
+};
 use strander_core::records::{Codebase, Records};
 use strander_core::values::{Id, List};
 use tauri::State;
@@ -81,6 +83,16 @@ pub struct CodeFileChange {
     stamp: Stamp,
     #[ts(type = "string")]
     text: FileText,
+}
+
+/// What to look for in a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeSearch {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    sought: Sought,
 }
 
 impl CodebaseOfProject {
@@ -187,4 +199,26 @@ pub async fn write_code_file(
     let Checked(args) = args;
     let code = args.codebase.code(&records).await?;
     Ok(code.write(args.path, args.stamp, args.text).await?)
+}
+
+/// The files of a codebase whose names fit.
+#[tauri::command]
+pub async fn find_code_files(
+    records: State<'_, Records>,
+    args: Checked<CodeSearch>,
+) -> Result<FoundFiles, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.find_files(args.sought).await?)
+}
+
+/// The lines of the files of a codebase that have a text in them.
+#[tauri::command]
+pub async fn find_code_lines(
+    records: State<'_, Records>,
+    args: Checked<CodeSearch>,
+) -> Result<FoundLines, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.find_lines(args.sought).await?)
 }
