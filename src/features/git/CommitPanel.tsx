@@ -10,6 +10,7 @@ import {
   Virtualizer,
 } from "react-aria-components";
 import { Button, IconButton } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import { TextArea } from "../../components/Fields";
 import { Icon } from "../../components/Icon";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
@@ -233,14 +234,14 @@ export function CommitPanel({
           isReadOnly={isCommitting}
           maxLength={20_000}
         />
-        <div className={styles.buttons}>
-          <Button kind="primary" type="submit" isDisabled={!canCommit}>
-            Commit
-          </Button>
+        <Buttons>
           <Button isDisabled={!canCommit} onPress={() => void commit(true)}>
             Commit and push
           </Button>
-        </div>
+          <Button kind="primary" type="submit" isDisabled={!canCommit}>
+            Commit
+          </Button>
+        </Buttons>
       </form>
       {asked && (
         <Rollback

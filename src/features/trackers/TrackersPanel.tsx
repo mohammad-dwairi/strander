@@ -1,6 +1,7 @@
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { Button as TextButton, IconButton } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { TrackerSummary } from "../../ipc/types/TrackerSummary";
 import { errorWords } from "../words";
@@ -56,9 +57,11 @@ export function TrackersPanel({
               A tracker has the work of this project on a board: what is to do,
               what is under way and what is done.
             </p>
-            <TextButton icon="plus" onPress={onNew}>
-              New tracker
-            </TextButton>
+            <Buttons>
+              <TextButton icon="plus" onPress={onNew}>
+                New tracker
+              </TextButton>
+            </Buttons>
           </div>
         )}
         <ul aria-label="Trackers" className={styles.list}>

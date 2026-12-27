@@ -67,10 +67,7 @@ export function AllOf({
       empty={`No ${many.toLowerCase()} yet.`}
       noMatch={`No ${one} has that name.`}
       action={
-        <Button
-          icon={isOfProjects ? "folder" : what}
-          onPress={() => onCreate(what)}
-        >
+        <Button icon="plus" onPress={() => onCreate(what)}>
           {`New ${one}`}
         </Button>
       }

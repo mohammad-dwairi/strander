@@ -56,6 +56,14 @@ export function onThemeChange(listener: () => void) {
 }
 
 const root = document.documentElement;
+
+/** Gives buttons and what is selected the colour of the project on screen. Without one they have Strander's own. */
+export function showProjectColour(colour?: string) {
+  if (colour) root.dataset.project = colour;
+  else delete root.dataset.project;
+  listeners.forEach((listener) => listener());
+}
+
 const isLight = () => root.dataset.theme === "light";
 
 function show() {

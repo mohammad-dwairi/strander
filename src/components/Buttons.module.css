@@ -1,0 +1,26 @@
+.place {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The main one, also when it is alone. */
+.buttons > button:last-child {
+  margin-left: auto;
+}
+
+.buttons[data-fills] > button {
+  flex: 1 1 auto;
+}
+
+@container (width < 380px) {
+  .buttons > button {
+    flex: 1 1 auto;
+  }
+}

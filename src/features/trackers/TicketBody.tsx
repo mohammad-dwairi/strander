@@ -3,6 +3,7 @@ import { Button as RowButton, Checkbox } from "react-aria-components";
 import { v7 as newId } from "uuid";
 import { Banner } from "../../components/Banner";
 import { Button, IconButton } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import { Dialog } from "../../components/Dialog";
 import { Editor } from "../../components/editor/Editor";
 import { Icon } from "../../components/Icon";
@@ -459,6 +460,7 @@ function Comments({
                   autoFocus
                   onSend={() => void keep(comment)}
                 >
+                  <Button onPress={() => setEditing(undefined)}>Cancel</Button>
                   <Button
                     kind="primary"
                     isDisabled={!editing.text.trim()}
@@ -466,7 +468,6 @@ function Comments({
                   >
                     Save
                   </Button>
-                  <Button onPress={() => setEditing(undefined)}>Cancel</Button>
                 </CommentField>
               ) : (
                 <div className="selectable">
@@ -540,7 +541,7 @@ function CommentField({
           }}
         />
       </div>
-      {children && <div className={styles.buttons}>{children}</div>}
+      {children && <Buttons>{children}</Buttons>}
     </div>
   );
 }

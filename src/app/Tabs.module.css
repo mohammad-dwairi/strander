@@ -12,12 +12,17 @@
 
 .tab {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
-  min-width: 84px;
   max-width: 240px;
   height: 28px;
   border-radius: 7px;
+}
+
+/* Only a long name is cut when there is little room, and never that of the tab that is open. Then the row scrolls. */
+.tab[data-long]:not([data-open]) {
+  flex-shrink: 1;
+  min-width: 108px;
 }
 
 .tab:hover {
@@ -39,7 +44,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   height: 100%;
   padding: 0 12px 0 10px;
@@ -71,13 +76,16 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-right: 5px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: 0 3px 0 -2px;
   padding: 0;
-  border: 0;
-  border-radius: 5px;
+  /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
+  border: 2px solid transparent;
+  border-radius: 7px;
   background: transparent;
+  background-clip: padding-box;
   color: var(--text-muted);
 }
 
@@ -87,6 +95,6 @@
 }
 
 .close[data-hovered] {
-  background: var(--bg-frame-hover);
+  background-color: var(--bg-frame-hover);
   color: var(--text-strong);
 }

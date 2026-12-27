@@ -54,7 +54,7 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 0 8px;
+  padding: 0 6px;
   border: 0;
   border-radius: 6px;
   outline: none;
@@ -124,7 +124,7 @@
   display: flex;
   align-items: center;
   margin-top: 12px;
-  padding-left: 8px;
+  padding-left: 6px;
 }
 
 .label {
@@ -139,6 +139,6 @@
 }
 
 .nothing {
-  padding: 2px 8px;
+  padding: 2px 6px;
   color: var(--text-muted);
 }

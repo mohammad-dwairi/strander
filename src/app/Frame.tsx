@@ -3,13 +3,15 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useState,
 } from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
+import { showProjectColour } from "../components/appearance";
 import { IconButton } from "../components/Button";
-import { Icon } from "../components/Icon";
+import { LargeIcon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
 import { CanvasPage } from "../features/canvas/CanvasPage";
 import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
@@ -92,7 +94,7 @@ import { TitleBar, Toolbar } from "./TitleBar";
 import { useCommandKey } from "./useCommandKey";
 import { hasOwnMenu } from "./useContextMenu";
 import { useNow } from "./useNow";
-import { type Space, spaceOf, usePlaces } from "./usePlaces";
+import { usePlaces } from "./usePlaces";
 import { usePresentKey } from "./usePresentKey";
 import { useProjectKeys } from "./useProjectKeys";
 import { useTerminalKey } from "./useTerminalKey";
@@ -149,8 +151,7 @@ export function Frame({
   /** Where the page of an item was pressed with the right button. */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
-  /** The project whose trackers the person asked for while none of them is open. */
-  const [askedTrackersOf, setAskedTrackersOf] = useState<string>();
+  const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
   const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
   const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false);
   /** The commits that are being prepared, by their codebases. */
@@ -230,28 +231,28 @@ export function Frame({
     };
   /**
    * What is at the left, where these take turns: the contents, and of the open project its trackers, its code and what
-   * was changed in that.
+   * was changed in that. Only the person changes it, and what is open stays open meanwhile.
    */
   const left =
     project && isCommitOpen && git.data
       ? "commit"
       : project && isCodeOpen
         ? "code"
-        : !isContentsShown
-          ? undefined
-          : project &&
-              (spaceOf(places.itemId) === "trackers" ||
-                askedTrackersOf === project.id)
-            ? "trackers"
-            : "contents";
-  const showLeft = (panel?: Space | "code" | "commit") => {
+        : project && isTrackersOpen
+          ? "trackers"
+          : isContentsShown
+            ? "contents"
+            : undefined;
+  const showLeft = (panel?: typeof left) => {
     setCommitOpen(panel === "commit");
     setCodeOpen(panel === "code");
-    setAskedTrackersOf(panel === "trackers" ? project?.id : undefined);
-    // The contents and the trackers are the two sides of one panel, which goes with what is open.
-    if (panel !== "code" && panel !== "commit")
-      setContentsShown(panel !== undefined);
+    setTrackersOpen(panel === "trackers");
+    // The others are there in a project alone, and leave the contents as they are everywhere else.
+    if (!panel || panel === "contents") setContentsShown(panel === "contents");
   };
+  /** Shows a panel at the left, or hides it when it is there. */
+  const switchLeft = (panel: typeof left) =>
+    showLeft(left === panel ? undefined : panel);
   const colours = coloursOf(git.data?.changes);
   const ignored = new Set(git.data?.ignored);
   const openFile = (path: string) =>
@@ -289,8 +290,6 @@ export function Frame({
     item?.id ?? (listed || file || trackers.isOpen ? places.itemId : undefined);
   const hasDetails =
     (item && item.kind !== "scratch") || trackers.details !== undefined;
-  /** Which row of tabs is on screen. */
-  const space = spaceOf(openId);
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
@@ -315,20 +314,6 @@ export function Frame({
     writings.end();
     forgetMove();
     places.goHome();
-    setAskedTrackersOf(undefined);
-  };
-  /** Shows a panel at the left with what belongs to it, or hides it when it is there. */
-  const switchTo = (to: Space) => {
-    if (left === to) return showLeft();
-    showLeft(to);
-    if (space === to) return;
-    writings.end();
-    if (to === "contents") places.goToSpace(to);
-    else
-      void trackers.firstId().then((id) => {
-        places.goToSpace(to, id);
-        if (id) setAskedTrackersOf(undefined);
-      });
   };
   const closeProject = (id: string) => {
     // What is written in the one on screen goes on when another is closed.
@@ -348,7 +333,6 @@ export function Frame({
     places.openItem(id, projectId);
     const code = codeTabAt(id);
     if (code) openCodebase(code.codebaseId);
-    setAskedTrackersOf(undefined);
   };
   /** Goes to an item from a list of the whole workspace, in the project it is in. */
   const openRecent = ({ projectId, item }: RecentItem) => {
@@ -470,6 +454,12 @@ export function Frame({
     setNewOpen(true);
   });
 
+  const colour = project?.colour;
+  useLayoutEffect(() => {
+    showProjectColour(colour);
+    return () => showProjectColour();
+  }, [colour]);
+
   const codebaseId = codebase?.id;
   const startName = codebase && codebaseName(codebase);
   const projectId = project?.id;
@@ -527,9 +517,9 @@ export function Frame({
             aria-label="Contents"
             aria-pressed={left === "contents"}
             className={styles.switch}
-            onClick={() => switchTo("contents")}
+            onClick={() => switchLeft("contents")}
           >
-            <Icon name="folder" />
+            <LargeIcon name="folder" />
           </button>
           {project && (
             <button
@@ -537,9 +527,9 @@ export function Frame({
               aria-label="Trackers"
               aria-pressed={left === "trackers"}
               className={styles.switch}
-              onClick={() => switchTo("trackers")}
+              onClick={() => switchLeft("trackers")}
             >
-              <Icon name="tracker" />
+              <LargeIcon name="tracker" />
             </button>
           )}
           {project && (
@@ -548,9 +538,9 @@ export function Frame({
               aria-label="Code"
               aria-pressed={left === "code"}
               className={styles.switch}
-              onClick={() => showLeft(left === "code" ? undefined : "code")}
+              onClick={() => switchLeft("code")}
             >
-              <Icon name="code" />
+              <LargeIcon name="code" />
             </button>
           )}
           {project && git.data && (
@@ -559,9 +549,9 @@ export function Frame({
               aria-label="Commit"
               aria-pressed={left === "commit"}
               className={styles.switch}
-              onClick={() => showLeft(left === "commit" ? undefined : "commit")}
+              onClick={() => switchLeft("commit")}
             >
-              <Icon name="commit" />
+              <LargeIcon name="commit" />
             </button>
           )}
           <button
@@ -574,7 +564,7 @@ export function Frame({
               terminal.isShown ? terminals.hide() : terminals.show()
             }
           >
-            <Icon name="terminal" />
+            <LargeIcon name="terminal" />
           </button>
         </div>
         <div
@@ -703,7 +693,6 @@ export function Frame({
                   <header className={styles.tabs}>
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
-                        if (spaceOf(id) !== space) return [];
                         const tracked = trackers.tab(id);
                         if (tracked) return tracked;
                         const what = listedAt(id);
@@ -742,7 +731,7 @@ export function Frame({
                           : [];
                       })}
                       openId={openId}
-                      onHome={space === "contents" ? goHome : undefined}
+                      onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
                       onClose={closeItem}
                       onMove={places.moveItem}
@@ -949,7 +938,7 @@ export function Frame({
               className={styles.switch}
               onClick={() => setActivityShown(!isActivityShown)}
             >
-              <Icon name="clock" />
+              <LargeIcon name="clock" />
             </button>
           </div>
         )}
@@ -962,7 +951,7 @@ export function Frame({
               className={styles.switch}
               onClick={() => setDetailsShown(!isDetailsShown)}
             >
-              <Icon name="link" />
+              <LargeIcon name="link" />
             </button>
           </div>
         )}

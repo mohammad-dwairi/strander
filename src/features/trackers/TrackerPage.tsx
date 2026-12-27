@@ -147,7 +147,6 @@ export function TrackerPage({
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
-        <span className={styles.space} />
         <SearchField
           aria-label="Find in this tracker"
           value={view.find}

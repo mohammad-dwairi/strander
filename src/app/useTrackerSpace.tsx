@@ -55,8 +55,8 @@ type Ask =
   | { readonly do: "delete-ticket"; readonly id: string };
 
 /**
- * The trackers of the open project: what each part of the window shows of them. They have a space of their own, with a
- * panel at the left and a row of tabs, apart from the plans and the documents.
+ * The trackers of the open project: what each part of the window shows of them. They have a panel at the left of
+ * their own, and stand in the one row of tabs with everything else.
  */
 export function useTrackerSpace({
   workspaceId,
@@ -133,12 +133,6 @@ export function useTrackerSpace({
   return {
     /** Whether a tracker or one of its tickets is on screen. */
     isOpen,
-    /** The tab of the tracker that the space begins with, when none is open yet. */
-    firstId: async () => {
-      // Whoever is quick asks before the trackers are read.
-      const [first] = list ?? (await trackers.refetch()).data ?? [];
-      return first && trackerTabId({ trackerId: first.tracker.id });
-    },
     isCovered: ask !== undefined,
     /** Asks for a new item of the tracker on screen, or nothing while none is. */
     onNew:

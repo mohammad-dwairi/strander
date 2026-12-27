@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import { Dialog } from "../../components/Dialog";
 import { TextField } from "../../components/Fields";
 import type { Workspace } from "../../ipc/types/Workspace";
@@ -56,9 +57,11 @@ export function FirstWorkspace({ onCreated }: FirstWorkspaceProps) {
       <p>A workspace holds your projects. You can add others later.</p>
       {field}
       {problem && <Banner>{problem}</Banner>}
-      <Button kind="primary" type="submit" isPending={isPending}>
-        Create workspace
-      </Button>
+      <Buttons fills>
+        <Button kind="primary" type="submit" isPending={isPending}>
+          Create workspace
+        </Button>
+      </Buttons>
     </form>
   );
 }

@@ -40,6 +40,22 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+/* As large as every other value here. In a list it is a note beside the name. */
+.value > [data-meaning] {
+  font-size: inherit;
+}
+
+.value > [data-meaning="to-do"] {
+  color: inherit;
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
+}
+
 .value svg {
   flex: none;
 }

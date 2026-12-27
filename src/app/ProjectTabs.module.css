@@ -37,7 +37,7 @@
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   padding: 0 26px;
   border: 0;
@@ -58,17 +58,20 @@
 /* In sight on the tab that is open and under the pointer, and for the keyboard when it gets there. */
 .close {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 3px;
+  right: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: 0;
-  border-radius: 5px;
+  /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
+  border: 2px solid transparent;
+  border-radius: 7px;
   background: transparent;
+  background-clip: padding-box;
   color: var(--text-default);
   opacity: 0;
 }
@@ -85,6 +88,6 @@
 }
 
 .close[data-hovered] {
-  background: var(--bg-frame-hover);
+  background-color: var(--bg-frame-hover);
   color: var(--text-strong);
 }

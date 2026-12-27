@@ -16,12 +16,14 @@ export interface Tab {
   readonly change?: string;
 }
 
+/** A name with more letters than this is still known when its end is cut off. */
+const LONG = 10;
+
 export interface TabsProps {
   readonly tabs: readonly Tab[];
   /** The id of the tab on screen, or nothing for the home page. */
   readonly openId?: string;
-  /** Nothing for a row whose space has no home page. */
-  readonly onHome?: () => void;
+  readonly onHome: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
   /** Puts a tab before another one, or at the end when that is null. */
@@ -65,23 +67,22 @@ export function Tabs({
   });
   return (
     <nav aria-label="Tabs" className={styles.tabs}>
-      {onHome && (
-        <span className={styles.tab} data-open={!openId || undefined}>
-          <Button
-            aria-current={openId ? undefined : "page"}
-            className={styles.name}
-            onPress={onHome}
-          >
-            <Icon name="home" />
-            Home
-          </Button>
-        </span>
-      )}
+      <span className={styles.tab} data-open={!openId || undefined}>
+        <Button
+          aria-current={openId ? undefined : "page"}
+          className={styles.name}
+          onPress={onHome}
+        >
+          <Icon name="home" />
+          Home
+        </Button>
+      </span>
       {tabs.map(({ id, icon, title, change }) => (
         <span
           key={id}
           {...order.tab(id, styles.tab)}
           data-open={id === openId || undefined}
+          data-long={title.length > LONG || undefined}
         >
           <Button
             aria-current={id === openId ? "page" : undefined}

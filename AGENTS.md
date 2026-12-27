@@ -99,10 +99,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
   several, each with its key, such as `PAY`, which no other of the workspace has and which never changes. It is a simple
   board, or Scrum with a backlog and sprints: `usesSprints`, which a person turns on and off without losing anything.
-- **Trackers have a space of their own**, apart from the plans and the documents: an icon and a panel at the left, a row
-  of tabs, and what was open last in it. `spaceOf` in `app/usePlaces.ts` says to which of the two a tab belongs, and the
-  panel at the left goes with what is open. A tracker is never in the contents, and the project's home page only leads to
-  it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
+- **Trackers have a panel of their own** at the left, apart from the plans and the documents. Everything that is open is in one
+  row of tabs, whatever it is, so that it stays in sight. A tracker is never in the contents,
+  and the project's home page only leads to it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
+- **An icon at the left changes the panel beside it, and nothing else.** What is open stays open until the person opens
+  something else, and to open something leaves the panel as it is.
+- **Icons have the sizes of IntelliJ.** The bars around the panels have those of 20, `LargeIcon`, in buttons of 30, and at the
+  sides 40 from one to the next. Everything within a panel has those of 16, `Icon`, in buttons of 26.
+- **Spaces are the same everywhere.** Between an icon and its words there are 6 in a control, a tab and a tree, 8 in a list and
+  a menu, and 12 after the mark of a project. The rows of every tree are 24 high, and 16 further in for each level. What stands
+  in a panel begins where its title does. The pages of a project are one column of 680. What creates something in a list is a
+  "+" at the end of its title.
 - **An item of a tracker is a ticket in code**, so that nobody takes it for an item of the contents. It is a story, a task, a
   bug, an epic, which has others, or a subtask, which is in one. All of them are in one table with one number each, such
   as `PAY-12`. The core says what goes together, `records/ticket.rs`: an epic is in no sprint and in no other epic.
@@ -310,6 +317,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   `features/words.ts`.
 - **Colours** come from `src/styles/tokens.css` and `src/styles/codeThemes.css` alone. A new pair of ink and ground goes into
   `contrast.test.ts`, which checks it in both themes.
+- **A project gives its colour** to what is chosen and what can be pressed: `--action`, `--accent` and `--bg-row-selected`, by
+  `data-project` on the page. Home and the workspace have Strander's own blue. What has a meaning keeps its colour in every
+  project, such as `--under-way`, the kinds and Git's. The red one is nearer to clay there, so that nothing looks like a button that
+  deletes. A new colour of projects gets its rules at the end of `tokens.css`, and a line in `contrast.test.ts`.
+- **A view has one button that is filled**, for what a person comes to do there.
+- **The buttons of a form, a dialog or an empty panel** stand in `components/Buttons.tsx`: at both ends, the main one last, at the
+  right, and "Cancel" or what does more at the left. In a narrow place they fill the width, one alone too. A `Banner` does the same with its own.
 - **The app is dark or light**, or as the Mac is. The person chooses it in the menu of the gear, and it is dark until then.
   `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. `public/firstTheme.js` does the same
   before the first drawing, so that no launch flashes in the other theme. No component asks for the

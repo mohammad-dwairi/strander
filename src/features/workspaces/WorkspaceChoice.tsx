@@ -1,5 +1,6 @@
 import { Button as RowButton } from "react-aria-components";
 import { Button } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { Mark } from "../Mark";
 import styles from "./WorkspaceChoice.module.css";
@@ -42,9 +43,11 @@ export function WorkspaceChoice({
           </li>
         ))}
       </ul>
-      <Button icon="plus" onPress={onCreate}>
-        New workspace
-      </Button>
+      <Buttons fills>
+        <Button icon="plus" onPress={onCreate}>
+          New workspace
+        </Button>
+      </Buttons>
     </div>
   );
 }

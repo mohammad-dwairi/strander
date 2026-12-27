@@ -7,6 +7,7 @@ import {
 } from "react-aria-components";
 import { Banner } from "./Banner";
 import { Button } from "./Button";
+import { Buttons } from "./Buttons";
 import styles from "./Dialog.module.css";
 
 export interface DialogProps {
@@ -63,10 +64,12 @@ export function Dialog({
               {apart}
             </div>
             <footer className={styles.footer}>
-              <Button onPress={onClose}>Cancel</Button>
-              <Button kind={kind} type="submit" isPending={isPending}>
-                {action}
-              </Button>
+              <Buttons>
+                <Button onPress={onClose}>Cancel</Button>
+                <Button kind={kind} type="submit" isPending={isPending}>
+                  {action}
+                </Button>
+              </Buttons>
             </footer>
           </form>
         </AriaDialog>

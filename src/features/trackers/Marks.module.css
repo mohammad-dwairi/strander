@@ -14,7 +14,7 @@
 
 .kind[data-ticket="task"],
 .kind[data-ticket="subtask"] {
-  color: var(--accent);
+  color: var(--under-way);
 }
 
 .kind[data-ticket="bug"] {
@@ -65,7 +65,7 @@
 }
 
 .state[data-meaning="doing"] {
-  color: var(--accent);
+  color: var(--under-way);
 }
 
 .state[data-meaning="done"] {

@@ -1,3 +1,8 @@
+.place {
+  container-type: inline-size;
+  width: 100%;
+}
+
 .banner {
   display: flex;
   align-items: flex-start;
@@ -15,4 +20,30 @@
 
 .words {
   flex: 1;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* Beside a button, a narrow panel would leave the words a few letters for each line. */
+@container (width < 380px) {
+  .banner {
+    flex-wrap: wrap;
+  }
+
+  .words {
+    flex-basis: calc(100% - 24px);
+  }
+
+  .actions {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+
+  .actions > button {
+    flex: 1 1 auto;
+  }
 }
