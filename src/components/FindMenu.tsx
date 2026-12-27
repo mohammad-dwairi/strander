@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Autocomplete,
   Dialog,
@@ -26,18 +26,39 @@ export interface FindMenuProps {
     readonly isCurrent?: boolean;
   }[];
   readonly onPick: (id: string) => void;
+  /** Called when it opens and closes, for rows that are read only then. */
+  readonly onOpenChange?: (isOpen: boolean) => void;
+  readonly placement?: "bottom start" | "bottom end";
 }
 
+/** How many rows are drawn at once. */
+const MOST = 100;
+
 /** A choice among records, of which there can be many: a menu that is searched by typing. */
-export function FindMenu({ label, trigger, rows, onPick }: FindMenuProps) {
+export function FindMenu({
+  label,
+  trigger,
+  rows,
+  onPick,
+  onOpenChange,
+  placement = "bottom end",
+}: FindMenuProps) {
+  const [find, setFind] = useState("");
   const { contains } = useFilter({ sensitivity: "base" });
+  const found = rows.filter(({ name }) => contains(name, find));
+  const more = found.length - MOST;
   return (
-    <DialogTrigger>
+    <DialogTrigger
+      onOpenChange={(isOpen) => {
+        setFind("");
+        onOpenChange?.(isOpen);
+      }}
+    >
       {trigger}
-      <Popover className={styles.popover} placement="bottom end">
+      <Popover className={styles.popover} placement={placement}>
         <Dialog aria-label={label} className={styles.picker}>
           {({ close }) => (
-            <Autocomplete filter={contains}>
+            <Autocomplete inputValue={find} onInputChange={setFind}>
               <SearchField aria-label="Find by name" autoFocus>
                 <Input placeholder="Find by name" className={styles.find} />
               </SearchField>
@@ -48,7 +69,7 @@ export function FindMenu({ label, trigger, rows, onPick }: FindMenuProps) {
                   <p className={styles.nothing}>Nothing has that name.</p>
                 )}
               >
-                {rows.map(({ id, name, icon, isCurrent }) => (
+                {found.slice(0, MOST).map(({ id, name, icon, isCurrent }) => (
                   <MenuItem
                     key={id}
                     id={id}
@@ -69,6 +90,11 @@ export function FindMenu({ label, trigger, rows, onPick }: FindMenuProps) {
                   </MenuItem>
                 ))}
               </Menu>
+              {more > 0 && (
+                <p className={styles.nothing}>
+                  {more} more. Type to find them.
+                </p>
+              )}
             </Autocomplete>
           )}
         </Dialog>

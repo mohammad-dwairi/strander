@@ -1,4 +1,10 @@
 .card {
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--bg-row-selected);
+}
+
+.about {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -8,9 +14,34 @@
   border: 0;
   border-radius: 8px;
   outline: none;
-  background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--bg-row-selected);
+  background: transparent;
   text-align: left;
+}
+
+.pull {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-top: 1px solid var(--bg-row-selected);
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.pull:last-child {
+  border-radius: 0 0 8px 8px;
+}
+
+button.pull:hover {
+  background: var(--bg-row-hover);
 }
 
 .card:hover {
@@ -32,11 +63,12 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.card:focus-visible {
+.about:focus-visible,
+.pull:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.card[data-dragged],
+.card:has([data-dragged]),
 .row[data-dragged] {
   opacity: 0.4;
 }

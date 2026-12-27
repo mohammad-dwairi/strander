@@ -185,6 +185,11 @@ fn describe_whole(
             .map(|item| json!({ "id": item.id, "kind": item.kind, "title": item.title }))
             .collect();
     }
+    if !ticket.summary.pull_requests.is_empty() {
+        says["pull_requests"] = (ticket.summary.pull_requests.iter())
+            .map(|link| json!({ "repository": link.repository, "number": link.number }))
+            .collect();
+    }
     says
 }
 

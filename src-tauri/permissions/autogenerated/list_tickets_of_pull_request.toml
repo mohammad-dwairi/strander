@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-tickets-of-pull-request"
+description = "Enables the list_tickets_of_pull_request command without any pre-configured scope."
+commands.allow = ["list_tickets_of_pull_request"]
+
+[[permission]]
+identifier = "deny-list-tickets-of-pull-request"
+description = "Denies the list_tickets_of_pull_request command without any pre-configured scope."
+commands.deny = ["list_tickets_of_pull_request"]

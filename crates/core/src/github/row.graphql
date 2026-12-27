@@ -1,0 +1,15 @@
+fragment Row on PullRequest {
+  number
+  title
+  author {
+    login
+  }
+  updatedAt
+  state
+  isDraft
+  mergeable
+  reviewDecision
+  statusCheckRollup {
+    state
+  }
+}

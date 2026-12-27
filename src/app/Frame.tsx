@@ -323,6 +323,7 @@ export function Frame({
     tabs: places.tabs,
     openId: places.itemId,
     items: itemList,
+    codebases: codebases.data,
     writings: ticketWritings,
     now,
     onOpen: (id) => openItem(id, project?.id),
@@ -339,6 +340,7 @@ export function Frame({
     onOpen: (id) => openItem(id, project?.id),
     onClose: places.closeItems,
     onTerminal: () => terminals.show(),
+    linkedTo: trackers.linkedToPull,
   });
   const item = itemList.find(({ id }) => id === places.itemId);
   const isHome =

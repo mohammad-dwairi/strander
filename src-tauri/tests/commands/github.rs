@@ -11,7 +11,7 @@ use super::*;
 const LIST: &str = r#"{"data": {"viewer": {"login": "mo"}, "waiting": {"nodes": []}, "own": {"nodes": []},
   "repository": {"pullRequests": {"pageInfo": {"hasNextPage": false}, "nodes": [{"number": 7,
     "title": "hidden_title", "author": {"login": "hidden_author"}, "updatedAt": "2026-12-01T08:00:00Z",
-    "isDraft": false, "mergeable": "MERGEABLE", "reviewDecision": null, "statusCheckRollup": null}]}}}}"#;
+    "state": "OPEN", "isDraft": false, "mergeable": "MERGEABLE", "reviewDecision": null, "statusCheckRollup": null}]}}}}"#;
 
 fn set_remote(folder: &Path, address: &str) {
     let mut git = Command::new("git");

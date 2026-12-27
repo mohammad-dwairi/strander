@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-link-pull-request"
+description = "Enables the link_pull_request command without any pre-configured scope."
+commands.allow = ["link_pull_request"]
+
+[[permission]]
+identifier = "deny-link-pull-request"
+description = "Denies the link_pull_request command without any pre-configured scope."
+commands.deny = ["link_pull_request"]
