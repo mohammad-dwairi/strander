@@ -6,11 +6,11 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use super::Store;
 use super::changes::{Operation, Record};
 use super::columns::{Json, Moment, Word};
 use super::folders::{check_folder, place_for};
 use super::projects::{check_workspace, find_project, note_saved};
+use super::{Store, Writing};
 use crate::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, RecordError,
 };
@@ -161,27 +161,7 @@ impl Store {
                 return Err(RecordError::ItemOfOtherKind);
             }
             let now = OffsetDateTime::now_utc();
-            let after = Item {
-                revision: revision + 1,
-                format: details.content.format(),
-                details,
-                updated_at: now,
-                ..before.clone()
-            };
-            transaction.execute(
-                "UPDATE items SET revision = ?2, title = ?3, content = ?4, updated_at = ?5
-                 WHERE id = ?1",
-                params![
-                    id,
-                    after.revision,
-                    after.details.title,
-                    Json(&after.details.content),
-                    Moment(now)
-                ],
-            )?;
-            let operation = at.begin(transaction, now)?;
-            operation.changed(Record::Item, id, &kept(&before)?, &kept(&after)?)?;
-            Ok(after)
+            save(transaction, &at.begin(transaction, now)?, before, details)
         })
     }
 
@@ -194,11 +174,8 @@ impl Store {
     ) -> Result<(), RecordError> {
         self.write_place(workspace, project, |transaction, at| {
             item_at(transaction, at, id, revision)?;
-            transaction.execute("DELETE FROM links WHERE one = ?1 OR other = ?1", [id])?;
-            transaction.execute("DELETE FROM ticket_links WHERE item_id = ?1", [id])?;
-            transaction.execute("DELETE FROM items WHERE id = ?1", [id])?;
-            at.begin(transaction, OffsetDateTime::now_utc())?
-                .deleted_for_good(Record::Item, id)
+            let operation = at.begin(transaction, OffsetDateTime::now_utc())?;
+            delete(transaction, &operation, id)
         })
     }
 
@@ -262,14 +239,14 @@ impl Store {
         &self,
         workspace: Id,
         project: Option<Id>,
-        work: impl FnOnce(&Transaction<'_>, Place) -> Result<T, RecordError>,
+        work: impl FnOnce(&Writing<'_>, Place) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
         self.write(|transaction| work(transaction, Place::find(transaction, workspace, project)?))
     }
 }
 
 impl Place {
-    fn find(
+    pub(super) fn find(
         transaction: &Transaction<'_>,
         workspace: Id,
         project: Option<Id>,
@@ -286,7 +263,7 @@ impl Place {
     /// Begins an operation that saves something here.
     pub(super) fn begin<'t>(
         self,
-        transaction: &'t Transaction<'t>,
+        transaction: &'t Writing<'t>,
         now: OffsetDateTime,
     ) -> Result<Operation<'t>, RecordError> {
         note_saved(transaction, self.workspace, now)?;
@@ -294,8 +271,48 @@ impl Place {
     }
 }
 
+/// Writes what an item says from now on.
+pub(super) fn save(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    before: Item,
+    details: ItemDetails,
+) -> Result<Item, RecordError> {
+    let after = Item {
+        revision: before.revision + 1,
+        format: details.content.format(),
+        details,
+        updated_at: operation.at,
+        ..before.clone()
+    };
+    transaction.execute(
+        "UPDATE items SET revision = ?2, title = ?3, content = ?4, updated_at = ?5 WHERE id = ?1",
+        params![
+            after.id,
+            after.revision,
+            after.details.title,
+            Json(&after.details.content),
+            Moment(after.updated_at)
+        ],
+    )?;
+    operation.changed(Record::Item, after.id, &kept(&before)?, &kept(&after)?)?;
+    Ok(after)
+}
+
+/// Deletes an item that is there, with its links.
+pub(super) fn delete(
+    transaction: &Transaction<'_>,
+    operation: &Operation<'_>,
+    id: Id,
+) -> Result<(), RecordError> {
+    transaction.execute("DELETE FROM links WHERE one = ?1 OR other = ?1", [id])?;
+    transaction.execute("DELETE FROM ticket_links WHERE item_id = ?1", [id])?;
+    transaction.execute("DELETE FROM items WHERE id = ?1", [id])?;
+    operation.deleted_for_good(Record::Item, id)
+}
+
 /// What the record of changes says of an item. Its format is told by its content.
-fn kept(item: &Item) -> Result<Value, RecordError> {
+pub(super) fn kept(item: &Item) -> Result<Value, RecordError> {
     let mut item =
         serde_json::to_value(item).map_err(|error| RecordError::Storage(error.to_string()))?;
     if let Some(fields) = item.as_object_mut() {
@@ -304,7 +321,11 @@ fn kept(item: &Item) -> Result<Value, RecordError> {
     Ok(item)
 }
 
-fn find(transaction: &Transaction<'_>, at: Place, id: Id) -> rusqlite::Result<Option<Item>> {
+pub(super) fn find(
+    transaction: &Transaction<'_>,
+    at: Place,
+    id: Id,
+) -> rusqlite::Result<Option<Item>> {
     transaction
         .prepare_cached(
             "SELECT * FROM items WHERE id = ?1 AND workspace_id = ?2 AND project_id IS ?3",

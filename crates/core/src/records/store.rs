@@ -6,16 +6,18 @@
 
 use std::fs;
 use std::io;
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior};
 
 use self::update::Step;
-use super::RecordError;
+use super::{Actor, RecordError};
 
+mod activity;
 mod attachments;
 mod changes;
 mod codebases;
@@ -26,8 +28,10 @@ mod items;
 mod places;
 mod projects;
 mod reminders;
+mod search;
 mod tickets;
 mod trackers;
+mod undo;
 mod update;
 
 pub(super) const FILE_NAME: &str = "strander.db";
@@ -39,13 +43,29 @@ const TABLES: &str = include_str!("store/schema.sql");
 /// How long a call waits while another process writes.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The database, which the first call opens. The calls of this process run one at a time, and each blocks on the disk.
-#[derive(Debug)]
+/// The database, which the first call opens, for somebody who reads and changes it. The calls of this process run one at a
+/// time, and each blocks on the disk. Clones share the database.
+#[derive(Debug, Clone)]
 pub(super) struct Store {
     data_folder: PathBuf,
     /// Where Strander kept the database while it was called Rover.
     former_folder: Option<PathBuf>,
-    connection: Mutex<Option<Connection>>,
+    connection: Arc<Mutex<Option<Connection>>>,
+    actor: Actor,
+}
+
+/// A transaction that changes something, and who asked for it.
+pub(super) struct Writing<'t> {
+    transaction: &'t Transaction<'t>,
+    actor: &'t Actor,
+}
+
+impl<'t> Deref for Writing<'t> {
+    type Target = Transaction<'t>;
+
+    fn deref(&self) -> &Self::Target {
+        self.transaction
+    }
 }
 
 impl Store {
@@ -53,7 +73,16 @@ impl Store {
         Self {
             data_folder: data_folder.to_owned(),
             former_folder: former_folder.map(Path::to_owned),
-            connection: Mutex::new(None),
+            connection: Arc::new(Mutex::new(None)),
+            actor: Actor::Person,
+        }
+    }
+
+    /// The same database for somebody else.
+    pub(super) fn by(&self, actor: Actor) -> Self {
+        Self {
+            actor,
+            ..self.clone()
         }
     }
 
@@ -68,9 +97,14 @@ impl Store {
     /// The same for work that changes them, while nothing else does. When it fails nothing is changed.
     fn write<T>(
         &self,
-        work: impl FnOnce(&Transaction<'_>) -> Result<T, RecordError>,
+        work: impl FnOnce(&Writing<'_>) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
-        let done = self.with(TransactionBehavior::Immediate, work)?;
+        let done = self.with(TransactionBehavior::Immediate, |transaction| {
+            work(&Writing {
+                transaction,
+                actor: &self.actor,
+            })
+        })?;
         self.remove_deleted_files();
         Ok(done)
     }

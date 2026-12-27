@@ -25,6 +25,7 @@ pub(super) const STEPS: &[Step] = &[
     know_trackers,
     know_attachments,
     know_more_colours,
+    know_apps,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -89,6 +90,16 @@ BEGIN INSERT INTO deleted_files (id) VALUES (OLD.id); END;",
 /// A project can be green, gold, orange or pink from now on. Those from before keep their colour, and an older Strander
 /// refuses what it does not know.
 fn know_more_colours(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// An app can write in Strander from now on, and what one did can be undone. All that is there is the person's.
+fn know_apps(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "ALTER TABLE people ADD COLUMN app TEXT;
+         ALTER TABLE operations ADD COLUMN undoes INTEGER;
+         CREATE INDEX operations_by_undone ON operations (undoes);",
+    )?;
     Ok(())
 }
 

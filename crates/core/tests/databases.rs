@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
-use strander_core::records::{Colour, Records, TicketSpot, TrackerAt, TrackerKey};
+use strander_core::records::{AppName, Colour, Records, TicketSpot, TrackerAt, TrackerKey};
 use strander_core::values::{Id, Line};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
@@ -33,6 +33,8 @@ const HAS_TRACKERS: u32 = 7;
 const HAS_ATTACHMENTS: u32 = 8;
 /// The first version with more than four colours of projects.
 const HAS_MORE_COLOURS: u32 = 9;
+/// The first version in which an app can write.
+const HAS_APPS: u32 = 10;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -108,6 +110,7 @@ async fn fill(records: &Records) {
     }
     fill_tracker(records).await;
     fill_attachment(records).await;
+    fill_by_app(records).await;
 }
 
 fn tracker() -> TrackerAt {
@@ -164,6 +167,22 @@ async fn fill_attachment(records: &Records) {
     fs::write(&file, "400 ms").unwrap();
     let attached = records.attach_file(tracker(), id(STORY), id(71), file);
     attached.await.unwrap();
+}
+
+async fn fill_by_app(records: &Records) {
+    let app = records.for_app(AppName::parse("Claude Code").unwrap());
+    let said = details(json!("Done"));
+    (app.add_comment(tracker(), id(STORY), id(62), said).await).unwrap();
+}
+
+async fn check_by_app(records: &Records) {
+    let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+    let authors: Vec<_> = (story.comments.iter())
+        .map(|comment| comment.author_app.as_ref().map(AppName::as_str))
+        .collect();
+    assert_eq!(authors, [None, Some("Claude Code")]);
+    let done = records.list_activity(id(ACME), None, 1).await.unwrap();
+    assert_eq!(done[0].app, AppName::parse("Claude Code").ok());
 }
 
 /// A stored database is without the files beside it.
@@ -296,6 +315,11 @@ async fn check(records: &Records, version: u32) {
         fill_attachment(records).await;
     }
     check_attachment(records).await;
+
+    if version < HAS_APPS {
+        fill_by_app(records).await;
+    }
+    check_by_app(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -331,7 +355,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_MORE_COLOURS).await;
+    check(&records, HAS_APPS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

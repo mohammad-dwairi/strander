@@ -4,12 +4,13 @@
 //! What it says of a record goes when that is deleted for good, and the rest after [`KEPT`].
 
 use rusqlite::{OptionalExtension, Transaction, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use time::{Duration, OffsetDateTime};
 
+use super::Writing;
 use super::columns::{Json, Moment, Word};
-use crate::records::RecordError;
+use crate::records::{Actor, RecordError};
 use crate::values::Id;
 
 /// How long a change is kept.
@@ -18,10 +19,7 @@ pub(super) const KEPT: Duration = Duration::days(90);
 /// time are one change.
 const ONE_CHANGE: Duration = Duration::minutes(10);
 
-/// Who does what the commands of the window ask for.
-const PERSON: &str = "person";
-
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Record {
     Workspace,
@@ -42,9 +40,9 @@ pub(super) enum Record {
     Reference,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Action {
+pub(super) enum Action {
     Create,
     Change,
     Move,
@@ -66,26 +64,40 @@ pub(super) struct Operation<'t> {
     transaction: &'t Transaction<'t>,
     id: i64,
     project: Option<Id>,
-    at: OffsetDateTime,
+    pub(super) at: OffsetDateTime,
+    /// Whether a save goes on with the one before it. What an app does is told step by step, so that the person can undo
+    /// each, and so is an undoing.
+    joins: bool,
 }
 
 impl<'t> Operation<'t> {
     pub(super) fn begin(
-        transaction: &'t Transaction<'t>,
+        transaction: &'t Writing<'t>,
         workspace: Id,
         project: Option<Id>,
         at: OffsetDateTime,
     ) -> Result<Self, RecordError> {
         transaction.execute(
             "INSERT INTO operations (workspace_id, actor, began_at, at) VALUES (?1, ?2, ?3, ?3)",
-            params![workspace, PERSON, Moment(at)],
+            params![workspace, transaction.actor, Moment(at)],
         )?;
         Ok(Self {
             transaction,
             id: transaction.last_insert_rowid(),
             project,
             at,
+            joins: *transaction.actor == Actor::Person,
         })
+    }
+
+    /// Says that it takes back what the operation `id` did.
+    pub(super) fn undoes(&mut self, id: i64) -> Result<(), RecordError> {
+        self.joins = false;
+        self.transaction.execute(
+            "UPDATE operations SET undoes = ?2 WHERE id = ?1",
+            [self.id, id],
+        )?;
+        Ok(())
     }
 
     pub(super) fn created(
@@ -113,18 +125,19 @@ impl<'t> Operation<'t> {
                  JOIN operations ON operations.id = operation_id
                  WHERE changes.number =
                    (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
-                 AND action = ?3 AND actor = ?4
+                 AND action = ?3 AND actor = ?4 AND undoes IS NULL
                  AND NOT EXISTS (SELECT 1 FROM changes other
                    WHERE other.operation_id = operations.id AND other.number <> changes.number)",
             )?
             .query_row(
-                params![id, Word(record), Word(Action::Change), PERSON],
+                params![id, Word(record), Word(Action::Change), Actor::Person],
                 |row| Ok((row.get::<_, i64>(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
         let mut before = value(before)?;
         // A clock that was set back makes a change of its own.
-        if let Some((last, Moment(began_at), Json(first))) = last
+        if self.joins
+            && let Some((last, Moment(began_at), Json(first))) = last
             && (Duration::ZERO..ONE_CHANGE).contains(&(self.at - began_at))
         {
             before = first;

@@ -7,6 +7,8 @@
 //! through the id of that workspace. Today a database on the Mac is behind them, which also keeps what was changed, by
 //! whom and when. A service takes its place behind the same functions.
 
+mod activity;
+mod actor;
 mod attachment;
 mod canvas;
 mod codebase;
@@ -14,17 +16,19 @@ mod folder;
 mod item;
 mod model;
 mod reminder;
+mod search;
 mod store;
 mod ticket;
 mod tracker;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
+pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TextStates};
+pub use actor::{Actor, AppName};
 use attachment::can_open;
 pub use attachment::{Attachment, attachment_name};
 pub use canvas::{
@@ -39,6 +43,7 @@ pub use item::{
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};
+pub use search::{Found, FoundKind, Whereabouts};
 use store::Store;
 pub use ticket::{
     Comment, CommentText, Criterion, Labels, LinkedTicket, Points, Priority, Ticket, TicketKind,
@@ -79,18 +84,23 @@ pub const MOST_BYTES: u32 = 100_000_000;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
-pub struct Records(Arc<Store>);
+pub struct Records(Store);
 
 impl Records {
     /// The records kept in `data_folder`, which the first call creates. Nothing is read until then.
     pub fn new(data_folder: &Path) -> Self {
-        Self(Arc::new(Store::new(data_folder, None)))
+        Self(Store::new(data_folder, None))
+    }
+
+    /// The same records for an app that the person let use Strander. What it changes is kept as its own doing.
+    pub fn for_app(&self, app: AppName) -> Self {
+        Self(self.0.by(Actor::App(app)))
     }
 
     /// The same, but when there are none yet the first call copies those that Strander kept in `former_folder` while it was
     /// called Rover.
     pub fn new_or_from(data_folder: &Path, former_folder: &Path) -> Self {
-        Self(Arc::new(Store::new(data_folder, Some(former_folder))))
+        Self(Store::new(data_folder, Some(former_folder)))
     }
 
     /// Every workspace, the oldest first.
@@ -1014,12 +1024,88 @@ impl Records {
             .await
     }
 
+    /// What was done last in a project, or in all of the workspace without one, the last first and at most `most`: the items
+    /// and tickets that were created and changed, by the person and by apps, with who did it. What was undone says so, and
+    /// what was deleted for good is not there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace or the project in it does not exist, and when the records cannot be read.
+    pub async fn list_activity(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        most: usize,
+    ) -> Result<Vec<Activity>, RecordError> {
+        self.on_disk(move |store| store.list_activity(workspace, project, most))
+            .await
+    }
+
+    /// What was written before and after the change `id`, or nothing when it changed no text.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the change is not known any more, and when the records cannot be read.
+    pub async fn read_change(
+        &self,
+        workspace: Id,
+        id: u32,
+    ) -> Result<Option<ChangedText>, RecordError> {
+        self.on_disk(move |store| store.read_change(workspace, id))
+            .await
+    }
+
+    /// Takes back what the change `id` did, all of it or nothing. What was changed since stays: only the parts that the change
+    /// touched go back. An undoing is a change of its own, so to undo that one does it again.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the change is not known any more, when it was undone already or is none that can be undone, when what it
+    /// touched was changed since, and when the records cannot be read or written.
+    pub async fn undo_change(&self, workspace: Id, id: u32) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.undo_change(workspace, id))
+            .await
+    }
+
+    /// The projects, items and tickets of every workspace that have all the words of `text` in them, at most `most`. The ones with
+    /// the words in their names come first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the records cannot be read.
+    pub async fn search(&self, text: Line<200>, most: usize) -> Result<Vec<Found>, RecordError> {
+        self.on_disk(move |store| store.search(&text, most)).await
+    }
+
+    /// Where the project, the item, the tracker or the ticket `id` is, or nothing when there is none.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the records cannot be read.
+    pub async fn whereabouts(&self, id: Id) -> Result<Option<Whereabouts>, RecordError> {
+        self.on_disk(move |store| store.whereabouts(id)).await
+    }
+
+    /// The tickets that are called `key` and `number`, as in `PAY-12`. Two workspaces can each have one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the records cannot be read.
+    pub async fn tickets_named(
+        &self,
+        key: TrackerKey,
+        number: u32,
+    ) -> Result<Vec<Whereabouts>, RecordError> {
+        self.on_disk(move |store| store.tickets_named(&key, number))
+            .await
+    }
+
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Store) -> Result<T, RecordError> + Send + 'static,
     ) -> Result<T, RecordError> {
-        let store = Arc::clone(&self.0);
+        let store = self.0.clone();
         task::spawn_blocking(move || work(&store))
             .await
             .map_err(|error| RecordError::Storage(error.to_string()))?
@@ -1143,6 +1229,14 @@ pub enum RecordError {
     AttachmentNotSaved,
     #[error("A file of this kind is only saved, and never opened.")]
     AttachmentNotOpened,
+    #[error("The change is not known any more.")]
+    ChangeNotFound,
+    #[error("The change was undone already.")]
+    ChangeUndone,
+    #[error("What the change touched was changed since.")]
+    ChangedSince,
+    #[error("A change of this kind cannot be undone.")]
+    ChangeStays,
     #[error("A newer version of Strander wrote the records.")]
     NewerVersion,
     #[error("The records are damaged: {0}")]
