@@ -23,6 +23,8 @@ import type { CodebaseOfProject } from "./types/CodebaseOfProject";
 import type { CodebasesOfProject } from "./types/CodebasesOfProject";
 import type { CodeFile } from "./types/CodeFile";
 import type { CodeFileChange } from "./types/CodeFileChange";
+import type { CodeFileForApp } from "./types/CodeFileForApp";
+import type { InstalledApp } from "./types/InstalledApp";
 import type { CodeFileRead } from "./types/CodeFileRead";
 import type { CodeFolder } from "./types/CodeFolder";
 import type { CodeFolders } from "./types/CodeFolders";
@@ -198,6 +200,8 @@ export interface Commands {
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
   list_announcements: { args: AnnouncementsOfPlace; result: Announcement[] };
+  /** The ones on this Mac that a file of a codebase can be opened in. */
+  list_apps: { args: Record<string, never>; result: InstalledApp[] };
   list_branches: { args: CodebaseOfProject; result: Branch[] };
   /** As the repository names them. Nothing is read in them. */
   list_worktrees: { args: CodebaseOfProject; result: Worktree[] };
@@ -218,6 +222,8 @@ export interface Commands {
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
   open_attachment: { args: OneAttachment; result: null };
+  /** In one of these apps. */
+  open_code_file: { args: CodeFileForApp; result: null };
   /** In the person's browser. */
   open_gh_page: { args: Record<string, never>; result: null };
   open_on_github: { args: PageOfGitHub; result: null };
@@ -315,6 +321,7 @@ export const commandNames = Object.keys({
   find_records: true,
   list_pull_requests: true,
   list_pull_request_files: true,
+  open_code_file: true,
   open_gh_page: true,
   open_on_github: true,
   read_pull_request: true,
@@ -348,6 +355,7 @@ export const commandNames = Object.keys({
   link_codebase: true,
   link_items: true,
   list_announcements: true,
+  list_apps: true,
   list_branches: true,
   list_commits: true,
   list_worktrees: true,

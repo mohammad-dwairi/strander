@@ -25,6 +25,52 @@ pub fn of_codebase(more: Value) -> Value {
 }
 
 #[test]
+fn should_open_a_file_of_the_codebase_in_an_app_that_is_offered_and_nothing_else() {
+    let disk = tempfile::tempdir().unwrap();
+    let disk = disk.path().canonicalize().unwrap();
+    let chosen = disk.join("shop");
+    fs::create_dir_all(chosen.join("src")).unwrap();
+    fs::create_dir(chosen.join(".git")).unwrap();
+    for file in ["main.rs", "src/--line", ".git/config"] {
+        fs::write(chosen.join(file), "").unwrap();
+    }
+    fs::write(disk.join("secret"), "").unwrap();
+    std::os::unix::fs::symlink(disk.join("secret"), chosen.join("link")).unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let app = app_choosing(data.path(), Some(chosen.clone()));
+    let window = open(&app);
+    with_project(&window);
+    call(&window, "link_codebase", json!({ "args": codebase() })).unwrap();
+    let go = |path: &str, app: &str| {
+        let args = of_codebase(json!({"path": path, "line": 7, "app": app}));
+        call(&window, "open_code_file", args).map_err(|error| error["code"].clone())
+    };
+    let opened = || fs::read_to_string(data.path().join("opened-in-app"));
+
+    let offered = call(&window, "list_apps", json!({ "args": {} }));
+    assert_eq!(offered, Ok(json!([{"id": "dev.zed.Zed", "name": "Zed"}])));
+    for refused in [
+        "src",
+        "gone.rs",
+        "link",
+        ".git/config",
+        "../secret",
+        "/etc/passwd",
+    ] {
+        assert!(go(refused, "dev.zed.Zed").is_err(), "{refused}");
+    }
+    for unknown in ["com.apple.Terminal", "com.acme.other", "-a", "/bin/sh"] {
+        assert_eq!(go("main.rs", unknown), Err(json!("code.no-app")));
+    }
+    assert!(opened().is_err(), "nothing was opened");
+    for file in ["main.rs", "src/--line"] {
+        assert_eq!(go(file, "dev.zed.Zed"), Ok(Value::Null));
+        let told = format!("dev.zed.Zed {}/{file}:7", chosen.display());
+        assert_eq!(opened().unwrap(), told);
+    }
+}
+
+#[test]
 fn should_link_the_folder_that_the_person_chooses_and_open_and_save_a_file_in_it() {
     let disk = tempfile::tempdir().unwrap();
     let chosen = disk.path().canonicalize().unwrap().join("shop");

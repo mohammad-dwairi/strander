@@ -3316,6 +3316,10 @@ name = "strander"
 version = "0.1.0"
 dependencies = [
  "log",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-uniform-type-identifiers",
  "rfd",
  "serde",
  "serde_json",

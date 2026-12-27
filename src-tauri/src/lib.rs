@@ -8,6 +8,7 @@ use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
+use apps::Apps;
 use files::Files;
 use folder_choice::FolderChoice;
 use web::Browser;
@@ -21,6 +22,7 @@ compile_error!(
 const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
+pub mod apps;
 pub mod commands;
 pub mod dialog;
 pub mod files;
@@ -82,6 +84,7 @@ pub fn run() {
             app.manage(Files::of_system(app.handle()));
             app.manage(github());
             app.manage(Browser::of_system());
+            app.manage(Apps::of_system());
             window::create(app.handle())?;
             Ok(())
         })

@@ -146,6 +146,8 @@ const reasons: Record<string, string> = {
     "The folder of this codebase is not where it was. Put it back, or unlink it and link it from its new place.",
   "code.not-found":
     "This file does not exist any more. Copy what you still need from here.",
+  "code.no-app":
+    "This app did not open the file. Choose another one in the menu of the file.",
   "code.outside":
     "This leads out of the codebase, so Strander does not open it.",
   "code.no-text": "This file is no text, so there is nothing to show.",

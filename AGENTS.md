@@ -66,6 +66,7 @@ src-tauri/          the app crate: the window and the commands
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
   src/files.rs      the ones for attached files, and the app that opens one
+  src/apps.rs       the apps on this Mac in which a file of a codebase opens
   src/web.rs        the pages of GitHub that open in the person's browser
   src/commands/     the commands, one file per area
   src/bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
@@ -279,7 +280,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Code keeps what the file has**: its line ends, its byte order mark and its rights. A file with more than one kind of line end is
   only read, and so is a locked one. What is no text in UTF-8, or larger than 2 MB, is not opened.
 - **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
-  every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. Its colours
+  every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. "Open with" in the menu
+  of a file leads there: to an app that the person chooses, once the file is saved, and to the line of the cursor in those that `apps.rs` knows how to tell. Its colours
   are `--code-*`. `languages.ts` there says which language a file is in, and `languages.test.ts` proves each one under a
   frozen prototype, as in the app: one that fails there has no colours. What CodeMirror has not, such as Terraform, is
   in `ownLanguages.ts`. The icons of files are those of the Material Icon Theme, which the build puts beside the page.
@@ -438,7 +440,8 @@ The core is trusted. The page is not: it will draw text that AI sessions and oth
 everything through commands, holds no secret and never reaches the network. The core reaches it for two things alone: Git's pull and push, and the pull requests that
 the person turned on. The page never reads a file itself: the core reads
 and writes for it what is in the codebases that a person linked and the files that they attached, reads the worktrees that they allowed, and nothing else. The processes
-that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, `gh` for the pull requests of one, the app for an attached file, and
+that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, `gh` for the pull requests of one, the app for an attached file, the app that
+they choose for a file of a codebase, and
 the browser for a page of GitHub.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
@@ -509,6 +512,10 @@ the browser for a page of GitHub.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `web.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
   page of `gh`. No link in a text opens it.
+- A file of a codebase is opened in another app only when the person asks for it, by `apps.rs`, and by no text, link or launch. The page names the file by its
+  way and the app by its identifier, and the core looks both up: the file as it does to read one, and the app among those that the system says open plain text,
+  and a few known editors. So no app is there because it runs a kind of file. Terminals and browsers, which can run what they get, are left out. The app is never
+  given a folder, because an IDE can run what a project says. The options are Strander's own, and no shell reads them.
 - Git can ask nothing: a password or a key comes from the person's keychain or agent. Strander keeps neither.
 - What Git and a hook say reaches the person as text and never the log, and so do the names of branches, files and authors, and what a commit says or a person looks for in it.
 - Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn

@@ -9,8 +9,9 @@ import { useState } from "react";
 import { call } from "../../ipc/commands";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
+import type { CommandError } from "../../ipc/types/CommandError";
 import { noteSaved } from "../lastSaved";
-import { createCodeFiles } from "./codeFiles";
+import { type CodeFiles, createCodeFiles } from "./codeFiles";
 
 /** How often what is on screen is read again, in milliseconds: other programs change it too, and nothing tells of it. */
 export const AGAIN = 2000;
@@ -105,6 +106,32 @@ export function useCodeText(codebase: CodebaseOfProject, path?: string) {
     // The text of the file before stays until that of this one is there.
     placeholderData: keepPreviousData,
     gcTime: 0,
+  });
+}
+
+/** The apps on this Mac in which a file can be opened. */
+export function useApps() {
+  return useQuery({
+    queryKey: ["apps"],
+    queryFn: () => call("list_apps", {}),
+    // They are asked for again with the next file: an app is seldom installed meanwhile.
+    staleTime: 60_000,
+  });
+}
+
+/** Opens a file in another app, at the line of the cursor, once the disk has what is typed. */
+export function useOpenInApp(files: CodeFiles) {
+  return useMutation<
+    null,
+    CommandError,
+    { readonly id: string; readonly app: string }
+  >({
+    mutationFn: async ({ id, app }) => {
+      await files.save(id);
+      const { codebase, path, editor } = files.all().get(id)!;
+      const line = editor?.line() ?? 1;
+      return call("open_code_file", { codebase, path, line, app });
+    },
   });
 }
 
