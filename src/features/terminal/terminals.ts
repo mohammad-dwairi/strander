@@ -12,7 +12,7 @@ import {
 
 export interface OpenTerminal {
   readonly id: string;
-  /** "Local", and "Local (2)" for another one. */
+  /** "Local", and "Local (2)" for another one, until the person gives it a name. */
   readonly name: string;
   readonly screen: Screen;
 }
@@ -41,6 +41,7 @@ export interface Terminals {
   /** Opens another one. */
   readonly open: () => void;
   readonly select: (id: string) => void;
+  readonly rename: (id: string, name: string) => void;
   /** Ends one with everything that runs in it. The last one takes the panel with it. */
   readonly close: (id: string) => void;
 }
@@ -133,6 +134,11 @@ export function createTerminals(): Terminals {
     select(id) {
       state.list.find((one) => one.id === id)?.screen.focus();
       set({ currentId: id });
+    },
+    rename(id, name) {
+      set({
+        list: state.list.map((one) => (one.id === id ? { ...one, name } : one)),
+      });
     },
     close(id) {
       drop(id, true);

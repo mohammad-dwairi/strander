@@ -101,7 +101,8 @@ src/                the page
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
-  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Rover asks
+  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
+  name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Rover asks
   before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
