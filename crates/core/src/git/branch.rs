@@ -6,15 +6,19 @@ use ts_rs::TS;
 
 use crate::values::Line;
 
-/// A branch that can be checked out.
+/// A branch, here or of a remote.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Branch {
     #[ts(type = "string")]
     pub name: BranchName,
-    /// Whether it is one of a remote that is not here yet, such as `origin/main`.
+    /// Whether it is one of a remote, such as `origin/main`.
     pub is_remote: bool,
+    /// Whether a branch of its name is here. One of a remote that is not can be checked out.
+    pub is_here: bool,
+    /// The hash of its last commit.
+    pub head: String,
 }
 
 /// The name of a branch. Git has more rules for one, but never takes this for an option.
@@ -41,23 +45,30 @@ impl<'de> Deserialize<'de> for BranchName {
 }
 
 impl Branch {
-    /// Reads the full name of each branch, and of what it stands for when it is only another name.
+    /// Reads the full name of each branch, what it stands for when it is only another name, and the hash of its last commit.
     pub(super) fn parse_all(output: &[u8]) -> Vec<Self> {
         let output = String::from_utf8_lossy(output);
-        let names = || (output.lines()).filter_map(|line| line.strip_suffix('\0'));
-        let here: HashSet<_> = names()
-            .filter_map(|name| name.strip_prefix("refs/heads/"))
+        let lines = || {
+            (output.lines()).filter_map(|line| {
+                let (name, rest) = line.split_once('\0')?;
+                Some((name, rest.strip_prefix('\0')?))
+            })
+        };
+        let here: HashSet<_> = lines()
+            .filter_map(|(name, _)| name.strip_prefix("refs/heads/"))
             .collect();
-        let branches = names().filter_map(|name| {
+        let branches = lines().filter_map(|(name, head)| {
             let (name, is_remote) = match name.strip_prefix("refs/heads/") {
                 Some(name) => (name, false),
                 None => (name.strip_prefix("refs/remotes/")?, true),
             };
-            if is_remote && here.contains(name.split_once('/')?.1) {
-                return None;
-            }
-            let name = BranchName::parse(name).ok()?;
-            Some(Self { name, is_remote })
+            let is_here = !is_remote || here.contains(name.split_once('/')?.1);
+            Some(Self {
+                name: BranchName::parse(name).ok()?,
+                is_remote,
+                is_here,
+                head: head.to_owned(),
+            })
         });
         branches.collect()
     }
@@ -68,16 +79,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_list_a_branch_of_a_remote_only_while_it_is_not_here() {
-        let output = "refs/heads/main\0\nrefs/remotes/origin/HEAD\0refs/remotes/origin/main\n\
-                      refs/remotes/origin/main\0\nrefs/remotes/origin/a/b\0\n";
+    fn should_say_which_branches_of_a_remote_are_here() {
+        let output = "refs/heads/main\0\0one\nrefs/remotes/origin/HEAD\0refs/remotes/origin/main\0one\n\
+                      refs/remotes/origin/main\0\0one\nrefs/remotes/origin/a/b\0\0two\n";
 
         let branches = Branch::parse_all(output.as_bytes());
 
-        let names = (branches.iter()).map(|branch| (branch.name.as_str(), branch.is_remote));
+        let names = (branches.iter())
+            .map(|branch| (branch.name.as_str(), branch.is_remote, branch.is_here));
         assert_eq!(
             names.collect::<Vec<_>>(),
-            [("main", false), ("origin/a/b", true)]
+            [
+                ("main", false, true),
+                ("origin/main", true, true),
+                ("origin/a/b", true, false)
+            ]
         );
     }
 

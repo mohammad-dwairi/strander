@@ -8,7 +8,9 @@ use std::process::Command;
 
 use serde_json::{from_value, json};
 use strander_core::code::{CodeError, LARGEST_FILE, Way};
-use strander_core::git::{BranchName, ChangeKind, GitError, Message, PullKind, Repository};
+use strander_core::git::{
+    BranchName, ChangeKind, CommitId, Commits, GitError, LabelKind, Message, PullKind, Repository,
+};
 
 /// A folder with repositories, which nothing else than a test changes.
 struct Disk(tempfile::TempDir);
@@ -94,6 +96,23 @@ fn message(text: &str) -> Message {
 
 fn branch(text: &str) -> BranchName {
     from_value(json!(text)).unwrap()
+}
+
+async fn found(folder: &Path, on: Option<&str>, find: Option<&str>, skip: u32) -> Commits {
+    let find = find.map(|find| from_value(json!(find)).unwrap());
+    let on = on.map(branch);
+    let commits = at(folder).commits(on.as_ref(), find.as_ref(), skip).await;
+    commits.unwrap()
+}
+
+fn subjects(commits: &Commits) -> Vec<&str> {
+    let commits = commits.commits.iter();
+    commits.map(|commit| commit.subject.as_str()).collect()
+}
+
+/// What `name` stands for in a repository.
+fn hash(folder: &Path, name: &str) -> CommitId {
+    from_value(json!(git(folder, &["rev-parse", name]).trim())).unwrap()
 }
 
 async fn changes(folder: &Path) -> Vec<(String, ChangeKind)> {
@@ -350,6 +369,25 @@ async fn should_commit_nothing_when_a_hook_refuses_and_say_what_it_said() {
     assert_eq!(changes(&folder).await, before);
 }
 
+/// Puts a commit that says it is signed on the branch, without a program that signs.
+fn signed_commit(folder: &Path) -> CommitId {
+    let last = git(folder, &["cat-file", "commit", "HEAD"]);
+    let (head, _) = last.split_once("\n\n").unwrap();
+    let (tree, people) = head.split_once('\n').unwrap();
+    let parent = git(folder, &["rev-parse", "HEAD"]);
+    let signature = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----";
+    let text = format!("{tree}\nparent {parent}{people}\n{signature}\n\nSigned\n");
+    let file = folder.with_file_name("signed");
+    fs::write(&file, text).unwrap();
+    let file = file.to_str().unwrap();
+    let id = git(
+        folder,
+        &["hash-object", "-t", "commit", "-w", "--no-filters", file],
+    );
+    git(folder, &["update-ref", "refs/heads/main", id.trim()]);
+    from_value(json!(id.trim())).unwrap()
+}
+
 #[tokio::test]
 async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
     let disk = Disk::new();
@@ -370,10 +408,12 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
         "diff.external",
         "core.pager",
         "core.sshCommand",
+        "gpg.program",
     ] {
         git(&folder, &["config", setting, program]);
     }
     git(&folder, &["config", "filter.own.required", "true"]);
+    git(&folder, &["config", "log.showSignature", "true"]);
     fs::write(folder.join("main.rs"), "fn main() { }\n").unwrap();
     script(&folder.join(".git/hooks/post-index-change"), program);
 
@@ -381,6 +421,12 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
     let state = repository.state().await.unwrap();
     repository.committed(&way("main.rs")).await.unwrap();
     repository.branches().await.unwrap();
+    let signed = signed_commit(&folder);
+    let commits = found(&folder, None, None, 0).await;
+    assert_eq!(subjects(&commits), ["Signed", "First"]);
+    repository.commit_read(&signed).await.unwrap();
+    let file = repository.file_of_commit(&signed, &way("main.rs")).await;
+    assert!(file.unwrap().after.is_some());
 
     assert_eq!(state.changes.len(), 2);
     let ran = fs::read_to_string(&mark);
@@ -472,7 +518,7 @@ async fn should_send_commits_to_the_remote_and_take_them_from_there() {
     assert!(
         branches
             .iter()
-            .any(|one| one.name.as_str() == "origin/faster" && one.is_remote)
+            .any(|one| one.name.as_str() == "origin/faster" && one.is_remote && !one.is_here)
     );
     at(&first).switch(&branch("origin/faster")).await.unwrap();
     let state = at(&first).state().await.unwrap();
@@ -565,4 +611,176 @@ async fn should_say_why_nothing_goes_to_a_remote() {
         at(&folder).pull(PullKind::Usual).await,
         Err(GitError::NoUpstream)
     );
+}
+
+#[tokio::test]
+async fn should_list_the_commits_of_every_branch_or_of_one() {
+    let disk = Disk::new();
+    let folder = disk.empty("shop");
+    assert_eq!(found(&folder, None, None, 0).await, Commits::default());
+
+    let (folder, _) = disk.pair();
+    git(&folder, &["tag", "v1"]);
+    git(&folder, &["switch", "-c", "faster"]);
+    commit_past(&folder, "main.rs", "faster\n");
+
+    let all = found(&folder, None, None, 0).await;
+    assert_eq!(subjects(&all), ["Elsewhere", "First"]);
+    assert_eq!(all.next, None);
+    let [last, first] = &all.commits[..] else {
+        panic!("there are two");
+    };
+    assert_eq!(
+        (last.id.clone(), &*last.author),
+        (hash(&folder, "HEAD"), "Someone")
+    );
+    assert_eq!(last.parents, std::slice::from_ref(&first.id));
+    let mut labels: Vec<_> = (first.labels.iter())
+        .map(|label| (label.name.as_str(), label.kind))
+        .collect();
+    labels.sort_unstable_by_key(|(name, _)| *name);
+    assert_eq!(
+        labels,
+        [
+            ("main", LabelKind::Branch),
+            ("origin/main", LabelKind::Remote),
+            ("v1", LabelKind::Tag)
+        ]
+    );
+    for name in ["main", "origin/main"] {
+        assert_eq!(
+            subjects(&found(&folder, Some(name), None, 0).await),
+            ["First"]
+        );
+    }
+    let tag = branch("v1");
+    let none = at(&folder).commits(Some(&tag), None, 0).await;
+    assert_eq!(none, Err(GitError::NoBranch));
+}
+
+#[tokio::test]
+async fn should_find_a_commit_by_its_message_or_by_the_start_of_its_hash() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    for text in ["Ask [once]\n\nNot twice.", "--all of it"] {
+        git(&folder, &["commit", "--allow-empty", "-m", text]);
+    }
+
+    for (find, expected) in [
+        ("[ONCE]", "Ask [once]"),
+        ("twice", "Ask [once]"),
+        ("--all", "--all of it"),
+    ] {
+        assert_eq!(
+            subjects(&found(&folder, None, Some(find), 0).await),
+            [expected]
+        );
+    }
+    assert!(found(&folder, None, Some(".*"), 0).await.commits.is_empty());
+    let first = hash(&folder, "HEAD~2");
+    let start = first.as_str()[..7].to_uppercase();
+    assert_eq!(
+        subjects(&found(&folder, None, Some(&start), 0).await),
+        ["First"]
+    );
+    git(&folder, &["branch", "beef", "HEAD~1"]);
+    assert!(
+        found(&folder, None, Some("beef"), 0)
+            .await
+            .commits
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn should_give_many_commits_in_parts() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let mut input = String::new();
+    for number in 1..=450 {
+        let from = if number == 1 {
+            "from refs/heads/main^0\n"
+        } else {
+            ""
+        };
+        input += &format!(
+            "commit refs/heads/main\ncommitter A <a@b> {} +0000\ndata <<END\nNumber {number}\nEND\n{from}\n",
+            2_000_000_000 + number
+        );
+    }
+    let file = folder.with_file_name("stream");
+    fs::write(&file, input).unwrap();
+    let import = Command::new("git")
+        .current_dir(&folder)
+        .args(["fast-import", "--quiet"])
+        .stdin(fs::File::open(file).unwrap())
+        .status();
+    assert!(import.unwrap().success());
+
+    let mut all = Vec::new();
+    let mut next = Some(0);
+    while let Some(skip) = next {
+        let part = found(&folder, None, None, skip).await;
+        assert!(part.commits.len() <= 200);
+        next = part.next;
+        all.extend(part.commits);
+    }
+
+    assert_eq!(all.len(), 451);
+    assert_eq!(
+        (&*all[0].subject, &*all[450].subject),
+        ("Number 450", "First")
+    );
+}
+
+#[tokio::test]
+async fn should_say_what_a_commit_changed_and_give_both_states_of_a_file() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    git(&folder, &["mv", "main.rs", "a *.rs"]);
+    git(&folder, &["commit", "-m", "Move\n\nIt says more.\n"]);
+    git(&folder, &["switch", "-c", "other", "HEAD~1"]);
+    commit_past(&folder, "main.rs", "other\n");
+    commit_past(&folder, "other.rs", "");
+    git(&folder, &["switch", "main"]);
+    git(&folder, &["merge", "-s", "ours", "-m", "Merge", "other"]);
+    let repository = at(&folder);
+    let read = async |name: &str| {
+        let read = repository.commit_read(&hash(&folder, name)).await.unwrap();
+        let changes = read.changes.into_iter();
+        let changes: Vec<_> = changes
+            .map(|change| (change.path.as_str().to_owned(), change.kind))
+            .collect();
+        (read.message, changes)
+    };
+
+    let (added, removed) = (ChangeKind::Added, ChangeKind::Removed);
+    assert_eq!(
+        read("main~2").await,
+        ("First".into(), vec![("main.rs".into(), added)])
+    );
+    assert_eq!(
+        read("main~1").await,
+        (
+            "Move\n\nIt says more.".into(),
+            vec![("a *.rs".into(), added), ("main.rs".into(), removed)]
+        )
+    );
+    assert_eq!(read("main").await, ("Merge".into(), vec![]));
+
+    let file = async |name: &str, path: &str| {
+        let id = hash(&folder, name);
+        let file = repository.file_of_commit(&id, &way(path)).await.unwrap();
+        (file.before, file.after)
+    };
+    let text = Some("fn main() {}\n".to_owned());
+    assert_eq!(file("main~2", "main.rs").await, (None, text.clone()));
+    assert_eq!(file("main~1", "main.rs").await, (text.clone(), None));
+    assert_eq!(
+        file("other~1", "main.rs").await,
+        (text, Some("other\n".into()))
+    );
+
+    let gone: CommitId = from_value(json!("1".repeat(40))).unwrap();
+    assert_eq!(repository.commit_read(&gone).await, Err(GitError::NoCommit));
 }

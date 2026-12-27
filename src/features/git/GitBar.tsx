@@ -4,6 +4,7 @@ import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../../components/Menu";
 import { PickDialog } from "../../components/PickDialog";
+import type { Branch } from "../../ipc/types/Branch";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { GitState } from "../../ipc/types/GitState";
 import type { CodeFiles } from "../code/codeFiles";
@@ -140,6 +141,9 @@ interface BranchesProps {
   readonly current: string | null;
 }
 
+/** One of a remote that is here already is checked out as the one here. */
+const canCheckOut = ({ isRemote, isHere }: Branch) => !isRemote || !isHere;
+
 /** The branches that were worked on last, the one that is checked out first. */
 function Recent({
   codebase,
@@ -153,7 +157,9 @@ function Recent({
   readonly onAll: () => void;
 }) {
   const { data = [] } = useBranches(codebase);
-  const others = data.filter(({ name }) => name !== current);
+  const others = data
+    .filter(canCheckOut)
+    .filter(({ name }) => name !== current);
   // One that is only at the remote is found among all of them.
   const recent = others.filter(({ isRemote }) => !isRemote).slice(0, RECENT);
   return (
@@ -197,7 +203,7 @@ function AllBranches({
     <PickDialog
       title="Checkout"
       find="Find a branch"
-      rows={data.map(({ name }) => ({
+      rows={data.filter(canCheckOut).map(({ name }) => ({
         id: name,
         name,
         icon: <Icon name={name === current ? "check" : "branch"} />,

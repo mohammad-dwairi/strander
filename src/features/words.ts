@@ -34,7 +34,13 @@ export function momentWords(moment: string, now: Date) {
     : `${day} ${then.getFullYear()}`;
 }
 
-/** The same inside a sentence: "today at 09:42" or "on 12 January". */
+/** The day with its year, and the time: "12 January 2026, 09:42". */
+export function exactMoment(moment: string) {
+  const then = new Date(moment);
+  return `${dayAndMonth.format(then)} ${then.getFullYear()}, ${time.format(then)}`;
+}
+
+/** The same as `momentWords` inside a sentence: "today at 09:42" or "on 12 January". */
 export function sentenceMoment(moment: string, now: Date) {
   const isToday = new Date(moment).toDateString() === now.toDateString();
   return `${isToday ? "today at" : "on"} ${momentWords(moment, now)}`;
@@ -152,6 +158,7 @@ const reasons: Record<string, string> = {
     "Git does not know who commits. Set your name and address in the terminal, with “git config --global user.name” and “git config --global user.email”, then commit again.",
   "git.nothing": "The files that you chose have no uncommitted changes.",
   "git.no-branch": "This branch does not exist any more.",
+  "git.no-commit": "This commit does not exist any more.",
   "git.no-branch-name":
     "Git takes no such name for a branch. Use letters, digits, dashes and slashes.",
   "git.branch-taken": "There is a branch with that name already.",

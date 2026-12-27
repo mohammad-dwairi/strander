@@ -224,6 +224,11 @@ impl<const LINE: usize, const MAX: usize> From<Line<LINE>> for Text<MAX> {
     }
 }
 
+/// Whether nobody sees this sign and it turns the direction of the text after it, so that it reads as something else.
+pub(crate) fn turns_direction(sign: char) -> bool {
+    matches!(sign, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{from_value, json};

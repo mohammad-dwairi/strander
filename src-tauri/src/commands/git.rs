@@ -3,9 +3,12 @@
 
 use serde::Deserialize;
 use strander_core::code::Way;
-use strander_core::git::{Branch, BranchName, GitError, GitState, Message, PullKind, Repository};
+use strander_core::git::{
+    Branch, BranchName, CommitFile, CommitId, CommitRead, Commits, GitError, GitState, Message,
+    PullKind, Repository,
+};
 use strander_core::records::Records;
-use strander_core::values::List;
+use strander_core::values::{Line, List};
 use tauri::State;
 use ts_rs::TS;
 
@@ -19,6 +22,43 @@ use super::error::CommandError;
 #[ts(export)]
 pub struct CommittedFile {
     codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+}
+
+/// Which commits to list.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CommitsOfCodebase {
+    codebase: CodebaseOfProject,
+    /// Those of one branch, or of every branch and tag.
+    #[ts(type = "string | null")]
+    branch: Option<BranchName>,
+    /// What their message has in it, or the start of the hash of one, or nothing for all of them.
+    #[ts(type = "string | null")]
+    find: Option<Line<250>>,
+    /// How many of them to pass over.
+    skip: u32,
+}
+
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CommitOfCodebase {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    commit: CommitId,
+}
+
+/// A file to read as it was before a commit and after it.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct FileOfCommit {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    commit: CommitId,
     #[ts(type = "string")]
     path: Way,
 }
@@ -95,6 +135,41 @@ pub async fn read_committed_file(
     Ok(repository.committed(&args.path).await?)
 }
 
+/// A part of the commits of a codebase, the newest first.
+#[tauri::command]
+pub async fn list_commits(
+    records: State<'_, Records>,
+    args: Checked<CommitsOfCodebase>,
+) -> Result<Commits, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.repository(&records).await?;
+    Ok(repository
+        .commits(args.branch.as_ref(), args.find.as_ref(), args.skip)
+        .await?)
+}
+
+/// What a commit says, and which files it changed.
+#[tauri::command]
+pub async fn read_commit(
+    records: State<'_, Records>,
+    args: Checked<CommitOfCodebase>,
+) -> Result<CommitRead, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.repository(&records).await?;
+    Ok(repository.commit_read(&args.commit).await?)
+}
+
+/// The text of a file before a commit and after it.
+#[tauri::command]
+pub async fn read_commit_file(
+    records: State<'_, Records>,
+    args: Checked<FileOfCommit>,
+) -> Result<CommitFile, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.repository(&records).await?;
+    Ok(repository.file_of_commit(&args.commit, &args.path).await?)
+}
+
 /// Commits files of a codebase, and nothing else that was changed.
 #[tauri::command]
 pub async fn commit_files(
@@ -119,7 +194,7 @@ pub async fn rollback_files(
     Ok(repository.roll_back(args.paths.as_slice()).await?)
 }
 
-/// Every branch that can be checked out.
+/// Every branch, here and of the remotes.
 #[tauri::command]
 pub async fn list_branches(
     records: State<'_, Records>,

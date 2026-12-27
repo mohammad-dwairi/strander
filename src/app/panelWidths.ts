@@ -43,8 +43,8 @@ export const usePanelWidth = (
   first: number,
 ) => useKeptSize(`width-${panel}`, first, NARROWEST, WIDEST);
 
-/** How high the person made the panel at the bottom on this Mac, or its first height. */
-export const usePanelHeight = (panel: "terminal", first: number) =>
+/** How high the person made a panel at the bottom on this Mac, or its first height. */
+export const usePanelHeight = (panel: "terminal" | "git", first: number) =>
   useKeptSize(`height-${panel}`, first, LOWEST, HIGHEST);
 
 function useKeptSize(key: string, first: number, least: number, most: number) {

@@ -26,9 +26,15 @@ import type { ColumnName } from "./types/ColumnName";
 import type { CommandError } from "./types/CommandError";
 import type { CommentChange } from "./types/CommentChange";
 import type { CommentDeletion } from "./types/CommentDeletion";
+import type { CommitFile } from "./types/CommitFile";
+import type { CommitOfCodebase } from "./types/CommitOfCodebase";
+import type { CommitRead } from "./types/CommitRead";
+import type { Commits } from "./types/Commits";
+import type { CommitsOfCodebase } from "./types/CommitsOfCodebase";
 import type { CommittedFile } from "./types/CommittedFile";
 import type { CriterionChange } from "./types/CriterionChange";
 import type { CriterionDeletion } from "./types/CriterionDeletion";
+import type { FileOfCommit } from "./types/FileOfCommit";
 import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
@@ -124,6 +130,7 @@ export interface Commands {
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
   list_branches: { args: CodebaseOfProject; result: Branch[] };
+  list_commits: { args: CommitsOfCodebase; result: Commits };
   list_code_folders: { args: CodeFolders; result: CodeFolder[] };
   list_codebases: { args: CodebasesOfProject; result: Codebase[] };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
@@ -136,6 +143,8 @@ export interface Commands {
   open_attachment: { args: OneAttachment; result: null };
   pull_commits: { args: Pull; result: null };
   push_commits: { args: CodebaseOfProject; result: null };
+  read_commit: { args: CommitOfCodebase; result: CommitRead };
+  read_commit_file: { args: FileOfCommit; result: CommitFile };
   /** Nothing when the last commit has no such file. */
   read_committed_file: { args: CommittedFile; result: string | null };
   /** Nothing when it has no Git. */
@@ -225,6 +234,7 @@ export const commandNames = Object.keys({
   link_codebase: true,
   link_items: true,
   list_branches: true,
+  list_commits: true,
   list_code_folders: true,
   list_codebases: true,
   list_folders: true,
@@ -240,6 +250,8 @@ export const commandNames = Object.keys({
   pull_commits: true,
   push_commits: true,
   read_code_file: true,
+  read_commit: true,
+  read_commit_file: true,
   read_committed_file: true,
   read_git_state: true,
   read_item: true,

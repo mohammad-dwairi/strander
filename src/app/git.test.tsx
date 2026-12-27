@@ -1,11 +1,20 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Branch } from "../ipc/types/Branch";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
+import type { Commit } from "../ipc/types/Commit";
+import type { CommitOfCodebase } from "../ipc/types/CommitOfCodebase";
+import type { CommitsOfCodebase } from "../ipc/types/CommitsOfCodebase";
 import type { CommittedFile } from "../ipc/types/CommittedFile";
 import type { GitState } from "../ipc/types/GitState";
 import { App } from "./App";
@@ -30,6 +39,17 @@ const codebase = {
   createdAt: dates.createdAt,
 };
 
+const HASH = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
+const OTHER = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
+const commit = (id: string, subject: string): Commit => ({
+  id,
+  subject,
+  parents: [],
+  author: "Ada",
+  authoredAt: "2026-12-01T08:00:00Z",
+  labels: [],
+});
+
 const entry = (name: string) => ({ name, isFolder: false, isPackage: false });
 const folders: Record<string, ReturnType<typeof entry>[]> = {
   "": [
@@ -44,6 +64,9 @@ const folders: Record<string, ReturnType<typeof entry>[]> = {
 /** What the core says next, how it fails at what, and what it was asked to do. */
 let state: GitState | null;
 let branches: Branch[];
+let commits: Commit[];
+/** What the list of commits was asked for. */
+let listed: Omit<CommitsOfCodebase, "codebase">[];
 let failing: Record<string, { code: string; details?: unknown }>;
 let asked: [command: string, args: Record<string, unknown>][];
 
@@ -75,10 +98,22 @@ beforeEach(() => {
     isHalfDone: false,
   };
   branches = [
-    { name: "main", isRemote: false },
-    { name: "faster", isRemote: false },
-    { name: "origin/other", isRemote: true },
+    { name: "main", isRemote: false, isHere: true, head: HASH },
+    { name: "faster", isRemote: false, isHere: true, head: HASH },
+    { name: "origin/main", isRemote: true, isHere: true, head: HASH },
+    { name: "origin/other", isRemote: true, isHere: false, head: HASH },
   ];
+  commits = [
+    {
+      ...commit(HASH, "Ask <b>once</b>"),
+      labels: [
+        { kind: "branch", name: "main" },
+        { kind: "tag", name: "v1" },
+      ],
+    },
+    commit(OTHER, "First"),
+  ];
+  listed = [];
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
@@ -118,6 +153,34 @@ beforeEach(() => {
           : "fn main() {\n}\n";
       case "list_branches":
         return branches;
+      case "list_commits": {
+        const { branch, find, skip } = args as CommitsOfCodebase;
+        listed.push({ branch, find, skip });
+        const found = commits.filter(({ subject }) =>
+          subject.includes(find ?? ""),
+        );
+        return {
+          commits: found.slice(skip, skip + 2),
+          next: found.length > skip + 2 ? skip + 2 : null,
+        };
+      }
+      case "read_commit": {
+        const { commit: id } = args as CommitOfCodebase;
+        return {
+          commit: commits.find((commit) => commit.id === id),
+          message: "Ask <b>once</b>\n\nNot twice.",
+          changes: [
+            { path: "old.rs", kind: "removed" },
+            { path: "src/main.rs", kind: "modified" },
+          ],
+          isCut: false,
+        };
+      }
+      case "read_commit_file":
+        return {
+          before: "fn main() {\n}\n",
+          after: "fn main() {\n  ask();\n}\n",
+        };
       case "watch_agents":
         return new Promise(() => {});
       default:
@@ -130,7 +193,7 @@ const user = userEvent.setup();
 const panel = (name: string) => within(screen.getByRole("region", { name }));
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
 
-async function open(name: "Code" | "Commit") {
+async function open(name: "Code" | "Commit" | "Git") {
   const view = render(<App />);
   await user.click(await screen.findByRole("option", { name: /Checkout/ }));
   await user.click(await button(name));
@@ -211,6 +274,15 @@ describe("Git in a codebase", () => {
     expect(message.value).toBe("");
   });
 
+  it("should show what another program changes while only the commit is on screen", async () => {
+    await open("Commit");
+    await panel("Commit").findByText("cart.rs");
+    state = { ...state!, changes: [{ path: "new.rs", kind: "modified" }] };
+    expect(
+      await panel("Commit").findByText("new.rs", {}, { timeout: 4000 }),
+    ).toBeTruthy();
+  });
+
   it("should push after the commit, and say why that failed", async () => {
     failing.push_commits = { code: "git.behind" };
     await open("Commit");
@@ -270,7 +342,7 @@ describe("Git in a codebase", () => {
     const sides = within(page).getAllByRole("textbox");
     expect(sides.map((side) => side.getAttribute("aria-label"))).toEqual([
       "main.rs, HEAD",
-      "main.rs, working tree",
+      "main.rs, Working tree",
     ]);
     expect(sides[0].textContent).not.toContain("ask();");
     await user.click(await button("Open the file"));
@@ -398,5 +470,123 @@ describe("Git in a codebase", () => {
         .disabled,
     ).toBe(true);
     expect(screen.getByText(/merge or a rebase is in progress/)).toBeTruthy();
+  });
+});
+
+describe("the commits of a codebase", () => {
+  const list = () => screen.findByRole("listbox", { name: "Commits" });
+  const subjects = async () =>
+    within(await list())
+      .queryAllByRole("option")
+      .map((row) => row.getAttribute("aria-label") ?? row.textContent);
+
+  it("should list the commits with the names that they have, and say what one changed", async () => {
+    const { container } = await open("Git");
+    const row = await within(await list()).findByRole("option", {
+      name: /once/,
+    });
+    expect(row.textContent).toBe("Ask <b>once</b>mainv1Ada1 December");
+    await user.click(row);
+    const details = within(
+      await screen.findByRole("region", { name: "Commit details" }),
+    );
+    await details.findByText("2 files changed");
+    expect(details.getByText("Not twice.")).toBeTruthy();
+    expect(details.getByText("4f1c2ab")).toBeTruthy();
+    const { violations } = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations).toEqual([]);
+
+    await user.click(details.getByText("main.rs"));
+    const page = await screen.findByRole("article", {
+      name: "main.rs in 4f1c2ab",
+    });
+    await waitFor(() => expect(page.textContent).toContain("ask();"));
+    const sides = within(page).getAllByRole("textbox");
+    expect(sides.map((side) => side.getAttribute("aria-label"))).toEqual([
+      "main.rs, Before",
+      "main.rs, Commit 4f1c2ab",
+    ]);
+    expect(
+      screen.getByRole("button", { name: "main.rs, 4f1c2ab" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show diff" })).toBeNull();
+  });
+
+  it("should list those of the chosen branch, and those that the person looks for", async () => {
+    await open("Git");
+    const tree = within(
+      await screen.findByRole("treegrid", { name: "Branches" }),
+    );
+    await tree.findByRole("row", { name: "main, checked out" });
+    expect(
+      tree.getAllByRole("row").map((row) => row.getAttribute("aria-label")),
+    ).toEqual([
+      "All branches",
+      "Local",
+      "main, checked out",
+      "faster",
+      "origin",
+      "origin/main",
+      "origin/other",
+    ]);
+    await user.click(tree.getByText("faster"));
+    await waitFor(() => expect(listed.at(-1)?.branch).toBe("faster"));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Find a commit" }),
+      " First ",
+    );
+    await waitFor(async () => expect(await subjects()).toHaveLength(1));
+    expect(listed.at(-1)).toEqual({ branch: "faster", find: "First", skip: 0 });
+    // Not one for every key.
+    expect(listed.filter(({ find }) => find !== null)).toHaveLength(1);
+
+    await user.click(tree.getByText("All branches"));
+    await waitFor(() => expect(listed.at(-1)?.branch).toBeNull());
+    await user.type(screen.getByRole("searchbox"), "xyz");
+    await screen.findByText(/No commit has this/);
+  });
+
+  it("should read more of them as the person scrolls", async () => {
+    commits = [...commits, commit("a".repeat(40), "Before the first")];
+    await open("Git");
+    await waitFor(async () => expect(await subjects()).toHaveLength(2));
+    fireEvent.scroll(await list());
+    await waitFor(async () => expect(await subjects()).toHaveLength(3));
+    expect(listed.map(({ skip }) => skip)).toEqual([0, 2]);
+  });
+
+  it("should read them again when a branch has moved", async () => {
+    await open("Git");
+    await waitFor(async () => expect(await subjects()).toHaveLength(2));
+    expect(listed).toHaveLength(1);
+    commits = [commit("b".repeat(40), "Of an agent")];
+    branches = branches.map((branch) => ({ ...branch, head: "b".repeat(40) }));
+    await waitFor(async () => expect(await subjects()).toHaveLength(1), {
+      timeout: 4000,
+    });
+    expect(listed).toHaveLength(2);
+  });
+
+  it("should fetch and start a branch, and say why it could not", async () => {
+    failing.fetch_commits = { code: "git.unreachable" };
+    await open("Git");
+    await user.click(await button("Fetch"));
+    const git = within(screen.getByRole("region", { name: "Git" }));
+    expect(await git.findByRole("alert")).toBeTruthy();
+    await user.click(git.getByRole("button", { name: "New branch…" }));
+    await user.keyboard("faster still{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(asked).toMatchObject([["create_branch", { name: "faster-still" }]]);
+  });
+
+  it("should keep what the person looked at while the panel is hidden", async () => {
+    await open("Git");
+    await user.type(await screen.findByRole("searchbox"), "First");
+    await user.click(await button("Hide Git"));
+    expect(screen.queryByRole("region", { name: "Git" })).toBeNull();
+    await user.click(await button("Git"));
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("First");
   });
 });
