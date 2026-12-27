@@ -6,7 +6,7 @@ use rover_core::records::{
     Colour, MOST_PROJECTS, MOST_WORKSPACES, ProjectDetails, RecordError, Records,
 };
 use rover_core::values::{Id, Line};
-use serde_json::{Value, from_value, json};
+use serde_json::{from_value, json};
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).expect("it is an id")
@@ -44,13 +44,12 @@ async fn names(records: &Records, workspace: Id) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn should_have_no_workspace_and_write_no_file_at_first() {
+async fn should_have_no_workspace_at_first() {
     let folder = tempfile::tempdir().unwrap();
-    let records = Records::new(folder.path());
+    // The folder of a profile is not there before its first launch.
+    let records = Records::new(&folder.path().join("profiles/new"));
 
     assert_eq!(records.list_workspaces().await, Ok(vec![]));
-
-    assert!(fs::read_dir(folder.path()).unwrap().next().is_none());
 }
 
 #[tokio::test]
@@ -217,20 +216,11 @@ async fn should_lose_no_project_when_many_are_created_at_once() {
 
 #[tokio::test]
 async fn should_refuse_one_project_too_many() {
-    let (folder, records) = records().await;
-    let created = records.create_project(acme(), id(0), details("First"));
-    created.await.unwrap();
-    let path = folder.path().join("projects.json");
-    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    let first = file["projects"][0].clone();
-    file["projects"] = (0..MOST_PROJECTS)
-        .map(|number| {
-            let mut project = first.clone();
-            project["id"] = json!(id(number));
-            project
-        })
-        .collect();
-    fs::write(&path, file.to_string()).unwrap();
+    let (_folder, records) = records().await;
+    for number in 0..MOST_PROJECTS {
+        let created = records.create_project(acme(), id(number), details("One more"));
+        created.await.expect("it is created");
+    }
 
     let result = records.create_project(acme(), id(MOST_PROJECTS), details("Last"));
 
@@ -238,77 +228,73 @@ async fn should_refuse_one_project_too_many() {
 }
 
 #[tokio::test]
-async fn should_put_the_projects_of_the_first_version_into_one_workspace() {
+async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that_takes_its_place() {
     let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("projects.json");
-    let project = |number: usize, name: &str, measure: Value| {
-        json!({
-            "id": id(number), "revision": 3, "colour": "red",
-            "details": {"name": name, "goal": {"statement": "Ship it", "measure": measure}},
-            "createdAt": "2026-12-01T08:00:00Z", "updatedAt": "2026-12-20T08:00:00Z",
-        })
-    };
-    let measure = json!({"start": 940.0, "current": 610.0, "target": 400.0, "unit": "ms"});
-    let projects = [project(1, "One", measure), project(2, "Two", Value::Null)];
-    let text = json!({"version": 1, "projects": projects}).to_string();
+    let path = folder.path().join("rover.db");
+    let text = "This was a database once, and now it is something else. ".repeat(99);
     fs::write(&path, &text).unwrap();
     let records = Records::new(folder.path());
 
-    let workspaces = records.list_workspaces().await.expect("they are read");
+    let result = records.create_workspace(acme(), line("Acme")).await;
 
-    assert_eq!(workspaces.len(), 1);
-    assert_eq!(workspaces[0].name, line("My workspace"));
+    assert!(matches!(result, Err(RecordError::Damaged(_))), "{result:?}");
     assert_eq!(fs::read_to_string(&path).unwrap(), text);
-    let workspace = workspaces[0].id;
-    // The first write keeps the workspace, also when the project it has the id of goes.
-    let deletion = records.delete_project(workspace, id(1), 3).await;
-    deletion.expect("it is deleted");
-    assert_eq!(records.list_workspaces().await, Ok(workspaces));
-    let left = records.list_projects(workspace).await.unwrap();
-    assert_eq!(left.len(), 1);
-    assert_eq!(left[0].revision, 3);
-    assert_eq!(left[0].details.description.as_str(), "Ship it");
+
+    fs::remove_file(&path).unwrap();
+    assert_eq!(records.list_workspaces().await, Ok(vec![]));
 }
 
 #[tokio::test]
-async fn should_make_the_goals_of_the_second_version_descriptions() {
-    let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("projects.json");
-    let (created, updated) = ("2026-12-01T08:00:00Z", "2026-12-20T08:00:00Z");
-    let workspace = json!({
-        "id": acme(), "revision": 2, "name": "Acme", "createdAt": created, "updatedAt": updated,
-    });
-    let project = json!({
-        "id": id(1), "workspaceId": acme(), "revision": 3, "colour": "red",
-        "details": {"name": "One", "goal": "Ship it"}, "createdAt": created, "updatedAt": updated,
-    });
-    let text = json!({"version": 2, "workspaces": [workspace], "projects": [project]});
-    fs::write(&path, text.to_string()).unwrap();
-    let records = Records::new(folder.path());
-
-    let workspaces = records.list_workspaces().await.expect("they are read");
-    let projects = records.list_projects(acme()).await.expect("they are read");
-
-    assert_eq!((workspaces.len(), workspaces[0].revision), (1, 2));
-    assert_eq!((projects.len(), projects[0].revision), (1, 3));
-    assert_eq!(projects[0].details.description.as_str(), "Ship it");
-}
-
-#[tokio::test]
-async fn should_never_write_over_a_file_it_cannot_read() {
+async fn should_refuse_a_database_that_a_newer_rover_wrote_and_leave_it_as_it_is() {
     let (folder, records) = records().await;
-    let path = folder.path().join("projects.json");
-    for (text, is_newer) in [
-        (r#"{"version": 3, "workspaces": [{"name": "half"#, false),
-        (r#"{"version": 3, "projects": {}}"#, false),
-        (r#"{"version": 4, "projects": {}}"#, true),
-    ] {
-        fs::write(&path, text).unwrap();
+    drop(records);
+    let path = folder.path().join("rover.db");
+    let database = rusqlite::Connection::open(&path).unwrap();
+    database.pragma_update(None, "user_version", 99).unwrap();
+    database.close().unwrap();
+    let bytes = fs::read(&path).unwrap();
 
-        let result = records.create_workspace(id(1), line("New")).await;
+    let result = Records::new(folder.path()).list_workspaces().await;
 
-        let error = result.unwrap_err();
-        assert_eq!(error == RecordError::NewerVersion, is_newer, "{error}");
-        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+    assert_eq!(result, Err(RecordError::NewerVersion));
+    assert!(fs::read(&path).unwrap() == bytes);
+}
+
+#[tokio::test]
+async fn should_refuse_a_record_that_does_not_parse_without_telling_what_it_says() {
+    let (folder, records) = records().await;
+    let created = records.create_project(acme(), id(1), details("Checkout speed"));
+    created.await.expect("it is created");
+    let database = rusqlite::Connection::open(folder.path().join("rover.db")).unwrap();
+    (database.execute("UPDATE projects SET colour = 'a secret'", [])).unwrap();
+
+    let result = records.list_projects(acme()).await;
+
+    let Err(RecordError::Damaged(reason)) = result else {
+        panic!("{result:?}");
+    };
+    assert!(!reason.contains("secret"), "{reason}");
+}
+
+/// As an AI session or another window's process would.
+#[tokio::test]
+async fn should_wait_for_another_process_and_see_what_it_wrote() {
+    let (folder, records) = records().await;
+    let other = Records::new(folder.path());
+
+    let tasks: Vec<_> = (0..40)
+        .map(|number| {
+            let records = [&records, &other][number % 2].clone();
+            tokio::spawn(async move {
+                let details = details("One of many");
+                records.create_project(acme(), id(number), details).await
+            })
+        })
+        .collect();
+    for task in tasks {
+        task.await.unwrap().expect("it is created");
     }
+
+    assert_eq!(names(&records, acme()).await.len(), 40);
+    assert_eq!(names(&other, acme()).await.len(), 40);
 }

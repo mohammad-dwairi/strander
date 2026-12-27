@@ -1,7 +1,5 @@
 //! The reminders of a workspace, kept in a real folder.
 
-use std::fs;
-
 use rover_core::records::{MOST_REMINDERS, RecordError, Records, ReminderDetails};
 use rover_core::values::{Id, Line};
 use serde_json::{from_value, json};
@@ -96,18 +94,12 @@ async fn should_keep_the_reminders_of_a_workspace_from_every_other() {
 
 #[tokio::test]
 async fn should_give_up_the_one_that_was_done_first_for_a_new_one_when_there_are_too_many() {
-    let (folder, records) = records().await;
+    let (_folder, records) = records().await;
     let workspace = id(WORKSPACE);
-    let at = "2027-01-11T09:00:00Z";
-    let full: Vec<_> = (0..MOST_REMINDERS)
-        .map(|number| {
-            json!({"id": id(number), "revision": 1, "details": on("2027-01-11", "One"),
-                "doneAt": null, "createdAt": at, "updatedAt": at})
-        })
-        .collect();
-    let path = folder.path().join(format!("reminders/{workspace}.json"));
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, json!({"version": 1, "reminders": full}).to_string()).unwrap();
+    for number in 0..MOST_REMINDERS {
+        let one = on("2027-01-11", "One");
+        (records.create_reminder(workspace, id(number), one).await).unwrap();
+    }
     let more = on("2027-01-11", "One more");
     let create = || records.create_reminder(workspace, id(0xffff), more.clone());
 
@@ -125,32 +117,4 @@ async fn should_give_up_the_one_that_was_done_first_for_a_new_one_when_there_are
     assert_eq!(left.len(), MOST_REMINDERS);
     assert!(left.iter().all(|reminder| reminder.id != id(7)));
     assert!(left.iter().any(|reminder| reminder.id == id(3)));
-}
-
-#[tokio::test]
-async fn should_never_write_over_reminders_it_cannot_read() {
-    let (folder, records) = records().await;
-    let workspace = id(WORKSPACE);
-    let path = folder.path().join(format!("reminders/{workspace}.json"));
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    for (text, is_newer) in [
-        ("{\"version\": 1, \"reminders\": [", false),
-        ("{\"version\": 1, \"reminders\": [], \"more\": 1}", false),
-        ("{\"version\": 2}", true),
-    ] {
-        fs::write(&path, text).unwrap();
-
-        let refused = (records
-            .create_reminder(workspace, id(1), on("2027-01-11", "Ask Lina"))
-            .await)
-            .unwrap_err();
-
-        match refused {
-            RecordError::NewerVersion => assert!(is_newer, "{text}"),
-            RecordError::RemindersDamaged(_) => assert!(!is_newer, "{text}"),
-            other => panic!("{text}: {other:?}"),
-        }
-        assert_eq!(fs::read_to_string(&path).unwrap(), text);
-        assert_eq!(records.list_projects(workspace).await, Ok(vec![]));
-    }
 }

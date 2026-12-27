@@ -1,4 +1,5 @@
-//! The files Rover keeps on the Mac, each a versioned JSON file.
+//! The files Rover keeps on the Mac beside the database of the records, each a versioned JSON file. Today they are those
+//! in which an older Rover kept the records.
 //!
 //! A write replaces the file atomically: a crash or a failed write leaves either the old file or the new one. A file
 //! from a newer version of Rover, or one that does not parse, is refused and left as it is, so nothing a person wrote is
@@ -8,7 +9,7 @@
 
 mod file;
 
-pub(crate) use file::{read, remove, write, written_at};
+pub(crate) use file::{read, write, written_at};
 
 /// Why a file Rover keeps could not be read or written.
 #[derive(Debug, thiserror::Error)]
