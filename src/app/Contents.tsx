@@ -26,6 +26,7 @@ import {
   type Spot,
   treeOf,
 } from "../features/folders/tree";
+import { AgentHere } from "../features/agents/AgentWork";
 import { KindIcon } from "../features/items/KindIcon";
 import { kindWords, projectKinds } from "../features/items/kindWords";
 import { errorWords } from "../features/words";
@@ -422,6 +423,7 @@ export function Contents({
             <KindIcon kind={row.item.kind} />
           )}
           <span className={styles.name}>{name}</span>
+          {!row.folder && <AgentHere id={id} />}
           <span className={styles.actions}>
             <Button
               slot="drag"

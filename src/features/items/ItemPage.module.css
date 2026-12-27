@@ -37,6 +37,17 @@
   line-height: 1.35;
 }
 
+/* A heading, with who has just written under it. */
+.headed {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.fresh {
+  margin-bottom: -16px;
+}
+
 .hint {
   margin-top: 6px;
   color: var(--text-muted);
@@ -99,6 +110,23 @@
   padding: 8px 14px;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.step[data-fresh],
+.decision[data-fresh] {
+  background: var(--agent-ground);
+}
+
+.step[data-fresh]:first-child {
+  border-radius: 8px 8px 0 0;
+}
+
+.step[data-fresh]:last-child {
+  border-radius: 0 0 8px 8px;
+}
+
+.step[data-fresh]:only-child {
+  border-radius: 8px;
 }
 
 .step:not(:first-child) {

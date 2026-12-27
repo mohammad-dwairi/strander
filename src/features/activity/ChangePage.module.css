@@ -1,0 +1,109 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1080px;
+  padding: 26px 40px 40px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.words {
+  flex: 1;
+  min-width: 220px;
+}
+
+.title {
+  color: var(--text-strong);
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.name {
+  margin-bottom: 8px;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.state {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.nothing {
+  color: var(--text-muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  padding: 8px 14px;
+}
+
+.row:not(:first-child) {
+  border-top: 1px solid var(--line-soft);
+}
+
+.row[data-change="added"] {
+  background: var(--text-added-ground);
+}
+
+.row[data-change="removed"] {
+  background: var(--text-removed-ground);
+}
+
+.number {
+  flex: none;
+  min-width: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.word {
+  flex: none;
+  font-size: 12px;
+  line-height: 21px;
+}
+
+.row[data-change="added"] > .word {
+  color: var(--text-added);
+}
+
+.row[data-change="removed"] > .word {
+  color: var(--text-removed);
+}

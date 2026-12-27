@@ -13,18 +13,22 @@ import styles from "./Dialog.module.css";
 export interface DialogProps {
   readonly title: string;
   readonly children: ReactNode;
-  /** The words of the action, which name it: "Create project". */
-  readonly action: string;
+  /** The words of the action, which name it: "Create project". Nothing where there is only something to look at. */
+  readonly action?: string;
+  /** The words of the way out. */
+  readonly leave?: string;
+  /** Whether it comes without being asked for, so that it is read out at once. */
+  readonly isAlert?: boolean;
   readonly kind?: "primary" | "danger";
   /** While the action is under way, it cannot be started again. */
-  readonly isPending: boolean;
+  readonly isPending?: boolean;
   /** Why the last try failed. */
   readonly problem?: string;
   /** What stands apart from the task, under it. */
   readonly apart?: ReactNode;
   /** Called when every field of the content is valid. The dialog stays open until the caller removes it. */
-  readonly onSubmit: () => void;
-  /** Called when the person leaves with Escape or "Cancel". */
+  readonly onSubmit?: () => void;
+  /** Called when the person leaves with Escape or that way out. */
   readonly onClose: () => void;
 }
 
@@ -33,6 +37,8 @@ export function Dialog({
   title,
   children,
   action,
+  leave = "Cancel",
+  isAlert = false,
   kind = "primary",
   isPending,
   problem,
@@ -42,7 +48,7 @@ export function Dialog({
 }: DialogProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!isPending) onSubmit();
+    if (!isPending) onSubmit?.();
   };
   return (
     <ModalOverlay
@@ -53,7 +59,10 @@ export function Dialog({
       className={styles.overlay}
     >
       <Modal className={styles.modal}>
-        <AriaDialog className={styles.dialog}>
+        <AriaDialog
+          role={isAlert ? "alertdialog" : "dialog"}
+          className={styles.dialog}
+        >
           <Heading slot="title" className={styles.title}>
             {title}
           </Heading>
@@ -65,10 +74,12 @@ export function Dialog({
             </div>
             <footer className={styles.footer}>
               <Buttons>
-                <Button onPress={onClose}>Cancel</Button>
-                <Button kind={kind} type="submit" isPending={isPending}>
-                  {action}
-                </Button>
+                <Button onPress={onClose}>{leave}</Button>
+                {action && (
+                  <Button kind={kind} type="submit" isPending={isPending}>
+                    {action}
+                  </Button>
+                )}
               </Buttons>
             </footer>
           </form>

@@ -352,3 +352,10 @@
 .full {
   color: var(--text-muted);
 }
+
+/* What an app has just written, as long as it is at work. */
+.marked {
+  padding: 2px 0;
+  border-radius: 3px;
+  background: var(--agent-ground);
+}

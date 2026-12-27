@@ -81,14 +81,42 @@
   min-width: 0;
 }
 
-.name,
-.place {
+.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.place {
+/* It goes on in the next line, so that the time at its end stays in sight. */
+.about {
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.name {
+  color: var(--text-strong);
+}
+
+/* Under the words of the row, which begin after its icon. */
+.actions {
+  display: flex;
+  gap: 14px;
+  padding: 0 6px 6px 30px;
+}
+
+.action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.action[data-hovered] {
+  text-decoration: underline;
+}
+
+.action[data-disabled] {
+  opacity: 0.6;
 }

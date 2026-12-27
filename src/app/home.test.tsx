@@ -134,6 +134,17 @@ beforeEach(() => {
       }
       case "list_recent_items":
         return recents;
+      case "list_activity":
+        return recents.map(({ projectId, item }, at) => ({
+          ...{ id: 100 - at, app: null, projectId, undoneBy: null },
+          place: {
+            in: "item",
+            id: item.id,
+            kind: item.kind,
+            title: item.title,
+          },
+          ...{ did: { do: "create" }, at: item.updatedAt },
+        }));
       case "list_reminders":
         return reminders;
       case "create_item": {
@@ -548,14 +559,15 @@ describe("what was worked on last", () => {
     expect(
       within(panel.getByRole("list", { name: "Yesterday" })).getByRole("button")
         .textContent,
-    ).toBe("My year18:05 · Personal");
+    ).toBe("My yearCreated it · Personal · 18:05");
     await expectAccessible();
 
     await user.click(panel.getByRole("button", { name: /Under 400 ms/ }));
 
     await main().findByRole("heading", { level: 1, name: "Under 400 ms" });
+    // In a project it takes turns with the details, which are there until the person asks for it.
     expect(activity()).toBeNull();
-    expect(screen.queryByRole("button", { name: "Activity" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Details" })).toBeTruthy();
   });
 
   it("should be hidden there, also at the next launch, and brought back", async () => {

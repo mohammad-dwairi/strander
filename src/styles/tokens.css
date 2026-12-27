@@ -69,6 +69,19 @@
   --git-conflicted: #e29a5b;
   --git-ignored: #aba562;
 
+  /* What an app does here: whether it works or waits for the person, and what it has just written. */
+  --agent-working: #7cc28a;
+  --agent-asking: #e29a5b;
+  --agent-asking-ground: #38312e;
+  --agent-line: #7fa8ff;
+  --agent-ground: #26324a;
+
+  /* What a change put into a text, and what it took out. */
+  --text-added: #7cc28a;
+  --text-added-ground: #2c3634;
+  --text-removed: #ef9280;
+  --text-removed-ground: #3a2f33;
+
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
 
@@ -204,6 +217,17 @@
   --git-ignored: #655e14;
 
   --marker: #d92d20;
+
+  --agent-working: #1f6e35;
+  --agent-asking: #97500f;
+  --agent-asking-ground: #faeddf;
+  --agent-line: #2f62d0;
+  --agent-ground: #dfe8fb;
+
+  --text-added: #1f6e35;
+  --text-added-ground: #e5f3e8;
+  --text-removed: #a8301c;
+  --text-removed-ground: #fbeae8;
 
   --glow-home: #d5d9e3;
   --glow-teal: #b9dfe0;

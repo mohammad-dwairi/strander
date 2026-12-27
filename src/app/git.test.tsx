@@ -118,6 +118,8 @@ beforeEach(() => {
           : "fn main() {\n}\n";
       case "list_branches":
         return branches;
+      case "watch_agents":
+        return new Promise(() => {});
       default:
         return [];
     }

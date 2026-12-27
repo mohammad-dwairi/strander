@@ -245,7 +245,8 @@ function answer(command: string, args: never): unknown {
     case "add_comment": {
       const { ticketId, id, text } = of<"add_comment">();
       const ticket = find(ticketId);
-      ticket.comments.push({ id, revision: 1, authorId: "me", text, ...dates });
+      const author = { authorId: "me", authorApp: null };
+      ticket.comments.push({ id, revision: 1, ...author, text, ...dates });
       return changed(ticket);
     }
     case "attach_files": {

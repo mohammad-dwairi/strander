@@ -434,6 +434,7 @@ function Comments({
             <li key={comment.id} className={styles.comment}>
               <header className={styles.when}>
                 <span>
+                  {comment.authorApp && `${comment.authorApp} · `}
                   {momentWords(comment.createdAt, now)}
                   {isChanged && ", edited"}
                 </span>

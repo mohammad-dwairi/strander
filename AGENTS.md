@@ -48,12 +48,19 @@ crates/core/        strander-core: everything Strander does without a window. It
   src/terminals/    the terminals, each with the person's shell
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
+crates/agents/      strander-agents: what AI apps on this Mac may do here, without a window
+  src/actions/      the actions, each with what it takes and gives
+  src/agents.rs     who is allowed, who is connected and what each one does
+  src/door.rs       the private socket that they come through
+crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks MCP and passes each action on
+  skills/           the skills that it offers, one folder each, built into it
 src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
   src/files.rs      the ones for attached files, and the app that opens one
   src/commands/     the commands, one file per area
+  src/bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
   build.rs          every command, by name
   capabilities/     what the window may call
   icons/            the icon of the app: `icon.svg`, and what `pnpm tauri icon` makes of it for each size
@@ -92,6 +99,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   are the tabs: Home has nothing to do with them, and what is open stays open meanwhile. At its left the contents, named
   Personal, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
   Both can be hidden. Never add a count, a card or a control that repeats one of the bars.
+- **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole
+  workspace, and in a project that of the project, where it takes turns with the details. What the person did to one thing in a row is one line.
+  Each change of an app can be undone there, as long as nothing newer is lost by it, and "Show changes" has the text before and after.
+- **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
+  of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
+  thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and create and change
+  plans, documents and tickets. It deletes nothing. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+- **What an app does is what it said to Strander**, and Strander never looks into another program or its settings. It is at work, asks, or finished
+  because it said so, and is quiet when nothing was heard of it for two minutes. Marks of what it wrote stay while it is at work.
+- **A skill** is a folder in `crates/mcp/skills` with a `SKILL.md`, which tells an AI app how to do one kind of work with the actions. It is built
+  into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there.
 - **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
   keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
   it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
@@ -412,6 +430,12 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 - What a program writes in a terminal is drawn as text. It cannot reach the clipboard, name the window or open a link. What
   is pasted loses every sign that acts on a terminal, so it cannot end its own paste and run.
 - What is typed in a terminal and what it answers never gets into the log.
+- AI access is off until the person turns it on, and turning it off ends every connection. Apps connect through a socket in Strander's data folder that
+  only the person's own programs can open. There is no port, no token and no account. Each app is asked about once, by the name that it gives, which Strander
+  cannot check, and says so. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion.
+- The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
+- What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
+- The helper opens no file but the socket, starts no program and reaches no network. It says why it cannot reach Strander, and nothing of what is in it.
 - The environment is read in `strander_core::config` alone, which refuses a value it does not know. A shell inherits it
   without Strander's own variables. Launch arguments are not read.
 - A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over. SQLite's
@@ -427,4 +451,4 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 - A workflow pins each action to a commit, reads the repository's contents alone and has no secret.
   `workflows.test.ts` checks it.
 
-Ask before adding a new kind of input, a process, a local server, a secret or a network destination.
+Ask before adding a new kind of input, an action of AI apps that does more than these, a process, a local server, a secret or a network destination.

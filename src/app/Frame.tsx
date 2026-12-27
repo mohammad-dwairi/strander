@@ -13,9 +13,11 @@ import { showProjectColour } from "../components/appearance";
 import { IconButton } from "../components/Button";
 import { LargeIcon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
+import { AccessDialog } from "../features/agents/AccessDialog";
+import { changeTabAt } from "../features/activity/places";
 import { CanvasPage } from "../features/canvas/CanvasPage";
 import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
-import type { CodeFiles } from "../features/code/codeFiles";
+import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { FilePage, FileState } from "../features/code/FilePage";
@@ -37,7 +39,6 @@ import { ChangesPage } from "../features/git/ChangesPage";
 import { CommitPanel } from "../features/git/CommitPanel";
 import { type CommitDraft, emptyDraft } from "../features/git/drafts";
 import { useGitState } from "../features/git/queries";
-import { Activity } from "../features/home/Activity";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
 import { DeleteItem } from "../features/items/DeleteItem";
@@ -91,6 +92,7 @@ import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar, Toolbar } from "./TitleBar";
+import { useAgentSpace } from "./useAgentSpace";
 import { useCommandKey } from "./useCommandKey";
 import { hasOwnMenu } from "./useContextMenu";
 import { useNow } from "./useNow";
@@ -107,7 +109,8 @@ type OpenDialog =
   | `new-${(typeof projectKinds)[number]}`
   | "rename-item"
   | "delete-item"
-  | "link-codebase";
+  | "link-codebase"
+  | "ai-access";
 
 export interface FrameProps {
   readonly workspace: Workspace;
@@ -167,10 +170,12 @@ export function Frame({
     "activity",
     hasRoom,
   );
+  // Everywhere else Activity takes turns with the details, and is there once the person asks for it.
+  const [isWorkShown, setWorkShown] = usePanelShown("work", false);
   const contentsWidth = usePanelWidth("contents", 298);
   const detailsWidth = usePanelWidth("details", 264);
   const ticketWidth = usePanelWidth("ticket", 400);
-  const activityWidth = usePanelWidth("activity", 280);
+  const activityWidth = usePanelWidth("activity", 320);
   const terminalHeight = usePanelHeight("terminal", 280);
   const terminal = useTerminals(terminals);
   const [recent, setRecent] = useState(() => recentProjects(workspace.id));
@@ -273,23 +278,47 @@ export function Frame({
     onOpen: (id) => openItem(id, project?.id),
     onClose: places.closeItems,
   });
+  const item = itemList.find(({ id }) => id === places.itemId);
   const isHome =
     !listed &&
     !file &&
     !trackers.isOpen &&
+    changeTabAt(places.itemId) === undefined &&
     !itemList.some(({ id }) => id === places.itemId);
   /** Home itself, and not the home page of a project. */
   const isOwnHome = !project && isHome;
-  const item = itemList.find(({ id }) => id === places.itemId);
+  const lines = useChosenLines(codeFiles, file ? places.itemId : undefined);
+  const agents = useAgentSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    projects: projects.data,
+    now,
+    tabId: places.itemId,
+    open: {
+      recordId: item?.id ?? trackers.recordId ?? null,
+      codebaseId: codebase?.id ?? null,
+      file:
+        file && file.codebaseId === codebase?.id
+          ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
+          : null,
+    },
+    isShown: isOwnHome ? isActivityShown : isWorkShown,
+    onShow: isOwnHome ? setActivityShown : setWorkShown,
+    onOpen: (id, projectId) => openElsewhere(id, projectId),
+  });
   const place = item && {
     workspaceId: workspace.id,
     projectId: project?.id ?? null,
     id: item.id,
   };
   const openId =
-    item?.id ?? (listed || file || trackers.isOpen ? places.itemId : undefined);
+    item?.id ??
+    (listed || file || trackers.isOpen || agents.isOpen
+      ? places.itemId
+      : undefined);
   const hasDetails =
     (item && item.kind !== "scratch") || trackers.details !== undefined;
+  const areDetailsShown = hasDetails && isDetailsShown && !isWorkShown;
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
@@ -334,12 +363,14 @@ export function Frame({
     const code = codeTabAt(id);
     if (code) openCodebase(code.codebaseId);
   };
-  /** Goes to an item from a list of the whole workspace, in the project it is in. */
-  const openRecent = ({ projectId, item }: RecentItem) => {
+  /** Goes to what is in any project of the workspace, there. */
+  const openElsewhere = (id: string, projectId?: string) => {
     if (projectId)
       setRecent(keepRecentProject(workspace.id, recent, projectId));
-    openItem(item.id, projectId ?? undefined);
+    openItem(id, projectId);
   };
+  const openRecent = ({ projectId, item }: RecentItem) =>
+    openElsewhere(item.id, projectId ?? undefined);
   const closeItem = (id: string) => {
     // Only this one: another can be on screen, where the person goes on.
     if (codeTabAt(id)) codeFiles.end(id);
@@ -424,6 +455,7 @@ export function Frame({
     task !== undefined ||
     unlinked !== undefined ||
     trackers.isCovered ||
+    agents.isCovered ||
     isPresenting;
   const changeFolders = (
     codebaseId: string,
@@ -475,7 +507,7 @@ export function Frame({
     return () => terminals.startIn();
   }, [terminals, workspace.id, projectId, codebaseId, startName]);
 
-  return (
+  return agents.around(
     <div className={styles.window}>
       <TitleBar
         project={project}
@@ -507,6 +539,8 @@ export function Frame({
           onShowAll={() => showAll("project")}
           onProjectSettings={() => setDialog("project-settings")}
           onRenameWorkspace={() => setDialog("rename-workspace")}
+          onAccess={() => setDialog("ai-access")}
+          agents={agents.pill}
           onSwitchWorkspace={onLeave}
         />
       </TitleBar>
@@ -672,7 +706,7 @@ export function Frame({
                   {...ticketWidth}
                 />
               )}
-              {hasDetails && isDetailsShown && (
+              {areDetailsShown && (
                 <ResizeHandle
                   label="Resize details"
                   side="right"
@@ -680,7 +714,7 @@ export function Frame({
                   {...detailsWidth}
                 />
               )}
-              {isOwnHome && isActivityShown && (
+              {agents.panel && (
                 <ResizeHandle
                   label="Resize activity"
                   side="right"
@@ -693,8 +727,8 @@ export function Frame({
                   <header className={styles.tabs}>
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
-                        const tracked = trackers.tab(id);
-                        if (tracked) return tracked;
+                        const known = trackers.tab(id) ?? agents.tab(id);
+                        if (known) return known;
                         const what = listedAt(id);
                         if (what)
                           return {
@@ -850,6 +884,7 @@ export function Frame({
                     />
                   )}
                   {trackers.page}
+                  {agents.page}
                   {listed && (
                     <AllOf
                       key={`${project?.id} ${listed}`}
@@ -895,8 +930,9 @@ export function Frame({
               </div>
             </main>
             {trackers.beside}
-            {isDetailsShown && trackers.details?.(() => setDetailsShown(false))}
-            {place && item.kind !== "scratch" && isDetailsShown && (
+            {areDetailsShown &&
+              trackers.details?.(() => setDetailsShown(false))}
+            {place && item.kind !== "scratch" && areDetailsShown && (
               <Details
                 key={place.id}
                 workspaceId={place.workspaceId}
@@ -909,15 +945,7 @@ export function Frame({
                 {trackers.linkedTo(item.id)}
               </Details>
             )}
-            {isOwnHome && isActivityShown && (
-              <Activity
-                workspaceId={workspace.id}
-                now={now}
-                projects={projects.data}
-                onOpen={openRecent}
-                onHide={() => setActivityShown(false)}
-              />
-            )}
+            {agents.panel}
             {terminal.isShown && (
               <ResizeHandle
                 label="Resize terminal"
@@ -929,32 +957,23 @@ export function Frame({
           </div>
           {terminal.isShown && <TerminalPanel terminals={terminals} />}
         </div>
-        {isOwnHome && (
-          <div className={styles.stripe} data-side="right">
-            <button
-              type="button"
-              aria-label="Activity"
-              aria-pressed={isActivityShown}
-              className={styles.switch}
-              onClick={() => setActivityShown(!isActivityShown)}
-            >
-              <LargeIcon name="clock" />
-            </button>
-          </div>
-        )}
-        {hasDetails && (
-          <div className={styles.stripe} data-side="right">
+        <div className={styles.stripe} data-side="right">
+          {hasDetails && (
             <button
               type="button"
               aria-label="Details"
-              aria-pressed={isDetailsShown}
+              aria-pressed={areDetailsShown}
               className={styles.switch}
-              onClick={() => setDetailsShown(!isDetailsShown)}
+              onClick={() => {
+                setDetailsShown(!areDetailsShown);
+                setWorkShown(false);
+              }}
             >
               <LargeIcon name="link" />
             </button>
-          </div>
-        )}
+          )}
+          {agents.button}
+        </div>
       </div>
       <StatusBar
         workspace={workspace}
@@ -1052,6 +1071,7 @@ export function Frame({
         />
       )}
       {trackers.dialogs}
+      {dialog === "ai-access" && <AccessDialog now={now} onClose={close} />}
       {task && (
         <FolderDialogs
           task={task}
@@ -1084,6 +1104,6 @@ export function Frame({
           onClose={close}
         />
       )}
-    </div>
+    </div>,
   );
 }

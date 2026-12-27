@@ -33,7 +33,12 @@ export interface CodeEditorProps {
   readonly canWrite: boolean;
   /** Called when the person changed the text. */
   readonly onChange: () => void;
+  /** Called when other lines are selected, with the first and the last of them, or nothing for a cursor alone. */
+  readonly onSelect?: (lines?: ChosenLines) => void;
 }
+
+/** The first and the last line that are selected, from 1. */
+export type ChosenLines = readonly [first: number, last: number];
 
 /** A state of the text, which costs nothing to keep and little to compare. */
 export type CodeText = Text;
@@ -64,6 +69,7 @@ export function createCodeEditor({
   text,
   canWrite,
   onChange,
+  onSelect,
 }: CodeEditorProps): CodeEditor {
   const look = shownCode(name);
   const writing = new Compartment();
@@ -105,8 +111,9 @@ export function createCodeEditor({
         autocapitalize: "off",
       }),
       writing.of(writable(canWrite)),
-      EditorView.updateListener.of(({ docChanged }) => {
+      EditorView.updateListener.of(({ docChanged, selectionSet, state }) => {
         if (docChanged && !isReplacing) onChange();
+        if (docChanged || selectionSet) onSelect?.(linesOf(state));
       }),
     ],
   });
@@ -139,6 +146,16 @@ export function createCodeEditor({
       view.destroy();
     },
   };
+}
+
+/** The lines that are selected. One that only the end of the selection touches is not. */
+function linesOf({ selection, doc }: EditorState): ChosenLines | undefined {
+  const { empty, from, to } = selection.main;
+  if (empty) return undefined;
+  const first = doc.lineAt(from);
+  const last = doc.lineAt(to);
+  const isTouched = last.from === to && last.number > first.number;
+  return [first.number, last.number - (isTouched ? 1 : 0)];
 }
 
 /** What a step of the text is indented by, as most of its lines have it. */

@@ -133,6 +133,10 @@ export function useTrackerSpace({
   return {
     /** Whether a tracker or one of its tickets is on screen. */
     isOpen,
+    /** The ticket on screen, or else the tracker. */
+    recordId: isOpen
+      ? (place.ticketId ?? beside?.id ?? place.trackerId)
+      : undefined,
     isCovered: ask !== undefined,
     /** Asks for a new item of the tracker on screen, or nothing while none is. */
     onNew:

@@ -1,8 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Activity } from "./types/Activity";
+import type { ActivityIn } from "./types/ActivityIn";
+import type { AgentAccess } from "./types/AgentAccess";
+import type { AgentApp } from "./types/AgentApp";
+import type { AgentDecision } from "./types/AgentDecision";
+import type { AgentRef } from "./types/AgentRef";
+import type { AgentsSince } from "./types/AgentsSince";
+import type { AgentsState } from "./types/AgentsState";
+import type { Answer } from "./types/Answer";
 import type { AttachedFiles } from "./types/AttachedFiles";
 import type { Board } from "./types/Board";
 import type { Branch } from "./types/Branch";
 import type { BranchOfCodebase } from "./types/BranchOfCodebase";
+import type { ChangedText } from "./types/ChangedText";
+import type { ChangeRef } from "./types/ChangeRef";
 import type { Codebase } from "./types/Codebase";
 import type { CodebaseOfProject } from "./types/CodebaseOfProject";
 import type { CodebasesOfProject } from "./types/CodebasesOfProject";
@@ -50,6 +61,7 @@ import type { NewWorkspace } from "./types/NewWorkspace";
 import type { OneAttachment } from "./types/OneAttachment";
 import type { OneTicket } from "./types/OneTicket";
 import type { OneTracker } from "./types/OneTracker";
+import type { OpenNow } from "./types/OpenNow";
 import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
 import type { Project } from "./types/Project";
@@ -170,6 +182,19 @@ export interface Commands {
   read_ticket: { args: OneTicket; result: Ticket };
   rename_column: { args: ColumnName; result: Tracker };
   start_sprint: { args: SprintChange; result: Sprint };
+  answer_agent: { args: Answer; result: null };
+  decide_agent: { args: AgentDecision; result: AgentsState };
+  dismiss_agent: { args: AgentRef; result: null };
+  forget_agent: { args: AgentApp; result: AgentsState };
+  /** The last first. */
+  list_activity: { args: ActivityIn; result: Activity[] };
+  note_open: { args: OpenNow; result: null };
+  /** Nothing when it changed no text. */
+  read_change: { args: ChangeRef; result: ChangedText | null };
+  turn_agent_access: { args: AgentAccess; result: AgentsState };
+  undo_change: { args: ChangeRef; result: null };
+  /** Waits until something is not as in the version that the page has, for half a minute at most. */
+  watch_agents: { args: AgentsSince; result: AgentsState };
 }
 
 export type CommandName = keyof Commands;
@@ -254,6 +279,16 @@ export const commandNames = Object.keys({
   read_ticket: true,
   rename_column: true,
   start_sprint: true,
+  answer_agent: true,
+  decide_agent: true,
+  dismiss_agent: true,
+  forget_agent: true,
+  list_activity: true,
+  note_open: true,
+  read_change: true,
+  turn_agent_access: true,
+  undo_change: true,
+  watch_agents: true,
 } satisfies Record<CommandName, true>);
 
 /**
