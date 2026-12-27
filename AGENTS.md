@@ -212,7 +212,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A page** on a canvas is a sheet of paper with a text as long as a document's, in the same editor with all that it has: the
   handles, the screen breaks and the presentation too. What the editor learns for a document, a page has by that. It gets
   higher with its text, and the board goes along with the cursor. A page is on light or on dark paper, `data-paper`,
-  which gives the tokens other colours in `base.css`, so nothing that is drawn on one knows it. The app itself stays dark.
+  which gives the tokens other colours in `base.css`, so nothing that is drawn on one knows it. It stays so in either theme of the app.
   `paper.png` is the grain, light and dark specks that show the ground through, and joins itself on every side.
 - **A diagram** on a canvas is shapes and lines, so that a person can go on with it. A shape says what it is, such as a
   decision, a class or a table, and never how it looks: `shapes.ts` has its one form and the size that it needs. The end of
@@ -299,8 +299,14 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A type that crosses to the page** derives `TS` with `#[ts(export)]`. Commit what `pnpm types` writes.
 - **An error** reaches the page as a kind, a stable code and a message. The page words it from the code, in
   `features/words.ts`.
-- **Colours** come from `src/styles/tokens.css` alone. A new pair of ink and ground goes into `contrast.test.ts`. The
-  design has one theme, dark.
+- **Colours** come from `src/styles/tokens.css` and `src/styles/codeThemes.css` alone. A new pair of ink and ground goes into
+  `contrast.test.ts`, which checks it in both themes.
+- **The app is dark or light**, or as the Mac is. The person chooses it in the menu of the gear, and it is dark until then.
+  `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. No component asks for the
+  theme but the terminal, which takes its colours as values, and the icons of files, some of which have a light picture.
+- **A theme of code** is chosen beside it, `data-code`: Strander's own, or one that many know, each for a dark and for a light app.
+  It has the ground of the editor and the words on it. One that others made keeps their colours, also faint ones. A new one
+  is a line in `appearance.ts` and two rules in `codeThemes.css`.
 - **Behaviour of controls** comes from React Aria Components.
 - **No control without an effect.** A part of the design arrives with what it does, never before.
 - **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.

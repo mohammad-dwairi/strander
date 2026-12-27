@@ -10,7 +10,7 @@ import {
 import { tags } from "@lezer/highlight";
 import { languageOf } from "./languages";
 
-/** The colours of the language, as `tokens.css` names them. */
+/** The colours of the language, as `codeThemes.css` names them. */
 const colours = HighlightStyle.define([
   {
     tag: [
@@ -78,7 +78,7 @@ const look = EditorView.theme(
     "&": {
       height: "100%",
       color: "var(--code-text)",
-      backgroundColor: "var(--bg-panel)",
+      backgroundColor: "var(--code-ground)",
       fontSize: "13px",
     },
     "&.cm-focused": { outline: "none" },
@@ -93,7 +93,7 @@ const look = EditorView.theme(
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--text-strong)" },
     ".cm-gutters": {
       color: "var(--code-gutter)",
-      backgroundColor: "var(--bg-panel)",
+      backgroundColor: "var(--code-ground)",
       border: "0",
       cursor: "default",
     },
@@ -109,7 +109,7 @@ const look = EditorView.theme(
         backgroundColor: "transparent",
       },
     ".cm-activeLineGutter": {
-      color: "var(--text-default)",
+      color: "var(--code-text)",
       backgroundColor: "var(--code-line)",
     },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":

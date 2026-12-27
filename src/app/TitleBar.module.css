@@ -75,3 +75,35 @@
   flex: 1;
   align-self: stretch;
 }
+
+.swatch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 40px;
+  height: 18px;
+  border: 1px solid var(--line-control);
+  border-radius: 5px;
+  background: var(--code-ground);
+}
+
+.swatch > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--code-keyword);
+}
+
+.swatch > i:nth-child(2) {
+  background: var(--code-string);
+}
+
+.swatch > i:nth-child(3) {
+  background: var(--code-number);
+}
+
+.swatch > i:nth-child(4) {
+  background: var(--code-function);
+}

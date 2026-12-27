@@ -1,8 +1,21 @@
 import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { IconButton } from "../components/Button";
+import {
+  chooseCodeTheme,
+  chooseTheme,
+  codeThemes,
+  themes,
+  useAppearance,
+} from "../components/appearance";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem, MenuLine, MenuSection } from "../components/Menu";
+import {
+  Menu,
+  MenuItem,
+  MenuLine,
+  MenuSection,
+  Submenu,
+} from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
@@ -74,6 +87,7 @@ export function Toolbar({
   onRenameWorkspace,
   onSwitchWorkspace,
 }: ToolbarProps) {
+  const appearance = useAppearance();
   const name = project?.details.name;
   useCommandKey("h", { isShift: true, isCovered }, onHome);
   const row = ({ id, colour, details }: Project) => (
@@ -160,7 +174,44 @@ export function Toolbar({
             onAction={onRenameWorkspace}
           />
         </MenuSection>
+        <MenuSection title="On this Mac">
+          <Submenu icon={<Icon name="palette" />} name="Appearance">
+            {themes.map(({ id, name }) => (
+              <MenuItem
+                key={id}
+                id={id}
+                name={name}
+                isCurrent={id === appearance.theme}
+                onAction={() => chooseTheme(id)}
+              />
+            ))}
+          </Submenu>
+          <Submenu icon={<Icon name="code" />} name="Code theme">
+            {codeThemes.map(({ id, name }) => (
+              <MenuItem
+                key={id}
+                id={id}
+                icon={<Swatch codeTheme={id} />}
+                name={name}
+                isCurrent={id === appearance.codeTheme}
+                onAction={() => chooseCodeTheme(id)}
+              />
+            ))}
+          </Submenu>
+        </MenuSection>
       </Menu>
     </>
+  );
+}
+
+/** The ground of a theme for code, with four of its colours. */
+function Swatch({ codeTheme }: { readonly codeTheme: string }) {
+  return (
+    <span aria-hidden data-code={codeTheme} className={styles.swatch}>
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
   );
 }

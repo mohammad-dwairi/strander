@@ -211,4 +211,34 @@ describe("Git in the built app", () => {
     expect(readFileSync(`${FOLDER}/${FILE}`, "utf8")).toBe(AFTER);
     expect(git("status", "--porcelain").trim()).toBe(`?? ${NEW}`);
   });
+
+  it("should be light and have another theme for code once the person chooses so, and at the next launch too", async () => {
+    const choose = async (menu: string, name: string) => {
+      await $("button[aria-label=Settings]").click();
+      await $(`.//*[@role="menuitem"][contains(., "${menu}")]`).click();
+      await $(`.//*[@role="menuitem"][contains(., "${name}")]`).click();
+      await browser.waitUntil(
+        async () => (await count("[role=menuitem]")) === 0,
+      );
+    };
+    const grounds = async () => [
+      await styleOf("body", "background-color"),
+      await styleOf(".cm-editor", "background-color"),
+    ];
+    await choose("Appearance", "Light");
+    await choose("Code theme", "Dracula");
+    expect(await grounds()).toEqual([
+      "rgb(233, 234, 238)",
+      "rgb(255, 251, 235)",
+    ]);
+
+    await browser.refresh();
+    // The choice of a workspace says that it is the new page.
+    await expect($("h1*=Choose a workspace")).toExist();
+    expect(await styleOf("body", "background-color")).toBe(
+      "rgb(233, 234, 238)",
+    );
+    // The next start of these tests has the same profile.
+    await browser.execute(() => localStorage.clear());
+  });
 });

@@ -1,6 +1,7 @@
 /*
- * Every colour of the app. A token is named for what it is used for, and `contrast.test.ts` checks each pair of text
- * and ground. The design has one theme, dark.
+ * Every colour of the app but those of code, which are in `codeThemes.css`. A token is named for what it is used for, and
+ * `contrast.test.ts` checks each pair of text and ground in both themes. The dark theme has all of them, and the light one
+ * those that are others in it.
  */
 :root {
   /* The window behind the panels, the panels, and what lies over them. */
@@ -9,6 +10,7 @@
   --bg-raised: #212328;
   --bg-field: #191a1d;
   --bg-tab: #25272c;
+  --bg-card: #25272c;
   --bg-row-hover: #24262b;
   --bg-row-selected: #34363c;
   --bg-frame-hover: #383a41;
@@ -56,32 +58,12 @@
   --term-bright-cyan: #00e5e5;
   --term-bright-white: #ffffff;
 
-  /* Code: its words, and the grounds under them. */
-  --code-text: #bcbec4;
-  --code-gutter: #868a93;
-  --code-keyword: #cf8e6d;
-  --code-string: #6aab73;
-  --code-escape: #c9a05c;
-  --code-comment: #90949d;
-  --code-number: #2aacb8;
-  --code-function: #56a8f5;
-  --code-annotation: #b3ae60;
-  --code-field: #c77dbb;
-  --code-line: #1f2125;
-  --code-selection: #2b3a5e;
-  --code-match: #2d3038;
-  --code-found: #45401f;
-
-  /* What was changed since the last commit: names and marks, and the grounds of the lines. */
+  /* What was changed since the last commit: names and marks. */
   --git-added: #7cc28a;
   --git-modified: #7fa8ff;
   --git-removed: #ef9280;
   --git-conflicted: #e29a5b;
   --git-ignored: #aba562;
-  --diff-added: #1d2c21;
-  --diff-modified: #1f2839;
-  --diff-removed: #35242a;
-  --diff-blank: #1f2024;
 
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
@@ -140,6 +122,10 @@
   --paper-dark-strong: #f3eee4;
   --paper-dark-default: #dcd6ca;
   --paper-dark-muted: #aaa396;
+  --paper-dark-danger: #ef9280;
+  --paper-dark-accent: #7fa8ff;
+  --paper-dark-note: #37362e;
+  --paper-dark-note-line: #d8bf5e;
   --paper-dark-line: #3f3b35;
   --paper-dark-control: #59534a;
   --paper-dark-field: #8b8477;
@@ -147,4 +133,87 @@
   --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
   --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
+}
+
+:root[data-theme="light"] {
+  --bg-frame: #e9eaee;
+  --bg-panel: #ffffff;
+  --bg-raised: #f7f8fa;
+  --bg-field: #ffffff;
+  --bg-tab: #eceef2;
+  --bg-card: #ffffff;
+  --bg-row-hover: #f0f1f5;
+  --bg-row-selected: #dde4f2;
+  --bg-frame-hover: #d9dce3;
+  --bg-button-hover: #eaecf1;
+  --bg-scrim: rgb(40 42 50 / 35%);
+
+  --text-strong: #17181c;
+  --text-default: #33353c;
+  --text-muted: #5c5f69;
+  --text-danger: #a8301c;
+
+  --line-soft: #e2e4e9;
+  --line-control: #c3c6ce;
+  --line-field: #82858f;
+
+  --accent: #2f62d0;
+  --action-hover: #315abc;
+  --danger-hover: #9c3826;
+
+  --kind-plan: #2f62d0;
+  --kind-document: #8f670f;
+  --kind-canvas: #7a4fd0;
+  --kind-scratch: #2d7f5b;
+  --kind-tracker: #217c88;
+
+  --term-red: #c4271f;
+  --term-green: #2f7a1f;
+  --term-yellow: #7d6200;
+  --term-blue: #1f6bbb;
+  --term-magenta: #8f4aa8;
+  --term-cyan: #00757a;
+  --term-white: #6b6e77;
+  --term-bright-black: #62656f;
+  --term-bright-red: #cf2f2b;
+  --term-bright-green: #387914;
+  --term-bright-yellow: #876800;
+  --term-bright-blue: #1a70c6;
+  --term-bright-magenta: #a63fa6;
+  --term-bright-cyan: #00797f;
+  --term-bright-white: #4f525a;
+
+  --git-added: #1f6e35;
+  --git-modified: #2a59be;
+  --git-removed: #a8301c;
+  --git-conflicted: #8a490e;
+  --git-ignored: #655e14;
+
+  --marker: #d92d20;
+
+  --glow-home: #d5d9e3;
+  --glow-teal: #b9dfe0;
+  --glow-purple: #dccbeb;
+  --glow-red: #f0cfc6;
+  --glow-blue: #c8d4f5;
+
+  --window-disabled: #c4c6cc;
+
+  --canvas-red: #b3362b;
+  --canvas-orange: #97500f;
+  --canvas-yellow: #776000;
+  --canvas-green: #1f6e35;
+  --canvas-cyan: #126a75;
+  --canvas-purple: #6a45c0;
+  --canvas-red-ground: #fbeae8;
+  --canvas-orange-ground: #faeddf;
+  --canvas-yellow-ground: #f8f2d8;
+  --canvas-green-ground: #e5f3e8;
+  --canvas-cyan-ground: #e0f1f3;
+  --canvas-purple-ground: #eeeafb;
+
+  --shadow-card: 0 1px 4px rgb(30 34 50 / 14%);
+  --shadow-page: 0 1px 3px rgb(30 34 50 / 18%), 0 8px 24px rgb(30 34 50 / 12%);
+  --shadow-raised:
+    0 0 0 1px var(--line-control), 0 18px 50px rgb(30 34 50 / 22%);
 }

@@ -1,4 +1,4 @@
-/** Colours come from the tokens in `src/styles/tokens.css`, the one file that may write them. */
+/** Colours come from the tokens in `src/styles`: `tokens.css` and `codeThemes.css` alone may write them. */
 const colours = {
   "color-no-hex": true,
   "color-named": "never",
@@ -10,6 +10,6 @@ const colours = {
 
 /** @type {import("stylelint").Config} */
 export default {
-  ignoreFiles: ["src/styles/tokens.css"],
+  ignoreFiles: ["src/styles/tokens.css", "src/styles/codeThemes.css"],
   rules: colours,
 };

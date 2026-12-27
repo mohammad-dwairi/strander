@@ -1,11 +1,40 @@
 import { expect, it } from "vitest";
+import { codeThemes } from "../components/appearance";
+import codeCss from "./codeThemes.css?raw";
 import css from "./tokens.css?raw";
 
-const tokens = Object.fromEntries(
-  [...css.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]),
-);
+type Tokens = Readonly<Record<string, string>>;
 
-function luminance(name: string) {
+/** The colours that a rule of a sheet gives, by its selector. */
+function tokensOf(css: string, selector: string): Tokens {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start < 0) throw new Error(`There is no rule for ${selector}.`);
+  const rule = css.slice(start, css.indexOf("\n}", start));
+  return Object.fromEntries(
+    [...rule.matchAll(/--([a-z-]+): (#[0-9a-f]{6,8});/g)].map((m) => [
+      m[1],
+      m[2],
+    ]),
+  );
+}
+
+const codeTokens = (name: string) => ({
+  dark: tokensOf(codeCss, `[data-code="${name}"]`),
+  light: tokensOf(codeCss, `[data-theme="light"] [data-code="${name}"]`),
+});
+
+const own = codeTokens("strander");
+const dark: Tokens = { ...tokensOf(css, ":root"), ...own.dark };
+const both: Readonly<Record<string, Tokens>> = {
+  dark,
+  light: {
+    ...dark,
+    ...tokensOf(css, ':root[data-theme="light"]'),
+    ...own.light,
+  },
+};
+
+function luminance(tokens: Tokens, name: string) {
   const hex = tokens[name];
   if (!hex) throw new Error(`There is no colour token ${name}.`);
   const [r, g, b] = [1, 3, 5].map((start) => {
@@ -15,8 +44,8 @@ function luminance(name: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(one: string, other: string) {
-  const [dark, light] = [luminance(one), luminance(other)].sort(
+function contrast(tokens: Tokens, one: string, other: string) {
+  const [dark, light] = [luminance(tokens, one), luminance(tokens, other)].sort(
     (a, b) => a - b,
   );
   return (light + 0.05) / (dark + 0.05);
@@ -27,6 +56,7 @@ const grounds = [
   "bg-panel",
   "bg-raised",
   "bg-tab",
+  "bg-card",
   "bg-row-hover",
   "bg-row-selected",
   "bg-frame-hover",
@@ -41,15 +71,15 @@ const glows = [
 ];
 
 /** Every colour of the terminal but black, which a program draws grounds with. */
-const ofTerminal = Object.keys(tokens).filter(
+const ofTerminal = Object.keys(dark).filter(
   (name) => name.startsWith("term-") && name !== "term-black",
 );
 
 /** The words of code, which are read on the line that has the cursor too. */
-const ofCode = Object.keys(tokens).filter(
+const ofCode = Object.keys(dark).filter(
   (name) =>
     name.startsWith("code-") &&
-    !["line", "selection", "match", "found"].includes(name.slice(5)),
+    !["ground", "line", "selection", "match", "found"].includes(name.slice(5)),
 );
 
 const ofCanvas = ["red", "orange", "yellow", "green", "cyan", "purple"].map(
@@ -59,7 +89,7 @@ const cards = ofCanvas.map((name) => `${name}-ground`);
 
 type Pair = [ink: string, least: number, on: string[]];
 
-it.each<Pair>([
+const pairs: readonly Pair[] = [
   ["text-strong", 4.5, [...grounds, ...glows, ...cards]],
   ["text-default", 4.5, [...grounds, ...glows, ...cards]],
   [
@@ -71,6 +101,7 @@ it.each<Pair>([
       "bg-raised",
       "bg-row-hover",
       "bg-tab",
+      "bg-card",
       "bg-button-hover",
       ...cards,
     ],
@@ -131,10 +162,10 @@ it.each<Pair>([
   ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
   ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
   ["paper-light-default", 4.5, ["paper-light-note"]],
-  ["accent", 3, ["paper-dark", "paper-dark-selected"]],
-  ["text-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
-  ["paper-dark-default", 4.5, ["canvas-yellow-ground"]],
-  ...ofCode.map((name): Pair => [name, 4.5, ["bg-panel", "code-line"]]),
+  ["paper-dark-accent", 3, ["paper-dark", "paper-dark-selected"]],
+  ["paper-dark-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
+  ["paper-dark-default", 4.5, ["paper-dark-note"]],
+  ...ofCode.map((name): Pair => [name, 4.5, ["code-ground", "code-line"]]),
   // The numbers of the lines stand beside the ground of a change, and not on it.
   ...ofCode
     .filter((name) => name !== "code-gutter")
@@ -152,13 +183,40 @@ it.each<Pair>([
   ),
   ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
-])(
-  "should give %s at least %d:1 on every ground it is drawn on",
-  (ink, least, on) => {
-    const failing = on.filter((ground) => contrast(ink, ground) < least);
+];
 
-    expect(failing.map((g) => `${g}: ${contrast(ink, g).toFixed(2)}`)).toEqual(
-      [],
+it.each(
+  Object.keys(both).flatMap((theme) =>
+    pairs.map((pair) => [theme, ...pair] as const),
+  ),
+)(
+  "should give, in the %s theme, %s at least %d:1 on every ground it is drawn on",
+  (theme, ink, least, on) => {
+    const tokens = both[theme];
+    const failing = on.filter(
+      (ground) => contrast(tokens, ink, ground) < least,
     );
+
+    expect(
+      failing.map((g) => `${g}: ${contrast(tokens, ink, g).toFixed(2)}`),
+    ).toEqual([]);
+  },
+);
+
+/** Their makers decide how strong each word is. The text itself has to be easy to read all the same. */
+it.each(codeThemes.map(({ id }) => id))(
+  "should have every colour of code in the theme %s, on a dark and on a light ground",
+  (name) => {
+    const { dark, light } = codeTokens(name);
+    const names = Object.keys(own.dark).filter((token) =>
+      token.startsWith("code-"),
+    );
+
+    for (const tokens of [dark, light]) {
+      expect(Object.keys(tokens)).toEqual(expect.arrayContaining(names));
+      expect(contrast(tokens, "code-text", "code-ground")).toBeGreaterThan(4);
+    }
+    expect(luminance(dark, "code-ground")).toBeLessThan(0.1);
+    expect(luminance(light, "code-ground")).toBeGreaterThan(0.8);
   },
 );

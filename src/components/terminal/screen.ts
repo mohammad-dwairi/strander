@@ -1,6 +1,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
+import { onThemeChange } from "../appearance";
 
 export interface ScreenProps {
   /** Called with what the person types or pastes, and with what a program asks a terminal to answer. */
@@ -56,6 +57,10 @@ export function createScreen({ onInput, onSize }: ScreenProps): Screen {
     { capture: true },
   );
 
+  const forgetTheme = onThemeChange(() => {
+    terminal.options.theme = theme();
+  });
+
   let isOpen = false;
   let wantsFocus = false;
   let told = "";
@@ -90,6 +95,7 @@ export function createScreen({ onInput, onSize }: ScreenProps): Screen {
     },
     hasFocus: () => element.contains(document.activeElement),
     dispose() {
+      forgetTheme();
       terminal.dispose();
       element.remove();
     },

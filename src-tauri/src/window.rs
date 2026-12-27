@@ -4,9 +4,7 @@ use std::sync::Arc;
 
 use strander_core::terminals::Terminals;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
-use tauri::{
-    AppHandle, Manager, Runtime, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-};
+use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 /// The label of the main window, which its capability names.
 pub const MAIN: &str = "main";
@@ -40,8 +38,6 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
                 window.state::<Arc<Terminals>>().close_all();
             }
         })
-        // The design has one theme so far, and the window's own controls follow it.
-        .theme(Some(Theme::Dark))
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 600.0)
         // Tauri's own handler takes every drag before the page, also one that starts in it. Without it a drag from

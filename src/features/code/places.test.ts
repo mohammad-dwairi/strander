@@ -55,6 +55,10 @@ describe("the icon of a file", () => {
     expect(folderIcon("src", false)).toBe("folder-src");
     expect(folderIcon("src", true)).toBe("folder-src-open");
     expect(folderIcon("hasOwnProperty", false)).toBe("folder");
+    expect(folderIcon("cursor", true)).toBe("folder-cursor-open");
+    expect(folderIcon("cursor", true, true)).toBe("folder-cursor-open_light");
+    expect(fileIcon("a.toml", true)).toBe("toml_light");
+    expect(fileIcon("a.rs", true)).toBe(fileIcon("a.rs"));
     expect(iconAddress("folder-src")).toMatch(/folder-src\.svg$/);
   });
 });
