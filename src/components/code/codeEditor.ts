@@ -125,6 +125,9 @@ const colours = HighlightStyle.define([
   { tag: [tags.invalid, tags.deleted], color: "var(--text-danger)" },
 ]);
 
+/** The class of an editor in which something is selected. */
+const SELECTING = "cm-selecting";
+
 const look = EditorView.theme(
   {
     "&": {
@@ -155,6 +158,11 @@ const look = EditorView.theme(
     },
     ".cm-foldGutter .cm-gutterElement": { width: "14px" },
     ".cm-activeLine": { backgroundColor: "var(--code-line)" },
+    // What is selected is drawn behind the text, where the ground of a line or of a word would hide it.
+    [`&.${SELECTING} .cm-activeLine, .cm-selectionMatch.cm-selectionMatch-main`]:
+      {
+        backgroundColor: "transparent",
+      },
     ".cm-activeLineGutter": {
       color: "var(--text-default)",
       backgroundColor: "var(--code-line)",
@@ -251,6 +259,13 @@ export function createCodeEditor({
       highlightSpecialChars(),
       history(),
       drawSelection(),
+      EditorView.editorAttributes.compute(
+        ["selection"],
+        ({ selection }): Record<string, string> =>
+          selection.ranges.every(({ empty }) => empty)
+            ? {}
+            : { class: SELECTING },
+      ),
       rectangularSelection(),
       crosshairCursor(),
       EditorState.allowMultipleSelections.of(true),

@@ -137,6 +137,64 @@ describe("code in the built app", () => {
     expect(cursors).toEqual(["text", "text", "default", "default"]);
   });
 
+  it("should show what is selected in one line, by dragging and by a double click", async () => {
+    const groundsOver = () =>
+      browser.execute(() => {
+        const box = document
+          .querySelector(".cm-selectionBackground")
+          ?.getBoundingClientRect();
+        if (!box) return undefined;
+        const grounds = document
+          .elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          .filter((part) => part.closest(".cm-content"))
+          .map((part) => getComputedStyle(part).backgroundColor);
+        return { width: box.width, grounds: [...new Set(grounds)] };
+      });
+    /** Presses the button on one word, moves to the end of another in its line, and lets go. */
+    const drag = (from: string, to: string, clicks: number) =>
+      browser.execute(
+        (from, to, detail) => {
+          const words = [...document.querySelectorAll(".cm-line span")];
+          const boxOf = (word: string) =>
+            words
+              .find((span) => span.textContent === word)!
+              .getBoundingClientRect();
+          const [start, end] = [boxOf(from), boxOf(to)];
+          const send = (type: string, clientX: number, buttons: number) =>
+            document.querySelector(".cm-content")!.dispatchEvent(
+              new MouseEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                clientX,
+                clientY: start.y + start.height / 2,
+                buttons,
+                detail,
+              }),
+            );
+          send("mousedown", start.x + 1, 1);
+          send("mousemove", end.right, 1);
+          send("mouseup", end.right, 0);
+        },
+        from,
+        to,
+        clicks,
+      );
+
+    await drag("private", "static", 1);
+    await browser.waitUntil(async () => (await groundsOver()) !== undefined);
+    const dragged = await groundsOver();
+    await drag("class", "class", 2);
+    await browser.waitUntil(
+      async () => (await groundsOver())?.width !== dragged?.width,
+    );
+    const clicked = await groundsOver();
+
+    expect(dragged?.width).toBeGreaterThan(60);
+    expect(dragged?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
+    expect(clicked?.width).toBeGreaterThan(20);
+    expect(clicked?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
+  });
+
   it("should open Kotlin in its colours, in a package that is one row", async () => {
     await row("main/kotlin").click();
     await row("com.acme.shop").click();
