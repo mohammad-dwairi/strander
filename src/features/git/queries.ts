@@ -102,16 +102,20 @@ export function useBranches(codebase: CodebaseOfProject, isWatched = false) {
   });
 }
 
-/** The commits of a branch, or of all of them, the newest first, a part at a time. `find` is in their message or starts their hash. */
+/**
+ * The commits of a branch, or of all of them, the newest first, a part at a time. `find` is in their message or starts their hash, and
+ * `author` in the name or the address of who made them.
+ */
 export function useCommits(
   codebase: CodebaseOfProject,
   branch: string | null,
   find: string | null,
+  author: string | null,
 ) {
   return useInfiniteQuery({
-    queryKey: [...commitsKey(codebase.id), branch, find],
+    queryKey: [...commitsKey(codebase.id), branch, find, author],
     queryFn: ({ pageParam: skip }) =>
-      call("list_commits", { codebase, branch, find, skip }),
+      call("list_commits", { codebase, branch, find, author, skip }),
     initialPageParam: 0,
     getNextPageParam: ({ next }) => next,
     placeholderData: keepPreviousData,
@@ -232,7 +236,13 @@ export type GitTask =
       readonly isPushed: boolean;
     }
   | { readonly do: "rollback"; readonly paths: string[] }
-  | { readonly do: "switch" | "create"; readonly name: string }
+  | { readonly do: "switch"; readonly name: string }
+  /** `at` is the hash of the commit where it starts, or null for what is checked out. */
+  | {
+      readonly do: "create";
+      readonly name: string;
+      readonly at: string | null;
+    }
   | { readonly do: "pull"; readonly kind: PullKind }
   | { readonly do: "fetch" | "push" };
 
@@ -254,7 +264,11 @@ function carryOut(codebase: CodebaseOfProject, task: GitTask) {
     case "switch":
       return call("switch_branch", { codebase, name: task.name });
     case "create":
-      return call("create_branch", { codebase, name: task.name });
+      return call("create_branch", {
+        codebase,
+        name: task.name,
+        at: task.at,
+      });
     case "pull":
       return call("pull_commits", { codebase, kind: task.kind });
     case "fetch":

@@ -182,10 +182,12 @@ beforeEach(() => {
       case "list_branches":
         return branches;
       case "list_commits": {
-        const { branch, find, skip } = args as CommitsOfCodebase;
-        listed.push({ branch, find, skip });
-        const found = commits.filter(({ subject }) =>
-          subject.includes(find ?? ""),
+        const { branch, find, author, skip } = args as CommitsOfCodebase;
+        listed.push({ branch, find, author, skip });
+        const found = commits.filter(
+          (commit) =>
+            commit.subject.includes(find ?? "") &&
+            commit.author.includes(author ?? ""),
         );
         return {
           commits: found.slice(skip, skip + 2),
@@ -579,13 +581,21 @@ describe("the commits of a codebase", () => {
       " First ",
     );
     await waitFor(async () => expect(await subjects()).toHaveLength(1));
-    expect(listed.at(-1)).toEqual({ branch: "faster", find: "First", skip: 0 });
+    expect(listed.at(-1)).toEqual({
+      branch: "faster",
+      find: "First",
+      author: null,
+      skip: 0,
+    });
     // Not one for every key.
     expect(listed.filter(({ find }) => find !== null)).toHaveLength(1);
 
     await user.click(tree.getByText("All branches"));
     await waitFor(() => expect(listed.at(-1)?.branch).toBeNull());
-    await user.type(screen.getByRole("searchbox"), "xyz");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Find a commit" }),
+      "xyz",
+    );
     await screen.findByText(/No commit has this/);
   });
 
@@ -622,13 +632,64 @@ describe("the commits of a codebase", () => {
     expect(asked).toMatchObject([["create_branch", { name: "faster-still" }]]);
   });
 
+  it("should draw what leads to what, unless only some of them are listed", async () => {
+    commits = [{ ...commits[0]!, parents: [OTHER] }, commits[1]!];
+    await open("Git");
+    await waitFor(async () => expect(await subjects()).toHaveLength(2));
+    const lines = async () =>
+      [...(await list()).querySelectorAll("[role=option]")].map(
+        (row) => row.querySelectorAll("path[data-line]").length,
+      );
+    expect(await lines()).toEqual([1, 1]);
+    await user.type(
+      screen.getByRole("searchbox", { name: "Find an author" }),
+      "Ada",
+    );
+    await waitFor(() => expect(listed.at(-1)?.author).toBe("Ada"));
+    expect(await lines()).toEqual([0, 0]);
+  });
+
+  it("should start a branch at a commit and list those of its author, from its menu", async () => {
+    commits = [commits[0]!, { ...commits[1]!, author: "Bob" }];
+    await open("Git");
+    const row = () => within(shown()).getByRole("option", { name: /First/ });
+    const shown = () => screen.getByRole("listbox", { name: "Commits" });
+    await within(await list()).findByRole("option", { name: /First/ });
+    await user.pointer({ keys: "[MouseRight]", target: row() });
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Show commits by Bob" }),
+    );
+    await waitFor(() => expect(listed.at(-1)?.author).toBe("Bob"));
+    await waitFor(async () => expect(await subjects()).toHaveLength(1));
+
+    await user.click(row());
+    await user.keyboard("{Shift>}{F10}{/Shift}");
+    await user.click(
+      await screen.findByRole("menuitem", { name: "New branch from here…" }),
+    );
+    expect(
+      await screen.findByText(/It starts at 9e8d7c6, “First”/),
+    ).toBeTruthy();
+    await user.keyboard("faster still{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(asked).toMatchObject([
+      ["create_branch", { name: "faster-still", at: OTHER }],
+    ]);
+  });
+
   it("should keep what the person looked at while the panel is hidden", async () => {
     await open("Git");
-    await user.type(await screen.findByRole("searchbox"), "First");
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Find a commit" }),
+      "First",
+    );
     await user.click(await button("Hide Git"));
     expect(screen.queryByRole("region", { name: "Git" })).toBeNull();
     await user.click(await button("Git"));
-    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("First");
+    expect(
+      screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a commit" })
+        .value,
+    ).toBe("First");
   });
 });
 

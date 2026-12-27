@@ -74,6 +74,7 @@ import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
+import type { NewBranch } from "./types/NewBranch";
 import type { Pull } from "./types/Pull";
 import type { RecentItem } from "./types/RecentItem";
 import type { RecentItems } from "./types/RecentItems";
@@ -118,7 +119,7 @@ export interface Commands {
   change_workspace: { args: WorkspaceChange; result: Workspace };
   close_terminal: { args: OpenTerminal; result: null };
   commit_files: { args: NewCommit; result: null };
-  create_branch: { args: BranchOfCodebase; result: null };
+  create_branch: { args: NewBranch; result: null };
   create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };

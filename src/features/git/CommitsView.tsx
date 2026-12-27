@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { IconButton } from "../../components/Button";
+import type { Commit } from "../../ipc/types/Commit";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import { BranchList } from "./BranchList";
 import { CommitDetails } from "./CommitDetails";
@@ -37,7 +38,8 @@ export function CommitsView({
   const { data: state } = useGitState(codebase);
   const branches = useBranches(codebase, true);
   useFreshCommits(codebase.id, branches.data, state?.head);
-  const [isNewOpen, setNewOpen] = useState(false);
+  /** The commit where a new branch starts, or null for what is checked out, while its name is asked for. */
+  const [newAt, setNewAt] = useState<Commit | null>();
   const commit = useSettled(view.commit, 80);
   const isBusy = tasks.current !== undefined;
   return (
@@ -56,7 +58,7 @@ export function CommitsView({
               icon="plus"
               label="New branch…"
               isDisabled={isBusy}
-              onPress={() => setNewOpen(true)}
+              onPress={() => setNewAt(null)}
             />
           </header>
           {tasks.failed?.task.do === "fetch" && (
@@ -77,6 +79,7 @@ export function CommitsView({
           current={state?.branch}
           now={now}
           onView={onView}
+          onNewBranch={isBusy ? undefined : setNewAt}
         />
         <CommitDetails
           codebase={codebase}
@@ -84,13 +87,17 @@ export function CommitsView({
           onOpen={onOpen}
         />
       </div>
-      {isNewOpen && (
+      {newAt !== undefined && (
         <NewBranch
+          at={newAt?.id}
           from={
-            state?.branch ?? (state?.head ? shortHash(state.head) : "No branch")
+            newAt
+              ? `${shortHash(newAt.id)}, “${newAt.subject}”`
+              : (state?.branch ??
+                (state?.head ? shortHash(state.head) : "No branch"))
           }
           tasks={tasks}
-          onClose={() => setNewOpen(false)}
+          onClose={() => setNewAt(undefined)}
         />
       )}
     </>

@@ -69,6 +69,14 @@
   --git-conflicted: #e29a5b;
   --git-ignored: #aba562;
 
+  /* The lines between the commits. They only tell one from the other. */
+  --graph-blue: #7fa8ff;
+  --graph-yellow: #d8b56f;
+  --graph-purple: #b99cf0;
+  --graph-green: #7cc2a3;
+  --graph-orange: #e29a5b;
+  --graph-cyan: #5fb9c4;
+
   /* What an app does here: whether it works or waits for the person, and what it has just written. */
   --agent-working: #7cc28a;
   --agent-asking: #e29a5b;
@@ -215,6 +223,13 @@
   --git-removed: #a8301c;
   --git-conflicted: #8a490e;
   --git-ignored: #655e14;
+
+  --graph-blue: #2f62d0;
+  --graph-yellow: #8f670f;
+  --graph-purple: #7a4fd0;
+  --graph-green: #2d7f5b;
+  --graph-orange: #8a490e;
+  --graph-cyan: #217c88;
 
   --marker: #d92d20;
 

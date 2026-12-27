@@ -51,7 +51,7 @@ fn should_commit_what_was_changed_and_start_a_branch() {
 
     let commit = json!({"message": "Say hidden_words", "paths": ["private_name.rs"]});
     call(&window, "commit_files", of_codebase(commit)).unwrap();
-    let branch = of_codebase(json!({"name": "faster"}));
+    let branch = of_codebase(json!({"name": "faster", "at": null}));
     call(&window, "create_branch", branch).unwrap();
 
     let after = state();
@@ -62,7 +62,7 @@ fn should_commit_what_was_changed_and_start_a_branch() {
     let args = of_codebase(json!({"path": "private_name.rs"}));
     let committed = call(&window, "read_committed_file", args);
     assert_eq!(committed, Ok(json!("fn secret() {}\n")));
-    let find = json!({"branch": "faster", "find": "HIDDEN", "skip": 0});
+    let find = json!({"branch": "faster", "find": "HIDDEN", "author": "some", "skip": 0});
     let commits = call(&window, "list_commits", of_codebase(find)).unwrap();
     let id = &commits["commits"][0]["id"];
     let commit = call(&window, "read_commit", of_codebase(json!({"commit": id}))).unwrap();
@@ -187,12 +187,13 @@ fn should_let_the_page_name_no_option_and_no_file_elsewhere() {
 
     for (command, args) in [
         ("create_branch", json!({"name": "--force"})),
+        ("create_branch", json!({"name": "a", "at": "HEAD"})),
         ("switch_branch", json!({"name": "-f"})),
         ("read_committed_file", json!({"path": "../secret"})),
         ("read_committed_file", json!({"path": ".git/config"})),
         (
             "list_commits",
-            json!({"branch": "--output=a", "find": null, "skip": 0}),
+            json!({"branch": "--output=a", "find": null, "author": null, "skip": 0}),
         ),
         ("read_worktree", json!({"worktree": "/etc"})),
         ("read_commit", json!({"commit": "HEAD"})),

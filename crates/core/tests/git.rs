@@ -101,7 +101,9 @@ fn branch(text: &str) -> BranchName {
 async fn found(folder: &Path, on: Option<&str>, find: Option<&str>, skip: u32) -> Commits {
     let find = find.map(|find| from_value(json!(find)).unwrap());
     let on = on.map(branch);
-    let commits = at(folder).commits(on.as_ref(), find.as_ref(), skip).await;
+    let commits = at(folder)
+        .commits(on.as_ref(), find.as_ref(), None, skip)
+        .await;
     commits.unwrap()
 }
 
@@ -467,14 +469,17 @@ async fn should_start_a_branch_and_go_to_another() {
     let folder = disk.repository("shop");
     let repository = at(&folder);
 
-    repository.create_branch(&branch("faster")).await.unwrap();
+    repository
+        .create_branch(&branch("faster"), None)
+        .await
+        .unwrap();
     commit_past(&folder, "main.rs", "fn main() { fast() }\n");
 
     let state = repository.state().await.unwrap();
     assert_eq!(state.branch.as_deref(), Some("faster"));
-    let again = repository.create_branch(&branch("main")).await;
+    let again = repository.create_branch(&branch("main"), None).await;
     assert_eq!(again, Err(GitError::BranchTaken));
-    let refused = repository.create_branch(&branch("a..b")).await;
+    let refused = repository.create_branch(&branch("a..b"), None).await;
     assert_eq!(refused, Err(GitError::NoBranchName));
     let none = repository.switch(&branch("other")).await;
     assert_eq!(none, Err(GitError::NoBranch));
@@ -509,7 +514,10 @@ async fn should_send_commits_to_the_remote_and_take_them_from_there() {
     assert_eq!(fs::read_to_string(second.join("main.rs")).unwrap(), "one\n");
 
     // A branch that the remote has not, and then one that is not here.
-    at(&second).create_branch(&branch("faster")).await.unwrap();
+    at(&second)
+        .create_branch(&branch("faster"), None)
+        .await
+        .unwrap();
     at(&second).push().await.unwrap();
     let upstream = at(&second).state().await.unwrap().upstream;
     assert_eq!(upstream.as_deref(), Some("origin/faster"));
@@ -592,7 +600,7 @@ async fn should_wait_for_the_person_to_finish_what_they_began_elsewhere() {
         at(&folder).commit(&message("Now"), &[way("main.rs")]).await,
         at(&folder).roll_back(&[way("main.rs")]).await,
         at(&folder).switch(&branch("other")).await,
-        at(&folder).create_branch(&branch("third")).await,
+        at(&folder).create_branch(&branch("third"), None).await,
         at(&folder).pull(PullKind::Merge).await,
     ];
     assert_eq!(refused, [const { Err(GitError::HalfDone) }; 5]);
@@ -654,7 +662,7 @@ async fn should_list_the_commits_of_every_branch_or_of_one() {
         );
     }
     let tag = branch("v1");
-    let none = at(&folder).commits(Some(&tag), None, 0).await;
+    let none = at(&folder).commits(Some(&tag), None, None, 0).await;
     assert_eq!(none, Err(GitError::NoBranch));
 }
 
@@ -864,4 +872,60 @@ async fn should_take_no_folder_for_a_worktree_that_does_not_name_the_repository_
 
         assert_eq!(found, Err(GitError::NoWorktree), "{place:?}");
     }
+}
+
+#[tokio::test]
+async fn should_give_the_commits_of_one_author() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let ada = "Ada [L] <ada@example.com>";
+    for (author, text) in [(ada, "Hers"), ("Bob <bob@example.com>", "Ask Ada")] {
+        let author = format!("--author={author}");
+        git(&folder, &["commit", "--allow-empty", &author, "-m", text]);
+    }
+    fs::write(folder.join(".mailmap"), "Countess <ada@example.com>\n").unwrap();
+    let hers = hash(&folder, "HEAD~1");
+    let by = async |author: &str, find: Option<&str>| {
+        let author = from_value(json!(author)).unwrap();
+        let find = find.map(|find| from_value(json!(find)).unwrap());
+        let repository = at(&folder);
+        let found = repository.commits(None, find.as_ref(), Some(&author), 0);
+        found.await.unwrap()
+    };
+
+    for author in ["ada", "Ada [L]", "ada@example"] {
+        assert_eq!(subjects(&by(author, None).await), ["Hers"], "{author}");
+    }
+    assert_eq!(subjects(&by("bob", Some("ada")).await), ["Ask Ada"]);
+    assert!(by("ada", Some("ask")).await.commits.is_empty());
+    let start = Some(&hers.as_str()[..8]);
+    assert_eq!(subjects(&by("ada", start).await), ["Hers"]);
+    assert!(by("bob", start).await.commits.is_empty());
+    assert!(by(".*", None).await.commits.is_empty());
+}
+
+#[tokio::test]
+async fn should_start_a_branch_at_a_commit() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    commit_past(&folder, "main.rs", "second\n");
+    let first = hash(&folder, "HEAD~1");
+    let (repository, name) = (at(&folder), branch("before"));
+
+    fs::write(folder.join("main.rs"), "mine\n").unwrap();
+    let lost = repository.create_branch(&name, Some(&first));
+    assert_eq!(lost.await, Err(GitError::WouldOverwrite));
+    assert_eq!(repository.branches().await.unwrap().len(), 1);
+    git(&folder, &["checkout", "main.rs"]);
+
+    let made = repository.create_branch(&name, Some(&first));
+    made.await.unwrap();
+
+    let state = repository.state().await.unwrap();
+    assert_eq!(state.branch.as_deref(), Some("before"));
+    assert_eq!(hash(&folder, "HEAD"), first);
+    assert_eq!(
+        fs::read_to_string(folder.join("main.rs")).unwrap(),
+        "fn main() {}\n"
+    );
 }
