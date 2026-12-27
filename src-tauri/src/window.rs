@@ -1,6 +1,7 @@
 //! The one function that creates the app's window, and the locks it sets.
 
-use std::sync::Arc;
+use std::sync::{Arc, Once};
+use std::time::Duration;
 
 use strander_core::terminals::Terminals;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
@@ -12,11 +13,17 @@ pub const MAIN: &str = "main";
 /// The address the bundled page is served from in a built app.
 const BUNDLED_ORIGIN: &str = "tauri://localhost";
 
+/// How long the window waits for its page. After that it is shown without one, so that nobody waits for nothing.
+const LONGEST_WAIT: Duration = Duration::from_secs(3);
+
 /// Creates the main window, locked.
 ///
 /// The window may navigate only within the app's own origin, every new-window request is denied, and every device
 /// permission request the webview passes on, such as camera or microphone, is denied. On macOS it passes on no location
 /// request: WebKit denies those itself. No other code creates a window.
+///
+/// It is hidden until its page is there, because the webview is white or dark as the Mac is before that, and only the page
+/// knows the theme that the person chose.
 ///
 /// # Errors
 ///
@@ -27,16 +34,18 @@ const BUNDLED_ORIGIN: &str = "tauri://localhost";
 )]
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
     let origin = app_origin(tauri::is_dev(), app.config().build.dev_url.as_ref());
+    // A page that is loaded again finds the window as the person left it.
+    let first = Arc::new(Once::new());
+    let shown = Arc::clone(&first);
     let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
         .title("Strander")
         .on_navigation(move |url| is_same_origin(url, &origin))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
         // A page that is loaded again does not know the terminals of the one before, which nobody could close then.
-        .on_page_load(|window, load| {
-            if load.event() == PageLoadEvent::Started {
-                window.state::<Arc<Terminals>>().close_all();
-            }
+        .on_page_load(move |window, load| match load.event() {
+            PageLoadEvent::Started => window.state::<Arc<Terminals>>().close_all(),
+            PageLoadEvent::Finished => shown.call_once(|| show(&window)),
         })
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 600.0)
@@ -60,8 +69,18 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
 
     let window = builder.build()?;
-    window.show()?;
+    let late = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST_WAIT);
+        first.call_once(|| show(&late));
+    });
     Ok(window)
+}
+
+fn show<R: Runtime>(window: &WebviewWindow<R>) {
+    if let Err(error) = window.show() {
+        log::error!("The window could not be shown: {error}");
+    }
 }
 
 /// The origin the page is served from: the development server under `tauri dev`, the bundled page otherwise.
