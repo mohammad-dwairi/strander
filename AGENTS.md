@@ -133,10 +133,12 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Git** is the person's own, `strander_core::git`, with their settings and keys, so it does here what it does in a terminal. It
   is there when Git's own folder is right in the folder of a codebase, and a repository around it is not taken. The row under the
   name of the codebase has the branch, pull and push, and counts what was changed. The panel "Commit", the third at the left,
-  has the changed files, the message and nothing that is lost: Strander never discards a change, never forces a push and never
-  leaves a merge half done. A pull whose lines are in conflict is taken back whole. A new kind of task follows that.
+  has the changed files below their groups, with the tools of IntelliJ above them, and the message. Only "Rollback" loses a change, for the
+  files that are selected and after a question. Strander never forces a push and never leaves a merge half done: a pull with a merge
+  conflict is aborted. A new kind of task follows that. The page uses Git’s own terms, such as HEAD, remote, upstream and merge conflict.
 - **What was changed** is read every two seconds while the code, the commit or a file is on screen, and less often where Git is slow.
-  `features/git/changes.ts` gives each kind its colour, `--git-*`, with a word beside it where there is room. A commit has the
+  `features/git/changes.ts` gives each kind its colour, `--git-*`, with a word beside it where there is room. What Git ignores has one
+  too, and a folder that is ignored as a whole is one entry, which Git does not look into. A commit has the
   files that the person chose, whole, as the disk has them: the ones that Git knows unless they say no, and a new one only when
   they say so. What else is staged stays so. What is typed is saved before Git takes the files.
 - **A task of Git** goes through `useGitTasks`, one after another for each codebase, so that its end and its failure are the same in every

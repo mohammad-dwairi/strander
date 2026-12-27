@@ -11,7 +11,9 @@ export const emptyDraft: CommitDraft = { message: "", chosen: {} };
 
 /** Whether a file goes into the commit. One that Git does not know yet does only when the person says so. */
 export const isChosen = ({ chosen }: CommitDraft, { path, kind }: GitChange) =>
-  Object.hasOwn(chosen, path) ? chosen[path] : kind !== "untracked";
+  // What is in conflict has to be resolved first.
+  kind !== "conflicted" &&
+  (Object.hasOwn(chosen, path) ? chosen[path] : kind !== "untracked");
 
 /** Says of some files whether they go into the commit. */
 export const choose = (

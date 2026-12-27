@@ -66,6 +66,7 @@ const COMMANDS: &[&str] = &[
     "read_ticket",
     "rename_column",
     "resize_terminal",
+    "rollback_files",
     "sort_folder",
     "start_sprint",
     "switch_branch",

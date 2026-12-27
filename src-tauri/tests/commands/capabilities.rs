@@ -87,6 +87,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-read-ticket",
         "allow-rename-column",
         "allow-resize-terminal",
+        "allow-rollback-files",
         "allow-sort-folder",
         "allow-start-sprint",
         "allow-switch-branch",

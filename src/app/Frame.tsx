@@ -30,7 +30,7 @@ import { useOpenCodebase } from "../features/code/useOpenCodebase";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
-import { coloursOf } from "../features/git/changes";
+import { coloursOf, namesColour } from "../features/git/changes";
 import { ChangesPage } from "../features/git/ChangesPage";
 import { CommitPanel } from "../features/git/CommitPanel";
 import { type CommitDraft, emptyDraft } from "../features/git/drafts";
@@ -236,6 +236,7 @@ export function Frame({
     if (!panel || panel === "contents") setContentsShown(panel === "contents");
   };
   const colours = coloursOf(git.data?.changes);
+  const ignored = new Set(git.data?.ignored);
   const openFile = (path: string) =>
     codebase &&
     openItem(codeTabId({ codebaseId: codebase.id, path }), project?.id);
@@ -651,7 +652,7 @@ export function Frame({
                                 )}${code.isChanges ? ", changes" : ""}`,
                                 change:
                                   code.codebaseId === codebase?.id
-                                    ? colours.get(code.path)
+                                    ? namesColour(colours, ignored, code.path)
                                     : undefined,
                               }
                             : [];
@@ -692,8 +693,8 @@ export function Frame({
                             )
                           : colours.has(file.path) && (
                               <IconButton
-                                icon="compare"
-                                label="Show what changed"
+                                icon="diff"
+                                label="Show diff"
                                 onPress={() => openChanges(file.path)}
                               />
                             ))}

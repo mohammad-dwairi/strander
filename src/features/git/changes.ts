@@ -8,13 +8,13 @@ export type ChangeColour = "added" | "modified" | "removed" | "conflicted";
 export const colourOf = (kind: ChangeKind): ChangeColour =>
   kind === "untracked" ? "added" : kind;
 
-/** The word for what was done to a file. */
+/** The word for what was done to a file. The unversioned ones stand together, under a row that says so. */
 export const changeWords: Record<ChangeKind, string> = {
-  untracked: "New",
+  untracked: "",
   added: "Added",
   modified: "Modified",
-  removed: "Removed",
-  conflicted: "Conflict",
+  removed: "Deleted",
+  conflicted: "Merge conflict",
 };
 
 const NONE: ReadonlyMap<string, ChangeColour> = new Map();
@@ -38,6 +38,16 @@ export function coloursOf(
     }
   }
   return colours;
+}
+
+/** The colour of a name in a codebase. What is in an ignored folder is ignored too, unless Git knows it all the same. */
+export function namesColour(
+  colours: ReadonlyMap<string, ChangeColour>,
+  ignored: ReadonlySet<string>,
+  path: string,
+): ChangeColour | "ignored" | undefined {
+  const isIgnored = [path, ...foldersTo(path)].some((way) => ignored.has(way));
+  return colours.get(path) ?? (isIgnored ? "ignored" : undefined);
 }
 
 /** How many files there are of each colour, without those that there are none of. */

@@ -158,6 +158,34 @@ async fn should_tell_what_was_changed_and_give_the_text_from_before() {
 }
 
 #[tokio::test]
+async fn should_tell_what_is_ignored_but_not_what_git_knows() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    for name in ["target/deep", "build", "src"] {
+        fs::create_dir_all(folder.join(name)).unwrap();
+    }
+    for name in [
+        "target/deep/a",
+        "build/own",
+        "build/kept",
+        "src/a.log",
+        "src/a.rs",
+        "kept.log",
+    ] {
+        fs::write(folder.join(name), "").unwrap();
+    }
+    fs::write(folder.join(".gitignore"), "target/\nbuild/\n*.log\n").unwrap();
+    git(&folder, &["add", "--force", "build/kept", "kept.log"]);
+
+    let state = at(&folder).state().await.unwrap();
+
+    let mut ignored: Vec<_> = state.ignored.iter().map(Way::as_str).collect();
+    ignored.sort_unstable();
+    assert_eq!(ignored, ["build/own", "src/a.log", "target"]);
+    assert_eq!(state.changes.len(), 4, "{:?}", state.changes);
+}
+
+#[tokio::test]
 async fn should_give_no_text_that_an_editor_would_not_show() {
     let disk = Disk::new();
     let folder = disk.repository("shop");
@@ -232,6 +260,77 @@ async fn should_commit_a_removed_file_and_the_first_file_of_all() {
 
     assert_eq!(changes(&folder).await, []);
     assert_eq!(git(&folder, &["ls-files"]), "");
+}
+
+#[tokio::test]
+async fn should_roll_back_the_chosen_files_and_lose_no_other() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let write = |name: &str, text: &str| fs::write(folder.join(name), text).unwrap();
+    let read = |name: &str| fs::read_to_string(folder.join(name)).unwrap();
+    fs::create_dir(folder.join("src")).unwrap();
+    for name in ["gone.rs", "kept.rs", "staged.rs", "src/in.rs"] {
+        write(name, "before\n");
+    }
+    commit_past(&folder, "forgotten.rs", "before\n");
+    for name in [
+        "main.rs",
+        "kept.rs",
+        "staged.rs",
+        "src/in.rs",
+        "new.rs",
+        "*.rs",
+    ] {
+        write(name, "mine\n");
+    }
+    git(&folder, &["add", "staged.rs", "new.rs"]);
+    git(&folder, &["rm", "--cached", "forgotten.rs"]);
+    fs::remove_file(folder.join("gone.rs")).unwrap();
+
+    let chosen = [
+        "main.rs",
+        "staged.rs",
+        "gone.rs",
+        "forgotten.rs",
+        "new.rs",
+        "*.rs",
+        "src",
+    ];
+    let chosen = chosen.map(way);
+    at(&folder).roll_back(&chosen).await.unwrap();
+
+    assert_eq!(read("main.rs"), "fn main() {}\n");
+    assert_eq!(read("staged.rs"), "before\n");
+    assert_eq!(read("gone.rs"), "before\n");
+    assert_eq!(read("new.rs"), "mine\n", "the last commit does not have it");
+    assert_eq!(read("*.rs"), "mine\n", "Git never knew it");
+    assert_eq!(
+        changes(&folder).await,
+        [
+            ("*.rs".into(), ChangeKind::Untracked),
+            ("kept.rs".into(), ChangeKind::Modified),
+            ("new.rs".into(), ChangeKind::Untracked),
+            ("src/in.rs".into(), ChangeKind::Modified)
+        ]
+    );
+    let nothing = at(&folder).roll_back(&[way("*.rs"), way("src")]).await;
+    assert_eq!(nothing, Err(GitError::Nothing));
+}
+
+#[tokio::test]
+async fn should_roll_back_a_file_before_the_first_commit() {
+    let disk = Disk::new();
+    let folder = disk.empty("shop");
+    fs::write(folder.join("main.rs"), "mine\n").unwrap();
+    git(&folder, &["add", "main.rs"]);
+
+    at(&folder).roll_back(&[way("main.rs")]).await.unwrap();
+
+    assert_eq!(
+        changes(&folder).await,
+        [("main.rs".into(), ChangeKind::Untracked)]
+    );
+    assert!(folder.join("main.rs").is_file());
 }
 
 #[tokio::test]
@@ -445,11 +544,12 @@ async fn should_wait_for_the_person_to_finish_what_they_began_elsewhere() {
     );
     let refused = [
         at(&folder).commit(&message("Now"), &[way("main.rs")]).await,
+        at(&folder).roll_back(&[way("main.rs")]).await,
         at(&folder).switch(&branch("other")).await,
         at(&folder).create_branch(&branch("third")).await,
         at(&folder).pull(PullKind::Merge).await,
     ];
-    assert_eq!(refused, [const { Err(GitError::HalfDone) }; 4]);
+    assert_eq!(refused, [const { Err(GitError::HalfDone) }; 5]);
 }
 
 #[tokio::test]

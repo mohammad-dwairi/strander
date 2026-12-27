@@ -83,6 +83,8 @@ impl Repository {
                 "--branch",
                 "-z",
                 "--untracked-files=all",
+                // A folder that is ignored as a whole is one entry, and Git does not look into it.
+                "--ignored=matching",
                 "--no-renames",
                 // Else Git would run in each of them, with settings of their own.
                 "--ignore-submodules=dirty",
@@ -154,6 +156,43 @@ impl Repository {
             git.input(paths(&new)).run(&reset).await?;
         }
         Err(failed)
+    }
+
+    /// Puts the files at `ways` back as the last commit has them, and leaves every other one. One that the last commit has not
+    /// stays on the disk, and Git forgets it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when none of the files was changed, and when Git refuses it.
+    pub async fn roll_back(&self, ways: &[Way]) -> Result<(), GitError> {
+        let state = self.state_to_change().await?;
+        // Only what is a changed file by now: the way of a folder would take everything in it.
+        let of_kind = |kinds: &[ChangeKind]| -> Vec<&Way> {
+            let is_so = |way: &&Way| state.kind_of(way).is_some_and(|kind| kinds.contains(&kind));
+            ways.iter().filter(is_so).collect()
+        };
+        let added = of_kind(&[ChangeKind::Added]);
+        let committed = of_kind(&[ChangeKind::Modified, ChangeKind::Removed]);
+        if added.is_empty() && committed.is_empty() {
+            return Err(GitError::Nothing);
+        }
+        let git = Program::acting(&self.0)?;
+        if !added.is_empty() {
+            let reset = ["reset", "--quiet", FROM_INPUT, WITH_NULLS];
+            git.clone().input(paths(&added)).run(&reset).await?.well()?;
+        }
+        if !committed.is_empty() {
+            let restore = [
+                "restore",
+                "--source=HEAD",
+                "--staged",
+                "--worktree",
+                FROM_INPUT,
+                WITH_NULLS,
+            ];
+            git.input(paths(&committed)).run(&restore).await?.well()?;
+        }
+        Ok(())
     }
 
     /// The branches here, and those of the remotes that are not here yet, the ones with the newest commit first.

@@ -30,6 +30,10 @@ changes: Array<GitChange>,
  */
 isCut: boolean, 
 /**
+ * The files and the folders that Git ignores, by their ways. What is in such a folder is not named.
+ */
+ignored: string[], 
+/**
  * Whether a merge, a rebase or the like waits for the person to go on with it.
  */
 isHalfDone: boolean, };

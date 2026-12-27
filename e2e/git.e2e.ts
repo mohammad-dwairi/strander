@@ -85,6 +85,8 @@ describe("Git in the built app", () => {
       git("config", name, value);
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
     writeFileSync(`${FOLDER}/${OLD}`, "class Old {}\n");
+    writeFileSync(`${FOLDER}/.git/info/exclude`, "*.log\n");
+    writeFileSync(`${FOLDER}/debug.log`, "");
     git("checkout", "-B", "main");
     git("add", "--all");
     git("commit", "--allow-empty", "-m", `Before ${own}`);
@@ -112,16 +114,21 @@ describe("Git in the built app", () => {
   });
 
   it("should count what was changed and colour it in the tree", async () => {
-    await expect($("button*=1 added")).toHaveText("1 added1 modified1 removed");
+    await expect($("button*=1 added")).toHaveText("1 added1 modified1 deleted");
     await expect(nameIn("Code", "src")).toHaveAttribute(
       "data-change",
       "modified",
+    );
+    await expect(nameIn("Code", "debug.log")).toHaveAttribute(
+      "data-change",
+      "ignored",
     );
   });
 
   it("should show what was changed beside each other, in the colours of the page alone", async () => {
     await $("button*=1 added").click();
     await nameIn("Commit", "Basket.java").click();
+    await $("button[aria-label='Show diff']").click();
 
     const lines = (side: string) =>
       browser.execute(
@@ -188,5 +195,20 @@ describe("Git in the built app", () => {
     expect(git("status", "--porcelain").trim()).toBe(`?? ${NEW}`);
     expect(readFileSync(`${FOLDER}/${FILE}`, "utf8")).toBe(AFTER);
     await expect(nameIn("Commit", `New${own}.java`)).toExist();
+  });
+
+  it("should roll back a file, and only once it is confirmed", async () => {
+    writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
+    await nameIn("Commit", "Basket.java").click();
+    await $("button[aria-label='Rollback…']").click();
+    await expect($("[role=dialog]")).toHaveText(
+      expect.stringContaining("This can’t be undone."),
+    );
+    expect(readFileSync(`${FOLDER}/${FILE}`, "utf8")).toBe(BEFORE);
+    await $("[role=dialog]").$("button=Rollback").click();
+
+    await expect($("[role=dialog]")).not.toExist();
+    expect(readFileSync(`${FOLDER}/${FILE}`, "utf8")).toBe(AFTER);
+    expect(git("status", "--porcelain").trim()).toBe(`?? ${NEW}`);
   });
 });

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rollback-files"
+description = "Enables the rollback_files command without any pre-configured scope."
+commands.allow = ["rollback_files"]
+
+[[permission]]
+identifier = "deny-rollback-files"
+description = "Denies the rollback_files command without any pre-configured scope."
+commands.deny = ["rollback_files"]

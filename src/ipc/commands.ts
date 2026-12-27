@@ -60,6 +60,7 @@ import type { Reminder } from "./types/Reminder";
 import type { ReminderChange } from "./types/ReminderChange";
 import type { ReminderDeletion } from "./types/ReminderDeletion";
 import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
+import type { Rollback } from "./types/Rollback";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
 import type { Sprint } from "./types/Sprint";
 import type { SprintChange } from "./types/SprintChange";
@@ -121,6 +122,7 @@ interface Commands {
   read_committed_file: { args: CommittedFile; result: string | null };
   /** Nothing when it has no Git. */
   read_git_state: { args: CodebaseOfProject; result: GitState | null };
+  rollback_files: { args: Rollback; result: null };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
   open_terminal: { args: NewTerminal; result: null };
@@ -207,6 +209,7 @@ export const commandNames = Object.keys({
   read_git_state: true,
   read_item: true,
   read_last_saved: true,
+  rollback_files: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,

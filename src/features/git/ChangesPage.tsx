@@ -40,7 +40,7 @@ export function ChangesPage({ codebase, path, onOpen }: ChangesPageProps) {
           />
         ) : (
           <div className={styles.nothing}>
-            <p>Nothing has changed in this file since the last commit.</p>
+            <p>This file has no uncommitted changes.</p>
             <Button onPress={onOpen}>Open the file</Button>
           </div>
         ))
