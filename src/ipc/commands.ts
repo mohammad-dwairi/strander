@@ -94,7 +94,6 @@ import type { PullRequestAccess } from "./types/PullRequestAccess";
 import type { PullRequestFiles } from "./types/PullRequestFiles";
 import type { NewPullRequestLink } from "./types/NewPullRequestLink";
 import type { NumbersOfPullRequests } from "./types/NumbersOfPullRequests";
-import type { LinkedTicket } from "./types/LinkedTicket";
 import type { PullRequest } from "./types/PullRequest";
 import type { PullRequestLink } from "./types/PullRequestLink";
 import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
