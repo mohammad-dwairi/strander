@@ -170,6 +170,20 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
     assert_eq!(left.unwrap().details, text("Two"));
     let again = person.undo_change(id(WORKSPACE), creations[1]).await;
     assert_eq!(again, Err(RecordError::ChangeUndone));
+
+    // What an app takes back itself is told, without a word of what it was.
+    let created = app.create_item(id(WORKSPACE), project, id(4), None, text(""));
+    created.await.unwrap();
+    let last = activity(&person).await.swap_remove(0);
+    app.undo_change(id(WORKSPACE), last.id).await.unwrap();
+    let told = activity(&person).await.swap_remove(0);
+    assert_eq!(
+        to_value(&told.did).unwrap(),
+        json!({"do": "take-back", "what": "item"})
+    );
+    assert_eq!(to_value(&told.place).unwrap()["in"], "project");
+    let stays = person.undo_change(id(WORKSPACE), told.id).await;
+    assert_eq!(stays, Err(RecordError::ChangeStays));
 }
 
 async fn tracker(records: &Records) -> TrackerAt {

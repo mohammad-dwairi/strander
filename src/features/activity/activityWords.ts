@@ -1,5 +1,6 @@
 import type { Activity } from "../../ipc/types/Activity";
 import type { ActivityOfPlace } from "../../ipc/types/ActivityOfPlace";
+import type { TakenBack } from "../../ipc/types/TakenBack";
 import { sectionWords } from "../items/kindWords";
 
 /** The parts of a ticket, as its page names them. */
@@ -22,6 +23,18 @@ const otherParts: Readonly<Record<string, string>> = {
   colour: "color",
   text: "text",
   day: "day",
+};
+
+const takenBack: Readonly<Record<TakenBack, string>> = {
+  project: "a project",
+  folder: "a folder",
+  item: "an item",
+  reminder: "a reminder",
+  tracker: "a tracker",
+  sprint: "a sprint",
+  ticket: "a tracker item",
+  criterion: "a criterion",
+  comment: "a comment",
 };
 
 const list = new Intl.ListFormat("en-GB");
@@ -104,6 +117,8 @@ export function didWords({ did, place }: Activity) {
       return `Started Sprint ${did.sprint}`;
     case "finish-sprint":
       return `Finished Sprint ${did.sprint}`;
+    case "take-back":
+      return `Deleted ${takenBack[did.what]} that it had created`;
   }
 }
 

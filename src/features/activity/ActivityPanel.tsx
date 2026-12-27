@@ -116,18 +116,21 @@ export function ActivityPanel({
                               Show changes
                             </Button>
                           )}
-                          {!(isUndone && isForGood) && (
-                            <Button
-                              aria-label={`${isUndone ? "Redo" : "Undo"}: ${did}, ${title}`}
-                              className={styles.action}
-                              isDisabled={undoing.isPending}
-                              onPress={() =>
-                                isForGood ? setAsked(one) : undo(undoneBy ?? id)
-                              }
-                            >
-                              {isUndone ? "Redo" : "Undo"}
-                            </Button>
-                          )}
+                          {!(isUndone && isForGood) &&
+                            one.did.do !== "take-back" && (
+                              <Button
+                                aria-label={`${isUndone ? "Redo" : "Undo"}: ${did}, ${title}`}
+                                className={styles.action}
+                                isDisabled={undoing.isPending}
+                                onPress={() =>
+                                  isForGood
+                                    ? setAsked(one)
+                                    : undo(undoneBy ?? id)
+                                }
+                              >
+                                {isUndone ? "Redo" : "Undo"}
+                              </Button>
+                            )}
                         </span>
                       )}
                       {undoing.error &&

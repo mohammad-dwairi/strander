@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use time::OffsetDateTime;
 
 use super::Store;
-use super::changes::{Action, Record};
+use super::changes::{Action, Record, value};
 use super::columns::{Json, Moment, Word};
 use super::projects::{check_workspace, find_project};
 use crate::records::{
@@ -48,7 +48,7 @@ impl Store {
             }
             // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
-                "{KEPT} WHERE workspace_id = ?1 AND undoes IS NULL AND (?2 IS NULL OR project_id = ?2)
+                "{KEPT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2) AND (undoes IS NULL
                  AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
                  AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
                    AND other.number <> changes.number
@@ -56,6 +56,11 @@ impl Store {
                    -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
                    AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
                    AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
+                 -- What an app takes back is told by the change itself, but for what it had created, which is gone.
+                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference')
+                 AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
+                   WHERE made.operation_id = undoes AND made.record = changes.record
+                   AND made.record_id = changes.record_id AND made.action = 'create'))
                  ORDER BY operation_id DESC"
             ))?;
             let mut done = Vec::new();
@@ -156,7 +161,22 @@ pub(super) fn undone_by(transaction: &Transaction<'_>, id: u32) -> rusqlite::Res
 }
 
 /// What `kept` did, or nothing when what it was about is gone or nothing of it can be told.
-fn activity_of(transaction: &Transaction<'_>, kept: Kept) -> Result<Option<Activity>, RecordError> {
+fn activity_of(
+    transaction: &Transaction<'_>,
+    mut kept: Kept,
+) -> Result<Option<Activity>, RecordError> {
+    if let Some(did) = taken_back(&kept)? {
+        if kept.record == Record::Project {
+            kept.project = None;
+        }
+        let place = match kept.project {
+            Some(project) => named_place(transaction, Record::Project, project)?,
+            None => Some(ActivityOfPlace::Personal),
+        };
+        return place
+            .map(|place| activity(transaction, kept, place, did))
+            .transpose();
+    }
     let Some(id) = kept.id else {
         // Only the top level, whose order can change, has no id.
         let place = match kept.project {
@@ -192,7 +212,16 @@ fn told(
     let (Some(place), Some(did)) = (place, did(transaction, &kept)?) else {
         return Ok(None);
     };
-    Ok(Some(Activity {
+    activity(transaction, kept, place, did).map(Some)
+}
+
+fn activity(
+    transaction: &Transaction<'_>,
+    kept: Kept,
+    place: ActivityOfPlace,
+    did: Did,
+) -> Result<Activity, RecordError> {
+    Ok(Activity {
         id: kept.operation,
         app: kept.actor.app().cloned(),
         project_id: kept.project,
@@ -200,7 +229,18 @@ fn told(
         did,
         undone_by: undone_by(transaction, kept.operation)?,
         at: kept.at,
-    }))
+    })
+}
+
+/// That something is gone which its own app had created: of all deletions the list has these alone.
+fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
+    match (kept.record, kept.action) {
+        (Record::Link | Record::Reference, _) => Ok(None),
+        (record, Action::Delete) => Ok(Some(Did::TakeBack {
+            what: read(value(&record)?)?,
+        })),
+        _ => Ok(None),
+    }
 }
 
 fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, RecordError> {

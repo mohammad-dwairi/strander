@@ -177,6 +177,7 @@ it("should say what was done around the items", () => {
     says(reminder, { do: "change", parts: ["day"] }),
     says(reminder, { do: "finish", isDone: true }),
     says(reminder, { do: "move-into", folder: null }),
+    says(project, { do: "take-back", what: "folder" }),
   ]).toEqual([
     "Changed the description and color",
     "Renamed it",
@@ -186,6 +187,7 @@ it("should say what was done around the items", () => {
     "Changed the day",
     "Marked it as done",
     "Moved it to the top level",
+    "Deleted a folder that it had created",
   ]);
   expect(
     hasTexts({

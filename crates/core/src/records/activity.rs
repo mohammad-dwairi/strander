@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
@@ -136,6 +136,27 @@ pub enum Did {
     FinishSprint {
         sprint: u32,
     },
+    /// An app took back what it had created, so it is gone and nothing says any more what it was called.
+    TakeBack {
+        what: TakenBack,
+    },
+}
+
+/// What was created and is gone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum TakenBack {
+    Project,
+    Folder,
+    /// A plan, a document, a canvas or a scratch.
+    Item,
+    Reminder,
+    Tracker,
+    Sprint,
+    Ticket,
+    Criterion,
+    Comment,
 }
 
 /// What a change of a text did.

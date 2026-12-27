@@ -105,6 +105,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole
   workspace, and in a project that of the project, where it takes turns with the details. What the person did to one thing in a row is one line.
   Each change of an app can be undone there, as long as nothing newer is lost by it, and "Show changes" has the text before and after.
+  When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
