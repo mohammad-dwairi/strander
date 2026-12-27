@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use strander_agents::AccessError;
 use strander_core::code::CodeError;
 use strander_core::git::GitError;
-use strander_core::github::GitHubError;
+use strander_core::github::{GitHubError, SendError};
 use strander_core::local::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
@@ -139,6 +139,10 @@ impl From<RecordError> for CommandError {
             RecordError::CodebaseTooWide => "codebase.too-wide",
             RecordError::NoCodebase => "codebase.no-folder",
             RecordError::TooManyCodebases => "codebase.too-many",
+            RecordError::ReviewChanged => "review.changed",
+            RecordError::ReviewCommentNotFound => "review.comment-not-found",
+            RecordError::ReviewCommentChanged => "review.comment-changed",
+            RecordError::TooManyReviewComments => "review.too-many-comments",
             RecordError::TrackerNotFound => "tracker.not-found",
             RecordError::TrackerChanged => "tracker.changed",
             RecordError::TrackerKeyTaken => "tracker.key-taken",
@@ -266,6 +270,21 @@ impl From<GitHubError> for CommandError {
             GitHubError::System(_) => return Self::internal(message),
         };
         Self::user(code, message)
+    }
+}
+
+impl From<SendError> for CommandError {
+    fn from(error: SendError) -> Self {
+        let code = match error {
+            SendError::Blank => "review.blank",
+            SendError::AnotherPending => "review.another-pending",
+            SendError::OwnPullRequest => "review.own-pull-request",
+            SendError::PlaceGone => "review.place-gone",
+            SendError::Unsure => "review.unsure",
+            SendError::GitHub(error) => return error.into(),
+            SendError::Record(error) => return error.into(),
+        };
+        Self::user(code, error.to_string())
     }
 }
 

@@ -169,6 +169,9 @@ describe("a tracker in the built app", () => {
     );
     await $("button[aria-label='Open in a tab']").click();
     await expect(tab("PAY-3")).toBeDisplayed();
+    // They stay hidden when somebody hid them before.
+    if (!(await $("section[aria-label=Details]").isExisting()))
+      await $("button[aria-label=Details]").click();
     await $("section[aria-label=Details]")
       .$("button*=How cards are stored")
       .click();

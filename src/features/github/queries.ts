@@ -10,8 +10,11 @@ import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { FileOfPullRequest } from "../../ipc/types/FileOfPullRequest";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
+import type { Review } from "../../ipc/types/Review";
+import type { Verdict } from "../../ipc/types/Verdict";
 import { codebasesKey } from "../code/queries";
 import { noteSaved } from "../lastSaved";
+import type { OpenComment } from "./places";
 
 /** How often GitHub is asked again while it is on screen, in milliseconds. It answers each person only so often. */
 const AGAIN = 60_000;
@@ -81,6 +84,68 @@ export function usePullRequestFile(
       : skipToken,
     staleTime: Infinity,
   });
+}
+
+/** What the person wants to say of a pull request and did not send yet. It is on this Mac. */
+export function useReview(codebase: CodebaseOfProject, number: number) {
+  return useQuery({
+    queryKey: [...ofCodebase(codebase.id), "review", number],
+    queryFn: () => call("read_review", { codebase, number }),
+    staleTime: Infinity,
+  });
+}
+
+/** Changes the review of a pull request. Nothing of it leaves this Mac before `send`. */
+export function useWriteReview(codebase: CodebaseOfProject, number: number) {
+  const cache = useQueryClient();
+  const at = { codebase, number };
+  const onSuccess = (review: Review) => {
+    noteSaved(cache, codebase.workspaceId);
+    cache.setQueryData([...ofCodebase(codebase.id), "review", number], review);
+  };
+  return {
+    keep: useMutation({
+      mutationFn: ({ id, spot, text, revision }: OpenComment) =>
+        revision === undefined
+          ? call("add_review_comment", { ...at, id, spot, text })
+          : call("change_review_comment", { ...at, id, revision, text }),
+      onSuccess,
+    }),
+    remove: useMutation({
+      mutationFn: (comment: {
+        readonly id: string;
+        readonly revision: number;
+      }) => call("delete_review_comment", { ...at, ...comment }),
+      onSuccess,
+    }),
+    summarize: useMutation({
+      mutationFn: (written: {
+        readonly revision: number;
+        readonly summary: string;
+      }) => call("write_review_summary", { ...at, ...written }),
+      onSuccess,
+    }),
+    send: useMutation({
+      mutationFn: (review: {
+        readonly head: string;
+        readonly verdict: Verdict;
+      }) => call("send_review", { ...at, ...review }),
+      onSuccess(left) {
+        onSuccess(left);
+        void cache.invalidateQueries({
+          queryKey: [...ofCodebase(codebase.id), "one", number],
+        });
+        void cache.invalidateQueries({
+          queryKey: [...ofCodebase(codebase.id), "list"],
+        });
+      },
+      // A part of it can be on GitHub already.
+      onError: () =>
+        cache.invalidateQueries({
+          queryKey: [...ofCodebase(codebase.id), "review", number],
+        }),
+    }),
+  };
 }
 
 /** Lets Strander read the pull requests of a repository for a codebase, or of none any more. */

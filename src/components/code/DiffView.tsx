@@ -1,7 +1,31 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { IconButton } from "../Button";
 import { type CodeDiff, createCodeDiff } from "./codeDiff";
 import styles from "./DiffView.module.css";
+import type { DiffLines, DiffSide } from "./lineNotes";
+
+/** Something that stands under a line. A line has one at most. */
+export interface DiffNote {
+  readonly side: DiffSide;
+  readonly line: number;
+  readonly content: ReactNode;
+}
+
+export interface DiffNotes {
+  readonly all: readonly DiffNote[];
+  /** Whether a person can write beside a line. */
+  readonly takes: (side: DiffSide, line: number) => boolean;
+  readonly onLines: (lines: DiffLines) => void;
+  /** Said when they ask for it where they cannot. */
+  readonly refusal: string;
+}
 
 export interface DiffViewProps {
   /** The name of the file, which tells the language. */
@@ -10,6 +34,8 @@ export interface DiffViewProps {
   readonly now: string;
   /** What stands over each side. */
   readonly sides?: { readonly before: string; readonly now: string };
+  /** What is said of single lines. Whether there is any at all stays as it was at first. */
+  readonly notes?: DiffNotes;
 }
 
 const SINCE_COMMIT = { before: "HEAD", now: "Working tree" };
@@ -20,49 +46,107 @@ export function DiffView({
   before,
   now,
   sides = SINCE_COMMIT,
+  notes,
 }: DiffViewProps) {
-  const host = useRef<HTMLDivElement>(null);
   const [first] = useState({
     before,
     now,
+    hasNotes: notes !== undefined,
     labels: {
       before: `${name}, ${sides.before}`,
       now: `${name}, ${sides.now}`,
     },
   });
-  const shown = useRef<CodeDiff>(undefined);
-  useLayoutEffect(() => {
-    const diff = createCodeDiff({
-      name,
-      ...first,
-    });
-    const unmount = diff.mount(host.current!);
-    shown.current = diff;
-    return () => {
-      unmount();
-      diff.dispose();
-    };
-  }, [name, first]);
-  useEffect(() => shown.current?.show(before, now), [before, now]);
+  const [diff, setDiff] = useState<CodeDiff>();
+  const [isRefused, setRefused] = useState(false);
+  const host = useCallback(
+    (host: HTMLDivElement) => {
+      const diff = createCodeDiff({ name, ...first });
+      const unmount = diff.mount(host);
+      setDiff(diff);
+      return () => {
+        unmount();
+        diff.dispose();
+        setDiff(undefined);
+      };
+    },
+    [name, first],
+  );
+  useEffect(() => diff?.show(before, now), [diff, before, now]);
+  useEffect(
+    () =>
+      diff?.letWrite(
+        notes && {
+          takes: notes.takes,
+          onLines(lines) {
+            setRefused(!lines);
+            if (lines) notes.onLines(lines);
+          },
+        },
+      ),
+    [diff, notes],
+  );
   return (
     <div className={styles.diff}>
-      <div className={styles.sides}>
+      <div className={styles.sides} data-has-notes={notes && true}>
         <span>{sides.before}</span>
         <span>{sides.now}</span>
+        {notes && (
+          <IconButton
+            icon="comment"
+            label="Comment on the selected lines"
+            shortcut="⌥⌘M"
+            onPress={() => diff?.write()}
+          />
+        )}
         <IconButton
           icon="up"
           label="Previous change"
           shortcut="⇧F7"
-          onPress={() => shown.current?.toPrevious()}
+          onPress={() => diff?.toPrevious()}
         />
         <IconButton
           icon="down"
           label="Next change"
           shortcut="F7"
-          onPress={() => shown.current?.toNext()}
+          onPress={() => diff?.toNext()}
         />
       </div>
+      {notes && (
+        <p role="status" className={styles.refusal}>
+          {isRefused && notes.refusal}
+        </p>
+      )}
       <div ref={host} className={styles.view} />
+      {diff &&
+        notes?.all.map(({ side, line, content }) => (
+          <Note key={`${side} ${line}`} diff={diff} side={side} line={line}>
+            {content}
+          </Note>
+        ))}
     </div>
   );
+}
+
+function Note({
+  diff,
+  side,
+  line,
+  children,
+}: {
+  readonly diff: CodeDiff;
+  readonly side: DiffSide;
+  readonly line: number;
+  readonly children: ReactNode;
+}) {
+  const [element] = useState(() => {
+    const element = document.createElement("div");
+    element.className = styles.note;
+    return element;
+  });
+  useLayoutEffect(
+    () => diff.addNote(side, line, element),
+    [diff, side, line, element],
+  );
+  return createPortal(children, element);
 }

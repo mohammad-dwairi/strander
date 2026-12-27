@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-review"
+description = "Enables the send_review command without any pre-configured scope."
+commands.allow = ["send_review"]
+
+[[permission]]
+identifier = "deny-send-review"
+description = "Denies the send_review command without any pre-configured scope."
+commands.deny = ["send_review"]

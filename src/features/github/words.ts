@@ -4,6 +4,7 @@ import type { CheckState } from "../../ipc/types/CheckState";
 import type { PullRequest } from "../../ipc/types/PullRequest";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
 import type { RemarkKind } from "../../ipc/types/RemarkKind";
+import type { ReviewSpot } from "../../ipc/types/ReviewSpot";
 
 /** Whether something is well, stands in the way, is under way, or none of these. It gives the colour. */
 export type Tone = "good" | "bad" | "busy" | "plain";
@@ -88,3 +89,32 @@ export const remarkWords: Record<RemarkKind, string> = {
   changesRequested: "requested changes",
   dismissed: "reviewed, which was dismissed",
 };
+
+/** The lines that a comment is about. */
+export function linesWords({
+  side,
+  from,
+  to,
+}: Pick<ReviewSpot, "side" | "from" | "to">): string {
+  const lines = from === to ? `line ${from}` : `lines ${from} to ${to}`;
+  return side === "before" ? `${lines} before the change` : lines;
+}
+
+/** What goes to GitHub beside the summary, when `older` of the comments are about an older commit. */
+export function goesWords(comments: number, older: number): string {
+  if (comments === 0)
+    return "Everybody who can see the repository can read it there.";
+  const all =
+    comments === 1
+      ? "Your comment goes with it"
+      : `Your ${comments} comments go with it`;
+  if (older === 0) return `${all}, as one review.`;
+  const some =
+    comments === 1
+      ? "It goes"
+      : older === 1
+        ? "1 of them goes"
+        : `${older} of them go`;
+  const are = older === 1 ? "it is" : "they are";
+  return `${all}. ${some} as a review before it, because ${are} about an older commit.`;
+}

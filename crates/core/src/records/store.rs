@@ -29,6 +29,7 @@ mod items;
 mod places;
 mod projects;
 mod reminders;
+mod reviews;
 mod search;
 mod tickets;
 mod trackers;

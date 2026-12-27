@@ -97,6 +97,39 @@ CREATE TABLE codebases (
   UNIQUE (project_id, folder)
 ) STRICT;
 
+-- What the person wants to say of a pull request on GitHub and did not send yet, for each codebase and repository. The first
+-- thing that is written makes one.
+CREATE TABLE reviews (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  codebase_id TEXT NOT NULL REFERENCES codebases (id),
+  repository TEXT NOT NULL,
+  pull_request INTEGER NOT NULL,
+  revision INTEGER NOT NULL,
+  summary TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (codebase_id, repository, pull_request)
+) STRICT;
+
+CREATE TABLE review_comments (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  review_id TEXT NOT NULL REFERENCES reviews (id),
+  author_id TEXT NOT NULL REFERENCES people (id),
+  revision INTEGER NOT NULL,
+  -- The lines that it is about, in a file as it is in one commit: `before` the pull request, or `after` it.
+  commit_hash TEXT NOT NULL,
+  path TEXT NOT NULL,
+  side TEXT NOT NULL,
+  first_line INTEGER NOT NULL,
+  last_line INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX review_comments_by_review ON review_comments (review_id);
+
 -- Who writes in Strander: one person, whom the first ticket or comment makes, because there are no accounts, and the apps
 -- that they let write here.
 CREATE TABLE people (
@@ -269,8 +302,8 @@ CREATE TABLE changes (
   operation_id INTEGER NOT NULL REFERENCES operations (id) ON DELETE CASCADE,
   -- The project that the record is in, or is.
   project_id TEXT,
-  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `announcement`, `codebase`, `tracker`, `column`,
-  -- `sprint`, `ticket`, `criterion`, `comment`, `attachment` or `reference`.
+  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `announcement`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
+  -- `criterion`, `comment`, `attachment` or `reference`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.
   record_id TEXT,

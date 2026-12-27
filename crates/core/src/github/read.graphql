@@ -102,6 +102,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           path
           line
           originalLine
+          diffSide
           isResolved
           isOutdated
           comments(first: 30) {

@@ -8,6 +8,8 @@ use serde::de::value::{Error, StrDeserializer};
 use serde::de::{DeserializeOwned, IntoDeserializer};
 use time::OffsetDateTime;
 
+use crate::code::Way;
+use crate::git::CommitId;
 use crate::github::GitHubRepository;
 use crate::local::LocalError;
 use crate::records::{Actor, CodebaseFolder, CommentText, TrackerKey};
@@ -86,6 +88,30 @@ impl ToSql for GitHubRepository {
 impl FromSql for GitHubRepository {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::parse(value.as_str()?).ok_or_else(|| refused("it is no repository of GitHub"))
+    }
+}
+
+impl ToSql for Way {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(column)
+    }
+}
+
+impl FromSql for Way {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).map_err(|_| refused("it is no way of a file"))
+    }
+}
+
+impl ToSql for CommitId {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(column)
+    }
+}
+
+impl FromSql for CommitId {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).ok_or_else(|| refused("it is no hash of a commit"))
     }
 }
 

@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::github::GitHubRepository;
 use strander_core::records::{
-    AppName, CodebaseFolder, Colour, Records, TicketSpot, TrackerAt, TrackerKey,
+    AppName, CodebaseFolder, Colour, Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey,
 };
 use strander_core::values::{Id, Line};
 
@@ -42,8 +42,10 @@ const HAS_APPS: u32 = 10;
 const HAS_WORKTREES: u32 = 11;
 /// The first version that knows whose pull requests may be read.
 const HAS_PULL_REQUESTS: u32 = 12;
+/// The first version that keeps reviews.
+const HAS_REVIEWS: u32 = 13;
 /// The first version with announcements.
-const HAS_ANNOUNCEMENTS: u32 = 13;
+const HAS_ANNOUNCEMENTS: u32 = 14;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -121,6 +123,7 @@ async fn fill(records: &Records) {
     fill_attachment(records).await;
     fill_by_app(records).await;
     fill_codebase(records).await;
+    fill_review(records).await;
     fill_announcements(records).await;
 }
 
@@ -279,6 +282,38 @@ async fn check_tracker(records: &Records) {
     assert_eq!(board["tickets"][1]["kind"], "epic");
 }
 
+fn review() -> ReviewAt {
+    ReviewAt {
+        workspace: id(ACME),
+        project: id(PROJECT),
+        codebase: id(81),
+        repository: GitHubRepository::parse("acme/shop").unwrap(),
+        number: 7,
+    }
+}
+
+fn review_spot() -> Value {
+    json!({"commit": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b", "path": "src/pay.ts",
+        "side": "before", "from": 3, "to": 5})
+}
+
+async fn fill_review(records: &Records) {
+    let (spot, text) = (details(review_spot()), details(json!("Twice? 🎉")));
+    let added = records.add_review_comment(review(), id(91), spot, text);
+    added.await.unwrap();
+    let summary = records.write_summary(review(), 1, details(json!("Nice")));
+    summary.await.unwrap();
+}
+
+async fn check_review(records: &Records) {
+    let review = to_value(records.read_review(review()).await.unwrap()).unwrap();
+    assert_eq!(review["summary"], "Nice");
+    let mut comment = review_spot();
+    comment["id"] = json!(id(91));
+    comment["text"] = json!("Twice? 🎉");
+    has(&review["comments"][0], &comment);
+}
+
 fn has(found: &impl Serialize, expected: &Value) {
     let found = to_value(found).unwrap();
     let expected = expected.as_object().unwrap();
@@ -385,6 +420,10 @@ async fn check(records: &Records, version: u32) {
     }
     check_codebase(records).await;
 
+    if version < HAS_REVIEWS {
+        fill_review(records).await;
+    }
+    check_review(records).await;
     if version < HAS_ANNOUNCEMENTS {
         fill_announcements(records).await;
     }

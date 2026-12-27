@@ -30,6 +30,9 @@ pub(super) enum Record {
     Reminder,
     Announcement,
     Codebase,
+    Review,
+    /// What a review says of some lines.
+    ReviewComment,
     Tracker,
     Column,
     Sprint,

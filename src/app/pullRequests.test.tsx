@@ -11,7 +11,14 @@ import type { PullRequestAccess } from "../ipc/types/PullRequestAccess";
 import type { PullRequestFiles } from "../ipc/types/PullRequestFiles";
 import type { PullRequestRead } from "../ipc/types/PullRequestRead";
 import type { PullRequests } from "../ipc/types/PullRequests";
+import type { NewReviewComment } from "../ipc/types/NewReviewComment";
 import type { Remark } from "../ipc/types/Remark";
+import type { Review } from "../ipc/types/Review";
+import type { ReviewComment } from "../ipc/types/ReviewComment";
+import type { ReviewCommentChange } from "../ipc/types/ReviewCommentChange";
+import type { ReviewCommentDeletion } from "../ipc/types/ReviewCommentDeletion";
+import type { ReviewSummary } from "../ipc/types/ReviewSummary";
+import type { ReviewToSend } from "../ipc/types/ReviewToSend";
 import { App } from "./App";
 
 const at = "2026-12-01T08:00:00Z";
@@ -53,6 +60,7 @@ const remark = (more: Partial<Remark>): Remark => ({
   text: "",
   path: null,
   line: null,
+  side: "after",
   isResolved: false,
   isOutdated: false,
   replies: [],
@@ -109,6 +117,7 @@ const files: PullRequestFiles = {
       kind: "added",
       additions: 1,
       deletions: 0,
+      hunks: [{ before: 0, beforeCount: 0, after: 1, afterCount: 1 }],
     },
     {
       path: "src/pay.ts",
@@ -116,6 +125,7 @@ const files: PullRequestFiles = {
       kind: "modified",
       additions: 1,
       deletions: 1,
+      hunks: [{ before: 1, beforeCount: 2, after: 1, afterCount: 1 }],
     },
   ],
   isCut: false,
@@ -125,6 +135,8 @@ const files: PullRequestFiles = {
 let place: GitHubPlace | null;
 let allowed: string | null;
 let list: PullRequests;
+let read: PullRequestRead;
+let review: Review;
 let failing: Record<string, string>;
 let asked: [command: string, args: unknown][];
 
@@ -141,11 +153,13 @@ beforeEach(() => {
     others: [row(119, "Other", { hasConflicts: true, checks: "failed" })],
     isCut: false,
   };
+  read = one;
+  review = { revision: 0, summary: "", comments: [] };
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
-    if (/pull_request|github|gh_page/.test(command))
+    if (/pull_request|github|gh_page|review/.test(command))
       asked.push([command, args]);
     if (failing[command])
       throw { kind: "user", message: "It failed.", code: failing[command] };
@@ -185,13 +199,54 @@ beforeEach(() => {
       case "list_pull_requests":
         return list;
       case "read_pull_request":
-        return one;
+        return read;
       case "list_pull_request_files":
         return files;
       case "read_pull_request_file":
         return (args as FileStatesOfPullRequest).pathBefore
           ? { before: "ask();\nask();\n", after: "ask();\n" }
           : { before: null, after: `// ${HOSTILE}\n` };
+      case "read_review":
+        return review;
+      case "add_review_comment": {
+        const { id, spot, text } = args as NewReviewComment;
+        const comment = {
+          id,
+          revision: 1,
+          ...spot,
+          text,
+          authorApp: null,
+          ...dates,
+        };
+        return (review = {
+          ...review,
+          comments: [...review.comments, comment],
+        });
+      }
+      case "change_review_comment": {
+        const { id, revision, text } = args as ReviewCommentChange;
+        return (review = {
+          ...review,
+          comments: review.comments.map((comment) =>
+            comment.id === id
+              ? { ...comment, revision: revision + 1, text }
+              : comment,
+          ),
+        });
+      }
+      case "delete_review_comment": {
+        const { id } = args as ReviewCommentDeletion;
+        return (review = {
+          ...review,
+          comments: review.comments.filter((comment) => comment.id !== id),
+        });
+      }
+      case "write_review_summary": {
+        const { revision, summary } = args as ReviewSummary;
+        return (review = { ...review, revision: revision + 1, summary });
+      }
+      case "send_review":
+        return (review = { revision: 0, summary: "", comments: [] });
       case "open_on_github":
       case "open_gh_page":
         return null;
@@ -385,5 +440,157 @@ describe("the pull requests of a codebase", () => {
       expect(document.querySelector("article")!.textContent).toContain(HOSTILE),
     );
     expect(document.querySelector("article [onerror]")).toBeNull();
+  });
+});
+
+describe("a review of a pull request", () => {
+  const draft = (more: Partial<ReviewComment> = {}): ReviewComment => ({
+    id: id("ec1"),
+    revision: 1,
+    commit: HEAD,
+    path: "src/pay.ts",
+    side: "after",
+    from: 1,
+    to: 1,
+    authorApp: null,
+    text: "Why **twice**?",
+    ...dates,
+    ...more,
+  });
+  const argsOf = (command: string) =>
+    asked.filter(([name]) => name === command).map(([, args]) => args);
+  const dialog = async () => within(await screen.findByRole("dialog"));
+
+  it("should keep a comment on the selected lines, and send nothing", async () => {
+    await openOne();
+    await user.click(await button("pay.ts, line 12"));
+    await user.click(await button("Comment on the selected lines"));
+
+    const field = await screen.findByRole("textbox", {
+      name: "Comment on line 1",
+    });
+    await user.type(field, "Why?");
+    // What is typed stays while they look at something else.
+    await user.click(screen.getByRole("radio", { name: "Overview" }));
+    await user.click(screen.getByRole("radio", { name: /^Files/ }));
+    await user.click(await button("Add to review"));
+
+    await screen.findByText("Not sent");
+    screen.getByText("1 comment not sent");
+    const [added] = argsOf("add_review_comment") as NewReviewComment[];
+    expect([added.number, added.text, added.spot]).toEqual([
+      128,
+      "Why?",
+      { commit: HEAD, path: "src/pay.ts", side: "after", from: 1, to: 1 },
+    ]);
+    expect(commands()).not.toContain("send_review");
+  });
+
+  it("should change and delete a comment that is not sent", async () => {
+    review = { revision: 0, summary: "", comments: [draft()] };
+    const { container } = await openOne();
+    const own = () =>
+      within(screen.getByRole("region", { name: "Your review" }));
+
+    own().getByText("twice", { selector: "strong" });
+    expect((await axe.run(container)).violations).toEqual([]);
+    await user.click(own().getByRole("button", { name: "Edit" }));
+    const field = own().getByRole("textbox", { name: "Comment on line 1" });
+    await user.clear(field);
+    await user.type(field, "Fine");
+    await user.click(own().getByRole("button", { name: "Save comment" }));
+    await own().findByText("Fine");
+
+    await user.click(own().getByRole("button", { name: "Delete…" }));
+    (await dialog()).getByText(/This can’t be undone/);
+    await user.click(await button("Delete comment"));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Your review" })).toBeNull(),
+    );
+    expect(argsOf("delete_review_comment")).toMatchObject([{ revision: 2 }]);
+  });
+
+  it("should send a review only once the person says so, with the commit that they saw", async () => {
+    review = {
+      revision: 0,
+      summary: "",
+      comments: [draft(), draft({ id: id("ec2"), commit: BASE })],
+    };
+    await openOne();
+    screen.getByText("On an older commit");
+
+    await user.click(await button("Send review…"));
+    (await dialog()).getByText(/1 of them goes as a review before it/);
+    await user.click(screen.getByRole("radio", { name: /Request changes/ }));
+    await user.click(await button("Send to GitHub"));
+    (await dialog()).getByText("Write what has to change.");
+    expect(commands()).not.toContain("send_review");
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Summary" }),
+      "Not yet",
+    );
+    await user.click(await button("Send to GitHub"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const [sent] = argsOf("send_review") as ReviewToSend[];
+    expect([sent.number, sent.head, sent.verdict]).toEqual([
+      128,
+      HEAD,
+      "requestChanges",
+    ]);
+    expect(argsOf("write_review_summary")).toMatchObject([
+      { summary: "Not yet" },
+    ]);
+    expect(screen.queryByText("Not sent")).toBeNull();
+  });
+
+  it("should keep the summary when it is not sent now", async () => {
+    await openOne();
+    await user.click(await button("Send review…"));
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), "Later");
+    await user.click(await button("Cancel"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(await button("Send review…"));
+    const field = screen.getByRole("textbox", { name: "Summary" });
+    expect((field as HTMLTextAreaElement).value).toBe("Later");
+    expect(commands()).not.toContain("send_review");
+  });
+
+  it("should say why GitHub refused it, and keep it", async () => {
+    review = { revision: 0, summary: "", comments: [draft()] };
+    failing = { send_review: "review.another-pending" };
+    await openOne();
+    await user.click(await button("Send review…"));
+    await user.click(await button("Send to GitHub"));
+
+    await screen.findByText(/You began another review/);
+    await user.click(await button("Open on GitHub"));
+    await user.click(await button("Cancel"));
+    await screen.findByText("Not sent");
+  });
+
+  it("should offer what GitHub allows alone", async () => {
+    read = { ...one, isOwn: true };
+    await openOne();
+    await user.click(await button("Send review…"));
+
+    const choice = (name: RegExp) =>
+      screen.getByRole<HTMLInputElement>("radio", { name }).disabled;
+    expect([/^Comment/, /^Approve/, /^Request changes/].map(choice)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("should have nothing to send for one that is not open any more", async () => {
+    read = { ...one, state: "merged" };
+    await openOne();
+    expect(screen.queryByRole("button", { name: "Send review…" })).toBeNull();
+
+    await user.click(await button("pay.ts, line 12"));
+    await user.click(await button("Comment on the selected lines"));
+    await screen.findByText("This pull request is not open any more.");
   });
 });

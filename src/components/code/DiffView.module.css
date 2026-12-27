@@ -34,6 +34,40 @@
   max-width: calc(50% - 82px);
 }
 
+/* One button more is at the end of them. */
+.sides[data-has-notes] > span + span {
+  max-width: calc(50% - 108px);
+}
+
+.refusal {
+  flex: none;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.refusal:empty {
+  display: none;
+}
+
+/* It stands among code, and has the type of the window. */
+.note {
+  /* It stays in sight while the lines go sideways. */
+  position: sticky;
+  left: var(--note-left);
+  box-sizing: border-box;
+  width: var(--note-width);
+  padding: 6px 12px 10px;
+  font:
+    13px/1.45 Inter,
+    -apple-system,
+    sans-serif;
+  white-space: normal;
+  cursor: default;
+  user-select: text;
+}
+
 .view {
   flex: 1;
   min-height: 0;

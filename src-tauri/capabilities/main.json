@@ -11,6 +11,7 @@
     "core:window:allow-internal-toggle-maximize",
     "allow-add-comment",
     "allow-add-criterion",
+    "allow-add-review-comment",
     "allow-allow-pull-requests",
     "allow-allow-worktrees",
     "allow-answer-agent",
@@ -23,6 +24,7 @@
     "allow-change-item",
     "allow-change-project",
     "allow-change-reminder",
+    "allow-change-review-comment",
     "allow-change-sprint",
     "allow-change-ticket",
     "allow-change-tracker",
@@ -48,6 +50,7 @@
     "allow-delete-item",
     "allow-delete-project",
     "allow-delete-reminder",
+    "allow-delete-review-comment",
     "allow-delete-sprint",
     "allow-delete-ticket",
     "allow-delete-tracker",
@@ -99,6 +102,7 @@
     "allow-read-last-saved",
     "allow-read-pull-request",
     "allow-read-pull-request-file",
+    "allow-read-review",
     "allow-read-terminal",
     "allow-read-ticket",
     "allow-read-worktree",
@@ -107,6 +111,7 @@
     "allow-resize-terminal",
     "allow-rollback-files",
     "allow-save-attachment",
+    "allow-send-review",
     "allow-sort-folder",
     "allow-start-sprint",
     "allow-switch-branch",
@@ -117,6 +122,7 @@
     "allow-watch-agents",
     "allow-write-code-file",
     "allow-write-log",
+    "allow-write-review-summary",
     "allow-write-terminal"
   ]
 }
