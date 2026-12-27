@@ -168,7 +168,7 @@ const button = (name: string | RegExp) => main().getByRole("button", { name });
 const description = () => field("Description (optional)");
 const field = (name: string) => screen.getByRole("textbox", { name });
 
-/** Starts Rover and enters the workspace that has the focus, then goes to a project of it. */
+/** Starts Strander and enters the workspace that has the focus, then goes to a project of it. */
 async function show(row?: string) {
   render(<App />);
   await main().findByRole("heading", { name: "Choose a workspace" });
@@ -341,7 +341,7 @@ describe("the choice of a workspace", () => {
     failures.list_workspaces = "records.damaged";
     render(<App />);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Rover left it untouched");
+    expect(alert.textContent).toContain("Strander left it untouched");
 
     await user.click(button("Try again"));
 
@@ -385,7 +385,7 @@ describe("a workspace", () => {
     failures.list_projects = "records.damaged";
     await show();
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Rover left it untouched");
+    expect(alert.textContent).toContain("Strander left it untouched");
     expect(main().queryByRole("button", { name: "New project" })).toBeNull();
 
     await user.click(button("Try again"));

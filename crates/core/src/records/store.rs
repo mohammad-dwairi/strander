@@ -1,8 +1,8 @@
-//! The database of every record, `rover.db` in the data folder: SQLite, in the app itself. Each function here is one
+//! The database of every record, `strander.db` in the data folder: SQLite, in the app itself. Each function here is one
 //! transaction, so that a change and what [`changes`] says of it are both there or neither is, whatever happens to
 //! the app meanwhile. Another process can read and write it at the same time.
 //!
-//! What cannot be read is refused and stays as it is, and so does what a newer Rover wrote.
+//! What cannot be read is refused and stays as it is, and so does what a newer Strander wrote.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,7 +24,7 @@ mod projects;
 mod reminders;
 mod update;
 
-pub(super) const FILE_NAME: &str = "rover.db";
+pub(super) const FILE_NAME: &str = "strander.db";
 /// The tables of the last version. Every change of one, or of what one says, is made here and as a new step of
 /// [`update::STEPS`], for the databases that are there.
 const TABLES: &str = include_str!("store/schema.sql");
@@ -121,7 +121,7 @@ fn open(data_folder: &Path, steps: &[Step]) -> Result<Connection, RecordError> {
     Ok(connection)
 }
 
-/// Makes the tables of a new database, with what an older Rover kept in files, or brings those of an older version to
+/// Makes the tables of a new database, with what an older Strander kept in files, or brings those of an older version to
 /// this one, all at once or not at all.
 fn prepare(
     connection: &mut Connection,
@@ -131,7 +131,7 @@ fn prepare(
     // Only outside a transaction, and SQLite as it is built here has them on.
     connection.pragma_update(None, "foreign_keys", false)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    // Another Rover can have made them since the file was opened, also a newer one.
+    // Another Strander can have made them since the file was opened, also a newer one.
     let found = version(&transaction)?;
     let left = steps_left(found, steps)?;
     if found == 0 {

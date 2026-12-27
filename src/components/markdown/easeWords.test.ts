@@ -18,8 +18,11 @@ const fill = (part: string, bytes = megabyte) =>
 describe("easeWords", () => {
   it.each([
     ["words", "The desktop reads again every record. "],
-    ["Arabic with numbers and names", "يقرأ التطبيق كل سجل 12 مرة عبر Rover. "],
-    ["Thai with Latin names", "แอปใช้Roverเพื่ออ่านบันทึกทุกรายการอีกครั้ง "],
+    [
+      "Arabic with numbers and names",
+      "يقرأ التطبيق كل سجل 12 مرة عبر Strander. ",
+    ],
+    ["Thai with Latin names", "แอปใช้Stranderเพื่ออ่านบันทึกทุกรายการอีกครั้ง "],
     ["Khmer that says where its words end", "កម្មវិធី\u200bអាន\u200bកំណត់ត្រា\u200b"],
   ])("should leave a megabyte of %s as it is", (_, part) => {
     const text = fill(part);

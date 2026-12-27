@@ -1,8 +1,8 @@
 //! The reminders of a workspace.
 
-use rover_core::records::{Records, Reminder, ReminderDetails};
-use rover_core::values::Id;
 use serde::Deserialize;
+use strander_core::records::{Records, Reminder, ReminderDetails};
+use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

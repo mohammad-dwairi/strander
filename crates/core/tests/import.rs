@@ -1,12 +1,12 @@
-//! What an older Rover kept in JSON files, and what becomes of it.
+//! What an older Strander kept in JSON files, and what becomes of it.
 
 use std::fs;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
-use rover_core::records::{ItemKind, RecordError, Records};
-use rover_core::values::{Id, Line};
 use serde_json::{Value, from_str, json};
+use strander_core::records::{ItemKind, RecordError, Records};
+use strander_core::values::{Id, Line};
 
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
@@ -87,7 +87,7 @@ fn files(folder: &Path) -> Vec<(String, String)> {
                 .to_owned();
             if path.is_dir() {
                 folders.push(path);
-            } else if !name.starts_with("rover.db") {
+            } else if !name.starts_with("strander.db") {
                 files.push((name, fs::read_to_string(&path).unwrap()));
             }
         }
@@ -205,9 +205,9 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
         );
 
         let mut kept = files(data.path());
-        // An older Rover takes this one for that of a newer one, and leaves everything alone.
+        // An older Strander takes this one for that of a newer one, and leaves everything alone.
         let left: Value = from_str(&kept.pop().unwrap().1).unwrap();
-        assert_eq!(left, json!({"version": 4, "movedTo": "rover.db"}));
+        assert_eq!(left, json!({"version": 4, "movedTo": "strander.db"}));
         let kept_as: Vec<_> = (old.iter())
             .map(|(name, text)| (format!("before-database/{name}"), text.clone()))
             .collect();
@@ -323,7 +323,7 @@ async fn should_make_no_database_of_files_it_cannot_read_and_leave_them_as_they_
         assert_eq!(is, code, "{text}");
         assert!(place.contains(name.as_str()), "it names the file: {place}");
         assert_eq!(files(data.path()), old);
-        assert!(!data.path().join("rover.db").exists(), "{text}");
+        assert!(!data.path().join("strander.db").exists(), "{text}");
 
         // Once the person has restored the file, the next try takes it.
         fs::write(data.path().join(name), whole).unwrap();
@@ -340,7 +340,7 @@ async fn should_never_begin_anew_when_the_database_is_gone() {
     let data = tempfile::tempdir().unwrap();
     write_all(data.path());
     drop(Records::new(data.path()).list_workspaces().await.unwrap());
-    for name in ["rover.db", "rover.db-wal", "rover.db-shm"] {
+    for name in ["strander.db", "strander.db-wal", "strander.db-shm"] {
         let _ = fs::remove_file(data.path().join(name));
     }
 
@@ -350,7 +350,7 @@ async fn should_never_begin_anew_when_the_database_is_gone() {
         matches!(refused, Err(RecordError::Damaged(_))),
         "{refused:?}"
     );
-    assert!(!data.path().join("rover.db").exists());
+    assert!(!data.path().join("strander.db").exists());
 }
 
 #[tokio::test]

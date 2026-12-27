@@ -1,12 +1,12 @@
 # Tauri's plain window and webview builders are private unless its `unstable` feature is on, so the compiler refuses
 # them already; the window entries cover the builders it makes public.
 disallowed-methods = [
-  { path = "std::env::var", reason = "the environment is read only by `rover_core::config`" },
-  { path = "std::env::var_os", reason = "the environment is read only by `rover_core::config`" },
-  { path = "std::env::vars", reason = "the environment is read only by `rover_core::config`" },
-  { path = "std::env::vars_os", reason = "the environment is read only by `rover_core::config`" },
-  { path = "std::env::home_dir", reason = "it reads `HOME`; the environment is read only by `rover_core::config`" },
-  { path = "std::env::temp_dir", reason = "it reads `TMPDIR`; the environment is read only by `rover_core::config`" },
+  { path = "std::env::var", reason = "the environment is read only by `strander_core::config`" },
+  { path = "std::env::var_os", reason = "the environment is read only by `strander_core::config`" },
+  { path = "std::env::vars", reason = "the environment is read only by `strander_core::config`" },
+  { path = "std::env::vars_os", reason = "the environment is read only by `strander_core::config`" },
+  { path = "std::env::home_dir", reason = "it reads `HOME`; the environment is read only by `strander_core::config`" },
+  { path = "std::env::temp_dir", reason = "it reads `TMPDIR`; the environment is read only by `strander_core::config`" },
   { path = "std::env::args", reason = "the app does not read launch arguments" },
   { path = "std::env::args_os", reason = "the app does not read launch arguments" },
   { path = "tauri::Manager::env", reason = "it holds the launch arguments, which the app does not read" },

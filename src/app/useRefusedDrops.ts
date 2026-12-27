@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /** What a row of the contents is while it is dragged. */
-export const rowType = "rover-row";
+export const rowType = "strander-row";
 
 /**
  * Refuses everything that is dropped on the window but a row of the contents: files, links, and text for a field. No view

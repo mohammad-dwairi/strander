@@ -43,7 +43,7 @@ export interface FirstWorkspaceProps {
   readonly onCreated: (workspace: Workspace) => void;
 }
 
-/** Where Rover starts when there is no workspace: nothing else can be done before there is one. */
+/** Where Strander starts when there is no workspace: nothing else can be done before there is one. */
 export function FirstWorkspace({ onCreated }: FirstWorkspaceProps) {
   const { field, isPending, problem, submit } = useNewWorkspace(onCreated);
   const onSubmit = (event: FormEvent) => {

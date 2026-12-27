@@ -24,7 +24,7 @@ export interface EntryProps {
   readonly onRetry: () => void;
 }
 
-/** What Rover starts with: the choice of a workspace, or the first one to create. */
+/** What Strander starts with: the choice of a workspace, or the first one to create. */
 export function Entry({
   workspaces,
   error,

@@ -493,7 +493,7 @@ describe("the reminders", () => {
     failures.list_reminders = "reminder.damaged";
     await show();
     expect((await main().findByRole("alert")).textContent).toContain(
-      "Rover left it untouched",
+      "Strander left it untouched",
     );
     failures = {};
 

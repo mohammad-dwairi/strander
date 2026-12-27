@@ -1,1 +1,1 @@
-export const itemDragType = "rover-item";
+export const itemDragType = "strander-item";

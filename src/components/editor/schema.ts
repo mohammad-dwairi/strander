@@ -1,7 +1,7 @@
 import { type Attrs, Schema } from "prosemirror-model";
 
 /**
- * What a text is made of while it is written: the parts of Markdown that Rover draws, and nothing about how one looks.
+ * What a text is made of while it is written: the parts of Markdown that Strander draws, and nothing about how one looks.
  * A part of Markdown that has no place here is a `source` block, or words with the mark `literal`, and keeps the text it
  * was written in.
  */

@@ -228,7 +228,7 @@ async function showProject() {
 }
 
 describe("the contents", () => {
-  it("should have the person's folders and items, and none of Rover's own by kind", async () => {
+  it("should have the person's folders and items, and none of Strander's own by kind", async () => {
     await showProject();
     expect(rows()).toEqual([
       "1 Home",
@@ -632,5 +632,5 @@ it("should refuse everything that is dropped from outside", async () => {
 
   expect(drop(["Files"])).toEqual([true, "none"]);
   expect(drop(["text/uri-list", "text/plain"])).toEqual([true, "none"]);
-  expect(drop(["rover-row"])).toEqual([false, "copy"]);
+  expect(drop(["strander-row"])).toEqual([false, "copy"]);
 });

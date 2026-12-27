@@ -138,7 +138,7 @@ export function Source({ text }: { readonly text: string }) {
   return (
     <div className={styles.text}>
       <p className={styles.address}>
-        Rover could not lay this text out, so it is shown as it was written.
+        Strander could not lay this text out, so it is shown as it was written.
       </p>
       <pre>{text}</pre>
     </div>

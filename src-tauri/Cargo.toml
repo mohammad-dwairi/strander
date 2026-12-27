@@ -1,13 +1,13 @@
 [package]
-name = "rover"
-description = "The Rover desktop application"
+name = "strander"
+description = "The Strander desktop application"
 version.workspace = true
 edition.workspace = true
 
 [lib]
 # A name of its own, because on Windows a library and a binary of one name collide:
 # https://github.com/rust-lang/cargo/issues/8519
-name = "rover_lib"
+name = "strander_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
@@ -18,7 +18,7 @@ e2e = ["dep:tauri-plugin-wdio-webdriver"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-rover-core = { path = "../crates/core" }
+strander-core = { path = "../crates/core" }
 log = { version = "0.4", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

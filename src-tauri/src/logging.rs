@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use rover_core::config::LogLevel;
-use rover_core::logging::{LimitedLog, Masker, line};
+use strander_core::config::LogLevel;
+use strander_core::logging::{LimitedLog, Masker, line};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_log::{Builder, RotationStrategy, Target, TargetKind};
 
@@ -48,6 +48,6 @@ pub fn install<R: Runtime>(app: &AppHandle<R>, folder: PathBuf, level: LogLevel,
                 .map_err(|error| error.to_string())
         });
     if let Err(error) = installed {
-        eprintln!("Rover runs without its log file: {error}");
+        eprintln!("Strander runs without its log file: {error}");
     }
 }

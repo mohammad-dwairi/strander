@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use rover_core::terminals::Terminals;
+use strander_core::terminals::Terminals;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{
     AppHandle, Manager, Runtime, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -30,7 +30,7 @@ const BUNDLED_ORIGIN: &str = "tauri://localhost";
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
     let origin = app_origin(tauri::is_dev(), app.config().build.dev_url.as_ref());
     let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
-        .title("Rover")
+        .title("Strander")
         .on_navigation(move |url| is_same_origin(url, &origin))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)

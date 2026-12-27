@@ -1,8 +1,8 @@
 //! The folders of a project and of a workspace, kept in a real folder.
 
-use rover_core::records::{Folder, ItemDetails, MOST_FOLDERS, RecordError, Records};
-use rover_core::values::{Id, Line};
 use serde_json::{from_value, json};
+use strander_core::records::{Folder, ItemDetails, MOST_FOLDERS, RecordError, Records};
+use strander_core::values::{Id, Line};
 
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;

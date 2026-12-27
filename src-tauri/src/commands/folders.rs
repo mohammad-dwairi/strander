@@ -1,8 +1,8 @@
 //! The folders that a person makes in a project or in a workspace itself.
 
-use rover_core::records::{Folder, Records};
-use rover_core::values::{Id, Line};
 use serde::Deserialize;
+use strander_core::records::{Folder, Records};
+use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
 

@@ -314,7 +314,7 @@ export function Contents({
           if (event.ctrlKey) event.stopPropagation();
         }}
         onDragStartCapture={(event) => {
-          // Rover's own rows stay where they are.
+          // Strander's own rows stay where they are.
           const row = (event.target as Element).closest("[role=row]");
           if (row?.hasAttribute("data-fixed")) event.preventDefault();
         }}
@@ -367,7 +367,7 @@ export function Contents({
     </section>
   );
 
-  /** A row of Rover's own, which is always there. */
+  /** A row of Strander's own, which is always there. */
   function fixedRow(
     id: string,
     name: string,

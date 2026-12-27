@@ -1,9 +1,9 @@
 //! What the database keeps of each change, read as whoever undoes or sends on a change will read it.
 
-use rover_core::records::{ItemDetails, Records};
-use rover_core::values::{Id, Line};
 use rusqlite::Connection;
 use serde_json::{Value, from_str, from_value, json};
+use strander_core::records::{ItemDetails, Records};
+use strander_core::values::{Id, Line};
 
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
@@ -30,7 +30,7 @@ async fn records() -> (tempfile::TempDir, Records, Connection) {
         .create_project(id(WORKSPACE), id(PROJECT), details)
         .await)
         .unwrap();
-    let database = Connection::open(folder.path().join("rover.db")).unwrap();
+    let database = Connection::open(folder.path().join("strander.db")).unwrap();
     database.pragma_update(None, "foreign_keys", true).unwrap();
     database.execute("DELETE FROM operations", []).unwrap();
     (folder, records, database)
@@ -193,7 +193,7 @@ async fn should_keep_nothing_of_what_was_deleted_for_good() {
     }
     // Nor do the bytes of the file say it, once what was written lately is in it.
     (database.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))).unwrap();
-    let bytes = std::fs::read(folder.path().join("rover.db")).unwrap();
+    let bytes = std::fs::read(folder.path().join("strander.db")).unwrap();
     assert!(!bytes.windows(8).any(|bytes| bytes == b"a secret"));
 }
 

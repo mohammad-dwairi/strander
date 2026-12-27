@@ -4,7 +4,7 @@ import { errorWords, initialsOf, momentWords, sentenceMoment } from "./words";
 
 it.each([
   ["Checkout speed", "CS"],
-  ["Rover", "RO"],
+  ["Strander", "ST"],
   ["  a “quoted” name", "AQ"],
   ["مشروع جديد", "مج"],
   ["🚀", "🚀"],

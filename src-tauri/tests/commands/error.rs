@@ -1,4 +1,4 @@
-use rover_lib::commands::error::CommandError;
+use strander_lib::commands::error::CommandError;
 
 use super::*;
 
@@ -8,7 +8,7 @@ fn should_log_the_cause_of_an_internal_error_masked_under_its_id() {
     SECRETS.register("s3cr3t-of-a-service");
 
     let error = CommandError::internal(format!(
-        "refresh with s3cr3t-of-a-service failed in {HOME}/Rover"
+        "refresh with s3cr3t-of-a-service failed in {HOME}/Strander"
     ));
 
     let page = serde_json::to_value(&error).unwrap();
@@ -20,6 +20,6 @@ fn should_log_the_cause_of_an_internal_error_masked_under_its_id() {
     assert_eq!(line["level"], "ERROR");
     assert_eq!(
         line["message"],
-        format!("Internal error {id}: refresh with [masked] failed in ~/Rover")
+        format!("Internal error {id}: refresh with [masked] failed in ~/Strander")
     );
 }

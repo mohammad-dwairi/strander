@@ -1,17 +1,17 @@
-//! The databases that a released Rover wrote, one of every version, in `fixtures/databases`. Each has what [`fill`]
-//! writes, and is opened by every later Rover. A stored one never changes.
+//! The databases that a released Strander wrote, one of every version, in `fixtures/databases`. Each has what [`fill`]
+//! writes, and is opened by every later Strander. A stored one never changes.
 //!
 //! After a new version, write its own with
-//! `cargo test -p rover-core --test databases -- --ignored store_the_database_of_this_version`.
+//! `cargo test -p strander-core --test databases -- --ignored store_the_database_of_this_version`.
 
 use std::fs;
 use std::path::Path;
 
-use rover_core::records::Records;
-use rover_core::values::{Id, Line};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
+use strander_core::records::Records;
+use strander_core::values::{Id, Line};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
 const ACME: usize = 0xa1;
@@ -176,7 +176,7 @@ async fn should_open_the_database_of_every_version() {
         let folder = tempfile::tempdir().unwrap();
         let stored = stored.unwrap().path();
         println!("{}", stored.display());
-        fs::copy(stored, folder.path().join("rover.db")).unwrap();
+        fs::copy(stored, folder.path().join("strander.db")).unwrap();
         let records = Records::new(folder.path());
 
         check(&records).await;
@@ -199,8 +199,8 @@ async fn store_the_database_of_this_version() {
     check(&records).await;
     // The last one to close it puts everything into the one file.
     drop(records);
-    assert!(!folder.path().join("rover.db-wal").exists());
-    let written = fs::read(folder.path().join("rover.db")).unwrap();
+    assert!(!folder.path().join("strander.db-wal").exists());
+    let written = fs::read(folder.path().join("strander.db")).unwrap();
     // SQLite has `user_version` there in the header of every database.
     let version = u32::from_be_bytes(written[60..64].try_into().unwrap());
     let stored = Path::new(FIXTURES).join(format!("version-{version}.db"));

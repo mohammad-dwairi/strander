@@ -1,4 +1,4 @@
-//! What brings the database of an older Rover to the tables of this one. It is copied first, and then changed all at once
+//! What brings the database of an older Strander to the tables of this one. It is copied first, and then changed all at once
 //! or not at all.
 
 use std::fs::{self, File};
@@ -24,12 +24,12 @@ pub(super) const STEPS: &[Step] = &[
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
-/// default, so nothing is written here, and an older Rover refuses what it does not know.
+/// default, so nothing is written here, and an older Strander refuses what it does not know.
 fn let_documents_be_presented(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 
-/// A canvas is a kind of item from now on. No table changes, but an older Rover cannot read one, so it refuses them all.
+/// A canvas is a kind of item from now on. No table changes, but an older Strander cannot read one, so it refuses them all.
 fn know_canvases(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
@@ -45,9 +45,9 @@ fn know_pages(_: &Transaction<'_>) -> Result<(), RecordError> {
 }
 
 /// The database as it was before the last update. There is one alone, because it also has what was deleted for good since.
-pub(super) const COPY: &str = "rover-before-update.db";
+pub(super) const COPY: &str = "strander-before-update.db";
 /// The copy while it is written.
-const UNFINISHED: &str = "rover-before-update.db.part";
+const UNFINISHED: &str = "strander-before-update.db.part";
 
 /// Takes the `steps` that are left, while nobody else can write.
 pub(super) fn run(
@@ -62,7 +62,7 @@ pub(super) fn run(
     Ok(())
 }
 
-/// Puts a copy of the database beside it. SQLite makes it, so it also has what stands in `rover.db-wal` alone. It is on
+/// Puts a copy of the database beside it. SQLite makes it, so it also has what stands in `strander.db-wal` alone. It is on
 /// the disk before anything is changed.
 fn copy(data_folder: &Path) -> Result<(), RecordError> {
     let unfinished = data_folder.join(UNFINISHED);
@@ -251,7 +251,7 @@ mod tests {
             let failed = open(folder.path(), &[ADD_COLUMN, bad]);
 
             assert!(matches!(failed, Err(RecordError::UpdateFailed(_))));
-            let connection = open(folder.path(), &[]).expect("the older Rover opens it");
+            let connection = open(folder.path(), &[]).expect("the older Strander opens it");
             assert_eq!(version(&connection).unwrap(), 1);
             assert_eq!(names(&connection), ["Acme", "Private"]);
             assert!(connection.prepare("SELECT motto FROM workspaces").is_err());

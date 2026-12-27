@@ -1,10 +1,10 @@
-# Rover
+# Strander
 
-Rover is a desktop home for a person's knowledge and projects, built with Tauri 2: a Rust core and a React and
+Strander is a desktop home for a person's knowledge and projects, built with Tauri 2: a Rust core and a React and
 TypeScript page in the system webview. It is built for macOS first.
 
 These rules bind everyone who changes this repository, people and agents alike. The security rules of section 4 are
-promises to the person who uses Rover. Never weaken, skip or work around one to finish a task: stop and ask.
+promises to the person who uses Strander. Never weaken, skip or work around one to finish a task: stop and ask.
 
 ---
 
@@ -35,11 +35,11 @@ need. See a change working in the app too.
 ## 2. Layout
 
 ```
-crates/core/        rover-core: everything Rover does without a window. It never depends on Tauri
+crates/core/        strander-core: everything Strander does without a window. It never depends on Tauri
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
     store/          the database that keeps them, its tables in `schema.sql`, and what was changed
-    store/import/   the JSON files of an older Rover, read once into a new database
+    store/import/   the JSON files of an older Strander, read once into a new database
     store/update.rs the steps from one version of the database to the next
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
@@ -70,7 +70,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 ## 3. Conventions
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
-  a record of another workspace is not found. Rover starts with the choice of a workspace, `src/app/Entry.tsx`, and
+  a record of another workspace is not found. Strander starts with the choice of a workspace, `src/app/Entry.tsx`, and
   offers the one that was open last first. The only one there is opens without the choice. After that a person need not
   think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A project has a
   home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
@@ -107,23 +107,23 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
   drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
   The projects keep their order at the next launch, and the items do not, because no launch opens them again.
-- **Before something is deleted**, Rover says what goes, and then "This can’t be undone.", in these words each time.
+- **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time.
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
-  name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Rover asks
+  name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
   before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
   once can come in either order.
-- **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
+- **Where records are kept.** `strander_core::records::Records` is the only way to them. Its functions are what a service
   would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a
   database is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
 - **A folder** is made by a person, in a project or in a workspace itself, and can be in another one. An item and a folder
   each name the one they are in, or null for the top level: that is the whole structure. The kind of an item is never told
-  by where it is, but by its icon, and Rover makes no folder. Two folders beside each other never have the same name. A
+  by where it is, but by its icon, and Strander makes no folder. Two folders beside each other never have the same name. A
   move changes no revision, so it never stands in the way of what is being written. A deleted folder leaves what was in it
   where the folder was. A scratch is in no folder.
 - **The order is the person's own.** Folders and items stand between each other by their `place`, the lowest first. What is
@@ -160,7 +160,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   and loses them when one of its ends moves away alone. The layout runs in the page, so it leaves out the longest lines of
   a diagram that would hold the window.
 - **A text becomes a diagram** in `features/canvas/mermaid/`, when it is pasted or typed under "Diagram from text…". It is
-  Mermaid, because every AI writes it: flowcharts, classes, tables and states. The parser is Rover's own and takes what a
+  Mermaid, because every AI writes it: flowcharts, classes, tables and states. The parser is Strander's own and takes what a
   diagram says, not its styles, its settings or its links. A text that it cannot read is refused with the number of the
   line. A new kind of diagram is a file there.
 - **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
@@ -205,16 +205,16 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **One database**, `rover.db` in the data folder: SQLite, compiled into the app. `records/store.rs` opens it, and nothing
+- **One database**, `strander.db` in the data folder: SQLite, compiled into the app. `records/store.rs` opens it, and nothing
   else does. Each function there is one transaction. An id is that of one record of its kind in the whole database. A list
   never reads what is written in an item.
 - **A new version of the database** is a new step at the end of `STEPS` in `store/update.rs`, beside the change of
   `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
-  Before the first one that a database takes, Rover copies it to `rover-before-update.db`, in the place of the copy before.
+  Before the first one that a database takes, Strander copies it to `strander-before-update.db`, in the place of the copy before.
   A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
-  `tests/fixtures/databases`, with the command in `tests/databases.rs`: every later Rover opens each of them there. A
+  `tests/fixtures/databases`, with the command in `tests/databases.rs`: every later Strander opens each of them there. A
   stored one never changes.
-- **From Rover's first release on, a change that affects what people already wrote is tested and highlighted.** That is any
+- **From Strander's first release on, a change that affects what people already wrote is tested and highlighted.** That is any
   change to whether an existing item is still valid, or whether all of it is still there: its shape, its limits, how it is
   read or how it is written back. A test takes an item from before the change and compares all of its content after it, and
   the pull request says at its top what happens to existing items. Until that release the rule does not bind.
@@ -224,11 +224,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
   changes something its own.
 - **Deleted for good means so.** When an item, a reminder or a project is deleted, what the changes say of it goes too, and
-  its bytes in `rover.db` are written over. All other changes go after 90 days. The copy from before an update still has
+  its bytes in `strander.db` are written over. All other changes go after 90 days. The copy from before an update still has
   it, until the next one.
-- **The files of an older Rover** are read into a new database all at once, or the database is not made and the person is
+- **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is
   told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
-  `projects.json` without records stays behind, which an older Rover refuses, so that it never begins anew beside the
+  `projects.json` without records stays behind, which an older Strander refuses, so that it never begins anew beside the
   database. `tests/import.rs` has a file of every version there was: never change what these say.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
@@ -284,9 +284,9 @@ ask for is the person's shell in a terminal.
 - What a program writes in a terminal is drawn as text. It cannot reach the clipboard, name the window or open a link. What
   is pasted loses every sign that acts on a terminal, so it cannot end its own paste and run.
 - What is typed in a terminal and what it answers never gets into the log.
-- The environment is read in `rover_core::config` alone, which refuses a value it does not know. A shell inherits it
-  without Rover's own variables. Launch arguments are not read.
-- A database or a file that a newer Rover wrote, or that does not parse, is refused and never written over. SQLite's
+- The environment is read in `strander_core::config` alone, which refuses a value it does not know. A shell inherits it
+  without Strander's own variables. Launch arguments are not read.
+- A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over. SQLite's
   messages name tables and columns in the log, and an error of a value never repeats it.
 - The log never gets what a person wrote, nor a secret. It masks secrets as a net under that rule, and limits how much
   the page and the core can write.

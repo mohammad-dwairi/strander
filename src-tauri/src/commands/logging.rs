@@ -3,8 +3,8 @@
 use std::time::Instant;
 
 use log::Level;
-use rover_core::logging::{Admission, PAGE, PageLimit};
 use serde::Deserialize;
+use strander_core::logging::{Admission, PAGE, PageLimit};
 use tauri::{State, async_runtime};
 use ts_rs::TS;
 

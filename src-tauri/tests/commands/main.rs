@@ -17,12 +17,12 @@ use std::fs;
 use std::path::Path;
 use std::sync::{Arc, LazyLock, OnceLock};
 
-use rover_core::config::LogLevel;
-use rover_core::logging::{Masker, PageLimit, Secrets};
-use rover_core::records::Records;
-use rover_core::terminals::Terminals;
-use rover_lib::window;
 use serde_json::Value;
+use strander_core::config::LogLevel;
+use strander_core::logging::{Masker, PageLimit, Secrets};
+use strander_core::records::Records;
+use strander_core::terminals::Terminals;
+use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
 use tauri::webview::InvokeRequest;
@@ -229,13 +229,16 @@ fn log_folder() -> &'static Path {
         .get_or_init(|| {
             let folder = tempfile::tempdir().unwrap();
             let app = mock_builder()
-                .build(rover_lib::context())
+                .build(strander_lib::context())
                 .expect("the app builds");
             let masker = Masker::new(Some(Path::new(HOME)), SECRETS.clone());
-            let (_, level, logger) =
-                rover_lib::logging::builder(folder.path().to_path_buf(), LogLevel::Debug, masker)
-                    .split(app.handle())
-                    .expect("the log opens");
+            let (_, level, logger) = strander_lib::logging::builder(
+                folder.path().to_path_buf(),
+                LogLevel::Debug,
+                masker,
+            )
+            .split(app.handle())
+            .expect("the log opens");
             tauri_plugin_log::attach_logger(level, logger).expect("no other logger is installed");
             folder
         })
@@ -264,8 +267,8 @@ fn app(folder: &Path) -> App<MockRuntime> {
         .manage(PageLimit::default())
         .manage(Records::new(folder))
         .manage(Arc::new(Terminals::new(folder, false)))
-        .invoke_handler(rover_lib::commands::handler())
-        .build(rover_lib::context())
+        .invoke_handler(strander_lib::commands::handler())
+        .build(strander_lib::context())
         .expect("the app builds")
 }
 

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use rover_core::config::Config;
-use rover_core::logging::{Masker, PageLimit, Secrets};
-use rover_core::records::Records;
-use rover_core::terminals::Terminals;
+use strander_core::config::Config;
+use strander_core::logging::{Masker, PageLimit, Secrets};
+use strander_core::records::Records;
+use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -21,7 +21,7 @@ mod window_state;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let config = Config::load(CONFIGURATION).unwrap_or_else(|error| {
-        eprintln!("Rover cannot start. {error}");
+        eprintln!("Strander cannot start. {error}");
         std::process::exit(1);
     });
 
@@ -66,7 +66,7 @@ pub fn context<R: Runtime>() -> tauri::Context<R> {
 
 #[cfg(test)]
 mod tests {
-    use rover_core::config::Configuration;
+    use strander_core::config::Configuration;
 
     use super::CONFIGURATION;
 

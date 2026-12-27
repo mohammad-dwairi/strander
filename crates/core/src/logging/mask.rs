@@ -214,7 +214,10 @@ mod tests {
     #[test]
     fn should_write_the_home_folder_as_a_tilde() {
         let cases = [
-            ("read /Users/someone/Rover/a.json", "read ~/Rover/a.json"),
+            (
+                "read /Users/someone/Strander/a.json",
+                "read ~/Strander/a.json",
+            ),
             ("home is /Users/someone.", "home is ~."),
             ("home is /Users/someone", "home is ~"),
             ("read /users/SOMEONE/a", "read ~/a"),

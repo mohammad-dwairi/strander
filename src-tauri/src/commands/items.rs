@@ -1,8 +1,8 @@
 //! The items of a project or of a workspace itself, and the links between them.
 
-use rover_core::records::{Item, ItemDetails, ItemSummary, RecentItem, Records};
-use rover_core::values::Id;
 use serde::Deserialize;
+use strander_core::records::{Item, ItemDetails, ItemSummary, RecentItem, Records};
+use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 
