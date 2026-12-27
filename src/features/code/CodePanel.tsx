@@ -17,6 +17,11 @@ import type { CodeFolder } from "../../ipc/types/CodeFolder";
 import type { CommandError } from "../../ipc/types/CommandError";
 import { errorWords } from "../words";
 import styles from "./CodePanel.module.css";
+import { type ChangeColour, coloursOf, namesColour } from "../git/changes";
+import { GitBar } from "../git/GitBar";
+import { GitError } from "../git/GitProblem";
+import { useGitState } from "../git/queries";
+import type { CodeFiles } from "./codeFiles";
 import { FileIcon } from "./FileIcon";
 import { codebaseName, foldersTo, nameOf } from "./places";
 import { useCodeFolders } from "./queries";
@@ -45,6 +50,9 @@ export interface CodePanelProps {
   ) => void;
   readonly onLink: () => void;
   readonly onUnlink: (codebase: Codebase) => void;
+  readonly files: CodeFiles;
+  /** Shows what was changed since the last commit. */
+  readonly onCommit: () => void;
   readonly onHide: () => void;
 }
 
@@ -63,10 +71,14 @@ export function CodePanel({
   onOpenFolders,
   onLink,
   onUnlink,
+  files,
+  onCommit,
   onHide,
 }: CodePanelProps) {
   /** Counts how often the person asked for the open file. */
   const [asked, setAsked] = useState(0);
+  const place = codebase && { workspaceId, projectId, id: codebase.id };
+  const git = useGitState(place);
   return (
     <section aria-label="Code" className={styles.panel}>
       <header className={styles.header}>
@@ -138,10 +150,26 @@ export function CodePanel({
           </TextButton>
         </div>
       )}
-      {codebase && (
+      {place && git.data && (
+        <GitBar
+          key={`git-${place.id}`}
+          codebase={place}
+          state={git.data}
+          files={files}
+          onCommit={onCommit}
+        />
+      )}
+      {git.error && error === null && (
+        <div className={styles.problem}>
+          <GitError error={git.error} />
+        </div>
+      )}
+      {codebase && place && (
         <Files
           key={codebase.id}
-          codebase={{ workspaceId, projectId, id: codebase.id }}
+          codebase={place}
+          colours={coloursOf(git.data?.changes)}
+          ignored={git.data?.ignored}
           name={codebaseName(codebase)}
           openPath={openPath}
           onOpen={onOpen}
@@ -157,6 +185,9 @@ export function CodePanel({
 interface FilesProps {
   readonly codebase: CodebaseOfProject;
   readonly name: string;
+  readonly colours: ReadonlyMap<string, ChangeColour>;
+  /** The ways of what Git ignores. */
+  readonly ignored?: readonly string[];
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
   readonly open: ReadonlySet<string>;
@@ -182,6 +213,8 @@ interface Row {
 function Files({
   codebase,
   name,
+  colours,
+  ignored,
   openPath,
   onOpen,
   open,
@@ -220,6 +253,7 @@ function Files({
     if (!isSeen) box.scrollTop = top - (box.clientHeight - ROW_HEIGHT) / 2;
   });
 
+  const allIgnored = new Set(ignored);
   const folders = new Map(foldersIn(rows));
   // Each folder of a row is opened by itself: they come apart as soon as a file is put between them.
   const toggle = (path: string) =>
@@ -294,7 +328,12 @@ function Files({
             <span className={styles.chevron} />
           )}
           <FileIcon name={nameOf(path)} isFolder={isFolder} isOpen={isOpen} />
-          <span className={styles.name}>{title}</span>
+          <span
+            className={styles.name}
+            data-change={namesColour(colours, allIgnored, path)}
+          >
+            {title}
+          </span>
         </TreeItemContent>
         {rows.map(drawRow)}
       </TreeItem>

@@ -5,6 +5,7 @@ use std::fmt::Display;
 use serde::Serialize;
 use serde_json::{Value, json};
 use strander_core::code::CodeError;
+use strander_core::git::GitError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
 use ts_rs::TS;
@@ -152,6 +153,39 @@ impl From<CodeError> for CommandError {
             CodeError::System(_) => return Self::internal(error),
         };
         Self::user(code, error.to_string())
+    }
+}
+
+impl From<GitError> for CommandError {
+    fn from(error: GitError) -> Self {
+        let message = error.to_string();
+        let code = match error {
+            GitError::Missing => "git.missing",
+            GitError::NoRepository => "git.no-repository",
+            GitError::HalfDone => "git.half-done",
+            GitError::NoIdentity => "git.no-identity",
+            GitError::Nothing => "git.nothing",
+            GitError::NoBranch => "git.no-branch",
+            GitError::NoBranchName => "git.no-branch-name",
+            GitError::BranchTaken => "git.branch-taken",
+            GitError::WouldOverwrite => "git.would-overwrite",
+            GitError::NoRemote => "git.no-remote",
+            GitError::NoUpstream => "git.no-upstream",
+            GitError::Unreachable => "git.unreachable",
+            GitError::NotAllowed => "git.not-allowed",
+            GitError::Behind => "git.behind",
+            GitError::Diverged => "git.diverged",
+            GitError::Conflict => "git.conflict",
+            GitError::TooSlow => "git.too-slow",
+            // For the person alone: it can have anything in it, so it never gets into the log.
+            GitError::Refused(said) => {
+                let details = Some(json!({ "said": said }));
+                return Self::new(ErrorKind::User, "git.refused", message, details);
+            }
+            GitError::Code(error) => return error.into(),
+            GitError::System(_) => return Self::internal(message),
+        };
+        Self::user(code, message)
     }
 }
 

@@ -32,6 +32,27 @@ body {
   cursor: auto;
 }
 
+/* What was changed since the last commit is named and marked in one colour. */
+[data-change="added"] {
+  --change: var(--git-added);
+}
+
+[data-change="modified"] {
+  --change: var(--git-modified);
+}
+
+[data-change="removed"] {
+  --change: var(--git-removed);
+}
+
+[data-change="conflicted"] {
+  --change: var(--git-conflicted);
+}
+
+[data-change="ignored"] {
+  --change: var(--git-ignored);
+}
+
 /* What has a colour of a canvas is drawn in it, and its ground too. */
 [data-colour="red"] {
   --ink: var(--canvas-red);

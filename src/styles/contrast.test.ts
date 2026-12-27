@@ -114,6 +114,21 @@ it.each<Pair>([
   ["text-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
   ["paper-dark-default", 4.5, ["canvas-yellow-ground"]],
   ...ofCode.map((name): Pair => [name, 4.5, ["bg-panel", "code-line"]]),
+  // The numbers of the lines stand beside the ground of a change, and not on it.
+  ...ofCode
+    .filter((name) => name !== "code-gutter")
+    .map((name): Pair => [
+      name,
+      4.5,
+      ["diff-added", "diff-modified", "diff-removed"],
+    ]),
+  ...["added", "modified", "removed", "conflicted", "ignored"].map(
+    (name): Pair => [
+      `git-${name}`,
+      4.5,
+      ["bg-panel", "bg-row-hover", "bg-row-selected", "bg-tab"],
+    ],
+  ),
   ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(

@@ -1,0 +1,39 @@
+.diff {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sides {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  height: 34px;
+  padding-right: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* Each stands over the start of its half. */
+.sides > span {
+  position: absolute;
+  left: 14px;
+}
+
+.sides > span + span {
+  left: calc(50% + 14px);
+}
+
+.view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.view > * {
+  min-height: 100%;
+}

@@ -17,6 +17,7 @@ use serde::Serialize;
 use tokio::task;
 use ts_rs::TS;
 
+pub(crate) use file::plain_text;
 pub use file::{FileText, Stamp};
 pub use way::Way;
 pub(crate) use way::is_of_git;

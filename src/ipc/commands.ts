@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Branch } from "./types/Branch";
+import type { BranchOfCodebase } from "./types/BranchOfCodebase";
 import type { Codebase } from "./types/Codebase";
 import type { CodebaseOfProject } from "./types/CodebaseOfProject";
 import type { CodebasesOfProject } from "./types/CodebasesOfProject";
@@ -8,11 +10,13 @@ import type { CodeFileRead } from "./types/CodeFileRead";
 import type { CodeFolder } from "./types/CodeFolder";
 import type { CodeFolders } from "./types/CodeFolders";
 import type { CommandError } from "./types/CommandError";
+import type { CommittedFile } from "./types/CommittedFile";
 import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
 import type { FolderMove } from "./types/FolderMove";
 import type { FolderSort } from "./types/FolderSort";
+import type { GitState } from "./types/GitState";
 import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
 import type { ItemDeletion } from "./types/ItemDeletion";
@@ -22,6 +26,7 @@ import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
+import type { NewCommit } from "./types/NewCommit";
 import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
@@ -34,12 +39,14 @@ import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
+import type { Pull } from "./types/Pull";
 import type { RecentItem } from "./types/RecentItem";
 import type { RecentItems } from "./types/RecentItems";
 import type { Reminder } from "./types/Reminder";
 import type { ReminderChange } from "./types/ReminderChange";
 import type { ReminderDeletion } from "./types/ReminderDeletion";
 import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
+import type { Rollback } from "./types/Rollback";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
 import type { TerminalInput } from "./types/TerminalInput";
 import type { TerminalSize } from "./types/TerminalSize";
@@ -54,6 +61,8 @@ interface Commands {
   change_reminder: { args: ReminderChange; result: Reminder };
   change_workspace: { args: WorkspaceChange; result: Workspace };
   close_terminal: { args: OpenTerminal; result: null };
+  commit_files: { args: NewCommit; result: null };
+  create_branch: { args: BranchOfCodebase; result: null };
   create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
@@ -63,10 +72,12 @@ interface Commands {
   delete_item: { args: ItemDeletion; result: null };
   delete_project: { args: ProjectDeletion; result: null };
   delete_reminder: { args: ReminderDeletion; result: null };
+  fetch_commits: { args: CodebaseOfProject; result: null };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
+  list_branches: { args: CodebaseOfProject; result: Branch[] };
   list_code_folders: { args: CodeFolders; result: CodeFolder[] };
   list_codebases: { args: CodebasesOfProject; result: Codebase[] };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
@@ -76,6 +87,13 @@ interface Commands {
   list_reminders: { args: RemindersOfWorkspace; result: Reminder[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
   move_folder: { args: FolderMove; result: null };
+  pull_commits: { args: Pull; result: null };
+  push_commits: { args: CodebaseOfProject; result: null };
+  /** Nothing when the last commit has no such file. */
+  read_committed_file: { args: CommittedFile; result: string | null };
+  /** Nothing when it has no Git. */
+  read_git_state: { args: CodebaseOfProject; result: GitState | null };
+  rollback_files: { args: Rollback; result: null };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
   open_terminal: { args: NewTerminal; result: null };
@@ -86,6 +104,7 @@ interface Commands {
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] };
   resize_terminal: { args: TerminalSize; result: null };
+  switch_branch: { args: BranchOfCodebase; result: null };
   unlink_codebase: { args: CodebaseOfProject; result: null };
   unlink_items: { args: ItemLink; result: null };
   write_code_file: { args: CodeFileChange; result: string };
@@ -103,6 +122,8 @@ export const commandNames = Object.keys({
   change_reminder: true,
   change_workspace: true,
   close_terminal: true,
+  commit_files: true,
+  create_branch: true,
   create_folder: true,
   create_item: true,
   create_project: true,
@@ -112,9 +133,11 @@ export const commandNames = Object.keys({
   delete_item: true,
   delete_project: true,
   delete_reminder: true,
+  fetch_commits: true,
   is_terminal_busy: true,
   link_codebase: true,
   link_items: true,
+  list_branches: true,
   list_code_folders: true,
   list_codebases: true,
   list_folders: true,
@@ -126,12 +149,18 @@ export const commandNames = Object.keys({
   move_folder: true,
   move_item: true,
   open_terminal: true,
+  pull_commits: true,
+  push_commits: true,
   read_code_file: true,
+  read_committed_file: true,
+  read_git_state: true,
   read_item: true,
   read_last_saved: true,
+  rollback_files: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,
+  switch_branch: true,
   unlink_codebase: true,
   unlink_items: true,
   write_code_file: true,

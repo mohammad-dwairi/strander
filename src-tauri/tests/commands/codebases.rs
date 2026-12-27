@@ -6,7 +6,7 @@ const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const PROJECT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
 const CODEBASE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0";
 
-fn with_project(window: &WebviewWindow<MockRuntime>) {
+pub fn with_project(window: &WebviewWindow<MockRuntime>) {
     let workspace = json!({"id": WORKSPACE, "name": "Acme"});
     call(window, "create_workspace", json!({ "args": workspace })).unwrap();
     let details = json!({"name": "Checkout", "description": ""});
@@ -14,11 +14,11 @@ fn with_project(window: &WebviewWindow<MockRuntime>) {
     call(window, "create_project", json!({ "args": project })).unwrap();
 }
 
-fn codebase() -> Value {
+pub fn codebase() -> Value {
     json!({"workspaceId": WORKSPACE, "projectId": PROJECT, "id": CODEBASE})
 }
 
-fn of_codebase(more: Value) -> Value {
+pub fn of_codebase(more: Value) -> Value {
     let mut args = more;
     args["codebase"] = codebase();
     json!({ "args": args })

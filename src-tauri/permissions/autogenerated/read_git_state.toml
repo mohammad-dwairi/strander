@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-git-state"
+description = "Enables the read_git_state command without any pre-configured scope."
+commands.allow = ["read_git_state"]
+
+[[permission]]
+identifier = "deny-read-git-state"
+description = "Denies the read_git_state command without any pre-configured scope."
+commands.deny = ["read_git_state"]

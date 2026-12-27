@@ -99,6 +99,38 @@ const reasons: Record<string, string> = {
     "Your Mac does not let Strander at this file. Look at its permissions, then try again.",
   "code.changed":
     "Another program changed this file while you wrote in it. Choose which text stays.",
+  "git.missing":
+    "Git is not installed on this Mac. Install it, for example with “xcode-select --install” in the terminal, then try again.",
+  "git.no-repository": "This codebase has no Git any more.",
+  "git.half-done":
+    "A merge or a rebase is in progress. Finish or abort it in the terminal or in your IDE first.",
+  "git.no-identity":
+    "Git does not know who commits. Set your name and address in the terminal, with “git config --global user.name” and “git config --global user.email”, then commit again.",
+  "git.nothing": "The files that you chose have no uncommitted changes.",
+  "git.no-branch": "This branch does not exist any more.",
+  "git.no-branch-name":
+    "Git takes no such name for a branch. Use letters, digits, dashes and slashes.",
+  "git.branch-taken": "There is a branch with that name already.",
+  "git.would-overwrite":
+    "Uncommitted changes would be overwritten. Commit them or roll them back first.",
+  "git.no-remote":
+    "This repository has no remote. Add one in the terminal with “git remote add origin” and its address.",
+  "git.no-upstream":
+    "This branch has no upstream yet, so there is nothing to pull. Push it first.",
+  "git.unreachable":
+    "The remote could not be reached. Look at your connection and at the address of the remote, then try again.",
+  "git.not-allowed":
+    "The remote refused your credentials. Sign in with Git in the terminal once, or add your SSH key, then try again.",
+  "git.behind":
+    "The push was rejected, because the remote has commits that you do not have. Pull first, then push again.",
+  "git.diverged":
+    "Your branch and its upstream have diverged. Merge adds a merge commit. Rebase puts your commits on top of the upstream.",
+  "git.conflict":
+    "The pull ran into merge conflicts, so it was aborted and your branch is as it was. Pull in the terminal or in your IDE to resolve them.",
+  "git.too-slow": "Git took too long, so Strander stopped it.",
+  "git.refused": "Git refused this.",
+  "git.unsaved":
+    "A file that is open could not be saved, so nothing was done. Look at it first.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",

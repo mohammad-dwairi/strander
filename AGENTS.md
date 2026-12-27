@@ -37,6 +37,8 @@ need. See a change working in the app too.
 ```
 crates/core/        strander-core: everything Strander does without a window. It never depends on Tauri
   src/code/         the files of the codebases that a person linked, and nothing beside them
+  src/git.rs        Git in those codebases: what was changed, commits, branches, pull and push
+    git/run.rs      the one place that starts Git
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
     store/          the database that keeps them, its tables in `schema.sql`, and what was changed
@@ -128,6 +130,21 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
   every two seconds, and follows the disk while nothing is typed in it. Otherwise the person chooses which text stays, and
   neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
+- **Git** is the person's own, `strander_core::git`, with their settings and keys, so it does here what it does in a terminal. It
+  is there when Git's own folder is right in the folder of a codebase, and a repository around it is not taken. The row under the
+  name of the codebase has the branch, pull and push, and counts what was changed. The panel "Commit", the third at the left,
+  has the changed files below their groups, with the tools of IntelliJ above them, and the message. Only "Rollback" loses a change, for the
+  files that are selected and after a question. Strander never forces a push and never leaves a merge half done: a pull with a merge
+  conflict is aborted. A new kind of task follows that. The page uses Git’s own terms, such as HEAD, remote, upstream and merge conflict.
+- **What was changed** is read every two seconds while the code, the commit or a file is on screen, and less often where Git is slow.
+  `features/git/changes.ts` gives each kind its colour, `--git-*`, with a word beside it where there is room. What Git ignores has one
+  too, and a folder that is ignored as a whole is one entry, which Git does not look into. A commit has the
+  files that the person chose, whole, as the disk has them: the ones that Git knows unless they say no, and a new one only when
+  they say so. What else is staged stays so. What is typed is saved before Git takes the files.
+- **A task of Git** goes through `useGitTasks`, one after another for each codebase, so that its end and its failure are the same in every
+  view. Strander knows a failure by Git's English words, `REASONS` in `git.rs`. One that it does not know is told with these.
+- **What changed in a file** has a tab of its own, "changes", with both states beside each other, and marks beside the lines in the editor.
+  Both are `@codemirror/merge`, which gives up exactness on a large text before it holds the window.
 - **Code keeps what the file has**: its line ends, its byte order mark and its rights. A file with more than one kind of line end is
   only read, and so is a locked one. What is no text in UTF-8, or larger than 2 MB, is not opened.
 - **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
@@ -272,8 +289,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
 everything through commands, holds no secret and never reaches the network. It never reads a file itself: the core reads
-and writes for it what is in the codebases that a person linked, and nothing else. The one process that it can ask for is the
-person's shell in a terminal.
+and writes for it what is in the codebases that a person linked, and nothing else. The processes that it can ask for are the
+person's shell in a terminal, and Git in a codebase that they linked.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
@@ -308,6 +325,15 @@ person's shell in a terminal.
   cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
 - Git's own folder, `.git`, is neither listed nor read nor written, under any spelling that the disk of a Mac takes for it, because
   what stands in it can start programs.
+- The core runs Git in the folder of a linked codebase alone, never in a repository around it, and decides every argument. The
+  page names a codebase by its id, a file by its way and a branch by its name, which never starts with a dash. Git is given the
+  names of files as names, not as patterns.
+- What is read of Git while a person only looks starts no other program and reaches no network, whatever the settings of a
+  repository say: no watcher of files, no filter, no hook, no missing part from a remote. `tests/git.rs` proves it. What the
+  person asks for runs the hooks of the repository, as everywhere. Only they ask for a commit, a pull or a push, with a button
+  or a key: nothing fetches by itself.
+- Git can ask nothing: a password or a key comes from the person's keychain or agent. Strander keeps neither.
+- What Git and a hook say reaches the person as text and never the log, and so do the names of branches and files.
 - Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn
   the direction of a text, are drawn, so that code does what it seems to do. The clipboard gives it plain text alone.
 - What stands in a file, and its name, never gets into the log.

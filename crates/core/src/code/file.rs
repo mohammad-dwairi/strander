@@ -67,17 +67,28 @@ enum LineEnd {
 pub(super) fn read(path: &Path) -> Result<CodeFile, CodeError> {
     let (bytes, is_locked) = bytes(path)?;
     let stamp = Stamp::of(&bytes);
-    let text = text(bytes)?;
-    let body = text.strip_prefix(MARK).unwrap_or(&text);
-    let end = line_end(body);
+    let (text, end) = body_of(&text(bytes)?);
     Ok(CodeFile {
-        text: match end {
-            LineEnd::Unix => body.to_owned(),
-            LineEnd::Windows | LineEnd::Mixed => body.replace("\r\n", "\n").replace('\r', "\n"),
-        },
+        text,
         stamp,
         can_write: !is_locked && end != LineEnd::Mixed,
     })
+}
+
+/// The text that a file with `bytes` has, with `\n` as its line end.
+pub(crate) fn plain_text(bytes: Vec<u8>) -> Result<String, CodeError> {
+    Ok(body_of(&text(bytes)?).0)
+}
+
+/// The text without the mark at its start, with `\n` as its line end, and the one that it has.
+fn body_of(text: &str) -> (String, LineEnd) {
+    let body = text.strip_prefix(MARK).unwrap_or(text);
+    let end = line_end(body);
+    let body = match end {
+        LineEnd::Unix => body.to_owned(),
+        LineEnd::Windows | LineEnd::Mixed => body.replace("\r\n", "\n").replace('\r', "\n"),
+    };
+    (body, end)
 }
 
 pub(super) fn write(

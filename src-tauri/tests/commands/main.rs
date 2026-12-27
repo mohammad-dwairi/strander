@@ -7,6 +7,7 @@ mod codebases;
 mod command_list;
 mod error;
 mod folders;
+mod git;
 mod items;
 mod logging;
 mod projects;
@@ -74,6 +75,16 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "commit_files",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "message": "Ask once", "paths": ["src/main.rs"]}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_branch",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "name": "faster"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null, "name": "Payments"}"#,
         fails_with: Some("workspace.not-found"),
@@ -122,6 +133,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "fetch_commits",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "is_terminal_busy",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
         fails_with: None,
@@ -134,6 +150,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "link_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_branches",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -192,8 +213,28 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "pull_commits",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "kind": "usual"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "push_commits",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "read_code_file",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "known": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_committed_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_git_state",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -217,8 +258,18 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("terminal.not-found"),
     },
     Command {
+        name: "rollback_files",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "paths": ["src/main.rs"]}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "sort_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "switch_branch",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "name": "faster"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
