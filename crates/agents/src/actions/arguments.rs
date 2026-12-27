@@ -560,6 +560,18 @@ pub(crate) struct TickCriterion {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct PullRequestOfTicket {
+    /// The name of the ticket, such as PAY-12, or its id.
+    pub(super) ticket: String,
+    /// The number of the pull request, such as 128.
+    #[schemars(range(min = 1, max = 2_147_483_647))]
+    pub(super) number: u32,
+    /// The repository that it is in, such as acme/shop. Needed only when there are several.
+    pub(super) repository: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct LinkRecords {
     /// The id of a plan, a document or a canvas, or the name of a ticket, such as PAY-12.
     pub(super) one: String,

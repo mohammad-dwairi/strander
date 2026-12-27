@@ -15,7 +15,7 @@ use crate::values::{Id, Text};
 impl Store {
     pub(in crate::records) fn read_review(&self, at: &ReviewAt) -> Result<Review, RecordError> {
         self.read_place(at.workspace, Some(at.project), |transaction, _| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             whole(transaction, at)
         })
     }
@@ -27,7 +27,7 @@ impl Store {
         summary: Text<20_000>,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             let before = whole(transaction, at)?;
             if before.revision != revision {
                 return Err(RecordError::ReviewChanged);
@@ -55,7 +55,7 @@ impl Store {
         text: CommentText,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             let before = whole(transaction, at)?;
             if before.comments.iter().any(|comment| comment.id == id) {
                 return Ok(before);
@@ -119,7 +119,7 @@ impl Store {
         text: CommentText,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             let before = comment_at(transaction, at, id, revision)?;
             let now = OffsetDateTime::now_utc();
             let after = ReviewComment {
@@ -149,7 +149,7 @@ impl Store {
         revision: u32,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             comment_at(transaction, at, id, revision)?;
             let operation = place.begin(transaction, OffsetDateTime::now_utc())?;
             delete_comment(transaction, &operation, id)?;
@@ -165,7 +165,7 @@ impl Store {
         is_whole: bool,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
-            check_codebase(transaction, at)?;
+            check_codebase(transaction, at.project, at.codebase)?;
             let Some(review) = find(transaction, at)? else {
                 return whole(transaction, at);
             };
@@ -224,11 +224,12 @@ pub(super) fn delete_comment(
 
 pub(super) fn check_codebase(
     transaction: &Transaction<'_>,
-    at: &ReviewAt,
+    project: Id,
+    codebase: Id,
 ) -> Result<(), RecordError> {
     let is_there = transaction
         .prepare_cached("SELECT 1 FROM codebases WHERE project_id = ?1 AND id = ?2")?
-        .exists([at.project, at.codebase])?;
+        .exists([project, codebase])?;
     is_there.then_some(()).ok_or(RecordError::CodebaseNotFound)
 }
 

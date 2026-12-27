@@ -58,7 +58,7 @@ impl Store {
                    AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
                    AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
                  -- What an app takes back is told by the change itself, but for what it had created, which is gone.
-                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pin')
+                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pullrequest', 'pin')
                  AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
                    WHERE made.operation_id = undoes AND made.record = changes.record
                    AND made.record_id = changes.record_id AND made.action = 'create'))

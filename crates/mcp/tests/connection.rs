@@ -1199,3 +1199,65 @@ async fn should_ask_github_nothing_for_an_app_before_the_person_turned_it_on() {
     assert!(!is_done && text.contains("did not turn this on"), "{text}");
     assert!(!mac.folder.path().join("asked").exists());
 }
+
+#[tokio::test]
+async fn should_link_a_ticket_to_a_pull_request_and_ask_github_nothing() {
+    let mac = mac().await;
+    let codebase = with_pull_request(&mac, true).await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let (tracker, ()) = tokio::join!(
+        done(
+            &app,
+            "create_tracker",
+            json!({ "project": mac.project, "name": "Shop", "key": "SHOP", "uses_sprints": false })
+        ),
+        allow(&mac.agents, "Claude Code")
+    );
+    let new = json!({ "tracker": tracker["id"], "kind": "task", "title": "Keep it open" });
+    done(&app, "create_ticket", new).await;
+    let to = |number: u32| json!({ "ticket": "SHOP-1", "number": number });
+    let links = async || {
+        let read = done(&app, "read_ticket", json!({ "ticket": "SHOP-1" })).await;
+        read["pull_requests"].clone()
+    };
+    let shop = json!([{ "repository": "acme/shop", "number": 128 }]);
+
+    for _ in 0..2 {
+        let linked = done(&app, "link_pull_request", to(128)).await;
+        assert_eq!(linked["pull_requests"], shop);
+    }
+    // GitHub would refuse the question about all links for a number that it cannot count to.
+    for number in [0, 3_000_000_000] {
+        let (is_done, text) = call(&app, "link_pull_request", to(number)).await;
+        assert!(!is_done && text.contains("no pull request"), "{text}");
+    }
+    let mut elsewhere = to(7);
+    elsewhere["repository"] = json!("else/where");
+    let (is_done, text) = call(&app, "link_pull_request", elsewhere).await;
+    assert!(!is_done && text.contains("acme/shop"), "{text}");
+    assert_eq!(links().await, shop);
+
+    let changes = done(&app, "list_changes", json!({ "project": mac.project })).await;
+    let change = &changes["changes"][0];
+    assert_eq!(change["did"]["do"], "link", "{changes}");
+    done(&app, "undo_change", json!({ "change": change["change"] })).await;
+    assert_eq!(links().await, Value::Null);
+
+    // What is linked can be taken away also when the person turned this off, and nothing is linked then.
+    let mut named = to(128);
+    named["repository"] = json!("Acme/Shop");
+    done(&app, "link_pull_request", named).await;
+    let off = mac
+        .records
+        .allow_pull_requests(mac.workspace, mac.project, codebase, None);
+    off.await.unwrap();
+    let (is_done, text) = call(&app, "link_pull_request", to(129)).await;
+    assert!(!is_done && text.contains("did not turn this on"), "{text}");
+    let left = done(&app, "unlink_pull_request", to(128)).await;
+    assert_eq!(left["pull_requests"], json!([]));
+    let (is_done, text) = call(&app, "unlink_pull_request", to(128)).await;
+    assert!(!is_done && text.contains("not linked"), "{text}");
+
+    assert!(!mac.folder.path().join("asked").exists());
+}

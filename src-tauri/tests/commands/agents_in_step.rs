@@ -28,16 +28,14 @@ enum Why {
     DecidesOnApps,
     /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
-    /// The person alone says about which pull requests Strander asks GitHub while a tracker is on screen.
-    GoesOnline,
     /// The page tells the core what is on screen, or what went wrong in it.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    DecidesOnApps, Deletes, GoesOnline, HasItsOwnTools, IsOfThePage, ReachesTheMac,
-    SpeaksForThePerson, Workspace,
+    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, SpeaksForThePerson,
+    Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -116,7 +114,7 @@ const HAS: &[(&str, Has)] = &[
     ("is_terminal_busy", Nothing(HasItsOwnTools)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
-    ("link_pull_request", Nothing(GoesOnline)),
+    ("link_pull_request", Actions(&["link_pull_request"])),
     ("link_ticket", Actions(&["link", "unlink"])),
     ("list_activity", Actions(&["list_changes"])),
     ("list_announcements", Actions(&["list_contents"])),
@@ -179,7 +177,7 @@ const HAS: &[(&str, Has)] = &[
     ("switch_branch", Nothing(HasItsOwnTools)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
-    ("unlink_pull_request", Nothing(GoesOnline)),
+    ("unlink_pull_request", Actions(&["unlink_pull_request"])),
     ("unlink_codebase", Nothing(ReachesTheMac)),
     ("unlink_items", Actions(&["unlink"])),
     ("watch_agents", Nothing(IsOfThePage)),
