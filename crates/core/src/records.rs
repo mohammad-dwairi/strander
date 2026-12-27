@@ -164,7 +164,7 @@ impl Records {
             .await
     }
 
-    /// Replaces the details of the project `id` of `workspace`, when it still is at `revision`.
+    /// Replaces the details and the colour of the project `id` of `workspace`, when it still is at `revision`.
     ///
     /// # Errors
     ///
@@ -176,8 +176,9 @@ impl Records {
         id: Id,
         revision: u32,
         details: ProjectDetails,
+        colour: Colour,
     ) -> Result<Project, RecordError> {
-        self.on_disk(move |store| store.change_project(workspace, id, revision, details))
+        self.on_disk(move |store| store.change_project(workspace, id, revision, details, colour))
             .await
     }
 

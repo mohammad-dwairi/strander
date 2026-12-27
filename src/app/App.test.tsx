@@ -147,6 +147,7 @@ beforeEach(() => {
           ...project,
           revision: project.revision + 1,
           details: change.details,
+          colour: change.colour,
         };
         kept = kept.map((other) => (other === project ? changed : other));
         return changed;
@@ -484,6 +485,27 @@ describe("a project", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await (await mainAgain()).findByText("Raft, by hand.");
+  });
+
+  it("should get another colour in its settings, and keep the one it has on Cancel", async () => {
+    const colour = () => document.documentElement.dataset.project;
+    await show("Teach consensus");
+    const choose = async () => {
+      await pickSetting("Project settings…");
+      expect(
+        screen.getByRole<HTMLInputElement>("radio", { name: "Red" }).checked,
+      ).toBe(true);
+      await user.click(screen.getByRole("radio", { name: "Blue" }));
+    };
+
+    await choose();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(colour()).toBe("red");
+
+    await choose();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(colour()).toBe("blue"));
+    expect(kept.find(({ id }) => id === teach.id)?.colour).toBe("blue");
   });
 
   it("should have no settings on Home", async () => {

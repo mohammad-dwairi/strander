@@ -1,3 +1,41 @@
+.colour {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+.colours {
+  display: flex;
+  gap: 12px;
+}
+
+/* The mark of the project in each colour. A ring is around the chosen one, and another one around the focus. */
+.choice {
+  border-radius: 9px;
+}
+
+.choice[data-hovered] {
+  box-shadow:
+    0 0 0 2px var(--bg-raised),
+    0 0 0 4px var(--line-control);
+}
+
+.choice[data-selected] {
+  box-shadow:
+    0 0 0 2px var(--bg-raised),
+    0 0 0 4px var(--text-strong);
+}
+
+.choice[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
 /* Apart from what is changed often, at the end. */
 .danger {
   display: flex;

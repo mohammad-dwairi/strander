@@ -156,25 +156,29 @@ impl Store {
         id: Id,
         revision: u32,
         details: ProjectDetails,
+        colour: Colour,
     ) -> Result<Project, RecordError> {
         self.write(|transaction| {
             let before = project_at(transaction, workspace, id, revision)?;
             let now = OffsetDateTime::now_utc();
             let after = Project {
                 revision: revision + 1,
+                colour,
                 details,
                 updated_at: now,
                 ..before.clone()
             };
             transaction.execute(
-                "UPDATE projects SET revision = ?2, name = ?3, description = ?4, updated_at = ?5
+                "UPDATE projects
+                 SET revision = ?2, name = ?3, description = ?4, updated_at = ?5, colour = ?6
                  WHERE id = ?1",
                 params![
                     id,
                     after.revision,
                     after.details.name,
                     after.details.description,
-                    Moment(now)
+                    Moment(now),
+                    Word(after.colour),
                 ],
             )?;
             let operation = Operation::begin(transaction, workspace, Some(id), now)?;

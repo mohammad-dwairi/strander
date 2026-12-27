@@ -32,10 +32,16 @@ fn should_create_change_list_and_delete_a_project() {
     assert_eq!(created["colour"], "teal");
     assert_eq!(created["details"], details("Before"));
 
-    let change =
-        json!({"workspaceId": WORKSPACE, "id": ID, "revision": 1, "details": details("After")});
+    let change = json!({
+        "workspaceId": WORKSPACE,
+        "id": ID,
+        "revision": 1,
+        "details": details("After"),
+        "colour": "purple",
+    });
     let changed = call("change_project", change.clone()).unwrap();
     assert_eq!(changed["revision"], 2);
+    assert_eq!(changed["colour"], "purple");
     assert_eq!(
         call("list_projects", json!({"workspaceId": WORKSPACE})),
         Ok(json!([changed]))
