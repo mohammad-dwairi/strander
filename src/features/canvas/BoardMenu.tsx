@@ -68,7 +68,7 @@ export const alignments: readonly {
   readonly name: string;
 }[] = [
   { id: "left", name: "Left" },
-  { id: "centre", name: "Centre" },
+  { id: "centre", name: "Center" },
   { id: "right", name: "Right" },
   { id: "top", name: "Top" },
   { id: "middle", name: "Middle" },
@@ -440,7 +440,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
           onAction={() => on.onPresent(only)}
         />
       )}
-      <Submenu icon={<Icon name="palette" />} name="Colour">
+      <Submenu icon={<Icon name="palette" />} name="Color">
         {colourItems(on)}
       </Submenu>
       {papers && (

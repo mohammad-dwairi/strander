@@ -58,7 +58,11 @@ pub fn run() {
             let former = app_data.with_file_name(FORMER_IDENTIFIER);
             let data_folder = config.data_folder(&app_data);
             let records = Records::new_or_from(&data_folder, &config.data_folder(&former));
-            let agents = Agents::new(records.clone(), &data_folder, helper(&config)?);
+            let agents = Agents::new(
+                records.clone(),
+                &data_folder,
+                helper(&config, &app.config().identifier)?,
+            );
             app.manage(records);
             app.manage(agents.clone());
             tauri::async_runtime::spawn(async move { agents.start().await });
@@ -80,14 +84,16 @@ pub fn run() {
 }
 
 /// The program `strander-mcp` beside this one.
-fn helper(config: &Config) -> std::io::Result<Helper> {
+fn helper(config: &Config, identifier: &str) -> std::io::Result<Helper> {
     let name = format!("strander-mcp{}", std::env::consts::EXE_SUFFIX);
     let path = std::env::current_exe()?.with_file_name(name);
     let profile = config.environment.profile.as_ref();
-    Ok(Helper {
-        path: path.to_string_lossy().into_owned(),
-        profile: profile.map(|profile| profile.as_str().to_owned()),
-    })
+    let profile = profile.map(|profile| profile.as_str().to_owned());
+    Ok(Helper::new(
+        path.to_string_lossy().into_owned(),
+        profile,
+        identifier,
+    ))
 }
 
 /// The configuration Tauri merged at build time from `tauri.conf.json` and the platform's own file, with the
@@ -100,7 +106,7 @@ pub fn context<R: Runtime>() -> tauri::Context<R> {
 mod tests {
     use strander_core::config::Configuration;
 
-    use super::{CONFIGURATION, context};
+    use super::CONFIGURATION;
 
     #[test]
     fn should_build_with_the_local_configuration() {
@@ -108,12 +114,5 @@ mod tests {
             Configuration::parse(CONFIGURATION).expect("the configuration is valid");
 
         assert_eq!(configuration.name, "local");
-    }
-
-    #[test]
-    fn should_have_its_helper_look_in_the_same_data_folder() {
-        let context = context::<tauri::test::MockRuntime>();
-
-        assert_eq!(context.config().identifier, strander_mcp::IDENTIFIER);
     }
 }

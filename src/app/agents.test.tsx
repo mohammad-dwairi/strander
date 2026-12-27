@@ -79,7 +79,11 @@ beforeEach(() => {
   localStorage.clear();
   state = {
     ...{ version: 1, changes: 0, isOn: true, allowed: [], waiting: [] },
-    helper: { path: "/Applications/Strander.app/strander-mcp", profile: null },
+    helper: {
+      name: "strander",
+      path: "/Applications/Strander.app/strander-mcp",
+      profile: null,
+    },
     agents: [],
   };
   activity = [];

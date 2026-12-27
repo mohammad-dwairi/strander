@@ -97,7 +97,7 @@ export function TrackersPanel({
             </header>
             {work.epics.length === 0 && (
               <p className={styles.nothing}>
-                None yet. An epic holds items that work towards one thing.
+                None yet. An epic holds items that work toward one thing.
               </p>
             )}
             <ul className={styles.list}>

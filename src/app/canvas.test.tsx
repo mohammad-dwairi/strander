@@ -467,7 +467,7 @@ describe("what is chosen on a canvas", () => {
   it("should get a colour, and a group around it with a name", async () => {
     await show();
     chooseBoth();
-    await user.click(screen.getByRole("button", { name: "Colour" }));
+    await user.click(screen.getByRole("button", { name: "Color" }));
     await user.click(await screen.findByRole("menuitem", { name: "Green" }));
     await waitFor(() =>
       expect(now().nodes.map(({ colour }) => colour)).toEqual([

@@ -15,18 +15,16 @@ use strander_core::config::Config;
 
 pub use server::Server;
 
-/// The name of Strander's data folder.
-pub const IDENTIFIER: &str = "io.dwairi.strander";
-
-/// Serves the app that started this program, until it goes.
+/// Serves the app that started this program, until it goes. It reaches the Strander with that identifier, and no other one on
+/// this Mac.
 ///
 /// # Errors
 ///
 /// Fails when the environment is not one of Strander, and when the app does not speak the protocol.
-pub fn run(configuration: &str) -> Result<(), Error> {
+pub fn run(configuration: &str, identifier: &str) -> Result<(), Error> {
     let config = Config::load(configuration).map_err(Error::other)?;
     let folder = dirs::data_dir().ok_or_else(|| Error::other("There is no home folder."))?;
-    let folder = config.data_folder(&folder.join(IDENTIFIER));
+    let folder = config.data_folder(&folder.join(identifier));
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;

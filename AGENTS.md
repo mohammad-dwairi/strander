@@ -355,6 +355,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   is a line in `appearance.ts` and two rules in `codeThemes.css`.
 - **Behaviour of controls** comes from React Aria Components.
 - **No control without an effect.** A part of the design arrives with what it does, never before.
+- **What a person reads in Strander** has American spelling.
 - **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.
 - **Pull requests only**, with titles as Conventional Commits, merged by squashing.
 
@@ -435,6 +436,7 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
   cannot check, and says so. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
+- The helper reaches the Strander that it was built with and no other one, by the identifier of the app.
 - The helper opens no file but the socket, starts no program and reaches no network. It says why it cannot reach Strander, and nothing of what is in it.
 - The environment is read in `strander_core::config` alone, which refuses a value it does not know. A shell inherits it
   without Strander's own variables. Launch arguments are not read.

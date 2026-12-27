@@ -55,10 +55,7 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
         shortcut="⌫"
         onPress={on.onRemove}
       />
-      <Menu
-        label="Colour"
-        trigger={<IconButton icon="palette" label="Colour" />}
-      >
+      <Menu label="Color" trigger={<IconButton icon="palette" label="Color" />}>
         {colourItems(on)}
       </Menu>
       {papers && (

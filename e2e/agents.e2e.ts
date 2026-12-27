@@ -83,7 +83,9 @@ describe("an AI app that uses the built app", () => {
     await $("//*[@role='menuitem'][contains(., 'AI access')]").click();
     await $("//label[.//*[@role='switch']]").click();
     await expect($("code")).toHaveText(
-      expect.stringContaining("claude mcp add") as unknown as string,
+      expect.stringMatching(
+        /^claude mcp add .* strander[a-z-]*-e2e -- /,
+      ) as unknown as string,
     );
     await picture("access");
     await $("button=Done").click();

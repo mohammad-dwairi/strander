@@ -66,10 +66,7 @@ async fn mac() -> Mac {
 }
 
 fn agents(folder: &Path, records: &Records) -> Agents {
-    let helper = Helper {
-        path: "strander-mcp".into(),
-        profile: None,
-    };
+    let helper = Helper::new("strander-mcp".into(), None, "io.dwairi.strander");
     Agents::new(records.clone(), folder, helper)
 }
 

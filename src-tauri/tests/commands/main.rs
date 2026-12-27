@@ -561,10 +561,11 @@ fn files_chosen(files: Vec<PathBuf>, place: Option<PathBuf>) -> Files {
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
-    let helper = Helper {
-        path: "/Applications/Strander.app/Contents/MacOS/strander-mcp".into(),
-        profile: None,
-    };
+    let helper = Helper::new(
+        "/Applications/Strander.app/Contents/MacOS/strander-mcp".into(),
+        None,
+        "io.dwairi.strander",
+    );
     mock_builder()
         .manage(PageLimit::default())
         .manage(Agents::new(records.clone(), folder, helper))

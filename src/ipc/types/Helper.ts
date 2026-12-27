@@ -3,7 +3,11 @@
 /**
  * The program that an app starts to reach Strander.
  */
-export type Helper = { path: string, 
+export type Helper = { 
+/**
+ * The name that an app keeps this Strander under, so that several on one Mac do not take each other's place.
+ */
+name: string, path: string, 
 /**
  * The profile of this launch, which the helper has to be started with too.
  */

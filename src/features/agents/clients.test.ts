@@ -4,7 +4,7 @@ import { commandFor } from "./clients";
 const path = "/Applications/Strander.app/Contents/MacOS/strander-mcp";
 
 it("should give each app the command that connects it", () => {
-  const helper = { path, profile: null };
+  const helper = { path, name: "strander", profile: null };
 
   expect(commandFor("claude", helper)).toBe(
     `claude mcp add --scope user strander -- ${path}`,
@@ -14,9 +14,12 @@ it("should give each app the command that connects it", () => {
 });
 
 it("should quote what a shell would read, and name the profile", () => {
-  const helper = { path: "/Users/o'neil/My Apps/strander-mcp", profile: "dev" };
+  const helper = {
+    path: "/Users/o'neil/My Apps/strander-mcp",
+    ...{ name: "strander-dev", profile: "dev" },
+  };
 
   expect(commandFor("claude", helper)).toBe(
-    "claude mcp add --env STRANDER_PROFILE=dev --scope user strander -- '/Users/o'\\''neil/My Apps/strander-mcp'",
+    "claude mcp add --env STRANDER_PROFILE=dev --scope user strander-dev -- '/Users/o'\\''neil/My Apps/strander-mcp'",
   );
 });
