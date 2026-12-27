@@ -260,6 +260,68 @@ describe("code in the built app", () => {
     await browser.keys(["Alt", "F12"]);
   });
 
+  it("should find a text far down in a file, show it there, and open the file at it", async () => {
+    const lines = Array.from({ length: 400 }, (_, at) => `// line ${at + 1}`);
+    lines[249] = "    int basket = 0; // the wanted basket";
+    writeFileSync(`${FOLDER}/src/shop/Long.java`, lines.join("\n"));
+    const search = $("[role=dialog]");
+    /** The line that is selected in the editor, and whether it is in the middle of what is in sight. */
+    const shown = (within: string) =>
+      browser.execute((within) => {
+        const box = document.querySelector(`${within} .cm-scroller`);
+        const line = [...document.querySelectorAll(`${within} .cm-line`)].find(
+          (line) => line.textContent?.includes("wanted basket"),
+        );
+        if (!box || !line) return undefined;
+        const [outer, inner] = [box, line].map((part) =>
+          part.getBoundingClientRect(),
+        );
+        const from = (inner.y - outer.y) / outer.height;
+        return from > 0.2 && from < 0.8;
+      }, within);
+
+    await browser.keys([
+      process.platform === "darwin" ? "Meta" : "Control",
+      "Shift",
+      "f",
+    ]);
+    await search.$("input").waitForDisplayed();
+    await browser.keys([..."wanted basket"]);
+    await search.$("[role=option]").waitForDisplayed();
+    await browser.waitUntil(() => shown("[aria-label=Preview]"));
+    await browser.keys("Enter");
+
+    await search.waitForExist({ reverse: true });
+    await browser.waitUntil(() => shown("main"));
+    // The person goes on in the file, at what was found.
+    const chosen = await browser.execute(() => ({
+      isInCode: document.activeElement?.closest("main .cm-content") !== null,
+      width: document
+        .querySelector("main .cm-selectionBackground")
+        ?.getBoundingClientRect().width,
+    }));
+    expect(chosen.isInCode).toBe(true);
+    expect(chosen.width).toBeGreaterThan(60);
+  });
+
+  it("should open a file by the starts of the words in its name", async () => {
+    await browser.keys([
+      process.platform === "darwin" ? "Meta" : "Control",
+      "Shift",
+      "o",
+    ]);
+    await $("[role=dialog] input").waitForDisplayed();
+    await browser.keys([..."chj"]);
+    await expect($("[role=dialog] [role=option]")).toHaveText(
+      expect.stringContaining("Checkout.java"),
+    );
+    await browser.keys("Enter");
+
+    await browser.waitUntil(async () =>
+      (await editor().getText()).includes("class Checkout"),
+    );
+  });
+
   it("should let the page name no folder and no file outside the codebase", async () => {
     const codes = await browser.execute(async () => {
       const { invoke } = (window as unknown as Core).__TAURI_INTERNALS__;

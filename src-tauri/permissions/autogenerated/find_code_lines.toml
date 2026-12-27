@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-find-code-lines"
+description = "Enables the find_code_lines command without any pre-configured scope."
+commands.allow = ["find_code_lines"]
+
+[[permission]]
+identifier = "deny-find-code-lines"
+description = "Denies the find_code_lines command without any pre-configured scope."
+commands.deny = ["find_code_lines"]

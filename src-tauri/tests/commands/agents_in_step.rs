@@ -94,6 +94,8 @@ const HAS: &[(&str, Has)] = &[
     ("delete_tracker", Nothing(Deletes)),
     ("dismiss_agent", Nothing(DecidesOnApps)),
     ("fetch_commits", Nothing(HasItsOwnTools)),
+    ("find_code_files", Nothing(HasItsOwnTools)),
+    ("find_code_lines", Nothing(HasItsOwnTools)),
     ("find_pull_requests", Nothing(HasItsOwnTools)),
     ("finish_sprint", Actions(&["finish_sprint"])),
     ("forget_agent", Nothing(DecidesOnApps)),

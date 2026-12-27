@@ -125,7 +125,7 @@ pub(super) fn write(
 }
 
 /// What the file holds, and whether the system keeps it from being written.
-fn bytes(path: &Path) -> Result<(Vec<u8>, bool), CodeError> {
+pub(super) fn bytes(path: &Path) -> Result<(Vec<u8>, bool), CodeError> {
     // Asked before it is opened: to open a pipe waits for whoever writes into it.
     let metadata = fs::metadata(path)?;
     if !metadata.is_file() {

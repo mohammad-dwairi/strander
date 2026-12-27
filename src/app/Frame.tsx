@@ -22,6 +22,11 @@ import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { FilePage, FileState } from "../features/code/FilePage";
 import {
+  type SearchKind,
+  searchKinds,
+  SearchDialog,
+} from "../features/code/SearchDialog";
+import {
   codebaseName,
   changesTabId,
   codeTabAt,
@@ -234,6 +239,9 @@ export function Frame({
   const [openFolders, setOpenFolders] = useState<
     Readonly<Record<string, ReadonlySet<string>>>
   >({});
+  /** What the person looks for in the code while the window for it is open, and what they typed there last. */
+  const [searchFor, setSearchFor] = useState<SearchKind>();
+  const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
   const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
   /** The file with code on screen. */
@@ -511,6 +519,7 @@ export function Frame({
   const isPresenting = place !== undefined && presentedId === place.id;
   const isCovered =
     dialog !== undefined ||
+    searchFor !== undefined ||
     task !== undefined ||
     unlinked !== undefined ||
     trackers.isCovered ||
@@ -544,6 +553,21 @@ export function Frame({
     showLeft("contents");
     setNewOpen(true);
   });
+
+  /** Looks for files or for text in the code of the project, or shows where that is linked when there is none. */
+  const search = (kind: SearchKind) => {
+    if (!project) return;
+    if (!codebase) return showLeft("code");
+    // What is typed is found too.
+    codeFiles.saveAll();
+    setSearchFor(kind);
+  };
+  useCommandKey(searchKinds.files.key, { isShift: true, isCovered }, () =>
+    search("files"),
+  );
+  useCommandKey(searchKinds.lines.key, { isShift: true, isCovered }, () =>
+    search("lines"),
+  );
 
   const colour = project?.colour;
   useLayoutEffect(() => {
@@ -717,6 +741,7 @@ export function Frame({
                 onUnlink={({ id }) => setUnlinkedId(id)}
                 files={codeFiles}
                 onCommit={() => showLeft("commit")}
+                onFind={() => search("lines")}
                 onHide={() => showLeft()}
               />
             )}
@@ -1160,6 +1185,22 @@ export function Frame({
             close();
           }}
           onClose={close}
+        />
+      )}
+      {searchFor && codebase && codebasePlace && (
+        <SearchDialog
+          codebase={codebasePlace}
+          name={codebaseName(codebase)}
+          kind={searchFor}
+          onKind={setSearchFor}
+          sought={sought}
+          onSought={setSought}
+          onOpen={(path, place) => {
+            setSearchFor(undefined);
+            openFile(path);
+            void codeFiles.goTo(codebasePlace, path, place);
+          }}
+          onClose={() => setSearchFor(undefined)}
         />
       )}
       {dialog === "link-codebase" && project && (

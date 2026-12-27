@@ -63,6 +63,8 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-delete-tracker",
         "allow-dismiss-agent",
         "allow-fetch-commits",
+        "allow-find-code-files",
+        "allow-find-code-lines",
         "allow-find-pull-requests",
         "allow-finish-sprint",
         "allow-forget-agent",

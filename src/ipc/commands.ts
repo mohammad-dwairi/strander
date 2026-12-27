@@ -22,6 +22,7 @@ import type { CodeFileChange } from "./types/CodeFileChange";
 import type { CodeFileRead } from "./types/CodeFileRead";
 import type { CodeFolder } from "./types/CodeFolder";
 import type { CodeFolders } from "./types/CodeFolders";
+import type { CodeSearch } from "./types/CodeSearch";
 import type { ColumnName } from "./types/ColumnName";
 import type { CommandError } from "./types/CommandError";
 import type { CommentChange } from "./types/CommentChange";
@@ -40,6 +41,8 @@ import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
 import type { FolderMove } from "./types/FolderMove";
 import type { FolderSort } from "./types/FolderSort";
+import type { FoundFiles } from "./types/FoundFiles";
+import type { FoundLines } from "./types/FoundLines";
 import type { GitState } from "./types/GitState";
 import type { Item } from "./types/Item";
 import type { ItemChange } from "./types/ItemChange";
@@ -141,6 +144,8 @@ export interface Commands {
   delete_project: { args: ProjectDeletion; result: null };
   delete_reminder: { args: ReminderDeletion; result: null };
   fetch_commits: { args: CodebaseOfProject; result: null };
+  find_code_files: { args: CodeSearch; result: FoundFiles };
+  find_code_lines: { args: CodeSearch; result: FoundLines };
   /** Where they are, or nothing without a remote. It stays on this Mac. */
   find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
@@ -275,6 +280,8 @@ export const commandNames = Object.keys({
   delete_project: true,
   delete_reminder: true,
   fetch_commits: true,
+  find_code_files: true,
+  find_code_lines: true,
   is_terminal_busy: true,
   link_codebase: true,
   link_items: true,
