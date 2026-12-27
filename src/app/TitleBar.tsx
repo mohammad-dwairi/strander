@@ -104,6 +104,7 @@ export function Toolbar({
     <>
       <IconButton
         icon="home"
+        isLarge
         label="Home"
         shortcut="⇧⌘H"
         aria-current={project ? undefined : "page"}
@@ -151,7 +152,7 @@ export function Toolbar({
       <span data-tauri-drag-region className={styles.space} />
       <Menu
         label="Settings"
-        trigger={<IconButton icon="gear" label="Settings" />}
+        trigger={<IconButton icon="gear" isLarge label="Settings" />}
       >
         {project && (
           <MenuSection title={`Project: ${project.details.name}`}>

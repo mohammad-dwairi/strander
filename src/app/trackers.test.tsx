@@ -383,8 +383,15 @@ async function open(space?: "Trackers") {
     await screen.findByRole("option", { name: /Checkout speed/ }),
   );
   await screen.findByRole("heading", { name: "Checkout speed", level: 1 });
-  if (space) await user.click(screen.getByRole("button", { name: space }));
+  if (!space) return;
+  await user.click(screen.getByRole("button", { name: space }));
+  if (trackers.length > 0) await openTracker();
 }
+/** Opens the tracker from the panel at the left. */
+const openTracker = async () =>
+  user.click(
+    await region("Trackers").findByRole("button", { name: /^Payments/ }),
+  );
 /** A tracker with an epic and three items, one of them in it. */
 function fill(usesSprints: boolean) {
   trackers = [newTracker("tracker", "Payments", usesSprints)];
@@ -463,7 +470,7 @@ describe("a new tracker", () => {
 });
 
 describe("the space of the trackers", () => {
-  it("should have tabs apart from the documents, and come back to where it was left", async () => {
+  it("should have tabs apart from the documents, and leave open what is open when a panel is chosen", async () => {
     fill(false);
     await open();
     await within(await screen.findByRole("main"))
@@ -471,23 +478,28 @@ describe("the space of the trackers", () => {
       .then((item) => user.click(item));
     expect(tabs()).toEqual(["Home", "How cards are stored"]);
 
-    await press("Trackers");
+    // Each icon at the left changes the panel alone.
+    for (const panel of ["Trackers", "Code", "Contents", "Trackers"]) {
+      await press(panel);
+      expect(button(panel).getAttribute("aria-pressed")).toBe("true");
+      expect(tabs()).toEqual(["Home", "How cards are stored"]);
+    }
+
+    await openTracker();
     await screen.findByRole("heading", { name: "Payments", level: 1 });
     expect(tabs()).toEqual(["Payments"]);
     await openEpic();
     await waitFor(() =>
       expect(tabs()).toEqual(["Payments", "PAY-1 Pay by card"]),
     );
-
     await press("Contents");
-    expect(tabs()).toEqual(["Home", "How cards are stored"]);
     expect(button("Contents").getAttribute("aria-pressed")).toBe("true");
-    await press("Trackers");
     expect(
-      await screen.findByRole("heading", { name: "Pay by card", level: 1 }),
+      screen.getByRole("heading", { name: "Pay by card", level: 1 }),
     ).toBeTruthy();
 
-    // The icon of the space that is there hides its panel.
+    // The icon of the panel that is there hides it.
+    await press("Trackers");
     await press("Trackers");
     expect(screen.queryByRole("region", { name: "Trackers" })).toBeNull();
     expect(tabs()).toEqual(["Payments", "PAY-1 Pay by card"]);

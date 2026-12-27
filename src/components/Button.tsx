@@ -5,7 +5,7 @@ import {
   TooltipTrigger,
 } from "react-aria-components";
 import styles from "./Button.module.css";
-import { Icon, type IconName } from "./Icon";
+import { Icon, type IconName, LargeIcon, type LargeIconName } from "./Icon";
 
 type OwnProps = Omit<AriaButtonProps, "children" | "className" | "style">;
 
@@ -32,8 +32,7 @@ export function Button({
   );
 }
 
-export interface IconButtonProps extends OwnProps {
-  readonly icon: IconName;
+interface CommonProps extends OwnProps {
   /** Names the action, for the tooltip and for assistive technology. */
   readonly label: string;
   /** The keys that do the same, such as "⌘N". */
@@ -42,18 +41,31 @@ export interface IconButtonProps extends OwnProps {
   readonly count?: number;
 }
 
+/** `isLarge` is for the bars around the panels alone. */
+export type IconButtonProps = CommonProps &
+  (
+    | { readonly icon: IconName; readonly isLarge?: false }
+    | { readonly icon: LargeIconName; readonly isLarge: true }
+  );
+
 /** An action drawn as an icon alone, which a tooltip names. */
 export function IconButton({
-  icon,
   label,
   shortcut,
   count,
+  icon,
+  isLarge,
   ...props
 }: IconButtonProps) {
   return (
     <TooltipTrigger>
-      <AriaButton {...props} aria-label={label} className={styles.icon}>
-        <Icon name={icon} />
+      <AriaButton
+        {...props}
+        aria-label={label}
+        data-large={isLarge}
+        className={styles.icon}
+      >
+        {isLarge ? <LargeIcon name={icon} /> : <Icon name={icon} />}
         {count !== undefined && <span className={styles.count}>{count}</span>}
       </AriaButton>
       <Tooltip className={styles.tooltip}>

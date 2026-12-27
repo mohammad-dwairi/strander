@@ -14,7 +14,7 @@ interface Place {
 }
 
 /** Trackers have a row of tabs of their own, so that work and the texts about it stay apart. */
-export type Space = "contents" | "trackers";
+type Space = "contents" | "trackers";
 export const spaceOf = (id?: string): Space =>
   trackerTabAt(id) ? "trackers" : "contents";
 
@@ -72,24 +72,6 @@ export function usePlaces(workspaceId: string) {
 
     /** Goes to the home page of what is on screen. */
     goHome: () => change(projectId, (place) => to(place)),
-
-    /**
-     * Goes to a space of the open project, where the person left it. Without a tab in it that is `first`, or the home page,
-     * which is one of the contents.
-     */
-    goToSpace: (space: Space, first?: string) =>
-      change(projectId, (place) => {
-        if (spaceOf(place.itemId) === space) return place;
-        const { tabs, elsewhereId } = place;
-        const id =
-          space === "contents" ||
-          (spaceOf(elsewhereId) === space && tabs.includes(elsewhereId!))
-            ? elsewhereId
-            : (tabs.findLast((id) => spaceOf(id) === space) ?? first);
-        return id && !tabs.includes(id)
-          ? to({ ...place, tabs: [...tabs, id] }, id)
-          : to(place, id);
-      }),
 
     /** Goes to an item of a project, or to one of the workspace itself, in a tab of its own. */
     openItem(itemId: string, project?: string) {

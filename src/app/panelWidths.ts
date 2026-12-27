@@ -13,7 +13,7 @@ const shownKeyOf = (panel: string) => `shown-${panel}`;
 
 /** Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. */
 export function usePanelShown(
-  panel: "contents" | "code" | "commit" | "activity",
+  panel: "contents" | "trackers" | "code" | "commit" | "activity",
   first = true,
 ) {
   const [isShown, setShown] = useState(() => {

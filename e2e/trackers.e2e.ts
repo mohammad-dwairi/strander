@@ -115,6 +115,7 @@ describe("a tracker in the built app", () => {
 
   it("should have a space of its own at the left, and start a sprint in it", async () => {
     await $("button[aria-label=Trackers]").click();
+    await $("section[aria-label=Trackers]").$("button*=Payments").click();
     await expect($("main h1")).toHaveText("Payments");
     await expect($("section[aria-label=Contents]")).not.toBeExisting();
     await $("button=Start sprint…").click();
@@ -166,12 +167,9 @@ describe("a tracker in the built app", () => {
     await $("section[aria-label=Details]")
       .$("button*=How cards are stored")
       .click();
-    await expect($("section[aria-label=Contents]")).toBeDisplayed();
-    await expect($("section[aria-label=Details]")).toHaveText(
-      expect.stringContaining("PAY-3"),
-    );
-    // Each space comes back to where it was left.
-    await $("button[aria-label=Trackers]").click();
+    // Only the person changes the panel at the left.
+    await expect($("section[aria-label=Trackers]")).toBeDisplayed();
+    await $("section[aria-label=Details]").$("button*=PAY-3").click();
     await expect(tab("PAY-3")).toBeDisplayed();
   });
 

@@ -99,10 +99,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
   several, each with its key, such as `PAY`, which no other of the workspace has and which never changes. It is a simple
   board, or Scrum with a backlog and sprints: `usesSprints`, which a person turns on and off without losing anything.
-- **Trackers have a space of their own**, apart from the plans and the documents: an icon and a panel at the left, a row
-  of tabs, and what was open last in it. `spaceOf` in `app/usePlaces.ts` says to which of the two a tab belongs, and the
-  panel at the left goes with what is open. A tracker is never in the contents, and the project's home page only leads to
-  it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
+- **Trackers have a space of their own**, apart from the plans and the documents: an icon and a panel at the left, and a
+  row of tabs. `spaceOf` in `app/usePlaces.ts` says to which of the two a tab belongs. A tracker is never in the contents,
+  and the project's home page only leads to it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
+- **An icon at the left changes the panel beside it, and nothing else.** What is open stays open until the person opens
+  something else, and to open something leaves the panel as it is.
+- **Icons have the sizes of IntelliJ.** The bars around the panels have those of 20, `LargeIcon`, in buttons of 30, and at the
+  sides 40 from one to the next. Everything within a panel has those of 16, `Icon`, in buttons of 26.
 - **An item of a tracker is a ticket in code**, so that nobody takes it for an item of the contents. It is a story, a task, a
   bug, an epic, which has others, or a subtask, which is in one. All of them are in one table with one number each, such
   as `PAY-12`. The core says what goes together, `records/ticket.rs`: an epic is in no sprint and in no other epic.

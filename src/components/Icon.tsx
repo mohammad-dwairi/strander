@@ -108,6 +108,26 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
+/** The icons of the bars around the panels, drawn for a square of 20, because a scaled one would be blurred and thin. */
+const largePaths = {
+  home: "M2.75 9.25L10 2.75l7.25 6.5v8h-5V12h-4.5v5.25h-5z",
+  folder:
+    "M3.5 3.25h4.1l2.6 2.5h6.3a1.75 1.75 0 0 1 1.75 1.75v7.5a1.75 1.75 0 0 1-1.75 1.75h-13A1.75 1.75 0 0 1 1.75 15V5A1.75 1.75 0 0 1 3.5 3.25z",
+  tracker:
+    "M2.75 3.25h3.5v13.5h-3.5zM8.25 3.25h3.5v9.5h-3.5zM13.75 3.25h3.5v6h-3.5z",
+  code: "M6.5 5.25L1.75 10l4.75 4.75M13.5 5.25L18.25 10l-4.75 4.75",
+  commit:
+    "M10 6.75a3.25 3.25 0 1 0 0 6.5a3.25 3.25 0 1 0 0-6.5M1.25 10h5.5M13.25 10h5.5",
+  terminal:
+    "M3.5 3.25h13A1.75 1.75 0 0 1 18.25 5v10a1.75 1.75 0 0 1-1.75 1.75h-13A1.75 1.75 0 0 1 1.75 15V5A1.75 1.75 0 0 1 3.5 3.25zM5.25 7.25L8 10l-2.75 2.75M10 13h4.5",
+  clock:
+    "M10 1.75a8.25 8.25 0 1 0 0 16.5a8.25 8.25 0 1 0 0-16.5M10 5.5V10l3 2.25",
+  link: "M8.3 11.7a3.66 3.66 0 0 0 5.2 0l3.2-3.2a3.66 3.66 0 0 0-5.2-5.2l-1.1 1.1M11.7 8.3a3.66 3.66 0 0 0-5.2 0l-3.2 3.2a3.66 3.66 0 0 0 5.2 5.2l1.1-1.1",
+  gear: "M8.49 1.75h3.03l0.55 2.2 1.65 0.96 2.2-0.69 1.51 2.61-1.65 1.51v1.92l1.65 1.51-1.51 2.61-2.2-0.69-1.65 0.96-0.55 2.2H8.49l-0.55-2.2-1.65-0.96-2.2 0.69-1.51-2.61 1.65-1.51V8.35L2.57 6.84l1.51-2.61 2.2 0.69 1.65-0.96zM13 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+} as const satisfies Partial<Record<IconName, string>>;
+
+export type LargeIconName = keyof typeof largePaths;
+
 /** A drawing that repeats the words beside it, so assistive technology is not told of it. */
 export function Icon({ name }: { readonly name: IconName }) {
   return (
@@ -123,6 +143,25 @@ export function Icon({ name }: { readonly name: IconName }) {
       strokeLinejoin="round"
     >
       <path d={paths[name]} />
+    </svg>
+  );
+}
+
+/** The same for the bars around the panels. */
+export function LargeIcon({ name }: { readonly name: LargeIconName }) {
+  return (
+    <svg
+      aria-hidden
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={largePaths[name]} />
     </svg>
   );
 }
