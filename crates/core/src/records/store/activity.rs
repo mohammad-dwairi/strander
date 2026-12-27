@@ -58,7 +58,7 @@ impl Store {
                    AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
                    AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
                  -- What an app takes back is told by the change itself, but for what it had created, which is gone.
-                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference')
+                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pin')
                  AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
                    WHERE made.operation_id = undoes AND made.record = changes.record
                    AND made.record_id = changes.record_id AND made.action = 'create'))
@@ -188,6 +188,10 @@ fn activity_of(
     };
     let place = match kept.record {
         Record::Item | Record::Link => item_place(transaction, id)?,
+        Record::Pin => match item_place(transaction, id)? {
+            Some(place) => Some(place),
+            None => tracker_place(transaction, Some(id))?,
+        },
         Record::Ticket | Record::Reference | Record::PullRequest => ticket_place(transaction, id)?,
         Record::Tracker => tracker_place(transaction, Some(id))?,
         Record::Column => tracker_place(
@@ -228,7 +232,7 @@ fn activity(
         && kept.action == Action::Create
         && !matches!(
             kept.record,
-            Record::Link | Record::Reference | Record::PullRequest
+            Record::Link | Record::Reference | Record::PullRequest | Record::Pin
         )
         && undone_by.is_none()
         && check_creation(transaction, &kept) == Err(RecordError::ChangedSince);
@@ -247,7 +251,7 @@ fn activity(
 /// That something is gone which its own app had created: of all deletions the list has these alone.
 fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
     match (kept.record, kept.action) {
-        (Record::Link | Record::Reference | Record::PullRequest, _) => Ok(None),
+        (Record::Link | Record::Reference | Record::PullRequest | Record::Pin, _) => Ok(None),
         (record, Action::Delete) => {
             let kind = kept.after.as_ref().map(|after| after["kind"].clone());
             let what = read(kind.map_or_else(|| value(&record), Ok)?)?;
@@ -261,6 +265,12 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
     let did = match (kept.record, kept.action, &kept.before, &kept.after) {
         (Record::Link | Record::Reference | Record::PullRequest, Action::Create, ..) => Did::Link,
         (Record::Link | Record::Reference | Record::PullRequest, Action::Delete, ..) => Did::Unlink,
+        (Record::Pin, Action::Create, _, Some(pin)) => Did::Pin {
+            page: read(pin["page"].clone())?,
+        },
+        (Record::Pin, Action::Delete, Some(pin), _) => Did::Unpin {
+            page: read(pin["page"].clone())?,
+        },
         (Record::Comment | Record::ReviewComment, Action::Create, _, Some(_)) => Did::Comment,
         (Record::Criterion, Action::Create, _, Some(_)) => Did::AddCriterion,
         (Record::Comment | Record::ReviewComment, Action::Change, _, Some(_)) => Did::ChangeComment,

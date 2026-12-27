@@ -108,6 +108,7 @@ beforeEach(() => {
         return [project];
       case "list_recent_items":
       case "list_announcements":
+      case "list_pins":
       case "list_reminders":
         return [];
       case "read_last_saved":
@@ -305,6 +306,7 @@ describe("the contents", () => {
       "New scratch",
       "Rename…⇧F6",
       "Duplicate⌘D",
+      "Pin to Home",
       "Delete…⌘⌫",
     ]);
   });
@@ -494,6 +496,8 @@ describe("the menu of a row", () => {
       "Rename…⇧F6",
       "Duplicate⌘D",
       "Move to…",
+      "Pin to the project’s home",
+      "Pin to Home",
       "Delete…⌘⌫",
     ]);
     await user.keyboard("{Escape}");

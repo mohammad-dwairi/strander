@@ -17,6 +17,8 @@ import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { NewAnnouncement } from "../ipc/types/NewAnnouncement";
 import type { NewItem } from "../ipc/types/NewItem";
 import type { NewReminder } from "../ipc/types/NewReminder";
+import type { Pin } from "../ipc/types/Pin";
+import type { PinChoice } from "../ipc/types/PinChoice";
 import type { Project } from "../ipc/types/Project";
 import type { RecentItem } from "../ipc/types/RecentItem";
 import type { Reminder } from "../ipc/types/Reminder";
@@ -101,6 +103,8 @@ let recents: RecentItem[];
 let reminders: Reminder[];
 /** Those of each home page, by its project, or "" for Home. */
 let announcements: Record<string, Announcement[]>;
+/** Those of each home page, in the same way. */
+let pins: Record<string, Pin[]>;
 let scratches: NewItem[];
 let failures: Record<string, string>;
 let asked: string[];
@@ -118,6 +122,7 @@ beforeEach(() => {
   recents = [];
   reminders = [];
   announcements = {};
+  pins = {};
   scratches = [];
   failures = {};
   asked = [];
@@ -172,6 +177,21 @@ beforeEach(() => {
           },
           ...{ did: { do: "create" }, at: item.updatedAt },
         }));
+      case "list_pins": {
+        const { projectId } = args as { projectId: string | null };
+        return pins[projectId ?? ""] ?? [];
+      }
+      case "set_pin": {
+        const { id, projectId, page, isPinned } = args as PinChoice;
+        const key = page === "home" ? "" : projectId!;
+        const others = (pins[key] ?? []).filter((pin) => pin.id !== id);
+        const { kind, title } = recents.find(
+          ({ item }) => item.id === id,
+        )!.item;
+        const pin: Pin = { id, projectId, kind, title };
+        pins[key] = isPinned ? [...others, pin] : others;
+        return null;
+      }
       case "list_announcements": {
         const { projectId } = args as { projectId: string | null };
         return announcements[projectId ?? ""] ?? [];
@@ -590,6 +610,74 @@ describe("the announcements", () => {
     );
     expect(dialog.getByLabelText<HTMLInputElement>("Title").value).toBe(
       "One more",
+    );
+  });
+});
+
+describe("what is pinned", () => {
+  beforeEach(() => {
+    recents = [recent("eb2", "document", "Raft in one page", checkout.id, NOW)];
+  });
+
+  it("should be pinned to either home page from the menu of a row, and open from there", async () => {
+    await show();
+    await user.click(main().getByRole("option", { name: "Checkout speed" }));
+    const pin = async (words: string) => {
+      const row = await screen.findByRole("row", { name: "Raft in one page" });
+      await user.pointer({ keys: "[MouseRight]", target: row });
+      await choose(words);
+    };
+    await pin("Pin to the project’s home");
+    expect(await inList("Pinned")).toEqual(["Raft in one page"]);
+    await pin("Pin to Home");
+    await waitFor(() => expect(pins[""]).toHaveLength(1));
+    await expectAccessible();
+
+    await user.click(
+      within(screen.getAllByRole("banner")[0]).getByRole("button", {
+        name: "Home",
+      }),
+    );
+
+    expect(await inList("Pinned")).toEqual(["Raft in one pageCheckout speed"]);
+    await user.click(
+      within(main().getByRole("list", { name: "Pinned" })).getByRole("button"),
+    );
+    await main().findByText("One.");
+  });
+
+  it("should be unpinned where it is", async () => {
+    const [{ item }] = recents;
+    pins[""] = [
+      {
+        ...{ id: item.id, kind: "document", title: item.title },
+        projectId: checkout.id,
+      },
+    ];
+    await show();
+    const list = await main().findByRole("list", { name: "Pinned" });
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: within(list).getByRole("button"),
+    });
+    await choose("Unpin from Home");
+
+    await waitFor(() =>
+      expect(main().queryByRole("region", { name: "Pinned" })).toBeNull(),
+    );
+    expect(pins[""]).toEqual([]);
+  });
+
+  it("should say why something cannot be pinned", async () => {
+    failures.set_pin = "pin.too-many";
+    await show();
+    await user.click(main().getByRole("option", { name: "Checkout speed" }));
+    const row = await screen.findByRole("row", { name: "Raft in one page" });
+    await user.pointer({ keys: "[MouseRight]", target: row });
+    await choose("Pin to Home");
+
+    expect((await main().findByRole("alert")).textContent).toContain(
+      "12 pinned things at most",
     );
   });
 });

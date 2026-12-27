@@ -10,7 +10,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::Writing;
 use super::columns::{Json, Moment, Word};
-use crate::records::{Actor, LinkedPullRequest, RecordError};
+use crate::records::{Actor, LinkedPullRequest, PinPage, RecordError};
 use crate::values::Id;
 
 /// How long a change is kept.
@@ -29,6 +29,8 @@ pub(super) enum Record {
     Link,
     Reminder,
     Announcement,
+    /// Between a home page and an item or a tracker, whose id it has.
+    Pin,
     Codebase,
     Review,
     /// What a review says of some lines.
@@ -258,6 +260,11 @@ impl<'t> Operation<'t> {
         is_linked: bool,
     ) -> Result<(), RecordError> {
         self.joined(Record::PullRequest, ticket, value(link)?, is_linked)
+    }
+
+    /// An item or a tracker is on a home page, or is not any more.
+    pub(super) fn pinned(&self, id: Id, page: PinPage, is_pinned: bool) -> Result<(), RecordError> {
+        self.joined(Record::Pin, id, json!({ "page": page }), is_pinned)
     }
 
     fn paired(

@@ -388,6 +388,7 @@ fn delete(transaction: &Transaction<'_>, column: &str, id: Id) -> rusqlite::Resu
         format!("DELETE FROM tickets WHERE {of_trackers}"),
         format!("DELETE FROM sprints WHERE {of_trackers}"),
         format!("DELETE FROM tracker_columns WHERE {of_trackers}"),
+        format!("DELETE FROM pins WHERE {of_trackers}"),
         format!("DELETE FROM trackers WHERE {column} = ?1"),
     ] {
         transaction.execute(&statement, [id])?;

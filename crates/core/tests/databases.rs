@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::github::GitHubRepository;
 use strander_core::records::{
-    AppName, CodebaseFolder, Colour, Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey,
+    AppName, CodebaseFolder, Colour, PinPage, Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey,
 };
 use strander_core::values::{Id, Line};
 
@@ -47,6 +47,8 @@ const HAS_REVIEWS: u32 = 13;
 const HAS_PULL_REQUESTS_OF_TICKETS: u32 = 14;
 /// The first version with announcements.
 const HAS_ANNOUNCEMENTS: u32 = 15;
+/// The first version in which something can be pinned.
+const HAS_PINS: u32 = 16;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -127,6 +129,7 @@ async fn fill(records: &Records) {
     fill_review(records).await;
     fill_linked_pull_request(records).await;
     fill_announcements(records).await;
+    fill_pins(records).await;
 }
 
 async fn fill_announcements(records: &Records) {
@@ -134,6 +137,24 @@ async fn fill_announcements(records: &Records) {
         let says = details(json!({"title": "Code freeze 🎉", "text": "Only fixes.\nAsk first."}));
         let made = records.create_announcement(id(ACME), project, id(announcement), says);
         made.await.unwrap();
+    }
+}
+
+async fn fill_pins(records: &Records) {
+    for page in [PinPage::Home, PinPage::Project] {
+        let pin = records.set_pin(id(ACME), Some(id(PROJECT)), id(DOCUMENT), page, true);
+        pin.await.unwrap();
+    }
+}
+
+async fn check_pins(records: &Records) {
+    for project in [None, Some(id(PROJECT))] {
+        let pins = records.list_pins(id(ACME), project).await.unwrap();
+        assert_eq!(pins.len(), 1);
+        has(
+            &pins[0],
+            &json!({"id": id(DOCUMENT), "projectId": id(PROJECT), "kind": "document"}),
+        );
     }
 }
 
@@ -447,6 +468,10 @@ async fn check(records: &Records, version: u32) {
         fill_announcements(records).await;
     }
     check_announcements(records).await;
+    if version < HAS_PINS {
+        fill_pins(records).await;
+    }
+    check_pins(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -482,7 +507,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_ANNOUNCEMENTS).await;
+    check(&records, HAS_PINS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

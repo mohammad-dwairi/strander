@@ -181,6 +181,8 @@ it("should say what was done around the items", () => {
     says(reminder, { do: "finish", isDone: true }),
     says(reminder, { do: "move-into", folder: null }),
     says(announcement, { do: "change", parts: ["title", "text"] }),
+    says(tracker, { do: "pin", page: "project" }),
+    says(tracker, { do: "unpin", page: "home" }),
     says(project, { do: "take-back", what: "document" }),
   ]).toEqual([
     "Changed the description and color",
@@ -192,6 +194,8 @@ it("should say what was done around the items", () => {
     "Marked it as done",
     "Moved it to the top level",
     "Changed the title and text",
+    "Pinned it to the project’s home",
+    "Unpinned it from Home",
     "Deleted a document that it had created",
   ]);
   expect(

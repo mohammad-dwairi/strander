@@ -1,5 +1,6 @@
 import type { Activity } from "../../ipc/types/Activity";
 import type { ActivityOfPlace } from "../../ipc/types/ActivityOfPlace";
+import type { PinPage } from "../../ipc/types/PinPage";
 import type { TakenBack } from "../../ipc/types/TakenBack";
 import { sectionWords } from "../items/kindWords";
 
@@ -46,6 +47,11 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   criterion: "a criterion",
   comment: "a comment",
   reviewcomment: "a comment of a review",
+};
+
+const pageWords: Readonly<Record<PinPage, string>> = {
+  home: "Home",
+  project: "the project’s home",
 };
 
 const list = new Intl.ListFormat("en-GB");
@@ -119,6 +125,10 @@ export function didWords({ did, place }: Activity) {
       return `Linked ${name}`;
     case "unlink":
       return `Removed a link of ${name}`;
+    case "pin":
+      return `Pinned ${name} to ${pageWords[did.page]}`;
+    case "unpin":
+      return `Unpinned ${name} from ${pageWords[did.page]}`;
     case "change-comment":
       return `Changed a comment on ${name}`;
     case "reword-criterion":

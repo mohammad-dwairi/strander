@@ -785,7 +785,7 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
 }
 
 #[tokio::test]
-async fn should_post_an_announcement_and_change_that_of_the_person() {
+async fn should_put_announcements_and_pins_on_the_home_pages() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
@@ -807,6 +807,19 @@ async fn should_post_an_announcement_and_change_that_of_the_person() {
         listed(json!({ "workspace": mac.workspace })).await,
         json!([])
     );
+
+    let takes = json!({ "project": mac.project, "title": "Notes", "text": "" });
+    let document = done(&app, "create_document", takes).await;
+    let takes = json!({ "id": document["id"], "page": "home" });
+    done(&app, "pin", takes.clone()).await;
+    let home = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
+    assert_eq!(
+        home["pinned"],
+        json!([{ "id": document["id"], "kind": "document", "title": "Notes", "project": mac.project }])
+    );
+    done(&app, "unpin", takes).await;
+    let home = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
+    assert_eq!(home["pinned"], json!([]));
 
     let says = json!({ "title": "Code freeze", "text": "Until Friday" });
     let says = serde_json::from_value(says).unwrap();

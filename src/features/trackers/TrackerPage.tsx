@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Button as AriaButton,
   Input,
@@ -50,6 +50,8 @@ export interface TrackerPageProps {
   readonly onNew: (properties: readonly TicketProperty[]) => void;
   readonly onDelete: (ticket: TicketSummary) => void;
   readonly onDeleted: () => void;
+  /** What pins it to a home page. */
+  readonly pins: ReactNode;
   readonly pulls: LinkedPulls;
 }
 
@@ -77,6 +79,7 @@ export function TrackerPage({
   onNew,
   onDelete,
   onDeleted,
+  pins,
   pulls,
 }: TrackerPageProps) {
   const { tracker, running } = work;
@@ -216,6 +219,7 @@ export function TrackerPage({
             name="Rename tracker…"
             onAction={() => setAsk({ do: "rename" })}
           />
+          {pins}
           <MenuLine />
           <MenuItem
             icon={<Icon name="trash" />}

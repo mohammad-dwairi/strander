@@ -14,7 +14,8 @@
   line-height: 1.2;
 }
 
-.announcements:not(:empty) {
+.announcements:not(:empty),
+.pins:not(:empty) {
   margin-bottom: 32px;
 }
 
