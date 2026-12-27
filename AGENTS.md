@@ -113,6 +113,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   Each change of an app can be undone there, as long as nothing newer is lost by it, and "Show changes" has the text before and after.
   What an app created is not offered to be undone once somebody else built on it, because their part would go with it.
   When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
+- **An announcement** is what everybody should see first, `features/announcements/`: a title and a short text on a note of paper, pinned to
+  the top of a home page, that of a project or Home, until somebody deletes it. It is made from the "+" of the contents, and nothing is
+  drawn where there is none. A page has 6 at most, so that they stay worth reading. Each keeps its author and its time.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
@@ -382,7 +385,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
   is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
   changes something its own.
-- **Deleted for good means so.** When an item, a reminder, a tracker, a ticket, a comment, an attachment, a review or a project is deleted, what the changes say of it goes too, and
+- **Deleted for good means so.** When an item, a reminder, an announcement, a tracker, a ticket, a comment, an attachment, a review or a project is deleted, what the changes say of it goes too, and
   its bytes in `strander.db` are written over. The file of an attachment is removed. All other changes go after 90 days. The copy from before an update still has
   it, until the next one, and so does the `rover.db` that was copied.
 - **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is

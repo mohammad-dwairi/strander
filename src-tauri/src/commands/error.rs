@@ -131,6 +131,9 @@ impl From<RecordError> for CommandError {
                 log::error!("The file of the reminders does not parse: {place}");
                 return Self::user("reminder.damaged", "The file of the reminders is damaged.");
             }
+            RecordError::AnnouncementNotFound => "announcement.not-found",
+            RecordError::AnnouncementChanged => "announcement.changed",
+            RecordError::TooManyAnnouncements => "announcement.too-many",
             RecordError::CodebaseNotFound => "codebase.not-found",
             RecordError::CodebaseLinked => "codebase.linked-already",
             RecordError::CodebaseTooWide => "codebase.too-wide",

@@ -49,6 +49,7 @@ const HAS: &[(&str, Has)] = &[
     ("answer_agent", Nothing(DecidesOnApps)),
     ("arrange_ticket", Actions(&["change_ticket"])),
     ("attach_files", Nothing(ReachesTheMac)),
+    ("change_announcement", Actions(&["change_announcement"])),
     ("change_comment", Actions(&["change_comment"])),
     (
         "change_criterion",
@@ -73,6 +74,7 @@ const HAS: &[(&str, Has)] = &[
     ("change_workspace", Nothing(Workspace)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),
+    ("create_announcement", Actions(&["post_announcement"])),
     ("create_branch", Nothing(HasItsOwnTools)),
     ("create_folder", Actions(&["create_folder"])),
     (
@@ -91,6 +93,7 @@ const HAS: &[(&str, Has)] = &[
     ("create_tracker", Actions(&["create_tracker"])),
     ("create_workspace", Nothing(Workspace)),
     ("decide_agent", Nothing(DecidesOnApps)),
+    ("delete_announcement", Nothing(Deletes)),
     ("delete_attachment", Nothing(Deletes)),
     ("delete_comment", Nothing(Deletes)),
     ("delete_criterion", Nothing(Deletes)),
@@ -115,6 +118,7 @@ const HAS: &[(&str, Has)] = &[
     ("link_pull_request", Nothing(GoesOnline)),
     ("link_ticket", Actions(&["link", "unlink"])),
     ("list_activity", Actions(&["list_changes"])),
+    ("list_announcements", Actions(&["list_contents"])),
     ("list_branches", Nothing(HasItsOwnTools)),
     ("list_code_folders", Nothing(HasItsOwnTools)),
     ("list_codebases", Actions(&["list_contents"])),

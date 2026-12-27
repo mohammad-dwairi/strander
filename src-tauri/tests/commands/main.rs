@@ -3,6 +3,7 @@
 mod access;
 mod agents;
 mod agents_in_step;
+mod announcements;
 mod arguments;
 mod attachments;
 mod capabilities;
@@ -91,6 +92,12 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "change_announcement",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1, "details":
+            {"title": "Code freeze", "text": "Only fixes"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_comment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "revision": 1, "text": "96 ms"}"#,
         fails_with: Some("workspace.not-found"),
@@ -159,6 +166,12 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "create_announcement",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "details":
+            {"title": "Code freeze", "text": "Only fixes"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_branch",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "name": "faster", "at": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -210,6 +223,11 @@ const COMMANDS: &[Command] = &[
         name: "decide_agent",
         valid_args: r#"{"app": "Claude Code", "isAllowed": true}"#,
         fails_with: None,
+    },
+    Command {
+        name: "delete_announcement",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "delete_attachment",
@@ -323,6 +341,11 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "list_activity",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_announcements",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}"#,
         fails_with: Some("workspace.not-found"),
     },

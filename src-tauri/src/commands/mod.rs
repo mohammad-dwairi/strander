@@ -5,6 +5,7 @@
 
 pub mod activity;
 pub mod agents;
+pub mod announcements;
 pub mod arguments;
 pub mod attachments;
 pub mod codebases;
@@ -37,6 +38,10 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         agents::note_open,
         agents::turn_agent_access,
         agents::watch_agents,
+        announcements::change_announcement,
+        announcements::create_announcement,
+        announcements::delete_announcement,
+        announcements::list_announcements,
         attachments::attach_files,
         attachments::delete_attachment,
         attachments::open_attachment,

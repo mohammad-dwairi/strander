@@ -396,6 +396,10 @@ async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     rows[0] = beside.into_iter().map(|(_, row)| row).collect();
     rows[1] = json!(records.list_projects(id(WORKSPACE)).await.unwrap());
     rows[2] = json!(records.list_reminders(id(WORKSPACE)).await.unwrap());
+    let announcements = records.list_announcements(id(WORKSPACE), project).await;
+    rows.as_array_mut()
+        .unwrap()
+        .push(json!(announcements.unwrap()));
     for at in trackers {
         let board = records.read_board(*at).await;
         rows.as_array_mut().unwrap().push(json!(board.ok()));
@@ -443,6 +447,10 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     let reminder = from_value(json!({"text": "Call", "day": "2027-01-11"})).unwrap();
     (person.create_reminder(workspace, id(0xd1), reminder).await).unwrap();
 
+    let freeze = |text: &str| from_value(json!({"title": "Freeze", "text": text})).unwrap();
+    let posted = person.create_announcement(workspace, project, id(0xd2), freeze("Friday"));
+    posted.await.unwrap();
+
     let all = [at];
     let mut states = vec![everything(&person, &all).await];
     macro_rules! step {
@@ -464,6 +472,8 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     step!(app.change_reminder(workspace, id(0xd1), 1, reminder, false));
     let reminder = from_value(json!({"text": "Call again", "day": "2027-01-12"})).unwrap();
     step!(app.change_reminder(workspace, id(0xd1), 2, reminder, true));
+    step!(app.change_announcement(workspace, project, id(0xd2), 1, freeze("Monday")));
+    step!(app.create_announcement(workspace, project, id(0xd3), freeze("")));
     let details = from_value(json!({"name": "Payments", "usesSprints": true})).unwrap();
     step!(app.change_tracker(at, 2, details));
     let doing = person.read_board(at).await.unwrap().tracker.columns[1].id;
@@ -490,6 +500,8 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             "reorder",
             "change",
             "finish",
+            "change",
+            "create",
             "change",
             "rename-column",
             "start-sprint",

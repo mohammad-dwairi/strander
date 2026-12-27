@@ -83,6 +83,11 @@ pub enum ActivityOfPlace {
         id: Id,
         title: String,
     },
+    Announcement {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
 }
 
 /// What was done.
@@ -167,6 +172,7 @@ pub enum TakenBack {
     /// One of these, when nobody noted which.
     Item,
     Reminder,
+    Announcement,
     Tracker,
     Sprint,
     Story,

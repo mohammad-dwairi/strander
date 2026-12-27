@@ -1,5 +1,6 @@
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
+import { Announcements } from "../announcements/Announcements";
 import { ProjectList } from "./ProjectList";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { Project } from "../../ipc/types/Project";
@@ -59,6 +60,9 @@ export function Home({
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>{dayWords(now)}</h1>
+      <div className={styles.announcements}>
+        <Announcements workspaceId={workspaceId} projectId={null} now={now} />
+      </div>
       <Capture
         workspaceId={workspaceId}
         today={today}

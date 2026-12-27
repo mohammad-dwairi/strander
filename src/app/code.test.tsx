@@ -109,6 +109,7 @@ beforeEach(() => {
       case "list_folders":
       case "list_items":
       case "list_recent_items":
+      case "list_announcements":
       case "list_reminders":
         return [];
       case "read_git_state":

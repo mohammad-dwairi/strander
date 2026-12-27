@@ -221,6 +221,7 @@ pub(super) fn delete(
            JOIN codebases ON codebases.id = codebase_id WHERE project_id = ?1)",
         "DELETE FROM reviews WHERE codebase_id IN (SELECT id FROM codebases WHERE project_id = ?1)",
         "DELETE FROM codebases WHERE project_id = ?1",
+        "DELETE FROM announcements WHERE project_id = ?1",
         "DELETE FROM projects WHERE id = ?1",
     ] {
         transaction.execute(statement, [id])?;

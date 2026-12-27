@@ -127,6 +127,11 @@ const reasons: Record<string, string> = {
     "There are 500 reminders already, which is the most. Finish or delete one first.",
   "reminder.damaged":
     "A file with reminders is damaged, so Strander left it untouched. Restore it from a backup of the reminders folder, then try again.",
+  "announcement.not-found": "This announcement does not exist any more.",
+  "announcement.changed":
+    "This announcement changed after you opened it. Save again to keep what you wrote here.",
+  "announcement.too-many":
+    "A home page has 6 announcements at most. Delete one that is no longer needed first.",
   "codebase.not-found": "This codebase is not linked to the project any more.",
   "codebase.linked-already": "This project has that folder already.",
   "codebase.too-wide":

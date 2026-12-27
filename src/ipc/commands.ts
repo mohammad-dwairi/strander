@@ -7,6 +7,10 @@ import type { AgentDecision } from "./types/AgentDecision";
 import type { AgentRef } from "./types/AgentRef";
 import type { AgentsSince } from "./types/AgentsSince";
 import type { AgentsState } from "./types/AgentsState";
+import type { Announcement } from "./types/Announcement";
+import type { AnnouncementChange } from "./types/AnnouncementChange";
+import type { AnnouncementDeletion } from "./types/AnnouncementDeletion";
+import type { AnnouncementsOfPlace } from "./types/AnnouncementsOfPlace";
 import type { Answer } from "./types/Answer";
 import type { AttachedFiles } from "./types/AttachedFiles";
 import type { Board } from "./types/Board";
@@ -57,6 +61,8 @@ import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
+import type { LinkedTicket } from "./types/LinkedTicket";
+import type { NewAnnouncement } from "./types/NewAnnouncement";
 import type { NewAttachments } from "./types/NewAttachments";
 import type { NewBranch } from "./types/NewBranch";
 import type { NewComment } from "./types/NewComment";
@@ -88,7 +94,6 @@ import type { PullRequestAccess } from "./types/PullRequestAccess";
 import type { PullRequestFiles } from "./types/PullRequestFiles";
 import type { NewPullRequestLink } from "./types/NewPullRequestLink";
 import type { NumbersOfPullRequests } from "./types/NumbersOfPullRequests";
-import type { LinkedTicket } from "./types/LinkedTicket";
 import type { PullRequest } from "./types/PullRequest";
 import type { PullRequestLink } from "./types/PullRequestLink";
 import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
@@ -153,6 +158,7 @@ export interface Commands {
   allow_pull_requests: { args: PullRequestAccess; result: Codebase };
   allow_worktrees: { args: WorktreeAccess; result: Codebase };
   attach_files: { args: NewAttachments; result: AttachedFiles | null };
+  change_announcement: { args: AnnouncementChange; result: Announcement };
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
@@ -160,12 +166,14 @@ export interface Commands {
   change_workspace: { args: WorkspaceChange; result: Workspace };
   close_terminal: { args: OpenTerminal; result: null };
   commit_files: { args: NewCommit; result: null };
+  create_announcement: { args: NewAnnouncement; result: Announcement };
   create_branch: { args: NewBranch; result: null };
   create_folder: { args: NewFolder; result: Folder };
   create_item: { args: NewItem; result: Item };
   create_project: { args: NewProject; result: Project };
   create_reminder: { args: NewReminder; result: Reminder };
   create_workspace: { args: NewWorkspace; result: Workspace };
+  delete_announcement: { args: AnnouncementDeletion; result: null };
   delete_attachment: { args: OneAttachment; result: Ticket };
   delete_folder: { args: FolderDeletion; result: null };
   delete_item: { args: ItemDeletion; result: null };
@@ -180,6 +188,7 @@ export interface Commands {
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
+  list_announcements: { args: AnnouncementsOfPlace; result: Announcement[] };
   list_branches: { args: CodebaseOfProject; result: Branch[] };
   /** As the repository names them. Nothing is read in them. */
   list_worktrees: { args: CodebaseOfProject; result: Worktree[] };
@@ -299,6 +308,7 @@ export const commandNames = Object.keys({
   read_pull_request: true,
   read_pull_request_file: true,
   attach_files: true,
+  change_announcement: true,
   change_folder: true,
   change_item: true,
   change_project: true,
@@ -306,12 +316,14 @@ export const commandNames = Object.keys({
   change_workspace: true,
   close_terminal: true,
   commit_files: true,
+  create_announcement: true,
   create_branch: true,
   create_folder: true,
   create_item: true,
   create_project: true,
   create_reminder: true,
   create_workspace: true,
+  delete_announcement: true,
   delete_attachment: true,
   delete_folder: true,
   delete_item: true,
@@ -323,6 +335,7 @@ export const commandNames = Object.keys({
   is_terminal_busy: true,
   link_codebase: true,
   link_items: true,
+  list_announcements: true,
   list_branches: true,
   list_commits: true,
   list_worktrees: true,
