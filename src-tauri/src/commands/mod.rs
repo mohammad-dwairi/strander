@@ -4,6 +4,7 @@
 //! capability of the window, and the page's list in `src/ipc/commands.ts`.
 
 pub mod arguments;
+pub mod attachments;
 pub mod codebases;
 pub mod error;
 pub mod folders;
@@ -23,6 +24,10 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        attachments::attach_files,
+        attachments::delete_attachment,
+        attachments::open_attachment,
+        attachments::save_attachment,
         codebases::link_codebase,
         codebases::list_code_folders,
         codebases::list_codebases,

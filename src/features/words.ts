@@ -100,6 +100,20 @@ const reasons: Record<string, string> = {
   "comment.changed":
     "This comment changed after you opened it. Try again to keep what you wrote here.",
   "comment.too-many": "An item has 1000 comments at most.",
+  "attachment.not-found": "This file is not attached any more.",
+  "attachment.unreadable":
+    "Strander attaches only files that it can read, and no folders or apps.",
+  "attachment.too-large": "A file can have 100 MB at most.",
+  "attachment.too-many":
+    "An item has 50 files at most. Delete one that you no longer need first.",
+  "attachment.missing":
+    "Strander’s copy of this file is gone from your Mac. Delete it here and attach the file again.",
+  "attachment.not-saved":
+    "The file could not be saved there. Choose another folder.",
+  "attachment.not-opened":
+    "Strander never opens a file of this kind. Save a copy instead.",
+  "attachment.no-app":
+    "No app on your Mac opened this file. Save a copy instead.",
   "reminder.not-found": "This reminder does not exist any more.",
   "reminder.changed":
     "This reminder changed after you opened Home. Try again if you still want to.",
@@ -173,6 +187,18 @@ const reasons: Record<string, string> = {
   "arguments.invalid":
     "Strander did not accept what you wrote. Check each field and try again.",
 };
+
+/** How large a file is, as the Finder says it. */
+export function sizeWords(bytes: number) {
+  const units = ["byte", "kilobyte", "megabyte"] as const;
+  const step = Math.min(2, Math.floor(Math.log10(Math.max(1, bytes)) / 3));
+  return new Intl.NumberFormat("en-GB", {
+    style: "unit",
+    unit: units[step],
+    unitDisplay: step ? "short" : "long",
+    maximumFractionDigits: step === 2 ? 1 : 0,
+  }).format(bytes / 1000 ** step);
+}
 
 /** What a person can do about a failure. */
 export function errorWords({ code, details }: CommandError) {

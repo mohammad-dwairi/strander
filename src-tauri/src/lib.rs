@@ -6,6 +6,7 @@ use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
+use files::Files;
 use folder_choice::FolderChoice;
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -18,6 +19,8 @@ const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
 pub mod commands;
+pub mod dialog;
+pub mod files;
 pub mod folder_choice;
 pub mod logging;
 pub mod window;
@@ -65,6 +68,7 @@ pub fn run() {
                 vec![app_data, former, app.path().app_log_dir()?],
                 app.handle(),
             ));
+            app.manage(Files::of_system(app.handle()));
             window::create(app.handle())?;
             Ok(())
         })

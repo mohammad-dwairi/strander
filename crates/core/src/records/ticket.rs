@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use super::{CanvasColour, Column};
+use super::{Attachment, CanvasColour, Column};
 use crate::values::{Day, Id, Line, List, Text, Whole};
 
 /// Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a plan or a document
@@ -20,6 +20,8 @@ pub struct Ticket {
     pub criteria: Vec<Criterion>,
     /// The oldest first.
     pub comments: Vec<Comment>,
+    /// The oldest first.
+    pub attachments: Vec<Attachment>,
     /// The plans, documents and canvases of the project that it is linked to.
     #[ts(type = "string[]")]
     pub linked: Vec<Id>,

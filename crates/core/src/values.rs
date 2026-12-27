@@ -22,8 +22,9 @@ impl Id {
             .map(Self)
     }
 
-    /// The id of a record that the core makes by itself. That of any other comes from the caller.
-    pub(crate) fn new() -> Self {
+    /// A new id. The page makes that of a record that it asks for, where it can.
+    #[expect(clippy::new_without_default, reason = "no two are the same")]
+    pub fn new() -> Self {
         Self(Uuid::now_v7())
     }
 }
