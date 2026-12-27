@@ -124,6 +124,7 @@ export function TrackerPage({
     view.find,
   );
   const hasBoard = !usesSprints || running !== undefined;
+  const isNothingFound = view.find.trim() !== "" && onBoard.length === 0;
 
   return (
     <div className={styles.page}>
@@ -243,7 +244,12 @@ export function TrackerPage({
           <Button onPress={() => show("lists")}>Open the backlog</Button>
         </div>
       )}
-      {showsBoard && hasBoard && (
+      {showsBoard && hasBoard && isNothingFound && (
+        <p role="status" className={styles.none}>
+          Nothing here has these words.
+        </p>
+      )}
+      {showsBoard && hasBoard && !isNothingFound && (
         <BoardView
           {...shared}
           tickets={onBoard}

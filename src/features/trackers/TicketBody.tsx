@@ -72,7 +72,7 @@ export function TicketBody({
         <>
           <div
             role="heading"
-            aria-level={1}
+            aria-level={isBeside ? 3 : 1}
             aria-label={writing.draft.title.trim() || "No title"}
             className={styles.title}
           >

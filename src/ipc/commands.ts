@@ -83,7 +83,7 @@ import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
-interface Commands {
+export interface Commands {
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };

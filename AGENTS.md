@@ -93,6 +93,29 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
+- **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
+  several, each with its key, such as `PAY`, which no other of the workspace has and which never changes. It is a simple
+  board, or Scrum with a backlog and sprints: `usesSprints`, which a person turns on and off without losing anything.
+- **Trackers have a space of their own**, apart from the plans and the documents: an icon and a panel at the left, a row
+  of tabs, and what was open last in it. `spaceOf` in `app/usePlaces.ts` says to which of the two a tab belongs, and the
+  panel at the left goes with what is open. A tracker is never in the contents, and the project's home page only leads to
+  it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
+- **An item of a tracker is a ticket in code**, so that nobody takes it for an item of the contents. It is a story, a task, a
+  bug, an epic, which has others, or a subtask, which is in one. All of them are in one table with one number each, such
+  as `PAY-12`. The core says what goes together, `records/ticket.rs`: an epic is in no sprint and in no other epic.
+  A criterion and a comment are records of their own, a comment with its author, so that several people can write at once
+  one day. There is nobody to assign one to yet.
+- **Tickets have one order**, that of the person, over the whole tracker. The board, a sprint and the backlog each show
+  a part of it. A drop names the ticket that comes behind, in the whole order, and only the core gives places.
+- **A lane of a board** is an epic, a priority or a label. A card that is dropped into another lane gets what that one
+  stands for. A lane with nothing in it is not drawn. `work.ts` has all of these questions, without a view.
+- **One sprint runs at a time.** What is not done at its end goes to the backlog or to the next one, as the person says, and
+  the sprint keeps how many were done.
+- **A ticket is dragged by pointer events**, `useTicketDrag.tsx`, as a block of a text is. What the pointer does, ⌥⌘ with
+  an arrow and the menu of a card do too.
+- **A ticket is open beside its board** or in a tab, `TicketViews.tsx`, with one body for both. Its title and its description
+  save themselves, `ticketWritings.ts`. Everything else is saved with each choice, and is on screen before the core
+  answers.
 - **A new project is made in the workspace**, never from inside a project: from Home, or from the page with all projects. The
   "+" of the contents, which ⌘N opens too, offers what can be created in what is open. The title bar has none.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
@@ -263,7 +286,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
   is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
   changes something its own.
-- **Deleted for good means so.** When an item, a reminder or a project is deleted, what the changes say of it goes too, and
+- **Deleted for good means so.** When an item, a reminder, a tracker, a ticket, a comment or a project is deleted, what the changes say of it goes too, and
   its bytes in `strander.db` are written over. All other changes go after 90 days. The copy from before an update still has
   it, until the next one, and so does the `rover.db` that was copied.
 - **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is
