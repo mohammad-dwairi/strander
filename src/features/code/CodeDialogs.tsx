@@ -77,6 +77,12 @@ export function UnlinkCodebase({
         This project no longer shows it. The folder and its files stay as they
         are, and you can link it again.
       </p>
+      {codebase.pullRequestsOf && (
+        <p>
+          What you wrote in reviews of its pull requests and did not send is
+          deleted. This can’t be undone.
+        </p>
+      )}
     </Dialog>
   );
 }

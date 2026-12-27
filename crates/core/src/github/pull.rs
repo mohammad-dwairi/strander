@@ -7,6 +7,7 @@ use ts_rs::TS;
 use super::without_repeats;
 use crate::code::Way;
 use crate::git::{ChangeKind, CommitId};
+use crate::records::DiffSide;
 use crate::values::turns_direction;
 
 /// The longest title or name that is shown, in characters.
@@ -155,6 +156,8 @@ pub struct Remark {
     pub path: Option<Way>,
     /// The line there. Nothing when it is about the whole file.
     pub line: Option<u32>,
+    /// Which state of the file that line is in.
+    pub side: DiffSide,
     /// Whether somebody marked it as done.
     pub is_resolved: bool,
     /// Whether the line was changed since.
@@ -214,6 +217,19 @@ pub struct FileOfPullRequest {
     pub kind: ChangeKind,
     pub additions: u32,
     pub deletions: u32,
+    /// Where GitHub takes a comment. It has none for a file that is too large for it, or no text.
+    pub hunks: Vec<Hunk>,
+}
+
+/// A change with a few lines around it: from which line on, and how many, before it and after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Hunk {
+    pub before: u32,
+    pub before_count: u32,
+    pub after: u32,
+    pub after_count: u32,
 }
 
 // What GitHub answers, as far as it is asked for.
@@ -491,6 +507,7 @@ struct Thread {
     path: String,
     line: Option<u32>,
     original_line: Option<u32>,
+    diff_side: String,
     is_resolved: bool,
     is_outdated: bool,
     comments: Page<Comment>,
@@ -604,6 +621,7 @@ impl Remark {
             text,
             path: None,
             line: None,
+            side: DiffSide::After,
             is_resolved: false,
             is_outdated: false,
             replies: vec![],
@@ -639,6 +657,11 @@ impl Thread {
         Some(Remark {
             path: Way::parse(&self.path).ok(),
             line: self.line.or(self.original_line),
+            side: if self.diff_side == "LEFT" {
+                DiffSide::Before
+            } else {
+                DiffSide::After
+            },
             is_resolved: self.is_resolved,
             is_outdated: self.is_outdated,
             is_cut,
@@ -665,6 +688,7 @@ pub(super) struct File {
     previous_filename: Option<String>,
     additions: u32,
     deletions: u32,
+    hunks: Vec<[u32; 4]>,
 }
 
 impl File {
@@ -682,6 +706,14 @@ impl File {
             },
             additions: self.additions,
             deletions: self.deletions,
+            hunks: (self.hunks.into_iter())
+                .map(|[before, before_count, after, after_count]| Hunk {
+                    before,
+                    before_count,
+                    after,
+                    after_count,
+                })
+                .collect(),
         })
     }
 }

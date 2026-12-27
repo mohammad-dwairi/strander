@@ -11,6 +11,13 @@ import { Decoration, EditorView, keymap } from "@codemirror/view";
 import { changeOf, COMPARING } from "./changeMarks";
 import { shownCode } from "./codeLook";
 import { difference } from "./difference";
+import {
+  type DiffSide,
+  LineNotes,
+  type LineWriting,
+  lineWriting,
+  writeToSelection,
+} from "./lineNotes";
 
 export interface CodeDiffProps {
   /** The name of the file, which tells the language. */
@@ -19,6 +26,8 @@ export interface CodeDiffProps {
   readonly now: string;
   /** What each side is, for whoever hears it. */
   readonly labels: { readonly before: string; readonly now: string };
+  /** Whether something can stand under a line. */
+  readonly hasNotes?: boolean;
 }
 
 /** Two states of a text beside each other, with the same lines at the same height. Nothing can be written in either. */
@@ -28,6 +37,16 @@ export interface CodeDiff {
   readonly show: (before: string, now: string) => void;
   readonly toNext: () => void;
   readonly toPrevious: () => void;
+  /** Puts an element under a line, until the function that it gives is called. */
+  readonly addNote: (
+    side: DiffSide,
+    line: number,
+    element: HTMLElement,
+  ) => () => void;
+  /** Says who writes beside the lines from now on. */
+  readonly letWrite: (writing?: LineWriting) => void;
+  /** Writes beside the lines that are selected on the side that had the focus last. */
+  readonly write: () => void;
   readonly dispose: () => void;
 }
 
@@ -86,12 +105,23 @@ export function createCodeDiff({
   before,
   now,
   labels,
+  hasNotes = false,
 }: CodeDiffProps): CodeDiff {
   let isDisposed = false;
-  const side = (doc: string, label: string) => {
+  let writing: LineWriting | undefined;
+  let focused: DiffSide = "after";
+  const side = (which: DiffSide, doc: string, label: string) => {
     const code = shownCode(name);
     const extensions = [
       code.extensions,
+      hasNotes
+        ? [
+            lineWriting(which, () => writing),
+            EditorView.domEventHandlers({
+              focus: () => void (focused = which),
+            }),
+          ]
+        : [],
       changes,
       look,
       EditorState.readOnly.of(true),
@@ -104,8 +134,8 @@ export function createCodeDiff({
     ];
     return { doc, extensions, colour: code.colour };
   };
-  const a = side(before, labels.before);
-  const b = side(now, labels.now);
+  const a = side("before", before, labels.before);
+  const b = side("after", now, labels.now);
   const view = new MergeView({
     a,
     b,
@@ -113,6 +143,7 @@ export function createCodeDiff({
     diffConfig: COMPARING,
     collapseUnchanged: { margin: 4, minSize: 8 },
   });
+  const notes = new LineNotes(view);
   void a.colour(view.a, () => isDisposed);
   void b.colour(view.b, () => isDisposed);
 
@@ -128,11 +159,26 @@ export function createCodeDiff({
     show(before, now) {
       put(view.a, before);
       put(view.b, now);
+      if (hasNotes) notes.draw();
     },
     toNext: () => void goToNextChunk(view.b),
     toPrevious: () => void goToPreviousChunk(view.b),
+    addNote: (side, line, element) => {
+      const remove = notes.add(side, line, element);
+      return () => {
+        if (!isDisposed) remove();
+      };
+    },
+    letWrite: (now) => void (writing = now),
+    write: () =>
+      writeToSelection(
+        focused === "after" ? view.b : view.a,
+        focused,
+        () => writing,
+      ),
     dispose() {
       isDisposed = true;
+      notes.dispose();
       view.destroy();
     },
   };

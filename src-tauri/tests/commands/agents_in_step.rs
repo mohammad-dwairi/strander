@@ -26,16 +26,22 @@ enum Why {
     ReachesTheMac,
     /// The person alone lets an app in, answers it and sends it away.
     DecidesOnApps,
+    /// The person alone writes and sends a review: what goes to GitHub is said in their name.
+    SpeaksForThePerson,
     /// The page tells the core what is on screen, or what went wrong in it.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
-use Why::{DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, Workspace};
+use Why::{
+    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, SpeaksForThePerson,
+    Workspace,
+};
 
 const HAS: &[(&str, Has)] = &[
     ("add_comment", Actions(&["comment_on_ticket"])),
     ("add_criterion", Actions(&["add_criterion"])),
+    ("add_review_comment", Nothing(SpeaksForThePerson)),
     ("allow_pull_requests", Nothing(ReachesTheMac)),
     ("allow_worktrees", Nothing(ReachesTheMac)),
     ("answer_agent", Nothing(DecidesOnApps)),
@@ -58,6 +64,7 @@ const HAS: &[(&str, Has)] = &[
     ),
     ("change_project", Actions(&["change_project"])),
     ("change_reminder", Actions(&["change_reminder"])),
+    ("change_review_comment", Nothing(SpeaksForThePerson)),
     ("change_sprint", Actions(&["change_sprint"])),
     ("change_ticket", Actions(&["change_ticket"])),
     ("change_tracker", Actions(&["change_tracker"])),
@@ -89,6 +96,7 @@ const HAS: &[(&str, Has)] = &[
     ("delete_item", Nothing(Deletes)),
     ("delete_project", Nothing(Deletes)),
     ("delete_reminder", Nothing(Deletes)),
+    ("delete_review_comment", Nothing(Deletes)),
     ("delete_sprint", Nothing(Deletes)),
     ("delete_ticket", Nothing(Deletes)),
     ("delete_tracker", Nothing(Deletes)),
@@ -137,6 +145,7 @@ const HAS: &[(&str, Has)] = &[
     ("read_last_saved", Actions(&["read_item"])),
     ("read_pull_request", Nothing(HasItsOwnTools)),
     ("read_pull_request_file", Nothing(HasItsOwnTools)),
+    ("read_review", Nothing(SpeaksForThePerson)),
     ("read_terminal", Nothing(HasItsOwnTools)),
     ("read_ticket", Actions(&["read_ticket"])),
     ("read_worktree", Nothing(HasItsOwnTools)),
@@ -145,6 +154,7 @@ const HAS: &[(&str, Has)] = &[
     ("resize_terminal", Nothing(HasItsOwnTools)),
     ("rollback_files", Nothing(HasItsOwnTools)),
     ("save_attachment", Nothing(ReachesTheMac)),
+    ("send_review", Nothing(SpeaksForThePerson)),
     ("sort_folder", Actions(&["sort_folder"])),
     ("start_sprint", Actions(&["change_sprint"])),
     ("switch_branch", Nothing(HasItsOwnTools)),
@@ -155,6 +165,7 @@ const HAS: &[(&str, Has)] = &[
     ("watch_agents", Nothing(IsOfThePage)),
     ("write_code_file", Nothing(HasItsOwnTools)),
     ("write_log", Nothing(IsOfThePage)),
+    ("write_review_summary", Nothing(SpeaksForThePerson)),
     ("write_terminal", Nothing(HasItsOwnTools)),
 ];
 

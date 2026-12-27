@@ -61,6 +61,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "add_review_comment",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee1", "spot": {"commit": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b", "path": "src/pay.ts", "side": "after", "from": 3, "to": 5}, "text": "Why?"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "allow_pull_requests",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "repository": "acme/shop"}"#,
         fails_with: Some("workspace.not-found"),
@@ -116,6 +121,11 @@ const COMMANDS: &[Command] = &[
         name: "change_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1, "details":
             {"text": "Ask Lena", "day": "2027-01-11"}, "isDone": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_review_comment",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee1", "revision": 1, "text": "Why?"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -234,6 +244,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "delete_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_review_comment",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee1", "revision": 1}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -477,6 +492,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "read_review",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "read_terminal",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
         fails_with: Some("terminal.not-found"),
@@ -514,6 +534,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "save_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "send_review",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "head": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b", "verdict": "comment"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -565,6 +590,11 @@ const COMMANDS: &[Command] = &[
         name: "write_log",
         valid_args: r#"{"level": "info", "message": "The view opened"}"#,
         fails_with: None,
+    },
+    Command {
+        name: "write_review_summary",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "revision": 0, "summary": "Nice"}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "write_terminal",

@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { Banner } from "../../components/Banner";
-import { IconButton } from "../../components/Button";
+import { Button, IconButton } from "../../components/Button";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
 import { shortHash } from "../git/history";
@@ -9,8 +10,9 @@ import styles from "./GitHub.module.css";
 import { GitHubProblem } from "./GitHubProblem";
 import type { PullRequestView } from "./places";
 import { PullRequestFiles } from "./PullRequestFiles";
-import { PullRequestOverview } from "./PullRequestOverview";
-import { useOpenOnGitHub, usePullRequest } from "./queries";
+import { type ReviewProps, PullRequestOverview } from "./PullRequestOverview";
+import { useOpenOnGitHub, usePullRequest, useReview } from "./queries";
+import { SendReview } from "./SendReview";
 
 export interface PullRequestPageProps {
   readonly codebase: CodebaseOfProject;
@@ -32,6 +34,23 @@ export function PullRequestPage({
 }: PullRequestPageProps) {
   const { data, error, refetch, isFetching } = usePullRequest(codebase, number);
   const page = useOpenOnGitHub(codebase);
+  const { data: review, error: reviewError } = useReview(codebase, number);
+  const [isSending, setSending] = useState(false);
+  const writing = view.writing ?? [];
+  const others = (id: string) => writing.filter((one) => one.id !== id);
+  const own: ReviewProps = {
+    review,
+    writing,
+    onWrite: (comment) =>
+      onView({
+        ...view,
+        writing: writing.some(({ id }) => id === comment.id)
+          ? writing.map((one) => (one.id === comment.id ? comment : one))
+          : [...writing, comment],
+      }),
+    onStop: (id) => onView({ ...view, writing: others(id) }),
+  };
+  const notSent = review?.comments.length ?? 0;
   const again = () => void refetch();
   return (
     <article aria-label={`Pull request #${number}`} className={styles.page}>
@@ -59,7 +78,16 @@ export function PullRequestPage({
         </ToggleButtonGroup>
         <p role="status" className={styles.doing}>
           {!data && !error && "Asking GitHub…"}
+          {notSent > 0 &&
+            (notSent === 1
+              ? "1 comment not sent"
+              : `${notSent} comments not sent`)}
         </p>
+        {data?.state === "open" && review && (
+          <Button kind="primary" onPress={() => setSending(true)}>
+            Send review…
+          </Button>
+        )}
         <IconButton
           icon="fetch"
           label="Refresh"
@@ -72,10 +100,13 @@ export function PullRequestPage({
           onPress={() => page.mutate(number)}
         />
       </div>
-      {page.error && (
-        <div className={styles.problem}>
-          <Banner>{errorWords(page.error)}</Banner>
-        </div>
+      {[page.error, reviewError].map(
+        (error, index) =>
+          error && (
+            <div key={index} className={styles.problem}>
+              <Banner>{errorWords(error)}</Banner>
+            </div>
+          ),
       )}
       {error &&
         (data ? (
@@ -95,9 +126,11 @@ export function PullRequestPage({
         ))}
       {data && view.part === "overview" && (
         <PullRequestOverview
+          {...own}
+          codebase={codebase}
           pull={data}
           now={now}
-          onOpenFile={(path) => onView({ part: "files", path })}
+          onOpenFile={(path) => onView({ ...view, part: "files", path })}
         />
       )}
       {data && view.part === "commits" && <Commits pull={data} now={now} />}
@@ -105,8 +138,18 @@ export function PullRequestPage({
         <PullRequestFiles
           codebase={codebase}
           pull={data}
+          {...own}
+          now={now}
           path={view.path}
-          onPath={(path) => onView({ part: "files", path })}
+          onPath={(path) => onView({ ...view, part: "files", path })}
+        />
+      )}
+      {isSending && data && review && (
+        <SendReview
+          codebase={codebase}
+          pull={data}
+          review={review}
+          onClose={() => setSending(false)}
         />
       )}
     </article>

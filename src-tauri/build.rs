@@ -3,6 +3,7 @@
 const COMMANDS: &[&str] = &[
     "add_comment",
     "add_criterion",
+    "add_review_comment",
     "allow_pull_requests",
     "allow_worktrees",
     "answer_agent",
@@ -14,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "change_item",
     "change_project",
     "change_reminder",
+    "change_review_comment",
     "change_sprint",
     "change_ticket",
     "change_tracker",
@@ -37,6 +39,7 @@ const COMMANDS: &[&str] = &[
     "delete_item",
     "delete_project",
     "delete_reminder",
+    "delete_review_comment",
     "delete_sprint",
     "delete_ticket",
     "delete_tracker",
@@ -85,6 +88,7 @@ const COMMANDS: &[&str] = &[
     "read_last_saved",
     "read_pull_request",
     "read_pull_request_file",
+    "read_review",
     "read_terminal",
     "read_ticket",
     "read_worktree",
@@ -93,6 +97,7 @@ const COMMANDS: &[&str] = &[
     "resize_terminal",
     "rollback_files",
     "save_attachment",
+    "send_review",
     "sort_folder",
     "start_sprint",
     "switch_branch",
@@ -103,6 +108,7 @@ const COMMANDS: &[&str] = &[
     "watch_agents",
     "write_code_file",
     "write_log",
+    "write_review_summary",
     "write_terminal",
 ];
 
