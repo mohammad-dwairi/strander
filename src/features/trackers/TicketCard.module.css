@@ -8,7 +8,7 @@
   border: 0;
   border-radius: 8px;
   outline: none;
-  background: var(--bg-tab);
+  background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--bg-row-selected);
   text-align: left;
 }

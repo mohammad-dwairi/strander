@@ -1,3 +1,4 @@
+import { useIsLight } from "../../components/appearance";
 import styles from "./FileIcon.module.css";
 import { fileIcon, folderIcon, iconAddress } from "./fileIcons";
 
@@ -9,7 +10,10 @@ export interface FileIconProps {
 
 /** What a file is, at a glance, from the icons of the Material Icon Theme. The name beside it says the same. */
 export function FileIcon({ name, isFolder, isOpen = false }: FileIconProps) {
-  const icon = isFolder ? folderIcon(name, isOpen) : fileIcon(name);
+  const isLight = useIsLight();
+  const icon = isFolder
+    ? folderIcon(name, isOpen, isLight)
+    : fileIcon(name, isLight);
   return (
     <img
       alt=""

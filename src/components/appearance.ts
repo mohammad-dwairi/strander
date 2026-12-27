@@ -1,0 +1,97 @@
+import { useSyncExternalStore } from "react";
+
+/** What the person can choose for the whole app. */
+export const themes = [
+  { id: "dark", name: "Dark" },
+  { id: "light", name: "Light" },
+  { id: "system", name: "Same as the Mac" },
+] as const;
+
+/** What they can choose for code. `codeThemes.css` has the colours of each, on a dark and on a light ground. */
+export const codeThemes = [
+  { id: "strander", name: "Strander" },
+  { id: "github", name: "GitHub" },
+  { id: "dracula", name: "Dracula" },
+  { id: "one", name: "One" },
+  { id: "solarized", name: "Solarized" },
+  { id: "catppuccin", name: "Catppuccin" },
+] as const;
+
+export type Theme = (typeof themes)[number]["id"];
+export type CodeTheme = (typeof codeThemes)[number]["id"];
+
+export interface Appearance {
+  readonly theme: Theme;
+  readonly codeTheme: CodeTheme;
+}
+
+const THEME = "theme";
+const CODE_THEME = "code-theme";
+
+function kept<Id extends string>(
+  key: string,
+  choices: readonly { readonly id: Id }[],
+) {
+  try {
+    const id = localStorage.getItem(key);
+    return (choices.find((choice) => choice.id === id) ?? choices[0]).id;
+  } catch {
+    return choices[0].id;
+  }
+}
+
+const read = (): Appearance => ({
+  theme: kept(THEME, themes),
+  codeTheme: kept(CODE_THEME, codeThemes),
+});
+
+let appearance = read();
+const listeners = new Set<() => void>();
+
+/** Tells of each change of a colour, until the function that it returns is called. */
+export function onThemeChange(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+const root = document.documentElement;
+const isLight = () => root.dataset.theme === "light";
+
+function show() {
+  const { theme, codeTheme } = appearance;
+  const isMacLight = () =>
+    window.matchMedia("(prefers-color-scheme: light)").matches;
+  root.dataset.theme =
+    theme === "system" ? (isMacLight() ? "light" : "dark") : theme;
+  root.dataset.code = codeTheme;
+  for (const listener of listeners) listener();
+}
+
+/** Gives the page the colours that the person chose on this Mac, and goes along with the Mac when they chose that. */
+export function showAppearance() {
+  appearance = read();
+  show();
+  window
+    .matchMedia("(prefers-color-scheme: light)")
+    .addEventListener("change", show);
+}
+
+function choose(change: Partial<Appearance>) {
+  appearance = { ...appearance, ...change };
+  show();
+  try {
+    localStorage.setItem(THEME, appearance.theme);
+    localStorage.setItem(CODE_THEME, appearance.codeTheme);
+  } catch {
+    // Storage that is refused or full changes only what the next launch looks like.
+  }
+}
+
+export const chooseTheme = (theme: Theme) => choose({ theme });
+export const chooseCodeTheme = (codeTheme: CodeTheme) => choose({ codeTheme });
+
+export const useAppearance = () =>
+  useSyncExternalStore(onThemeChange, () => appearance);
+
+/** Whether the app is light now. */
+export const useIsLight = () => useSyncExternalStore(onThemeChange, isLight);

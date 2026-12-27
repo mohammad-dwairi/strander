@@ -2,9 +2,14 @@
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 @import "./tokens.css";
+@import "./codeThemes.css";
 
 :root {
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 html,
@@ -106,6 +111,8 @@ body {
 }
 
 [data-paper="dark"] {
+  color-scheme: dark;
+
   --bg-panel: var(--paper-dark);
   --bg-raised: var(--paper-dark-raised);
   --bg-row-hover: var(--paper-dark-hover);
@@ -114,9 +121,13 @@ body {
   --text-strong: var(--paper-dark-strong);
   --text-default: var(--paper-dark-default);
   --text-muted: var(--paper-dark-muted);
+  --text-danger: var(--paper-dark-danger);
   --line-soft: var(--paper-dark-line);
   --line-control: var(--paper-dark-control);
   --line-field: var(--paper-dark-field);
+  --accent: var(--paper-dark-accent);
+  --canvas-yellow: var(--paper-dark-note-line);
+  --canvas-yellow-ground: var(--paper-dark-note);
 }
 
 h1,

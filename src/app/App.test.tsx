@@ -492,7 +492,29 @@ describe("a project", () => {
 
     expect(
       screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
-    ).toEqual(["Switch workspace", "Rename workspace"]);
+    ).toEqual([
+      "Switch workspace",
+      "Rename workspace",
+      "Appearance",
+      "Code theme",
+    ]);
+  });
+
+  it("should give the app and the code the colours that the person chooses", async () => {
+    const choose = async (menu: string, name: string) => {
+      await user.click(screen.getByRole("button", { name: "Settings" }));
+      await user.click(screen.getByRole("menuitem", { name: menu }));
+      await user.click(await screen.findByRole("menuitem", { name }));
+    };
+    await show();
+    const { dataset } = document.documentElement;
+    await choose("Appearance", "Light");
+    await choose("Code theme", "GitHub");
+    expect([dataset.theme, dataset.code]).toEqual(["light", "github"]);
+    await expectAccessible();
+    await choose("Appearance", "Dark");
+    await choose("Code theme", "Strander");
+    expect([dataset.theme, dataset.code]).toEqual(["dark", "strander"]);
   });
 
   it("should have a home with its name and what it is about", async () => {
