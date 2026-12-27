@@ -25,13 +25,29 @@ const codeTokens = (name: string) => ({
 
 const own = codeTokens("strander");
 const dark: Tokens = { ...tokensOf(css, ":root"), ...own.dark };
+const light: Tokens = {
+  ...dark,
+  ...tokensOf(css, ':root[data-theme="light"]'),
+  ...own.light,
+};
+const ofProject = (colour: string) => {
+  const inDark = tokensOf(css, `:root[data-project="${colour}"]`);
+  return {
+    [`dark, ${colour}`]: { ...dark, ...inDark },
+    [`light, ${colour}`]: {
+      ...light,
+      ...inDark,
+      ...tokensOf(css, `:root[data-theme="light"][data-project="${colour}"]`),
+    },
+  };
+};
 const both: Readonly<Record<string, Tokens>> = {
   dark,
-  light: {
-    ...dark,
-    ...tokensOf(css, ':root[data-theme="light"]'),
-    ...own.light,
-  },
+  light,
+  ...ofProject("teal"),
+  ...ofProject("purple"),
+  ...ofProject("red"),
+  ...ofProject("blue"),
 };
 
 function luminance(tokens: Tokens, name: string) {
@@ -138,6 +154,7 @@ const pairs: readonly Pair[] = [
   ],
   ["line-field", 3, ["bg-field", "bg-raised", "bg-panel"]],
   ["accent", 3, grounds],
+  ["under-way", 4.5, ["bg-panel", "bg-row-hover", "bg-card"]],
   ["marker", 3, ["bg-panel", "bg-raised"]],
   ["kind-plan", 3, grounds],
   ["kind-document", 3, grounds],

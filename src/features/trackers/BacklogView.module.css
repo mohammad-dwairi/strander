@@ -36,7 +36,7 @@
   padding: 1px 8px;
   border-radius: 9px;
   background: var(--diff-modified);
-  color: var(--accent);
+  color: var(--under-way);
   font-size: 11px;
 }
 

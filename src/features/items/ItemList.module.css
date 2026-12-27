@@ -5,10 +5,9 @@
   margin-bottom: 6px;
 }
 
-/* All as wide as the longest, so that they stand in one column with their icons. */
+/* The sign itself ends where the words of the rows do. */
 .header > button {
-  justify-content: flex-start;
-  min-width: 142px;
+  margin-right: -5px;
 }
 
 .label {

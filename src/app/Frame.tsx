@@ -3,11 +3,13 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useState,
 } from "react";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
+import { showProjectColour } from "../components/appearance";
 import { IconButton } from "../components/Button";
 import { LargeIcon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
@@ -92,7 +94,7 @@ import { TitleBar, Toolbar } from "./TitleBar";
 import { useCommandKey } from "./useCommandKey";
 import { hasOwnMenu } from "./useContextMenu";
 import { useNow } from "./useNow";
-import { spaceOf, usePlaces } from "./usePlaces";
+import { usePlaces } from "./usePlaces";
 import { usePresentKey } from "./usePresentKey";
 import { useProjectKeys } from "./useProjectKeys";
 import { useTerminalKey } from "./useTerminalKey";
@@ -288,8 +290,6 @@ export function Frame({
     item?.id ?? (listed || file || trackers.isOpen ? places.itemId : undefined);
   const hasDetails =
     (item && item.kind !== "scratch") || trackers.details !== undefined;
-  /** Which row of tabs is on screen. */
-  const space = spaceOf(openId);
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
@@ -453,6 +453,12 @@ export function Frame({
     showLeft("contents");
     setNewOpen(true);
   });
+
+  const colour = project?.colour;
+  useLayoutEffect(() => {
+    showProjectColour(colour);
+    return () => showProjectColour();
+  }, [colour]);
 
   const codebaseId = codebase?.id;
   const startName = codebase && codebaseName(codebase);
@@ -687,7 +693,6 @@ export function Frame({
                   <header className={styles.tabs}>
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
-                        if (spaceOf(id) !== space) return [];
                         const tracked = trackers.tab(id);
                         if (tracked) return tracked;
                         const what = listedAt(id);
@@ -726,7 +731,7 @@ export function Frame({
                           : [];
                       })}
                       openId={openId}
-                      onHome={space === "contents" ? goHome : undefined}
+                      onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
                       onClose={closeItem}
                       onMove={places.moveItem}

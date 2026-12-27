@@ -26,6 +26,7 @@
   --line-control: #45474f;
   --line-field: #75777f;
 
+  /* What is chosen or can be pressed. A project gives these its own colour, at the end of this file. */
   --accent: #7fa8ff;
   --action: #3a66cc;
   --action-hover: #3f6dd6;
@@ -57,6 +58,9 @@
   --term-bright-magenta: #ed7eed;
   --term-bright-cyan: #00e5e5;
   --term-bright-white: #ffffff;
+
+  /* What is being worked on. It says something, so it has the same colour in every project. */
+  --under-way: #7fa8ff;
 
   /* What was changed since the last commit: names and marks. */
   --git-added: #7cc28a;
@@ -183,6 +187,8 @@
   --term-bright-cyan: #00797f;
   --term-bright-white: #4f525a;
 
+  --under-way: #2f62d0;
+
   --git-added: #1f6e35;
   --git-modified: #2a59be;
   --git-removed: #a8301c;
@@ -216,4 +222,60 @@
   --shadow-page: 0 1px 3px rgb(30 34 50 / 18%), 0 8px 24px rgb(30 34 50 / 12%);
   --shadow-raised:
     0 0 0 1px var(--line-control), 0 18px 50px rgb(30 34 50 / 22%);
+}
+
+/*
+ * What is chosen and what can be pressed has the colour of the project on screen. That of a red one is nearer to clay, so
+ * that no button looks like one that deletes.
+ */
+:root[data-project="teal"] {
+  --bg-row-selected: #2b393c;
+  --accent: #63c0c7;
+  --action: #23757a;
+  --action-hover: #27808a;
+}
+
+:root[data-project="purple"] {
+  --bg-row-selected: #3a3344;
+  --accent: #c3a0ea;
+  --action: #7d4f9e;
+  --action-hover: #875aa8;
+}
+
+:root[data-project="red"] {
+  --bg-row-selected: #3e342f;
+  --accent: #e8a37c;
+  --action: #96562a;
+  --action-hover: #9f5d2f;
+}
+
+:root[data-project="blue"] {
+  --bg-row-selected: #30374a;
+  --accent: #8fa9f5;
+  --action: #4a62b0;
+  --action-hover: #526abb;
+}
+
+:root[data-theme="light"][data-project="teal"] {
+  --bg-row-selected: #d5e9ea;
+  --accent: #217c88;
+  --action-hover: #1d676c;
+}
+
+:root[data-theme="light"][data-project="purple"] {
+  --bg-row-selected: #e9dff2;
+  --accent: #7a49a3;
+  --action-hover: #6e448c;
+}
+
+:root[data-theme="light"][data-project="red"] {
+  --bg-row-selected: #f5e4d8;
+  --accent: #a0541f;
+  --action-hover: #844a22;
+}
+
+:root[data-theme="light"][data-project="blue"] {
+  --bg-row-selected: #dde4f7;
+  --accent: #3f5cc0;
+  --action-hover: #3f559c;
 }

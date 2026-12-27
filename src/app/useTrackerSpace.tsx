@@ -55,8 +55,8 @@ type Ask =
   | { readonly do: "delete-ticket"; readonly id: string };
 
 /**
- * The trackers of the open project: what each part of the window shows of them. They have a panel at the left and a row
- * of tabs of their own, apart from the plans and the documents.
+ * The trackers of the open project: what each part of the window shows of them. They have a panel at the left of
+ * their own, and stand in the one row of tabs with everything else.
  */
 export function useTrackerSpace({
   workspaceId,

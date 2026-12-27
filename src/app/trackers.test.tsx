@@ -443,9 +443,9 @@ describe("a new tracker", () => {
       details: { name: "Payments", usesSprints: true },
     });
 
-    // It opens in its own row of tabs, with the backlog first.
+    // It opens in a tab, with the backlog first.
     await screen.findByRole("heading", { name: "Payments", level: 1 });
-    expect(tabs()).toEqual(["Payments"]);
+    expect(tabs()).toEqual(["Home", "Payments"]);
     const backlog = within(screen.getByRole("region", { name: "Backlog" }));
     await user.click(backlog.getByRole("button", { name: "Add an item" }));
     await user.keyboard("Ask for the code{Enter}Send a receipt{Enter}");
@@ -469,8 +469,8 @@ describe("a new tracker", () => {
   });
 });
 
-describe("the space of the trackers", () => {
-  it("should have tabs apart from the documents, and leave open what is open when a panel is chosen", async () => {
+describe("the panel of the trackers", () => {
+  it("should leave open what is open, and open a tracker in the same row of tabs", async () => {
     fill(false);
     await open();
     await within(await screen.findByRole("main"))
@@ -487,10 +487,15 @@ describe("the space of the trackers", () => {
 
     await openTracker();
     await screen.findByRole("heading", { name: "Payments", level: 1 });
-    expect(tabs()).toEqual(["Payments"]);
+    expect(tabs()).toEqual(["Home", "How cards are stored", "Payments"]);
     await openEpic();
     await waitFor(() =>
-      expect(tabs()).toEqual(["Payments", "PAY-1 Pay by card"]),
+      expect(tabs()).toEqual([
+        "Home",
+        "How cards are stored",
+        "Payments",
+        "PAY-1 Pay by card",
+      ]),
     );
     await press("Contents");
     expect(button("Contents").getAttribute("aria-pressed")).toBe("true");
@@ -502,7 +507,12 @@ describe("the space of the trackers", () => {
     await press("Trackers");
     await press("Trackers");
     expect(screen.queryByRole("region", { name: "Trackers" })).toBeNull();
-    expect(tabs()).toEqual(["Payments", "PAY-1 Pay by card"]);
+    expect(tabs()).toEqual([
+      "Home",
+      "How cards are stored",
+      "Payments",
+      "PAY-1 Pay by card",
+    ]);
   });
 
   it("should close every tab of a tracker that is deleted", async () => {
@@ -754,7 +764,7 @@ describe("an item of a tracker", () => {
         name: document_.title,
       }),
     );
-    expect(tabs()).toEqual(["Home", document_.title]);
+    expect(tabs()).toEqual(["Home", "Payments", document_.title]);
     await press("Details");
     await user.click(
       within(
@@ -764,7 +774,12 @@ describe("an item of a tracker", () => {
     expect(
       await screen.findByRole("heading", { name: "Ask for the code" }),
     ).toBeTruthy();
-    expect(tabs()).toEqual(["Payments", "PAY-2 Ask for the code"]);
+    expect(tabs()).toEqual([
+      "Home",
+      "Payments",
+      document_.title,
+      "PAY-2 Ask for the code",
+    ]);
   });
 
   it("should be deleted after a question, and its tab with it", async () => {
@@ -782,7 +797,7 @@ describe("an item of a tracker", () => {
         name: /^Delete/,
       }),
     );
-    await waitFor(() => expect(tabs()).toEqual(["Payments"]));
+    await waitFor(() => expect(tabs()).toEqual(["Home", "Payments"]));
     expect(tickets).toHaveLength(3);
   });
 });

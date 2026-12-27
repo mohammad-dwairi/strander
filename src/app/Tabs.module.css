@@ -12,12 +12,17 @@
 
 .tab {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
-  min-width: 84px;
   max-width: 240px;
   height: 28px;
   border-radius: 7px;
+}
+
+/* Only a long name is cut when there is little room, and never that of the tab that is open. Then the row scrolls. */
+.tab[data-long]:not([data-open]) {
+  flex-shrink: 1;
+  min-width: 108px;
 }
 
 .tab:hover {

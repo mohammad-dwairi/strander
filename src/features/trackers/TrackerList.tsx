@@ -1,5 +1,5 @@
 import { Button as RowButton } from "react-aria-components";
-import { Button } from "../../components/Button";
+import { IconButton } from "../../components/Button";
 import type { TrackerSummary } from "../../ipc/types/TrackerSummary";
 import styles from "../items/ItemList.module.css";
 import { TrackerIcon } from "./Marks";
@@ -19,9 +19,7 @@ export function TrackerList({ trackers, onOpen, onNew }: TrackerListProps) {
     <section>
       <header className={styles.header}>
         <h2 className={styles.label}>Trackers</h2>
-        <Button icon="plus" onPress={onNew}>
-          New tracker
-        </Button>
+        <IconButton icon="plus" label="New tracker" onPress={onNew} />
       </header>
       {trackers.length === 0 ? (
         <p className={styles.nothing}>No trackers yet.</p>

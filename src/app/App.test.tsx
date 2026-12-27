@@ -715,6 +715,17 @@ describe("the projects that are open", () => {
     expect(tabs()).toEqual(["Checkout speed", "Teach consensus"]);
   });
 
+  it("should give the window the colour of the one on screen, and Home its own", async () => {
+    const colour = () => document.documentElement.dataset.project;
+    await openBoth();
+    expect(colour()).toBe("red");
+    await user.click(projectTab("Checkout speed")!);
+    expect(colour()).toBe("teal");
+    await user.click(homeButton());
+    await atHome();
+    expect(colour()).toBeUndefined();
+  });
+
   it("should give their place to a neighbour when they are closed, and at last to the workspace", async () => {
     await openBoth();
     await user.click(projectTab("Close Teach consensus")!);

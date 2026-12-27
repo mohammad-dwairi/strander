@@ -97,7 +97,7 @@ export function BacklogView({
             </Button>
           )}
           {!running && mine.length > 0 && (
-            <Button kind="primary" onPress={() => onSprint("start", sprint)}>
+            <Button onPress={() => onSprint("start", sprint)}>
               Start sprint…
             </Button>
           )}

@@ -1,6 +1,6 @@
 import { Button as RowButton } from "react-aria-components";
 import { Banner } from "../../components/Banner";
-import { Button } from "../../components/Button";
+import { IconButton } from "../../components/Button";
 import { ShowAll } from "../../components/ShowAll";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { ItemKind } from "../../ipc/types/ItemKind";
@@ -49,9 +49,11 @@ export function ItemList({
         <header className={styles.header}>
           <h2 className={styles.label}>{many}</h2>
           {onCreate && (
-            <Button icon="plus" onPress={() => onCreate(kind)}>
-              {`New ${one}`}
-            </Button>
+            <IconButton
+              icon="plus"
+              label={`New ${one}`}
+              onPress={() => onCreate(kind)}
+            />
           )}
         </header>
         {some.length === 0 ? (
