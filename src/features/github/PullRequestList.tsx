@@ -7,10 +7,10 @@ import {
   ListLayout,
   Virtualizer,
 } from "react-aria-components";
-import { Icon } from "../../components/Icon";
 import type { PullRequest } from "../../ipc/types/PullRequest";
 import type { PullRequests } from "../../ipc/types/PullRequests";
 import styles from "./GitHub.module.css";
+import { SaidOf } from "./Said";
 import { rowWords } from "./words";
 
 const ROW_HEIGHT = 44;
@@ -89,12 +89,7 @@ function Row({ one }: { readonly one: PullRequest }) {
           #{one.number} {one.author}
         </span>
         {one.isDraft && <span>Draft</span>}
-        {said && (
-          <span className={styles.said} data-tone={said.tone}>
-            <Icon name={said.icon} />
-            {said.words}
-          </span>
-        )}
+        {said && <SaidOf said={said} />}
       </span>
     </ListBoxItem>
   );

@@ -57,7 +57,6 @@ import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
-import type { LinkedTicket } from "./types/LinkedTicket";
 import type { NewAttachments } from "./types/NewAttachments";
 import type { NewBranch } from "./types/NewBranch";
 import type { NewComment } from "./types/NewComment";
@@ -87,6 +86,11 @@ import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
 import type { Pull } from "./types/Pull";
 import type { PullRequestAccess } from "./types/PullRequestAccess";
 import type { PullRequestFiles } from "./types/PullRequestFiles";
+import type { NewPullRequestLink } from "./types/NewPullRequestLink";
+import type { NumbersOfPullRequests } from "./types/NumbersOfPullRequests";
+import type { LinkedTicket } from "./types/LinkedTicket";
+import type { PullRequest } from "./types/PullRequest";
+import type { PullRequestLink } from "./types/PullRequestLink";
 import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
 import type { PullRequestRead } from "./types/PullRequestRead";
 import type { PullRequests } from "./types/PullRequests";
@@ -133,6 +137,16 @@ export interface Commands {
   change_review_comment: { args: ReviewCommentChange; result: Review };
   delete_review_comment: { args: ReviewCommentDeletion; result: Review };
   read_review: { args: PullRequestOfCodebase; result: Review };
+  link_pull_request: { args: NewPullRequestLink; result: Ticket };
+  list_pull_requests_by_number: {
+    args: NumbersOfPullRequests;
+    result: PullRequest[];
+  };
+  list_tickets_of_pull_request: {
+    args: PullRequestOfCodebase;
+    result: LinkedTicket[];
+  };
+  unlink_pull_request: { args: PullRequestLink; result: Ticket };
   /** The one that writes to GitHub. It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review };
   write_review_summary: { args: ReviewSummary; result: Review };
@@ -269,6 +283,10 @@ export const commandNames = Object.keys({
   change_review_comment: true,
   delete_review_comment: true,
   read_review: true,
+  link_pull_request: true,
+  list_pull_requests_by_number: true,
+  list_tickets_of_pull_request: true,
+  unlink_pull_request: true,
   send_review: true,
   write_review_summary: true,
   allow_pull_requests: true,

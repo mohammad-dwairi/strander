@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import type { Check } from "../../ipc/types/Check";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
@@ -10,12 +9,15 @@ import { sentenceMoment } from "../words";
 import styles from "./GitHub.module.css";
 import type { OpenComment } from "./places";
 import { CommentForm, OneRemark, OwnComment } from "./Remarks";
-import { checksWords, checkWords, type Said, stateWords } from "./words";
+import { SaidOf } from "./Said";
+import { checksWords, checkWords, stateWords } from "./words";
 
 export interface PullRequestOverviewProps extends ReviewProps {
   readonly codebase: CodebaseOfProject;
   readonly pull: PullRequestRead;
   readonly now: Date;
+  /** The items of trackers that it is linked to. */
+  readonly linked?: ReactNode;
   /** Shows what was changed in a file. */
   readonly onOpenFile: (path: string) => void;
 }
@@ -38,6 +40,7 @@ export function PullRequestOverview({
   onWrite,
   onStop,
   now,
+  linked,
   onOpenFile,
 }: PullRequestOverviewProps) {
   return (
@@ -54,11 +57,12 @@ export function PullRequestOverview({
         <ul aria-label="State" className={styles.states}>
           {stateWords(pull).map((said) => (
             <li key={said.words}>
-              <State said={said} />
+              <SaidOf said={said} />
             </li>
           ))}
           <Checks checks={pull.checks} />
         </ul>
+        {linked}
         <section aria-labelledby="pull-request-text">
           <h2 id="pull-request-text" className={styles.section}>
             Description
@@ -131,15 +135,6 @@ export function PullRequestOverview({
   );
 }
 
-function State({ said: { tone, icon, words } }: { readonly said: Said }) {
-  return (
-    <span className={styles.said} data-tone={tone}>
-      <Icon name={icon} />
-      {words}
-    </span>
-  );
-}
-
 /** What the checks come to. The ones that ask for something are in sight, and the others once the person wants them. */
 function Checks({ checks }: { readonly checks: readonly Check[] }) {
   const [isOpen, setOpen] = useState(false);
@@ -151,7 +146,7 @@ function Checks({ checks }: { readonly checks: readonly Check[] }) {
   return (
     <li>
       <div className={styles.checks}>
-        <State said={all} />
+        <SaidOf said={all} />
         {(isOpen || shown.length < checks.length) && (
           <Button kind="quiet" onPress={() => setOpen(!isOpen)}>
             {isOpen ? "Show fewer" : "Show all checks"}
@@ -162,7 +157,7 @@ function Checks({ checks }: { readonly checks: readonly Check[] }) {
         <ul aria-label="Checks" className={styles.checkList}>
           {shown.map(({ name, state }, at) => (
             <li key={`${name} ${at}`}>
-              <State said={{ ...checkWords[state], words: name }} />
+              <SaidOf said={{ ...checkWords[state], words: name }} />
               <span className={styles.quiet}>{checkWords[state].words}</span>
             </li>
           ))}

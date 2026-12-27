@@ -3,6 +3,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use super::{AppName, Attachment, CanvasColour, Column};
+use crate::github::GitHubRepository;
 use crate::values::{Day, Id, Line, List, Text, Whole};
 
 /// Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a plan or a document
@@ -65,12 +66,30 @@ pub struct TicketSummary {
     pub criteria_count: u32,
     pub comment_count: u32,
     pub link_count: u32,
+    /// Those that the person linked it to, the first one first.
+    pub pull_requests: Vec<LinkedPullRequest>,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub created_at: OffsetDateTime,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,
+}
+
+/// A pull request that a ticket is linked to. What it comes to is on GitHub alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LinkedPullRequest {
+    /// Of the link.
+    #[ts(type = "string")]
+    pub id: Id,
+    #[ts(type = "string")]
+    pub codebase_id: Id,
+    /// The one that the codebase led to when it was linked.
+    #[ts(type = "string")]
+    pub repository: GitHubRepository,
+    pub number: u32,
 }
 
 /// The effort that a ticket takes, beside that of the others.

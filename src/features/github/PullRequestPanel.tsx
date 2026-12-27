@@ -83,8 +83,8 @@ export function PullRequestPanel({
           <p>See the pull requests of this repository here.</p>
           <p>
             For this, Strander goes online. It asks github.com alone, about{" "}
-            {repository} alone, and only while this panel or a pull request is
-            on screen.
+            {repository} alone, and only while this panel, a pull request or a
+            tracker with a linked one is on screen.
           </p>
           <p>
             It only reads, until you send a review of your own. You can turn

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-unlink-pull-request"
+description = "Enables the unlink_pull_request command without any pre-configured scope."
+commands.allow = ["unlink_pull_request"]
+
+[[permission]]
+identifier = "deny-unlink-pull-request"
+description = "Denies the unlink_pull_request command without any pre-configured scope."
+commands.deny = ["unlink_pull_request"]

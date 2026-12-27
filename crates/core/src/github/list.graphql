@@ -27,18 +27,3 @@ query ($owner: String!, $name: String!, $waiting: String!, $own: String!) {
     }
   }
 }
-
-fragment Row on PullRequest {
-  number
-  title
-  author {
-    login
-  }
-  updatedAt
-  isDraft
-  mergeable
-  reviewDecision
-  statusCheckRollup {
-    state
-  }
-}

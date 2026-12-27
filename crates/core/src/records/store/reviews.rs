@@ -222,7 +222,10 @@ pub(super) fn delete_comment(
     operation.deleted_for_good(Record::ReviewComment, id)
 }
 
-fn check_codebase(transaction: &Transaction<'_>, at: &ReviewAt) -> Result<(), RecordError> {
+pub(super) fn check_codebase(
+    transaction: &Transaction<'_>,
+    at: &ReviewAt,
+) -> Result<(), RecordError> {
     let is_there = transaction
         .prepare_cached("SELECT 1 FROM codebases WHERE project_id = ?1 AND id = ?2")?
         .exists([at.project, at.codebase])?;

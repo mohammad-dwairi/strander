@@ -28,14 +28,16 @@ enum Why {
     DecidesOnApps,
     /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
+    /// The person alone says about which pull requests Strander asks GitHub while a tracker is on screen.
+    GoesOnline,
     /// The page tells the core what is on screen, or what went wrong in it.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, SpeaksForThePerson,
-    Workspace,
+    DecidesOnApps, Deletes, GoesOnline, HasItsOwnTools, IsOfThePage, ReachesTheMac,
+    SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -110,6 +112,7 @@ const HAS: &[(&str, Has)] = &[
     ("is_terminal_busy", Nothing(HasItsOwnTools)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
+    ("link_pull_request", Nothing(GoesOnline)),
     ("link_ticket", Actions(&["link", "unlink"])),
     ("list_activity", Actions(&["list_changes"])),
     ("list_branches", Nothing(HasItsOwnTools)),
@@ -122,8 +125,10 @@ const HAS: &[(&str, Has)] = &[
     ("list_projects", Actions(&["list_projects"])),
     ("list_pull_request_files", Actions(&["read_pull_request"])),
     ("list_pull_requests", Nothing(HasItsOwnTools)),
+    ("list_pull_requests_by_number", Nothing(HasItsOwnTools)),
     ("list_recent_items", Actions(&["list_changes"])),
     ("list_reminders", Actions(&["list_contents"])),
+    ("list_tickets_of_pull_request", Actions(&["read_ticket"])),
     ("list_trackers", Actions(&["list_contents"])),
     ("list_workspaces", Actions(&["list_projects"])),
     ("list_worktrees", Nothing(HasItsOwnTools)),
@@ -165,6 +170,7 @@ const HAS: &[(&str, Has)] = &[
     ("switch_branch", Nothing(HasItsOwnTools)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
+    ("unlink_pull_request", Nothing(GoesOnline)),
     ("unlink_codebase", Nothing(ReachesTheMac)),
     ("unlink_items", Actions(&["unlink"])),
     ("watch_agents", Nothing(IsOfThePage)),

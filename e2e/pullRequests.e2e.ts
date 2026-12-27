@@ -43,6 +43,7 @@ case "$asked" in
   */compare/*) cat parted.json ;;
   */files*) cat files.json ;;
   *'viewer {'*) cat list.json ;;
+  *'n128: pullRequest('*) cat linked.json ;;
   *'pullRequest('*) cat one.json ;;
   *) cat file.json ;;
 esac
@@ -56,6 +57,7 @@ const row = (number: number, title: string, more: object = {}) => ({
   title,
   author: { login: "lena" },
   updatedAt: at,
+  state: "OPEN",
   isDraft: false,
   mergeable: "MERGEABLE",
   reviewDecision: null,
@@ -100,6 +102,15 @@ function writeAnswers() {
             mergeable: "CONFLICTING",
           }),
         ]),
+      },
+    },
+  });
+  answer("linked", {
+    data: {
+      repository: {
+        n128: row(128, "Keep the connection to the bank open", {
+          state: "MERGED",
+        }),
       },
     },
   });
@@ -258,6 +269,19 @@ describe("Pull requests in the built app", () => {
     const projectId = newId();
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
+    const tracker = { workspaceId: id, projectId, id: newId() };
+    await call("create_tracker", {
+      tracker,
+      key: "PAY",
+      details: { name: "Shop work", usesSprints: false },
+    });
+    await call("create_ticket", {
+      tracker,
+      id: newId(),
+      start: { kind: "story", title: "Reuse the connection", partOf: null },
+      properties: [],
+      spot: { beforeId: null },
+    });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
     await reload();
     await $("main").$(`button*=${name}`).click();
@@ -412,6 +436,22 @@ describe("Pull requests in the built app", () => {
       ],
     });
     await expect($("article").$("span=Not sent")).not.toExist();
+  });
+
+  it("should show on the card of a tracker how far the linked one is", async () => {
+    const page = $("article[aria-label='Pull request #128']");
+    await page.$("button=Overview").click();
+    await page.$("button=Link an item of a tracker…").click();
+    await $(`.//*[@role="menuitem"][contains(., "Reuse the")]`).click();
+    await expect(page.$("button=Unlink")).toBeDisplayed();
+
+    await page.$("button*=Reuse the connection").click();
+    await $("main").$("button=Shop work").click();
+    const pull = $(`.//button[contains(., "#128")][contains(., "Merged")]`);
+    await expect(pull).toBeDisplayed();
+    await pull.click();
+
+    await expect(page).toBeDisplayed();
   });
 
   it("should close its tabs and ask nothing more once it is turned off", async () => {

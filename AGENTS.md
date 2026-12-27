@@ -251,9 +251,14 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   all of it as one: a comment, an approval or a request for changes. GitHub takes comments on the lines of a hunk alone, so nothing else offers
   one, and one commit in a review: what was written on an older commit goes before, in a review of its own. What GitHub refuses stays here with
   the reason. When the connection broke off, Strander says that it does not know, and never sends again by itself.
+- **An item of a tracker and a pull request** are linked by the person, on the page of the pull request, one to several either way. The link keeps the
+  repository and the number, `ticket_pull_requests`, and never what the pull request comes to: that is asked of GitHub while the tracker is on
+  screen, `features/github/linked.ts`, for the newest 100 of a codebase. A card shows it on a line of its own, which opens the pull request. What cannot be asked
+  leaves the number alone, and one of a repository that the codebase does not lead to any more cannot be opened. An app reads the links with
+  the ticket and makes none, because a link has Strander ask GitHub.
 - **What stands under a line** of a diff, `components/code/lineNotes.ts`, is drawn by the view that has it, and the other side gets the same
   room, so that the same lines stay at the same height.
-- **GitHub is asked once a minute** while the panel or a pull request is on screen, and by "Refresh", because it answers each person only so often. What was
+- **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, and by "Refresh", because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
