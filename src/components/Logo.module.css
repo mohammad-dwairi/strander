@@ -1,0 +1,24 @@
+.logo {
+  position: relative;
+  /* The glow is behind the words near it. The page around it is isolated for that. */
+  z-index: -1;
+  align-self: center;
+  width: 88px;
+  height: 88px;
+  pointer-events: none;
+}
+
+/* The drawing has the margin of an icon of macOS, a tenth at each side, which would set the tile off from what is below. */
+.icon,
+.glow {
+  position: absolute;
+  inset: -10.9px;
+  width: 109.4px;
+  height: 109.4px;
+}
+
+.glow {
+  opacity: 0.4;
+  filter: blur(22px) saturate(1.5);
+  transform: scale(1.25);
+}
