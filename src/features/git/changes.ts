@@ -8,13 +8,13 @@ export type ChangeColour = "added" | "modified" | "removed" | "conflicted";
 export const colourOf = (kind: ChangeKind): ChangeColour =>
   kind === "untracked" ? "added" : kind;
 
-/** The word for what was done to a file. */
+/** The word for what was done to a file. The unversioned ones stand together, under a row that says so. */
 export const changeWords: Record<ChangeKind, string> = {
-  untracked: "New",
+  untracked: "",
   added: "Added",
   modified: "Modified",
-  removed: "Removed",
-  conflicted: "Conflict",
+  removed: "Deleted",
+  conflicted: "Merge conflict",
 };
 
 const NONE: ReadonlyMap<string, ChangeColour> = new Map();

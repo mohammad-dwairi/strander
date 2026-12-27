@@ -44,6 +44,7 @@ let asked: [command: string, args: Record<string, unknown>][];
 
 const committing = [
   "commit_files",
+  "rollback_files",
   "switch_branch",
   "create_branch",
   "fetch_commits",
@@ -133,7 +134,7 @@ describe("Git in a codebase", () => {
     await open("Code");
 
     const counts = await button(/1 added/);
-    expect(counts.textContent).toBe("1 added1 modified1 removed");
+    expect(counts.textContent).toBe("1 added1 modified1 deleted");
     const name = panel("Code").getByText("src");
     expect(name.dataset.change).toBe("modified");
     expect(panel("Code").getByText("README.md").dataset.change).toBeUndefined();
@@ -172,7 +173,7 @@ describe("Git in a codebase", () => {
     );
     await user.keyboard("{Meta>}{Enter}{/Meta}");
 
-    await screen.findByText("Nothing has changed since the last commit.");
+    await screen.findByText("No uncommitted changes.");
     expect(asked).toEqual([
       [
         "commit_files",
@@ -203,7 +204,7 @@ describe("Git in a codebase", () => {
     await user.click(await button("Commit and push"));
 
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "Pull them first",
+      "Pull first",
     );
     expect(asked.map(([command]) => command)).toEqual(["commit_files"]);
     await user.click(await button("Dismiss"));
@@ -234,12 +235,11 @@ describe("Git in a codebase", () => {
       name: "Commit src/main.rs",
     });
     const row = panel("Commit").getByRole("row", { name: "src/main.rs" });
-    // Focus comes to the list at its first row.
     await user.click(
       screen.getByRole("checkbox", { name: "Commit all: Changes" }),
     );
     expect(box.checked).toBe(false);
-    await user.tab();
+    await user.click(panel("Commit").getByText("old.rs"));
     await user.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(row);
     await user.keyboard(" ");
@@ -252,8 +252,8 @@ describe("Git in a codebase", () => {
     await waitFor(() => expect(page.textContent).toContain("ask();"));
     const sides = within(page).getAllByRole("textbox");
     expect(sides.map((side) => side.getAttribute("aria-label"))).toEqual([
-      "main.rs, last commit",
-      "main.rs, now",
+      "main.rs, HEAD",
+      "main.rs, working tree",
     ]);
     expect(sides[0].textContent).not.toContain("ask();");
     await user.click(await button("Open the file"));
@@ -265,6 +265,67 @@ describe("Git in a codebase", () => {
         document.querySelector("[data-change=added].cm-change"),
       ).toBeTruthy(),
     );
+  });
+
+  it("should have the files below their group, which can be folded", async () => {
+    await open("Commit");
+    const rows = () =>
+      panel("Commit")
+        .getAllByRole("row")
+        .map((row) => [
+          row.getAttribute("aria-label"),
+          row.getAttribute("aria-level"),
+        ]);
+    await panel("Commit").findByRole("row", { name: "Changes" });
+    expect(rows()).toEqual([
+      ["Changes", "1"],
+      ["old.rs", "2"],
+      ["src/main.rs", "2"],
+      ["Unversioned Files", "1"],
+      ["src/cart.rs", "2"],
+    ]);
+    await user.click(await button("Collapse all"));
+    expect(rows()).toHaveLength(2);
+    await user.click(await button("Expand all"));
+    expect(rows()).toHaveLength(5);
+  });
+
+  it("should roll back what is selected, but no unversioned file, once the person has confirmed it", async () => {
+    await open("Commit");
+    const rollback = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Rollback…",
+    });
+    expect(rollback.disabled).toBe(true);
+    await user.click(panel("Commit").getByText("cart.rs"));
+    expect(rollback.disabled).toBe(true);
+    await user.keyboard("{Control>}a{/Control}{Alt>}{Meta>}z{/Meta}{/Alt}");
+
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(
+      dialog.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual(["old.rs", "src/main.rs"]);
+    expect(dialog.getByText(/This can’t be undone\./)).toBeTruthy();
+    expect(asked).toEqual([]);
+    await user.click(dialog.getByRole("button", { name: "Rollback" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(asked).toMatchObject([
+      ["rollback_files", { paths: ["old.rs", "src/main.rs"] }],
+    ]);
+  });
+
+  it("should show the diff with a double click, and then that of the file that is selected", async () => {
+    await open("Commit");
+    await user.click(await panel("Commit").findByText("main.rs"));
+    expect(screen.queryByRole("article", { name: /Changes in/ })).toBeNull();
+    await user.dblClick(panel("Commit").getByText("main.rs"));
+    expect(
+      await screen.findByRole("article", { name: "Changes in main.rs" }),
+    ).toBeTruthy();
+    await user.click(panel("Commit").getByText("cart.rs"));
+    expect(
+      await screen.findByRole("article", { name: "Changes in cart.rs" }),
+    ).toBeTruthy();
   });
 
   it("should switch the branch, find one among all and start another", async () => {
@@ -296,14 +357,14 @@ describe("Git in a codebase", () => {
   it("should ask how to put both sides together when a pull cannot tell", async () => {
     failing.pull_commits = { code: "git.diverged" };
     await open("Code");
-    await user.click(await button("Pull"));
+    await user.click(await button("Pull from origin/main"));
     const rebase = await button("Rebase");
     failing = {};
     await user.click(rebase);
 
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]).toMatchObject(["pull_commits", { kind: "rebase" }]);
-    await user.click(await button("Push 2 commits"));
+    await user.click(await button("Push 2 commits to origin/main"));
     await waitFor(() => expect(asked).toHaveLength(2));
   });
 
@@ -319,6 +380,6 @@ describe("Git in a codebase", () => {
       panel("Commit").getByRole<HTMLButtonElement>("button", { name: "Commit" })
         .disabled,
     ).toBe(true);
-    expect(screen.getByText(/merge or a rebase is not finished/)).toBeTruthy();
+    expect(screen.getByText(/merge or a rebase is in progress/)).toBeTruthy();
   });
 });

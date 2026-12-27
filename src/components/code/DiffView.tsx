@@ -19,7 +19,7 @@ export function DiffView({ name, before, now }: DiffViewProps) {
     const diff = createCodeDiff({
       name,
       ...first,
-      labels: { before: `${name}, last commit`, now: `${name}, now` },
+      labels: { before: `${name}, HEAD`, now: `${name}, working tree` },
     });
     const unmount = diff.mount(host.current!);
     shown.current = diff;
@@ -32,8 +32,8 @@ export function DiffView({ name, before, now }: DiffViewProps) {
   return (
     <div className={styles.diff}>
       <div className={styles.sides}>
-        <span>Last commit</span>
-        <span>Now</span>
+        <span>HEAD</span>
+        <span>Working tree</span>
         <IconButton
           icon="up"
           label="Previous change"

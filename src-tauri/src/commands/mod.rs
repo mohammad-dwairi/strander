@@ -41,6 +41,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         git::push_commits,
         git::read_committed_file,
         git::read_git_state,
+        git::rollback_files,
         git::switch_branch,
         items::change_item,
         items::create_item,

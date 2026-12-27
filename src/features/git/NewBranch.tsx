@@ -33,7 +33,7 @@ export function NewBranch({ from, tasks, onClose }: NewBranchProps) {
     >
       <TextField
         label="Name"
-        help={`It starts at ${from}. What is not committed comes along.`}
+        help={`It starts at ${from}. Uncommitted changes come along.`}
         value={name}
         onChange={setName}
         isRequired

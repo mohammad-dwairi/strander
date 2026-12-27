@@ -64,6 +64,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-read-last-saved",
         "allow-read-terminal",
         "allow-resize-terminal",
+        "allow-rollback-files",
         "allow-sort-folder",
         "allow-switch-branch",
         "allow-unlink-codebase",

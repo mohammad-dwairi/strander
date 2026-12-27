@@ -62,6 +62,10 @@ fn should_commit_what_was_changed_and_start_a_branch() {
     let args = of_codebase(json!({"path": "private_name.rs"}));
     let committed = call(&window, "read_committed_file", args);
     assert_eq!(committed, Ok(json!("fn secret() {}\n")));
+    fs::write(folder.join("private_name.rs"), "changed").unwrap();
+    let rollback = of_codebase(json!({"paths": ["private_name.rs"]}));
+    call(&window, "rollback_files", rollback).unwrap();
+    assert_eq!(state()["changes"], json!([]));
     let to_main = of_codebase(json!({"name": "main"}));
     call(&window, "switch_branch", to_main).unwrap();
     let branches = call(&window, "list_branches", json!({ "args": codebase() }));

@@ -692,8 +692,8 @@ export function Frame({
                             )
                           : colours.has(file.path) && (
                               <IconButton
-                                icon="compare"
-                                label="Show what changed"
+                                icon="diff"
+                                label="Show diff"
                                 onPress={() => openChanges(file.path)}
                               />
                             ))}

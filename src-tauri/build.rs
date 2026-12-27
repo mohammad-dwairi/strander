@@ -43,6 +43,7 @@ const COMMANDS: &[&str] = &[
     "read_last_saved",
     "read_terminal",
     "resize_terminal",
+    "rollback_files",
     "sort_folder",
     "switch_branch",
     "unlink_codebase",

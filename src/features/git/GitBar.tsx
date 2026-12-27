@@ -7,7 +7,7 @@ import { PickDialog } from "../../components/PickDialog";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { GitState } from "../../ipc/types/GitState";
 import type { CodeFiles } from "../code/codeFiles";
-import { countsOf } from "./changes";
+import { type ChangeColour, countsOf } from "./changes";
 import styles from "./Git.module.css";
 import { GitProblem } from "./GitProblem";
 import { NewBranch } from "./NewBranch";
@@ -30,7 +30,7 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
   const [dialog, setDialog] = useState<"new" | "all">();
   const isBusy = tasks.current !== undefined;
   const counts = countsOf(state.changes);
-  const { branch, ahead, behind } = state;
+  const { branch, upstream, ahead, behind } = state;
   const name = branch ?? state.head?.slice(0, 7) ?? "No branch";
   return (
     <div className={styles.bar}>
@@ -67,14 +67,14 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
         </Menu>
         <IconButton
           icon="pull"
-          label={behind ? `Pull ${commits(behind)}` : "Pull"}
+          label={`Pull${behind ? ` ${commits(behind)}` : ""}${upstream ? ` from ${upstream}` : ""}`}
           count={behind || undefined}
           isDisabled={isBusy}
           onPress={() => void tasks.run({ do: "pull", kind: "usual" })}
         />
         <IconButton
           icon="push"
-          label={ahead ? `Push ${commits(ahead)}` : "Push"}
+          label={`Push${ahead ? ` ${commits(ahead)}` : ""}${upstream ? ` to ${upstream}` : ""}`}
           count={ahead || undefined}
           isDisabled={isBusy}
           onPress={() => void tasks.run({ do: "push" })}
@@ -84,7 +84,7 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
         <Button className={styles.counts} onPress={onCommit}>
           {counts.map(({ colour, count }) => (
             <span key={colour} data-change={colour}>
-              {count} {colour === "conflicted" ? "in conflict" : colour}
+              {count} {countWords(colour, count)}
             </span>
           ))}
         </Button>
@@ -115,13 +115,21 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
   );
 }
 
+const countWords = (colour: ChangeColour, count: number) =>
+  colour === "conflicted"
+    ? `merge ${count === 1 ? "conflict" : "conflicts"}`
+    : colour === "removed"
+      ? "deleted"
+      : colour;
+
 const commits = (count: number) =>
   count === 1 ? "1 commit" : `${count} commits`;
 
 const doing = {
   commit: "Committing…",
-  switch: "Switching the branch…",
-  create: "Starting the branch…",
+  rollback: "Rolling back…",
+  switch: "Checking out…",
+  create: "Creating the branch…",
   fetch: "Fetching…",
   pull: "Pulling…",
   push: "Pushing…",
@@ -187,7 +195,7 @@ function AllBranches({
   const { data = [] } = useBranches(codebase);
   return (
     <PickDialog
-      title="Switch the branch"
+      title="Checkout"
       find="Find a branch"
       rows={data.map(({ name }) => ({
         id: name,

@@ -35,6 +35,16 @@ pub struct NewCommit {
     paths: List<Way, 5_000>,
 }
 
+/// The files to put back as the last commit has them.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct Rollback {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string[]")]
+    paths: List<Way, 5_000>,
+}
+
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -96,6 +106,17 @@ pub async fn commit_files(
     Ok(repository
         .commit(&args.message, args.paths.as_slice())
         .await?)
+}
+
+/// Puts files of a codebase back as the last commit has them. What was changed in them is lost.
+#[tauri::command]
+pub async fn rollback_files(
+    records: State<'_, Records>,
+    args: Checked<Rollback>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.repository(&records).await?;
+    Ok(repository.roll_back(args.paths.as_slice()).await?)
 }
 
 /// Every branch that can be checked out.

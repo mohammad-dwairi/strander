@@ -94,6 +94,7 @@ export type GitTask =
       readonly paths: string[];
       readonly isPushed: boolean;
     }
+  | { readonly do: "rollback"; readonly paths: string[] }
   | { readonly do: "switch" | "create"; readonly name: string }
   | { readonly do: "pull"; readonly kind: PullKind }
   | { readonly do: "fetch" | "push" };
@@ -111,6 +112,8 @@ function carryOut(codebase: CodebaseOfProject, task: GitTask) {
       const { message, paths } = task;
       return call("commit_files", { codebase, message, paths });
     }
+    case "rollback":
+      return call("rollback_files", { codebase, paths: task.paths });
     case "switch":
       return call("switch_branch", { codebase, name: task.name });
     case "create":
@@ -131,6 +134,14 @@ function carryOut(codebase: CodebaseOfProject, task: GitTask) {
 export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
   const cache = useQueryClient();
   const mutationKey = ["git", codebase.id];
+  const refresh = async () => {
+    files.checkAll(codebase.id);
+    await Promise.all(
+      [stateKey(codebase.id), branchesKey(codebase.id)].map((queryKey) =>
+        cache.invalidateQueries({ queryKey }),
+      ),
+    );
+  };
   const { mutateAsync } = useMutation({
     mutationKey,
     mutationFn: async (task: GitTask) => {
@@ -142,14 +153,7 @@ export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
       if (!isSaved) throw unsaved;
       await carryOut(codebase, task);
     },
-    onSettled: () => {
-      files.checkAll(codebase.id);
-      return Promise.all(
-        [stateKey(codebase.id), branchesKey(codebase.id)].map((queryKey) =>
-          cache.invalidateQueries({ queryKey }),
-        ),
-      );
-    },
+    onSettled: () => refresh(),
     gcTime: Infinity,
   });
   const last = useMutationState({
@@ -176,6 +180,8 @@ export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
         ? { task: last.task, error: last.error }
         : undefined,
     dismiss,
+    /** Reads everything again at once. */
+    refresh,
     /** Does something, and says whether it is done. A commit that could not be pushed is done all the same. */
     async run(task: GitTask) {
       if (cache.isMutating({ mutationKey }) > 0) return false;
