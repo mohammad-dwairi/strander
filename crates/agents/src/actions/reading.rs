@@ -104,7 +104,12 @@ pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
 }
 
 pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<Done, Refusal> {
-    let Place { workspace, project } = place::place(records, &takes.place).await?;
+    let Place { workspace, project } = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
     let folders = records.list_folders(workspace, project).await?;
     let items = records.list_items(workspace, project).await?;
     let skip = takes.skip.unwrap_or(0);
@@ -172,6 +177,8 @@ fn describe_found(found: &Found) -> Value {
     says["title"] = found.title.as_str().into();
     if let Some(project) = project {
         says["project"] = json!(project);
+    } else if let Whereabouts::Item { workspace, .. } = found.at {
+        says["workspace"] = json!(workspace);
     }
     if let Some(excerpt) = &found.excerpt {
         says["excerpt"] = excerpt.as_str().into();
@@ -231,7 +238,7 @@ pub(super) fn describe(item: &Item) -> Value {
         Content::Scratch(scratch) => says["text"] = json!(scratch.text),
         Content::Canvas(canvas) => says["canvas"] = json!(canvas),
     }
-    if matches!(content.kind(), ItemKind::Canvas | ItemKind::Scratch) {
+    if content.kind() == ItemKind::Canvas {
         says["note"] = "You can read this, and only the person changes it.".into();
     }
     says

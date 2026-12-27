@@ -11,8 +11,12 @@ pub(crate) struct Nothing {}
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ListContents {
-    /// The id of a project or of a workspace.
-    pub(super) place: String,
+    /// The id of the project.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for the personal space of the person there.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
     /// How many items to pass over, when an answer before said that there are more.
     #[serde(default)]
     pub(super) skip: Option<usize>,
@@ -69,8 +73,12 @@ pub(super) struct GivenDecision {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CreatePlan {
-    /// The id of the project it goes into, or of a workspace for a personal one.
-    pub(super) place: String,
+    /// The id of the project it goes into.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for the personal space of the person there.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
     #[serde(default)]
     pub(super) folder: Option<String>,
@@ -123,8 +131,12 @@ pub(crate) struct ChangePlan {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CreateDocument {
-    /// The id of the project it goes into, or of a workspace for a personal one.
-    pub(super) place: String,
+    /// The id of the project it goes into.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for the personal space of the person there.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
     #[serde(default)]
     pub(super) folder: Option<String>,
@@ -132,6 +144,18 @@ pub(crate) struct CreateDocument {
     pub(super) title: String,
     /// The text, as Markdown.
     pub(super) text: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CreateScratch {
+    /// The id of the workspace in whose personal space it goes.
+    pub(super) workspace: String,
+    /// The text, as Markdown.
+    pub(super) text: String,
+    /// Its name, in one line of at most 120 characters. Without it, Strander gives it the next free one, such as scratch3.
+    #[serde(default)]
+    pub(super) title: Option<String>,
 }
 
 /// A part of the text to replace.
@@ -147,7 +171,7 @@ pub(super) struct Replacement {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ChangeDocument {
-    /// The id of the document.
+    /// The id of the document or the scratch.
     pub(super) id: String,
     /// The revision that you read last.
     pub(super) revision: u32,

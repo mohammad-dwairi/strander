@@ -20,8 +20,8 @@ use ts_rs::TS;
 
 use arguments::{
     AddCriterion, ChangeDocument, ChangePlan, ChangeTicket, CommentOnTicket, CreateDocument,
-    CreatePlan, CreateTicket, LinkRecords, ListContents, Nothing, ReadItem, ReadTicket,
-    ReadTracker, Search, TickCriterion,
+    CreatePlan, CreateScratch, CreateTicket, LinkRecords, ListContents, Nothing, ReadItem,
+    ReadTicket, ReadTracker, Search, TickCriterion,
 };
 pub(crate) use arguments::{AskPerson, GivenStatus, ReportStatus, WaitForAnswer};
 
@@ -77,7 +77,7 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace with its projects.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. For a workspace it lists the personal items and scratches of the person, and their reminders.";
+        "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project.";
     Search(Search), "search", "Search", true,
         "Finds projects, plans, documents, scratches and tickets by the words in their names and texts, in every workspace.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
@@ -91,9 +91,11 @@ actions! {
     ChangePlan(ChangePlan), "change_plan", "Change a plan", false,
         "Changes a plan. Only the sections that are given change, and each one is replaced as a whole. Read the plan first and name its revision.";
     CreateDocument(CreateDocument), "create_document", "Create a document", false,
-        "Creates a document of Markdown.";
-    ChangeDocument(ChangeDocument), "change_document", "Change a document", false,
-        "Changes a document. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read the document first and name its revision.";
+        "Creates a document of Markdown. For a quick note of the person alone there is create_scratch.";
+    CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
+        "Creates a scratch: a quick note in the personal space of the person. A project has none.";
+    ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
+        "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision.";
     CreateTicket(CreateTicket), "create_ticket", "Create a ticket", false,
         "Creates a ticket in a tracker. The person sees it on their board.";
     ChangeTicket(ChangeTicket), "change_ticket", "Change or move a ticket", false,
@@ -194,6 +196,7 @@ pub(crate) async fn run(
         Action::CreatePlan(takes) => writing::create_plan(records, takes).await,
         Action::ChangePlan(takes) => writing::change_plan(records, takes).await,
         Action::CreateDocument(takes) => writing::create_document(records, takes).await,
+        Action::CreateScratch(takes) => writing::create_scratch(records, takes).await,
         Action::ChangeDocument(takes) => writing::change_document(records, takes).await,
         Action::CreateTicket(takes) => tickets::create(records, takes).await,
         Action::ChangeTicket(takes) => tickets::change(records, open, takes).await,

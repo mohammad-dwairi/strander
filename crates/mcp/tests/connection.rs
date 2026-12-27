@@ -42,9 +42,12 @@ impl ClientHandler for App {
 type Running = RunningService<RoleClient, App>;
 
 async fn mac() -> Mac {
+    mac_with(Id::new(), Id::new()).await
+}
+
+async fn mac_with(workspace: Id, project: Id) -> Mac {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
-    let (workspace, project) = (Id::new(), Id::new());
     let name = Line::parse("Personal").unwrap();
     records.create_workspace(workspace, name).await.unwrap();
     let details = ProjectDetails {
@@ -172,8 +175,7 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "codex-mcp-client").await;
-    let place = mac.project.to_string();
-    let takes = json!({ "place": place, "title": "Faster checkout", "goal": "Under 400 ms",
+    let takes = json!({ "project": mac.project, "title": "Faster checkout", "goal": "Under 400 ms",
         "steps": ["Measure it", "Cache the rates"] });
     let (plan, ()) = tokio::join!(
         done(&app, "create_plan", takes),
@@ -212,11 +214,60 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
 }
 
 #[tokio::test]
+async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
+    // Strander gave the first workspace of an older person the id of their first project.
+    let id = Id::new();
+    let mac = mac_with(id, id).await;
+    let reminder = json!({ "text": "Call the bank", "day": "2027-01-11" });
+    let reminder = serde_json::from_value(reminder).unwrap();
+    let reminder = mac.records.create_reminder(id, Id::new(), reminder).await;
+    reminder.unwrap();
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let in_project = json!({ "project": id, "title": "Story", "text": "A lighthouse." });
+    tokio::join!(
+        done(&app, "create_document", in_project),
+        allow(&mac.agents, "Claude Code")
+    );
+    let personal = json!({ "workspace": id, "title": "Diary", "text": "Mine." });
+    done(&app, "create_document", personal).await;
+    let scratch = json!({ "workspace": id, "text": "Buy milk" });
+    done(&app, "create_scratch", scratch.clone()).await;
+    let second = done(&app, "create_scratch", scratch).await;
+    assert_eq!(second["title"], "scratch2");
+    let more = json!({ "id": second["id"], "revision": 1, "text": "Buy milk and bread" });
+    done(&app, "change_document", more).await;
+
+    let titles = |contents: &Value| -> Vec<String> {
+        let items = contents["items"].as_array().unwrap().iter();
+        items
+            .map(|item| item["title"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let project = done(&app, "list_contents", json!({ "project": id })).await;
+    assert_eq!(titles(&project), ["Story"]);
+    let personal = done(&app, "list_contents", json!({ "workspace": id })).await;
+    let mut personal_titles = titles(&personal);
+    personal_titles.sort();
+    assert_eq!(personal_titles, ["Diary", "scratch1", "scratch2"]);
+    assert_eq!(personal["reminders"][0]["text"], "Call the bank");
+
+    for unclear in [json!({}), json!({ "project": id, "workspace": id })] {
+        let (is_done, text) = call(&app, "list_contents", unclear).await;
+        assert!(!is_done && text.contains("either"), "{text}");
+    }
+    let wrong = json!({ "project": second["id"] });
+    let (is_done, text) = call(&app, "list_contents", wrong).await;
+    assert!(!is_done && text.contains("no project"), "{text}");
+}
+
+#[tokio::test]
 async fn should_replace_words_of_a_document_only_when_they_are_there_once() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    let takes = json!({ "place": mac.workspace.to_string(), "title": "Notes", "text": "One two.\n\nTwo two." });
+    let takes =
+        json!({ "workspace": mac.workspace, "title": "Notes", "text": "One two.\n\nTwo two." });
     let (document, ()) = tokio::join!(
         done(&app, "create_document", takes),
         allow(&mac.agents, "Claude Code")

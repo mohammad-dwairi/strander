@@ -105,7 +105,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and create and change
-  plans, documents and tickets. It deletes nothing. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+  plans, documents, scratches and tickets. It says whether it means a project or the personal space of a workspace, because the oldest workspaces
+  have the id of their first project. It deletes nothing. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
 - **What an app does is what it said to Strander**, and Strander never looks into another program or its settings. It is at work, asks, or finished
   because it said so, and is quiet when nothing was heard of it for two minutes. Marks of what it wrote stay while it is at work.
 - **A skill** is a folder in `crates/mcp/skills` with a `SKILL.md`, which tells an AI app how to do one kind of work with the actions. It is built

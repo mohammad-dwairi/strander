@@ -36,8 +36,8 @@ function Approval({ app }: { readonly app: string }) {
         <div>
           <dt>It can create and change</dt>
           <dd>
-            Plans, documents and the items of your trackers. Each change is in
-            Activity, where you can undo it.
+            Plans, documents, scratches and the items of your trackers. Each
+            change is in Activity, where you can undo it.
           </dd>
         </div>
         <div>

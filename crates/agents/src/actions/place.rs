@@ -33,21 +33,40 @@ pub(super) fn id(field: &str, text: &str) -> Result<Id, Refusal> {
     })
 }
 
-/// The project or the workspace with the id `text`.
-pub(super) async fn place(records: &Records, text: &str) -> Result<Place, Refusal> {
-    let id = id("place", text)?;
-    if let Some(Whereabouts::Project { workspace, id }) = records.whereabouts(id).await? {
-        let project = Some(id);
-        return Ok(Place { workspace, project });
+/// The project of this id, or the personal space of the workspace of that one. Which of the two is meant has to be said:
+/// the oldest workspaces have the id of their first project.
+pub(super) async fn place(
+    records: &Records,
+    project: Option<&str>,
+    workspace: Option<&str>,
+) -> Result<Place, Refusal> {
+    match (project, workspace) {
+        (Some(text), None) => match records.whereabouts(id("project", text)?).await? {
+            Some(Whereabouts::Project { workspace, id }) => Ok(Place {
+                workspace,
+                project: Some(id),
+            }),
+            _ => Err(Refusal::new(
+                "There is no project with this id. list_projects has them all. The id of a workspace goes into `workspace`.",
+            )),
+        },
+        (None, Some(text)) => {
+            let id = id("workspace", text)?;
+            let workspaces = records.list_workspaces().await?;
+            match workspaces.iter().any(|workspace| workspace.id == id) {
+                true => Ok(Place {
+                    workspace: id,
+                    project: None,
+                }),
+                false => Err(Refusal::new(
+                    "There is no workspace with this id. list_projects has them all. The id of a project goes into `project`.",
+                )),
+            }
+        }
+        _ => Err(Refusal::new(
+            "Give either `project`, or `workspace` for the personal space of the person.",
+        )),
     }
-    let workspaces = records.list_workspaces().await?;
-    if workspaces.iter().any(|workspace| workspace.id == id) {
-        let (workspace, project) = (id, None);
-        return Ok(Place { workspace, project });
-    }
-    Err(Refusal::new(
-        "There is no project and no workspace with this id. list_projects has them all.",
-    ))
 }
 
 pub(super) async fn item(records: &Records, text: &str) -> Result<ItemAt, Refusal> {

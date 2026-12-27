@@ -1,11 +1,13 @@
 use serde_json::{Value, json};
 use strander_core::records::{
-    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Plan, Records, Screens,
+    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Plan, Records, Scratch,
+    Screens,
 };
 use strander_core::values::{Id, Line, List, Text};
 
 use super::arguments::{
-    ChangeDocument, ChangePlan, CreateDocument, CreatePlan, GivenDecision, LinkRecords,
+    ChangeDocument, ChangePlan, CreateDocument, CreatePlan, CreateScratch, GivenDecision,
+    LinkRecords,
 };
 use super::place::{self, ItemAt, Place, Record};
 use super::{Done, Refusal, WorkPlace, find_place};
@@ -19,9 +21,15 @@ pub(super) async fn create_plan(records: &Records, takes: CreatePlan) -> Result<
         steps: steps(&takes.steps.unwrap_or_default())?,
         open_questions: text("open_questions", takes.open_questions.as_deref())?,
     });
+    let place = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
     create(
         records,
-        &takes.place,
+        place,
         takes.folder.as_deref(),
         &takes.title,
         content,
@@ -37,9 +45,15 @@ pub(super) async fn create_document(
         text: text("text", Some(&takes.text))?,
         screens: Screens::default(),
     });
+    let place = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
     create(
         records,
-        &takes.place,
+        place,
         takes.folder.as_deref(),
         &takes.title,
         content,
@@ -47,14 +61,40 @@ pub(super) async fn create_document(
     .await
 }
 
+pub(super) async fn create_scratch(
+    records: &Records,
+    takes: CreateScratch,
+) -> Result<Done, Refusal> {
+    let place = place::place(records, None, Some(&takes.workspace)).await?;
+    let text = text("text", Some(&takes.text))?;
+    let title = match takes.title {
+        Some(title) => title,
+        None => {
+            let items = records.list_items(place.workspace, None).await?;
+            let is_free = |name: &String| items.iter().all(|item| item.title.as_str() != name);
+            (1..)
+                .map(|number| format!("scratch{number}"))
+                .find(is_free)
+                .unwrap_or_default()
+        }
+    };
+    create(
+        records,
+        place,
+        None,
+        &title,
+        Content::Scratch(Scratch { text }),
+    )
+    .await
+}
+
 async fn create(
     records: &Records,
-    place: &str,
+    Place { workspace, project }: Place,
     folder: Option<&str>,
     title: &str,
     content: Content,
 ) -> Result<Done, Refusal> {
-    let Place { workspace, project } = place::place(records, place).await?;
     let folder = folder
         .map(|folder| place::id("folder", folder))
         .transpose()?;
@@ -102,10 +142,14 @@ pub(super) async fn change_document(
     let at = place::item(records, &takes.id).await?;
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     let mut details = item.details;
-    let Content::Document(document) = &mut details.content else {
-        return Err(Refusal::new(
-            "This is no document. change_plan changes a plan, and only the person changes a canvas or a scratch.",
-        ));
+    let written = match &mut details.content {
+        Content::Document(document) => &mut document.text,
+        Content::Scratch(scratch) => &mut scratch.text,
+        _ => {
+            return Err(Refusal::new(
+                "This is no document and no scratch. change_plan changes a plan, and only the person changes a canvas.",
+            ));
+        }
     };
     match (&takes.text, &takes.replace) {
         (Some(_), Some(_)) => {
@@ -113,13 +157,13 @@ pub(super) async fn change_document(
                 "Give either `text` or `replace`, and not both.",
             ));
         }
-        (Some(whole), None) => document.text = text("text", Some(whole))?,
+        (Some(whole), None) => *written = text("text", Some(whole))?,
         (None, Some(parts)) => {
             // The words to find are those of the revision that was read, so say that first.
             if item.revision != takes.revision {
                 return Err(strander_core::records::RecordError::ItemChanged.into());
             }
-            let mut whole = document.text.as_str().to_owned();
+            let mut whole = written.as_str().to_owned();
             for part in parts {
                 let count = match part.find.is_empty() {
                     true => 0,
@@ -133,7 +177,7 @@ pub(super) async fn change_document(
                 }
                 whole = whole.replacen(&part.find, &part.with, 1);
             }
-            document.text = text("replace", Some(&whole))?;
+            *written = text("replace", Some(&whole))?;
         }
         (None, None) => {}
     }
