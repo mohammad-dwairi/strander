@@ -6,6 +6,8 @@ use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
+use folder_choice::FolderChoice;
+
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
 compile_error!(
     "the `e2e` feature drives the window from a local port; it is for debug builds only"
@@ -16,6 +18,7 @@ const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
 pub mod commands;
+pub mod folder_choice;
 pub mod logging;
 pub mod window;
 mod window_state;
@@ -57,6 +60,11 @@ pub fn run() {
                 &app.path().home_dir()?,
                 config.environment.has_locale,
             )));
+            app.manage(FolderChoice::of_system(
+                app.path().home_dir()?,
+                vec![app_data, former, app.path().app_log_dir()?],
+                app.handle(),
+            ));
             window::create(app.handle())?;
             Ok(())
         })

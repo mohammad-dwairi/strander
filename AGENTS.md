@@ -36,6 +36,7 @@ need. See a change working in the app too.
 
 ```
 crates/core/        strander-core: everything Strander does without a window. It never depends on Tauri
+  src/code/         the files of the codebases that a person linked, and nothing beside them
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
     store/          the database that keeps them, its tables in `schema.sql`, and what was changed
@@ -47,6 +48,7 @@ crates/core/        strander-core: everything Strander does without a window. It
   src/values.rs     values that hold their own rule, such as an id or a line of text
 src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates the window, locked
+  src/folder_choice.rs  the dialog of the system in which a person chooses a folder
   src/commands/     the commands, one file per area
   build.rs          every command, by name
   capabilities/     what the window may call
@@ -55,7 +57,7 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal, `diagram/` draws a sequence
+                    terminal, `code/` writes code, `diagram/` draws a sequence
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -74,8 +76,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   offers the one that was open last first. The only one there is opens without the choice. After that a person need not
   think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A project has a
   home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
-  whether the contents and Activity are shown, and of records their ids alone: that of the last workspace, and those of the projects
-  that were open last in each, and that have a tab.
+  whether the contents and Activity are shown, and of records their ids alone: that of the last workspace, those of the projects
+  that were open last in each, and that have a tab, and that of the codebase that is open in each project.
 - **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one column with the day, a
   line to write down what comes to mind, what there is to do today, the three items that were worked on last, and every
   project in a list that scrolls by itself, the one opened last first. A part with nothing in it is not drawn, and neither
@@ -111,9 +113,23 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
-  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
+  shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
   name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
   before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
+- **A codebase** is a folder with code on this Mac that a person linked to a project, `records/codebase.rs`. A project can have
+  several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
+  unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and
+  shows one codebase at a time, chosen at its top. It is there in a project alone.
+- **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the
+  open ones above every view, with their editor, so that the cursor and what can be undone stay. A file saves itself, once
+  the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
+  every two seconds, and follows the disk while nothing is typed in it. Otherwise the person chooses which text stays, and
+  neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
+- **Code keeps what the file has**: its line ends, its byte order mark and its rights. A file with more than one kind of line end is
+  only read, and so is a locked one. What is no text in UTF-8, or larger than 2 MB, is not opened.
+- **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
+  every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. Its colours
+  are `--code-*`. The icons of files are those of the Material Icon Theme, which the build puts beside the page.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
   once can come in either order.
@@ -250,8 +266,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 ## 4. Security
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
-everything through commands, and never reads a file, holds a secret or reaches the network. The one process that it can
-ask for is the person's shell in a terminal.
+everything through commands, holds no secret and never reaches the network. It never reads a file itself: the core reads
+and writes for it what is in the codebases that a person linked, and nothing else. The one process that it can ask for is the
+person's shell in a terminal.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
@@ -280,7 +297,17 @@ ask for is the person's shell in a terminal.
   policy, `freezePrototype` and the rules on text above are what stands before it, and none is loosened for it: what
   xterm.js does against them is changed by `vite.config.ts` when the page is built, which fails when a new version does
   more.
-- The core alone decides what a terminal starts, and where. No command takes a program, a folder or a variable. A terminal
+- A folder is linked by the person alone, in the dialog of the system, which the core opens after Strander has said what a
+  link allows. No command takes the path of a folder: the page names a codebase by its id, and a file by its way in it. A
+  way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder
+  cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
+- Git's own folder, `.git`, is neither listed nor read nor written, under any spelling that the disk of a Mac takes for it, because
+  what stands in it can start programs.
+- Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn
+  the direction of a text, are drawn, so that code does what it seems to do. The clipboard gives it plain text alone.
+- What stands in a file, and its name, never gets into the log.
+- The core alone decides what a terminal starts, and where. No command takes a program, a folder or a variable: a page can only
+  name a codebase that the person linked. A terminal
   opens only when the person asks for one, never from a text, a link or a launch, and nothing but the keys and the
   clipboard of the person types into it, beside the answers that a program asks its terminal for. A page that is loaded again ends the terminals of the one before.
 - What a program writes in a terminal is drawn as text. It cannot reach the clipboard, name the window or open a link. What

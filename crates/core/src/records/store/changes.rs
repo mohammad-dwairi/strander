@@ -30,6 +30,7 @@ pub(super) enum Record {
     Item,
     Link,
     Reminder,
+    Codebase,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -159,7 +160,8 @@ impl<'t> Operation<'t> {
         )
     }
 
-    /// A folder is deleted. Nothing that was written goes with it, so what it was is kept.
+    /// A folder is deleted, or a codebase taken out of its project. Nothing that was written goes with it, so what it was
+    /// is kept.
     pub(super) fn deleted(
         &self,
         record: Record,

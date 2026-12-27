@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Banner } from "../components/Banner";
+import type { CodeFiles } from "../features/code/codeFiles";
 import type { Writings } from "../features/items/writings";
 import { errorWords } from "../features/words";
 import { WorkspaceChoice } from "../features/workspaces/WorkspaceChoice";
@@ -20,6 +21,7 @@ export interface EntryProps {
   readonly workspaces?: readonly Workspace[];
   readonly error: CommandError | null;
   readonly writings: Writings;
+  readonly codeFiles: CodeFiles;
   readonly onOpen: (id: string) => void;
   readonly onRetry: () => void;
 }
@@ -29,6 +31,7 @@ export function Entry({
   workspaces,
   error,
   writings,
+  codeFiles,
   onOpen,
   onRetry,
 }: EntryProps) {
@@ -60,7 +63,7 @@ export function Entry({
           </div>
         </main>
       </div>
-      <StatusBar writings={writings} now={now} />
+      <StatusBar writings={writings} codeFiles={codeFiles} now={now} />
       {isCreating && (
         <NewWorkspace
           onCreated={({ id }) => onOpen(id)}

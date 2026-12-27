@@ -4,6 +4,7 @@
 //! capability of the window, and the page's list in `src/ipc/commands.ts`.
 
 pub mod arguments;
+pub mod codebases;
 pub mod error;
 pub mod folders;
 pub mod items;
@@ -19,6 +20,12 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        codebases::link_codebase,
+        codebases::list_code_folders,
+        codebases::list_codebases,
+        codebases::read_code_file,
+        codebases::unlink_codebase,
+        codebases::write_code_file,
         folders::change_folder,
         folders::create_folder,
         folders::delete_folder,

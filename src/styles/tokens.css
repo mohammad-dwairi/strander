@@ -55,6 +55,22 @@
   --term-bright-cyan: #00e5e5;
   --term-bright-white: #ffffff;
 
+  /* Code: its words, and the grounds under them. */
+  --code-text: #bcbec4;
+  --code-gutter: #868a93;
+  --code-keyword: #cf8e6d;
+  --code-string: #6aab73;
+  --code-escape: #c9a05c;
+  --code-comment: #868a93;
+  --code-number: #2aacb8;
+  --code-function: #56a8f5;
+  --code-annotation: #b3ae60;
+  --code-field: #c77dbb;
+  --code-line: #1f2125;
+  --code-selection: #2b3a5e;
+  --code-match: #2d3038;
+  --code-found: #45401f;
+
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
 

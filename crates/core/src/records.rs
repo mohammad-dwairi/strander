@@ -7,6 +7,7 @@
 //! whom and when. A service takes its place behind the same functions.
 
 mod canvas;
+mod codebase;
 mod folder;
 mod item;
 mod model;
@@ -24,6 +25,7 @@ pub use canvas::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, GroupNode, ItemNode, LineEnd,
     LineStyle, PageNode, Paper, Shape, ShapeNode, Side, TextNode,
 };
+pub use codebase::{Codebase, CodebaseFolder};
 pub use folder::Folder;
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
@@ -42,6 +44,8 @@ pub const MOST_PROJECTS: usize = 500;
 pub const MOST_ITEMS: usize = 500;
 /// The most folders a project has.
 pub const MOST_FOLDERS: usize = 200;
+/// The most codebases a project has.
+pub const MOST_CODEBASES: usize = 50;
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;
 
@@ -483,6 +487,68 @@ impl Records {
             .await
     }
 
+    /// Every codebase of `project`, the one that was linked first at the start.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, and when the records cannot be read.
+    pub async fn list_codebases(
+        &self,
+        workspace: Id,
+        project: Id,
+    ) -> Result<Vec<Codebase>, RecordError> {
+        self.on_disk(move |store| store.list_codebases(workspace, project))
+            .await
+    }
+
+    /// The codebase `id` of `project`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read.
+    pub async fn read_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<Codebase, RecordError> {
+        self.on_disk(move |store| store.read_codebase(workspace, project, id))
+            .await
+    }
+
+    /// Links `folder` to `project` as the codebase `id`. A second call with the same ids gives the codebase that is there.
+    /// Another project can have the same folder.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project does not exist, has [`MOST_CODEBASES`] already or has that folder, and when the records
+    /// cannot be read or written.
+    pub async fn link_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        folder: CodebaseFolder,
+    ) -> Result<Codebase, RecordError> {
+        self.on_disk(move |store| store.link_codebase(workspace, project, id, folder))
+            .await
+    }
+
+    /// Takes the codebase `id` out of `project`, if it is there. Its folder stays as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project does not exist, and when the records cannot be read or written.
+    pub async fn unlink_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.unlink_codebase(workspace, project, id))
+            .await
+    }
+
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
@@ -544,6 +610,18 @@ pub enum RecordError {
     TooManyReminders,
     #[error("A file of reminders that an older Strander wrote is damaged: {0}")]
     RemindersDamaged(String),
+    #[error("The codebase does not exist in this project.")]
+    CodebaseNotFound,
+    #[error("The project has that folder already.")]
+    CodebaseLinked,
+    #[error(
+        "The folder is the home folder, has it in it, or is one of Strander's own or of Git's."
+    )]
+    CodebaseTooWide,
+    #[error("There is no such folder.")]
+    NoCodebase,
+    #[error("The project has {MOST_CODEBASES} codebases already.")]
+    TooManyCodebases,
     #[error("A newer version of Strander wrote the records.")]
     NewerVersion,
     #[error("The records are damaged: {0}")]

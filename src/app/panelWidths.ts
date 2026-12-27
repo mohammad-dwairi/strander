@@ -12,7 +12,10 @@ const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
 
 /** Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. */
-export function usePanelShown(panel: "contents" | "activity", first = true) {
+export function usePanelShown(
+  panel: "contents" | "code" | "activity",
+  first = true,
+) {
   const [isShown, setShown] = useState(() => {
     try {
       const kept = localStorage.getItem(shownKeyOf(panel));

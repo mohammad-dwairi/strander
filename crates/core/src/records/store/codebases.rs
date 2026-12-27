@@ -1,0 +1,114 @@
+//! The codebases of each project: which folders of this Mac are linked to it.
+
+use rusqlite::{OptionalExtension, Row, Transaction, params};
+use time::OffsetDateTime;
+
+use super::Store;
+use super::changes::Record;
+use super::columns::Moment;
+use crate::records::{Codebase, CodebaseFolder, MOST_CODEBASES, RecordError};
+use crate::values::Id;
+
+impl Store {
+    pub(in crate::records) fn list_codebases(
+        &self,
+        workspace: Id,
+        project: Id,
+    ) -> Result<Vec<Codebase>, RecordError> {
+        self.read_place(workspace, Some(project), |transaction, _| {
+            of_project(transaction, project)
+        })
+    }
+
+    pub(in crate::records) fn read_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<Codebase, RecordError> {
+        self.read_place(workspace, Some(project), |transaction, _| {
+            find(transaction, project, id)?.ok_or(RecordError::CodebaseNotFound)
+        })
+    }
+
+    pub(in crate::records) fn link_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+        folder: CodebaseFolder,
+    ) -> Result<Codebase, RecordError> {
+        self.write_place(workspace, Some(project), |transaction, at| {
+            let others = of_project(transaction, project)?;
+            if let Some(codebase) = others.iter().find(|codebase| codebase.id == id) {
+                return Ok(codebase.clone());
+            }
+            let is_elsewhere = transaction
+                .prepare_cached("SELECT 1 FROM codebases WHERE id = ?1")?
+                .exists([id])?;
+            if is_elsewhere {
+                return Err(RecordError::CodebaseNotFound);
+            }
+            if others.iter().any(|codebase| codebase.folder == folder) {
+                return Err(RecordError::CodebaseLinked);
+            }
+            if others.len() >= MOST_CODEBASES {
+                return Err(RecordError::TooManyCodebases);
+            }
+            let codebase = Codebase {
+                id,
+                folder,
+                created_at: OffsetDateTime::now_utc(),
+            };
+            transaction.execute(
+                "INSERT INTO codebases (id, project_id, folder, created_at) VALUES (?1, ?2, ?3, ?4)",
+                params![id, project, codebase.folder, Moment(codebase.created_at)],
+            )?;
+            at.begin(transaction, codebase.created_at)?
+                .created(Record::Codebase, id, &codebase)?;
+            Ok(codebase)
+        })
+    }
+
+    pub(in crate::records) fn unlink_codebase(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<(), RecordError> {
+        self.write_place(workspace, Some(project), |transaction, at| {
+            let Some(codebase) = find(transaction, project, id)? else {
+                return Ok(());
+            };
+            transaction.execute("DELETE FROM codebases WHERE id = ?1", [id])?;
+            at.begin(transaction, OffsetDateTime::now_utc())?.deleted(
+                Record::Codebase,
+                id,
+                &codebase,
+            )
+        })
+    }
+}
+
+fn of_project(transaction: &Transaction<'_>, project: Id) -> Result<Vec<Codebase>, RecordError> {
+    let mut all = transaction
+        .prepare_cached("SELECT * FROM codebases WHERE project_id = ?1 ORDER BY number")?;
+    let codebases = all.query_map([project], codebase_of)?;
+    Ok(codebases.collect::<Result<_, _>>()?)
+}
+
+fn find(transaction: &Transaction<'_>, project: Id, id: Id) -> rusqlite::Result<Option<Codebase>> {
+    transaction
+        .prepare_cached("SELECT * FROM codebases WHERE project_id = ?1 AND id = ?2")?
+        .query_row([project, id], codebase_of)
+        .optional()
+}
+
+fn codebase_of(row: &Row<'_>) -> rusqlite::Result<Codebase> {
+    let Moment(created_at) = row.get("created_at")?;
+    Ok(Codebase {
+        id: row.get("id")?,
+        folder: row.get("folder")?,
+        created_at,
+    })
+}

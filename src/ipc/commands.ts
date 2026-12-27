@@ -1,4 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Codebase } from "./types/Codebase";
+import type { CodebaseOfProject } from "./types/CodebaseOfProject";
+import type { CodebasesOfProject } from "./types/CodebasesOfProject";
+import type { CodeFile } from "./types/CodeFile";
+import type { CodeFileChange } from "./types/CodeFileChange";
+import type { CodeFileRead } from "./types/CodeFileRead";
+import type { CodeFolder } from "./types/CodeFolder";
+import type { CodeFolders } from "./types/CodeFolders";
 import type { CommandError } from "./types/CommandError";
 import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
@@ -17,6 +25,7 @@ import type { LastSaved } from "./types/LastSaved";
 import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
+import type { NewTerminal } from "./types/NewTerminal";
 import type { NewWorkspace } from "./types/NewWorkspace";
 import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
@@ -55,7 +64,11 @@ interface Commands {
   delete_project: { args: ProjectDeletion; result: null };
   delete_reminder: { args: ReminderDeletion; result: null };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
+  /** Asks the person for the folder, and gives nothing when they choose none. */
+  link_codebase: { args: CodebaseOfProject; result: Codebase | null };
   link_items: { args: ItemLink; result: null };
+  list_code_folders: { args: CodeFolders; result: CodeFolder[] };
+  list_codebases: { args: CodebasesOfProject; result: Codebase[] };
   list_folders: { args: ItemsOfPlace; result: Folder[] };
   list_items: { args: ItemsOfPlace; result: ItemSummary[] };
   list_projects: { args: ProjectsOfWorkspace; result: Project[] };
@@ -65,13 +78,17 @@ interface Commands {
   move_folder: { args: FolderMove; result: null };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
-  open_terminal: { args: TerminalSize; result: null };
+  open_terminal: { args: NewTerminal; result: null };
+  /** Nothing when the file still is as the page has it. */
+  read_code_file: { args: CodeFileRead; result: CodeFile | null };
   read_item: { args: ItemOfPlace; result: Item };
   read_last_saved: { args: SavedInWorkspace; result: LastSaved };
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] };
   resize_terminal: { args: TerminalSize; result: null };
+  unlink_codebase: { args: CodebaseOfProject; result: null };
   unlink_items: { args: ItemLink; result: null };
+  write_code_file: { args: CodeFileChange; result: string };
   write_log: { args: PageLine; result: null };
   write_terminal: { args: TerminalInput; result: null };
 }
@@ -96,7 +113,10 @@ export const commandNames = Object.keys({
   delete_project: true,
   delete_reminder: true,
   is_terminal_busy: true,
+  link_codebase: true,
   link_items: true,
+  list_code_folders: true,
+  list_codebases: true,
   list_folders: true,
   list_items: true,
   list_projects: true,
@@ -106,12 +126,15 @@ export const commandNames = Object.keys({
   move_folder: true,
   move_item: true,
   open_terminal: true,
+  read_code_file: true,
   read_item: true,
   read_last_saved: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,
+  unlink_codebase: true,
   unlink_items: true,
+  write_code_file: true,
   write_log: true,
   write_terminal: true,
 } satisfies Record<CommandName, true>);

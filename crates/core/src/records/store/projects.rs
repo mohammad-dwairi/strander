@@ -196,6 +196,7 @@ impl Store {
                 "DELETE FROM links WHERE one IN (SELECT id FROM items WHERE project_id = ?1)",
                 "DELETE FROM items WHERE project_id = ?1",
                 "DELETE FROM folders WHERE project_id = ?1",
+                "DELETE FROM codebases WHERE project_id = ?1",
                 "DELETE FROM projects WHERE id = ?1",
             ] {
                 transaction.execute(statement, [id])?;

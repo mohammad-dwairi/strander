@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-link-codebase"
+description = "Enables the link_codebase command without any pre-configured scope."
+commands.allow = ["link_codebase"]
+
+[[permission]]
+identifier = "deny-link-codebase"
+description = "Denies the link_codebase command without any pre-configured scope."
+commands.deny = ["link_codebase"]

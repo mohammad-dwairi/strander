@@ -1,16 +1,17 @@
+import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
 import { MenuItem, MenuLine } from "../components/Menu";
 import { useTabOrder } from "../components/TabOrder";
 import { PRESENT_KEYS } from "../features/items/ItemActions";
-import { type Listed, listedAt, ListedIcon } from "./lists";
 import styles from "./Tabs.module.css";
 
-/** The tab of an item, or of the page with all of a kind. */
+/** The tab of an item, of a file with code, or of the page with all of a kind. */
 export interface Tab {
   readonly id: string;
-  readonly what: Listed;
+  readonly icon: ReactNode;
   readonly title: string;
+  readonly isDocument?: boolean;
 }
 
 export interface TabsProps {
@@ -40,9 +41,7 @@ export function Tabs({
     tabs: tabs.map(({ id, title }) => ({ id, name: title })),
     onMove,
     menuStart: (id) =>
-      // The page with all documents is none.
-      !listedAt(id) &&
-      tabs.some((tab) => tab.id === id && tab.what === "document") && (
+      tabs.some((tab) => tab.id === id && tab.isDocument) && (
         <>
           <MenuItem
             icon={<Icon name="present" />}
@@ -73,7 +72,7 @@ export function Tabs({
           Home
         </Button>
       </span>
-      {tabs.map(({ id, what, title }) => (
+      {tabs.map(({ id, icon, title }) => (
         <span
           key={id}
           {...order.tab(id, styles.tab)}
@@ -84,7 +83,7 @@ export function Tabs({
             className={styles.name}
             onPress={() => onOpen(id)}
           >
-            <ListedIcon what={what} />
+            {icon}
             <span className={styles.title}>{title}</span>
           </Button>
           <Button

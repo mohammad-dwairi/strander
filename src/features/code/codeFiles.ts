@@ -1,0 +1,259 @@
+import { useSyncExternalStore } from "react";
+import {
+  type CodeEditor,
+  type CodeText,
+  createCodeEditor,
+} from "../../components/code/codeEditor";
+import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
+import type { CodeFile } from "../../ipc/types/CodeFile";
+import type { CodeFileChange } from "../../ipc/types/CodeFileChange";
+import type { CodeFileRead } from "../../ipc/types/CodeFileRead";
+import type { CommandError } from "../../ipc/types/CommandError";
+import { codeTabId } from "./places";
+
+/** How long the person rests until what they typed is saved, in milliseconds. */
+export const REST = 1000;
+
+/** A file that is open. Each change makes another one. */
+export interface OpenFile {
+  readonly codebase: CodebaseOfProject;
+  readonly path: string;
+  /** Nothing until the file is read. */
+  readonly editor?: CodeEditor;
+  /** What the file has, as far as Strander knows, and the stamp of it. */
+  readonly saved?: CodeText;
+  readonly stamp?: string;
+  readonly canWrite: boolean;
+  readonly isUnsaved: boolean;
+  readonly isSaving: boolean;
+  /** Whether anything was typed since it was opened. */
+  readonly isChanged: boolean;
+  /** Why it could not be read or saved. Nothing is saved after it until the person types on, tries again or chooses. */
+  readonly error?: CommandError;
+  /** Its tab is closed, so it ends once it is saved. */
+  readonly isEnding: boolean;
+}
+
+export interface CodeCore {
+  /** The file, or nothing when it still is as it is known. */
+  readonly read: (file: CodeFileRead) => Promise<CodeFile | null>;
+  /** Writes a file and gives its new stamp. */
+  readonly save: (change: CodeFileChange) => Promise<string>;
+}
+
+/** Failures that are over once the disk has the file as Strander knows it. */
+const passing = ["code.changed", "code.not-found", "codebase.folder-missing"];
+
+/** Refusals that typing on cannot heal: the person has to choose. */
+const isHeld = (error?: CommandError) => error?.code === "code.changed";
+
+/**
+ * The files of codebases that are open in the window. They stand above every view, so that what is typed in one, and what
+ * can be undone, stays while another is on screen. A file saves itself: once the person rests, and at once when they leave
+ * it. Other programs write the same files, so an open one is read again and again: it follows the disk while nothing is
+ * typed in it that is not saved, and otherwise the person chooses. Neither text is ever dropped without them.
+ */
+export function createCodeFiles(core: CodeCore) {
+  let all: ReadonlyMap<string, OpenFile> = new Map();
+  const listeners = new Set<() => void>();
+  const rests = new Map<string, ReturnType<typeof setTimeout>>();
+  const reading = new Set<string>();
+
+  function put(id: string, file?: OpenFile) {
+    const next = new Map(all);
+    if (file) next.set(id, file);
+    else {
+      clearTimeout(rests.get(id));
+      rests.delete(id);
+      next.get(id)?.editor?.dispose();
+      next.delete(id);
+    }
+    all = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  function update(id: string, change: Partial<OpenFile>) {
+    const file = all.get(id);
+    if (file) put(id, { ...file, ...change });
+  }
+
+  function onTyped(id: string) {
+    const file = all.get(id);
+    if (!file?.editor || !file.saved) return;
+    const isUnsaved = !file.editor.text().eq(file.saved);
+    if (!file.isChanged || file.isUnsaved !== isUnsaved)
+      update(id, { isUnsaved, isChanged: true });
+    clearTimeout(rests.get(id));
+    rests.set(
+      id,
+      setTimeout(() => void save(id), REST),
+    );
+  }
+
+  /** Takes what the disk has, as it was read. */
+  function take(id: string, { text, stamp, canWrite }: CodeFile) {
+    const file = all.get(id);
+    if (!file) return;
+    let { editor } = file;
+    if (editor) editor.replace(text);
+    else
+      editor = createCodeEditor({
+        name: file.path.slice(file.path.lastIndexOf("/") + 1),
+        text,
+        canWrite,
+        onChange: () => onTyped(id),
+      });
+    if (canWrite !== file.canWrite) editor.allowWriting(canWrite);
+    update(id, {
+      editor,
+      saved: editor.text(),
+      stamp,
+      canWrite,
+      isUnsaved: false,
+      error: undefined,
+    });
+  }
+
+  /** Reads a file again, unless a save is under way, which would make what is read old. */
+  async function check(id: string) {
+    const before = all.get(id);
+    if (!before || before.isSaving || reading.has(id)) return;
+    const { codebase, path, stamp } = before;
+    reading.add(id);
+    try {
+      const read = await core.read({ codebase, path, known: stamp ?? null });
+      const file = all.get(id);
+      // Saved meanwhile, so this is what was there before.
+      if (!file || file.isSaving || file.stamp !== stamp) return;
+      if (!read) {
+        // The file is back as it was, so what stood in the way is over.
+        if (file.error && passing.includes(file.error.code)) {
+          update(id, { error: undefined });
+          if (file.isUnsaved) void save(id);
+        }
+      } else if (file.isUnsaved) update(id, { error: changed });
+      else take(id, read);
+    } catch (error) {
+      if (all.get(id)?.stamp === stamp)
+        update(id, { error: error as CommandError });
+    } finally {
+      reading.delete(id);
+    }
+  }
+
+  async function save(id: string): Promise<void> {
+    clearTimeout(rests.get(id));
+    rests.delete(id);
+    const file = all.get(id);
+    if (!file || file.isSaving) return;
+    const { codebase, path, editor, stamp } = file;
+    if (!editor || !stamp || !file.isUnsaved) {
+      if (file.isEnding) put(id);
+      return;
+    }
+    if (isHeld(file.error)) return update(id, { isEnding: false });
+    const typed = editor.text();
+    update(id, { isSaving: true });
+    try {
+      const text = typed.toString();
+      const next = await core.save({ codebase, path, stamp, text });
+      update(id, {
+        isSaving: false,
+        error: undefined,
+        saved: typed,
+        stamp: next,
+        isUnsaved: !editor.text().eq(typed),
+      });
+    } catch (error) {
+      return update(id, {
+        isSaving: false,
+        isEnding: false,
+        error: error as CommandError,
+      });
+    }
+    // What was typed meanwhile waits for its own rest, unless that is over already or the person has left.
+    if (!rests.has(id) || all.get(id)?.isEnding) return save(id);
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    all: () => all,
+
+    /** Opens a file, or goes on with it when it is open. */
+    open(codebase: CodebaseOfProject, path: string) {
+      const id = codeTabId({ codebaseId: codebase.id, path });
+      if (all.has(id)) update(id, { isEnding: false });
+      else
+        put(id, {
+          codebase,
+          path,
+          canWrite: true,
+          isUnsaved: false,
+          isSaving: false,
+          isChanged: false,
+          isEnding: false,
+        });
+      return check(id);
+    },
+
+    check,
+    save,
+
+    /** Saves at once what is typed anywhere. */
+    saveAll: () => [...all.keys()].forEach((id) => void save(id)),
+
+    /** Saves what is typed in a file and closes it once that is done. */
+    end(id: string) {
+      update(id, { isEnding: true });
+      void save(id);
+    },
+
+    /** Keeps what is typed, over what another program wrote. */
+    async keepMine(id: string) {
+      const file = all.get(id);
+      if (!file || file.isSaving) return;
+      const { codebase, path } = file;
+      update(id, { isSaving: true });
+      try {
+        const read = await core.read({ codebase, path, known: null });
+        update(id, { isSaving: false, stamp: read!.stamp, error: undefined });
+      } catch (error) {
+        return update(id, { isSaving: false, error: error as CommandError });
+      }
+      return save(id);
+    },
+
+    /** Takes what another program wrote. What was typed is one step back, with "Undo". */
+    async takeTheirs(id: string) {
+      const file = all.get(id);
+      if (!file || file.isSaving) return;
+      const { codebase, path } = file;
+      try {
+        take(id, (await core.read({ codebase, path, known: null }))!);
+      } catch (error) {
+        update(id, { error: error as CommandError });
+      }
+    },
+
+    /** Closes the files of a codebase that was unlinked, or of a deleted project. */
+    drop(gone: string) {
+      for (const [id, { codebase }] of all)
+        if (codebase.id === gone || codebase.projectId === gone) put(id);
+    },
+  };
+}
+
+/** What is said when a file changed on the disk while something is typed in it, in the words of the core. */
+const changed: CommandError = {
+  kind: "user",
+  code: "code.changed",
+  message: "The file was changed since it was read.",
+};
+
+export type CodeFiles = ReturnType<typeof createCodeFiles>;
+
+export const useCodeFiles = (files: CodeFiles) =>
+  useSyncExternalStore(files.subscribe, files.all);

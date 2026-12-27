@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-codebases"
+description = "Enables the list_codebases command without any pre-configured scope."
+commands.allow = ["list_codebases"]
+
+[[permission]]
+identifier = "deny-list-codebases"
+description = "Denies the list_codebases command without any pre-configured scope."
+commands.deny = ["list_codebases"]

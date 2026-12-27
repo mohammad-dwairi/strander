@@ -1,6 +1,7 @@
 //! What Strander does without a window. This crate never depends on Tauri, so its logic is tested without starting the
 //! app.
 
+pub mod code;
 pub mod config;
 mod local;
 pub mod logging;

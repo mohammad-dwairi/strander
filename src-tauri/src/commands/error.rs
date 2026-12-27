@@ -4,6 +4,7 @@ use std::fmt::Display;
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use strander_core::code::CodeError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
 use ts_rs::TS;
@@ -114,6 +115,11 @@ impl From<RecordError> for CommandError {
                 log::error!("The file of the reminders does not parse: {place}");
                 return Self::user("reminder.damaged", "The file of the reminders is damaged.");
             }
+            RecordError::CodebaseNotFound => "codebase.not-found",
+            RecordError::CodebaseLinked => "codebase.linked-already",
+            RecordError::CodebaseTooWide => "codebase.too-wide",
+            RecordError::NoCodebase => "codebase.no-folder",
+            RecordError::TooManyCodebases => "codebase.too-many",
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
                 log::error!("The records cannot be read: {place}");
@@ -127,6 +133,23 @@ impl From<RecordError> for CommandError {
                 );
             }
             RecordError::Storage(_) => return Self::internal(error),
+        };
+        Self::user(code, error.to_string())
+    }
+}
+
+impl From<CodeError> for CommandError {
+    fn from(error: CodeError) -> Self {
+        let code = match error {
+            CodeError::CodebaseMissing => "codebase.folder-missing",
+            CodeError::NotFound => "code.not-found",
+            CodeError::Outside => "code.outside",
+            CodeError::NoText => "code.no-text",
+            CodeError::TooLarge => "code.too-large",
+            CodeError::ReadOnly => "code.read-only",
+            CodeError::NotAllowed => "code.not-allowed",
+            CodeError::Changed => "code.changed",
+            CodeError::System(_) => return Self::internal(error),
         };
         Self::user(code, error.to_string())
     }

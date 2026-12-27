@@ -1,9 +1,10 @@
-//! The terminals at the bottom of the window. A command names a terminal by its id alone: which program starts, and where,
-//! is for the core.
+//! The terminals at the bottom of the window. A command names a terminal by its id alone. Which program starts is for the
+//! core, and so is the folder: a command can only name a codebase that the person linked.
 
 use std::sync::Arc;
 
 use serde::Deserialize;
+use strander_core::records::Records;
 use strander_core::terminals::{Cells, Size, Terminals};
 use strander_core::values::Id;
 use tauri::State;
@@ -11,12 +12,29 @@ use tauri::ipc::Response;
 use ts_rs::TS;
 
 use super::arguments::Checked;
+use super::codebases::CodebaseOfProject;
 use super::error::CommandError;
 
 /// The longest text that is typed at once, in bytes. The page sends a longer one in parts.
 const TYPED: usize = 64 * 1024;
 
-/// A terminal, and how many columns and rows it has. The page makes the id of a new one.
+/// A terminal to open. The page makes the id.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct NewTerminal {
+    #[ts(type = "string")]
+    id: Id,
+    #[ts(type = "number")]
+    columns: Cells,
+    #[ts(type = "number")]
+    rows: Cells,
+    /// The codebase whose folder it starts in, or null for the person's home folder.
+    #[serde(deserialize_with = "Option::deserialize")]
+    codebase: Option<CodebaseOfProject>,
+}
+
+/// A terminal, and how many columns and rows it has.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -48,23 +66,26 @@ pub struct TerminalInput {
     text: String,
 }
 
-impl TerminalSize {
-    fn size(&self) -> Size {
-        Size {
-            columns: self.columns,
-            rows: self.rows,
-        }
-    }
-}
-
 /// Starts the person's shell on a new terminal, or leaves the one that has the id already.
 #[tauri::command]
 pub async fn open_terminal(
     terminals: State<'_, Arc<Terminals>>,
-    args: Checked<TerminalSize>,
+    records: State<'_, Records>,
+    args: Checked<NewTerminal>,
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
-    Ok(terminals.open(args.id, args.size()).await?)
+    let folder = match args.codebase {
+        Some(codebase) => {
+            let folder = codebase.find(&records).await?.folder;
+            Some(folder.as_path().to_owned())
+        }
+        None => None,
+    };
+    let size = Size {
+        columns: args.columns,
+        rows: args.rows,
+    };
+    Ok(terminals.open(args.id, size, folder).await?)
 }
 
 /// The bytes that the terminal wrote since the last call, once there are some. None mean that its shell has ended.
@@ -97,7 +118,11 @@ pub async fn resize_terminal(
     args: Checked<TerminalSize>,
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
-    Ok(terminals.resize(args.id, args.size()).await?)
+    let size = Size {
+        columns: args.columns,
+        rows: args.rows,
+    };
+    Ok(terminals.resize(args.id, size).await?)
 }
 
 /// Whether a program runs in a terminal, which would end with it.

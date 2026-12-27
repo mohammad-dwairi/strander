@@ -1,7 +1,7 @@
 //! The terminals of the window. Each one runs the person's own shell on a terminal device of the system.
 //!
-//! What starts is decided here alone: the shell of the person's account, in their home folder. Nobody who asks for a
-//! terminal can name a program, a folder or a variable. What a person types and what a program answers is never logged.
+//! What starts is decided here alone: the shell of the person's account, in their home folder or in that of a codebase
+//! that they linked. Nobody who asks for a terminal can name a program or a variable. What a person types and what a program answers is never logged.
 
 mod output;
 mod shell;
@@ -64,7 +64,7 @@ pub struct Terminals {
 }
 
 impl Terminals {
-    /// No terminal yet. Each one starts in `folder`. `has_locale` tells whether the app was started with a language, as
+    /// No terminal yet. Each one starts in `folder`, unless it is opened in another one. `has_locale` tells whether the app was started with a language, as
     /// it is from another terminal and not from the Finder: without one a shell takes every letter beyond ASCII apart.
     pub fn new(folder: &Path, has_locale: bool) -> Self {
         Self {
@@ -74,12 +74,18 @@ impl Terminals {
         }
     }
 
-    /// Starts the person's shell on a new terminal. One that has the id already stays as it is.
+    /// Starts the person's shell on a new terminal, in `folder` when there is one. One that has the id already stays as it
+    /// is.
     ///
     /// # Errors
     ///
     /// Fails when there are too many, and when the system starts no shell.
-    pub async fn open(self: &Arc<Self>, id: Id, size: Size) -> Result<(), TerminalError> {
+    pub async fn open(
+        self: &Arc<Self>,
+        id: Id,
+        size: Size,
+        folder: Option<PathBuf>,
+    ) -> Result<(), TerminalError> {
         let terminals = Arc::clone(self);
         blocking(move || {
             // Held until the shell runs, so that two calls never start two for one id, nor one too many.
@@ -90,7 +96,10 @@ impl Terminals {
             if open.len() >= MOST {
                 return Err(TerminalError::TooMany);
             }
-            let shell = Shell::start(&terminals.folder, terminals.has_locale, size)?;
+            // A codebase can be on a disk that is not connected.
+            let folder = folder.filter(|folder| folder.is_dir());
+            let folder = folder.as_ref().unwrap_or(&terminals.folder);
+            let shell = Shell::start(folder, terminals.has_locale, size)?;
             open.insert(id, shell);
             log::info!("The terminal {id} opened");
             Ok(())

@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type MouseEvent,
   useCallback,
+  useEffect,
   useState,
 } from "react";
 import { v7 as newId } from "uuid";
@@ -10,6 +11,20 @@ import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
 import { ResizeHandle } from "../components/ResizeHandle";
 import { CanvasPage } from "../features/canvas/CanvasPage";
+import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
+import type { CodeFiles } from "../features/code/codeFiles";
+import { CodePanel } from "../features/code/CodePanel";
+import { FileIcon } from "../features/code/FileIcon";
+import { FilePage, FileState } from "../features/code/FilePage";
+import {
+  codebaseName,
+  codeTabAt,
+  codeTabId,
+  codeTitle,
+  nameOf,
+} from "../features/code/places";
+import { useCodebases } from "../features/code/queries";
+import { useOpenCodebase } from "../features/code/useOpenCodebase";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
@@ -53,7 +68,7 @@ import { Contents } from "./Contents";
 import type { ItemTask } from "./ContentsMenu";
 import { FolderDialogs, type FolderTask } from "./FolderDialogs";
 import styles from "./Frame.module.css";
-import { type Listed, listedAt, listId, listWords } from "./lists";
+import { type Listed, listedAt, ListedIcon, listId, listWords } from "./lists";
 import { useOpenRows } from "./openRows";
 import {
   keepRecentProject,
@@ -80,11 +95,13 @@ type OpenDialog =
   | "project-settings"
   | `new-${(typeof projectKinds)[number]}`
   | "rename-item"
-  | "delete-item";
+  | "delete-item"
+  | "link-codebase";
 
 export interface FrameProps {
   readonly workspace: Workspace;
   readonly writings: Writings;
+  readonly codeFiles: CodeFiles;
   readonly terminals: Terminals;
   /** Goes back to the choice of a workspace. */
   readonly onLeave: () => void;
@@ -99,7 +116,13 @@ const RECENT = 6;
  * An open workspace: the bars, the contents of what is open in it, and the home of the workspace or of one of its
  * projects, a page with all of a kind, or an item with its details.
  */
-export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
+export function Frame({
+  workspace,
+  writings,
+  codeFiles,
+  terminals,
+  onLeave,
+}: FrameProps) {
   const projects = useProjects(workspace.id);
   const now = useNow();
   const places = usePlaces(workspace.id);
@@ -115,6 +138,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   /** Where the page of an item was pressed with the right button. */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
+  const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
   const [captured, setCaptured] = useState(nothingCaptured);
   const [isNewOpen, setNewOpen] = useState(false);
   // Beside the contents, a narrow window would leave little of the page.
@@ -153,8 +177,34 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   const copying = useCopyItem();
   const rows = useOpenRows(project?.id ?? workspace.id);
   const itemList = items.data ?? [];
+  const codebases = useCodebases(workspace.id, project?.id);
+  const { codebase, open: openCodebase } = useOpenCodebase(
+    codebases.data,
+    project?.id,
+  );
+  const codebaseOf = (id: string) =>
+    codebases.data?.find((one) => one.id === codeTabAt(id)?.codebaseId);
+  /** The ways of the folders that are open in each codebase. The next launch opens none of them. */
+  const [openFolders, setOpenFolders] = useState<
+    Readonly<Record<string, ReadonlySet<string>>>
+  >({});
+  const [unlinkedId, setUnlinkedId] = useState<string>();
+  const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
+  /** The file with code on screen. */
+  const file =
+    places.itemId && codebaseOf(places.itemId)
+      ? codeTabAt(places.itemId)
+      : undefined;
+  /** What is at the left: the contents or the code of the open project, which take turns there. */
+  const left =
+    project && isCodeOpen ? "code" : isContentsShown ? "contents" : undefined;
+  const showLeft = (panel?: "contents" | "code") => {
+    setCodeOpen(panel === "code");
+    if (panel !== "code") setContentsShown(panel === "contents");
+  };
   const listed = listedAt(places.itemId);
-  const isHome = !listed && !itemList.some(({ id }) => id === places.itemId);
+  const isHome =
+    !listed && !file && !itemList.some(({ id }) => id === places.itemId);
   /** Home itself, and not the home page of a project. */
   const isOwnHome = !project && isHome;
   const item = itemList.find(({ id }) => id === places.itemId);
@@ -163,7 +213,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     projectId: project?.id ?? null,
     id: item.id,
   };
-  const openId = item?.id ?? (listed ? places.itemId : undefined);
+  const openId = item?.id ?? (listed || file ? places.itemId : undefined);
   const hasDetails = item && item.kind !== "scratch";
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
@@ -206,6 +256,8 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     forgetMove();
     copying.reset();
     places.openItem(id, projectId);
+    const code = codeTabAt(id);
+    if (code) openCodebase(code.codebaseId);
   };
   /** Goes to an item from a list of the whole workspace, in the project it is in. */
   const openRecent = ({ projectId, item }: RecentItem) => {
@@ -215,7 +267,8 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   };
   const closeItem = (id: string) => {
     // Only this one: another can be on screen, where the person goes on.
-    writings.end(id);
+    if (codeTabAt(id)) codeFiles.end(id);
+    else writings.end(id);
     places.closeItem(id);
   };
   const createScratch = () => {
@@ -291,7 +344,20 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
   const isPresenting = place !== undefined && presentedId === place.id;
-  const isCovered = dialog !== undefined || task !== undefined || isPresenting;
+  const isCovered =
+    dialog !== undefined ||
+    task !== undefined ||
+    unlinked !== undefined ||
+    isPresenting;
+  const changeFolders = (
+    codebaseId: string,
+    change: (open: ReadonlySet<string>) => ReadonlySet<string>,
+  ) =>
+    setOpenFolders((all) => {
+      const before = all[codebaseId] ?? new Set();
+      const open = change(before);
+      return open === before ? all : { ...all, [codebaseId]: open };
+    });
   const endPresenting = useCallback(() => setPresentedId(undefined), []);
   useTerminalKey(terminals, isCovered);
   useProjectKeys(isPresenting ? NONE : openProjects, project?.id, goTo);
@@ -300,10 +366,30 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
       ? () => present(item.id)
       : undefined,
   );
+  // Nothing has to be saved by hand, but whoever writes code presses it all the same.
+  useCommandKey("s", { isCovered: false }, () => {
+    writings.saveAll();
+    codeFiles.saveAll();
+  });
   useCommandKey("n", { isCovered }, () => {
-    setContentsShown(true);
+    showLeft("contents");
     setNewOpen(true);
   });
+
+  const codebaseId = codebase?.id;
+  const startName = codebase && codebaseName(codebase);
+  const projectId = project?.id;
+  useEffect(() => {
+    terminals.startIn(
+      projectId && codebaseId && startName
+        ? {
+            codebase: { workspaceId: workspace.id, projectId, id: codebaseId },
+            name: startName,
+          }
+        : undefined,
+    );
+    return () => terminals.startIn();
+  }, [terminals, workspace.id, projectId, codebaseId, startName]);
 
   return (
     <div className={styles.window}>
@@ -345,12 +431,25 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
           <button
             type="button"
             aria-label="Contents"
-            aria-pressed={isContentsShown}
+            aria-pressed={left === "contents"}
             className={styles.switch}
-            onClick={() => setContentsShown(!isContentsShown)}
+            onClick={() =>
+              showLeft(left === "contents" ? undefined : "contents")
+            }
           >
             <Icon name="folder" />
           </button>
+          {project && (
+            <button
+              type="button"
+              aria-label="Code"
+              aria-pressed={left === "code"}
+              className={styles.switch}
+              onClick={() => showLeft(left === "code" ? undefined : "code")}
+            >
+              <Icon name="code" />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Terminal"
@@ -380,7 +479,34 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
               } as CSSProperties
             }
           >
-            {isContentsShown && (
+            {left === "code" && project && (
+              <CodePanel
+                key={project.id}
+                workspaceId={workspace.id}
+                projectId={project.id}
+                codebases={codebases.data}
+                error={codebases.error}
+                onRetry={() => void codebases.refetch()}
+                codebase={codebase}
+                onCodebase={openCodebase}
+                openPath={
+                  file?.codebaseId === codebase?.id ? file?.path : undefined
+                }
+                onOpen={(path) =>
+                  codebase &&
+                  openItem(
+                    codeTabId({ codebaseId: codebase.id, path }),
+                    project.id,
+                  )
+                }
+                openFolders={openFolders}
+                onOpenFolders={changeFolders}
+                onLink={() => setDialog("link-codebase")}
+                onUnlink={({ id }) => setUnlinkedId(id)}
+                onHide={() => showLeft()}
+              />
+            )}
+            {left === "contents" && (
               <Contents
                 isOfProject={project !== undefined}
                 key={here.projectId}
@@ -403,15 +529,15 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                 onItem={doWithItem}
                 onMove={move}
                 onSort={sort}
-                onHide={() => setContentsShown(false)}
+                onHide={() => showLeft()}
                 isNewOpen={isNewOpen}
                 onNewOpen={setNewOpen}
               />
             )}
             <main className={styles.main}>
-              {isContentsShown && (
+              {left && (
                 <ResizeHandle
-                  label="Resize contents"
+                  label={`Resize ${left}`}
                   side="left"
                   property="--width-contents"
                   {...contentsWidth}
@@ -440,10 +566,33 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       tabs={places.tabs.flatMap((id) => {
                         const what = listedAt(id);
                         if (what)
-                          return { id, what, title: listWords(what).many };
+                          return {
+                            id,
+                            icon: <ListedIcon what={what} />,
+                            title: listWords(what).many,
+                          };
+                        const code = codeTabAt(id);
+                        if (code)
+                          return codebaseOf(id)
+                            ? {
+                                id,
+                                icon: <FileIcon name={nameOf(code.path)} />,
+                                title: codeTitle(
+                                  code.path,
+                                  places.tabs.flatMap(
+                                    (id) => codeTabAt(id)?.path ?? [],
+                                  ),
+                                ),
+                              }
+                            : [];
                         const open = itemList.find((other) => other.id === id);
                         return open
-                          ? { id, what: open.kind, title: open.title }
+                          ? {
+                              id,
+                              icon: <ListedIcon what={open.kind} />,
+                              title: open.title,
+                              isDocument: open.kind === "document",
+                            }
                           : [];
                       })}
                       openId={openId}
@@ -458,6 +607,9 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       onMouseDownCapture={dropRepeatedClick}
                       onClickCapture={dropRepeatedClick}
                     >
+                      {file && places.itemId && (
+                        <FileState id={places.itemId} files={codeFiles} />
+                      )}
                       {place && (
                         <ItemActions
                           key={place.id}
@@ -525,6 +677,18 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       key={place.id}
                       place={place}
                       writings={writings}
+                    />
+                  )}
+                  {file && project && (
+                    <FilePage
+                      key={places.itemId}
+                      codebase={{
+                        workspaceId: workspace.id,
+                        projectId: project.id,
+                        id: file.codebaseId,
+                      }}
+                      path={file.path}
+                      files={codeFiles}
                     />
                   )}
                   {listed && (
@@ -640,7 +804,11 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
             : pathTo(folderList, item?.folderId).map(({ name }) => name)
         }
         list={listed && listWords(listed).many}
+        file={
+          file && codebase && [codebaseName(codebase), ...file.path.split("/")]
+        }
         writings={writings}
+        codeFiles={codeFiles}
         now={now}
       />
       {isPresenting && (
@@ -669,10 +837,35 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
           project={project}
           onDeleted={() => {
             writings.drop(project.id);
+            codeFiles.drop(project.id);
             closeProject(project.id);
             close();
           }}
           onClose={close}
+        />
+      )}
+      {dialog === "link-codebase" && project && (
+        <LinkCodebase
+          place={{ workspaceId: workspace.id, projectId: project.id }}
+          onLinked={({ id }) => {
+            openCodebase(id);
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {unlinked && project && (
+        <UnlinkCodebase
+          place={{ workspaceId: workspace.id, projectId: project.id }}
+          codebase={unlinked}
+          onUnlinked={() => {
+            codeFiles.drop(unlinked.id);
+            places.tabs
+              .filter((id) => codeTabAt(id)?.codebaseId === unlinked.id)
+              .forEach(places.closeItem);
+            setUnlinkedId(undefined);
+          }}
+          onClose={() => setUnlinkedId(undefined)}
         />
       )}
       {newKind && (

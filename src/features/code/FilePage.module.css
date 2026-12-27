@@ -1,0 +1,30 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.note {
+  flex: none;
+  padding: 10px 12px;
+}
+
+.locked {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.state {
+  align-self: center;
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+
+.unsaved {
+  overflow: hidden;
+  color: var(--text-danger);
+  text-overflow: ellipsis;
+}
