@@ -56,6 +56,7 @@ src-tauri/          the app crate: the window and the commands
   src/commands/     the commands, one file per area
   build.rs          every command, by name
   capabilities/     what the window may call
+  icons/            the icon of the app: `icon.svg`, and what `pnpm tauri icon` makes of it for each size
 src/                the page
   app/              the window's frame: its bars, the contents, and what is on screen
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
@@ -83,6 +84,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
   whether the contents and Activity are shown, and of records their ids alone: that of the last workspace, those of the projects
   that were open last in each, and that have a tab, and that of the codebase that is open in each project.
+- **The logo** is drawn where Strander starts, `components/Logo.tsx`: above the choice of a workspace and above the first one to
+  create. Nothing else in the window shows it. It is the drawing of the app's icon, so the two never differ.
 - **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one column with the day, a
   line to write down what comes to mind, what there is to do today, the three items that were worked on last, and every
   project in a list that scrolls by itself, the one opened last first. A part with nothing in it is not drawn, and neither

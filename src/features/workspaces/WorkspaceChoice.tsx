@@ -1,6 +1,7 @@
 import { Button as RowButton } from "react-aria-components";
 import { Button } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
+import { Logo } from "../../components/Logo";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { Mark } from "../Mark";
 import styles from "./WorkspaceChoice.module.css";
@@ -25,6 +26,7 @@ export function WorkspaceChoice({
   const first = last ?? workspaces[0];
   return (
     <div className={styles.page}>
+      <Logo />
       <h1 className={styles.title}>Choose a workspace</h1>
       <ul aria-label="Workspaces" className={styles.list}>
         {workspaces.map((workspace) => (

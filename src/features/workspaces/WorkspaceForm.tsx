@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
 import { Dialog } from "../../components/Dialog";
 import { TextField } from "../../components/Fields";
+import { Logo } from "../../components/Logo";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { errorWords } from "../words";
 import { useChangeWorkspace, useCreateWorkspace } from "./queries";
@@ -53,8 +54,11 @@ export function FirstWorkspace({ onCreated }: FirstWorkspaceProps) {
   };
   return (
     <form onSubmit={onSubmit} className={styles.first}>
+      <Logo />
       <h1 className={styles.title}>Create your workspace</h1>
-      <p>A workspace holds your projects. You can add others later.</p>
+      <p className={styles.intro}>
+        A workspace holds your projects. You can add others later.
+      </p>
       {field}
       {problem && <Banner>{problem}</Banner>}
       <Buttons fills>
