@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { FOLDER, startEmpty } from "./codebase";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -9,8 +9,6 @@ interface Core {
   };
 }
 
-/** The folder that the build of these tests chooses, where the person would in the dialog of the system. It stays. */
-const FOLDER = "/tmp/strander-e2e-codebase";
 const FILE = `${FOLDER}/src/shop/Checkout.java`;
 const KOTLIN = `${FOLDER}/src/main/kotlin/com/acme/shop/Price.kt`;
 const JAVA = `package shop;
@@ -67,8 +65,8 @@ const paste = (text: string) =>
 
 describe("code in the built app", () => {
   before(async () => {
+    startEmpty();
     mkdirSync(`${FOLDER}/src/shop`, { recursive: true });
-    execFileSync("git", ["init", FOLDER]);
     writeFileSync(FILE, JAVA);
     writeFileSync(`${FOLDER}/README.md`, "# Shop\n");
     mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true });
@@ -151,6 +149,15 @@ describe("code in the built app", () => {
           .map((part) => getComputedStyle(part).backgroundColor);
         return { width: box.width, grounds: [...new Set(grounds)] };
       });
+    /** What is selected is drawn a moment after it is. */
+    const expectWidth = (least: number, most: number) =>
+      browser.waitUntil(
+        async () => {
+          const width = (await groundsOver())?.width ?? 0;
+          return width > least && width < most;
+        },
+        { timeoutMsg: `nothing between ${least} and ${most} px is selected` },
+      );
     /** Presses the button on one word, moves to the end of another in its line, and lets go. */
     const drag = (from: string, to: string, clicks: number) =>
       browser.execute(
@@ -182,17 +189,13 @@ describe("code in the built app", () => {
       );
 
     await drag("private", "static", 1);
-    await browser.waitUntil(async () => (await groundsOver()) !== undefined);
+    await expectWidth(60, 200);
     const dragged = await groundsOver();
     await drag("class", "class", 2);
-    await browser.waitUntil(
-      async () => (await groundsOver())?.width !== dragged?.width,
-    );
+    await expectWidth(20, 60);
     const clicked = await groundsOver();
 
-    expect(dragged?.width).toBeGreaterThan(60);
     expect(dragged?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
-    expect(clicked?.width).toBeGreaterThan(20);
     expect(clicked?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
   });
 
@@ -219,7 +222,9 @@ describe("code in the built app", () => {
 
   it("should save what is written, and take the plain text of the clipboard alone", async () => {
     await editor().click();
-    await browser.keys(["Control", "Home"]);
+    await browser.keys(
+      process.platform === "darwin" ? ["Meta", "ArrowUp"] : ["Control", "Home"],
+    );
     await paste("// first\n");
 
     await browser.waitUntil(

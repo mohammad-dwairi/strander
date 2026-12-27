@@ -66,7 +66,8 @@ src/                the page
   styles/           the tokens and the base styles
 ```
 
-`e2e/` holds the tests that drive the built app, under the profile `e2e`, which keeps its files apart from a person's.
+`e2e/` holds the tests that drive the built app, under the profile `e2e`, which keeps its files apart from a person's. Each
+file there passes alone and in any order. The window of that build stays in front, because a Mac draws no other.
 
 `eslint.config.js` holds which part of the page may import which. No two files of a folder have names that differ in case
 alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other. `fileNames.test.ts` checks it.
@@ -310,7 +311,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Colours** come from `src/styles/tokens.css` and `src/styles/codeThemes.css` alone. A new pair of ink and ground goes into
   `contrast.test.ts`, which checks it in both themes.
 - **The app is dark or light**, or as the Mac is. The person chooses it in the menu of the gear, and it is dark until then.
-  `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. No component asks for the
+  `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. `public/firstTheme.js` does the same
+  before the first drawing, so that no launch flashes in the other theme. No component asks for the
   theme but the terminal, which takes its colours as values, and the icons of files, some of which have a light picture.
 - **A theme of code** is chosen beside it, `data-code`: Strander's own, or one that many know, each for a dark and for a light app.
   It has the ground of the editor and the words on it. One that others made keeps their colours, also faint ones. A new one
