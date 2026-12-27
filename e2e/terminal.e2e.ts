@@ -169,6 +169,48 @@ describe("the terminal in the built app", () => {
     await showsSoon("still");
   });
 
+  it("should be dragged behind another one, and not be opened by it", async () => {
+    await type("clear; sleep 1; echo went o''n");
+    await $("button[aria-label='New terminal']").click();
+    const names = () =>
+      browser.execute(() =>
+        [
+          ...document.querySelectorAll(
+            "section[aria-label=Terminal] [data-tab]",
+          ),
+        ].map((tab) => tab.textContent),
+      );
+    await browser.waitUntil(async () => (await names()).length === 2);
+    const [from, to] = await browser.execute(() =>
+      [
+        ...document.querySelectorAll("section[aria-label=Terminal] [data-tab]"),
+      ].map((tab) => {
+        const { left, right, top } = tab.getBoundingClientRect();
+        return {
+          start: { x: Math.round(left + 15), y: Math.round(top + 14) },
+          end: { x: Math.round(right - 8), y: Math.round(top + 14) },
+        };
+      }),
+    );
+    await browser
+      .action("pointer")
+      .move(from.start)
+      .down()
+      .move({ ...from.end, duration: 50 })
+      .move({ ...to.end, duration: 50 })
+      .up()
+      .perform();
+
+    expect(await names()).toEqual(["Local", "Server"]);
+    await expect(panel().$("button[aria-current=true]")).toHaveText("Local");
+    await type("echo sti''ll here");
+    await showsSoon("still here");
+    await panel().$("button=Server").click();
+    await showsSoon("went on");
+    await panel().$("button[aria-label='Close Local']").click();
+    await browser.waitUntil(async () => (await names()).length === 1);
+  });
+
   it("should ask before it ends a program, and close with its shell", async () => {
     await type("echo go''ing; sleep 60");
     await showsSoon("going");

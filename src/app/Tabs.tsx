@@ -1,5 +1,7 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
+import { MenuItem } from "../components/Menu";
+import { useTabOrder } from "../components/TabOrder";
 import { type Listed, ListedIcon } from "./lists";
 import styles from "./Tabs.module.css";
 
@@ -17,10 +19,30 @@ export interface TabsProps {
   readonly onHome: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
+  /** Puts a tab before another one, or at the end when that is null. */
+  readonly onMove: (id: string, beforeId: string | null) => void;
 }
 
-/** The home page of what is open, and the tabs beside it. */
-export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
+/** The home page of what is open, which stays the first, and the tabs beside it. */
+export function Tabs({
+  tabs,
+  openId,
+  onHome,
+  onOpen,
+  onClose,
+  onMove,
+}: TabsProps) {
+  const order = useTabOrder({
+    tabs: tabs.map(({ id, title }) => ({ id, name: title })),
+    onMove,
+    menuEnd: (id) => (
+      <MenuItem
+        icon={<Icon name="close" />}
+        name="Close"
+        onAction={() => onClose(id)}
+      />
+    ),
+  });
   return (
     <nav aria-label="Tabs" className={styles.tabs}>
       <span className={styles.tab} data-open={!openId || undefined}>
@@ -36,7 +58,7 @@ export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
       {tabs.map(({ id, what, title }) => (
         <span
           key={id}
-          className={styles.tab}
+          {...order.tab(id, styles.tab)}
           data-open={id === openId || undefined}
         >
           <Button
@@ -56,6 +78,7 @@ export function Tabs({ tabs, openId, onHome, onOpen, onClose }: TabsProps) {
           </Button>
         </span>
       ))}
+      {order.over}
     </nav>
   );
 }

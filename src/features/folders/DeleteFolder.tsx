@@ -34,7 +34,7 @@ export function DeleteFolder({
     >
       <p>
         Only the folder is deleted. What is in it moves to{" "}
-        {parent ? `“${parent.name}”` : "the top level"}.
+        {parent ? `“${parent.name}”` : "the top level"}. This can’t be undone.
       </p>
     </Dialog>
   );

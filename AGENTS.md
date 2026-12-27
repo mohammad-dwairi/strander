@@ -96,9 +96,16 @@ src/                the page
   projects are never listed in the contents. These have every item of what is open, because a person looks for one where
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.
-- **Always in sight is what a person uses often.** What is done seldom, such as to rename or to delete, is in the
-  `MoreMenu` of the page that it is about. What is about the workspace is in the menu of the gear.
+- **Always in sight is what a person uses often.** What is done seldom to an item, such as to delete it, is
+  in the `MoreMenu` of its page. What is about the open project or the workspace itself is in the menu of the gear, and
+  nowhere else: no page, list or tab offers to edit or to delete a project. Most people of an organisation will only read
+  one, so its page has to make sense without. Before a project is deleted, the person types its name.
 - **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
+- **The order of tabs is the person's own.** `components/TabOrder.tsx` gives it to every row of tabs, so that all of them
+  move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
+  drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
+  The projects keep their order at the next launch, and the items do not, because no launch opens them again.
+- **Before something is deleted**, Rover says what goes, and then "This can’t be undone.", in these words each time.
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login

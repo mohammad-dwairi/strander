@@ -1,5 +1,7 @@
 import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
+import { MenuItem } from "../components/Menu";
+import { useTabOrder } from "../components/TabOrder";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import styles from "./ProjectTabs.module.css";
@@ -12,6 +14,8 @@ export interface ProjectTabsProps {
   /** Goes to a project where the person left it. */
   readonly onGoTo: (id: string) => void;
   readonly onClose: (id: string) => void;
+  /** Puts a project before another one, or at the end when that is null. */
+  readonly onMove: (id: string, beforeId: string | null) => void;
 }
 
 /** The projects that are open in the window, side by side under the title bar. */
@@ -20,13 +24,25 @@ export function ProjectTabs({
   openId,
   onGoTo,
   onClose,
+  onMove,
 }: ProjectTabsProps) {
+  const order = useTabOrder({
+    tabs: projects.map(({ id, details: { name } }) => ({ id, name })),
+    onMove,
+    menuEnd: (id) => (
+      <MenuItem
+        icon={<Icon name="close" />}
+        name="Close"
+        onAction={() => onClose(id)}
+      />
+    ),
+  });
   return (
     <nav aria-label="Open projects" className={styles.tabs}>
       {projects.map(({ id, colour, details: { name } }) => (
         <span
           key={id}
-          className={styles.tab}
+          {...order.tab(id, styles.tab)}
           data-open={id === openId || undefined}
         >
           <Button
@@ -46,6 +62,7 @@ export function ProjectTabs({
           </Button>
         </span>
       ))}
+      {order.over}
     </nav>
   );
 }
