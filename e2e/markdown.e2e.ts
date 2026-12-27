@@ -1,6 +1,7 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -49,7 +50,7 @@ describe("a hostile document in the built app", () => {
         content: { kind: "document", text },
       },
     });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${workspace}`).click();
     await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
     await $("main").$("button*=Hostile document").click();

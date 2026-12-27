@@ -1,5 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -44,7 +45,7 @@ describe("a document that is written in the built app", () => {
         content: { kind: "document", text },
       },
     });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${workspace}`).click();
     await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
     await $("main").$("button*=Written document").click();

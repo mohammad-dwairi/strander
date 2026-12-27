@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { FOLDER, startEmpty } from "./codebase";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -82,7 +83,7 @@ describe("code in the built app", () => {
       id: newId(),
       details: { name: "Checkout speed", description: "" },
     });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${name}`).click();
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await $("button[aria-label=Code]").waitForDisplayed();

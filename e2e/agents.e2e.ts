@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { AiApp } from "./aiApp";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -61,7 +62,7 @@ describe("an AI app that uses the built app", () => {
     });
     await call("turn_agent_access", { isOn: false });
     await call("forget_agent", { app: "Claude Code" });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${name}`).click();
     await $("main")
       .$("//*[@role='option'][contains(., 'Checkout speed')]")

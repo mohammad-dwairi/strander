@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { FOLDER, REMOTE, startEmpty } from "./codebase";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -102,7 +103,7 @@ describe("Git in the built app", () => {
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${name}`).click();
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click();
     const button = $("button[aria-label=Code]");
@@ -300,7 +301,7 @@ describe("Git in the built app", () => {
       "rgb(255, 251, 235)",
     ]);
 
-    await browser.refresh();
+    await reload();
     // The choice of a workspace says that it is the new page.
     await expect($("h1*=Choose a workspace")).toExist();
     expect(await styleOf("body", "background-color")).toBe(

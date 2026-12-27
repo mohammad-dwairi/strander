@@ -1,3 +1,5 @@
+import { clearOwnFolder, PROFILE } from "./ownFolder";
+
 export const config: WebdriverIO.Config = {
   runner: "local",
   specs: ["./*.e2e.ts"],
@@ -10,10 +12,11 @@ export const config: WebdriverIO.Config = {
         appBinaryPath: "target/debug/strander",
         windowLabel: "main",
         // Files and a log of the tests' own, apart from those of a person.
-        env: { STRANDER_PROFILE: "e2e" },
+        env: { STRANDER_PROFILE: PROFILE },
       },
     },
   ],
+  onPrepare: clearOwnFolder,
   services: ["@wdio/tauri-service"],
   framework: "mocha",
   reporters: ["spec"],
