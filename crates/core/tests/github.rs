@@ -8,7 +8,13 @@ use std::path::PathBuf;
 use serde_json::{Value, json, to_value};
 use strander_core::code::{CodeError, Way};
 use strander_core::git::CommitId;
-use strander_core::github::{GitHub, GitHubError, GitHubRepository};
+use strander_core::github::{
+    GitHub, GitHubError, GitHubRepository, SendError, Verdict, send as send_review,
+};
+use strander_core::records::{
+    CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot,
+};
+use strander_core::values::{Id, Line};
 use tempfile::TempDir;
 
 const BASE: &str = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
@@ -164,10 +170,10 @@ fn whole() -> Value {
             {"author": {"login": "mo"}, "submittedAt": "2026-12-02T08:00:00Z", "state": "COMMENTED", "body": ""},
             {"author": {"login": "ada"}, "submittedAt": "2026-12-04T08:00:00Z", "state": "APPROVED", "body": ""}])),
         "reviewThreads": all(json!([
-            {"path": "src/pay.ts", "line": null, "originalLine": 12, "isResolved": true, "isOutdated": true,
+            {"path": "src/pay.ts", "line": null, "originalLine": 12, "diffSide": "LEFT", "isResolved": true, "isOutdated": true,
              "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [
                 said("mo", "2026-12-02T08:00:00Z", "Twice?"), said("lena", "2026-12-02T09:00:00Z", "Once")]}},
-            {"path": "src/pay.ts", "line": 1, "originalLine": 1, "isResolved": false, "isOutdated": false,
+            {"path": "src/pay.ts", "line": 1, "originalLine": 1, "diffSide": "RIGHT", "isResolved": false, "isOutdated": false,
              "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [draft]}}])),
     })
 }
@@ -199,6 +205,7 @@ async fn should_read_a_pull_request_with_what_was_said_in_its_order() {
     assert_eq!(kinds, ["onFile", "comment", "approved"]);
     assert_eq!(remarks[0]["path"], "src/pay.ts");
     assert_eq!(remarks[0]["line"], 12);
+    assert_eq!(remarks[0]["side"], "before");
     assert_eq!(remarks[0]["replies"][0]["text"], "Once");
     assert!(!read.to_string().contains("Not sent"), "nobody has sent it");
     assert_eq!(read["isCut"], false);
@@ -220,15 +227,15 @@ async fn should_compare_the_files_with_where_the_branch_parted() {
     fake.answers(0, &json!({"sha": PARTED}));
     let many: Vec<_> = (0..99)
         .map(|number| json!({"filename": format!("src/{number}.ts"), "status": "added", "previous_filename": null,
-            "additions": 1, "deletions": 0}))
+            "additions": 1, "deletions": 0, "hunks": []}))
         .chain([json!({"filename": "src/pay.ts", "status": "renamed", "previous_filename": "src/old.ts",
-            "additions": 1, "deletions": 1})])
+            "additions": 1, "deletions": 1, "hunks": [[17, 7, 17, 6]]})])
         .collect();
     fake.answers(1, &json!(many));
     fake.answers(
         2,
         &json!([{"filename": "gone.ts", "status": "removed", "previous_filename": null,
-        "additions": 0, "deletions": 4}]),
+        "additions": 0, "deletions": 4, "hunks": []}]),
     );
 
     let files = (fake.gh())
@@ -245,7 +252,8 @@ async fn should_compare_the_files_with_where_the_branch_parted() {
     assert_eq!(listed.len(), 101);
     assert_eq!(
         listed[99],
-        json!({"path": "src/pay.ts", "pathBefore": "src/old.ts", "kind": "modified", "additions": 1, "deletions": 1})
+        json!({"path": "src/pay.ts", "pathBefore": "src/old.ts", "kind": "modified", "additions": 1, "deletions": 1,
+            "hunks": [{"before": 17, "beforeCount": 7, "after": 17, "afterCount": 6}]})
     );
     assert_eq!(listed[100]["kind"], "removed");
     assert!(fake.read("args0").ends_with(&format!(
@@ -402,4 +410,283 @@ async fn should_take_a_part_of_an_answer_when_the_key_may_not_see_the_rest() {
     let read = fake.gh().pull_request(&shop(), 7).await.unwrap();
 
     assert_eq!(read.checks, vec![]);
+}
+
+fn id(last: usize) -> Id {
+    Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
+}
+
+fn review() -> ReviewAt {
+    ReviewAt {
+        workspace: id(1),
+        project: id(2),
+        codebase: id(3),
+        repository: shop(),
+        number: 7,
+    }
+}
+
+fn spot(commit: &str, side: &str, from: u32, to: u32) -> ReviewSpot {
+    let spot =
+        json!({"commit": commit, "path": "src/pay.ts", "side": side, "from": from, "to": to});
+    serde_json::from_value(spot).unwrap()
+}
+
+/// Records with a codebase, whose folder nobody reads.
+async fn records() -> (TempDir, Records) {
+    let folder = tempfile::tempdir().unwrap();
+    let records = Records::new(folder.path());
+    let name = Line::parse("Acme").unwrap();
+    (records.create_workspace(id(1), name).await).unwrap();
+    let details = serde_json::from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    (records.create_project(id(1), id(2), details).await).unwrap();
+    let place = CodebaseFolder::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
+    (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
+    (folder, records)
+}
+
+async fn comment(records: &Records, number: usize, spot: ReviewSpot) {
+    let text = serde_json::from_value(json!(format!("Comment {number}"))).unwrap();
+    let added = records.add_review_comment(review(), id(number), spot, text);
+    added.await.unwrap();
+}
+
+async fn summarize(records: &Records, text: &str) {
+    let revision = records.read_review(review()).await.unwrap().revision;
+    let text = serde_json::from_value(json!(text)).unwrap();
+    let written = records.write_summary(review(), revision, text);
+    written.await.unwrap();
+}
+
+#[tokio::test]
+async fn should_keep_a_review_until_it_is_sent_and_nothing_of_it_after_that() {
+    let (folder, records) = records().await;
+    let nothing = records.read_review(review()).await.unwrap();
+    assert_eq!((nothing.revision, nothing.comments.len()), (0, 0));
+    comment(&records, 11, spot(HEAD, "after", 3, 5)).await;
+    comment(&records, 11, spot(HEAD, "after", 9, 9)).await;
+    let text = |text: &str| serde_json::from_value(json!(text)).unwrap();
+
+    let change = |revision| records.change_review_comment(review(), id(11), revision, text("Why?"));
+    let changed = change(1).await.unwrap();
+    assert_eq!(changed.comments[0].spot, spot(HEAD, "after", 3, 5));
+    assert_eq!(changed.comments[0].text.as_str(), "Why?");
+    assert_eq!(change(1).await, Err(RecordError::ReviewCommentChanged));
+    let late = records.delete_review_comment(review(), id(11), 1).await;
+    assert_eq!(late, Err(RecordError::ReviewCommentChanged));
+    let left = records.delete_review_comment(review(), id(11), 2).await;
+    assert_eq!(left.unwrap().comments, []);
+
+    let summary = serde_json::from_value(json!("secret_summary")).unwrap();
+    let written = records.write_summary(review(), 1, summary).await.unwrap();
+    assert_eq!(
+        (written.summary.as_str(), written.revision),
+        ("secret_summary", 2)
+    );
+    let late = records.write_summary(review(), 1, serde_json::from_value(json!("")).unwrap());
+    assert_eq!(late.await, Err(RecordError::ReviewChanged));
+
+    let elsewhere = ReviewAt {
+        number: 8,
+        ..review()
+    };
+    let other = records.read_review(elsewhere.clone()).await.unwrap();
+    assert_eq!(other.summary.as_str(), "", "it is of another pull request");
+    let taken = records.add_review_comment(
+        elsewhere.clone(),
+        id(12),
+        spot(HEAD, "after", 1, 1),
+        text("One"),
+    );
+    taken.await.unwrap();
+    let twice =
+        records.add_review_comment(review(), id(12), spot(HEAD, "after", 1, 1), text("One"));
+    assert_eq!(twice.await, Err(RecordError::ReviewCommentNotFound));
+
+    (records.unlink_codebase(id(1), id(2), id(3)).await).unwrap();
+    let gone = records.read_review(review()).await;
+    assert_eq!(gone, Err(RecordError::CodebaseNotFound));
+    let place = CodebaseFolder::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
+    (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
+    assert_eq!(records.read_review(elsewhere).await.unwrap().comments, []);
+    drop(records);
+    let database = fs::read(folder.path().join("strander.db")).unwrap();
+    let secret = b"secret_summary";
+    assert!(!database.windows(secret.len()).any(|some| some == secret));
+}
+
+#[tokio::test]
+async fn should_delete_a_project_with_the_reviews_of_its_codebases() {
+    let (_folder, records) = records().await;
+    comment(&records, 11, spot(HEAD, "after", 1, 1)).await;
+
+    records.delete_project(id(1), id(2), 1).await.unwrap();
+
+    assert_eq!(records.list_projects(id(1)).await, Ok(vec![]));
+}
+
+#[tokio::test]
+async fn should_hold_only_so_many_comments() {
+    let (_folder, records) = records().await;
+    for number in 0..MOST_REVIEW_COMMENTS {
+        comment(&records, 100 + number, spot(HEAD, "after", 1, 1)).await;
+    }
+
+    let text = serde_json::from_value(json!("One more")).unwrap();
+    let more = records.add_review_comment(review(), id(99), spot(HEAD, "after", 1, 1), text);
+
+    assert_eq!(more.await, Err(RecordError::TooManyReviewComments));
+}
+
+#[tokio::test]
+async fn should_send_a_review_as_one_and_forget_it_here() {
+    let (_folder, records) = records().await;
+    let fake = Fake::new();
+    comment(&records, 11, spot(HEAD, "after", 3, 3)).await;
+    comment(&records, 12, spot(HEAD, "before", 4, 6)).await;
+    summarize(&records, "Twice?").await;
+
+    let (gh, head) = (fake.gh(), commit(HEAD));
+    let left = send_review(&gh, &records, review(), &head, Verdict::RequestChanges).await;
+
+    assert_eq!(left.unwrap().comments, []);
+    assert_eq!(
+        fake.read("args0"),
+        "api\n--hostname\ngithub.com\n--method\nPOST\n--input\n-\nrepos/acme/shop/pulls/7/reviews\n"
+    );
+    let sent: Value = serde_json::from_str(&fake.read("input0")).unwrap();
+    assert_eq!(
+        sent,
+        json!({"commit_id": HEAD, "event": "REQUEST_CHANGES", "body": "Twice?", "comments": [
+            {"path": "src/pay.ts", "side": "RIGHT", "line": 3, "body": "Comment 11"},
+            {"path": "src/pay.ts", "side": "LEFT", "start_line": 4, "start_side": "LEFT", "line": 6, "body": "Comment 12"}]})
+    );
+    assert_eq!(fake.read("count"), "1\n");
+    let kept = records.read_review(review()).await.unwrap();
+    assert_eq!((kept.summary.as_str(), kept.comments.len()), ("", 0));
+}
+
+#[tokio::test]
+async fn should_send_what_is_about_an_older_commit_by_itself_and_first() {
+    let (_folder, records) = records().await;
+    let fake = Fake::new();
+    comment(&records, 11, spot(BASE, "after", 3, 3)).await;
+    comment(&records, 12, spot(HEAD, "after", 4, 4)).await;
+    fake.answers(
+        1,
+        &json!({"errors": ["User can only have one pending review per pull request"]}),
+    );
+    fake.fails(1, 1, "gh: Unprocessable Entity (HTTP 422)");
+    let send = || send_review_of_head(&fake, &records, Verdict::Approve);
+
+    assert_eq!(send().await, Err(SendError::AnotherPending));
+
+    let kept = records.read_review(review()).await.unwrap();
+    let kept: Vec<_> = kept.comments.iter().map(|comment| comment.id).collect();
+    assert_eq!(kept, [id(12)], "the first one is on GitHub already");
+    send().await.unwrap();
+    let sent = |number: usize| -> Value {
+        serde_json::from_str(&fake.read(&format!("input{number}"))).unwrap()
+    };
+    assert_eq!(
+        (&sent(0)["commit_id"], &sent(0)["event"]),
+        (&json!(BASE), &json!("COMMENT"))
+    );
+    assert_eq!(
+        (&sent(2)["commit_id"], &sent(2)["event"]),
+        (&json!(HEAD), &json!("APPROVE"))
+    );
+
+    comment(&records, 13, spot(BASE, "after", 3, 3)).await;
+    send_review_of_head(&fake, &records, Verdict::Comment)
+        .await
+        .unwrap();
+    assert_eq!(
+        fake.read("count"),
+        "4\n",
+        "there was nothing to say of the last commit"
+    );
+}
+
+async fn send_review_of_head(
+    fake: &Fake,
+    records: &Records,
+    verdict: Verdict,
+) -> Result<(), SendError> {
+    let sent = send_review(&fake.gh(), records, review(), &commit(HEAD), verdict).await;
+    sent.map(|_| ())
+}
+
+#[tokio::test]
+async fn should_send_nothing_that_says_nothing() {
+    let (_folder, records) = records().await;
+    let fake = Fake::new();
+
+    for verdict in [Verdict::Comment, Verdict::RequestChanges] {
+        let sent = send_review_of_head(&fake, &records, verdict).await;
+        assert_eq!(sent, Err(SendError::Blank));
+    }
+    comment(&records, 11, spot(HEAD, "after", 3, 3)).await;
+    let sent = send_review_of_head(&fake, &records, Verdict::RequestChanges).await;
+    assert_eq!(sent, Err(SendError::Blank), "nobody would know why");
+    assert!(!fake.at("count").exists());
+}
+
+#[tokio::test]
+async fn should_keep_a_review_that_github_did_not_take_and_say_why() {
+    let (_folder, records) = records().await;
+    comment(&records, 11, spot(HEAD, "after", 3, 3)).await;
+    let refused = |reason: &str| json!({"message": "Unprocessable Entity", "errors": [reason]});
+    let http = "gh: Unprocessable Entity (HTTP 422)";
+    let cases = [
+        (
+            refused("Review Can not approve your own pull request"),
+            http,
+            SendError::OwnPullRequest,
+        ),
+        (
+            refused("Line could not be resolved"),
+            http,
+            SendError::PlaceGone,
+        ),
+        (
+            refused("The commitOID is not part of the pull request"),
+            http,
+            SendError::PlaceGone,
+        ),
+        (
+            refused("Something new"),
+            http,
+            SendError::GitHub(GitHubError::Refused(format!("Something new\n{http}"))),
+        ),
+        (
+            Value::Null,
+            "error connecting to api.github.com",
+            SendError::GitHub(GitHubError::Unreachable),
+        ),
+        (
+            Value::Null,
+            "read tcp: connection reset by peer",
+            SendError::Unsure,
+        ),
+        (json!({}), "gh: Bad Gateway (HTTP 502)", SendError::Unsure),
+        (
+            json!({"message": "Resource not accessible by personal access token"}),
+            "gh: Resource not accessible by personal access token (HTTP 403)",
+            SendError::GitHub(GitHubError::NoScope),
+        ),
+    ];
+    for (answer, error, expected) in cases {
+        let fake = Fake::new();
+        fake.answers(0, &answer);
+        fake.fails(0, 1, error);
+
+        let sent = send_review_of_head(&fake, &records, Verdict::Comment).await;
+
+        assert_eq!(sent, Err(expected));
+        assert_eq!(
+            records.read_review(review()).await.unwrap().comments.len(),
+            1
+        );
+    }
 }

@@ -16,6 +16,7 @@ mod folder;
 mod item;
 mod model;
 mod reminder;
+mod review;
 mod search;
 mod store;
 mod ticket;
@@ -27,7 +28,7 @@ use tokio::task;
 
 use crate::github::GitHubRepository;
 use crate::local::LocalError;
-use crate::values::{Id, Line};
+use crate::values::{Id, Line, Text};
 pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TakenBack, TextStates};
 pub use actor::{Actor, AppName};
 use attachment::can_open;
@@ -44,6 +45,7 @@ pub use item::{
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};
+pub use review::{DiffSide, Review, ReviewAt, ReviewComment, ReviewSpot};
 pub use search::{Found, FoundKind, Whereabouts};
 use store::Store;
 pub use ticket::{
@@ -66,6 +68,8 @@ pub const MOST_ITEMS: usize = 500;
 pub const MOST_FOLDERS: usize = 200;
 /// The most codebases a project has.
 pub const MOST_CODEBASES: usize = 50;
+/// The most comments a review has before it is sent.
+pub const MOST_REVIEW_COMMENTS: usize = 200;
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;
 /// The most trackers a project has.
@@ -606,7 +610,93 @@ impl Records {
             .await
     }
 
-    /// Takes the codebase `id` out of `project`, if it is there. Its folder stays as it is.
+    /// What the person wants to say of a pull request, which can be nothing yet.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read.
+    pub async fn read_review(&self, at: ReviewAt) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.read_review(&at)).await
+    }
+
+    /// Writes the summary of a review, over the one with `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, when the summary was written since, and when the records cannot be read or written.
+    pub async fn write_summary(
+        &self,
+        at: ReviewAt,
+        revision: u32,
+        summary: Text<20_000>,
+    ) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.write_summary(&at, revision, summary))
+            .await
+    }
+
+    /// Adds the comment `id` to a review. A second call with the same ids changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, when the review has [`MOST_REVIEW_COMMENTS`] already, and when the records cannot be read or written.
+    pub async fn add_review_comment(
+        &self,
+        at: ReviewAt,
+        id: Id,
+        spot: ReviewSpot,
+        text: CommentText,
+    ) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.add_review_comment(&at, id, spot, text))
+            .await
+    }
+
+    /// Changes the comment `id` of a review.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, when the comment is not there or was changed since, and when the records cannot be read or written.
+    pub async fn change_review_comment(
+        &self,
+        at: ReviewAt,
+        id: Id,
+        revision: u32,
+        text: CommentText,
+    ) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.change_review_comment(&at, id, revision, text))
+            .await
+    }
+
+    /// Deletes the comment `id` of a review for good.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, when the comment is not there or was changed since, and when the records cannot be read or written.
+    pub async fn delete_review_comment(
+        &self,
+        at: ReviewAt,
+        id: Id,
+        revision: u32,
+    ) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.delete_review_comment(&at, id, revision))
+            .await
+    }
+
+    /// Forgets the comments `sent` of a review, and with `is_whole` its summary too, because they are on GitHub now.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project or the codebase in it does not exist, and when the records cannot be read or written.
+    pub async fn review_sent(
+        &self,
+        at: ReviewAt,
+        sent: Vec<Id>,
+        is_whole: bool,
+    ) -> Result<Review, RecordError> {
+        self.on_disk(move |store| store.review_sent(&at, &sent, is_whole))
+            .await
+    }
+
+    /// Takes the codebase `id` out of `project`, if it is there, with the reviews that were not sent. Its folder stays as it is.
     ///
     /// # Errors
     ///
@@ -1206,6 +1296,14 @@ pub enum RecordError {
     NoCodebase,
     #[error("The project has {MOST_CODEBASES} codebases already.")]
     TooManyCodebases,
+    #[error("The summary of the review was written since it was read.")]
+    ReviewChanged,
+    #[error("The comment does not exist in this review.")]
+    ReviewCommentNotFound,
+    #[error("The comment of the review was changed since it was read.")]
+    ReviewCommentChanged,
+    #[error("The review has {MOST_REVIEW_COMMENTS} comments already.")]
+    TooManyReviewComments,
     #[error("The tracker does not exist in this project.")]
     TrackerNotFound,
     #[error("The tracker was changed since it was read.")]

@@ -205,6 +205,22 @@ const reasons: Record<string, string> = {
   "github.too-slow": "GitHub took too long to answer.",
   "github.refused": "GitHub or gh refused this.",
   "github.no-browser": "No app on your Mac opened this page.",
+  "review.changed":
+    "The summary was changed elsewhere. Close this and open it again.",
+  "review.comment-not-found": "This comment is not in your review any more.",
+  "review.comment-changed":
+    "This comment was changed elsewhere since you opened it.",
+  "review.too-many-comments":
+    "This review has 200 comments, which is the most. Send it first.",
+  "review.blank": "Write a summary first, so that others know why.",
+  "review.another-pending":
+    "You began another review of this pull request on GitHub, which takes one at a time. Submit or discard it there, then send this one.",
+  "review.own-pull-request":
+    "GitHub lets nobody approve their own pull request, or request changes on it. Send it as a comment.",
+  "review.place-gone":
+    "GitHub took none of the comments, because one is about a commit or a line that this pull request does not have any more. Delete that one from your review, then send it again.",
+  "review.unsure":
+    "The connection broke off, so Strander does not know whether GitHub got your review. Look there before you send it again.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",

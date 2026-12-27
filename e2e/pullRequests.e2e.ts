@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
@@ -28,6 +34,7 @@ function install() {
 cd ${GH}
 [ -f refusal ] && { cat refusal >&2; exit 4; }
 case "$*" in
+  *POST*/reviews) cat > sent.json; echo "{}"; exit ;;
   *--input*) asked=$(cat) ;;
   *) asked="$*" ;;
 esac
@@ -152,6 +159,7 @@ function writeAnswers() {
           reviewThreads: all([
             {
               path: "src/payment.ts",
+              diffSide: "RIGHT",
               line: 2,
               originalLine: 2,
               isResolved: false,
@@ -175,6 +183,7 @@ function writeAnswers() {
       previous_filename: null,
       additions: 1,
       deletions: 1,
+      hunks: [[1, 4, 1, 4]],
     })),
   );
   const file = (text: string) => ({
@@ -298,6 +307,48 @@ describe("Pull requests in the built app", () => {
       ),
     );
     await expect($("main img[src=x]")).not.toExist();
+  });
+
+  it("should write a comment on a line, and send nothing before the person does", async () => {
+    const line = $(".cm-merge-b").$(
+      `.//*[contains(@class, "cm-line")][contains(., "ask();")]`,
+    );
+    await line.moveTo();
+    await $(".cm-merge-b .cm-notes .cm-note").click();
+    const field = $("article textarea");
+    await expect(field).toBeFocused();
+    await browser.keys("Who closes it?");
+    await $("button=Add to review").click();
+
+    await expect($("article").$("span=Not sent")).toBeDisplayed();
+    await expect($("article")).toHaveText(
+      expect.stringContaining("1 comment not sent"),
+    );
+    expect(existsSync(`${GH}/sent.json`)).toBe(false);
+  });
+
+  it("should send the review as one, with what the person decided", async () => {
+    await $("button=Send review…").click();
+    await $(`.//label[contains(., "Request changes")]`).click();
+    await $("[role=dialog] textarea").click();
+    await browser.keys("Close it first.");
+    await $("button=Send to GitHub").click();
+
+    await expect($("[role=dialog]")).not.toExist();
+    expect(JSON.parse(readFileSync(`${GH}/sent.json`, "utf8"))).toEqual({
+      commit_id: HEAD,
+      event: "REQUEST_CHANGES",
+      body: "Close it first.",
+      comments: [
+        {
+          path: "src/payment.ts",
+          side: "RIGHT",
+          line: 3,
+          body: "Who closes it?",
+        },
+      ],
+    });
+    await expect($("article").$("span=Not sent")).not.toExist();
   });
 
   it("should close its tabs and ask nothing more once it is turned off", async () => {

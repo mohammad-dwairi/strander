@@ -86,7 +86,10 @@ export function PullRequestPanel({
             {repository} alone, and only while this panel or a pull request is
             on screen.
           </p>
-          <p>It only reads. You can turn this off at any time.</p>
+          <p>
+            It only reads, until you send a review of your own. You can turn
+            this off at any time.
+          </p>
           <Buttons>
             <Button
               kind="primary"

@@ -27,7 +27,6 @@ import type { ColumnName } from "./types/ColumnName";
 import type { CommandError } from "./types/CommandError";
 import type { CommentChange } from "./types/CommentChange";
 import type { CommentDeletion } from "./types/CommentDeletion";
-import type { FileStates } from "./types/FileStates";
 import type { CommitOfCodebase } from "./types/CommitOfCodebase";
 import type { CommitRead } from "./types/CommitRead";
 import type { Commits } from "./types/Commits";
@@ -36,11 +35,16 @@ import type { CommittedFile } from "./types/CommittedFile";
 import type { CriterionChange } from "./types/CriterionChange";
 import type { CriterionDeletion } from "./types/CriterionDeletion";
 import type { FileOfCommit } from "./types/FileOfCommit";
+import type { FileOfWorktree } from "./types/FileOfWorktree";
+import type { FilesOfPullRequest } from "./types/FilesOfPullRequest";
+import type { FileStates } from "./types/FileStates";
+import type { FileStatesOfPullRequest } from "./types/FileStatesOfPullRequest";
 import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
 import type { FolderMove } from "./types/FolderMove";
 import type { FolderSort } from "./types/FolderSort";
+import type { GitHubPlace } from "./types/GitHubPlace";
 import type { FoundFiles } from "./types/FoundFiles";
 import type { FoundLines } from "./types/FoundLines";
 import type { GitState } from "./types/GitState";
@@ -55,6 +59,7 @@ import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
 import type { LinkedTicket } from "./types/LinkedTicket";
 import type { NewAttachments } from "./types/NewAttachments";
+import type { NewBranch } from "./types/NewBranch";
 import type { NewComment } from "./types/NewComment";
 import type { NewCommit } from "./types/NewCommit";
 import type { NewCriterion } from "./types/NewCriterion";
@@ -62,6 +67,7 @@ import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
 import type { NewReminder } from "./types/NewReminder";
+import type { NewReviewComment } from "./types/NewReviewComment";
 import type { NewSprint } from "./types/NewSprint";
 import type { NewTerminal } from "./types/NewTerminal";
 import type { NewTicket } from "./types/NewTicket";
@@ -73,18 +79,28 @@ import type { OneTracker } from "./types/OneTracker";
 import type { OpenNow } from "./types/OpenNow";
 import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
+import type { PageOfGitHub } from "./types/PageOfGitHub";
 import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
-import type { NewBranch } from "./types/NewBranch";
 import type { Pull } from "./types/Pull";
+import type { PullRequestAccess } from "./types/PullRequestAccess";
+import type { PullRequestFiles } from "./types/PullRequestFiles";
+import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
+import type { PullRequestRead } from "./types/PullRequestRead";
+import type { PullRequests } from "./types/PullRequests";
 import type { RecentItem } from "./types/RecentItem";
 import type { RecentItems } from "./types/RecentItems";
 import type { Reminder } from "./types/Reminder";
 import type { ReminderChange } from "./types/ReminderChange";
 import type { ReminderDeletion } from "./types/ReminderDeletion";
 import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
+import type { Review } from "./types/Review";
+import type { ReviewCommentChange } from "./types/ReviewCommentChange";
+import type { ReviewCommentDeletion } from "./types/ReviewCommentDeletion";
+import type { ReviewSummary } from "./types/ReviewSummary";
+import type { ReviewToSend } from "./types/ReviewToSend";
 import type { Rollback } from "./types/Rollback";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
 import type { Sprint } from "./types/Sprint";
@@ -104,24 +120,22 @@ import type { TrackerChange } from "./types/TrackerChange";
 import type { TrackerDeletion } from "./types/TrackerDeletion";
 import type { TrackersOfProject } from "./types/TrackersOfProject";
 import type { TrackerSummary } from "./types/TrackerSummary";
-import type { PullRequestAccess } from "./types/PullRequestAccess";
-import type { PullRequestOfCodebase } from "./types/PullRequestOfCodebase";
-import type { PageOfGitHub } from "./types/PageOfGitHub";
-import type { FilesOfPullRequest } from "./types/FilesOfPullRequest";
-import type { FileStatesOfPullRequest } from "./types/FileStatesOfPullRequest";
-import type { GitHubPlace } from "./types/GitHubPlace";
-import type { PullRequests } from "./types/PullRequests";
-import type { PullRequestRead } from "./types/PullRequestRead";
-import type { PullRequestFiles } from "./types/PullRequestFiles";
+import type { Workspace } from "./types/Workspace";
+import type { WorkspaceChange } from "./types/WorkspaceChange";
 import type { Worktree } from "./types/Worktree";
 import type { WorktreeAccess } from "./types/WorktreeAccess";
 import type { WorktreeOfCodebase } from "./types/WorktreeOfCodebase";
-import type { FileOfWorktree } from "./types/FileOfWorktree";
-import type { Workspace } from "./types/Workspace";
-import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
+  /** This and the others of a review keep it on this Mac, until `send_review`. */
+  add_review_comment: { args: NewReviewComment; result: Review };
+  change_review_comment: { args: ReviewCommentChange; result: Review };
+  delete_review_comment: { args: ReviewCommentDeletion; result: Review };
+  read_review: { args: PullRequestOfCodebase; result: Review };
+  /** The one that writes to GitHub. It gives what is left to send, which is nothing. */
+  send_review: { args: ReviewToSend; result: Review };
+  write_review_summary: { args: ReviewSummary; result: Review };
   allow_pull_requests: { args: PullRequestAccess; result: Codebase };
   allow_worktrees: { args: WorktreeAccess; result: Codebase };
   attach_files: { args: NewAttachments; result: AttachedFiles | null };
@@ -251,6 +265,12 @@ export type CommandName = keyof Commands;
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
+  add_review_comment: true,
+  change_review_comment: true,
+  delete_review_comment: true,
+  read_review: true,
+  send_review: true,
+  write_review_summary: true,
   allow_pull_requests: true,
   allow_worktrees: true,
   find_pull_requests: true,

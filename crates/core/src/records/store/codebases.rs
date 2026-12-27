@@ -3,9 +3,9 @@
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::Store;
 use super::changes::Record;
 use super::columns::Moment;
+use super::{Store, reviews};
 use crate::github::GitHubRepository;
 use crate::records::{Codebase, CodebaseFolder, MOST_CODEBASES, RecordError};
 use crate::values::Id;
@@ -136,12 +136,10 @@ impl Store {
             let Some(codebase) = find(transaction, project, id)? else {
                 return Ok(());
             };
+            let operation = at.begin(transaction, OffsetDateTime::now_utc())?;
+            reviews::delete_all_of(transaction, &operation, id)?;
             transaction.execute("DELETE FROM codebases WHERE id = ?1", [id])?;
-            at.begin(transaction, OffsetDateTime::now_utc())?.deleted(
-                Record::Codebase,
-                id,
-                &codebase,
-            )
+            operation.deleted(Record::Codebase, id, &codebase)
         })
     }
 }
