@@ -1,0 +1,19 @@
+[package]
+name = "strander-mcp"
+description = "The program that an AI app starts to reach the open Strander, by the Model Context Protocol"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+strander-agents = { path = "../agents" }
+strander-core = { path = "../core" }
+dirs = "6"
+# Without its standard features, of which nothing here needs the macros and the dates.
+rmcp = { version = "3.17", default-features = false, features = ["base64", "server", "skill-digest", "transport-io"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+
+[dev-dependencies]
+rmcp = { version = "3.17", default-features = false, features = ["client"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread"] }

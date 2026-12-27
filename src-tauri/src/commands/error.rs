@@ -4,8 +4,10 @@ use std::fmt::Display;
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use strander_agents::AccessError;
 use strander_core::code::CodeError;
 use strander_core::git::GitError;
+use strander_core::local::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
 use ts_rs::TS;
@@ -84,6 +86,18 @@ impl CommandError {
     }
 }
 
+impl From<AccessError> for CommandError {
+    fn from(error: AccessError) -> Self {
+        let code = match &error {
+            AccessError::File(LocalError::Io(_)) => return Self::internal(error),
+            AccessError::File(_) => "agents.damaged",
+            AccessError::NoDoor(_) => "agents.no-door",
+        };
+        log::warn!("AI access stays as it was: {error}");
+        Self::user(code, error.to_string())
+    }
+}
+
 impl From<RecordError> for CommandError {
     fn from(error: RecordError) -> Self {
         let code = match error {
@@ -148,6 +162,10 @@ impl From<RecordError> for CommandError {
             RecordError::TooManyAttachments => "attachment.too-many",
             RecordError::AttachmentMissing => "attachment.missing",
             RecordError::AttachmentNotSaved => "attachment.not-saved",
+            RecordError::ChangeNotFound => "change.not-found",
+            RecordError::ChangeUndone => "change.undone",
+            RecordError::ChangedSince => "change.changed-since",
+            RecordError::ChangeStays => "change.stays",
             RecordError::AttachmentNotOpened => "attachment.not-opened",
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {

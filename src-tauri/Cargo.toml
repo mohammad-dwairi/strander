@@ -3,6 +3,8 @@ name = "strander"
 description = "The Strander desktop application"
 version.workspace = true
 edition.workspace = true
+# Beside it is `strander-mcp`, which is in the app too.
+default-run = "strander"
 
 [lib]
 # A name of its own, because on Windows a library and a binary of one name collide:
@@ -18,7 +20,9 @@ e2e = ["dep:tauri-plugin-wdio-webdriver"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+strander-agents = { path = "../crates/agents" }
 strander-core = { path = "../crates/core" }
+strander-mcp = { path = "../crates/mcp" }
 log = { version = "0.4", features = ["serde"] }
 rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
 serde = { version = "1", features = ["derive"] }

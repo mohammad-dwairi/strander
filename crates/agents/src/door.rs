@@ -1,0 +1,172 @@
+//! Where the helpers of the apps reach the open Strander: a socket in the data folder, which no other user of the Mac and
+//! nobody on a network can open. It is there only while the person lets apps connect.
+
+use std::fs::{self, Permissions};
+use std::io::{Error, ErrorKind, Result};
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use nix::unistd::Uid;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
+use tokio::net::{UnixListener, UnixStream};
+use tokio::sync::{Mutex, Semaphore};
+use tokio::task::{JoinHandle, JoinSet};
+use tokio::time::timeout;
+
+use crate::access::app_name;
+use crate::agents::Agents;
+use crate::wire::{self, FromHelper, FromStrander};
+
+/// The most connections at once, and the most calls of each that run at once.
+const MOST_CONNECTIONS: usize = 32;
+const MOST_CALLS: usize = 8;
+const LONGEST_HELLO: Duration = Duration::from_secs(5);
+
+/// Open until it is dropped, and with it every connection.
+pub(crate) struct Door {
+    task: JoinHandle<()>,
+    socket: PathBuf,
+}
+
+impl Door {
+    pub(crate) async fn open(agents: Agents) -> Result<Self> {
+        let socket = wire::socket(agents.data_folder());
+        if UnixStream::connect(&socket).await.is_ok() {
+            // Another Strander has the same records open, and its apps are its own.
+            return Err(Error::from(ErrorKind::AddrInUse));
+        }
+        fs::create_dir_all(agents.data_folder())?;
+        // One that nobody answers was left by a Strander that did not end well.
+        remove(&socket)?;
+        let listener = UnixListener::bind(&socket)?;
+        fs::set_permissions(&socket, Permissions::from_mode(0o600))?;
+        let task = tokio::spawn(listen(listener, agents));
+        Ok(Self { task, socket })
+    }
+}
+
+impl Drop for Door {
+    fn drop(&mut self) {
+        self.task.abort();
+        if let Err(error) = remove(&self.socket) {
+            log::warn!("The socket of the apps could not be removed: {error}");
+        }
+    }
+}
+
+fn remove(socket: &Path) -> Result<()> {
+    match fs::remove_file(socket) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+async fn listen(listener: UnixListener, agents: Agents) {
+    // They end with this task.
+    let mut connections = JoinSet::new();
+    loop {
+        match listener.accept().await {
+            Ok((stream, _)) => {
+                while connections.try_join_next().is_some() {}
+                let is_own = (stream.peer_cred())
+                    .is_ok_and(|other| other.uid() == Uid::effective().as_raw());
+                if is_own && connections.len() < MOST_CONNECTIONS {
+                    connections.spawn(serve(stream, agents.clone()));
+                }
+            }
+            Err(error) => {
+                log::warn!("An app could not connect: {error}");
+                // Such as too many open files, which goes on for a while.
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+    }
+}
+
+/// Answers one helper until it goes, or says something that no helper says.
+async fn serve(stream: UnixStream, agents: Agents) {
+    let (reader, writer) = stream.into_split();
+    let mut lines = Lines(BufReader::new(reader));
+    let writer = Arc::new(Mutex::new(writer));
+    let Ok(Some(FromHelper::Hello {
+        version,
+        app,
+        patience,
+    })) = timeout(LONGEST_HELLO, lines.next()).await
+    else {
+        return;
+    };
+    let connection: std::result::Result<_, &str> = match app_name(&app) {
+        _ if version != wire::VERSION => {
+            Err("Strander was updated since this app was started. Start the app again to use it.")
+        }
+        Some(name) => {
+            let patience = Duration::from_secs(patience.into());
+            Ok(Arc::new(agents.connect(name, patience)))
+        }
+        None => Err("Strander lets no app in that has no name."),
+    };
+    let mut calls = JoinSet::new();
+    let mut running = Vec::new();
+    let room = Arc::new(Semaphore::new(MOST_CALLS));
+    while let Some(line) = lines.next().await {
+        while calls.try_join_next().is_some() {}
+        running.retain(|(_, call): &(u64, tokio::task::AbortHandle)| !call.is_finished());
+        match line {
+            FromHelper::Call {
+                id,
+                action,
+                arguments,
+            } => {
+                let (connection, writer) = (connection.clone(), writer.clone());
+                let room = room.clone();
+                let call = calls.spawn(async move {
+                    let _room = room.acquire().await;
+                    let (is_done, text) = match &connection {
+                        Ok(connection) => match connection.call(&action, arguments).await {
+                            Ok(text) => (true, text),
+                            Err(refusal) => (false, refusal.0),
+                        },
+                        Err(why) => (false, (*why).to_owned()),
+                    };
+                    answer(&writer, &FromStrander { id, is_done, text }).await;
+                });
+                running.push((id, call));
+            }
+            FromHelper::Cancel { id } => {
+                for (_, call) in running.iter().filter(|(one, _)| *one == id) {
+                    call.abort();
+                }
+            }
+            FromHelper::Hello { .. } => return,
+        }
+    }
+}
+
+async fn answer(writer: &Mutex<OwnedWriteHalf>, says: &FromStrander) {
+    let Ok(mut line) = serde_json::to_vec(says) else {
+        return;
+    };
+    line.push(b'\n');
+    // A helper that went does not need it.
+    writer.lock().await.write_all(&line).await.ok();
+}
+
+struct Lines(BufReader<OwnedReadHalf>);
+
+impl Lines {
+    /// The next line, or nothing at the end and for one that is no line of a helper.
+    async fn next(&mut self) -> Option<FromHelper> {
+        let mut line = Vec::new();
+        let most = u64::try_from(wire::LONGEST).ok()?;
+        (&mut self.0)
+            .take(most)
+            .read_until(b'\n', &mut line)
+            .await
+            .ok()?;
+        serde_json::from_slice(&line).ok()
+    }
+}

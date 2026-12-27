@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-forget-agent"
+description = "Enables the forget_agent command without any pre-configured scope."
+commands.allow = ["forget_agent"]
+
+[[permission]]
+identifier = "deny-forget-agent"
+description = "Denies the forget_agent command without any pre-configured scope."
+commands.deny = ["forget_agent"]

@@ -1,0 +1,251 @@
+use serde_json::{Value, json};
+use strander_core::records::{
+    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Plan, Records, Screens,
+};
+use strander_core::values::{Id, Line, List, Text};
+
+use super::arguments::{
+    ChangeDocument, ChangePlan, CreateDocument, CreatePlan, GivenDecision, LinkRecords,
+};
+use super::place::{self, ItemAt, Place, Record};
+use super::{Done, Refusal, WorkPlace, find_place};
+use crate::open::OpenNow;
+
+pub(super) async fn create_plan(records: &Records, takes: CreatePlan) -> Result<Done, Refusal> {
+    let content = Content::Plan(Plan {
+        goal: text("goal", takes.goal.as_deref())?,
+        approach: text("approach", takes.approach.as_deref())?,
+        decisions: decisions(takes.decisions.unwrap_or_default())?,
+        steps: steps(&takes.steps.unwrap_or_default())?,
+        open_questions: text("open_questions", takes.open_questions.as_deref())?,
+    });
+    create(
+        records,
+        &takes.place,
+        takes.folder.as_deref(),
+        &takes.title,
+        content,
+    )
+    .await
+}
+
+pub(super) async fn create_document(
+    records: &Records,
+    takes: CreateDocument,
+) -> Result<Done, Refusal> {
+    let content = Content::Document(Document {
+        text: text("text", Some(&takes.text))?,
+        screens: Screens::default(),
+    });
+    create(
+        records,
+        &takes.place,
+        takes.folder.as_deref(),
+        &takes.title,
+        content,
+    )
+    .await
+}
+
+async fn create(
+    records: &Records,
+    place: &str,
+    folder: Option<&str>,
+    title: &str,
+    content: Content,
+) -> Result<Done, Refusal> {
+    let Place { workspace, project } = place::place(records, place).await?;
+    let folder = folder
+        .map(|folder| place::id("folder", folder))
+        .transpose()?;
+    let title = line("title", title)?;
+    let details = ItemDetails { title, content };
+    let item = records
+        .create_item(workspace, project, Id::new(), folder, details)
+        .await?;
+    Ok(Done::at(saved(&item), place_of(workspace, &item)))
+}
+
+pub(super) async fn change_plan(records: &Records, takes: ChangePlan) -> Result<Done, Refusal> {
+    let at = place::item(records, &takes.id).await?;
+    let Item { mut details, .. } = records.read_item(at.workspace, at.project, at.id).await?;
+    let Content::Plan(plan) = &mut details.content else {
+        return Err(Refusal::new(
+            "This is no plan. change_document changes a document.",
+        ));
+    };
+    if let Some(goal) = &takes.goal {
+        plan.goal = text("goal", Some(goal))?;
+    }
+    if let Some(approach) = &takes.approach {
+        plan.approach = text("approach", Some(approach))?;
+    }
+    if let Some(given) = takes.decisions {
+        plan.decisions = decisions(given)?;
+    }
+    if let Some(given) = &takes.steps {
+        plan.steps = steps(given)?;
+    }
+    if let Some(open_questions) = &takes.open_questions {
+        plan.open_questions = text("open_questions", Some(open_questions))?;
+    }
+    if let Some(title) = &takes.title {
+        details.title = line("title", title)?;
+    }
+    save(records, at, takes.revision, details).await
+}
+
+pub(super) async fn change_document(
+    records: &Records,
+    takes: ChangeDocument,
+) -> Result<Done, Refusal> {
+    let at = place::item(records, &takes.id).await?;
+    let item = records.read_item(at.workspace, at.project, at.id).await?;
+    let mut details = item.details;
+    let Content::Document(document) = &mut details.content else {
+        return Err(Refusal::new(
+            "This is no document. change_plan changes a plan, and only the person changes a canvas or a scratch.",
+        ));
+    };
+    match (&takes.text, &takes.replace) {
+        (Some(_), Some(_)) => {
+            return Err(Refusal::new(
+                "Give either `text` or `replace`, and not both.",
+            ));
+        }
+        (Some(whole), None) => document.text = text("text", Some(whole))?,
+        (None, Some(parts)) => {
+            // The words to find are those of the revision that was read, so say that first.
+            if item.revision != takes.revision {
+                return Err(strander_core::records::RecordError::ItemChanged.into());
+            }
+            let mut whole = document.text.as_str().to_owned();
+            for part in parts {
+                let count = match part.find.is_empty() {
+                    true => 0,
+                    false => whole.matches(&part.find).count(),
+                };
+                if count != 1 {
+                    return Err(Refusal(format!(
+                        "Nothing was changed. The words to find have to be in the text exactly once, and these are there {count} times: {}",
+                        shortened(&part.find)
+                    )));
+                }
+                whole = whole.replacen(&part.find, &part.with, 1);
+            }
+            document.text = text("replace", Some(&whole))?;
+        }
+        (None, None) => {}
+    }
+    if let Some(title) = &takes.title {
+        details.title = line("title", title)?;
+    }
+    save(records, at, takes.revision, details).await
+}
+
+async fn save(
+    records: &Records,
+    at: ItemAt,
+    revision: u32,
+    details: ItemDetails,
+) -> Result<Done, Refusal> {
+    let ItemAt {
+        workspace,
+        project,
+        id,
+    } = at;
+    let item = records
+        .change_item(workspace, project, id, revision, details)
+        .await?;
+    Ok(Done::at(saved(&item), place_of(workspace, &item)))
+}
+
+pub(super) async fn link(
+    records: &Records,
+    open: Option<&OpenNow>,
+    takes: LinkRecords,
+) -> Result<Done, Refusal> {
+    let one = place::record(records, open, &takes.one).await?;
+    let other = place::record(records, open, &takes.other).await?;
+    match (one, other) {
+        (Record::Item(one), Record::Item(other)) => {
+            if (one.workspace, one.project) != (other.workspace, other.project) {
+                return Err(Refusal::new(
+                    "Only two things of one project can be linked.",
+                ));
+            }
+            records
+                .link_items(one.workspace, one.project, one.id, other.id)
+                .await?;
+        }
+        (Record::Item(item), Record::Ticket(at, ticket))
+        | (Record::Ticket(at, ticket), Record::Item(item)) => {
+            records.link_ticket(at, ticket, item.id, true).await?;
+        }
+        (Record::Ticket(..), Record::Ticket(..)) => {
+            return Err(Refusal::new(
+                "Two tickets cannot be linked. Name the other one in the description or in a comment.",
+            ));
+        }
+    }
+    let about = find_place(records, open, &takes.one).await?;
+    Ok(Done::at(json!({ "linked": true }), about))
+}
+
+/// What an app needs to go on with an item that it wrote.
+fn saved(item: &Item) -> Value {
+    json!({ "id": item.id, "title": item.details.title, "revision": item.revision })
+}
+
+pub(super) fn place_of(workspace: Id, item: &Item) -> WorkPlace {
+    WorkPlace {
+        workspace_id: workspace,
+        project_id: item.project_id,
+        place: ActivityOfPlace::Item {
+            id: item.id,
+            kind: item.details.content.kind(),
+            title: item.details.title.as_str().to_owned(),
+        },
+    }
+}
+
+pub(crate) fn line<const MAX: usize>(field: &str, given: &str) -> Result<Line<MAX>, Refusal> {
+    Refusal::of(field, Line::parse(given))
+}
+
+/// A text with the line ends that Strander has.
+pub(crate) fn text<const MAX: usize>(
+    field: &str,
+    given: Option<&str>,
+) -> Result<Text<MAX>, Refusal> {
+    let given = given.unwrap_or_default().replace("\r\n", "\n");
+    Refusal::of(field, Text::parse(&given))
+}
+
+pub(super) fn list<T, const MAX: usize>(field: &str, all: Vec<T>) -> Result<List<T, MAX>, Refusal> {
+    let checked = List::try_from(all);
+    Refusal::of(field, checked)
+}
+
+fn steps(given: &[String]) -> Result<List<Line<300>, 100>, Refusal> {
+    let steps = given.iter().map(|step| line("steps", step));
+    list("steps", steps.collect::<Result<_, _>>()?)
+}
+
+fn decisions(given: Vec<GivenDecision>) -> Result<List<Decision, 50>, Refusal> {
+    let decisions = given.iter().map(|decision| {
+        Ok(Decision {
+            title: Some(line("decisions", &decision.title)?),
+            why: text("decisions", decision.why.as_deref())?,
+            instead_of: text("decisions", decision.instead_of.as_deref())?,
+        })
+    });
+    list("decisions", decisions.collect::<Result<_, Refusal>>()?)
+}
+
+fn shortened(text: &str) -> String {
+    match text.char_indices().nth(120) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_owned(),
+    }
+}

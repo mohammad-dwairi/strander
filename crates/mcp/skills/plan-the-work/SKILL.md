@@ -1,0 +1,25 @@
+---
+name: plan-the-work
+description: Turn a conversation, an idea or a problem into a plan in Strander that the person can read and correct. Use when the person asks to plan something or to write a plan down.
+---
+
+# Plan the work
+
+A plan in Strander has five sections, always the same: goal, approach, decisions, steps and open questions. It is written for
+the person, who reads it once and decides.
+
+1. Call `get_context` to learn which project is open. If it is not clear which one is meant, call `list_projects`.
+2. Look for what is there already with `search`. If a plan for this exists, change it with `change_plan` instead of writing a
+   second one.
+3. Read what the plan depends on: the documents and tickets that you found, and the code in the folder that `get_context`
+   names, with your own tools.
+4. If the answer to one question changes the whole plan, ask it with `ask_person`, and offer choices. Put smaller unknowns into
+   the open questions.
+5. Write it with `create_plan`:
+   - **Goal**: what is true for the person or their users once this is done. No solution yet.
+   - **Approach**: the way there, in a few sentences.
+   - **Decisions**: each with its reason, and with what was not chosen. Leave out what was never in doubt.
+   - **Steps**: each one line that begins with a verb and can be checked when it is done.
+   - **Open questions**: only what the person has to answer.
+6. Link it with `link` to the documents it came from.
+7. Say with `report_status` that you finished, and which question matters most.

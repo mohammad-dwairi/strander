@@ -193,6 +193,17 @@ impl<T, const MAX: usize> From<List<T, MAX>> for Vec<T> {
     }
 }
 
+impl<T, const MAX: usize> TryFrom<Vec<T>> for List<T, MAX> {
+    type Error = String;
+
+    fn try_from(list: Vec<T>) -> Result<Self, Self::Error> {
+        if list.len() > MAX {
+            return Err(format!("a list has more than {MAX} entries"));
+        }
+        Ok(Self(list))
+    }
+}
+
 impl<T, const MAX: usize> Default for List<T, MAX> {
     fn default() -> Self {
         Self(Vec::new())
@@ -201,13 +212,7 @@ impl<T, const MAX: usize> Default for List<T, MAX> {
 
 impl<'de, T: Deserialize<'de>, const MAX: usize> Deserialize<'de> for List<T, MAX> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let list = Vec::deserialize(deserializer)?;
-        if list.len() > MAX {
-            return Err(D::Error::custom(format!(
-                "a list has more than {MAX} entries"
-            )));
-        }
-        Ok(Self(list))
+        Self::try_from(Vec::deserialize(deserializer)?).map_err(D::Error::custom)
     }
 }
 

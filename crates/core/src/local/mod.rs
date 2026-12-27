@@ -9,11 +9,11 @@
 
 mod file;
 
-pub(crate) use file::{read, write, written_at};
+pub use file::{read, write, written_at};
 
 /// Why a file Strander keeps could not be read or written.
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum LocalError {
+pub enum LocalError {
     #[error("a newer version of Strander wrote the file")]
     NewerVersion,
     #[error("the file does not parse: {0}")]
@@ -24,7 +24,7 @@ pub(crate) enum LocalError {
 
 impl LocalError {
     /// The place where the file stops to parse, and never what stands there: it is a person's text.
-    pub(crate) fn damaged(error: serde_json::Error) -> Self {
+    pub fn damaged(error: serde_json::Error) -> Self {
         Self::Damaged(format!(
             "{:?} at line {} column {}",
             error.classify(),
