@@ -43,8 +43,9 @@ export function DeleteItem({
       onClose={onClose}
     >
       <p>
-        The {one} is deleted for good
-        {linked.length > 0 && ". What it is linked to stays"}.
+        The {one} is deleted.
+        {linked.length > 0 && " What it is linked to stays."} This can’t be
+        undone.
       </p>
     </Dialog>
   );

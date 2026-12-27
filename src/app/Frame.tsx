@@ -8,7 +8,6 @@ import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { Icon } from "../components/Icon";
-import { MenuItem, MoreMenu } from "../components/Menu";
 import { ResizeHandle } from "../components/ResizeHandle";
 import { useFolders } from "../features/folders/queries";
 import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
@@ -36,8 +35,7 @@ import {
   useItems,
 } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
-import { DeleteProject } from "../features/projects/DeleteProject";
-import { EditProject, NewProject } from "../features/projects/ProjectForm";
+import { NewProject, ProjectSettings } from "../features/projects/ProjectForm";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
@@ -78,8 +76,7 @@ import { useTerminalKey } from "./useTerminalKey";
 type OpenDialog =
   | "rename-workspace"
   | "new-project"
-  | "edit-project"
-  | "delete-project"
+  | "project-settings"
   | "new-plan"
   | "new-document"
   | "rename-item"
@@ -273,7 +270,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     openItem(id, project?.id);
     setPresentedId(id);
   };
-  /** Opens the menu of the open item beside the pointer, on its page and on its tab. */
+  /** Opens the menu of the open item beside the pointer, on its page. */
   const openMenu = (event: MouseEvent) => {
     if (!place || hasOwnMenu(event.nativeEvent)) return;
     event.preventDefault();
@@ -316,6 +313,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
               openId={project.id}
               onGoTo={goTo}
               onClose={closeProject}
+              onMove={places.moveProject}
             />
           )
         }
@@ -332,6 +330,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
           onHome={() => (project ? goTo() : goHome())}
           onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
+          onProjectSettings={() => setDialog("project-settings")}
           onRenameWorkspace={() => setDialog("rename-workspace")}
           onSwitchWorkspace={onLeave}
         />
@@ -431,14 +430,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
               )}
               <div className={styles.panel}>
                 {!isOwnHome && (
-                  <header
-                    className={styles.tabs}
-                    onContextMenu={(event) => {
-                      // The other tabs are not what the menu is about.
-                      if ((event.target as Element).closest("[data-open]"))
-                        openMenu(event);
-                    }}
-                  >
+                  <header className={styles.tabs}>
                     <Tabs
                       tabs={places.tabs.flatMap((id) => {
                         const what = listedAt(id);
@@ -453,6 +445,8 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
                       onClose={closeItem}
+                      onMove={places.moveItem}
+                      onPresent={present}
                     />
                     <span
                       className={styles.actions}
@@ -482,20 +476,6 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                           menuAt={menuAt}
                           onMenuClose={() => setMenuAt(undefined)}
                         />
-                      )}
-                      {project && isHome && (
-                        <MoreMenu>
-                          <MenuItem
-                            icon={<Icon name="pencil" />}
-                            name="Edit project"
-                            onAction={() => setDialog("edit-project")}
-                          />
-                          <MenuItem
-                            icon={<Icon name="trash" />}
-                            name="Delete project"
-                            onAction={() => setDialog("delete-project")}
-                          />
-                        </MoreMenu>
                       )}
                     </span>
                   </header>
@@ -546,12 +526,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                     />
                   )}
                   {project && isHome && (
-                    <ProjectHome
-                      key={project.id}
-                      project={project}
-                      now={now}
-                      onEdit={() => setDialog("edit-project")}
-                    >
+                    <ProjectHome key={project.id} project={project} now={now}>
                       <ItemList
                         kinds={projectKinds}
                         items={items.data}
@@ -669,11 +644,8 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
           onClose={close}
         />
       )}
-      {dialog === "edit-project" && project && (
-        <EditProject project={project} onClose={close} />
-      )}
-      {dialog === "delete-project" && project && (
-        <DeleteProject
+      {dialog === "project-settings" && project && (
+        <ProjectSettings
           project={project}
           onDeleted={() => {
             writings.drop(project.id);

@@ -97,13 +97,21 @@ src/                the page
   projects are never listed in the contents. These have every item of what is open, because a person looks for one where
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.
-- **Always in sight is what a person uses often.** What is done seldom, such as to rename or to delete, is in the
-  `MoreMenu` of the page that it is about. What is about the workspace is in the menu of the gear.
+- **Always in sight is what a person uses often.** What is done seldom to an item, such as to delete it, is
+  in the `MoreMenu` of its page. What is about the open project or the workspace itself is in the menu of the gear, and
+  nowhere else: no page, list or tab offers to edit or to delete a project. Most people of an organisation will only read
+  one, so its page has to make sense without. Before a project is deleted, the person types its name.
 - **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
+- **The order of tabs is the person's own.** `components/TabOrder.tsx` gives it to every row of tabs, so that all of them
+  move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
+  drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
+  The projects keep their order at the next launch, and the items do not, because no launch opens them again.
+- **Before something is deleted**, Rover says what goes, and then "This can’t be undone.", in these words each time.
 - **The terminal** is at the bottom of the window, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
-  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Rover asks
+  shell in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
+  name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Rover asks
   before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
@@ -159,7 +167,8 @@ src/                the page
   scrolls: no letter gets smaller for it. What is drawn on it is kept nowhere. A comment is not shown. There are no themes,
   layouts or animations.
 - **The menu of the open item**, `ItemActions.tsx`, is the same behind the "…" of its page and under the right button on
-  the page and its tab. On the words themselves the Mac's own menu stays.
+  the page. On the words themselves the Mac's own menu stays. A tab has the menu of its row of tabs, with "Present" for a
+  document.
 - **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.

@@ -1,5 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -184,6 +184,72 @@ describe("the terminals", () => {
     await user.keyboard("{Meta>}t{/Meta}");
 
     await waitFor(() => expect(tabs()).toEqual(["Local (2)", "Local"]));
+  });
+
+  it("should take the name that the person gives in the menu of a tab, and keep it", async () => {
+    const { user } = await start();
+    await user.click(screen.getByRole("button", { name: "New terminal" }));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("button", { name: "Local" }),
+    });
+    await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
+    const field = await screen.findByRole("textbox", { name: "Name" });
+    expect(field).toHaveProperty("value", "Local");
+
+    await user.clear(field);
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Give the terminal a name.",
+    );
+    await user.type(field, " Server {Enter}");
+
+    await waitFor(() => expect(tabs()).toEqual(["Server", "Local (2)"]));
+    await waitFor(() => expect(terminalHasFocus()).toBe(true));
+    await user.click(screen.getByRole("button", { name: "New terminal" }));
+    await waitFor(() =>
+      expect(tabs()).toEqual(["Server", "Local (2)", "Local"]),
+    );
+  });
+
+  it("should rename and open the menu with the keys of a tab, and leave the name with Escape", async () => {
+    const { user } = await start();
+    const tab = screen.getByRole("button", { name: "Local" });
+    act(() => tab.focus());
+
+    await user.keyboard("{Shift>}{F6}{/Shift}");
+    await user.type(await screen.findByRole("textbox", { name: "Name" }), "x");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(tabs()).toEqual(["Local"]);
+    await waitFor(() => expect(document.activeElement).toBe(tab));
+    await user.keyboard("{Shift>}{F10}{/Shift}");
+    await user.click(await screen.findByRole("menuitem", { name: "Close" }));
+
+    await waitFor(() => expect(called("close_terminal")).toHaveLength(1));
+  });
+
+  it("should change places without a word to what runs in them, and stay on screen", async () => {
+    const { user } = await start();
+    await user.click(screen.getByRole("button", { name: "New terminal" }));
+    await waitFor(() => expect(shells.size).toBe(2));
+    const before = calls.length;
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("button", { name: "Local" }),
+    });
+    await user.click(
+      await screen.findByRole("menuitem", { name: /Move right/ }),
+    );
+
+    expect(tabs()).toEqual(["Local (2)", "Local"]);
+    await waitFor(() => expect(terminalHasFocus()).toBe(true));
+    expect(calls).toHaveLength(before);
+    expect(
+      screen
+        .getByRole("button", { name: "Local (2)" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
   });
 
   it("should close with the last shell that ends", async () => {

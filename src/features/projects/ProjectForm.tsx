@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { v7 as newId } from "uuid";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { TextArea, TextField } from "../../components/Fields";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { Project } from "../../ipc/types/Project";
 import type { ProjectDetails } from "../../ipc/types/ProjectDetails";
+import { DeleteProject } from "./DeleteProject";
+import styles from "./ProjectSettings.module.css";
 import { useChangeProject, useCreateProject } from "./queries";
 import { errorWords } from "../words";
 
@@ -14,6 +17,7 @@ interface FormProps {
   readonly details?: ProjectDetails;
   readonly isPending: boolean;
   readonly error: CommandError | null;
+  readonly apart?: ReactNode;
   readonly onSubmit: (details: ProjectDetails) => void;
   readonly onClose: () => void;
 }
@@ -76,30 +80,59 @@ export function NewProject({
   );
 }
 
-export interface EditProjectProps {
+export interface ProjectSettingsProps {
   /** The project as it is now: a save is on its revision. */
   readonly project: Project;
+  readonly onDeleted: () => void;
   readonly onClose: () => void;
 }
 
-/** Changes the name and the description. */
-export function EditProject({ project, onClose }: EditProjectProps) {
+/** What is changed about a project itself, which is seldom: its name, its description, and that it is there at all. */
+export function ProjectSettings({
+  project,
+  onDeleted,
+  onClose,
+}: ProjectSettingsProps) {
   const change = useChangeProject();
+  const [isDeleting, setDeleting] = useState(false);
   const { workspaceId, id, revision } = project;
   return (
-    <Form
-      title="Edit project"
-      action="Save"
-      details={project.details}
-      isPending={change.isPending}
-      error={change.error}
-      onSubmit={(details) =>
-        change.mutate(
-          { workspaceId, id, revision, details },
-          { onSuccess: onClose },
-        )
-      }
-      onClose={onClose}
-    />
+    <>
+      <Form
+        title="Project settings"
+        action="Save"
+        details={project.details}
+        isPending={change.isPending}
+        error={change.error}
+        onSubmit={(details) =>
+          change.mutate(
+            { workspaceId, id, revision, details },
+            { onSuccess: onClose },
+          )
+        }
+        onClose={onClose}
+        apart={
+          <div className={styles.danger}>
+            <p className={styles.what}>
+              Deletes the project and everything in it. This can’t be undone.
+            </p>
+            <Button
+              isDisabled={change.isPending}
+              onPress={() => setDeleting(true)}
+            >
+              Delete project…
+            </Button>
+          </div>
+        }
+      />
+      {/* Over the settings, so that "Cancel" leads back to what is typed there. */}
+      {isDeleting && (
+        <DeleteProject
+          project={project}
+          onDeleted={onDeleted}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </>
   );
 }
