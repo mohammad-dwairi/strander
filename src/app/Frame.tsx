@@ -271,9 +271,10 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     openItem(id, project?.id);
     setPresentedId(id);
   };
-  /** Opens the menu of the open item beside the pointer, on its page. */
+  /** Opens the menu of the open item beside the pointer, on its page. A part of it with a menu of its own opens that one. */
   const openMenu = (event: MouseEvent) => {
-    if (!place || hasOwnMenu(event.nativeEvent)) return;
+    if (!place || event.defaultPrevented || hasOwnMenu(event.nativeEvent))
+      return;
     event.preventDefault();
     setMenuAt({ x: event.clientX, y: event.clientY });
   };

@@ -287,6 +287,26 @@ describe("what is chosen on a canvas", () => {
     press(part("Card: Two"), { shiftKey: true });
   };
 
+  it("should open its own menu, and never that of the page", async () => {
+    await show();
+    // The menu of the page would shut the other one again, or keep it from being used.
+    const watching = new MutationObserver(() => undefined);
+    watching.observe(document.body, { childList: true, subtree: true });
+    fireEvent.contextMenu(part("Card: Two"));
+    const added = watching
+      .takeRecords()
+      .flatMap(({ addedNodes }) => [...addedNodes])
+      .filter((node) => node instanceof HTMLElement);
+    watching.disconnect();
+
+    const menus = added.flatMap((node) => [
+      ...node.querySelectorAll("[role=menu]"),
+    ]);
+    expect(menus.map((menu) => menu.getAttribute("aria-label"))).toEqual([
+      "Selection",
+    ]);
+  });
+
   it("should be joined by a line, from its menu", async () => {
     await show();
     chooseBoth();
