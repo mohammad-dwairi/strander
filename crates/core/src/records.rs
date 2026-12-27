@@ -52,7 +52,13 @@ pub struct Records(Arc<Store>);
 impl Records {
     /// The records kept in `data_folder`, which the first call creates. Nothing is read until then.
     pub fn new(data_folder: &Path) -> Self {
-        Self(Arc::new(Store::new(data_folder)))
+        Self(Arc::new(Store::new(data_folder, None)))
+    }
+
+    /// The same, but when there are none yet the first call copies those that Strander kept in `former_folder` while it was
+    /// called Rover.
+    pub fn new_or_from(data_folder: &Path, former_folder: &Path) -> Self {
+        Self(Arc::new(Store::new(data_folder, Some(former_folder))))
     }
 
     /// Every workspace, the oldest first.

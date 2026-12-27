@@ -36,6 +36,10 @@ When a new Strander has to change the database, it first copies it to `strander-
 replaces the copy before. To go back to the Strander that you had, quit, move `strander.db` and the files whose names start with
 it elsewhere, and give the copy the name `strander.db`. What you wrote since the update is not in it.
 
+Strander was called Rover before. When it starts for the first time, it copies the database of Rover, which stays as it was in
+`~/Library/Application Support/io.dwairi.rover/`. What is written in one of the two is not in the other from then on, so
+do not go on in Rover. Delete that folder once you no longer need it: it still has what you delete in Strander.
+
 A Strander from before the database kept JSON files. The first start with the database reads them into it and moves them,
 unchanged, into the folder `before-database`. To go back to such a Strander, quit, move `strander.db` and the files whose names
 start with it elsewhere, and move what is in `before-database` back. What you wrote since is then in the database alone.

@@ -208,6 +208,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **One database**, `strander.db` in the data folder: SQLite, compiled into the app. `records/store.rs` opens it, and nothing
   else does. Each function there is one transaction. An id is that of one record of its kind in the whole database. A list
   never reads what is written in an item.
+- **Strander was called Rover once.** When it has no database yet, it copies `rover.db` out of the folder `io.dwairi.rover`
+  beside its own, at its first start, and never changes that folder. Nothing else has the old name.
 - **A new version of the database** is a new step at the end of `STEPS` in `store/update.rs`, beside the change of
   `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
   Before the first one that a database takes, Strander copies it to `strander-before-update.db`, in the place of the copy before.
@@ -225,7 +227,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   changes something its own.
 - **Deleted for good means so.** When an item, a reminder or a project is deleted, what the changes say of it goes too, and
   its bytes in `strander.db` are written over. All other changes go after 90 days. The copy from before an update still has
-  it, until the next one.
+  it, until the next one, and so does the `rover.db` that was copied.
 - **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is
   told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
   `projects.json` without records stays behind, which an older Strander refuses, so that it never begins anew beside the

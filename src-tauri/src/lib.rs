@@ -11,6 +11,8 @@ compile_error!(
     "the `e2e` feature drives the window from a local port; it is for debug builds only"
 );
 
+/// The identifier of the app while it was called Rover, which is the name of its data folder.
+const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
 pub mod commands;
@@ -45,8 +47,12 @@ pub fn run() {
                 config.environment.log_level,
                 masker,
             );
-            let folder = config.data_folder(&app.path().app_data_dir()?);
-            app.manage(Records::new(&folder));
+            let app_data = app.path().app_data_dir()?;
+            let former = app_data.with_file_name(FORMER_IDENTIFIER);
+            app.manage(Records::new_or_from(
+                &config.data_folder(&app_data),
+                &config.data_folder(&former),
+            ));
             app.manage(Arc::new(Terminals::new(
                 &app.path().home_dir()?,
                 config.environment.has_locale,

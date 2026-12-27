@@ -46,8 +46,6 @@ fn know_pages(_: &Transaction<'_>) -> Result<(), RecordError> {
 
 /// The database as it was before the last update. There is one alone, because it also has what was deleted for good since.
 pub(super) const COPY: &str = "strander-before-update.db";
-/// The copy while it is written.
-const UNFINISHED: &str = "strander-before-update.db.part";
 
 /// Takes the `steps` that are left, while nobody else can write.
 pub(super) fn run(
@@ -55,35 +53,32 @@ pub(super) fn run(
     data_folder: &Path,
     steps: &[Step],
 ) -> Result<(), RecordError> {
-    copy(data_folder)?;
+    copy(&data_folder.join(FILE_NAME), data_folder, COPY)?;
     for step in steps {
         step(transaction)?;
     }
     Ok(())
 }
 
-/// Puts a copy of the database beside it. SQLite makes it, so it also has what stands in `strander.db-wal` alone. It is on
-/// the disk before anything is changed.
-fn copy(data_folder: &Path) -> Result<(), RecordError> {
-    let unfinished = data_folder.join(UNFINISHED);
-    let on_disk = |error: io::Error| RecordError::Storage(format!("{COPY}: {error}"));
+/// Puts a copy of `database` into `folder` as `name`. SQLite makes it, so it also has what stands in the `-wal` file
+/// beside the database alone. It has its name only once all of it is on the disk.
+pub(super) fn copy(database: &Path, folder: &Path, name: &str) -> Result<(), RecordError> {
+    let unfinished = folder.join(format!("{name}.part"));
+    let on_disk = |error: io::Error| RecordError::Storage(format!("{name}: {error}"));
     match fs::remove_file(&unfinished) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(on_disk(error)),
         _ => {}
     }
     // Of its own, because `VACUUM` runs in no transaction. It sees the database as it was before this one.
-    let connection = Connection::open_with_flags(
-        data_folder.join(FILE_NAME),
-        OpenFlags::SQLITE_OPEN_READ_WRITE,
-    )?;
+    let connection = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     connection.busy_timeout(WAIT)?;
     let path = (unfinished.to_str())
         .ok_or_else(|| RecordError::Storage("the path of the data folder is no text".into()))?;
     connection.execute("VACUUM INTO ?1", [path])?;
     (File::options().write(true).open(&unfinished))
         .and_then(|file| file.sync_all())
-        .and_then(|()| fs::rename(&unfinished, data_folder.join(COPY)))
-        .and_then(|()| File::open(data_folder)?.sync_all())
+        .and_then(|()| fs::rename(&unfinished, folder.join(name)))
+        .and_then(|()| File::open(folder)?.sync_all())
         .map_err(on_disk)
 }
 
