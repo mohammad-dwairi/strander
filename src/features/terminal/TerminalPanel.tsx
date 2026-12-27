@@ -37,21 +37,24 @@ export function TerminalPanel({
     if (await isTerminalBusy(one.id)) setAsked(one);
     else terminals.close(one.id);
   };
-  // React Aria gives the focus back to a tab, but not to the terminal, where the person was typing.
+  /** What had the focus before a menu or a dialog of a tab. */
+  const before = useRef<Element | null>(null);
   const isAsking = Boolean(ofMenu ?? renamed ?? toClose);
   const wasAsking = useRef(false);
   const currentScreen = current?.screen;
+  // At once, before React Aria would do it a moment later: what is typed in between would be lost. Not in a layout effect,
+  // when a dialog still keeps the rest of the window from the focus.
   useEffect(() => {
-    if (isAsking) wasAsking.current = true;
-    if (isAsking || !wasAsking.current) return;
-    const frame = requestAnimationFrame(() => {
-      wasAsking.current = false;
-      if (document.activeElement === document.body) currentScreen?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
+    const isOver = wasAsking.current && !isAsking;
+    wasAsking.current = isAsking;
+    if (!isOver || document.activeElement !== document.body) return;
+    const { current: element } = before;
+    if (element instanceof HTMLElement && element.isConnected) element.focus();
+    else currentScreen?.focus();
   }, [isAsking, currentScreen]);
   const onTabKey = (event: KeyboardEvent, id: string) => {
     const { key, shiftKey } = event;
+    before.current = document.activeElement;
     if (key === "F6" && shiftKey) setRenamedId(id);
     else if (key === "ContextMenu" || (key === "F10" && shiftKey)) {
       const { left, bottom } = event.currentTarget.getBoundingClientRect();
@@ -82,6 +85,7 @@ export function TerminalPanel({
               onKeyDown={(event) => onTabKey(event, one.id)}
               onContextMenu={(event) => {
                 event.preventDefault();
+                before.current = document.activeElement;
                 setMenu({
                   id: one.id,
                   at: { x: event.clientX, y: event.clientY },
@@ -106,7 +110,10 @@ export function TerminalPanel({
               <Button
                 aria-label={`Close ${one.name}`}
                 className={styles.close}
-                onPress={() => void close(one)}
+                onPress={() => {
+                  before.current = document.activeElement;
+                  void close(one);
+                }}
               >
                 <Icon name="close" />
               </Button>
