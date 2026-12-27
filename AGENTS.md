@@ -62,7 +62,8 @@ src/                the page
 
 `e2e/` holds the tests that drive the built app, under the profile `e2e`, which keeps its files apart from a person's.
 
-`eslint.config.js` holds which part of the page may import which.
+`eslint.config.js` holds which part of the page may import which. No two files of a folder have names that differ in case
+alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other. `fileNames.test.ts` checks it.
 
 ---
 
@@ -146,7 +147,7 @@ src/                the page
   `records/canvas.rs` has the format and its limits. It says everything that JSON Canvas 1.0 can say of these, so that one
   can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
   no web pages and no images.
-- **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `board.ts` makes one canvas out of
+- **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `boardState.ts` makes one canvas out of
   another, and `Board.tsx` hears the pointer and the keys. A drag is on screen alone until it is let go, and is one step
   to undo. `useHistory.ts` keeps the steps while the canvas is on screen. A card is written with the editor of a document,
   and an item in the place where it is shown, where it saves itself.

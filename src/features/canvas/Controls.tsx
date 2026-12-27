@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Menu, MenuItem } from "../../components/Menu";
-import { align } from "./board";
+import { align } from "./boardState";
 import {
   type BoardActions,
   alignments,

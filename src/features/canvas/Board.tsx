@@ -42,7 +42,7 @@ import {
   textLength,
   toFront,
   withContents,
-} from "./board";
+} from "./boardState";
 import { BoardMenu, type BoardActions } from "./BoardMenu";
 import { Card, handleOf, nameOf } from "./Card";
 import { SelectionBar, Tools, ViewControls } from "./Controls";
