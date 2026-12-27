@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-comment"
+description = "Enables the change_comment command without any pre-configured scope."
+commands.allow = ["change_comment"]
+
+[[permission]]
+identifier = "deny-change-comment"
+description = "Denies the change_comment command without any pre-configured scope."
+commands.deny = ["change_comment"]

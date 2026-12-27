@@ -1,0 +1,151 @@
+.scroller {
+  flex: 1;
+  min-height: 0;
+  padding: 0 14px 14px;
+  overflow: auto;
+}
+
+/* The names stay in sight, over the lanes. */
+.names {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  padding: 10px 0 8px;
+  background: var(--bg-panel);
+}
+
+.name {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 10px;
+}
+
+.name h2 {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count,
+.note {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.note {
+  font-size: 12px;
+}
+
+.renaming {
+  flex: 1;
+  margin: 0 -8px;
+}
+
+.renamed {
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg-field);
+  box-shadow: inset 0 0 0 1px var(--line-field);
+  color: var(--text-strong);
+  user-select: text;
+}
+
+.renamed[data-focused] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.lane {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+}
+
+.lane > button:first-child {
+  width: 24px;
+  height: 24px;
+}
+
+.laneName,
+.epic {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.epic {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.epic[data-hovered] {
+  text-decoration: underline;
+}
+
+.cells {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--bg-raised);
+}
+
+.cells[data-alone] .cell {
+  min-height: 320px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards:empty {
+  display: none;
+}
+
+.more {
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.more[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}

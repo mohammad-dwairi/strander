@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-criterion"
+description = "Enables the delete_criterion command without any pre-configured scope."
+commands.allow = ["delete_criterion"]
+
+[[permission]]
+identifier = "deny-delete-criterion"
+description = "Denies the delete_criterion command without any pre-configured scope."
+commands.deny = ["delete_criterion"]

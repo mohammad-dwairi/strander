@@ -13,6 +13,7 @@ mod logging;
 mod projects;
 mod reminders;
 mod terminals;
+mod trackers;
 mod workspaces;
 
 use std::fs;
@@ -42,6 +43,31 @@ struct Command {
 /// Every command of the app.
 const COMMANDS: &[Command] = &[
     Command {
+        name: "add_comment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "text": "96 ms"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "add_criterion",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "text": "One request"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "arrange_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "properties": [{"name": "due", "value": null}], "spot": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_comment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "revision": 1, "text": "96 ms"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_criterion",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "text": "One request", "isDone": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "revision": 1, "name": "Payments"}"#,
         fails_with: Some("workspace.not-found"),
@@ -62,6 +88,21 @@ const COMMANDS: &[Command] = &[
         name: "change_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1, "details":
             {"text": "Ask Lena", "day": "2027-01-11"}, "isDone": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_sprint",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "revision": 1, "details": {"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "revision": 1, "text": {"title": "Pay", "description": ""}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "change_tracker",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "revision": 1, "details": {"name": "Work", "usesSprints": true}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -108,9 +149,34 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "create_sprint",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "details": {"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "start": {"kind": "task", "title": "Pay", "partOf": null}, "properties": [{"name": "points", "value": 3}], "spot": {"beforeId": null}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "create_tracker",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "key": "PAY", "details": {"name": "Work", "usesSprints": true}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_workspace",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "name": "Acme"}"#,
         fails_with: None,
+    },
+    Command {
+        name: "delete_comment",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_criterion",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20"}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "delete_folder",
@@ -133,8 +199,28 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "delete_sprint",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_tracker",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "revision": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "fetch_commits",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "finish_sprint",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "nextId": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -150,6 +236,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "link_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "link_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "itemId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f30", "isLinked": true}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -178,6 +269,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_linked_tickets",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "itemId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f30"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_projects",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
         fails_with: Some("workspace.not-found"),
@@ -190,6 +286,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "list_reminders",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_trackers",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -223,6 +324,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "read_board",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "read_code_file",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "known": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -253,6 +359,16 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("terminal.not-found"),
     },
     Command {
+        name: "read_ticket",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "rename_column",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "name": "Doing"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "resize_terminal",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24}"#,
         fails_with: Some("terminal.not-found"),
@@ -265,6 +381,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "sort_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "start_sprint",
+        valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "revision": 1, "details": {"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

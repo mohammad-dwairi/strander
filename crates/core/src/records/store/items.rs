@@ -195,6 +195,7 @@ impl Store {
         self.write_place(workspace, project, |transaction, at| {
             item_at(transaction, at, id, revision)?;
             transaction.execute("DELETE FROM links WHERE one = ?1 OR other = ?1", [id])?;
+            transaction.execute("DELETE FROM ticket_links WHERE item_id = ?1", [id])?;
             transaction.execute("DELETE FROM items WHERE id = ?1", [id])?;
             at.begin(transaction, OffsetDateTime::now_utc())?
                 .deleted_for_good(Record::Item, id)

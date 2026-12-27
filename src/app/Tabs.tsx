@@ -6,7 +6,7 @@ import { useTabOrder } from "../components/TabOrder";
 import { PRESENT_KEYS } from "../features/items/ItemActions";
 import styles from "./Tabs.module.css";
 
-/** The tab of an item, of a file with code, or of the page with all of a kind. */
+/** The tab of an item, of a file with code, of the page with all of a kind, of a tracker or of one of its tickets. */
 export interface Tab {
   readonly id: string;
   readonly icon: ReactNode;
@@ -20,7 +20,8 @@ export interface TabsProps {
   readonly tabs: readonly Tab[];
   /** The id of the tab on screen, or nothing for the home page. */
   readonly openId?: string;
-  readonly onHome: () => void;
+  /** Nothing for a row whose space has no home page. */
+  readonly onHome?: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
   /** Puts a tab before another one, or at the end when that is null. */
@@ -64,16 +65,18 @@ export function Tabs({
   });
   return (
     <nav aria-label="Tabs" className={styles.tabs}>
-      <span className={styles.tab} data-open={!openId || undefined}>
-        <Button
-          aria-current={openId ? undefined : "page"}
-          className={styles.name}
-          onPress={onHome}
-        >
-          <Icon name="home" />
-          Home
-        </Button>
-      </span>
+      {onHome && (
+        <span className={styles.tab} data-open={!openId || undefined}>
+          <Button
+            aria-current={openId ? undefined : "page"}
+            className={styles.name}
+            onPress={onHome}
+          >
+            <Icon name="home" />
+            Home
+          </Button>
+        </span>
+      )}
       {tabs.map(({ id, icon, title, change }) => (
         <span
           key={id}

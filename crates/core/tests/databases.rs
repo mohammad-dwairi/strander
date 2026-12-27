@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
-use strander_core::records::Records;
+use strander_core::records::{Records, TicketSpot, TrackerAt, TrackerKey};
 use strander_core::values::{Id, Line};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
@@ -24,6 +24,11 @@ const OUTER: usize = 1;
 const INNER: usize = 2;
 const TO_DO: usize = 21;
 const DONE: usize = 22;
+const TRACKER: usize = 0xc1;
+const EPIC: usize = 41;
+const STORY: usize = 42;
+/// The first version with trackers.
+const HAS_TRACKERS: u32 = 7;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -94,6 +99,84 @@ async fn fill(records: &Records) {
             done.await.unwrap();
         }
     }
+    fill_tracker(records).await;
+}
+
+fn tracker() -> TrackerAt {
+    TrackerAt {
+        workspace_id: id(ACME),
+        project_id: id(PROJECT),
+        id: id(TRACKER),
+    }
+}
+
+async fn fill_tracker(records: &Records) {
+    let at = tracker();
+    let about = details(json!({"name": "Checkout work", "usesSprints": true}));
+    let key = TrackerKey::parse("PAY").unwrap();
+    let board = records.create_tracker(at, key, about).await.unwrap();
+    let sprint = records.read_board(at).await.unwrap().sprints[0].id;
+    let last = TicketSpot { before_id: None };
+    let epic = details(json!({"kind": "epic", "title": "Faster", "partOf": null}));
+    let created = records.create_ticket(at, id(EPIC), epic, vec![], last);
+    created.await.unwrap();
+    let story = details(json!({"kind": "story", "title": "Price at once", "partOf": null}));
+    let choices = json!([
+        {"name": "epic", "value": id(EPIC)}, {"name": "sprint", "value": sprint},
+        {"name": "column", "value": board.columns[3].id}, {"name": "priority", "value": "high"},
+        {"name": "labels", "value": ["backend"]}, {"name": "points", "value": 5},
+        {"name": "due", "value": "2027-01-11"}
+    ]);
+    let first = TicketSpot {
+        before_id: Some(id(EPIC)),
+    };
+    let created = records.create_ticket(at, id(STORY), story, details(choices), first);
+    created.await.unwrap();
+    let text = details(json!({"title": "Price at once", "description": "Ask *once*."}));
+    (records.change_ticket(at, id(STORY), 1, text).await).unwrap();
+    let one = Line::parse("One request").unwrap();
+    (records
+        .add_criterion(at, id(STORY), id(51), one.clone())
+        .await)
+        .unwrap();
+    let done = records.change_criterion(at, id(STORY), id(51), one, true);
+    done.await.unwrap();
+    let said = details(json!("96 ms 🎉"));
+    (records.add_comment(at, id(STORY), id(61), said).await).unwrap();
+    (records.link_ticket(at, id(STORY), id(PLAN), true).await).unwrap();
+    let plan =
+        details(json!({"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}));
+    (records.start_sprint(at, sprint, 1, plan).await).unwrap();
+    (records.finish_sprint(at, sprint, None).await).unwrap();
+}
+
+async fn check_tracker(records: &Records) {
+    let board = to_value(records.read_board(tracker()).await.unwrap()).unwrap();
+    let details = json!({"name": "Checkout work", "usesSprints": true});
+    has(
+        &board["tracker"],
+        &json!({"key": "PAY", "revision": 1, "details": details}),
+    );
+    let sprint = json!({"number": 1, "state": "finished", "revision": 3,
+        "details": {"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}},
+        "result": {"tickets": 1, "ticketsDone": 1, "points": 5, "pointsDone": 5}});
+    has(&board["sprints"][0], &sprint);
+    let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+    let story = to_value(story).unwrap();
+    assert_eq!(story["summary"], board["tickets"][0]);
+    has(
+        &story["summary"],
+        &json!({"id": id(STORY), "number": 2, "kind": "story", "title": "Price at once", "parentId": id(EPIC),
+            "columnId": board["tracker"]["columns"][3]["id"], "sprintId": board["sprints"][0]["id"],
+            "priority": "high", "labels": ["backend"], "points": 5, "due": "2027-01-11", "revision": 2}),
+    );
+    has(
+        &story,
+        &json!({"description": "Ask *once*.", "linked": [id(PLAN)],
+            "criteria": [{"id": id(51), "text": "One request", "isDone": true}]}),
+    );
+    assert_eq!(story["comments"][0]["text"], "96 ms 🎉");
+    assert_eq!(board["tickets"][1]["kind"], "epic");
 }
 
 fn has(found: &impl Serialize, expected: &Value) {
@@ -104,8 +187,8 @@ fn has(found: &impl Serialize, expected: &Value) {
     }
 }
 
-/// Finds what [`fill`] wrote.
-async fn check(records: &Records) {
+/// Finds what [`fill`] wrote when it was at `version`.
+async fn check(records: &Records, version: u32) {
     let (acme, project) = (id(ACME), Some(id(PROJECT)));
     let workspaces = records.list_workspaces().await.unwrap();
     assert_eq!(workspaces.len(), 2);
@@ -167,6 +250,20 @@ async fn check(records: &Records) {
         json!({"text": "Ask Lina", "day": "2027-01-11"})
     );
     assert!(to_do["doneAt"].is_null() && done["doneAt"].is_string());
+
+    if version >= HAS_TRACKERS {
+        check_tracker(records).await;
+    } else {
+        let trackers = records.list_trackers(acme, id(PROJECT)).await;
+        assert_eq!(trackers, Ok(vec![]));
+        fill_tracker(records).await;
+        check_tracker(records).await;
+    }
+}
+
+/// SQLite has `user_version` there in the header of every database.
+fn version_of(database: &[u8]) -> u32 {
+    u32::from_be_bytes(database[60..64].try_into().unwrap())
 }
 
 #[tokio::test]
@@ -176,10 +273,11 @@ async fn should_open_the_database_of_every_version() {
         let folder = tempfile::tempdir().unwrap();
         let stored = stored.unwrap().path();
         println!("{}", stored.display());
+        let version = version_of(&fs::read(&stored).unwrap());
         fs::copy(stored, folder.path().join("strander.db")).unwrap();
         let records = Records::new(folder.path());
 
-        check(&records).await;
+        check(&records, version).await;
 
         // It is there to go on in, too.
         let text = details(document("Two leaders"));
@@ -196,13 +294,12 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records).await;
+    check(&records, HAS_TRACKERS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());
     let written = fs::read(folder.path().join("strander.db")).unwrap();
-    // SQLite has `user_version` there in the header of every database.
-    let version = u32::from_be_bytes(written[60..64].try_into().unwrap());
+    let version = version_of(&written);
     let stored = Path::new(FIXTURES).join(format!("version-{version}.db"));
     assert!(!stored.exists(), "version {version} is stored already");
     fs::create_dir_all(FIXTURES).unwrap();

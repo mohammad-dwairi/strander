@@ -22,8 +22,11 @@ mod columns;
 mod folders;
 mod import;
 mod items;
+mod places;
 mod projects;
 mod reminders;
+mod tickets;
+mod trackers;
 mod update;
 
 pub(super) const FILE_NAME: &str = "strander.db";

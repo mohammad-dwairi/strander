@@ -2,7 +2,7 @@
 
 use rusqlite::Connection;
 use serde_json::{Value, from_str, from_value, json};
-use strander_core::records::{ItemDetails, Records};
+use strander_core::records::{ItemDetails, Records, TicketSpot, TrackerAt, TrackerKey};
 use strander_core::values::{Id, Line};
 
 const WORKSPACE: usize = 0xa1;
@@ -158,6 +158,107 @@ async fn should_keep_where_a_moved_one_was_and_all_that_a_deleted_folder_did_tog
     assert_eq!(deleted[1].before, spot(Some(1), None));
     assert_eq!(deleted[1].after, spot(None, Some(12)));
     assert_eq!(deleted[2].before["name"], "Payments");
+}
+
+/// A tracker that uses sprints, with one ticket.
+async fn with_tracker(records: &Records) -> TrackerAt {
+    let at = TrackerAt {
+        workspace_id: id(WORKSPACE),
+        project_id: id(PROJECT),
+        id: id(0xc1),
+    };
+    let details = from_value(json!({"name": "a secret", "usesSprints": true})).unwrap();
+    let tracker = records.create_tracker(at, TrackerKey::parse("PAY").unwrap(), details);
+    tracker.await.unwrap();
+    create_ticket(records, at, 1).await;
+    at
+}
+
+async fn create_ticket(records: &Records, at: TrackerAt, new: usize) {
+    let start = json!({"kind": "task", "title": "a secret", "partOf": null});
+    let start = from_value(start).unwrap();
+    let last = TicketSpot { before_id: None };
+    (records
+        .create_ticket(at, id(new), start, vec![], last)
+        .await)
+        .unwrap();
+}
+
+#[tokio::test]
+async fn should_never_join_a_change_into_an_operation_that_did_more() {
+    let (_folder, records, database) = records().await;
+    let at = with_tracker(&records).await;
+    create_ticket(&records, at, 2).await;
+    let sprint = records.read_board(at).await.unwrap().sprints[0].clone();
+    let into = || vec![from_value(json!({"name": "sprint", "value": sprint.id})).unwrap()];
+    for ticket in [1, 2] {
+        (records.arrange_ticket(at, id(ticket), into(), None).await).unwrap();
+    }
+    let start = records.start_sprint(at, sprint.id, 1, sprint.details);
+    start.await.unwrap();
+    (records.finish_sprint(at, sprint.id, None).await).unwrap();
+    let finished = changes(&database).last().unwrap().operation;
+    let of_finish = || {
+        let all = changes(&database).into_iter();
+        all.filter(|change| change.operation == finished)
+            .map(|change| change.what)
+            .collect::<Vec<_>>()
+    };
+    let all = ["change ticket", "change ticket", "change sprint"];
+    assert_eq!(of_finish(), all);
+
+    let chosen = vec![from_value(json!({"name": "points", "value": 3})).unwrap()];
+    let before = Some(TicketSpot {
+        before_id: Some(id(1)),
+    });
+    (records.arrange_ticket(at, id(2), chosen, before).await).unwrap();
+
+    assert_eq!(of_finish(), all);
+    let since = changes(&database);
+    let [chosen, moved] = &since[since.len() - 2..] else {
+        panic!("there are more")
+    };
+    assert_eq!(chosen.what, "change ticket");
+    assert_eq!(
+        (&chosen.before["points"], &chosen.after["points"]),
+        (&Value::Null, &json!(3))
+    );
+    assert_eq!(chosen.after["place"], Value::Null, "a move tells of that");
+    assert_eq!(moved.what, "move ticket");
+    assert_eq!(moved.before, json!({"beforeId": null}));
+    assert_eq!(moved.after, json!({"beforeId": id(1)}));
+}
+
+#[tokio::test]
+async fn should_keep_nothing_of_a_tracker_that_was_deleted() {
+    let (folder, records, database) = records().await;
+    let at = with_tracker(&records).await;
+    create_ticket(&records, at, 2).await;
+    for ticket in [1, 2] {
+        let text = Line::parse("a secret").unwrap();
+        (records
+            .add_criterion(at, id(ticket), id(10 + ticket), text)
+            .await)
+            .unwrap();
+        let text = from_value(json!("a secret")).unwrap();
+        (records
+            .add_comment(at, id(ticket), id(20 + ticket), text)
+            .await)
+            .unwrap();
+    }
+    let sprint = records.read_board(at).await.unwrap().sprints[0].id;
+    let details = from_value(json!({"goal": "a secret", "days": null})).unwrap();
+    (records.change_sprint(at, sprint, 1, details).await).unwrap();
+    (records.delete_ticket(at, id(1), 1).await).unwrap();
+    (records.delete_tracker(at, 1).await).unwrap();
+
+    for change in changes(&database) {
+        let said = (change.before, change.after);
+        assert_eq!(said, (Value::Null, Value::Null), "{}", change.what);
+    }
+    (database.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))).unwrap();
+    let bytes = std::fs::read(folder.path().join("strander.db")).unwrap();
+    assert!(!bytes.windows(8).any(|bytes| bytes == b"a secret"));
 }
 
 /// The dialogs say that it is deleted for good.

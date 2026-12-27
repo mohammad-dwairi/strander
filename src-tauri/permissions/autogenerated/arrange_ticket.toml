@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arrange-ticket"
+description = "Enables the arrange_ticket command without any pre-configured scope."
+commands.allow = ["arrange_ticket"]
+
+[[permission]]
+identifier = "deny-arrange-ticket"
+description = "Denies the arrange_ticket command without any pre-configured scope."
+commands.deny = ["arrange_ticket"]

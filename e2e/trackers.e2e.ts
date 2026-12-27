@@ -1,0 +1,166 @@
+import { $, browser, expect } from "@wdio/globals";
+import { v7 as newId } from "uuid";
+
+interface Core {
+  readonly __TAURI_INTERNALS__: {
+    readonly invoke: (command: string, args: object) => Promise<unknown>;
+  };
+}
+
+/** Calls a command as the page does. */
+const call = <Result>(command: string, args: object) =>
+  browser.execute(
+    (command, args) =>
+      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    command,
+    args,
+  ) as Promise<Result>;
+
+interface Board {
+  readonly tracker: { readonly columns: readonly { readonly id: string }[] };
+  readonly sprints: readonly { readonly id: string }[];
+  readonly tickets: readonly {
+    readonly id: string;
+    readonly columnId: string;
+    readonly parentId: string | null;
+  }[];
+}
+
+describe("a tracker in the built app", () => {
+  const workspaceId = newId();
+  const projectId = newId();
+  const workspace = `Workspace ${workspaceId}`;
+  const name = `Project ${projectId}`;
+  const tracker = { workspaceId, projectId, id: newId() };
+  const itemId = newId();
+  const [cards, refunds, code] = [newId(), newId(), newId()];
+  const title = "Ask for the code <img src=x onerror=alert(1)>";
+  const board = () => call<Board>("read_board", { tracker });
+  /** The tab on screen, when it has that name. */
+  const tab = (name: string) =>
+    $(`//nav//button[@aria-current='page'][contains(., '${name}')]`);
+  const card = () => $(`main [data-ticket-id='${code}']`);
+  const cell = (lane: string, column: number) =>
+    $(`//section[@aria-label='${lane}']//*[@data-target][${column}]`);
+
+  before(async () => {
+    await browser.switchToWindow("main");
+    await browser.setWindowSize(1440, 900);
+    await call("create_workspace", { id: workspaceId, name: workspace });
+    // With a second one there is a choice to make, also when no other test ran before.
+    await call("create_workspace", { id: newId(), name: "Another" });
+    await call("create_project", {
+      workspaceId,
+      id: projectId,
+      details: { name, description: "" },
+    });
+    await call("create_tracker", {
+      tracker,
+      key: "PAY",
+      details: { name: "Payments", usesSprints: true },
+    });
+    const { sprints } = await board();
+    const create = (
+      id: string,
+      kind: string,
+      title: string,
+      properties: readonly object[] = [],
+    ) =>
+      call("create_ticket", {
+        tracker,
+        id,
+        start: { kind, title, partOf: null },
+        properties,
+        spot: { beforeId: null },
+      });
+    await create(cards, "epic", "Pay by card");
+    await create(refunds, "epic", "Refunds");
+    const sprint = { name: "sprint", value: sprints[0].id };
+    await create(code, "task", title, [sprint, { name: "epic", value: cards }]);
+    await create(newId(), "bug", "The total is wrong", [
+      sprint,
+      { name: "epic", value: refunds },
+    ]);
+    await call("create_item", {
+      workspaceId,
+      projectId,
+      id: itemId,
+      folderId: null,
+      details: {
+        title: "How cards are stored",
+        content: { kind: "document", text: "Never as a whole." },
+      },
+    });
+    await call("link_ticket", {
+      tracker,
+      ticketId: code,
+      itemId,
+      isLinked: true,
+    });
+    await browser.refresh();
+    await $("main").$(`button*=${workspace}`).click();
+    await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
+  });
+
+  it("should have a space of its own at the left, and start a sprint in it", async () => {
+    await $("button[aria-label=Trackers]").click();
+    await expect($("main h1")).toHaveText("Payments");
+    await expect($("section[aria-label=Contents]")).not.toBeExisting();
+    await $("button=Start sprint…").click();
+    await $("[role=dialog] button[type=submit]").click();
+    await expect($("section[aria-label='Sprint 1']")).toHaveText(
+      expect.stringContaining("0 of 2 items"),
+    );
+    await expect(card()).toHaveText(expect.stringContaining(title));
+  });
+
+  it("should give a card the column and the epic that it is dropped on", async () => {
+    await $("button[aria-label^='Swimlanes']").click();
+    await $("//*[starts-with(@role, 'menuitem')][. = 'Epic']").click();
+    const from = await card();
+    const to = await cell("Refunds", 2);
+    await to.waitForDisplayed();
+    // A move after the press is a drag only while the driver holds the button, so all of it is one action.
+    await browser
+      .action("pointer")
+      .move({ origin: from })
+      .down()
+      .move({ origin: from, x: 20, y: 10 })
+      .pause(50)
+      .move({ origin: to })
+      .pause(50)
+      .up()
+      .perform();
+    await expect(
+      cell("Refunds", 2).$(`[data-ticket-id='${code}']`),
+    ).toBeExisting();
+    // What is on screen is what is kept.
+    await browser.waitUntil(async () => {
+      const {
+        tracker: { columns },
+        tickets,
+      } = await board();
+      const ticket = tickets.find(({ id }) => id === code);
+      return ticket?.parentId === refunds && ticket.columnId === columns[1].id;
+    });
+  });
+
+  it("should open a card beside the board and in a tab, and lead to what is linked and back", async () => {
+    await card().click();
+    await expect($("section[aria-label='PAY-3'] > header h2")).toHaveText(
+      "PAY-3",
+    );
+    await $("button[aria-label='Open in a tab']").click();
+    await expect(tab("PAY-3")).toBeDisplayed();
+    await $("section[aria-label=Details]")
+      .$("button*=How cards are stored")
+      .click();
+    await expect($("section[aria-label=Contents]")).toBeDisplayed();
+    await expect($("section[aria-label=Details]")).toHaveText(
+      expect.stringContaining("PAY-3"),
+    );
+    // Each space comes back to where it was left.
+    await $("button[aria-label=Trackers]").click();
+    await expect(tab("PAY-3")).toBeDisplayed();
+  });
+});

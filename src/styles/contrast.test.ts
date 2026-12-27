@@ -65,11 +65,31 @@ it.each<Pair>([
   [
     "text-muted",
     4.5,
-    ["bg-frame", "bg-panel", "bg-raised", "bg-row-hover", ...cards],
+    [
+      "bg-frame",
+      "bg-panel",
+      "bg-raised",
+      "bg-row-hover",
+      "bg-tab",
+      "bg-button-hover",
+      ...cards,
+    ],
   ],
   // The icons in the strips at the sides.
   ["text-muted", 3, glows],
-  ["text-danger", 4.5, ["bg-frame", "bg-panel", "bg-raised"]],
+  [
+    "text-danger",
+    4.5,
+    [
+      "bg-frame",
+      "bg-panel",
+      "bg-raised",
+      "bg-tab",
+      "bg-row-hover",
+      "bg-row-selected",
+      "bg-button-hover",
+    ],
+  ],
   [
     "on-colour",
     4.5,
@@ -92,6 +112,7 @@ it.each<Pair>([
   ["kind-document", 3, grounds],
   ["kind-canvas", 3, grounds],
   ["kind-scratch", 3, grounds],
+  ["kind-tracker", 3, grounds],
   // The name of a group on its colour, and the label of a line in its own.
   ["bg-panel", 4.5, ofCanvas],
   ...ofCanvas.map((ink): Pair => [ink, 4.5, ["bg-panel", `${ink}-ground`]]),

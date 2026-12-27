@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-tracker"
+description = "Enables the change_tracker command without any pre-configured scope."
+commands.allow = ["change_tracker"]
+
+[[permission]]
+identifier = "deny-change-tracker"
+description = "Denies the change_tracker command without any pre-configured scope."
+commands.deny = ["change_tracker"]

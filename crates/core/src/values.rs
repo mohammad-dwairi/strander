@@ -21,6 +21,11 @@ impl Id {
             .filter(|id| id.hyphenated().to_string() == text)
             .map(Self)
     }
+
+    /// The id of a record that the core makes by itself. That of any other comes from the caller.
+    pub(crate) fn new() -> Self {
+        Self(Uuid::now_v7())
+    }
 }
 
 impl Display for Id {
@@ -74,7 +79,7 @@ impl<'de, const MAX: usize> Deserialize<'de> for Line<MAX> {
 
 /// What a person writes freely, over as many lines as they like, or nothing: without control characters but line ends and
 /// tabs, and at most `MAX` UTF-16 code units long, as JavaScript counts a string's length. Blanks around it are cut.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct Text<const MAX: usize>(String);
 
 impl<const MAX: usize> Text<MAX> {
@@ -146,15 +151,28 @@ impl<'de> Deserialize<'de> for Day {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Whole<const MIN: i32, const MAX: i32>(i32);
 
+impl<const MIN: i32, const MAX: i32> Whole<MIN, MAX> {
+    /// The number that `number` is.
+    ///
+    /// # Errors
+    ///
+    /// Fails with the limits when it is not within them.
+    pub fn new(number: i32) -> Result<Self, String> {
+        if (MIN..=MAX).contains(&number) {
+            Ok(Self(number))
+        } else {
+            Err(format!("a number is not from {MIN} to {MAX}"))
+        }
+    }
+
+    pub fn get(self) -> i32 {
+        self.0
+    }
+}
+
 impl<'de, const MIN: i32, const MAX: i32> Deserialize<'de> for Whole<MIN, MAX> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let number = i32::deserialize(deserializer)?;
-        if !(MIN..=MAX).contains(&number) {
-            return Err(D::Error::custom(format!(
-                "a number is not from {MIN} to {MAX}"
-            )));
-        }
-        Ok(Self(number))
+        Self::new(i32::deserialize(deserializer)?).map_err(D::Error::custom)
     }
 }
 
@@ -165,6 +183,12 @@ pub struct List<T, const MAX: usize>(Vec<T>);
 impl<T, const MAX: usize> List<T, MAX> {
     pub fn as_slice(&self) -> &[T] {
         &self.0
+    }
+}
+
+impl<T, const MAX: usize> From<List<T, MAX>> for Vec<T> {
+    fn from(list: List<T, MAX>) -> Self {
+        list.0
     }
 }
 

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Board } from "./types/Board";
 import type { Branch } from "./types/Branch";
 import type { BranchOfCodebase } from "./types/BranchOfCodebase";
 import type { Codebase } from "./types/Codebase";
@@ -9,8 +10,13 @@ import type { CodeFileChange } from "./types/CodeFileChange";
 import type { CodeFileRead } from "./types/CodeFileRead";
 import type { CodeFolder } from "./types/CodeFolder";
 import type { CodeFolders } from "./types/CodeFolders";
+import type { ColumnName } from "./types/ColumnName";
 import type { CommandError } from "./types/CommandError";
+import type { CommentChange } from "./types/CommentChange";
+import type { CommentDeletion } from "./types/CommentDeletion";
 import type { CommittedFile } from "./types/CommittedFile";
+import type { CriterionChange } from "./types/CriterionChange";
+import type { CriterionDeletion } from "./types/CriterionDeletion";
 import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
@@ -26,15 +32,23 @@ import type { ItemOfPlace } from "./types/ItemOfPlace";
 import type { ItemsOfPlace } from "./types/ItemsOfPlace";
 import type { ItemSummary } from "./types/ItemSummary";
 import type { LastSaved } from "./types/LastSaved";
+import type { LinkedTicket } from "./types/LinkedTicket";
+import type { NewComment } from "./types/NewComment";
 import type { NewCommit } from "./types/NewCommit";
+import type { NewCriterion } from "./types/NewCriterion";
 import type { NewFolder } from "./types/NewFolder";
 import type { NewItem } from "./types/NewItem";
 import type { NewProject } from "./types/NewProject";
+import type { NewReminder } from "./types/NewReminder";
+import type { NewSprint } from "./types/NewSprint";
 import type { NewTerminal } from "./types/NewTerminal";
+import type { NewTicket } from "./types/NewTicket";
+import type { NewTracker } from "./types/NewTracker";
 import type { NewWorkspace } from "./types/NewWorkspace";
+import type { OneTicket } from "./types/OneTicket";
+import type { OneTracker } from "./types/OneTracker";
 import type { OpenTerminal } from "./types/OpenTerminal";
 import type { PageLine } from "./types/PageLine";
-import type { NewReminder } from "./types/NewReminder";
 import type { Project } from "./types/Project";
 import type { ProjectChange } from "./types/ProjectChange";
 import type { ProjectDeletion } from "./types/ProjectDeletion";
@@ -48,13 +62,28 @@ import type { ReminderDeletion } from "./types/ReminderDeletion";
 import type { RemindersOfWorkspace } from "./types/RemindersOfWorkspace";
 import type { Rollback } from "./types/Rollback";
 import type { SavedInWorkspace } from "./types/SavedInWorkspace";
+import type { Sprint } from "./types/Sprint";
+import type { SprintChange } from "./types/SprintChange";
+import type { SprintDeletion } from "./types/SprintDeletion";
+import type { SprintEnd } from "./types/SprintEnd";
 import type { TerminalInput } from "./types/TerminalInput";
 import type { TerminalSize } from "./types/TerminalSize";
+import type { Ticket } from "./types/Ticket";
+import type { TicketArrangement } from "./types/TicketArrangement";
+import type { TicketChange } from "./types/TicketChange";
+import type { TicketDeletion } from "./types/TicketDeletion";
+import type { TicketLink } from "./types/TicketLink";
+import type { TicketsOfItem } from "./types/TicketsOfItem";
+import type { Tracker } from "./types/Tracker";
+import type { TrackerChange } from "./types/TrackerChange";
+import type { TrackerDeletion } from "./types/TrackerDeletion";
+import type { TrackersOfProject } from "./types/TrackersOfProject";
+import type { TrackerSummary } from "./types/TrackerSummary";
 import type { Workspace } from "./types/Workspace";
 import type { WorkspaceChange } from "./types/WorkspaceChange";
 
 /** Every command of the core, with what it takes and what it gives. */
-interface Commands {
+export interface Commands {
   change_folder: { args: FolderChange; result: Folder };
   change_item: { args: ItemChange; result: Item };
   change_project: { args: ProjectChange; result: Project };
@@ -110,6 +139,30 @@ interface Commands {
   write_code_file: { args: CodeFileChange; result: string };
   write_log: { args: PageLine; result: null };
   write_terminal: { args: TerminalInput; result: null };
+  add_comment: { args: NewComment; result: Ticket };
+  add_criterion: { args: NewCriterion; result: Ticket };
+  arrange_ticket: { args: TicketArrangement; result: Ticket };
+  change_comment: { args: CommentChange; result: Ticket };
+  change_criterion: { args: CriterionChange; result: Ticket };
+  change_sprint: { args: SprintChange; result: Sprint };
+  change_ticket: { args: TicketChange; result: Ticket };
+  change_tracker: { args: TrackerChange; result: Tracker };
+  create_sprint: { args: NewSprint; result: Sprint };
+  create_ticket: { args: NewTicket; result: Ticket };
+  create_tracker: { args: NewTracker; result: Tracker };
+  delete_comment: { args: CommentDeletion; result: Ticket };
+  delete_criterion: { args: CriterionDeletion; result: Ticket };
+  delete_sprint: { args: SprintDeletion; result: null };
+  delete_ticket: { args: TicketDeletion; result: null };
+  delete_tracker: { args: TrackerDeletion; result: null };
+  finish_sprint: { args: SprintEnd; result: Sprint };
+  link_ticket: { args: TicketLink; result: Ticket };
+  list_linked_tickets: { args: TicketsOfItem; result: LinkedTicket[] };
+  list_trackers: { args: TrackersOfProject; result: TrackerSummary[] };
+  read_board: { args: OneTracker; result: Board };
+  read_ticket: { args: OneTicket; result: Ticket };
+  rename_column: { args: ColumnName; result: Tracker };
+  start_sprint: { args: SprintChange; result: Sprint };
 }
 
 export type CommandName = keyof Commands;
@@ -166,6 +219,30 @@ export const commandNames = Object.keys({
   write_code_file: true,
   write_log: true,
   write_terminal: true,
+  add_comment: true,
+  add_criterion: true,
+  arrange_ticket: true,
+  change_comment: true,
+  change_criterion: true,
+  change_sprint: true,
+  change_ticket: true,
+  change_tracker: true,
+  create_sprint: true,
+  create_ticket: true,
+  create_tracker: true,
+  delete_comment: true,
+  delete_criterion: true,
+  delete_sprint: true,
+  delete_ticket: true,
+  delete_tracker: true,
+  finish_sprint: true,
+  link_ticket: true,
+  list_linked_tickets: true,
+  list_trackers: true,
+  read_board: true,
+  read_ticket: true,
+  rename_column: true,
+  start_sprint: true,
 } satisfies Record<CommandName, true>);
 
 /**

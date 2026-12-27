@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCreateCodeFiles } from "../features/code/queries";
 import { useCreateWritings } from "../features/items/queries";
+import { useCreateTicketWritings } from "../features/trackers/queries";
 import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
 import { Entry } from "./Entry";
@@ -17,6 +18,7 @@ export function Window() {
   // Above both, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings();
   const codeFiles = useCreateCodeFiles();
+  const ticketWritings = useCreateTicketWritings();
   // Above both too: a program goes on while the person is in another project or workspace.
   const [terminals] = useState(createTerminals);
   /** Whether the person asked for the choice, which is there also when it has one workspace. */
@@ -30,6 +32,7 @@ export function Window() {
     const saveAll = () => {
       writings.saveAll();
       codeFiles.saveAll();
+      ticketWritings.saveAll();
     };
     window.addEventListener("blur", saveAll);
     window.addEventListener("pagehide", saveAll);
@@ -37,7 +40,7 @@ export function Window() {
       window.removeEventListener("blur", saveAll);
       window.removeEventListener("pagehide", saveAll);
     };
-  }, [writings, codeFiles]);
+  }, [writings, codeFiles, ticketWritings]);
 
   if (workspace)
     return (
@@ -46,6 +49,7 @@ export function Window() {
         workspace={workspace}
         writings={writings}
         codeFiles={codeFiles}
+        ticketWritings={ticketWritings}
         terminals={terminals}
         onLeave={() => {
           writings.end();
@@ -61,6 +65,7 @@ export function Window() {
       error={workspaces.error}
       writings={writings}
       codeFiles={codeFiles}
+      ticketWritings={ticketWritings}
       onOpen={(id) => {
         keepLastWorkspace(id);
         setOpenId(id);

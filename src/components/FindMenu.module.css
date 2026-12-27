@@ -1,0 +1,73 @@
+.popover {
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-height: inherit;
+  outline: none;
+}
+
+.find {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line-control);
+  outline: none;
+  background: transparent;
+  color: var(--text-strong);
+  user-select: text;
+}
+
+.find::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find::placeholder {
+  color: var(--text-muted);
+}
+
+.menu {
+  max-height: 280px;
+  padding: 5px;
+  overflow: auto;
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.item[data-focused] {
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.end {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nothing {
+  padding: 4px 6px;
+  color: var(--text-muted);
+}
