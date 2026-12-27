@@ -89,8 +89,12 @@ body {
   --tint: var(--canvas-purple-ground);
 }
 
-/* What is drawn on paper has the colours of ink on it, in the names that it uses anywhere else. */
-[data-paper="light"] {
+/*
+ * What is drawn on paper has the colours of ink on it, in the names that it uses anywhere else. An announcement is on paper
+ * in the light theme alone.
+ */
+[data-paper="light"],
+[data-theme="light"] [data-paper="in-light-theme"] {
   color-scheme: light;
 
   --bg-panel: var(--paper-light);

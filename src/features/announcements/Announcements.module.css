@@ -2,7 +2,7 @@
   container-type: inline-size;
 }
 
-/* The pin of a note stands out of it at the top. */
+/* The pin of a note stands out of it at the top, in the light theme. */
 .notes {
   display: flex;
   flex-wrap: wrap;
@@ -20,9 +20,9 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 22px 22px 16px;
-  border-radius: 4px;
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-page);
+  border-radius: var(--note-corner);
+  background: var(--note-ground);
+  box-shadow: var(--shadow-note);
 }
 
 .note::before {
@@ -33,13 +33,13 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--pin);
+  background: var(--note-pin-home);
   box-shadow: var(--shadow-pin);
 }
 
 /* On the page of a project, everything that is chosen or pressed has its colour, and so has the pin. */
 .note[data-of="project"]::before {
-  background: var(--action);
+  background: var(--note-pin-project);
 }
 
 .head {

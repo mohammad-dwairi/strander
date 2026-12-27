@@ -40,7 +40,7 @@ export function Announcements({
             <li
               key={id}
               className={styles.note}
-              data-paper="light"
+              data-paper="in-light-theme"
               data-of={projectId ? "project" : "home"}
             >
               <div className={styles.head}>

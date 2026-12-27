@@ -243,6 +243,29 @@ it.each(
   },
 );
 
+it.each(["", ...ofProjects])(
+  "should have words that can be read at the top of an announcement in the dark theme, where it is lightest, %s",
+  (colour) => {
+    const tokens = colour ? both[`dark, ${colour}`] : dark;
+    const mixed =
+      /--note-ground: linear-gradient\(\s*color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/;
+    const share = Number(mixed.exec(css)?.[1]) / 100;
+    const part = (name: string, start: number) =>
+      parseInt(tokens[name].slice(start, start + 2), 16);
+    const top = [1, 3, 5].map((start) =>
+      Math.round(
+        share * part("accent", start) + (1 - share) * part("bg-panel", start),
+      )
+        .toString(16)
+        .padStart(2, "0"),
+    );
+    const noted = { ...tokens, "note-top": `#${top.join("")}` };
+
+    for (const ink of ["text-strong", "text-default", "text-muted"])
+      expect(contrast(noted, ink, "note-top")).toBeGreaterThanOrEqual(4.5);
+  },
+);
+
 /** Their makers decide how strong each word is. The text itself has to be easy to read all the same. */
 it.each(codeThemes.map(({ id }) => id))(
   "should have every colour of code in the theme %s, on a dark and on a light ground",
