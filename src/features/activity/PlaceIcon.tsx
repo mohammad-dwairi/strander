@@ -16,6 +16,8 @@ export function PlaceIcon({ place }: { readonly place: ActivityOfPlace }) {
       return <Icon name="clock" />;
     case "pull-request":
       return <Icon name="pull-request" />;
+    case "announcement":
+      return <Icon name="announcement" />;
     case "personal":
       return <Icon name="home" />;
     default:

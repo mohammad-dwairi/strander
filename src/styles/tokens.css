@@ -148,6 +148,7 @@
   --paper-light-accent: #2f5fc4;
   --paper-light-note: #f0dfa0;
   --paper-light-note-line: #94771a;
+  --pin: #c4493a;
   --paper-dark: #2b2926;
   --paper-dark-raised: #37342f;
   --paper-dark-hover: #38352f;
@@ -164,6 +165,9 @@
   --paper-dark-field: #8b8477;
 
   --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
+  --shadow-pin:
+    inset -2px -2px 3px rgb(0 0 0 / 25%),
+    inset 2px 2px 3px rgb(255 255 255 / 35%), 0 3px 4px rgb(0 0 0 / 35%);
   --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
 }

@@ -134,6 +134,10 @@ pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<D
     if left > 0 {
         says["more_items"] = left.into();
     }
+    let announcements = records.list_announcements(workspace, project).await?;
+    says["announcements"] = (announcements.iter())
+        .map(organizing::describe_announcement)
+        .collect();
     match project {
         Some(project) => {
             let trackers = records.list_trackers(workspace, project).await?;

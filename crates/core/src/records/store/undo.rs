@@ -63,6 +63,9 @@ fn undo(
         (Record::Reminder, ..) => {
             around::undo_reminder(transaction, operation, at.workspace, change, id)
         }
+        (Record::Announcement, ..) => {
+            around::undo_announcement(transaction, operation, at, change, id)
+        }
         (Record::Comment, Action::Change, Some(before), Some(after)) => {
             let (ticket, text) = transaction
                 .prepare_cached("SELECT ticket_id, text FROM comments WHERE id = ?1")?

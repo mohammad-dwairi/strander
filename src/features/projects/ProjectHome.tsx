@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Project } from "../../ipc/types/Project";
+import { Announcements } from "../announcements/Announcements";
 import { Mark } from "../Mark";
 import { sentenceMoment } from "../words";
 import styles from "./ProjectHome.module.css";
@@ -23,6 +24,11 @@ export function ProjectHome({ project, now, children }: ProjectHomeProps) {
         <Mark name={name} colour={project.colour} size="large" />
         <h1 className={`selectable ${styles.name}`}>{name}</h1>
       </header>
+      <Announcements
+        workspaceId={project.workspaceId}
+        projectId={project.id}
+        now={now}
+      />
       {description && (
         <p className={`selectable ${styles.description}`}>{description}</p>
       )}

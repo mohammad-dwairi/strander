@@ -198,7 +198,7 @@ fn activity_of(
         Record::Criterion => of_part(transaction, "criteria", id)?,
         Record::Comment => of_part(transaction, "comments", id)?,
         Record::ReviewComment => review_place(transaction, id)?,
-        Record::Project | Record::Folder | Record::Reminder => {
+        Record::Project | Record::Folder | Record::Reminder | Record::Announcement => {
             named_place(transaction, kept.record, id)?
         }
         _ => None,
@@ -274,9 +274,15 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
                 false => Did::RewordCriterion { text },
             }
         }
-        (Record::Project | Record::Folder | Record::Reminder, Action::Create, _, Some(_)) => {
-            Did::Create
-        }
+        (
+            Record::Project | Record::Folder | Record::Reminder | Record::Announcement,
+            Action::Create,
+            _,
+            Some(_),
+        ) => Did::Create,
+        (Record::Announcement, Action::Change, Some(before), Some(after)) => Did::Change {
+            parts: changed_parts(&parts_of(&before["details"]), &parts_of(&after["details"])),
+        },
         (Record::Folder, Action::Sort, ..) => Did::Sort,
         (Record::Folder, Action::Change, ..) => Did::Change {
             parts: vec!["title".to_owned()],
@@ -427,7 +433,7 @@ fn review_place(
         .optional()?)
 }
 
-/// A project, a folder or a reminder.
+/// A project, a folder, a reminder or an announcement.
 fn named_place(
     transaction: &Transaction<'_>,
     record: Record,
@@ -436,6 +442,7 @@ fn named_place(
     let sql = match record {
         Record::Project => "SELECT name FROM projects WHERE id = ?1",
         Record::Folder => "SELECT name FROM folders WHERE id = ?1",
+        Record::Announcement => "SELECT title FROM announcements WHERE id = ?1",
         _ => "SELECT text FROM reminders WHERE id = ?1",
     };
     let title: Option<String> = transaction
@@ -445,6 +452,7 @@ fn named_place(
     Ok(title.map(|title| match record {
         Record::Project => ActivityOfPlace::Project { id, title },
         Record::Folder => ActivityOfPlace::Folder { id, title },
+        Record::Announcement => ActivityOfPlace::Announcement { id, title },
         _ => ActivityOfPlace::Reminder { id, title },
     }))
 }

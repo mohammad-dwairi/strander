@@ -1,6 +1,6 @@
 //! What a person keeps in Strander: workspaces, in each its projects, and in each project its items: plans and documents.
 //! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders. A
-//! project has trackers beside its items, with its work as tickets.
+//! project has trackers beside its items, with its work as tickets. Both have announcements.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
@@ -9,6 +9,7 @@
 
 mod activity;
 mod actor;
+mod announcement;
 mod attachment;
 mod canvas;
 mod codebase;
@@ -31,6 +32,7 @@ use crate::local::LocalError;
 use crate::values::{Id, Line, Text};
 pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TakenBack, TextStates};
 pub use actor::{Actor, AppName};
+pub use announcement::{Announcement, AnnouncementDetails};
 use attachment::can_open;
 pub use attachment::{Attachment, attachment_name};
 pub use canvas::{
@@ -72,6 +74,8 @@ pub const MOST_CODEBASES: usize = 50;
 pub const MOST_REVIEW_COMMENTS: usize = 200;
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;
+/// The most announcements on one home page. All of them are always in sight there, so there are few.
+pub const MOST_ANNOUNCEMENTS: usize = 6;
 /// The most trackers a project has.
 pub const MOST_TRACKERS: usize = 50;
 /// The most sprints a tracker has, with the finished ones.
@@ -528,6 +532,73 @@ impl Records {
         revision: u32,
     ) -> Result<(), RecordError> {
         self.on_disk(move |store| store.delete_reminder(workspace, id, revision))
+            .await
+    }
+
+    /// Every announcement of `project`, or of the workspace itself without one, the newest first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, and when the records cannot be read.
+    pub async fn list_announcements(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+    ) -> Result<Vec<Announcement>, RecordError> {
+        self.on_disk(move |store| store.list_announcements(workspace, project))
+            .await
+    }
+
+    /// Creates the announcement `id`. A second call with the same ids gives the one that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, when there are [`MOST_ANNOUNCEMENTS`] there, and when the records
+    /// cannot be read or written.
+    pub async fn create_announcement(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        details: AnnouncementDetails,
+    ) -> Result<Announcement, RecordError> {
+        self.on_disk(move |store| store.create_announcement(workspace, project, id, details))
+            .await
+    }
+
+    /// Replaces what the announcement `id` says, when it still is at `revision`. Its author and its date stay.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the announcement does not exist there or was changed since, and when the records cannot be read or
+    /// written.
+    pub async fn change_announcement(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        revision: u32,
+        details: AnnouncementDetails,
+    ) -> Result<Announcement, RecordError> {
+        self.on_disk(move |store| {
+            store.change_announcement(workspace, project, id, revision, details)
+        })
+        .await
+    }
+
+    /// Deletes the announcement `id` for good, when it still is at `revision`.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Records::change_announcement`] does.
+    pub async fn delete_announcement(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.delete_announcement(workspace, project, id, revision))
             .await
     }
 
@@ -1344,6 +1415,12 @@ pub enum RecordError {
     TooManyReminders,
     #[error("A file of reminders that an older Strander wrote is damaged: {0}")]
     RemindersDamaged(String),
+    #[error("The announcement does not exist there.")]
+    AnnouncementNotFound,
+    #[error("The announcement was changed since it was read.")]
+    AnnouncementChanged,
+    #[error("There are {MOST_ANNOUNCEMENTS} announcements there already.")]
+    TooManyAnnouncements,
     #[error("The codebase does not exist in this project.")]
     CodebaseNotFound,
     #[error("The project has that folder already.")]

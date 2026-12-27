@@ -110,6 +110,7 @@ beforeEach(() => {
       case "list_folders":
       case "list_items":
       case "list_recent_items":
+      case "list_announcements":
       case "list_reminders":
         return [];
       case "create_workspace": {
@@ -861,6 +862,7 @@ describe("the projects that are open", () => {
       "New canvas",
       "New folder",
       "New scratch",
+      "New announcement",
     ]);
   });
 });

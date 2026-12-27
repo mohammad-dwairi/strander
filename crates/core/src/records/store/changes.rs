@@ -28,6 +28,7 @@ pub(super) enum Record {
     Item,
     Link,
     Reminder,
+    Announcement,
     Codebase,
     Review,
     /// What a review says of some lines.

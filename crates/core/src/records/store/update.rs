@@ -30,6 +30,7 @@ pub(super) const STEPS: &[Step] = &[
     know_pull_requests,
     know_reviews,
     know_pull_requests_of_tickets,
+    know_announcements,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -169,6 +170,27 @@ fn know_pull_requests_of_tickets(transaction: &Transaction<'_>) -> Result<(), Re
            UNIQUE (ticket_id, codebase_id, repository, pull_request)
          ) STRICT;
          CREATE INDEX ticket_pull_requests_by_codebase ON ticket_pull_requests (codebase_id, repository, pull_request);",
+    )?;
+    Ok(())
+}
+
+/// A project and a workspace can have announcements from now on. Those from before have none.
+fn know_announcements(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE announcements (
+           number INTEGER PRIMARY KEY,
+           id TEXT NOT NULL UNIQUE,
+           workspace_id TEXT NOT NULL REFERENCES workspaces (id),
+           project_id TEXT REFERENCES projects (id),
+           revision INTEGER NOT NULL,
+           title TEXT NOT NULL,
+           text TEXT NOT NULL,
+           author_id TEXT NOT NULL REFERENCES people (id),
+           created_at INTEGER NOT NULL,
+           updated_at INTEGER NOT NULL
+         ) STRICT;
+         CREATE INDEX announcements_by_place ON announcements (workspace_id, project_id);
+         CREATE INDEX announcements_by_project ON announcements (project_id);",
     )?;
     Ok(())
 }

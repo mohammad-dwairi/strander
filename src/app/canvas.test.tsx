@@ -99,6 +99,7 @@ beforeEach(() => {
         return { at: null };
       case "list_folders":
       case "list_recent_items":
+      case "list_announcements":
       case "list_reminders":
         return [];
       case "list_items":

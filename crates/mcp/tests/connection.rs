@@ -784,6 +784,48 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     assert!(person.is_empty());
 }
 
+#[tokio::test]
+async fn should_post_an_announcement_and_change_that_of_the_person() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let takes = json!({ "project": mac.project, "title": "Version 2 is out" });
+    let (posted, ()) = tokio::join!(
+        done(&app, "post_announcement", takes),
+        allow(&mac.agents, "Claude Code")
+    );
+    assert_eq!(
+        (&posted["by"], &posted["text"]),
+        (&json!("Claude Code"), &json!(""))
+    );
+    let listed = async |at: Value| done(&app, "list_contents", at).await["announcements"].clone();
+    assert_eq!(
+        listed(json!({ "project": mac.project })).await,
+        json!([posted])
+    );
+    assert_eq!(
+        listed(json!({ "workspace": mac.workspace })).await,
+        json!([])
+    );
+
+    let says = json!({ "title": "Code freeze", "text": "Until Friday" });
+    let says = serde_json::from_value(says).unwrap();
+    let own = (mac.records).create_announcement(mac.workspace, None, Id::new(), says);
+    let own = own.await.unwrap();
+    let takes = json!({ "workspace": mac.workspace, "announcement": own.id, "revision": 1, "text": "Until Monday" });
+    let changed = done(&app, "change_announcement", takes.clone()).await;
+    assert_eq!(
+        (&changed["title"], &changed["text"], &changed["by"]),
+        (
+            &json!("Code freeze"),
+            &json!("Until Monday"),
+            &json!("a person")
+        )
+    );
+    let (is_done, text) = call(&app, "change_announcement", takes).await;
+    assert!(!is_done && text.contains("Read it again"), "{text}");
+}
+
 /// A tracker with `count` tasks, for a team to work through, and the id of it.
 async fn full_tracker(mac: &Mac, lead: &Running, count: usize) -> Value {
     let takes =

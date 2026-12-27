@@ -1,17 +1,17 @@
-//! What is around the items: projects, folders and their order, reminders, and what an app did before.
+//! What is around the items: projects, folders and their order, reminders, announcements, and what an app did before.
 
 use serde_json::{Value, json};
 use strander_core::records::{
-    Activity, ActivityOfPlace, AppName, Colour, Did, Folder, MOST_REMINDERS, Project,
-    ProjectDetails, RecordError, Records, Reminder, ReminderDetails,
+    Activity, ActivityOfPlace, Announcement, AnnouncementDetails, AppName, Colour, Did, Folder,
+    MOST_REMINDERS, Project, ProjectDetails, RecordError, Records, Reminder, ReminderDetails,
 };
 use strander_core::values::{Day, Id};
 
 use crate::access::is_of;
 
 use super::arguments::{
-    ChangeProject, ChangeReminder, CreateFolder, CreateProject, CreateReminder, ListChanges, Move,
-    OneChange, RenameFolder, SortFolder,
+    ChangeAnnouncement, ChangeProject, ChangeReminder, CreateFolder, CreateProject, CreateReminder,
+    ListChanges, Move, OneChange, PostAnnouncement, RenameFolder, SortFolder,
 };
 use super::place::{self, Place};
 use super::reading::moment;
@@ -248,6 +248,81 @@ pub(super) fn describe_reminder(reminder: &Reminder) -> Value {
         "day": reminder.details.day,
         "is_done": reminder.done_at.is_some(),
         "revision": reminder.revision,
+    })
+}
+
+pub(super) async fn post_announcement(
+    records: &Records,
+    takes: PostAnnouncement,
+) -> Result<Done, Refusal> {
+    let at = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
+    let details = AnnouncementDetails {
+        title: line("title", &takes.title)?,
+        text: text("text", takes.text.as_deref())?,
+    };
+    let announcement = records
+        .create_announcement(at.workspace, at.project, Id::new(), details)
+        .await?;
+    Ok(saved_announcement(at, &announcement))
+}
+
+pub(super) async fn change_announcement(
+    records: &Records,
+    takes: ChangeAnnouncement,
+) -> Result<Done, Refusal> {
+    let at = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
+    let id = place::id("announcement", &takes.announcement)?;
+    let announcements = records.list_announcements(at.workspace, at.project).await?;
+    let mut details = (announcements.into_iter())
+        .find(|announcement| announcement.id == id)
+        .ok_or(RecordError::AnnouncementNotFound)?
+        .details;
+    if let Some(title) = &takes.title {
+        details.title = line("title", title)?;
+    }
+    if let Some(given) = &takes.text {
+        details.text = text("text", Some(given))?;
+    }
+    let announcement = records
+        .change_announcement(at.workspace, at.project, id, takes.revision, details)
+        .await?;
+    Ok(saved_announcement(at, &announcement))
+}
+
+fn saved_announcement(at: Place, announcement: &Announcement) -> Done {
+    let place = ActivityOfPlace::Announcement {
+        id: announcement.id,
+        title: announcement.details.title.as_str().to_owned(),
+    };
+    Done::at(
+        describe_announcement(announcement),
+        WorkPlace {
+            workspace_id: at.workspace,
+            project_id: at.project,
+            place,
+        },
+    )
+}
+
+pub(super) fn describe_announcement(announcement: &Announcement) -> Value {
+    let by = (announcement.author_app.as_ref()).map_or("a person", |app| app.as_str());
+    json!({
+        "id": announcement.id,
+        "title": announcement.details.title,
+        "text": announcement.details.text,
+        "by": by,
+        "posted": moment(announcement.created_at),
+        "revision": announcement.revision,
     })
 }
 
