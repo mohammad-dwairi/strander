@@ -455,7 +455,7 @@ async fn should_read_the_items_of_every_older_version() {
             let read = records.read_item(workspace, at, id(number)).await.unwrap();
             assert_eq!(
                 json!(read.details),
-                json!({"title": title, "content": {"kind": "document", "text": "One leader."}})
+                json!({"title": title, "content": {"kind": "document", "text": "One leader.", "screens": "headings"}})
             );
         }
         let folders = records.list_folders(workspace, at).await.unwrap();
