@@ -16,7 +16,8 @@ use super::items::{self, Place};
 use super::tickets::{self, said_of};
 use super::{Store, Writing, pins, reviews, trackers};
 use crate::records::{
-    RecordError, Sprint, SprintState, TicketProperty, TicketSpot, Tracker, TrackerAt,
+    LinkedPullRequest, RecordError, Sprint, SprintState, TicketProperty, TicketSpot, Tracker,
+    TrackerAt,
 };
 use crate::values::Id;
 
@@ -233,6 +234,23 @@ fn undo(
             check_done(made)?;
             operation.referred(ticket, item, true)?;
             touch(transaction, operation, ticket)
+        }
+        (Record::PullRequest, Action::Create, _, Some(link)) => {
+            let link: LinkedPullRequest = read(link.clone())?;
+            let gone =
+                transaction.execute("DELETE FROM ticket_pull_requests WHERE id = ?1", [link.id])?;
+            check_done(gone)?;
+            operation.linked_pull_request(id, &link, false)?;
+            touch(transaction, operation, id)
+        }
+        (Record::PullRequest, Action::Delete, Some(link), _) => {
+            let link: LinkedPullRequest = read(link.clone())?;
+            tracker_of(transaction, id)?;
+            let project = at.project.ok_or(RecordError::ChangeStays)?;
+            reviews::check_codebase(transaction, project, link.codebase_id)?;
+            check_done(tickets::insert_pull_request(transaction, id, &link)?)?;
+            operation.linked_pull_request(id, &link, true)?;
+            touch(transaction, operation, id)
         }
         _ => Err(RecordError::ChangeStays),
     }

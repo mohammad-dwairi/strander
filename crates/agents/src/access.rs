@@ -13,7 +13,7 @@ const VERSION: u64 = 2;
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
 /// `ApprovalDialog.tsx`.
-pub(crate) const COVERS: u32 = 5;
+pub(crate) const COVERS: u32 = 6;
 /// The identifier of Strander itself, which has no other word in its name.
 const IDENTIFIER: &str = "io.dwairi.strander";
 
@@ -291,6 +291,7 @@ mod tests {
             ],
             &["post_announcement", "change_announcement"],
             &["pin", "unpin"],
+            &["link_pull_request", "unlink_pull_request"],
         ];
         let mut covered = covered.concat();
         let mut all: Vec<_> = (crate::actions::all().iter())
