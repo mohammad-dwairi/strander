@@ -495,7 +495,7 @@ describe("a project", () => {
       expect(
         screen.getByRole<HTMLInputElement>("radio", { name: "Red" }).checked,
       ).toBe(true);
-      await user.click(screen.getByRole("radio", { name: "Blue" }));
+      await user.click(screen.getByRole("radio", { name: "Green" }));
     };
 
     await choose();
@@ -504,8 +504,8 @@ describe("a project", () => {
 
     await choose();
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(colour()).toBe("blue"));
-    expect(kept.find(({ id }) => id === teach.id)?.colour).toBe("blue");
+    await waitFor(() => expect(colour()).toBe("green"));
+    expect(kept.find(({ id }) => id === teach.id)?.colour).toBe("green");
   });
 
   it("should have no settings on Home", async () => {

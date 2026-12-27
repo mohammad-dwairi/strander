@@ -78,11 +78,19 @@
   --mark-purple: #7d4f9e;
   --mark-red: #a24b3d;
   --mark-blue: #4a62b0;
+  --mark-pink: #a8447a;
+  --mark-orange: #a85a12;
+  --mark-gold: #7d6912;
+  --mark-green: #3a7842;
   --glow-home: #3a3c45;
   --glow-teal: #1f4e53;
   --glow-purple: #4d3860;
   --glow-red: #5f362f;
   --glow-blue: #35426d;
+  --glow-pink: #5d3049;
+  --glow-orange: #61401f;
+  --glow-gold: #4f4722;
+  --glow-green: #2a5130;
 
   /* The window's own buttons, as the Mac draws them. */
   --window-close: #ff5f57;
@@ -202,6 +210,10 @@
   --glow-purple: #dccbeb;
   --glow-red: #f0cfc6;
   --glow-blue: #c8d4f5;
+  --glow-pink: #f3cbdf;
+  --glow-orange: #f5d6b4;
+  --glow-gold: #ece2b0;
+  --glow-green: #c5e3c6;
 
   --window-disabled: #c4c6cc;
 
@@ -256,6 +268,34 @@
   --action-hover: #526abb;
 }
 
+:root[data-project="green"] {
+  --bg-row-selected: #2e3a30;
+  --accent: #85c98c;
+  --action: #3a7842;
+  --action-hover: #408349;
+}
+
+:root[data-project="gold"] {
+  --bg-row-selected: #393729;
+  --accent: #d9c559;
+  --action: #7d6912;
+  --action-hover: #857017;
+}
+
+:root[data-project="orange"] {
+  --bg-row-selected: #3e3528;
+  --accent: #f2ad4e;
+  --action: #a05a0c;
+  --action-hover: #a8600f;
+}
+
+:root[data-project="pink"] {
+  --bg-row-selected: #402f39;
+  --accent: #f09ac4;
+  --action: #a8447a;
+  --action-hover: #b04a82;
+}
+
 :root[data-theme="light"][data-project="teal"] {
   --bg-row-selected: #d5e9ea;
   --accent: #217c88;
@@ -278,4 +318,28 @@
   --bg-row-selected: #dde4f7;
   --accent: #3f5cc0;
   --action-hover: #3f559c;
+}
+
+:root[data-theme="light"][data-project="green"] {
+  --bg-row-selected: #dcecdc;
+  --accent: #2f7a3a;
+  --action-hover: #31663a;
+}
+
+:root[data-theme="light"][data-project="gold"] {
+  --bg-row-selected: #f2ebcb;
+  --accent: #77640c;
+  --action-hover: #695810;
+}
+
+:root[data-theme="light"][data-project="orange"] {
+  --bg-row-selected: #f8e6cd;
+  --accent: #985500;
+  --action-hover: #874b0a;
+}
+
+:root[data-theme="light"][data-project="pink"] {
+  --bg-row-selected: #f8dfeb;
+  --accent: #a83a76;
+  --action-hover: #8f3a68;
 }

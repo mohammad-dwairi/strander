@@ -30,6 +30,16 @@ const light: Tokens = {
   ...tokensOf(css, ':root[data-theme="light"]'),
   ...own.light,
 };
+const ofProjects = [
+  "blue",
+  "teal",
+  "green",
+  "gold",
+  "orange",
+  "red",
+  "pink",
+  "purple",
+];
 const ofProject = (colour: string) => {
   const inDark = tokensOf(css, `:root[data-project="${colour}"]`);
   return {
@@ -44,10 +54,7 @@ const ofProject = (colour: string) => {
 const both: Readonly<Record<string, Tokens>> = {
   dark,
   light,
-  ...ofProject("teal"),
-  ...ofProject("purple"),
-  ...ofProject("red"),
-  ...ofProject("blue"),
+  ...Object.assign({}, ...ofProjects.map(ofProject)),
 };
 
 function luminance(tokens: Tokens, name: string) {
@@ -78,13 +85,7 @@ const grounds = [
   "bg-frame-hover",
   "bg-button-hover",
 ];
-const glows = [
-  "glow-home",
-  "glow-teal",
-  "glow-purple",
-  "glow-red",
-  "glow-blue",
-];
+const glows = ["glow-home", ...ofProjects.map((name) => `glow-${name}`)];
 
 /** Every colour of the terminal but black, which a program draws grounds with. */
 const ofTerminal = Object.keys(dark).filter(
@@ -142,10 +143,7 @@ const pairs: readonly Pair[] = [
     4.5,
     [
       "mark-workspace",
-      "mark-teal",
-      "mark-purple",
-      "mark-red",
-      "mark-blue",
+      ...ofProjects.map((name) => `mark-${name}`),
       "action",
       "action-hover",
       "danger",

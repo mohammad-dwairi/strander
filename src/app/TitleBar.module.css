@@ -27,20 +27,36 @@
   --glow: var(--glow-home);
 }
 
+.top[data-glow="blue"] {
+  --glow: var(--glow-blue);
+}
+
 .top[data-glow="teal"] {
   --glow: var(--glow-teal);
 }
 
-.top[data-glow="purple"] {
-  --glow: var(--glow-purple);
+.top[data-glow="green"] {
+  --glow: var(--glow-green);
+}
+
+.top[data-glow="gold"] {
+  --glow: var(--glow-gold);
+}
+
+.top[data-glow="orange"] {
+  --glow: var(--glow-orange);
 }
 
 .top[data-glow="red"] {
   --glow: var(--glow-red);
 }
 
-.top[data-glow="blue"] {
-  --glow: var(--glow-blue);
+.top[data-glow="pink"] {
+  --glow: var(--glow-pink);
+}
+
+.top[data-glow="purple"] {
+  --glow: var(--glow-purple);
 }
 
 .switcher {

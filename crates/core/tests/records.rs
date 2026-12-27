@@ -140,25 +140,12 @@ async fn should_create_a_project_once_however_often_it_is_asked() {
 }
 
 #[tokio::test]
-async fn should_give_each_new_project_the_rarest_colour_of_its_workspace() {
+async fn should_give_every_new_project_the_same_colour() {
     let (_folder, records) = records().await;
-    let mut colours = Vec::new();
-    for number in 0..5 {
+    for number in 0..3 {
         let created = records.create_project(acme(), id(number), details("A project"));
-        colours.push(created.await.expect("it is created").colour);
+        assert_eq!(created.await.expect("it is created").colour, Colour::Blue);
     }
-    let [teal, purple, red, blue] = [Colour::Teal, Colour::Purple, Colour::Red, Colour::Blue];
-    assert_eq!(colours, [teal, purple, red, blue, teal]);
-
-    let deletion = records.delete_project(acme(), id(2), 1).await;
-    deletion.expect("it is deleted");
-    let next = records.create_project(acme(), id(9), details("A project"));
-    assert_eq!(next.await.expect("it is created").colour, red);
-
-    let home = id(0xb0);
-    records.create_workspace(home, line("Home")).await.unwrap();
-    let first = records.create_project(home, id(10), details("A project"));
-    assert_eq!(first.await.expect("it is created").colour, teal);
 }
 
 #[tokio::test]

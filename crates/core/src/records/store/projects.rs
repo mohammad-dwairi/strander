@@ -126,11 +126,10 @@ impl Store {
                     Err(RecordError::ProjectNotFound)
                 };
             }
-            let colours: Vec<Colour> = transaction
-                .prepare_cached("SELECT colour FROM projects WHERE workspace_id = ?1")?
-                .query_map([workspace], |row| row.get(0).map(|Word(colour)| colour))?
-                .collect::<Result<_, _>>()?;
-            if colours.len() >= MOST_PROJECTS {
+            let count: usize = transaction
+                .prepare_cached("SELECT count(*) FROM projects WHERE workspace_id = ?1")?
+                .query_row([workspace], |row| row.get(0))?;
+            if count >= MOST_PROJECTS {
                 return Err(RecordError::TooManyProjects);
             }
             let now = OffsetDateTime::now_utc();
@@ -138,7 +137,7 @@ impl Store {
                 id,
                 workspace_id: workspace,
                 revision: 1,
-                colour: rarest(&colours),
+                colour: Colour::FIRST,
                 details,
                 created_at: now,
                 updated_at: now,
@@ -336,13 +335,4 @@ fn project_of(row: &Row<'_>) -> rusqlite::Result<Project> {
         created_at,
         updated_at,
     })
-}
-
-/// The colour that the fewest projects have, the first of them when several do.
-fn rarest(colours: &[Colour]) -> Colour {
-    let count = |colour| colours.iter().filter(|&&one| one == colour).count();
-    Colour::ALL
-        .into_iter()
-        .min_by_key(|&colour| count(colour))
-        .unwrap_or(Colour::Teal)
 }

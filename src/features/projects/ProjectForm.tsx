@@ -15,10 +15,14 @@ import { Mark } from "../Mark";
 import { errorWords } from "../words";
 
 const colours: readonly { readonly id: Colour; readonly name: string }[] = [
-  { id: "teal", name: "Teal" },
-  { id: "purple", name: "Purple" },
-  { id: "red", name: "Red" },
   { id: "blue", name: "Blue" },
+  { id: "teal", name: "Teal" },
+  { id: "green", name: "Green" },
+  { id: "gold", name: "Gold" },
+  { id: "orange", name: "Orange" },
+  { id: "red", name: "Red" },
+  { id: "pink", name: "Pink" },
+  { id: "purple", name: "Purple" },
 ];
 
 interface FormProps {
