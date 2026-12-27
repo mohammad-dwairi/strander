@@ -4,8 +4,7 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use time::OffsetDateTime;
 
-use super::{Colour, ProjectDetails};
-use crate::records;
+use crate::records::{self, Colour, ProjectDetails};
 use crate::values::{Id, Line};
 
 /// The name of the workspace that the projects are put into. The person can change it.
@@ -49,8 +48,7 @@ struct Goal {
 }
 
 impl Document {
-    /// Puts every project into one workspace, with its goal as the description. Its id is that of the oldest project, so that each read before the next
-    /// write gives the same one.
+    /// Puts every project into one workspace, with its goal as the description. Its id is that of the oldest project.
     pub(super) fn upgrade(self) -> (Vec<records::Workspace>, Vec<records::Project>) {
         let Some(oldest) = self.projects.first() else {
             return (vec![], vec![]);

@@ -3,14 +3,14 @@
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
-//! through the id of that workspace. Today they keep everything in files on the Mac: the workspaces and the projects in one,
-//! and the items of each project, and those of each workspace, and its reminders, in one of its own. A service takes their place behind the same functions.
+//! through the id of that workspace. Today a database on the Mac is behind them, which also keeps what was changed, by
+//! whom and when. A service takes its place behind the same functions.
 
-mod file;
 mod folder;
 mod item;
 mod model;
 mod reminder;
+mod store;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -19,7 +19,6 @@ use tokio::task;
 
 use crate::local::LocalError;
 use crate::values::{Id, Line};
-use file::RecordsFile;
 pub use folder::Folder;
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
@@ -27,13 +26,14 @@ pub use item::{
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};
+use store::Store;
 
 /// The most workspaces Rover keeps.
 pub const MOST_WORKSPACES: usize = 50;
 /// The most projects a workspace has, so that its list stays quick to read and to draw.
 pub const MOST_PROJECTS: usize = 500;
 
-/// The most items a project has, and a workspace of its own, because each change writes all of them.
+/// The most items a project has, and a workspace of its own, so that its contents stay quick to read and to draw.
 pub const MOST_ITEMS: usize = 500;
 /// The most folders a project has.
 pub const MOST_FOLDERS: usize = 200;
@@ -42,12 +42,12 @@ pub const MOST_REMINDERS: usize = 500;
 
 /// The person's records. Clones share them.
 #[derive(Debug, Clone)]
-pub struct Records(Arc<RecordsFile>);
+pub struct Records(Arc<Store>);
 
 impl Records {
-    /// The records kept in `data_folder`, which the first write creates. Nothing is read until a call.
+    /// The records kept in `data_folder`, which the first call creates. Nothing is read until then.
     pub fn new(data_folder: &Path) -> Self {
-        Self(Arc::new(RecordsFile::new(data_folder)))
+        Self(Arc::new(Store::new(data_folder)))
     }
 
     /// Every workspace, the oldest first.
@@ -56,7 +56,7 @@ impl Records {
     ///
     /// Fails when the records cannot be read.
     pub async fn list_workspaces(&self) -> Result<Vec<Workspace>, RecordError> {
-        self.on_disk(RecordsFile::list_workspaces).await
+        self.on_disk(Store::list_workspaces).await
     }
 
     /// Creates the workspace `id`. A second call with the same id gives the workspace that is there, so a call whose
@@ -66,7 +66,7 @@ impl Records {
     ///
     /// Fails when there are [`MOST_WORKSPACES`] already, and when the records cannot be read or written.
     pub async fn create_workspace(&self, id: Id, name: Line<80>) -> Result<Workspace, RecordError> {
-        self.on_disk(move |file| file.create_workspace(id, name))
+        self.on_disk(move |store| store.create_workspace(id, name))
             .await
     }
 
@@ -81,7 +81,7 @@ impl Records {
         revision: u32,
         name: Line<80>,
     ) -> Result<Workspace, RecordError> {
-        self.on_disk(move |file| file.change_workspace(id, revision, name))
+        self.on_disk(move |store| store.change_workspace(id, revision, name))
             .await
     }
 
@@ -92,7 +92,7 @@ impl Records {
     ///
     /// Fails when the workspace does not exist, and when the records cannot be read.
     pub async fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
-        self.on_disk(move |file| file.last_saved(workspace)).await
+        self.on_disk(move |store| store.last_saved(workspace)).await
     }
 
     /// Every project of `workspace`, the oldest first.
@@ -101,7 +101,7 @@ impl Records {
     ///
     /// Fails when the workspace does not exist, and when the records cannot be read.
     pub async fn list_projects(&self, workspace: Id) -> Result<Vec<Project>, RecordError> {
-        self.on_disk(move |file| file.list_projects(workspace))
+        self.on_disk(move |store| store.list_projects(workspace))
             .await
     }
 
@@ -117,7 +117,7 @@ impl Records {
         id: Id,
         details: ProjectDetails,
     ) -> Result<Project, RecordError> {
-        self.on_disk(move |file| file.create_project(workspace, id, details))
+        self.on_disk(move |store| store.create_project(workspace, id, details))
             .await
     }
 
@@ -134,7 +134,7 @@ impl Records {
         revision: u32,
         details: ProjectDetails,
     ) -> Result<Project, RecordError> {
-        self.on_disk(move |file| file.change_project(workspace, id, revision, details))
+        self.on_disk(move |store| store.change_project(workspace, id, revision, details))
             .await
     }
 
@@ -149,7 +149,7 @@ impl Records {
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.delete_project(workspace, id, revision))
+        self.on_disk(move |store| store.delete_project(workspace, id, revision))
             .await
     }
 
@@ -164,7 +164,7 @@ impl Records {
         workspace: Id,
         project: Option<Id>,
     ) -> Result<Vec<ItemSummary>, RecordError> {
-        self.on_disk(move |file| file.list_items(workspace, project))
+        self.on_disk(move |store| store.list_items(workspace, project))
             .await
     }
 
@@ -179,7 +179,7 @@ impl Records {
         workspace: Id,
         most: usize,
     ) -> Result<Vec<RecentItem>, RecordError> {
-        self.on_disk(move |file| file.list_recent_items(workspace, most))
+        self.on_disk(move |store| store.list_recent_items(workspace, most))
             .await
     }
 
@@ -194,12 +194,13 @@ impl Records {
         project: Option<Id>,
         id: Id,
     ) -> Result<Item, RecordError> {
-        self.on_disk(move |file| file.read_item(workspace, project, id))
+        self.on_disk(move |store| store.read_item(workspace, project, id))
             .await
     }
 
     /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and documents, and a
-    /// workspace itself has scratches too. A second call with the same ids gives the item that is there.
+    /// workspace itself has scratches too. A second call with the same ids gives the item that is there. One that is in
+    /// another place is not found.
     ///
     /// # Errors
     ///
@@ -213,7 +214,7 @@ impl Records {
         folder: Option<Id>,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
-        self.on_disk(move |file| file.create_item(workspace, project, id, folder, details))
+        self.on_disk(move |store| store.create_item(workspace, project, id, folder, details))
             .await
     }
 
@@ -231,7 +232,7 @@ impl Records {
         revision: u32,
         details: ItemDetails,
     ) -> Result<Item, RecordError> {
-        self.on_disk(move |file| file.change_item(workspace, project, id, revision, details))
+        self.on_disk(move |store| store.change_item(workspace, project, id, revision, details))
             .await
     }
 
@@ -248,7 +249,7 @@ impl Records {
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.delete_item(workspace, project, id, revision))
+        self.on_disk(move |store| store.delete_item(workspace, project, id, revision))
             .await
     }
 
@@ -266,7 +267,7 @@ impl Records {
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.link_items(workspace, project, one, other))
+        self.on_disk(move |store| store.link_items(workspace, project, one, other))
             .await
     }
 
@@ -282,7 +283,7 @@ impl Records {
         one: Id,
         other: Id,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.unlink_items(workspace, project, one, other))
+        self.on_disk(move |store| store.unlink_items(workspace, project, one, other))
             .await
     }
 
@@ -302,7 +303,7 @@ impl Records {
         folder: Option<Id>,
         before: Option<Id>,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.move_item(workspace, project, id, folder, before))
+        self.on_disk(move |store| store.move_item(workspace, project, id, folder, before))
             .await
     }
 
@@ -316,12 +317,12 @@ impl Records {
         workspace: Id,
         project: Option<Id>,
     ) -> Result<Vec<Folder>, RecordError> {
-        self.on_disk(move |file| file.list_folders(workspace, project))
+        self.on_disk(move |store| store.list_folders(workspace, project))
             .await
     }
 
     /// Creates the folder `id` in `parent`, or at the top level without one. A second call with the same ids gives the
-    /// folder that is there.
+    /// folder that is there. One that is in another place is not found.
     ///
     /// # Errors
     ///
@@ -335,7 +336,7 @@ impl Records {
         parent: Option<Id>,
         name: Line<80>,
     ) -> Result<Folder, RecordError> {
-        self.on_disk(move |file| file.create_folder(workspace, project, id, parent, name))
+        self.on_disk(move |store| store.create_folder(workspace, project, id, parent, name))
             .await
     }
 
@@ -353,7 +354,7 @@ impl Records {
         revision: u32,
         name: Line<80>,
     ) -> Result<Folder, RecordError> {
-        self.on_disk(move |file| file.change_folder(workspace, project, id, revision, name))
+        self.on_disk(move |store| store.change_folder(workspace, project, id, revision, name))
             .await
     }
 
@@ -372,7 +373,7 @@ impl Records {
         parent: Option<Id>,
         before: Option<Id>,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.move_folder(workspace, project, id, parent, before))
+        self.on_disk(move |store| store.move_folder(workspace, project, id, parent, before))
             .await
     }
 
@@ -390,7 +391,7 @@ impl Records {
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.delete_folder(workspace, project, id, revision))
+        self.on_disk(move |store| store.delete_folder(workspace, project, id, revision))
             .await
     }
 
@@ -406,7 +407,7 @@ impl Records {
         project: Option<Id>,
         id: Option<Id>,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.sort_folder(workspace, project, id))
+        self.on_disk(move |store| store.sort_folder(workspace, project, id))
             .await
     }
 
@@ -416,7 +417,7 @@ impl Records {
     ///
     /// Fails when the workspace does not exist, and when the records cannot be read.
     pub async fn list_reminders(&self, workspace: Id) -> Result<Vec<Reminder>, RecordError> {
-        self.on_disk(move |file| file.list_reminders(workspace))
+        self.on_disk(move |store| store.list_reminders(workspace))
             .await
     }
 
@@ -433,7 +434,7 @@ impl Records {
         id: Id,
         details: ReminderDetails,
     ) -> Result<Reminder, RecordError> {
-        self.on_disk(move |file| file.create_reminder(workspace, id, details))
+        self.on_disk(move |store| store.create_reminder(workspace, id, details))
             .await
     }
 
@@ -452,7 +453,7 @@ impl Records {
         details: ReminderDetails,
         is_done: bool,
     ) -> Result<Reminder, RecordError> {
-        self.on_disk(move |file| file.change_reminder(workspace, id, revision, details, is_done))
+        self.on_disk(move |store| store.change_reminder(workspace, id, revision, details, is_done))
             .await
     }
 
@@ -467,17 +468,17 @@ impl Records {
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.on_disk(move |file| file.delete_reminder(workspace, id, revision))
+        self.on_disk(move |store| store.delete_reminder(workspace, id, revision))
             .await
     }
 
     /// Runs `work` on the blocking pool, because it waits for the disk.
     async fn on_disk<T: Send + 'static>(
         &self,
-        work: impl FnOnce(&RecordsFile) -> Result<T, RecordError> + Send + 'static,
+        work: impl FnOnce(&Store) -> Result<T, RecordError> + Send + 'static,
     ) -> Result<T, RecordError> {
-        let file = Arc::clone(&self.0);
-        task::spawn_blocking(move || work(&file))
+        let store = Arc::clone(&self.0);
+        task::spawn_blocking(move || work(&store))
             .await
             .map_err(|error| RecordError::Storage(error.to_string()))?
     }
@@ -522,7 +523,7 @@ pub enum RecordError {
     LinkToItself,
     #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
-    #[error("The file of these items is damaged: {0}")]
+    #[error("A file of items that an older Rover wrote is damaged: {0}")]
     ItemsDamaged(String),
     #[error("The reminder does not exist in this workspace.")]
     ReminderNotFound,
@@ -530,12 +531,14 @@ pub enum RecordError {
     ReminderChanged,
     #[error("There are {MOST_REMINDERS} reminders already.")]
     TooManyReminders,
-    #[error("The file of the reminders is damaged: {0}")]
+    #[error("A file of reminders that an older Rover wrote is damaged: {0}")]
     RemindersDamaged(String),
     #[error("A newer version of Rover wrote the records.")]
     NewerVersion,
-    #[error("The file of the records is damaged: {0}")]
+    #[error("The records are damaged: {0}")]
     Damaged(String),
+    #[error("The records could not be brought to this version of Rover, and are as they were: {0}")]
+    UpdateFailed(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),
 }

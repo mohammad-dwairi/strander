@@ -1,0 +1,218 @@
+//! The reminders of each workspace.
+
+use rusqlite::{OptionalExtension, Row, Transaction, params};
+use time::OffsetDateTime;
+
+use super::Store;
+use super::changes::{Operation, Record};
+use super::columns::Moment;
+use super::projects::{check_workspace, note_saved};
+use crate::records::{MOST_REMINDERS, RecordError, Reminder, ReminderDetails};
+use crate::values::Id;
+
+impl Store {
+    pub(in crate::records) fn list_reminders(
+        &self,
+        workspace: Id,
+    ) -> Result<Vec<Reminder>, RecordError> {
+        self.read(|transaction| {
+            check_workspace(transaction, workspace)?;
+            let mut all = transaction.prepare_cached(
+                "SELECT * FROM reminders WHERE workspace_id = ?1 ORDER BY number",
+            )?;
+            let reminders = all.query_map([workspace], reminder_of)?;
+            Ok(reminders.collect::<Result<_, _>>()?)
+        })
+    }
+
+    pub(in crate::records) fn create_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        details: ReminderDetails,
+    ) -> Result<Reminder, RecordError> {
+        self.write(|transaction| {
+            check_workspace(transaction, workspace)?;
+            if let Some((owner, reminder)) = find(transaction, id)? {
+                // The reminder of another workspace is never told of.
+                return if owner == workspace {
+                    Ok(reminder)
+                } else {
+                    Err(RecordError::ReminderNotFound)
+                };
+            }
+            let now = OffsetDateTime::now_utc();
+            let operation = Operation::begin(transaction, workspace, None, now)?;
+            make_room(transaction, workspace, &operation)?;
+            let reminder = Reminder {
+                id,
+                revision: 1,
+                details,
+                done_at: None,
+                created_at: now,
+                updated_at: now,
+            };
+            insert(transaction, workspace, &reminder)?;
+            operation.created(Record::Reminder, id, &reminder)?;
+            note_saved(transaction, workspace, now)?;
+            Ok(reminder)
+        })
+    }
+
+    pub(in crate::records) fn change_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        revision: u32,
+        details: ReminderDetails,
+        is_done: bool,
+    ) -> Result<Reminder, RecordError> {
+        self.write(|transaction| {
+            let before = reminder_at(transaction, workspace, id, revision)?;
+            let now = OffsetDateTime::now_utc();
+            let after = Reminder {
+                revision: revision + 1,
+                details,
+                done_at: is_done.then(|| before.done_at.unwrap_or(now)),
+                updated_at: now,
+                ..before.clone()
+            };
+            transaction.execute(
+                "UPDATE reminders SET revision = ?2, text = ?3, day = ?4, done_at = ?5, updated_at = ?6
+                 WHERE id = ?1",
+                params![
+                    id,
+                    after.revision,
+                    after.details.text,
+                    after.details.day,
+                    after.done_at.map(Moment),
+                    Moment(now)
+                ],
+            )?;
+            let operation = Operation::begin(transaction, workspace, None, now)?;
+            operation.changed(Record::Reminder, id, &before, &after)?;
+            note_saved(transaction, workspace, now)?;
+            Ok(after)
+        })
+    }
+
+    pub(in crate::records) fn delete_reminder(
+        &self,
+        workspace: Id,
+        id: Id,
+        revision: u32,
+    ) -> Result<(), RecordError> {
+        self.write(|transaction| {
+            reminder_at(transaction, workspace, id, revision)?;
+            let now = OffsetDateTime::now_utc();
+            let operation = Operation::begin(transaction, workspace, None, now)?;
+            delete(transaction, id, &operation)?;
+            note_saved(transaction, workspace, now)
+        })
+    }
+}
+
+/// Makes room for one more. Of a full list, the one that was done first goes.
+fn make_room(
+    transaction: &Transaction<'_>,
+    workspace: Id,
+    operation: &Operation<'_>,
+) -> Result<(), RecordError> {
+    let count: usize = transaction.query_row(
+        "SELECT count(*) FROM reminders WHERE workspace_id = ?1",
+        [workspace],
+        |row| row.get(0),
+    )?;
+    if count < MOST_REMINDERS {
+        return Ok(());
+    }
+    let done: Option<Id> = transaction
+        .query_row(
+            "SELECT id FROM reminders WHERE workspace_id = ?1 AND done_at IS NOT NULL
+             ORDER BY done_at, number LIMIT 1",
+            [workspace],
+            |row| row.get(0),
+        )
+        .optional()?;
+    delete(
+        transaction,
+        done.ok_or(RecordError::TooManyReminders)?,
+        operation,
+    )
+}
+
+fn delete(
+    transaction: &Transaction<'_>,
+    id: Id,
+    operation: &Operation<'_>,
+) -> Result<(), RecordError> {
+    transaction.execute("DELETE FROM reminders WHERE id = ?1", [id])?;
+    operation.deleted_for_good(Record::Reminder, id)
+}
+
+/// The reminder `id`, with the workspace that it is in.
+fn find(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<(Id, Reminder)>> {
+    transaction
+        .prepare_cached("SELECT * FROM reminders WHERE id = ?1")?
+        .query_row([id], |row| {
+            Ok((row.get("workspace_id")?, reminder_of(row)?))
+        })
+        .optional()
+}
+
+/// The reminder `id` of `workspace`, when it is at `revision`.
+fn reminder_at(
+    transaction: &Transaction<'_>,
+    workspace: Id,
+    id: Id,
+    revision: u32,
+) -> Result<Reminder, RecordError> {
+    check_workspace(transaction, workspace)?;
+    let (_, reminder) = find(transaction, id)?
+        .filter(|(owner, _)| *owner == workspace)
+        .ok_or(RecordError::ReminderNotFound)?;
+    if reminder.revision == revision {
+        Ok(reminder)
+    } else {
+        Err(RecordError::ReminderChanged)
+    }
+}
+
+pub(super) fn insert(
+    transaction: &Transaction<'_>,
+    workspace: Id,
+    reminder: &Reminder,
+) -> rusqlite::Result<()> {
+    transaction.execute(
+        "INSERT INTO reminders
+         (id, workspace_id, revision, text, day, done_at, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            reminder.id,
+            workspace,
+            reminder.revision,
+            reminder.details.text,
+            reminder.details.day,
+            reminder.done_at.map(Moment),
+            Moment(reminder.created_at),
+            Moment(reminder.updated_at)
+        ],
+    )?;
+    Ok(())
+}
+
+fn reminder_of(row: &Row<'_>) -> rusqlite::Result<Reminder> {
+    let (Moment(created_at), Moment(updated_at)) = (row.get("created_at")?, row.get("updated_at")?);
+    let done_at: Option<Moment> = row.get("done_at")?;
+    Ok(Reminder {
+        id: row.get("id")?,
+        revision: row.get("revision")?,
+        details: ReminderDetails {
+            text: row.get("text")?,
+            day: row.get("day")?,
+        },
+        done_at: done_at.map(|Moment(at)| at),
+        created_at,
+        updated_at,
+    })
+}
