@@ -318,6 +318,7 @@ async fn should_make_no_database_of_files_it_cannot_read_and_leave_them_as_they_
         assert_eq!(is, code, "{text}");
         assert!(place.contains(name.as_str()), "it names the file: {place}");
         assert_eq!(files(data.path()), old);
+        assert!(!data.path().join("rover.db").exists(), "{text}");
 
         // Once the person has restored the file, the next try takes it.
         fs::write(data.path().join(name), whole).unwrap();
@@ -344,6 +345,7 @@ async fn should_never_begin_anew_when_the_database_is_gone() {
         matches!(refused, Err(RecordError::Damaged(_))),
         "{refused:?}"
     );
+    assert!(!data.path().join("rover.db").exists());
 }
 
 #[tokio::test]

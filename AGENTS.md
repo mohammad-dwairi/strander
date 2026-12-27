@@ -40,6 +40,7 @@ crates/core/        rover-core: everything Rover does without a window. It never
   src/records/      workspaces, their projects and the items of these: what each is
     store/          the database that keeps them, its tables in `schema.sql`, and what was changed
     store/import/   the JSON files of an older Rover, read once into a new database
+    store/update.rs the steps from one version of the database to the next
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
   src/logging/      the log's lines, their masking and their limits
@@ -155,15 +156,21 @@ src/                the page
   the page sends and what the file holds.
 - **One database**, `rover.db` in the data folder: SQLite, compiled into the app. `records/store.rs` opens it, and nothing
   else does. Each function there is one transaction. An id is that of one record of its kind in the whole database. A list
-  never reads what is written in an item. A change of a table or of what one says, a new kind of item too, raises
-  `VERSION` in `store.rs` and brings the version before it to the new one there.
+  never reads what is written in an item.
+- **A new version of the database** is a new step at the end of `STEPS` in `store/update.rs`, beside the change of
+  `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
+  Before the first one that a database takes, Rover copies it to `rover-before-update.db`, in the place of the copy before.
+  A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
+  `tests/fixtures/databases`, with the command in `tests/databases.rs`: every later Rover opens each of them there. A
+  stored one never changes.
 - **Every change is recorded with it**, in the same transaction, by an `Operation` of `store/changes.rs`: who did it, when,
   and what was and is. It is there for what undoes a change or sends it on, and nothing reads it yet. An operation has all
   that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
   is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
   changes something its own.
 - **Deleted for good means so.** When an item, a reminder or a project is deleted, what the changes say of it goes too, and
-  its bytes in `rover.db` are written over. All other changes go after 90 days.
+  its bytes in `rover.db` are written over. All other changes go after 90 days. The copy from before an update still has
+  it, until the next one.
 - **The files of an older Rover** are read into a new database all at once, or the database is not made and the person is
   told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
   `projects.json` without records stays behind, which an older Rover refuses, so that it never begins anew beside the

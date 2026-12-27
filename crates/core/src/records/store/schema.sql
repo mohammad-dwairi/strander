@@ -1,4 +1,4 @@
--- Everything a person keeps, in the first version of the database. `number` is the order in which records of a kind were
+-- Everything a person keeps, in the last version of the database. `number` is the order in which records of a kind were
 -- made. A moment is in nanoseconds since 1970, in UTC. A `project_id` of null is the workspace itself.
 
 CREATE TABLE workspaces (

@@ -84,6 +84,8 @@ const reasons: Record<string, string> = {
     "A newer version of Rover saved your workspaces. Update Rover to open them.",
   "records.damaged":
     "The file with your workspaces is damaged or missing, so Rover left it untouched. Restore the folder io.dwairi.rover from a backup, then try again.",
+  "records.update-failed":
+    "This version of Rover could not take over your workspaces, so it left them as they were. Make sure that there is space on the disk, then try again. If it fails again, go back to the version of Rover that you had before.",
   "arguments.invalid":
     "Rover did not accept what you wrote. Check each field and try again.",
 };

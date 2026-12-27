@@ -12,6 +12,7 @@ use std::time::Duration;
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior};
 
+use self::update::Step;
 use super::RecordError;
 
 mod changes;
@@ -21,11 +22,11 @@ mod import;
 mod items;
 mod projects;
 mod reminders;
+mod update;
 
 pub(super) const FILE_NAME: &str = "rover.db";
-/// The version of the tables, in SQLite's `user_version`, which is 0 in a new file. Raise it with every change of a
-/// table or of what one says, and bring the version before to it in [`prepare`].
-const VERSION: i64 = 1;
+/// The tables of the last version. Every change of one, or of what one says, is made here and as a new step of
+/// [`update::STEPS`], for the databases that are there.
 const TABLES: &str = include_str!("store/schema.sql");
 /// How long a call waits while another process writes.
 const WAIT: Duration = Duration::from_secs(5);
@@ -70,7 +71,7 @@ impl Store {
         let mut kept = (self.connection.lock()).unwrap_or_else(PoisonError::into_inner);
         let connection = match &mut *kept {
             Some(connection) => connection,
-            None => kept.insert(open(&self.data_folder)?),
+            None => kept.insert(open(&self.data_folder, update::STEPS)?),
         };
         let done = (|| {
             let transaction = connection.transaction_with_behavior(behavior)?;
@@ -86,17 +87,21 @@ impl Store {
     }
 }
 
-fn open(data_folder: &Path) -> Result<Connection, RecordError> {
+/// Opens the database and brings it to the version after the last of `steps`.
+fn open(data_folder: &Path, steps: &[Step]) -> Result<Connection, RecordError> {
     fs::create_dir_all(data_folder).map_err(|error| RecordError::Storage(error.to_string()))?;
+    let path = data_folder.join(FILE_NAME);
+    if matches!(fs::exists(&path), Ok(false)) {
+        // What cannot be read is found out in memory, so that it leaves no empty database behind.
+        prepare(&mut Connection::open_in_memory()?, data_folder, steps)?;
+    }
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
         | OpenFlags::SQLITE_OPEN_CREATE
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let mut connection = Connection::open_with_flags(data_folder.join(FILE_NAME), flags)?;
+    let mut connection = Connection::open_with_flags(path, flags)?;
     connection.busy_timeout(WAIT)?;
     // Before anything is set, because a setting can write.
-    if version(&connection)? > VERSION {
-        return Err(RecordError::NewerVersion);
-    }
+    steps_left(version(&connection)?, steps)?;
     connection.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
     connection.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
     // Readers and a writer do not wait for each other.
@@ -105,30 +110,78 @@ fn open(data_folder: &Path) -> Result<Connection, RecordError> {
     connection.pragma_update(None, "synchronous", "FULL")?;
     connection.pragma_update(None, "fullfsync", true)?;
     connection.pragma_update(None, "checkpoint_fullfsync", true)?;
-    connection.pragma_update(None, "foreign_keys", true)?;
     // What was deleted is written over in the file.
     connection.pragma_update(None, "secure_delete", true)?;
-    prepare(&mut connection, data_folder)?;
+    prepare(&mut connection, data_folder, steps)?;
+    connection.pragma_update(None, "foreign_keys", true)?;
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    changes::forget_old(&transaction)?;
+    transaction.commit()?;
     import::set_aside(data_folder);
     Ok(connection)
 }
 
-/// Makes the tables of a new database, with what an older Rover kept in files, all at once or not at all.
-fn prepare(connection: &mut Connection, data_folder: &Path) -> Result<(), RecordError> {
+/// Makes the tables of a new database, with what an older Rover kept in files, or brings those of an older version to
+/// this one, all at once or not at all.
+fn prepare(
+    connection: &mut Connection,
+    data_folder: &Path,
+    steps: &[Step],
+) -> Result<(), RecordError> {
+    // Only outside a transaction, and SQLite as it is built here has them on.
+    connection.pragma_update(None, "foreign_keys", false)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     // Another Rover can have made them since the file was opened, also a newer one.
-    match version(&transaction)? {
-        0 => {
-            transaction.execute_batch(TABLES)?;
-            import::import(&transaction, data_folder)?;
-        }
-        1..=VERSION => changes::forget_old(&transaction)?,
-        _ => return Err(RecordError::NewerVersion),
+    let found = version(&transaction)?;
+    let left = steps_left(found, steps)?;
+    if found == 0 {
+        transaction.execute_batch(TABLES)?;
+        import::import(&transaction, data_folder)?;
+        return finish(transaction, steps);
     }
-    transaction.pragma_update(None, "user_version", VERSION)?;
+    if left.is_empty() {
+        return Ok(());
+    }
+    update::run(&transaction, data_folder, left)
+        .and_then(|()| finish(transaction, steps))
+        .map_err(|error| match error {
+            RecordError::Damaged(_) => error,
+            error => RecordError::UpdateFailed(error.to_string()),
+        })?;
+    log::info!(
+        "The database was brought from version {found} to {}.",
+        newest(steps)
+    );
+    Ok(())
+}
+
+fn finish(transaction: Transaction<'_>, steps: &[Step]) -> Result<(), RecordError> {
+    if transaction
+        .prepare("PRAGMA foreign_key_check")?
+        .exists([])?
+    {
+        return Err(RecordError::Storage(
+            "a record names one that is not there".into(),
+        ));
+    }
+    transaction.pragma_update(None, "user_version", newest(steps))?;
     Ok(transaction.commit()?)
 }
 
+/// The version of the tables after all of `steps`. The first one was 1.
+fn newest(steps: &[Step]) -> usize {
+    steps.len() + 1
+}
+
+/// Those of `steps` that a database of the version `found` has not been through.
+fn steps_left(found: i64, steps: &[Step]) -> Result<&[Step], RecordError> {
+    let taken = usize::try_from(found).map(|version| version.saturating_sub(1));
+    (taken.ok())
+        .and_then(|taken| steps.get(taken..))
+        .ok_or(RecordError::NewerVersion)
+}
+
+/// The version of the tables, in SQLite's `user_version`, which is 0 in a new file.
 fn version(connection: &Connection) -> rusqlite::Result<i64> {
     connection.pragma_query_value(None, "user_version", |row| row.get(0))
 }
