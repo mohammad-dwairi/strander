@@ -110,6 +110,8 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
   const [task, setTask] = useState<FolderTask>();
   /** The document that is presented. */
   const [presentedId, setPresentedId] = useState<string>();
+  /** The page of a canvas that is presented, or nothing for a document. */
+  const [presentedPage, setPresentedPage] = useState<string>();
   /** Where the page of an item was pressed with the right button. */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
@@ -267,8 +269,9 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
     );
   };
   const chosen = itemList.find(({ id }) => id === chosenId);
-  const present = (id: string) => {
+  const present = (id: string, pageId?: string) => {
     openItem(id, project?.id);
+    setPresentedPage(pageId);
     setPresentedId(id);
   };
   /** Opens the menu of the open item beside the pointer, on its page. A part of it with a menu of its own opens that one. */
@@ -514,6 +517,7 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
                       items={itemList}
                       writings={writings}
                       onOpen={(id) => openItem(id, project?.id)}
+                      onPresent={(pageId) => present(place.id, pageId)}
                     />
                   )}
                   {place && item.kind !== "canvas" && (
@@ -640,7 +644,12 @@ export function Frame({ workspace, writings, terminals, onLeave }: FrameProps) {
         now={now}
       />
       {isPresenting && (
-        <Presenting place={place} writings={writings} onEnd={endPresenting} />
+        <Presenting
+          place={place}
+          pageId={presentedPage}
+          writings={writings}
+          onEnd={endPresenting}
+        />
       )}
       {dialog === "rename-workspace" && (
         <RenameWorkspace workspace={workspace} onClose={close} />

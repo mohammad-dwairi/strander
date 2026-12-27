@@ -9,7 +9,7 @@ import { KindIcon } from "../items/KindIcon";
 import { kindWords } from "../items/kindWords";
 import type { Writings } from "../items/writings";
 import styles from "./Board.module.css";
-import { type Handle, sides } from "./geometry";
+import { type Handle, type Point, sides } from "./geometry";
 import { ShapeContent, type ShapePart } from "./ShapeContent";
 import { shapeName } from "./shapes";
 import { ItemContent, ItemWriting } from "./ItemContent";
@@ -36,6 +36,8 @@ export interface CardProps {
   readonly editing?: {
     readonly onText: (text: string, part?: ShapePart) => void;
     readonly most: number;
+    /** Where on the screen it was pressed for it, if it was. */
+    readonly at?: Point;
   };
 }
 
@@ -58,6 +60,11 @@ export function nameOf(node: CanvasNode, item?: ItemSummary) {
     case "text": {
       const [line] = node.text.split("\n");
       return line ? `Card: ${line.slice(0, 80)}` : "Empty card";
+    }
+    case "page": {
+      const [line] = node.text.split("\n");
+      const words = line.replace(/^#+\s+/, "");
+      return words ? `Page: ${words.slice(0, 80)}` : "Empty page";
     }
     case "item": {
       if (!item) return "Item that is gone";
@@ -87,7 +94,8 @@ export const Card = memo(function Card({
   editing,
 }: CardProps) {
   const { id, type, x, y, width, height, colour } = node;
-  const isGrowing = editing !== undefined && type === "text";
+  const isGrowing =
+    editing !== undefined && (type === "text" || type === "page");
   return (
     <div
       role="group"
@@ -132,6 +140,31 @@ export const Card = memo(function Card({
       )}
       {type === "shape" && (
         <ShapeContent node={node} isDrawn={isDrawn} editing={editing} />
+      )}
+      {type === "page" && (
+        <div
+          className={styles.content}
+          data-paper={node.paper}
+          data-scrolls={(isAlone && !isGrowing) || undefined}
+        >
+          {isDrawn &&
+            (editing ? (
+              <Editor
+                label="Page"
+                text={node.text}
+                onChange={(text) => editing.onText(text)}
+                level={2}
+                placeholder="Write, or press / to add something."
+                maxLength={Math.min(50_000, editing.most)}
+                hasScreens
+                isPage
+                startsAt={editing.at ?? "end"}
+                autoFocus
+              />
+            ) : (
+              node.text && <Markdown text={node.text} level={2} />
+            ))}
+        </div>
       )}
       {(type === "text" || type === "item") && isDrawn && (
         <div

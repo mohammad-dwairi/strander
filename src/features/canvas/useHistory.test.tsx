@@ -17,6 +17,7 @@ const canvas = (...texts: string[]): Canvas => ({
     text,
   })),
   edges: [],
+  background: "dots",
 });
 const start = canvas("start");
 const show = () =>

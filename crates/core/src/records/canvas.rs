@@ -1,7 +1,7 @@
 //! What is on a canvas: cards, groups around them, and lines between them. Its shape is that of JSON Canvas 1.0
 //! (jsoncanvas.org), so that one can be read from such a file and written to one. It differs in three ways: a card shows an
 //! item by its id where a file has a path, a colour has a name where a file has a number, and nothing is left out. Beyond it
-//! are the shapes of a diagram, and the ends, the dashes and the numbers of its lines. A shape says what it is and never
+//! are pages of paper, the look of the board, the shapes of a diagram, and the ends, the dashes and the numbers of its lines. A shape says what it is and never
 //! how it looks, so that a person, a tool and an AI session draw the same diagram.
 
 use std::collections::HashSet;
@@ -28,6 +28,17 @@ pub struct Canvas {
     pub nodes: List<CanvasNode, 500>,
     #[ts(as = "Vec<CanvasEdge>")]
     pub edges: List<CanvasEdge, 1000>,
+    pub background: Background,
+}
+
+/// What is behind everything on a canvas. Cards fall onto the same places with both.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Background {
+    #[default]
+    Dots,
+    Plain,
 }
 
 /// What a canvas is read from, before what its parts say of each other is checked.
@@ -36,6 +47,9 @@ pub struct Canvas {
 struct Unchecked {
     nodes: List<CanvasNode, 500>,
     edges: List<CanvasEdge, 1000>,
+    /// The first canvases do not say it.
+    #[serde(default)]
+    background: Background,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -43,6 +57,7 @@ struct Unchecked {
 #[ts(export)]
 pub enum CanvasNode {
     Text(TextNode),
+    Page(PageNode),
     Item(ItemNode),
     Group(GroupNode),
     Shape(ShapeNode),
@@ -67,6 +82,36 @@ pub struct TextNode {
     /// Markdown.
     #[ts(type = "string")]
     pub text: Text<10_000>,
+}
+
+/// A sheet of paper with a text that is as long as that of a document.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct PageNode {
+    #[ts(type = "string")]
+    pub id: Id,
+    #[ts(type = "number")]
+    pub x: Place,
+    #[ts(type = "number")]
+    pub y: Place,
+    #[ts(type = "number")]
+    pub width: Size,
+    #[ts(type = "number")]
+    pub height: Size,
+    pub colour: Option<CanvasColour>,
+    pub paper: Paper,
+    /// Markdown.
+    #[ts(type = "string")]
+    pub text: Text<50_000>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Paper {
+    Light,
+    Dark,
 }
 
 /// A card that shows an item as it is now.
@@ -285,6 +330,7 @@ impl CanvasNode {
     pub fn id(&self) -> Id {
         match self {
             Self::Text(node) => node.id,
+            Self::Page(node) => node.id,
             Self::Item(node) => node.id,
             Self::Group(node) => node.id,
             Self::Shape(node) => node.id,
@@ -295,6 +341,7 @@ impl CanvasNode {
     fn length(&self) -> usize {
         match self {
             Self::Text(node) => length(node.text.as_str()),
+            Self::Page(node) => length(node.text.as_str()),
             Self::Item(_) => 0,
             Self::Group(node) => length(node.label.as_str()),
             Self::Shape(node) => {
@@ -322,7 +369,12 @@ fn length(text: &str) -> usize {
 impl TryFrom<Unchecked> for Canvas {
     type Error = &'static str;
 
-    fn try_from(Unchecked { nodes, edges }: Unchecked) -> Result<Self, Self::Error> {
+    fn try_from(canvas: Unchecked) -> Result<Self, Self::Error> {
+        let Unchecked {
+            nodes,
+            edges,
+            background,
+        } = canvas;
         let all: HashSet<Id> = nodes.as_slice().iter().map(CanvasNode::id).collect();
         let mut ids = all.clone();
         ids.extend(edges.as_slice().iter().map(|edge| edge.id));
@@ -339,7 +391,11 @@ impl TryFrom<Unchecked> for Canvas {
         if length > MOST_TEXT {
             return Err("the texts of a canvas are too long together");
         }
-        Ok(Self { nodes, edges })
+        Ok(Self {
+            nodes,
+            edges,
+            background,
+        })
     }
 }
 
@@ -376,7 +432,10 @@ mod tests {
         let class = json!({"type": "shape", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e05", "x": 0, "y": 0, "width": 220,
             "height": 140, "colour": null, "shape": "class", "name": "Payment", "stereotype": "interface",
             "fields": ["amount: Money"], "methods": ["charge()"]});
-        let whole = json!({"nodes": [group, card(ONE), item, class], "edges": [line(ONE, OTHER)]});
+        let page = json!({"type": "page", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e06", "x": 0, "y": 0, "width": 760,
+            "height": 1080, "colour": null, "paper": "light", "text": "# Raft"});
+        let whole = json!({"nodes": [group, card(ONE), item, class, page], "edges": [line(ONE, OTHER)],
+            "background": "plain"});
 
         let canvas: Canvas = from_value(whole.clone()).expect("it is a canvas");
 
@@ -390,6 +449,27 @@ mod tests {
         assert!(read(&[card(ONE), card(OTHER), card(LINE)], &[line(ONE, OTHER)]).is_err());
         assert!(read(&[card(ONE)], &[line(ONE, OTHER)]).is_err());
         assert!(read(&[card(ONE)], &[line(ONE, ONE)]).is_ok());
+    }
+
+    #[test]
+    fn should_give_a_canvas_that_does_not_say_its_background_the_dots() {
+        let canvas = read(&[card(ONE)], &[]).expect("it is a canvas");
+
+        assert_eq!(canvas.background, Background::Dots);
+    }
+
+    #[test]
+    fn should_let_a_page_be_as_long_as_a_document() {
+        let page = |length: usize| {
+            let mut page = card(ONE);
+            page["type"] = json!("page");
+            page["paper"] = json!("dark");
+            page["text"] = json!("a".repeat(length));
+            read(&[page], &[])
+        };
+
+        assert!(page(50_000).is_ok());
+        assert!(page(50_001).is_err());
     }
 
     #[test]

@@ -90,6 +90,33 @@
   --canvas-cyan-ground: #28353b;
   --canvas-purple-ground: #312f40;
 
+  /* A sheet of paper on a canvas, the light one and the dark one: its ground, and what is drawn on it. */
+  --paper-light: #f5f1e6;
+  --paper-light-raised: #e9e3d4;
+  --paper-light-hover: #e7e0d0;
+  --paper-light-selected: #dbd2bd;
+  --paper-light-strong: #22201c;
+  --paper-light-default: #3a372f;
+  --paper-light-muted: #635e53;
+  --paper-light-danger: #a33320;
+  --paper-light-line: #d9d0bd;
+  --paper-light-control: #beb39c;
+  --paper-light-field: #82796a;
+  --paper-light-accent: #2f5fc4;
+  --paper-light-note: #f0dfa0;
+  --paper-light-note-line: #94771a;
+  --paper-dark: #2b2926;
+  --paper-dark-raised: #37342f;
+  --paper-dark-hover: #38352f;
+  --paper-dark-selected: #46423b;
+  --paper-dark-strong: #f3eee4;
+  --paper-dark-default: #dcd6ca;
+  --paper-dark-muted: #aaa396;
+  --paper-dark-line: #3f3b35;
+  --paper-dark-control: #59534a;
+  --paper-dark-field: #8b8477;
+
   --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
+  --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
 }

@@ -1,5 +1,4 @@
 import { v7 as newId } from "uuid";
-import type { Canvas } from "../../../ipc/types/Canvas";
 import type { CanvasEdge } from "../../../ipc/types/CanvasEdge";
 import type { CanvasNode } from "../../../ipc/types/CanvasNode";
 import type { LineEnd } from "../../../ipc/types/LineEnd";
@@ -12,6 +11,7 @@ import {
   lineBetween,
   MOST_EDGES,
   MOST_NODES,
+  type Parts,
 } from "../boardState";
 import { type Direction, laidOut } from "../layout";
 import { fitted, MOST_NAME, MOST_ROW, MOST_ROWS } from "../shapes";
@@ -91,7 +91,7 @@ export class DiagramBuilder {
   }
 
   /** The diagram on a board, laid out, with its upper left corner anywhere. */
-  build(): Canvas {
+  build(): Parts {
     // A group can be named before the text says that it is one.
     const parts = [...this.#parts].filter(([id]) => !this.#groups.has(id));
     if (parts.length === 0)

@@ -57,7 +57,7 @@
   outline: none;
 }
 
-.node:not([data-type="group"], [data-type="shape"]) {
+.node:not([data-type="group"], [data-type="shape"], [data-type="page"]) {
   border: 1.5px solid var(--ink, var(--line-control));
   background: var(--tint, var(--bg-raised));
   box-shadow: var(--shadow-card);
@@ -67,7 +67,11 @@
   --ink: var(--accent);
 }
 
-.node[data-selected]:not([data-type="group"], [data-type="shape"]) {
+.node[data-selected]:not(
+    [data-type="group"],
+    [data-type="shape"],
+    [data-type="page"]
+  ) {
   border-color: var(--ink, var(--accent));
   box-shadow:
     0 0 0 1.5px var(--ink, var(--accent)),
@@ -97,13 +101,47 @@
   overflow: auto;
 }
 
+.node[data-type="page"] {
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1.5px var(--ink, transparent),
+    var(--shadow-page);
+}
+
+.node[data-type="page"][data-selected] {
+  box-shadow:
+    0 0 0 2px var(--ink, var(--accent)),
+    var(--shadow-page);
+}
+
+/* A sheet, with the grain of paper in its ground. The picture has light and dark grains, so it is for any colour. */
+.content[data-paper] {
+  padding: 64px 64px 96px;
+  border-radius: 3px;
+  background: url("./paper.png") 0 0 / 340px var(--bg-panel);
+  color: var(--text-default);
+}
+
+/* While it is written, a press anywhere on it goes on with the text. */
+.node[data-editing][data-type="page"],
+.node[data-editing] .content[data-paper] {
+  display: flex;
+  flex-direction: column;
+}
+
+.node[data-editing] .content[data-paper] {
+  flex: 1;
+  height: auto;
+  padding-bottom: 0;
+}
+
 /* A card moves by any part of it. Its words can be selected while it is written. */
 .node:not([data-editing]) .content :global(.selectable) {
   cursor: default;
   user-select: none;
 }
 
-.node[data-editing][data-type="text"] .content {
+.node[data-editing]:is([data-type="text"], [data-type="page"]) .content {
   overflow: visible;
 }
 

@@ -40,9 +40,14 @@ const group = (id: string, x: number, y: number, size: number): CanvasNode => ({
   colour: null,
   label: id,
 });
-const canvas = (...nodes: CanvasNode[]): Canvas => ({ nodes, edges: [] });
+const canvas = (...nodes: CanvasNode[]): Canvas => ({
+  nodes,
+  edges: [],
+  background: "dots",
+});
 const ids = (...some: string[]) => new Set(some);
-const spots = ({ nodes }: Canvas) => nodes.map(({ id, x, y }) => [id, x, y]);
+const spots = ({ nodes }: Pick<Canvas, "nodes">) =>
+  nodes.map(({ id, x, y }) => [id, x, y]);
 
 describe("a group", () => {
   const nodes = [

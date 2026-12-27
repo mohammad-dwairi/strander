@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { Canvas } from "../../../ipc/types/Canvas";
+import type { Parts } from "../boardState";
 import type { ShapeNode } from "../../../ipc/types/ShapeNode";
 import { doTouch, isWithin } from "../geometry";
 import { isDiagram, readDiagram } from "./read";
 
-const shapesOf = ({ nodes }: Canvas) =>
+const shapesOf = ({ nodes }: Parts) =>
   nodes.filter((node) => node.type === "shape");
-const groupsOf = ({ nodes }: Canvas) =>
+const groupsOf = ({ nodes }: Parts) =>
   nodes.filter((node) => node.type === "group");
-const named = (canvas: Canvas, name: string) =>
+const named = (canvas: Parts, name: string) =>
   shapesOf(canvas).find((node) => node.name === name)!;
 /** Each line as the names that it joins, with what it says. */
-function linesOf(canvas: Canvas) {
+function linesOf(canvas: Parts) {
   const names = new Map(
     canvas.nodes.map((node) => [
       node.id,

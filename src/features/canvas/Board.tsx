@@ -13,6 +13,7 @@ import { PickDialog } from "../../components/PickDialog";
 import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
+import type { Paper } from "../../ipc/types/Paper";
 import type { Side } from "../../ipc/types/Side";
 import { itemDragType } from "../items/itemDragType";
 import { KindIcon } from "../items/KindIcon";
@@ -29,6 +30,7 @@ import {
   openSpot,
   hasRoomFor,
   type Ids,
+  type Parts,
   isGroup,
   join,
   leastSize,
@@ -87,7 +89,7 @@ import {
 import { track } from "./track";
 import { lastCopied, rememberCopied } from "./clipboard";
 import { useHistory } from "./useHistory";
-import { inSight, useView } from "./useView";
+import { inSight, useView, type View } from "./useView";
 
 export interface BoardProps {
   /** The canvas itself, and where the items on it are too. */
@@ -102,6 +104,8 @@ export interface BoardProps {
   readonly items: readonly ItemSummary[];
   readonly writings: Writings;
   readonly onOpen: (itemId: string) => void;
+  /** Shows a page over the whole screen. */
+  readonly onPresent: (pageId: string) => void;
 }
 
 /** The end of a line that is dragged, and the one that stays. */
@@ -140,6 +144,40 @@ const partOf = (target: EventTarget) =>
 const isWriting = (target: EventTarget) =>
   (target as Element).closest("[data-editing]") !== null;
 
+/** Where on the screen the cursor of a text of the board is, unless words are selected. */
+function cursorIn(board: HTMLElement): DOMRect | undefined {
+  const selection = getSelection();
+  const { focusNode, isCollapsed } = selection ?? {};
+  if (!focusNode || !isCollapsed || !board.contains(focusNode))
+    return undefined;
+  const around =
+    focusNode instanceof Element ? focusNode : focusNode.parentElement!;
+  if (!isWriting(around)) return undefined;
+  // In an empty line the cursor has no box of its own.
+  const [box] = selection!.getRangeAt(0).getClientRects?.() ?? [];
+  return box ?? around.getBoundingClientRect();
+}
+
+/** The room that the cursor keeps to the edges of the board, and to the tools at its lower one. */
+const ROOM = { side: 24, top: 24, bottom: 80 };
+
+/** The same view, or one where the cursor is in sight too. */
+function keepInSight(view: View, cursor: DOMRect, board: HTMLElement): View {
+  const { left, top, right, bottom, width } = board.getBoundingClientRect();
+  if (width === 0) return view;
+  const by = (over: number, under: number) =>
+    over > 0 ? over : Math.min(0, under);
+  const x = by(
+    left + ROOM.side - cursor.left,
+    right - ROOM.side - cursor.right,
+  );
+  const y = by(
+    top + ROOM.top - cursor.top,
+    bottom - ROOM.bottom - cursor.bottom,
+  );
+  return x === 0 && y === 0 ? view : { ...view, x: view.x + x, y: view.y + y };
+}
+
 /**
  * A board without edges, with cards, groups around them and lines between them. The pointer and the keys do on it what
  * they do on a canvas of Obsidian.
@@ -151,6 +189,7 @@ export function Board({
   items,
   writings,
   onOpen,
+  onPresent,
 }: BoardProps) {
   const board = useRef<HTMLDivElement>(null);
   const isSpace = useRef(false);
@@ -162,9 +201,13 @@ export function Board({
   const isForText = useRef(false);
   /** Whether the focus moves by the key for it. */
   const isTabbing = useRef(false);
+  /** Whether the last thing that was pressed is a key. */
+  const isByKey = useRef(false);
   const [live, setLive] = useState(still);
   const [chosen, setChosen] = useState(NONE);
   const [editingId, setEditing] = useState<string>();
+  /** Where on the screen the text that is written was pressed for it. */
+  const [editingAt, setEditingAt] = useState<Point>();
   /** The end of the line whose label there is written, and nothing for the label in its middle. */
   const [editingEnd, setEditingEnd] = useState<"from" | "to">();
   const [isDescribing, setDescribing] = useState(false);
@@ -210,7 +253,7 @@ export function Board({
     history.commit(next, part);
   };
   /** Puts more on the board, unless that is more than a canvas holds. */
-  const grow = (some: Canvas, next: (canvas: Canvas) => Canvas) => {
+  const grow = (some: Parts, next: (canvas: Canvas) => Canvas) => {
     if (!hasRoomFor(saved, some)) return setFull(true);
     commit(next(join(saved, some)));
     setChosen(new Set(some.nodes.map(({ id }) => id)));
@@ -242,25 +285,36 @@ export function Board({
     };
   };
 
+  /** Starts to write in a part, with the cursor at a place of the screen or at the end. */
+  const startIn = (id?: string, at?: Point) => {
+    setEditingAt(at);
+    setEditing(id);
+  };
+
   /** Puts a node on the board: around its spot, or where the loose line ends. */
   const put = (
     node:
       | { type: "text"; text: string }
+      | { type: "page"; text: string; paper: Paper }
       | { type: "item"; itemId: string }
       | { type: "group"; label: string }
       | ReturnType<typeof emptyShape>,
     { at, box, line }: Spot,
   ) => {
     const first = node.type === "shape" ? fitted(node) : firstSize[node.type];
-    const least = node.type === "shape" ? first : { width: 80, height: 40 };
-    const width = box ? Math.max(least.width, toGrid(box.width)) : first.width;
+    const { x: leastWidth, y: leastHeight } =
+      node.type === "shape"
+        ? { x: first.width, y: first.height }
+        : leastSize(node);
+    const width = box ? Math.max(leastWidth, toGrid(box.width)) : first.width;
     const height = box
-      ? Math.max(least.height, toGrid(box.height))
+      ? Math.max(leastHeight, toGrid(box.height))
       : first.height;
     const side = line && opposite(line.from.side);
     const meets = side
       ? pointOn({ x: 0, y: 0, width, height }, side)
-      : { x: width / 2, y: height / 2 };
+      : // A page starts at the pointer, because all of it is seldom in sight.
+        { x: width / 2, y: node.type === "page" ? 2 * GRID : height / 2 };
     const spot = box
       ? { x: toGrid(box.x), y: toGrid(box.y) }
       : at
@@ -268,7 +322,12 @@ export function Board({
             x: toGrid(at.x - meets.x),
             y: toGrid(at.y - meets.y),
           })
-        : openSpot(nodes, { width, height }, seen);
+        : openSpot(
+            nodes,
+            // The start of a page has to be in sight, and it can go on below.
+            { width, height: Math.min(height, toGrid(seen.height * 0.7)) },
+            seen,
+          );
     const id = newId();
     const created = {
       ...node,
@@ -298,19 +357,25 @@ export function Board({
     );
     return id;
   };
-  const write = (spot: Spot) =>
-    setEditing(put({ type: "text", text: "" }, spot));
+  const write = (spot: Spot) => startIn(put({ type: "text", text: "" }, spot));
+  const newPage = (spot: Spot) => {
+    // On the paper of the page that was in use last.
+    const last = nodes.findLast((node) => node.type === "page");
+    const paper = last?.paper ?? "dark";
+    startIn(put({ type: "page", text: "", paper }, spot));
+  };
 
   const addShape = (shape: Shape, spot: Spot) => {
     const id = put(emptyShape(shape), spot);
-    if (!isBare(shape)) setEditing(id);
+    if (!isBare(shape)) startIn(id);
   };
   const newGroup = (spot: Spot) =>
-    setEditing(put({ type: "group", label: "" }, spot));
+    startIn(put({ type: "group", label: "" }, spot));
   /** Makes what the tool is for, and gives the pointer back to choose and to move. */
   const make = (made: Made, spot: Spot) => {
     setTool("select");
     if (made === "card") write(spot);
+    else if (made === "page") newPage(spot);
     else if (made === "group") newGroup(spot);
     else addShape(made, spot);
   };
@@ -322,7 +387,7 @@ export function Board({
     focusLater(focusBoard);
   };
   /** Puts a diagram that was read of a text where there is room for it. */
-  const addDiagram = (diagram: Canvas) => {
+  const addDiagram = (diagram: Parts) => {
     const box = boundsOf(diagram.nodes)!;
     const { x, y } = openSpot(nodes, box, seen);
     const by = { x: x - box.x, y: y - box.y };
@@ -359,14 +424,19 @@ export function Board({
     const kind = itemOf(node)?.kind;
     return kind === "plan" || kind === "document";
   };
-  const edit = (id: string, end?: "from" | "to") => {
+  const edit = (id: string, end?: "from" | "to", at?: Point) => {
     const node = byId.get(id);
     setEditingEnd(end);
     if (canEdit(id)) {
       setChosen(new Set([id]));
-      setEditing(id);
+      startIn(id, at);
     } else if (node?.type === "item" && itemOf(node)) onOpen(node.itemId);
   };
+  const showDots = () =>
+    commit({
+      ...saved,
+      background: saved.background === "dots" ? "plain" : "dots",
+    });
   const stopEditing = () => {
     if (editingId === undefined) return;
     setEditing(undefined);
@@ -400,7 +470,7 @@ export function Board({
       label: "",
     } as const;
     grow({ nodes: [node], edges: [] }, (canvas) => canvas);
-    setEditing(id);
+    startIn(id);
   };
 
   const actions: BoardActions = {
@@ -412,6 +482,9 @@ export function Board({
     onEdit: edit,
     onOpen,
     onWrite: write,
+    onNewPage: newPage,
+    onPresent,
+    onDots: showDots,
     onPick: setPicking,
     onGroup: group,
     onShape: addShape,
@@ -450,6 +523,10 @@ export function Board({
   }
 
   // --- The pointer
+
+  /** Whether it is about a menu or a dialog over the board, which React tells the board of too. */
+  const isElsewhere = ({ target }: { readonly target: EventTarget }) =>
+    !board.current!.contains(target as Node);
 
   const pan = (event: PointerEvent) => {
     event.preventDefault();
@@ -646,7 +723,7 @@ export function Board({
 
   const onPointerDown = (event: PointerEvent) => {
     const { target, button } = event;
-    if (isWriting(target)) return;
+    if (isElsewhere(event) || isWriting(target)) return;
     const isHand = isSpace.current || tool === "hand";
     if (button === 1 || (button === 0 && isHand)) {
       focusBoard();
@@ -696,19 +773,21 @@ export function Board({
   };
 
   const onDoubleClick = (event: MouseEvent) => {
-    if (isWriting(event.target) || tool !== "select") return;
+    if (isElsewhere(event) || isWriting(event.target) || tool !== "select")
+      return;
     const id = partOf(event.target)?.dataset.part;
     const end = (event.target as Element).closest<HTMLElement>("[data-at]")
       ?.dataset.at as "from" | "to" | undefined;
     const isName = (event.target as Element).closest("[data-label]") !== null;
     const node = id && byId.get(id);
     // Within a group a card is written as anywhere else on the board.
-    if (id && !(node && isGroup(node) && !isName)) edit(id, end);
+    if (id && !(node && isGroup(node) && !isName))
+      edit(id, end, { x: event.clientX, y: event.clientY });
     else write({ at: pointAt(event) });
   };
 
   const onContextMenu = (event: MouseEvent) => {
-    if (isWriting(event.target)) return;
+    if (isElsewhere(event) || isWriting(event.target)) return;
     event.preventDefault();
     const id = partOf(event.target)?.dataset.part;
     if (id && !selected.has(id)) setChosen(new Set([id]));
@@ -749,6 +828,7 @@ export function Board({
 
   const onKeyDown = (event: KeyboardEvent) => {
     const { key, code, shiftKey } = event;
+    if (isElsewhere(event)) return;
     if (isWriting(event.target)) {
       const isLine = event.target instanceof HTMLTextAreaElement;
       const isDone = key === "Escape" || (key === "Enter" && isLine);
@@ -840,6 +920,8 @@ export function Board({
             return () => zoom((scale) => scale / 1.25);
           case "0":
             return () => zoom(() => 1);
+          case "'":
+            return shiftKey ? undefined : showDots;
           case "g":
             return shiftKey ? undefined : group;
           default:
@@ -868,7 +950,17 @@ export function Board({
     };
     const press = ({ key }: { readonly key?: string }) => {
       isTabbing.current = key === "Tab";
+      isByKey.current = key !== undefined;
     };
+    // Nothing scrolls the board, so it goes along itself when the keys lead the cursor out of sight.
+    document.addEventListener(
+      "selectionchange",
+      () => {
+        const cursor = isByKey.current && cursorIn(element);
+        if (cursor) setView((view) => keepInSight(view, cursor, element));
+      },
+      { signal },
+    );
     window.addEventListener("keydown", press, { signal, capture: true });
     window.addEventListener("pointerdown", () => press({}), {
       signal,
@@ -886,7 +978,7 @@ export function Board({
         { signal },
       );
     return () => listening.abort();
-  }, []);
+  }, [setView]);
 
   // --- The clipboard, and what is dragged here from the contents
 
@@ -896,7 +988,7 @@ export function Board({
     const some = pick(saved, selected);
     const words = some.nodes
       .map((node) =>
-        node.type === "text"
+        node.type === "text" || node.type === "page"
           ? node.text
           : node.type === "group"
             ? node.label
@@ -972,7 +1064,7 @@ export function Board({
       change(saved, id, (node) => {
         if (node.type === "group") return { ...node, label: text };
         if (node.type === "shape") return grown(written(node, part, text));
-        if (node.type !== "text") return node;
+        if (node.type !== "text" && node.type !== "page") return node;
         const isHigher = element.offsetHeight > node.height;
         const height = isHigher ? Math.min(20_000, needed) : node.height;
         return { ...node, text, height };
@@ -1021,13 +1113,15 @@ export function Board({
         data-tool={isSpaceHeld ? "hand" : isMaking(tool) ? "make" : tool}
         className={styles.board}
         style={{
+          backgroundImage: canvas.background === "plain" ? "none" : undefined,
           backgroundSize: `${spacing}px ${spacing}px`,
           backgroundPosition: `${view.x - spacing / 2}px ${view.y - spacing / 2}px`,
         }}
         onPointerDown={onPointerDown}
         // The focus and the selection of words were seen to when the pointer was pressed.
         onMouseDown={(event) => {
-          if (!isWriting(event.target)) event.preventDefault();
+          if (!isElsewhere(event) && !isWriting(event.target))
+            event.preventDefault();
         }}
         onDoubleClick={onDoubleClick}
         onContextMenu={onContextMenu}
@@ -1157,6 +1251,7 @@ export function Board({
                       ? {
                           onText: (text, part) => type(node.id, text, part),
                           most: MOST_TEXT - textLength(saved) + lengthOf(node),
+                          at: editingAt,
                         }
                       : undefined
                   }
@@ -1236,6 +1331,8 @@ export function Board({
         onZoom={zoom}
         onPointed={focusBoard}
         onShowAll={actions.onShowAll}
+        hasDots={canvas.background === "dots"}
+        onDots={showDots}
         onUndo={undo}
         onRedo={redo}
       />

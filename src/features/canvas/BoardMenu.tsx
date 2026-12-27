@@ -16,6 +16,7 @@ import {
   colour,
   colourOf,
   type Ids,
+  onPaper,
 } from "./boardState";
 import { colours } from "./colours";
 import styles from "./Controls.module.css";
@@ -23,6 +24,7 @@ import type { Point } from "./geometry";
 import { ShapeIcon } from "./ShapeContent";
 import { hasRows, isBare, flowShapes, table, umlShapes } from "./shapes";
 import type { CanvasEdge } from "../../ipc/types/CanvasEdge";
+import type { Paper } from "../../ipc/types/Paper";
 import type { Shape } from "../../ipc/types/Shape";
 import { grown } from "./boardState";
 
@@ -37,6 +39,10 @@ export interface BoardActions {
   readonly onEdit: (id: string, end?: "from" | "to") => void;
   readonly onOpen: (itemId: string) => void;
   readonly onWrite: (spot: Spot) => void;
+  readonly onNewPage: (spot: Spot) => void;
+  /** Shows a page over the whole screen. */
+  readonly onPresent: (pageId: string) => void;
+  readonly onDots: () => void;
   /** Asks which item a new card shows. */
   readonly onPick: (spot: Spot) => void;
   /** Puts a group around what is selected. */
@@ -81,6 +87,30 @@ export function colourItems({ canvas, selected, onChange }: BoardActions) {
       name={name}
       isCurrent={now === id}
       onAction={() => onChange(colour(canvas, selected, id))}
+    />
+  ));
+}
+
+const papers: readonly { readonly id: Paper; readonly name: string }[] = [
+  { id: "light", name: "Light" },
+  { id: "dark", name: "Dark" },
+];
+
+/** The papers, as items of a menu, when pages alone are selected. */
+export function paperItems({ canvas, selected, onChange }: BoardActions) {
+  const chosen = [...canvas.nodes, ...canvas.edges].filter(({ id }) =>
+    selected.has(id),
+  );
+  const now = chosen.map((part) =>
+    "type" in part && part.type === "page" ? part.paper : undefined,
+  );
+  if (now.length === 0 || now.includes(undefined)) return undefined;
+  return papers.map(({ id, name }) => (
+    <MenuItem
+      key={id}
+      name={name}
+      isCurrent={now.every((paper) => paper === id)}
+      onAction={() => onChange(onPaper(canvas, selected, id))}
     />
   ));
 }
@@ -302,6 +332,11 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         onAction={() => on.onWrite(spot)}
       />
       <MenuItem
+        icon={<Icon name="page" />}
+        name="Add a page"
+        onAction={() => on.onNewPage(spot)}
+      />
+      <MenuItem
         icon={<Icon name="document" />}
         name="Add an item…"
         onAction={() => on.onPick(spot)}
@@ -359,6 +394,13 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
           shortcut="⇧1"
           onAction={on.onShowAll}
         />
+        <MenuItem
+          icon={<Icon name="dots" />}
+          name="Dots in the background"
+          shortcut="⌘’"
+          isCurrent={canvas.background === "dots"}
+          onAction={on.onDots}
+        />
       </ContextMenu>
     );
 
@@ -367,6 +409,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
   const item = nodes.length === 1 ? on.itemOf(nodes[0]) : undefined;
   const relations = nodes.length === 0 ? relationItems(on) : undefined;
   const kinds = kindItems(on);
+  const papers = paperItems(on);
   return (
     <ContextMenu label="Selection" at={at} onClose={onClose}>
       {item && (
@@ -390,9 +433,21 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
           onAction={() => on.onEdit(only)}
         />
       )}
+      {only && papers && (
+        <MenuItem
+          icon={<Icon name="present" />}
+          name="Present"
+          onAction={() => on.onPresent(only)}
+        />
+      )}
       <Submenu icon={<Icon name="palette" />} name="Colour">
         {colourItems(on)}
       </Submenu>
+      {papers && (
+        <Submenu icon={<Icon name="paper" />} name="Paper">
+          {papers}
+        </Submenu>
+      )}
       {kinds && (
         <Submenu icon={<Icon name="shape" />} name="Shape">
           {kinds}

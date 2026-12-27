@@ -64,10 +64,23 @@ const card = (last: number, x: number, text: string): CanvasNode => ({
   text,
 });
 
+const page = (last: number, x: number, text: string): CanvasNode => ({
+  ...(card(last, x, text) as Extract<CanvasNode, { type: "text" }>),
+  type: "page",
+  width: 760,
+  height: 1080,
+  paper: "dark",
+});
+
 let kept: Item[];
 /** Puts a canvas with these on it into the project. */
 function draw(nodes: CanvasNode[], edges: Canvas["edges"] = []) {
-  const content = { kind: "canvas", nodes, edges } as const;
+  const content = {
+    kind: "canvas",
+    nodes,
+    edges,
+    background: "dots",
+  } as const;
   kept = [raft, item(11, { title: "How it works", content })];
 }
 const now = () => kept[1].details.content as Canvas;
@@ -170,7 +183,7 @@ describe("a canvas", () => {
     await screen.findByRole("heading", { level: 1, name: "Sketch" });
     expect(kept.at(-1)!.details).toEqual({
       title: "Sketch",
-      content: { kind: "canvas", nodes: [], edges: [] },
+      content: { kind: "canvas", nodes: [], edges: [], background: "dots" },
     });
     expect(screen.getByText(/Double-click anywhere/)).toBeDefined();
   });
@@ -626,6 +639,108 @@ describe("a diagram on a canvas", () => {
   });
 });
 
+describe("a page on a canvas", () => {
+  const field = () => screen.findByRole("textbox", { name: "Page" });
+
+  it("should be made by its key, and written as a document is", async () => {
+    draw([]);
+    (await show()).focus();
+    await user.keyboard("p{Enter}");
+    await user.click(await field());
+    await user.paste("## Notes\n\n- [ ] Ask Lina");
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { type: "page", paper: "dark", text: "## Notes\n\n- [ ] Ask Lina" },
+      ]),
+    );
+
+    await user.keyboard("{Enter}{Enter}/");
+    const kinds = await screen.findByRole("listbox", { name: "Add" });
+    // What only a text that can be presented has.
+    await user.click(
+      within(kinds).getByRole("option", { name: "Screen break" }),
+    );
+
+    expect(await field()).toBeDefined();
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { text: expect.stringContaining("<!-- pagebreak -->") as string },
+      ]),
+    );
+  });
+
+  it("should change its paper, and give it to the next page", async () => {
+    draw([page(20, 0, "# Raft")]);
+    await show();
+    press(part("Page: Raft"));
+    await user.click(screen.getByRole("button", { name: "Paper" }));
+    await user.click(screen.getByRole("menuitem", { name: "Light" }));
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([{ paper: "light" }]),
+    );
+
+    await user.keyboard("p{Enter}");
+
+    await waitFor(() =>
+      expect(now().nodes).toMatchObject([
+        { paper: "light", text: "# Raft" },
+        { paper: "light", text: "" },
+      ]),
+    );
+  });
+
+  it("should fill the screen when it is presented", async () => {
+    draw([page(20, 0, "Before\n\n## One leader")]);
+    await show();
+    press(part("Page: Before"));
+    await user.click(screen.getByRole("button", { name: "Present" }));
+
+    const shown = await screen.findByRole("dialog", {
+      name: "Presenting How it works",
+    });
+    expect(await within(shown).findByText("Before")).toBeDefined();
+    await user.keyboard("{ArrowRight}");
+    expect(within(shown).getByText("One leader")).toBeDefined();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should draw every hostile text as text", async () => {
+    draw(hostileSamples.map(({ text }, at) => page(100 + at, at * 800, text)));
+    await show();
+
+    await waitFor(() =>
+      hostileSamples.forEach(({ words }, at) =>
+        expect(
+          board().querySelector(`[data-part="${id(100 + at)}"]`)!.textContent,
+        ).toContain(words.split("\n")[0].trim()),
+      ),
+    );
+    expect(
+      board().querySelector("a, img, script, iframe, form, meta, style"),
+    ).toBeNull();
+    expect("hostile" in window).toBe(false);
+  });
+});
+
+describe("the background of a canvas", () => {
+  it("should be without dots when the person wants it, and take them back", async () => {
+    draw([card(20, 0, "One")]);
+    (await show()).focus();
+    await user.click(screen.getByRole("button", { name: "Hide the dots" }));
+    await waitFor(() => expect(now().background).toBe("plain"));
+    expect(board().style.backgroundImage).toBe("none");
+
+    await user.keyboard("{Meta>}'{/Meta}");
+    await waitFor(() => expect(now().background).toBe("dots"));
+    expect(board().style.backgroundImage).toBe("");
+    await user.keyboard("{Meta>}z{/Meta}");
+
+    await waitFor(() => expect(now().background).toBe("plain"));
+  });
+});
+
 describe("a canvas that somebody else wrote", () => {
   it("should draw every hostile text as text", async () => {
     draw(hostileSamples.map(({ text }, at) => card(100 + at, at * 300, text)));
@@ -698,6 +813,7 @@ describe("a canvas that somebody else wrote", () => {
           fields: ["+id: string"],
           methods: ["+place() void"],
         },
+        page(24, 1600, "# Raft\n\n- [x] Elect"),
         card(23, 1200, "```mermaid\nsequenceDiagram\n  Ada->>Bob: Hello\n```"),
       ],
       [
