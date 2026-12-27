@@ -78,7 +78,8 @@ src/                the page
 ```
 
 `e2e/` holds the tests that drive the built app, under the profile `e2e`, which keeps its files apart from a person's. Each
-file there passes alone and in any order. The window of that build stays in front, because a Mac draws no other.
+file there passes alone and in any order. The window of that build stays in front, because a Mac draws no other, and
+`src-tauri/src/unseen.js` gives its page the frames that do not come while another app is in full screen.
 
 `eslint.config.js` holds which part of the page may import which. No two files of a folder have names that differ in case
 alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other. `fileNames.test.ts` checks it.
