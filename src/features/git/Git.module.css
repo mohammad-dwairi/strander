@@ -272,17 +272,13 @@
 }
 
 .form {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 10px;
   margin-top: auto;
   padding: 10px 14px 14px;
   border-top: 1px solid var(--line-soft);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 10px;
 }
 
 .page {

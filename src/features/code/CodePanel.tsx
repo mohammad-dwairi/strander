@@ -9,6 +9,7 @@ import {
 } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { Button as TextButton, IconButton } from "../../components/Button";
+import { Buttons } from "../../components/Buttons";
 import { Icon } from "../../components/Icon";
 import { Menu, MenuItem, MenuLine } from "../../components/Menu";
 import type { Codebase } from "../../ipc/types/Codebase";
@@ -145,9 +146,11 @@ export function CodePanel({
             Link the folder of your code to read and change it beside your plans
             and documents.
           </p>
-          <TextButton kind="primary" onPress={onLink}>
-            Link a codebase…
-          </TextButton>
+          <Buttons>
+            <TextButton kind="primary" onPress={onLink}>
+              Link a codebase…
+            </TextButton>
+          </Buttons>
         </div>
       )}
       {place && git.data && (

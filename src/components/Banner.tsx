@@ -16,18 +16,26 @@ export interface BannerProps {
 
 /** Says that something failed, and is read out when it appears. */
 export function Banner({ children, onRetry, actions = [] }: BannerProps) {
+  const all = onRetry
+    ? [{ name: "Try again", onPress: onRetry }, ...actions]
+    : actions;
   return (
-    <div role="alert" className={styles.banner}>
-      <span className={styles.icon}>
-        <Icon name="warning" />
-      </span>
-      <p className={styles.words}>{children}</p>
-      {onRetry && <Button onPress={onRetry}>Try again</Button>}
-      {actions.map(({ name, onPress }) => (
-        <Button key={name} onPress={onPress}>
-          {name}
-        </Button>
-      ))}
+    <div role="alert" className={styles.place}>
+      <div className={styles.banner}>
+        <span className={styles.icon}>
+          <Icon name="warning" />
+        </span>
+        <p className={styles.words}>{children}</p>
+        {all.length > 0 && (
+          <div className={styles.actions}>
+            {all.map(({ name, onPress }) => (
+              <Button key={name} onPress={onPress}>
+                {name}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

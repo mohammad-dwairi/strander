@@ -322,6 +322,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   project, such as `--under-way`, the kinds and Git's. The red one is nearer to clay there, so that nothing looks like a button that
   deletes. A new colour of projects gets its rules at the end of `tokens.css`, and a line in `contrast.test.ts`.
 - **A view has one button that is filled**, for what a person comes to do there.
+- **The buttons of a form, a dialog or an empty panel** stand in `components/Buttons.tsx`: at both ends, the main one last, at the
+  right, and "Cancel" or what does more at the left. In a narrow place they fill the width, one alone too. A `Banner` does the same with its own.
 - **The app is dark or light**, or as the Mac is. The person chooses it in the menu of the gear, and it is dark until then.
   `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. `public/firstTheme.js` does the same
   before the first drawing, so that no launch flashes in the other theme. No component asks for the
