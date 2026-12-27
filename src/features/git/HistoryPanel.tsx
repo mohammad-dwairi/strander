@@ -142,7 +142,13 @@ function WorktreesView({
             onOpen({ id: chosen.id, name: nameOf(chosen.folder) }, path)
           }
           onShowCommits={(branch) =>
-            onView({ ...view, hasWorktrees: false, branch, find: "" })
+            onView({
+              ...view,
+              hasWorktrees: false,
+              branch,
+              find: "",
+              author: "",
+            })
           }
         />
       )}

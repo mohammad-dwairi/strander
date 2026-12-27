@@ -221,6 +221,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   it out. `git/log.rs` gives the commits in parts of 200, in Git's own order, because any other order reads the whole history first. They
   are read again once a branch moves, and not every two seconds. A search goes through the messages, and a start of a hash finds its commit. A
   merge is compared with its first parent.
+- **The graph** beside the commits says what leads to what, `features/git/graph.ts`, in the page alone and out of the commits that are listed. A line keeps
+  its lane until the commit that it leads to, and twelve lanes are drawn at most. Its colours, `--graph-*`, only tell the lines apart. It is not there while a person looks for a message, a hash
+  or an author, because what leads to what is not among those then. The menu of a commit starts a branch there, which is checked out, and lists the commits of its author.
 - **The worktrees** take turns with the commits in the panel "Git", `git/worktree.rs` and `WorktreeList.tsx`, because agents work in them. Each row
   has what is checked out, its folder, its last commit and how many files are changed. That a worktree exists is read in the linked folder. What
   is in the others is read only once the person allowed it, for each codebase, `reads_worktrees`, and this can be taken back in the menu of the panel.

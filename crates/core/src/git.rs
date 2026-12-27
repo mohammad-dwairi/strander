@@ -211,7 +211,8 @@ impl Repository {
     }
 
     /// The commits of a branch, or of every branch and tag, the newest first, without the first `skip` of them. With `find`
-    /// it gives those that have it in their message, and the one that it is the start of the hash of.
+    /// it gives those that have it in their message, and the one that it is the start of the hash of. With `author` it gives those
+    /// alone whose author has it in their name or address.
     ///
     /// # Errors
     ///
@@ -220,6 +221,7 @@ impl Repository {
         &self,
         branch: Option<&BranchName>,
         find: Option<&Line<250>>,
+        author: Option<&Line<250>>,
         skip: u32,
     ) -> Result<Commits, GitError> {
         let from = match branch {
@@ -245,17 +247,17 @@ impl Repository {
         };
         let git = Program::reading(&self.0).await?;
         let find = find.map(Line::as_str);
+        let author = author.map(|author| format!("--author={}", author.as_str()));
         let named = match find.filter(|find| log::is_hash(find)) {
-            Some(start) => commit_named(&git, start).await?,
+            Some(start) => commit_named(&git, start, author.as_deref()).await?,
             None => None,
         };
         let count = format!("--max-count={}", log::PART + 1);
         let skipped = format!("--skip={skip}");
         let grep = find.map(|find| format!("--grep={find}"));
         let mut options = vec![&*count, &*skipped];
-        if let Some(grep) = &grep {
-            options.extend([grep, "--fixed-strings", "--regexp-ignore-case"]);
-        }
+        options.extend(grep.as_deref());
+        options.extend(author.as_deref());
         options.extend(from.iter().map(String::as_str));
         let done = log_of(&git, &options).await?;
         let mut commits = Commit::parse_all(&done.output);
@@ -281,7 +283,7 @@ impl Repository {
     /// Fails when there is no such commit.
     pub async fn commit_read(&self, id: &CommitId) -> Result<CommitRead, GitError> {
         let git = Program::reading(&self.0).await?;
-        let commit = (commit_named(&git, id.as_str()).await?).ok_or(GitError::NoCommit)?;
+        let commit = (commit_named(&git, id.as_str(), None).await?).ok_or(GitError::NoCommit)?;
         let message = git
             .run(&[
                 "log",
@@ -428,21 +430,25 @@ impl Repository {
         Ok(())
     }
 
-    /// Starts a branch at what is checked out, and checks it out.
+    /// Starts a branch at a commit, or at what is checked out when there is none, and checks it out.
     ///
     /// # Errors
     ///
     /// Fails when there is one of that name, and when Git takes no such name.
-    pub async fn create_branch(&self, name: &BranchName) -> Result<(), GitError> {
+    pub async fn create_branch(
+        &self,
+        name: &BranchName,
+        at: Option<&CommitId>,
+    ) -> Result<(), GitError> {
         self.state_to_change().await?;
         let git = Program::acting(&self.0)?;
         let check = ["check-ref-format", "--branch", name.as_str()];
         if !git.run(&check).await?.is_well {
             return Err(GitError::NoBranchName);
         }
-        git.run(&["switch", "--create", name.as_str()])
-            .await?
-            .well()?;
+        let mut args = vec!["switch", "--no-track", "--create", name.as_str()];
+        args.extend(at.map(CommitId::as_str));
+        git.run(&args).await?.well()?;
         Ok(())
     }
 
@@ -560,6 +566,11 @@ async fn log_of(git: &Program, options: &[&str]) -> Result<Done, GitError> {
         "--encoding=UTF-8",
         // Else the settings could have it start a program for each commit.
         "--no-show-signature",
+        // An author is looked for under the name that is shown.
+        "--no-mailmap",
+        // What is looked for is text and no pattern.
+        "--fixed-strings",
+        "--regexp-ignore-case",
         &format,
     ];
     args.extend(options);
@@ -569,8 +580,12 @@ async fn log_of(git: &Program, options: &[&str]) -> Result<Done, GitError> {
     if done.is_cut { Ok(done) } else { done.well() }
 }
 
-/// The commit whose hash starts with `start`, unless there is none or more than one.
-async fn commit_named(git: &Program, start: &str) -> Result<Option<Commit>, GitError> {
+/// The commit whose hash starts with `start`, unless there is none or more than one, or `author` leaves it out.
+async fn commit_named(
+    git: &Program,
+    start: &str,
+    author: Option<&str>,
+) -> Result<Option<Commit>, GitError> {
     let object = format!("{start}^{{commit}}");
     let done = git
         .run(&["rev-parse", "--verify", "--quiet", &object])
@@ -580,7 +595,10 @@ async fn commit_named(git: &Program, start: &str) -> Result<Option<Commit>, GitE
     if !done.is_well || !id.starts_with(&start.to_ascii_lowercase()) {
         return Ok(None);
     }
-    let done = log_of(git, &["--max-count=1", &id]).await?;
+    let mut options = vec!["--no-walk"];
+    options.extend(author);
+    options.push(&id);
+    let done = log_of(git, &options).await?;
     Ok(Commit::parse_all(&done.output).pop())
 }
 

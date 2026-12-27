@@ -214,7 +214,11 @@ describe("Git in the built app", () => {
     git("commit", "--allow-empty", "-m", `Past ${own}`);
     await expect(row(`Past ${own}`)).toExist();
 
-    await $("input[type=search]").setValue(`ask once ${own}`);
+    expect(await styleOf("path[data-line='0']", "stroke")).toBe(
+      "rgb(127, 168, 255)",
+    );
+
+    await $("input[placeholder='Message or hash']").setValue(`ask once ${own}`);
     await expect(row(said)).not.toExist();
     await row(`Ask once ${own}`).click();
     const details = $("section[aria-label='Commit details']");
@@ -226,6 +230,16 @@ describe("Git in the built app", () => {
     await expect($("main article")).toHaveText(
       expect.stringContaining("Before"),
     );
+    await expect($("path[data-line]")).not.toExist();
+
+    await row(`Ask once ${own}`).click();
+    await browser.keys(["Shift", "F10"]);
+    await $(`.//*[@role="menuitem"][contains(., "New branch from")]`).click();
+    await $("[role=dialog] input").setValue(`from-${own}`);
+    await $("button*=Create branch").click();
+    await $("[role=dialog]").waitForExist({ reverse: true });
+    expect(git("log", "-1", "--format=%s").trim()).toBe(`Ask once ${own}`);
+    git("switch", BRANCH);
     git("reset", "--soft", "HEAD~2");
     await $("button[aria-label='Hide Git']").click();
     await expect(commits).not.toExist();

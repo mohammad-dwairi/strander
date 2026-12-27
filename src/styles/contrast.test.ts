@@ -173,6 +173,13 @@ const pairs: readonly Pair[] = [
   ["kind-canvas", 3, grounds],
   ["kind-scratch", 3, grounds],
   ["kind-tracker", 3, grounds],
+  ...["blue", "yellow", "purple", "green", "orange", "cyan"].map(
+    (name): Pair => [
+      `graph-${name}`,
+      3,
+      ["bg-panel", "bg-row-hover", "bg-row-selected"],
+    ],
+  ),
   // The name of a group on its colour, and the label of a line in its own.
   ["bg-panel", 4.5, ofCanvas],
   ...ofCanvas.map((ink): Pair => [ink, 4.5, ["bg-panel", `${ink}-ground`]]),

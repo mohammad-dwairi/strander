@@ -14,6 +14,10 @@ branch: string | null,
  */
 find: string | null, 
 /**
+ * What the name or the address of their author has in it, or nothing for everybody.
+ */
+author: string | null, 
+/**
  * How many of them to pass over.
  */
 skip: number, };

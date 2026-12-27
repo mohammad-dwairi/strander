@@ -8,6 +8,8 @@ export interface HistoryView {
   readonly branch?: string;
   /** What is typed to find a commit. */
   readonly find: string;
+  /** What is typed to find the commits of an author. */
+  readonly author: string;
   /** The hash of the commit whose details are shown. */
   readonly commit?: string;
   /** Whether the worktrees are shown, and not the commits. */
@@ -16,7 +18,7 @@ export interface HistoryView {
   readonly worktree?: string;
 }
 
-export const wholeHistory: HistoryView = { find: "" };
+export const wholeHistory: HistoryView = { find: "", author: "" };
 
 /** As much of a hash as people name a commit by. */
 export const shortHash = (hash: string) => hash.slice(0, 7);

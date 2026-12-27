@@ -39,6 +39,9 @@ pub struct CommitsOfCodebase {
     /// What their message has in it, or the start of the hash of one, or nothing for all of them.
     #[ts(type = "string | null")]
     find: Option<Line<250>>,
+    /// What the name or the address of their author has in it, or nothing for everybody.
+    #[ts(type = "string | null")]
+    author: Option<Line<250>>,
     /// How many of them to pass over.
     skip: u32,
 }
@@ -114,6 +117,19 @@ pub struct BranchOfCodebase {
     name: BranchName,
 }
 
+/// A branch to start.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct NewBranch {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    name: BranchName,
+    /// The commit that it starts at, or nothing for what is checked out.
+    #[ts(type = "string | null")]
+    at: Option<CommitId>,
+}
+
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -184,7 +200,12 @@ pub async fn list_commits(
     let Checked(args) = args;
     let repository = args.codebase.repository(&records).await?;
     Ok(repository
-        .commits(args.branch.as_ref(), args.find.as_ref(), args.skip)
+        .commits(
+            args.branch.as_ref(),
+            args.find.as_ref(),
+            args.author.as_ref(),
+            args.skip,
+        )
         .await?)
 }
 
@@ -282,11 +303,13 @@ pub async fn list_branches(
 #[tauri::command]
 pub async fn create_branch(
     records: State<'_, Records>,
-    args: Checked<BranchOfCodebase>,
+    args: Checked<NewBranch>,
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
     let repository = args.codebase.repository(&records).await?;
-    Ok(repository.create_branch(&args.name).await?)
+    Ok(repository
+        .create_branch(&args.name, args.at.as_ref())
+        .await?)
 }
 
 /// Checks out a branch.
