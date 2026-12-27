@@ -111,8 +111,6 @@ fn import_items(
     let twice = |error| twice(&name, error, RecordError::ItemsDamaged);
     let mut file = items_file::Document::read(&path, at.project)
         .map_err(|error| refused(&name, error, RecordError::ItemsDamaged))?;
-    // A folder can be older than the one it is in, which SQLite takes until the end of the transaction alone.
-    transaction.pragma_update(None, "defer_foreign_keys", true)?;
     for folder in &file.folders {
         folders::insert(transaction, at, folder).map_err(twice)?;
     }
