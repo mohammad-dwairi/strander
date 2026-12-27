@@ -23,6 +23,12 @@ const REMOTE = 10_000;
 
 /** Everything that was asked of GitHub for a codebase. */
 const ofCodebase = (codebaseId: string) => ["github", codebaseId];
+/** A review is a record, which is read again once an app wrote in it. */
+const reviewKey = ({ id }: CodebaseOfProject, number: number) => [
+  "review",
+  id,
+  number,
+];
 
 /** Where the pull requests of a codebase are, or null when it has no remote. Nothing goes online for it. */
 export function useGitHubPlace(codebase: CodebaseOfProject) {
@@ -89,7 +95,7 @@ export function usePullRequestFile(
 /** What the person wants to say of a pull request and did not send yet. It is on this Mac. */
 export function useReview(codebase: CodebaseOfProject, number: number) {
   return useQuery({
-    queryKey: [...ofCodebase(codebase.id), "review", number],
+    queryKey: reviewKey(codebase, number),
     queryFn: () => call("read_review", { codebase, number }),
     staleTime: Infinity,
   });
@@ -101,7 +107,7 @@ export function useWriteReview(codebase: CodebaseOfProject, number: number) {
   const at = { codebase, number };
   const onSuccess = (review: Review) => {
     noteSaved(cache, codebase.workspaceId);
-    cache.setQueryData([...ofCodebase(codebase.id), "review", number], review);
+    cache.setQueryData(reviewKey(codebase, number), review);
   };
   return {
     keep: useMutation({
@@ -142,7 +148,7 @@ export function useWriteReview(codebase: CodebaseOfProject, number: number) {
       // A part of it can be on GitHub already.
       onError: () =>
         cache.invalidateQueries({
-          queryKey: [...ofCodebase(codebase.id), "review", number],
+          queryKey: reviewKey(codebase, number),
         }),
     }),
   };

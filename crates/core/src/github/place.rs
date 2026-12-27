@@ -4,6 +4,10 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::TS;
 
+use super::GitHubError;
+use crate::git::{GitError, Repository};
+use crate::records::Codebase;
+
 const HOST: &str = "github.com";
 /// Where GitHub takes SSH too, for networks that let nothing else through.
 const SSH_HOST: &str = "ssh.github.com";
@@ -97,6 +101,29 @@ pub fn place(remotes: &[(String, String)]) -> Option<GitHubPlace> {
         .collect();
     all.sort_by_key(|place| (place.repository.is_none(), rank(&place.remote)));
     all.into_iter().next()
+}
+
+/// The same of a linked codebase, or nothing when it has no Git. Nothing goes over the network for it.
+///
+/// # Errors
+///
+/// Fails when Git cannot say its remotes.
+pub async fn place_of(codebase: &Codebase) -> Result<Option<GitHubPlace>, GitError> {
+    match Repository::at(codebase.folder.as_path()) {
+        Some(repository) => Ok(place(&repository.remotes().await?)),
+        None => Ok(None),
+    }
+}
+
+/// The repository that the person turned this on for. When the remote leads to another one since, they are asked again.
+///
+/// # Errors
+///
+/// Fails with [`GitHubError::NotAllowed`] when there is none, and as [`place_of`] does.
+pub async fn allowed(codebase: &Codebase) -> Result<GitHubRepository, GitHubError> {
+    let repository = place_of(codebase).await?.and_then(|place| place.repository);
+    let is_allowed = repository == codebase.pull_requests_of;
+    (repository.filter(|_| is_allowed)).ok_or(GitHubError::NotAllowed)
 }
 
 /// The server and the path of an address that Git takes, without the name and the key that can stand in it.

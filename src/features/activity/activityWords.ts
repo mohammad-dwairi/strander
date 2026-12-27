@@ -44,6 +44,7 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   ticket: "a tracker item",
   criterion: "a criterion",
   comment: "a comment",
+  reviewcomment: "a comment of a review",
 };
 
 const list = new Intl.ListFormat("en-GB");
@@ -53,7 +54,11 @@ export const titleOf = (place: ActivityOfPlace) =>
   place.in === "personal" ? "Personal" : place.title;
 
 const idOf = (place: ActivityOfPlace) =>
-  place.in === "personal" ? undefined : place.id;
+  place.in === "personal"
+    ? undefined
+    : place.in === "pull-request"
+      ? place.title
+      : place.id;
 
 function partWords(place: ActivityOfPlace, parts: readonly string[]) {
   if (place.in === "ticket") {
@@ -82,7 +87,12 @@ function partWords(place: ActivityOfPlace, parts: readonly string[]) {
 
 /** What was done, in a few words: "Changed Steps" or "Moved PAY-12 to Doing". */
 export function didWords({ did, place }: Activity) {
-  const name = place.in === "ticket" ? place.name : "it";
+  const name =
+    place.in === "ticket"
+      ? place.name
+      : place.in === "pull-request"
+        ? `#${place.number}`
+        : "it";
   switch (did.do) {
     case "create":
       return `Created ${name}`;
@@ -93,7 +103,9 @@ export function didWords({ did, place }: Activity) {
     case "reorder":
       return `Moved ${name} in its list`;
     case "comment":
-      return `Commented on ${name}`;
+      return place.in === "pull-request"
+        ? `Drafted a comment on ${name}`
+        : `Commented on ${name}`;
     case "add-criterion":
       return `Added a criterion to ${name}`;
     case "change-criterion":

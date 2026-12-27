@@ -213,7 +213,7 @@ pub(super) fn delete_all_of(
     Ok(())
 }
 
-fn delete_comment(
+pub(super) fn delete_comment(
     transaction: &Transaction<'_>,
     operation: &Operation<'_>,
     id: Id,

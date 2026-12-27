@@ -39,6 +39,12 @@ pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result
     } else {
         says["note"] = "The person is on their Home, in no project.".into();
     }
+    if let Some(pull) = &open.pull_request {
+        says["pull_request"] = json!({
+            "number": pull.number,
+            "note": "The person has it on screen. read_pull_request reads it.",
+        });
+    }
     if let Some(id) = open.record_id {
         // What was just deleted is not open any more.
         says["on_screen"] = on_screen(records, id).await.unwrap_or(Value::Null);

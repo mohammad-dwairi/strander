@@ -197,6 +197,7 @@ fn activity_of(
         Record::Sprint => tracker_place(transaction, tracker_with(transaction, "sprints", id)?)?,
         Record::Criterion => of_part(transaction, "criteria", id)?,
         Record::Comment => of_part(transaction, "comments", id)?,
+        Record::ReviewComment => review_place(transaction, id)?,
         Record::Project | Record::Folder | Record::Reminder => {
             named_place(transaction, kept.record, id)?
         }
@@ -257,9 +258,9 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
     let did = match (kept.record, kept.action, &kept.before, &kept.after) {
         (Record::Link | Record::Reference, Action::Create, ..) => Did::Link,
         (Record::Link | Record::Reference, Action::Delete, ..) => Did::Unlink,
-        (Record::Comment, Action::Create, _, Some(_)) => Did::Comment,
+        (Record::Comment | Record::ReviewComment, Action::Create, _, Some(_)) => Did::Comment,
         (Record::Criterion, Action::Create, _, Some(_)) => Did::AddCriterion,
-        (Record::Comment, Action::Change, _, Some(_)) => Did::ChangeComment,
+        (Record::Comment | Record::ReviewComment, Action::Change, _, Some(_)) => Did::ChangeComment,
         (Record::Criterion, Action::Change, Some(before), Some(after)) => {
             let text = after["text"].as_str().unwrap_or_default().to_owned();
             match before["text"] == after["text"] {
@@ -398,6 +399,26 @@ fn ticket_place(
                 kind: row.get("kind").map(|Word(kind)| kind)?,
                 title: row.get("title")?,
                 name: row.get("name")?,
+            })
+        })
+        .optional()?)
+}
+
+/// The pull request that a comment of a review is about.
+fn review_place(
+    transaction: &Transaction<'_>,
+    comment: Id,
+) -> Result<Option<ActivityOfPlace>, RecordError> {
+    Ok(transaction
+        .prepare_cached(
+            "SELECT codebase_id, pull_request, format('%s #%d', repository, pull_request) AS title
+             FROM review_comments JOIN reviews ON reviews.id = review_id WHERE review_comments.id = ?1",
+        )?
+        .query_row([comment], |row| {
+            Ok(ActivityOfPlace::PullRequest {
+                codebase_id: row.get("codebase_id")?,
+                number: row.get("pull_request")?,
+                title: row.get("title")?,
             })
         })
         .optional()?)

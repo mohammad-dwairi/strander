@@ -13,7 +13,7 @@ const VERSION: u64 = 2;
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
 /// `ApprovalDialog.tsx`.
-pub(crate) const COVERS: u32 = 2;
+pub(crate) const COVERS: u32 = 3;
 /// The identifier of Strander itself, which has no other word in its name.
 const IDENTIFIER: &str = "io.dwairi.strander";
 
@@ -282,6 +282,12 @@ mod tests {
                 "change_comment",
                 "change_criterion",
                 "unlink",
+            ],
+            &[
+                "read_pull_request",
+                "read_pull_request_file",
+                "comment_on_pull_request",
+                "change_review_comment",
             ],
         ];
         let mut covered = covered.concat();

@@ -68,7 +68,7 @@ export function AgentWorkProvider({
 }
 
 const isOf = (place: ActivityOfPlace | undefined, id: string) =>
-  place !== undefined && place.in !== "personal" && place.id === id;
+  place !== undefined && "id" in place && place.id === id;
 
 /** The dot beside the name of what an app works on now. */
 export function AgentHere({ id }: { readonly id: string }) {
