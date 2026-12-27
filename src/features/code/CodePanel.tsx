@@ -17,7 +17,7 @@ import type { CodeFolder } from "../../ipc/types/CodeFolder";
 import type { CommandError } from "../../ipc/types/CommandError";
 import { errorWords } from "../words";
 import styles from "./CodePanel.module.css";
-import { type ChangeColour, coloursOf } from "../git/changes";
+import { type ChangeColour, coloursOf, namesColour } from "../git/changes";
 import { GitBar } from "../git/GitBar";
 import { GitError } from "../git/GitProblem";
 import { useGitState } from "../git/queries";
@@ -169,6 +169,7 @@ export function CodePanel({
           key={codebase.id}
           codebase={place}
           colours={coloursOf(git.data?.changes)}
+          ignored={git.data?.ignored}
           name={codebaseName(codebase)}
           openPath={openPath}
           onOpen={onOpen}
@@ -185,6 +186,8 @@ interface FilesProps {
   readonly codebase: CodebaseOfProject;
   readonly name: string;
   readonly colours: ReadonlyMap<string, ChangeColour>;
+  /** The ways of what Git ignores. */
+  readonly ignored?: readonly string[];
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
   readonly open: ReadonlySet<string>;
@@ -211,6 +214,7 @@ function Files({
   codebase,
   name,
   colours,
+  ignored,
   openPath,
   onOpen,
   open,
@@ -249,6 +253,7 @@ function Files({
     if (!isSeen) box.scrollTop = top - (box.clientHeight - ROW_HEIGHT) / 2;
   });
 
+  const allIgnored = new Set(ignored);
   const folders = new Map(foldersIn(rows));
   // Each folder of a row is opened by itself: they come apart as soon as a file is put between them.
   const toggle = (path: string) =>
@@ -323,7 +328,10 @@ function Files({
             <span className={styles.chevron} />
           )}
           <FileIcon name={nameOf(path)} isFolder={isFolder} isOpen={isOpen} />
-          <span className={styles.name} data-change={colours.get(path)}>
+          <span
+            className={styles.name}
+            data-change={namesColour(colours, allIgnored, path)}
+          >
             {title}
           </span>
         </TreeItemContent>

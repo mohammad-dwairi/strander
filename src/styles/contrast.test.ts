@@ -122,11 +122,13 @@ it.each<Pair>([
       4.5,
       ["diff-added", "diff-modified", "diff-removed"],
     ]),
-  ...["added", "modified", "removed", "conflicted"].map((name): Pair => [
-    `git-${name}`,
-    4.5,
-    ["bg-panel", "bg-row-hover", "bg-row-selected", "bg-tab"],
-  ]),
+  ...["added", "modified", "removed", "conflicted", "ignored"].map(
+    (name): Pair => [
+      `git-${name}`,
+      4.5,
+      ["bg-panel", "bg-row-hover", "bg-row-selected", "bg-tab"],
+    ],
+  ),
   ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(

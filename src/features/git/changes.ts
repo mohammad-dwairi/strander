@@ -40,6 +40,16 @@ export function coloursOf(
   return colours;
 }
 
+/** The colour of a name in a codebase. What is in an ignored folder is ignored too, unless Git knows it all the same. */
+export function namesColour(
+  colours: ReadonlyMap<string, ChangeColour>,
+  ignored: ReadonlySet<string>,
+  path: string,
+): ChangeColour | "ignored" | undefined {
+  const isIgnored = [path, ...foldersTo(path)].some((way) => ignored.has(way));
+  return colours.get(path) ?? (isIgnored ? "ignored" : undefined);
+}
+
 /** How many files there are of each colour, without those that there are none of. */
 export function countsOf(changes: readonly GitChange[]) {
   const counts = new Map<ChangeColour, number>();

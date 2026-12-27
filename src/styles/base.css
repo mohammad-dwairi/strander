@@ -49,6 +49,10 @@ body {
   --change: var(--git-conflicted);
 }
 
+[data-change="ignored"] {
+  --change: var(--git-ignored);
+}
+
 /* What has a colour of a canvas is drawn in it, and its ground too. */
 [data-colour="red"] {
   --ink: var(--canvas-red);

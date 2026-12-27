@@ -32,7 +32,12 @@ const codebase = {
 
 const entry = (name: string) => ({ name, isFolder: false, isPackage: false });
 const folders: Record<string, ReturnType<typeof entry>[]> = {
-  "": [{ ...entry("src"), isFolder: true }, entry("README.md")],
+  "": [
+    { ...entry("dist"), isFolder: true },
+    { ...entry("src"), isFolder: true },
+    entry("README.md"),
+  ],
+  dist: [entry("main.js")],
   src: [entry("main.rs"), entry("cart.rs")],
 };
 
@@ -66,6 +71,7 @@ beforeEach(() => {
       { path: "src/main.rs", kind: "modified" },
     ],
     isCut: false,
+    ignored: ["dist"],
     isHalfDone: false,
   };
   branches = [
@@ -138,6 +144,15 @@ describe("Git in a codebase", () => {
     const name = panel("Code").getByText("src");
     expect(name.dataset.change).toBe("modified");
     expect(panel("Code").getByText("README.md").dataset.change).toBeUndefined();
+    await user.click(panel("Code").getByText("dist"));
+    await user.click(await panel("Code").findByText("main.js"));
+    await screen.findByRole("article", { name: "main.js" });
+    // In the tree and in its tab.
+    const names = screen.getAllByText("main.js");
+    expect(
+      names.filter(({ dataset }) => dataset.change === "ignored"),
+    ).toHaveLength(2);
+    expect(panel("Code").getByText("dist").dataset.change).toBe("ignored");
 
     await user.click(counts);
     expect(await screen.findByRole("region", { name: "Commit" })).toBeTruthy();

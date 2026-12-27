@@ -83,6 +83,8 @@ impl Repository {
                 "--branch",
                 "-z",
                 "--untracked-files=all",
+                // A folder that is ignored as a whole is one entry, and Git does not look into it.
+                "--ignored=matching",
                 "--no-renames",
                 // Else Git would run in each of them, with settings of their own.
                 "--ignore-submodules=dirty",

@@ -85,6 +85,8 @@ describe("Git in the built app", () => {
       git("config", name, value);
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
     writeFileSync(`${FOLDER}/${OLD}`, "class Old {}\n");
+    writeFileSync(`${FOLDER}/.git/info/exclude`, "*.log\n");
+    writeFileSync(`${FOLDER}/debug.log`, "");
     git("checkout", "-B", "main");
     git("add", "--all");
     git("commit", "--allow-empty", "-m", `Before ${own}`);
@@ -116,6 +118,10 @@ describe("Git in the built app", () => {
     await expect(nameIn("Code", "src")).toHaveAttribute(
       "data-change",
       "modified",
+    );
+    await expect(nameIn("Code", "debug.log")).toHaveAttribute(
+      "data-change",
+      "ignored",
     );
   });
 

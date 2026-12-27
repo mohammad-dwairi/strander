@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::code::Way;
 
-/// The most changed files that are listed.
+/// The most changed files that are listed, and the most ignored ones.
 const MOST: usize = 5_000;
 
 /// What is checked out in a repository, and what was changed since the last commit.
@@ -26,6 +26,9 @@ pub struct GitState {
     pub changes: Vec<GitChange>,
     /// Whether more was changed than is listed.
     pub is_cut: bool,
+    /// The files and the folders that Git ignores, by their ways. What is in such a folder is not named.
+    #[ts(type = "string[]")]
+    pub ignored: Vec<Way>,
     /// Whether a merge, a rebase or the like waits for the person to go on with it.
     pub is_half_done: bool,
 }
@@ -61,11 +64,10 @@ impl GitState {
 
     /// Reads what `git status --porcelain=v2 --branch -z` says. The last entry of an answer that was cut is left out.
     pub(super) fn parse(output: &[u8], is_cut: bool) -> Self {
-        let mut state = Self {
-            is_cut,
-            ..Self::default()
-        };
+        let mut state = Self::default();
         let mut changes = BTreeMap::new();
+        // Git names what is ignored after everything else.
+        let mut is_changes_end = false;
         let end = output.iter().rposition(|byte| *byte == 0).unwrap_or(0);
         for entry in output[..end].split(|byte| *byte == 0) {
             // The page cannot name a file whose name is no text.
@@ -74,6 +76,14 @@ impl GitState {
             };
             if let Some(line) = entry.strip_prefix("# ") {
                 state.read_header(line);
+            } else if let Some(path) = entry.strip_prefix("! ") {
+                // A folder ends with a slash.
+                if state.ignored.len() < MOST
+                    && let Ok(way) = Way::parse(path.trim_end_matches('/'))
+                {
+                    state.ignored.push(way);
+                }
+                is_changes_end = true;
             } else if let Some((path, kind)) = change(entry)
                 && let Ok(way) = Way::parse(path)
             {
@@ -85,7 +95,7 @@ impl GitState {
                 changes.insert(way.as_str().to_owned(), kind);
             }
         }
-        state.is_cut |= changes.len() > MOST;
+        state.is_cut = (is_cut && !is_changes_end) || changes.len() > MOST;
         state.changes = (changes.into_iter())
             .take(MOST)
             .filter_map(|(path, kind)| {
@@ -192,5 +202,15 @@ mod tests {
         assert_eq!(state.head, None);
         assert_eq!(state.changes.len(), 1);
         assert!(state.is_cut);
+    }
+
+    #[test]
+    fn should_have_every_change_when_only_what_is_ignored_was_cut() {
+        let state = GitState::parse(b"? one\0! target/\0! a/b.log\0! c", true);
+
+        let ignored: Vec<_> = state.ignored.iter().map(Way::as_str).collect();
+        assert_eq!(ignored, ["target", "a/b.log"]);
+        assert_eq!(state.changes.len(), 1);
+        assert!(!state.is_cut);
     }
 }

@@ -158,6 +158,34 @@ async fn should_tell_what_was_changed_and_give_the_text_from_before() {
 }
 
 #[tokio::test]
+async fn should_tell_what_is_ignored_but_not_what_git_knows() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    for name in ["target/deep", "build", "src"] {
+        fs::create_dir_all(folder.join(name)).unwrap();
+    }
+    for name in [
+        "target/deep/a",
+        "build/own",
+        "build/kept",
+        "src/a.log",
+        "src/a.rs",
+        "kept.log",
+    ] {
+        fs::write(folder.join(name), "").unwrap();
+    }
+    fs::write(folder.join(".gitignore"), "target/\nbuild/\n*.log\n").unwrap();
+    git(&folder, &["add", "--force", "build/kept", "kept.log"]);
+
+    let state = at(&folder).state().await.unwrap();
+
+    let mut ignored: Vec<_> = state.ignored.iter().map(Way::as_str).collect();
+    ignored.sort_unstable();
+    assert_eq!(ignored, ["build/own", "src/a.log", "target"]);
+    assert_eq!(state.changes.len(), 4, "{:?}", state.changes);
+}
+
+#[tokio::test]
 async fn should_give_no_text_that_an_editor_would_not_show() {
     let disk = Disk::new();
     let folder = disk.repository("shop");
