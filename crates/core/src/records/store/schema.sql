@@ -84,6 +84,16 @@ CREATE TABLE reminders (
 ) STRICT;
 CREATE INDEX reminders_by_workspace ON reminders (workspace_id);
 
+-- A folder with code that is linked to a project, as its whole path on this Mac.
+CREATE TABLE codebases (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  project_id TEXT NOT NULL REFERENCES projects (id),
+  folder TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE (project_id, folder)
+) STRICT;
+
 -- One thing that somebody did, with all that it changed. An id is never given twice, and a later operation has a higher
 -- one, so whoever has read up to an id finds everything since.
 CREATE TABLE operations (
@@ -101,7 +111,7 @@ CREATE TABLE changes (
   operation_id INTEGER NOT NULL REFERENCES operations (id) ON DELETE CASCADE,
   -- The project that the record is in, or is.
   project_id TEXT,
-  -- `workspace`, `project`, `folder`, `item`, `link` or `reminder`.
+  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder` or `codebase`.
   record TEXT NOT NULL,
   -- For a link the first of its two items. Null for the top level, whose order can change.
   record_id TEXT,

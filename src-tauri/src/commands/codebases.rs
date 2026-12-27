@@ -1,0 +1,165 @@
+//! The folders with code that are linked to a project, and the files in them. The page names a codebase by its id and a
+//! file by its way within it: which folder that is, only the core and the person know.
+
+use serde::Deserialize;
+use strander_core::code::{Code, CodeFile, CodeFolder, FileText, Stamp, Way};
+use strander_core::records::{Codebase, Records};
+use strander_core::values::{Id, List};
+use tauri::State;
+use ts_rs::TS;
+
+use super::arguments::Checked;
+use super::error::CommandError;
+use crate::folder_choice::FolderChoice;
+
+/// The project whose codebases to list.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct CodebasesOfProject {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[ts(type = "string")]
+    project_id: Id,
+}
+
+/// A codebase of a project. The page makes the id of a new one.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct CodebaseOfProject {
+    #[ts(type = "string")]
+    pub(super) workspace_id: Id,
+    #[ts(type = "string")]
+    pub(super) project_id: Id,
+    #[ts(type = "string")]
+    pub(super) id: Id,
+}
+
+/// The folders of a codebase to list, by their ways.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeFolders {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string[]")]
+    folders: List<Way, 500>,
+}
+
+/// A file of a codebase to read, unless it still is as the page has it.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeFileRead {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+    /// The stamp of what the page has, or null when it has nothing.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    known: Option<Stamp>,
+}
+
+/// The new text of a file, and the stamp of the one it was typed on.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeFileChange {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+    #[ts(type = "string")]
+    stamp: Stamp,
+    #[ts(type = "string")]
+    text: FileText,
+}
+
+impl CodebaseOfProject {
+    pub(super) async fn find(&self, records: &Records) -> Result<Codebase, CommandError> {
+        Ok(records
+            .read_codebase(self.workspace_id, self.project_id, self.id)
+            .await?)
+    }
+
+    async fn code(&self, records: &Records) -> Result<Code, CommandError> {
+        Ok(Code::new(self.find(records).await?.folder.as_path()))
+    }
+}
+
+/// Every codebase of a project.
+#[tauri::command]
+pub async fn list_codebases(
+    records: State<'_, Records>,
+    args: Checked<CodebasesOfProject>,
+) -> Result<Vec<Codebase>, CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .list_codebases(args.workspace_id, args.project_id)
+        .await?)
+}
+
+/// Lets the person choose a folder and links it, or gives nothing when they choose none.
+#[tauri::command]
+pub async fn link_codebase(
+    records: State<'_, Records>,
+    choice: State<'_, FolderChoice>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<Option<Codebase>, CommandError> {
+    let Checked(args) = args;
+    // Refused before the person chooses in vain.
+    records
+        .list_codebases(args.workspace_id, args.project_id)
+        .await?;
+    let Some(folder) = choice.choose().await? else {
+        return Ok(None);
+    };
+    let linked = records
+        .link_codebase(args.workspace_id, args.project_id, args.id, folder)
+        .await?;
+    Ok(Some(linked))
+}
+
+/// Takes a codebase out of its project. The folder stays as it is.
+#[tauri::command]
+pub async fn unlink_codebase(
+    records: State<'_, Records>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .unlink_codebase(args.workspace_id, args.project_id, args.id)
+        .await?)
+}
+
+/// What is in some folders of a codebase, without the ones that are gone.
+#[tauri::command]
+pub async fn list_code_folders(
+    records: State<'_, Records>,
+    args: Checked<CodeFolders>,
+) -> Result<Vec<CodeFolder>, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.list(args.folders.as_slice().to_vec()).await?)
+}
+
+/// A file of a codebase, or nothing when it did not change.
+#[tauri::command]
+pub async fn read_code_file(
+    records: State<'_, Records>,
+    args: Checked<CodeFileRead>,
+) -> Result<Option<CodeFile>, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.read(args.path, args.known).await?)
+}
+
+/// Writes a file of a codebase, and gives its new stamp.
+#[tauri::command]
+pub async fn write_code_file(
+    records: State<'_, Records>,
+    args: Checked<CodeFileChange>,
+) -> Result<Stamp, CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.write(args.path, args.stamp, args.text).await?)
+}

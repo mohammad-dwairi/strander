@@ -23,7 +23,7 @@ fn read(window: &WebviewWindow<MockRuntime>) -> Vec<u8> {
 }
 
 fn open_one(window: &WebviewWindow<MockRuntime>) {
-    let args = json!({ "args": { "id": ID, "columns": 80, "rows": 24 } });
+    let args = json!({ "args": { "id": ID, "columns": 80, "rows": 24, "codebase": null } });
     assert_eq!(call(window, "open_terminal", args), Ok(Value::Null));
 }
 
@@ -65,8 +65,9 @@ fn should_let_the_page_choose_neither_the_program_nor_its_folder_nor_a_variable(
         ("args", json!(["-c", "ls"])),
         ("folder", json!("/")),
         ("env", json!({ "PATH": "/tmp" })),
+        ("codebase", json!("/")),
     ] {
-        let mut args = json!({ "id": ID, "columns": 80, "rows": 24 });
+        let mut args = json!({ "id": ID, "columns": 80, "rows": 24, "codebase": null });
         args[field] = value;
 
         let reply = call(&window, "open_terminal", json!({ "args": args }));
@@ -81,11 +82,12 @@ fn should_refuse_a_size_and_a_text_out_of_their_limits() {
     let app = app(folder.path());
     let window = open(&app);
     let size = |columns: u32| json!({ "args": { "id": ID, "columns": columns, "rows": 24 } });
+    let new = |columns: u32| json!({ "args": { "id": ID, "columns": columns, "rows": 24, "codebase": null } });
     let text = |length: usize| json!({ "args": { "id": ID, "text": "a".repeat(length) } });
 
     for (command, args, code) in [
-        ("open_terminal", size(0), "arguments.invalid"),
-        ("open_terminal", size(1_001), "arguments.invalid"),
+        ("open_terminal", new(0), "arguments.invalid"),
+        ("open_terminal", new(1_001), "arguments.invalid"),
         ("resize_terminal", size(70_000), "arguments.invalid"),
         ("write_terminal", text(65_537), "arguments.invalid"),
         ("write_terminal", text(65_536), "terminal.not-found"),

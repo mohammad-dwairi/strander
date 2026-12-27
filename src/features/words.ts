@@ -77,6 +77,28 @@ const reasons: Record<string, string> = {
     "There are 500 reminders already, which is the most. Finish or delete one first.",
   "reminder.damaged":
     "A file with reminders is damaged, so Strander left it untouched. Restore it from a backup of the reminders folder, then try again.",
+  "codebase.not-found": "This codebase is not linked to the project any more.",
+  "codebase.linked-already": "This project has that folder already.",
+  "codebase.too-wide":
+    "Strander cannot link that folder: it is your home folder, or has that or files of Strander or of Git in it. Choose the folder of one codebase.",
+  "codebase.no-folder":
+    "Strander could not open that folder. Choose another one.",
+  "codebase.too-many":
+    "A project has 50 codebases at most. Unlink one that you no longer need first.",
+  "codebase.folder-missing":
+    "The folder of this codebase is not where it was. Put it back, or unlink it and link it from its new place.",
+  "code.not-found":
+    "This file does not exist any more. Copy what you still need from here.",
+  "code.outside":
+    "This leads out of the codebase, so Strander does not open it.",
+  "code.no-text": "This file is no text, so there is nothing to show.",
+  "code.too-large":
+    "This file is larger than 2 MB, so Strander does not open it.",
+  "code.read-only": "This file is locked, so it could not be saved.",
+  "code.not-allowed":
+    "Your Mac does not let Strander at this file. Look at its permissions, then try again.",
+  "code.changed":
+    "Another program changed this file while you wrote in it. Choose which text stays.",
   "terminal.not-found": "This terminal is not open any more.",
   "terminal.too-many":
     "There are 20 terminals open, which is the most. Close one first.",

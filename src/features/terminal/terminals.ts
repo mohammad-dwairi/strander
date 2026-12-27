@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { v7 as newId } from "uuid";
 import { moved } from "../../components/moved";
 import { createScreen, type Screen } from "../../components/terminal/screen";
+import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommandError } from "../../ipc/types/CommandError";
 import {
   closeTerminal,
@@ -13,7 +14,7 @@ import {
 
 export interface OpenTerminal {
   readonly id: string;
-  /** "Local", and "Local (2)" for another one, until the person gives it a name. */
+  /** Where it started, such as "shop", or "Local" in the home folder, with "(2)" for another one, until the person names it. */
   readonly name: string;
   readonly screen: Screen;
 }
@@ -41,12 +42,20 @@ export interface Terminals {
   readonly hasFocus: () => boolean;
   /** Opens another one. */
   readonly open: () => void;
+  /** Says which codebase the next ones start in. Without one it is the home folder. */
+  readonly startIn: (start?: Start) => void;
   readonly select: (id: string) => void;
   readonly rename: (id: string, name: string) => void;
   /** Puts one before another, or at the end when that is null. What runs in them is not told. */
   readonly move: (id: string, beforeId: string | null) => void;
   /** Ends one with everything that runs in it. The last one takes the panel with it. */
   readonly close: (id: string) => void;
+}
+
+/** The codebase that a terminal starts in, and its name. */
+export interface Start {
+  readonly codebase: CodebaseOfProject;
+  readonly name: string;
 }
 
 export const useTerminals = (terminals: Terminals) =>
@@ -60,6 +69,7 @@ export function createTerminals(): Terminals {
   let state: TerminalsState = { isShown: false, list: [] };
   /** What had the focus before the terminals. */
   let before: Element | null = null;
+  let start: Start | undefined;
 
   const set = (change: Partial<TerminalsState>) => {
     state = { ...state, ...change };
@@ -98,7 +108,7 @@ export function createTerminals(): Terminals {
   const open = () => {
     const id = newId();
     const screen = createScreen(
-      connect(id, {
+      connect(id, start?.codebase, {
         onBytes: (bytes) => screen.write(bytes),
         onEnd: (error) =>
           drop(id, id === state.currentId && screen.hasFocus(), error),
@@ -106,7 +116,7 @@ export function createTerminals(): Terminals {
       }),
     );
     screen.focus();
-    const name = freeName(state.list);
+    const name = freeName(start?.name ?? "Local", state.list);
     set({
       isShown: true,
       list: [...state.list, { id, name, screen }],
@@ -134,6 +144,9 @@ export function createTerminals(): Terminals {
     },
     hasFocus,
     open,
+    startIn(next) {
+      start = next;
+    },
     select(id) {
       state.list.find((one) => one.id === id)?.screen.focus();
       set({ currentId: id });
@@ -171,7 +184,11 @@ interface Listener {
  * Joins a screen to a terminal of the core, which starts once the screen knows its size. Commands can overtake each other
  * on their way, so what is typed waits for the answer to what was typed before.
  */
-function connect(id: string, { onBytes, onEnd, isOpen }: Listener) {
+function connect(
+  id: string,
+  codebase: CodebaseOfProject | undefined,
+  { onBytes, onEnd, isOpen }: Listener,
+) {
   let typed = "";
   let size: readonly [number, number] | undefined;
   let hasStarted = false;
@@ -182,7 +199,7 @@ function connect(id: string, { onBytes, onEnd, isOpen }: Listener) {
     const [columns, rows] = size!;
     size = undefined;
     try {
-      await openTerminal(id, columns, rows);
+      await openTerminal(id, columns, rows, codebase);
       // Closed before it was there: nobody would close it later.
       if (!isOpen()) return void closeTerminal(id);
       isRunning = true;
@@ -242,9 +259,9 @@ export function firstPart(text: string) {
   return text.slice(0, last >= 0xd800 && last < 0xdc00 ? PART - 1 : PART);
 }
 
-function freeName(list: readonly OpenTerminal[]) {
+function freeName(first: string, list: readonly OpenTerminal[]) {
   for (let number = 1; ; number++) {
-    const name = number === 1 ? "Local" : `Local (${number})`;
+    const name = number === 1 ? first : `${first} (${number})`;
     if (!list.some((one) => one.name === name)) return name;
   }
 }

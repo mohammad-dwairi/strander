@@ -21,6 +21,7 @@ pub(super) const STEPS: &[Step] = &[
     know_canvases,
     know_diagrams,
     know_pages,
+    know_codebases,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -41,6 +42,21 @@ fn know_diagrams(_: &Transaction<'_>) -> Result<(), RecordError> {
 
 /// A canvas can have pages of paper from now on, and be without its dots. One from before is read with dots.
 fn know_pages(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// A project can have codebases from now on. One from before has none.
+fn know_codebases(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE codebases (
+           number INTEGER PRIMARY KEY,
+           id TEXT NOT NULL UNIQUE,
+           project_id TEXT NOT NULL REFERENCES projects (id),
+           folder TEXT NOT NULL,
+           created_at INTEGER NOT NULL,
+           UNIQUE (project_id, folder)
+         ) STRICT;",
+    )?;
     Ok(())
 }
 

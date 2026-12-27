@@ -1,0 +1,278 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { $, $$, browser, expect } from "@wdio/globals";
+import { v7 as newId } from "uuid";
+
+interface Core {
+  readonly __TAURI_INTERNALS__: {
+    readonly invoke: (command: string, args: object) => Promise<unknown>;
+  };
+}
+
+/** The folder that the build of these tests chooses, where the person would in the dialog of the system. It stays. */
+const FOLDER = "/tmp/strander-e2e-codebase";
+const FILE = `${FOLDER}/src/shop/Checkout.java`;
+const KOTLIN = `${FOLDER}/src/main/kotlin/com/acme/shop/Price.kt`;
+const JAVA = `package shop;
+
+/** Prices a basket. */
+@Service
+public final class Checkout {
+    private static final int LIMIT = 400;
+
+    public String price(String basket) {
+        // <img src=x onerror=alert(1)>
+        return "<b>" + basket + "</b>";
+    }
+}
+`;
+
+/** Calls a command as the page does. */
+const call = (command: string, args: object) =>
+  browser.execute(
+    (command, args) =>
+      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    command,
+    args,
+  );
+
+const panel = () => $("section[aria-label=Code]");
+const row = (name: string) =>
+  panel().$(`.//*[@role="row"][.//*[normalize-space(text())="${name}"]]`);
+const editor = () => $("main .cm-content");
+
+/** The colour that a word of the code is drawn in. */
+const colourOf = (word: string) =>
+  browser.execute((word) => {
+    const span = [...document.querySelectorAll(".cm-line span")].find(
+      (span) => span.textContent === word,
+    );
+    return span && getComputedStyle(span).color;
+  }, word);
+
+/** Pastes `text` into what has the focus, with a page beside it as a browser puts it there. */
+const paste = (text: string) =>
+  browser.execute((text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    clipboardData.setData("text/html", "<b>never this</b>");
+    document.activeElement!.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, text);
+
+describe("code in the built app", () => {
+  before(async () => {
+    mkdirSync(`${FOLDER}/src/shop`, { recursive: true });
+    mkdirSync(`${FOLDER}/.git`, { recursive: true });
+    writeFileSync(FILE, JAVA);
+    writeFileSync(`${FOLDER}/README.md`, "# Shop\n");
+    mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true });
+    writeFileSync(KOTLIN, "// A price.\nfun price(): Int = round(400)\n");
+    await browser.switchToWindow("main");
+    const id = newId();
+    const name = `Workspace ${id}`;
+    await call("create_workspace", { id, name });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
+    await call("create_project", {
+      workspaceId: id,
+      id: newId(),
+      details: { name: "Checkout speed", description: "" },
+    });
+    await browser.refresh();
+    await $("main").$(`button*=${name}`).click();
+    await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
+    await $("button[aria-label=Code]").waitForDisplayed();
+  });
+
+  it("should link the folder that the person chooses", async () => {
+    // It is open already when it was at the last start.
+    const button = $("button[aria-label=Code]");
+    if ((await button.getAttribute("aria-pressed")) === "false")
+      await button.click();
+    await panel().$("button*=Link a codebase").click();
+    await $("[role=dialog]").$("button*=Choose folder").click();
+
+    await expect(row("README.md")).toBeDisplayed();
+    await expect(row("src")).toBeDisplayed();
+    await expect(row(".git")).not.toBeExisting();
+  });
+
+  it("should open a file in the colours of its language, with its icon", async () => {
+    await row("src").click();
+    await row("shop").click();
+    await row("Checkout.java").click();
+    await editor().waitForDisplayed();
+
+    await browser.waitUntil(
+      async () => (await colourOf("class")) === "rgb(207, 142, 109)",
+    );
+    expect(await colourOf("400")).toBe("rgb(42, 172, 184)");
+    // The content policy would refuse the editor's own styles without the nonce.
+    const gutter = await browser.execute(
+      () => getComputedStyle(document.querySelector(".cm-gutters")!).display,
+    );
+    expect(gutter).toBe("flex");
+    const icons = await browser.execute(() =>
+      [
+        ...document.querySelectorAll<HTMLImageElement>(
+          "section[aria-label=Code] [role=row] img",
+        ),
+      ].map(({ complete, naturalWidth }) => complete && naturalWidth > 0),
+    );
+    expect(icons.length).toBeGreaterThan(3);
+    expect(icons).not.toContain(false);
+  });
+
+  it("should have the cursor for text over the code alone", async () => {
+    const cursors = await browser.execute(() =>
+      ["main .cm-scroller", "main .cm-line", "main .cm-gutters", "header"].map(
+        (part) => getComputedStyle(document.querySelector(part)!).cursor,
+      ),
+    );
+    expect(cursors).toEqual(["text", "text", "default", "default"]);
+  });
+
+  it("should show what is selected in one line, by dragging and by a double click", async () => {
+    const groundsOver = () =>
+      browser.execute(() => {
+        const box = document
+          .querySelector(".cm-selectionBackground")
+          ?.getBoundingClientRect();
+        if (!box) return undefined;
+        const grounds = document
+          .elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          .filter((part) => part.closest(".cm-content"))
+          .map((part) => getComputedStyle(part).backgroundColor);
+        return { width: box.width, grounds: [...new Set(grounds)] };
+      });
+    /** Presses the button on one word, moves to the end of another in its line, and lets go. */
+    const drag = (from: string, to: string, clicks: number) =>
+      browser.execute(
+        (from, to, detail) => {
+          const words = [...document.querySelectorAll(".cm-line span")];
+          const boxOf = (word: string) =>
+            words
+              .find((span) => span.textContent === word)!
+              .getBoundingClientRect();
+          const [start, end] = [boxOf(from), boxOf(to)];
+          const send = (type: string, clientX: number, buttons: number) =>
+            document.querySelector(".cm-content")!.dispatchEvent(
+              new MouseEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                clientX,
+                clientY: start.y + start.height / 2,
+                buttons,
+                detail,
+              }),
+            );
+          send("mousedown", start.x + 1, 1);
+          send("mousemove", end.right, 1);
+          send("mouseup", end.right, 0);
+        },
+        from,
+        to,
+        clicks,
+      );
+
+    await drag("private", "static", 1);
+    await browser.waitUntil(async () => (await groundsOver()) !== undefined);
+    const dragged = await groundsOver();
+    await drag("class", "class", 2);
+    await browser.waitUntil(
+      async () => (await groundsOver())?.width !== dragged?.width,
+    );
+    const clicked = await groundsOver();
+
+    expect(dragged?.width).toBeGreaterThan(60);
+    expect(dragged?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
+    expect(clicked?.width).toBeGreaterThan(20);
+    expect(clicked?.grounds).toEqual(["rgba(0, 0, 0, 0)"]);
+  });
+
+  it("should open Kotlin in its colours, in a package that is one row", async () => {
+    await row("main/kotlin").click();
+    await row("com.acme.shop").click();
+    await row("Price.kt").click();
+
+    await browser.waitUntil(
+      async () => (await colourOf("fun")) === "rgb(207, 142, 109)",
+    );
+    expect(await colourOf("round")).toBe(await colourOf("price"));
+    expect(await colourOf("400")).toBe("rgb(42, 172, 184)");
+    await row("Checkout.java").click();
+    await browser.waitUntil(async () =>
+      (await editor().getText()).includes("class Checkout"),
+    );
+  });
+
+  it("should draw what stands in a file as text", async () => {
+    expect(await editor().getText()).toContain("<img src=x onerror=alert(1)>");
+    expect(await $$("main .cm-content img, main .cm-content b").length).toBe(0);
+  });
+
+  it("should save what is written, and take the plain text of the clipboard alone", async () => {
+    await editor().click();
+    await browser.keys(["Control", "Home"]);
+    await paste("// first\n");
+
+    await browser.waitUntil(
+      async () => readFileSync(FILE, "utf8") === `// first\n${JAVA}`,
+    );
+  });
+
+  it("should follow the disk while nobody writes in it", async () => {
+    const added = `New${Date.now()}.java`;
+    writeFileSync(FILE, `// outside\n${JAVA}`);
+    writeFileSync(`${FOLDER}/src/${added}`, "");
+
+    await browser.waitUntil(async () =>
+      (await editor().getText()).startsWith("// outside"),
+    );
+    await row(added).waitForDisplayed();
+  });
+
+  it("should open a terminal in the folder of the codebase", async () => {
+    await browser.keys(["Alt", "F12"]);
+    const terminal = $("section[aria-label=Terminal]");
+    await terminal.waitForDisplayed();
+    await expect(terminal.$("button=strander-e2e-codebase")).toBeDisplayed();
+    await paste('echo "in=$(pwd)="');
+    await browser.keys("Enter");
+
+    await browser.waitUntil(async () =>
+      (await terminal.$(".xterm-rows").getText()).includes(
+        "strander-e2e-codebase=",
+      ),
+    );
+    await browser.keys(["Alt", "F12"]);
+  });
+
+  it("should let the page name no folder and no file outside the codebase", async () => {
+    const codes = await browser.execute(async () => {
+      const { invoke } = (window as unknown as Core).__TAURI_INTERNALS__;
+      const codeOf = (command: string, args: object) =>
+        invoke(command, { args }).then(
+          () => "done",
+          (error: { code: string }) => error.code,
+        );
+      const id = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0";
+      const codebase = { workspaceId: id, projectId: id, id };
+      const read = (path: string) =>
+        codeOf("read_code_file", { codebase, path, known: null });
+      return [
+        await codeOf("link_codebase", { ...codebase, folder: "/etc" }),
+        await read("/etc/passwd"),
+        await read("../secret"),
+        await read(".git/config"),
+      ];
+    });
+
+    expect(codes).toEqual(Array(4).fill("arguments.invalid"));
+  });
+});

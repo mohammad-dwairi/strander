@@ -46,7 +46,13 @@ fn bad_calls(valid: &Map<String, Value>) -> Vec<(String, Value)> {
         } else {
             json!(7)
         };
-        calls.push((format!("{field} oversized"), with(field, &oversized)));
+        // A file with code can be larger than anything else that is written.
+        let oversized = if field == "text" {
+            &json!("x".repeat(3 << 20))
+        } else {
+            &oversized
+        };
+        calls.push((format!("{field} oversized"), with(field, oversized)));
         calls.push((
             format!("{field} of the wrong type"),
             with(field, &of_another_type),

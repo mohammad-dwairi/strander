@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCreateCodeFiles } from "../features/code/queries";
 import { useCreateWritings } from "../features/items/queries";
 import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
@@ -15,6 +16,7 @@ export function Window() {
   const [openId, setOpenId] = useState<string>();
   // Above both, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings();
+  const codeFiles = useCreateCodeFiles();
   // Above both too: a program goes on while the person is in another project or workspace.
   const [terminals] = useState(createTerminals);
   /** Whether the person asked for the choice, which is there also when it has one workspace. */
@@ -25,13 +27,17 @@ export function Window() {
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
-    window.addEventListener("blur", writings.saveAll);
-    window.addEventListener("pagehide", writings.saveAll);
-    return () => {
-      window.removeEventListener("blur", writings.saveAll);
-      window.removeEventListener("pagehide", writings.saveAll);
+    const saveAll = () => {
+      writings.saveAll();
+      codeFiles.saveAll();
     };
-  }, [writings]);
+    window.addEventListener("blur", saveAll);
+    window.addEventListener("pagehide", saveAll);
+    return () => {
+      window.removeEventListener("blur", saveAll);
+      window.removeEventListener("pagehide", saveAll);
+    };
+  }, [writings, codeFiles]);
 
   if (workspace)
     return (
@@ -39,9 +45,11 @@ export function Window() {
         key={workspace.id}
         workspace={workspace}
         writings={writings}
+        codeFiles={codeFiles}
         terminals={terminals}
         onLeave={() => {
           writings.end();
+          codeFiles.saveAll();
           setOpenId(undefined);
           setChoosing(true);
         }}
@@ -52,6 +60,7 @@ export function Window() {
       workspaces={workspaces.data}
       error={workspaces.error}
       writings={writings}
+      codeFiles={codeFiles}
       onOpen={(id) => {
         keepLastWorkspace(id);
         setOpenId(id);

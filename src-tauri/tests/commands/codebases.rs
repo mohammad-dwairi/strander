@@ -1,0 +1,154 @@
+use serde_json::json;
+
+use super::*;
+
+const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
+const PROJECT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+const CODEBASE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0";
+
+fn with_project(window: &WebviewWindow<MockRuntime>) {
+    let workspace = json!({"id": WORKSPACE, "name": "Acme"});
+    call(window, "create_workspace", json!({ "args": workspace })).unwrap();
+    let details = json!({"name": "Checkout", "description": ""});
+    let project = json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": details});
+    call(window, "create_project", json!({ "args": project })).unwrap();
+}
+
+fn codebase() -> Value {
+    json!({"workspaceId": WORKSPACE, "projectId": PROJECT, "id": CODEBASE})
+}
+
+fn of_codebase(more: Value) -> Value {
+    let mut args = more;
+    args["codebase"] = codebase();
+    json!({ "args": args })
+}
+
+#[test]
+fn should_link_the_folder_that_the_person_chooses_and_open_and_save_a_file_in_it() {
+    let disk = tempfile::tempdir().unwrap();
+    let chosen = disk.path().canonicalize().unwrap().join("shop");
+    fs::create_dir(&chosen).unwrap();
+    fs::write(chosen.join("main.rs"), "fn private_name() {}\n").unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let app = app_choosing(data.path(), Some(chosen.clone()));
+    let window = open(&app);
+    with_project(&window);
+
+    let linked = call(&window, "link_codebase", json!({ "args": codebase() })).unwrap();
+    assert_eq!(linked["folder"], json!(chosen));
+    let project = json!({"workspaceId": WORKSPACE, "projectId": PROJECT});
+    let listed = call(
+        &window,
+        "list_codebases",
+        json!({ "args": project.clone() }),
+    );
+    assert_eq!(listed, Ok(json!([linked])));
+
+    let folders = of_codebase(json!({"folders": [""]}));
+    assert_eq!(
+        call(&window, "list_code_folders", folders),
+        Ok(
+            json!([{"path": "", "entries": [{"name": "main.rs", "isFolder": false, "isPackage": false}], "isCut": false}])
+        )
+    );
+    let read = |known: Value| {
+        let args = of_codebase(json!({"path": "main.rs", "known": known}));
+        call(&window, "read_code_file", args)
+    };
+    let file = read(Value::Null).unwrap();
+    assert_eq!(file["text"], "fn private_name() {}\n");
+    assert_eq!(file["canWrite"], true);
+    assert_eq!(read(file["stamp"].clone()), Ok(Value::Null));
+
+    let write = |stamp: &Value| {
+        let change = json!({"path": "main.rs", "stamp": stamp, "text": "fn secret_name() {}\n"});
+        call(&window, "write_code_file", of_codebase(change))
+    };
+    let stamp = write(&file["stamp"]).unwrap();
+    assert_eq!(read(stamp), Ok(Value::Null));
+    assert_eq!(
+        write(&file["stamp"]).unwrap_err()["code"],
+        "code.changed",
+        "it was typed on what is not there any more"
+    );
+
+    call(&window, "unlink_codebase", json!({ "args": codebase() })).unwrap();
+    assert_eq!(read(Value::Null).unwrap_err()["code"], "codebase.not-found");
+    assert!(chosen.join("main.rs").is_file());
+    for word in ["private_name", "secret_name"] {
+        assert!(!logged().iter().any(|line| line.to_string().contains(word)));
+    }
+}
+
+#[test]
+fn should_link_nothing_when_no_folder_is_chosen_or_one_that_no_codebase_can_be() {
+    let data = tempfile::tempdir().unwrap();
+    for (chosen, reply) in [
+        (None, Ok(Value::Null)),
+        (Some("/".into()), Err(json!("codebase.too-wide"))),
+        (
+            Some(data.path().to_owned()),
+            Err(json!("codebase.too-wide")),
+        ),
+        (
+            Some(data.path().join("nowhere")),
+            Err(json!("codebase.no-folder")),
+        ),
+    ] {
+        let data = data.path().join("records");
+        let app = app_choosing(&data, chosen);
+        let window = open(&app);
+        with_project(&window);
+
+        let linked = call(&window, "link_codebase", json!({ "args": codebase() }));
+
+        assert_eq!(linked.map_err(|error| error["code"].clone()), reply);
+        fs::remove_dir_all(&data).unwrap();
+    }
+}
+
+#[test]
+fn should_let_the_page_name_no_folder_of_the_mac() {
+    let data = tempfile::tempdir().unwrap();
+    let app = app(data.path());
+    let window = open(&app);
+    with_project(&window);
+    let mut with_folder = codebase();
+    with_folder["folder"] = json!("/etc");
+
+    let linked = call(&window, "link_codebase", json!({ "args": with_folder }));
+    assert_eq!(linked.unwrap_err()["code"], "arguments.invalid");
+    for path in [
+        "/etc/passwd",
+        "../secret",
+        "src/../../secret",
+        ".git/config",
+    ] {
+        for (command, args) in [
+            ("list_code_folders", json!({"folders": [path]})),
+            ("read_code_file", json!({"path": path, "known": null})),
+            (
+                "write_code_file",
+                json!({"path": path, "stamp": "", "text": ""}),
+            ),
+        ] {
+            let refusal = call(&window, command, of_codebase(args)).unwrap_err();
+            assert_eq!(refusal["code"], "arguments.invalid", "{command} {path}");
+            assert!(!refusal.to_string().contains(path));
+        }
+    }
+}
+
+#[test]
+fn should_open_a_terminal_only_in_a_codebase_that_is_linked() {
+    let data = tempfile::tempdir().unwrap();
+    let app = app(data.path());
+    let window = open(&app);
+    with_project(&window);
+    let args = json!({"id": CODEBASE, "columns": 80, "rows": 24});
+
+    let opened = call(&window, "open_terminal", of_codebase(args));
+
+    assert_eq!(opened.unwrap_err()["code"], "codebase.not-found");
+}

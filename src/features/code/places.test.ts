@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { fileIcon, folderIcon, iconAddress } from "./fileIcons";
+import { codeTabAt, codeTabId, codeTitle, foldersTo } from "./places";
+
+describe("the places of code", () => {
+  it("should find a file by the id of its tab, and none for another tab", () => {
+    const place = { codebaseId: "0193", path: "src/a b/c:d.ts" };
+
+    expect(codeTabAt(codeTabId(place))).toEqual(place);
+    expect(codeTabAt("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1")).toBeUndefined();
+    expect(codeTabAt("all-document")).toBeUndefined();
+    expect(codeTabAt()).toBeUndefined();
+  });
+
+  it("should name the folders that lead to a file", () => {
+    expect(foldersTo("src/shop/A.java")).toEqual(["src", "src/shop"]);
+    expect(foldersTo("README.md")).toEqual([]);
+  });
+
+  it("should tell two open files of one name by their folder", () => {
+    const open = ["index.ts", "a/index.ts", "b/index.ts", "a/other.ts"];
+
+    expect(open.map((path) => codeTitle(path, open))).toEqual([
+      "index.ts",
+      "index.ts (a)",
+      "index.ts (b)",
+      "other.ts",
+    ]);
+  });
+});
+
+describe("the icon of a file", () => {
+  it.each([
+    ["Checkout.java", "java"],
+    ["package.json", "nodejs"],
+    ["App.test.tsx", "test-jsx"],
+    ["notes.unheard", "file"],
+    ["constructor", "file"],
+    ["a.toString", "file"],
+  ])("should be that of %s", (name, icon) => {
+    expect(fileIcon(name)).toBe(icon);
+  });
+
+  it("should tell an open folder from a closed one", () => {
+    expect(folderIcon("src", false)).toBe("folder-src");
+    expect(folderIcon("src", true)).toBe("folder-src-open");
+    expect(folderIcon("hasOwnProperty", false)).toBe("folder");
+    expect(iconAddress("folder-src")).toMatch(/folder-src\.svg$/);
+  });
+});

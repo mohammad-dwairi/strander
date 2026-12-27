@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-unlink-codebase"
+description = "Enables the unlink_codebase command without any pre-configured scope."
+commands.allow = ["unlink_codebase"]
+
+[[permission]]
+identifier = "deny-unlink-codebase"
+description = "Denies the unlink_codebase command without any pre-configured scope."
+commands.deny = ["unlink_codebase"]

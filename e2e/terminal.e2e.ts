@@ -227,7 +227,7 @@ describe("the terminal in the built app", () => {
 
   it("should end with the page that opened it", async () => {
     const id = newId();
-    await call("open_terminal", { id, columns: 80, rows: 24 });
+    await call("open_terminal", { id, columns: 80, rows: 24, codebase: null });
     await call("write_terminal", { id, text: "ls" });
 
     await browser.refresh();

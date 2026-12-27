@@ -1,0 +1,45 @@
+import type { Codebase } from "../../ipc/types/Codebase";
+
+/** A file or a folder of a codebase: the way to it, from the folder of the codebase. */
+export interface CodePlace {
+  readonly codebaseId: string;
+  readonly path: string;
+}
+
+const PREFIX = "code:";
+
+/** The id of the tab of a file. No item has it, because theirs are UUIDs. */
+export const codeTabId = ({ codebaseId, path }: CodePlace) =>
+  `${PREFIX}${codebaseId}/${path}`;
+
+/** The file whose tab has that id, or nothing for any other tab. */
+export function codeTabAt(id?: string): CodePlace | undefined {
+  if (!id?.startsWith(PREFIX)) return undefined;
+  const slash = id.indexOf("/");
+  return {
+    codebaseId: id.slice(PREFIX.length, slash),
+    path: id.slice(slash + 1),
+  };
+}
+
+export const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/** The name of a codebase, which is that of its folder. */
+export const codebaseName = ({ folder }: Codebase) => nameOf(folder);
+
+/** The folders that lead to a file, the outermost first. */
+export const foldersTo = (path: string) =>
+  path
+    .split("/")
+    .slice(0, -1)
+    .map((_, depth, steps) => steps.slice(0, depth + 1).join("/"));
+
+/** What the tab of a file says: its name, and the folder too beside another one of that name. */
+export function codeTitle(path: string, open: readonly string[]) {
+  const name = nameOf(path);
+  const isAlone = open.every(
+    (other) => other === path || nameOf(other) !== name,
+  );
+  const folder = foldersTo(path).at(-1);
+  return isAlone || !folder ? name : `${name} (${nameOf(folder)})`;
+}

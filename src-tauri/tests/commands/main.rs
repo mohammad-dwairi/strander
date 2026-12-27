@@ -3,6 +3,7 @@
 mod access;
 mod arguments;
 mod capabilities;
+mod codebases;
 mod command_list;
 mod error;
 mod folders;
@@ -14,7 +15,7 @@ mod terminals;
 mod workspaces;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use serde_json::Value;
@@ -22,6 +23,7 @@ use strander_core::config::LogLevel;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
+use strander_lib::folder_choice::FolderChoice;
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
@@ -125,8 +127,23 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "link_codebase",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "link_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_code_folders",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "folders": ["", "src"]}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_codebases",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -171,8 +188,13 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "open_terminal",
-        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24}"#,
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24, "codebase": null}"#,
         fails_with: None,
+    },
+    Command {
+        name: "read_code_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "known": null}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "read_item",
@@ -200,8 +222,18 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "unlink_codebase",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "unlink_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "write_code_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "stamp": "", "text": "fn main() {}"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -260,13 +292,23 @@ fn logged() -> Vec<Value> {
         .collect()
 }
 
-/// The app with its files in `folder`, writing to the process's log.
+/// The app with its files in `folder`, writing to the process's log. Its person chooses no folder.
 fn app(folder: &Path) -> App<MockRuntime> {
+    app_choosing(folder, None)
+}
+
+/// The app of a person who chooses the folder `chosen` whenever they are asked for one.
+fn app_choosing(folder: &Path, chosen: Option<PathBuf>) -> App<MockRuntime> {
     log_folder();
     mock_builder()
         .manage(PageLimit::default())
         .manage(Records::new(folder))
         .manage(Arc::new(Terminals::new(folder, false)))
+        .manage(FolderChoice::new(
+            HOME.into(),
+            vec![folder.into()],
+            move || Box::pin(std::future::ready(chosen.clone())),
+        ))
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

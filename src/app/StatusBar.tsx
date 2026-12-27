@@ -1,4 +1,6 @@
 import { Fragment } from "react";
+import type { CodeFiles } from "../features/code/codeFiles";
+import { UnsavedFiles } from "../features/code/FilePage";
 import { Unsaved } from "../features/items/ItemActions";
 import type { Writings } from "../features/items/writings";
 import { useLastSaved } from "../features/lastSaved";
@@ -21,7 +23,10 @@ export interface StatusBarProps {
   readonly within?: readonly string[];
   /** What the page on screen has all of, such as "Documents". */
   readonly list?: string;
+  /** The way to the file with code on screen, from its codebase to its name. */
+  readonly file?: readonly string[];
   readonly writings: Writings;
+  readonly codeFiles: CodeFiles;
   readonly now: Date;
 }
 
@@ -34,7 +39,9 @@ export function StatusBar({
   item,
   within = [],
   list,
+  file,
   writings,
+  codeFiles,
   now,
 }: StatusBarProps) {
   const lastSaved = useLastSaved(workspace?.id);
@@ -47,7 +54,7 @@ export function StatusBar({
   const path = workspace
     ? [
         project?.details.name ?? "Home",
-        ...(item ? [...within, item.title] : list ? [list] : []),
+        ...(item ? [...within, item.title] : (file ?? (list ? [list] : []))),
       ]
     : [];
   return (
@@ -61,6 +68,7 @@ export function StatusBar({
         ))}
       </span>
       <Unsaved writings={writings} />
+      <UnsavedFiles files={codeFiles} />
       {saved.length > 0 && (
         <span className={styles.saved}>
           Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}

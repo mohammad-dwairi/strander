@@ -9,6 +9,7 @@ use serde::de::{DeserializeOwned, IntoDeserializer};
 use time::OffsetDateTime;
 
 use crate::local::LocalError;
+use crate::records::CodebaseFolder;
 use crate::values::{Day, Id, Line, Text};
 
 fn refused(reason: impl Into<String>) -> FromSqlError {
@@ -60,6 +61,18 @@ impl<const MAX: usize> ToSql for Text<MAX> {
 impl<const MAX: usize> FromSql for Text<MAX> {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::parse(value.as_str()?).map_err(refused)
+    }
+}
+
+impl ToSql for CodebaseFolder {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(column)
+    }
+}
+
+impl FromSql for CodebaseFolder {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::kept(value.as_str()?).ok_or_else(|| refused("it is no path of a folder"))
     }
 }
 

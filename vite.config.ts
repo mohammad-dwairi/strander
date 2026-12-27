@@ -4,6 +4,8 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 interface Change {
+  /** The modules that it is made in, or every one of the package. */
+  readonly within?: RegExp;
   readonly what: string;
   readonly from: RegExp;
   readonly to: string;
@@ -39,28 +41,64 @@ const xtermChanges: readonly Change[] = [
   },
 ];
 
-/** Makes the changes, or fails the build when a new version of xterm.js has another number of places for one. */
-const xtermInLockedPage: Plugin = {
-  name: "xterm-in-locked-page",
+/**
+ * The same for the languages of CodeMirror that keep their words in an object: `constructor` is a word of these, and
+ * nothing can be assigned under that name while the prototype is frozen. Kotlin, Scala and C# would have no colours.
+ */
+const languageChanges: readonly Change[] = [
+  {
+    within: /mode\/(clike|pascal|sql)\.js/,
+    what: "a list of words",
+    from: /obj\[words\[i\]\] = true;/g,
+    to: "Object.defineProperty(obj, words[i], { value: true, enumerable: true });",
+    times: 1,
+  },
+  {
+    within: /mode\/mllike\.js/,
+    what: "a list of words",
+    from: /words\[prop\] = parserConfig\.extraWords\[prop\];/g,
+    to: "Object.defineProperty(words, prop, { value: parserConfig.extraWords[prop], enumerable: true });",
+    times: 1,
+  },
+];
+
+/** Makes the changes, or fails the build when a new version of the package has another number of places for one. */
+const inLockedPage = (
+  name: string,
+  id: RegExp,
+  changes: readonly Change[],
+): Plugin => ({
+  name: `${name}-in-locked-page`,
   transform: {
-    filter: { id: /@xterm\/xterm\/lib\/xterm\.mjs/ },
-    handler(code) {
+    filter: { id },
+    handler(code, id) {
       let changed = code;
-      for (const { what, from, to, times } of xtermChanges) {
+      for (const { within, what, from, to, times } of changes) {
+        if (within && !within.test(id)) continue;
         const found = code.match(from)?.length ?? 0;
         if (found !== times)
-          this.error(`xterm.js has ${what} in ${found} places, not ${times}`);
+          this.error(`${name} has ${what} in ${found} places, not ${times}`);
         changed = changed.replace(from, to);
       }
       return { code: changed, map: null };
     },
   },
-};
+});
 
 export default defineConfig({
-  plugins: [react(), xtermInLockedPage],
-  // The development server would bundle it before the plugin sees it.
-  optimizeDeps: { exclude: ["@xterm/xterm"] },
+  plugins: [
+    react(),
+    inLockedPage("xterm.js", /@xterm\/xterm\/lib\/xterm\.mjs/, xtermChanges),
+    inLockedPage(
+      "CodeMirror",
+      /@codemirror\/legacy-modes\/mode\/(clike|pascal|sql|mllike)\.js/,
+      languageChanges,
+    ),
+  ],
+  // The development server would bundle them before the plugins see them.
+  optimizeDeps: {
+    exclude: ["@xterm/xterm", "@codemirror/legacy-modes"],
+  },
 
   // For a browser this package gives a build that needs a document, which the worker that reads long texts has not: the
   // one for Node is plain.
@@ -90,6 +128,10 @@ export default defineConfig({
     // Without it a test would read every CSS file as empty.
     css: true,
     setupFiles: ["src/test-setup.ts"],
+    // The tests of the languages need them as the plugin changes them.
+    server: {
+      deps: { inline: [/@codemirror\/(language-data|legacy-modes)/] },
+    },
     include: [
       "src/**/*.test.{ts,tsx}",
       "eslint.config.test.ts",

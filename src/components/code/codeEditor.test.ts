@@ -1,0 +1,109 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type CodeEditor,
+  createCodeEditor,
+  difference,
+  indentOf,
+} from "./codeEditor";
+
+let editor: CodeEditor | undefined;
+afterEach(() => {
+  editor?.dispose();
+  document.body.replaceChildren();
+});
+
+function open(text: string, canWrite = true) {
+  const onChange = vi.fn();
+  editor = createCodeEditor({ name: "a.unknown", text, canWrite, onChange });
+  editor.mount(document.body);
+  const content = document.querySelector<HTMLElement>(".cm-content")!;
+  return { editor, onChange, content };
+}
+
+const pasteInto = (target: HTMLElement, data: Record<string, string>) => {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    clipboardData: { getData: (type: string) => data[type] ?? "" },
+  });
+  target.dispatchEvent(event);
+};
+
+describe("the code editor", () => {
+  it("should draw code as text, with the signs that nobody sees", () => {
+    const { content } = open('<img src=x onerror="a()">\nif (a\u202e) {}');
+
+    expect(content.querySelector("img[onerror]")).toBeNull();
+    expect(content.textContent).toContain('<img src=x onerror="a()">');
+    expect(content.querySelectorAll(".cm-specialChar")).toHaveLength(1);
+  });
+
+  it("should take the plain text of the clipboard alone", () => {
+    const { editor, content, onChange } = open("");
+
+    pasteInto(content, { "text/plain": "a\r\nb", "text/html": "<b>no</b>" });
+
+    expect(editor.text().toString()).toBe("a\nb");
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("should say nothing of a text that comes from the file", () => {
+    const { editor, onChange } = open("one\ntwo\n");
+
+    editor.replace("one\n2\n");
+
+    expect(editor.text().toString()).toBe("one\n2\n");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("should change nothing in a file that cannot be written, until it can", () => {
+    const { editor, content } = open("one", false);
+    pasteInto(content, { "text/plain": "x" });
+    expect(editor.text().toString()).toBe("one");
+
+    editor.allowWriting(true);
+    pasteInto(content, { "text/plain": "x" });
+
+    expect(editor.text().toString()).toBe("xone");
+  });
+
+  it("should stay as it is while it is not shown", () => {
+    const { editor, content } = open("one");
+    pasteInto(content, { "text/plain": "x" });
+    const other = document.createElement("div");
+    document.body.append(other);
+
+    editor.mount(other);
+
+    expect(other.textContent).toContain("xone");
+  });
+});
+
+describe("the difference of two texts", () => {
+  it.each([
+    ["abc", "abc"],
+    ["", "abc"],
+    ["abc", ""],
+    ["abc", "abXc"],
+    ["aaa", "aa"],
+    ["aa", "aaa"],
+    ["one\ntwo\nthree", "one\n2\nthree"],
+  ])("should lead from %j to %j", (from, to) => {
+    const change = difference(from, to);
+
+    const changed = change
+      ? from.slice(0, change.from) + change.insert + from.slice(change.to)
+      : from;
+    expect(changed).toBe(to);
+  });
+});
+
+describe("the indent of a text", () => {
+  it.each([
+    ["two blanks", "a {\n  b {\n    c\n  }\n}\n", "  "],
+    ["four blanks", "a {\n    b {\n        c\n    }\n}\n", "    "],
+    ["a tab", "a {\n\tb {\n\t\tc\n\t}\n}\n", "\t"],
+    ["four blanks when nothing tells", "a\nb\n", "    "],
+  ])("should be %s", (_, text, unit) => {
+    expect(indentOf(text)).toBe(unit);
+  });
+});

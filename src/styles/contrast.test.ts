@@ -45,6 +45,13 @@ const ofTerminal = Object.keys(tokens).filter(
   (name) => name.startsWith("term-") && name !== "term-black",
 );
 
+/** The words of code, which are read on the line that has the cursor too. */
+const ofCode = Object.keys(tokens).filter(
+  (name) =>
+    name.startsWith("code-") &&
+    !["line", "selection", "match", "found"].includes(name.slice(5)),
+);
+
 const ofCanvas = ["red", "orange", "yellow", "green", "cyan", "purple"].map(
   (name) => `canvas-${name}`,
 );
@@ -106,6 +113,8 @@ it.each<Pair>([
   ["accent", 3, ["paper-dark", "paper-dark-selected"]],
   ["text-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
   ["paper-dark-default", 4.5, ["canvas-yellow-ground"]],
+  ...ofCode.map((name): Pair => [name, 4.5, ["bg-panel", "code-line"]]),
+  ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
   ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
 ])(
   "should give %s at least %d:1 on every ground it is drawn on",
