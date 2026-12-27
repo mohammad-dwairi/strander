@@ -619,6 +619,42 @@ describe("an item of a tracker", () => {
     await expectNoViolations();
   });
 
+  it("should have subtasks, points, labels and a day", async () => {
+    fill(true);
+    await open("Trackers");
+    await user.click(await screen.findByText("Ask for the code"));
+    const beside = region("PAY-2");
+    await user.click(beside.getByRole("button", { name: "Add a subtask" }));
+    await user.keyboard("Draw the field{Enter}");
+    await user.click(
+      await beside.findByRole("checkbox", { name: "Draw the field" }),
+    );
+    expect(await beside.findByText("1 of 1 done")).toBeTruthy();
+    expect(tickets.at(-1)!.summary).toMatchObject({
+      kind: "subtask",
+      parentId: "code",
+      columnId: "done",
+    });
+
+    const ticket = () =>
+      tickets.find(({ summary }) => summary.id === "code")!.summary;
+    await user.click(beside.getByRole("button", { name: "Points" }));
+    await choose("5");
+    await waitFor(() => expect(ticket().points).toBe(5));
+
+    await user.click(beside.getByRole("button", { name: "Labels" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Find or add a label" }),
+      "bank{Enter}",
+    );
+    await waitFor(() => expect(ticket().labels).toEqual(["bank"]));
+    await user.keyboard("{Escape}");
+
+    await user.click(beside.getByRole("button", { name: /^Due/ }));
+    await user.click((await screen.findAllByRole("button", { name: /15/ }))[0]);
+    await waitFor(() => expect(ticket().due).toMatch(/-15$/));
+  });
+
   it("should lead to a document that it is linked to, which leads back", async () => {
     fill(false);
     tickets[1].linked = [document_.id];
