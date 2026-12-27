@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { IconButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
+import { ContextMenu, MenuItem, MenuLine } from "../../components/Menu";
 import { TerminalScreen } from "../../components/terminal/TerminalScreen";
 import { errorWords } from "../words";
 import { isTerminalBusy } from "./queries";
+import { RenameTerminal } from "./RenameTerminal";
 import styles from "./TerminalPanel.module.css";
 import { type OpenTerminal, type Terminals, useTerminals } from "./terminals";
+
+/** The menu of a tab that is open. */
+interface TabMenu {
+  readonly id: string;
+  readonly at: { readonly x: number; readonly y: number };
+}
 
 /** The terminals at the bottom of the window, each under a tab. */
 export function TerminalPanel({
@@ -18,12 +26,38 @@ export function TerminalPanel({
 }) {
   const { list, currentId, error } = useTerminals(terminals);
   const [asked, setAsked] = useState<OpenTerminal>();
+  const [menu, setMenu] = useState<TabMenu>();
+  const [renamedId, setRenamedId] = useState<string>();
   const current = list.find(({ id }) => id === currentId);
   // Its shell can end while the person is asked.
   const toClose = list.find(({ id }) => id === asked?.id);
+  const renamed = list.find(({ id }) => id === renamedId);
+  const ofMenu = list.find(({ id }) => id === menu?.id);
   const close = async (one: OpenTerminal) => {
     if (await isTerminalBusy(one.id)) setAsked(one);
     else terminals.close(one.id);
+  };
+  // React Aria gives the focus back to a tab, but not to the terminal, where the person was typing.
+  const isAsking = Boolean(ofMenu ?? renamed ?? toClose);
+  const wasAsking = useRef(false);
+  const currentScreen = current?.screen;
+  useEffect(() => {
+    if (isAsking) wasAsking.current = true;
+    if (isAsking || !wasAsking.current) return;
+    const frame = requestAnimationFrame(() => {
+      wasAsking.current = false;
+      if (document.activeElement === document.body) currentScreen?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isAsking, currentScreen]);
+  const onTabKey = (event: KeyboardEvent, id: string) => {
+    const { key, shiftKey } = event;
+    if (key === "F6" && shiftKey) setRenamedId(id);
+    else if (key === "ContextMenu" || (key === "F10" && shiftKey)) {
+      const { left, bottom } = event.currentTarget.getBoundingClientRect();
+      setMenu({ id, at: { x: left, y: bottom } });
+    } else return;
+    event.preventDefault();
   };
   return (
     <section
@@ -44,13 +78,30 @@ export function TerminalPanel({
               key={one.id}
               className={styles.tab}
               data-open={one.id === currentId || undefined}
+              data-menu={one.id === ofMenu?.id || undefined}
+              onKeyDown={(event) => onTabKey(event, one.id)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setMenu({
+                  id: one.id,
+                  at: { x: event.clientX, y: event.clientY },
+                });
+              }}
+              // The focus stays in the terminal when the right button is pressed.
+              onMouseDown={(event) => {
+                if (event.button === 2) event.preventDefault();
+              }}
+              // On a Mac, a press with the Control key asks for the menu, and opens nothing.
+              onPointerDownCapture={(event) => {
+                if (event.ctrlKey) event.stopPropagation();
+              }}
             >
               <Button
                 aria-current={one.id === currentId || undefined}
                 className={styles.name}
                 onPress={() => terminals.select(one.id)}
               >
-                {one.name}
+                <span className={styles.words}>{one.name}</span>
               </Button>
               <Button
                 aria-label={`Close ${one.name}`}
@@ -81,6 +132,36 @@ export function TerminalPanel({
         </div>
       )}
       {current && <TerminalScreen key={current.id} screen={current.screen} />}
+      {menu && ofMenu && (
+        <ContextMenu
+          label={`Actions for ${ofMenu.name}`}
+          at={menu.at}
+          onClose={() => setMenu(undefined)}
+        >
+          <MenuItem
+            icon={<Icon name="pencil" />}
+            name="Rename…"
+            shortcut="⇧F6"
+            onAction={() => setRenamedId(ofMenu.id)}
+          />
+          <MenuLine />
+          <MenuItem
+            icon={<Icon name="close" />}
+            name="Close"
+            onAction={() => void close(ofMenu)}
+          />
+        </ContextMenu>
+      )}
+      {renamed && (
+        <RenameTerminal
+          name={renamed.name}
+          onRename={(name) => {
+            terminals.rename(renamed.id, name);
+            setRenamedId(undefined);
+          }}
+          onClose={() => setRenamedId(undefined)}
+        />
+      )}
       {toClose && (
         <Dialog
           title={`Close “${toClose.name}”?`}
