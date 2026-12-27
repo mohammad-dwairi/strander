@@ -1,0 +1,139 @@
+import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import { Banner } from "../../components/Banner";
+import { IconButton } from "../../components/Button";
+import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
+import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
+import { shortHash } from "../git/history";
+import { errorWords, exactMoment, momentWords } from "../words";
+import styles from "./GitHub.module.css";
+import { GitHubProblem } from "./GitHubProblem";
+import type { PullRequestView } from "./places";
+import { PullRequestFiles } from "./PullRequestFiles";
+import { PullRequestOverview } from "./PullRequestOverview";
+import { useOpenOnGitHub, usePullRequest } from "./queries";
+
+export interface PullRequestPageProps {
+  readonly codebase: CodebaseOfProject;
+  readonly number: number;
+  readonly view: PullRequestView;
+  readonly onView: (view: PullRequestView) => void;
+  readonly onTerminal: () => void;
+  readonly now: Date;
+}
+
+/** A pull request: what it says and what is said of it, its commits, and the files that it changes. */
+export function PullRequestPage({
+  codebase,
+  number,
+  view,
+  onView,
+  onTerminal,
+  now,
+}: PullRequestPageProps) {
+  const { data, error, refetch, isFetching } = usePullRequest(codebase, number);
+  const page = useOpenOnGitHub(codebase);
+  const again = () => void refetch();
+  return (
+    <article aria-label={`Pull request #${number}`} className={styles.page}>
+      <div className={styles.bar}>
+        <ToggleButtonGroup
+          aria-label="Part of the pull request"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[view.part]}
+          onSelectionChange={([part]) =>
+            onView({ ...view, part: part as PullRequestView["part"] })
+          }
+          className={styles.parts}
+        >
+          <ToggleButton id="overview" className={styles.part}>
+            Overview
+          </ToggleButton>
+          <ToggleButton id="commits" className={styles.part}>
+            Commits
+          </ToggleButton>
+          <ToggleButton id="files" className={styles.part}>
+            Files
+            {data && <span className={styles.count}>{data.fileCount}</span>}
+          </ToggleButton>
+        </ToggleButtonGroup>
+        <p role="status" className={styles.doing}>
+          {!data && !error && "Asking GitHub…"}
+        </p>
+        <IconButton
+          icon="fetch"
+          label="Refresh"
+          isDisabled={isFetching}
+          onPress={again}
+        />
+        <IconButton
+          icon="open"
+          label="Open on GitHub"
+          onPress={() => page.mutate(number)}
+        />
+      </div>
+      {page.error && (
+        <div className={styles.problem}>
+          <Banner>{errorWords(page.error)}</Banner>
+        </div>
+      )}
+      {error &&
+        (data ? (
+          <div className={styles.problem}>
+            <Banner onRetry={again}>
+              {`${errorWords(error)} You see what was read last.`}
+            </Banner>
+          </div>
+        ) : (
+          <div className={styles.column}>
+            <GitHubProblem
+              error={error}
+              onAgain={again}
+              onTerminal={onTerminal}
+            />
+          </div>
+        ))}
+      {data && view.part === "overview" && (
+        <PullRequestOverview
+          pull={data}
+          now={now}
+          onOpenFile={(path) => onView({ part: "files", path })}
+        />
+      )}
+      {data && view.part === "commits" && <Commits pull={data} now={now} />}
+      {data && view.part === "files" && (
+        <PullRequestFiles
+          codebase={codebase}
+          pull={data}
+          path={view.path}
+          onPath={(path) => onView({ part: "files", path })}
+        />
+      )}
+    </article>
+  );
+}
+
+function Commits({
+  pull: { commits },
+  now,
+}: {
+  readonly pull: PullRequestRead;
+  readonly now: Date;
+}) {
+  return (
+    <div className={styles.scroll}>
+      <ol aria-label="Commits" className={styles.commits}>
+        {commits.map(({ id, subject, author, authoredAt }) => (
+          <li key={id}>
+            <span className={styles.subject}>{subject}</span>
+            <span className={styles.quiet}>{author}</span>
+            <time dateTime={authoredAt} title={exactMoment(authoredAt)}>
+              {momentWords(authoredAt, now)}
+            </time>
+            <code>{shortHash(id)}</code>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

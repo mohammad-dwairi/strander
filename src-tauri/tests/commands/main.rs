@@ -11,6 +11,7 @@ mod command_list;
 mod error;
 mod folders;
 mod git;
+mod github;
 mod items;
 mod logging;
 mod projects;
@@ -26,11 +27,13 @@ use std::sync::{Arc, LazyLock, OnceLock};
 use serde_json::Value;
 use strander_agents::{Agents, Helper};
 use strander_core::config::LogLevel;
+use strander_core::github::GitHub;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use strander_lib::files::Files;
 use strander_lib::folder_choice::FolderChoice;
+use strander_lib::web::Browser;
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
@@ -55,6 +58,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "add_criterion",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "text": "One request"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "allow_pull_requests",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "repository": "acme/shop"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -254,6 +262,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "find_pull_requests",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "finish_sprint",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "nextId": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -329,6 +342,16 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_pull_request_files",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "base": "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8", "head": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_pull_requests",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_recent_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "most": 100}"#,
         fails_with: Some("workspace.not-found"),
@@ -371,6 +394,16 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "open_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "open_gh_page",
+        valid_args: r#"{}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "open_on_github",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -431,6 +464,16 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "read_last_saved",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_pull_request",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_pull_request_file",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "base": "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8", "head": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b", "path": "src/pay.ts", "pathBefore": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -594,6 +637,12 @@ fn files_chosen(files: Vec<PathBuf>, place: Option<PathBuf>) -> Files {
     )
 }
 
+/// A browser that writes down in `folder` what it is told to open.
+fn browser_in(folder: &Path) -> Browser {
+    let opened = folder.join("opened");
+    Browser::new(move |address| fs::write(&opened, address).map(|()| true))
+}
+
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
@@ -613,6 +662,8 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
             move || Box::pin(std::future::ready(chosen.clone())),
         ))
         .manage(files)
+        .manage(GitHub::with(folder.join("gh")))
+        .manage(browser_in(folder))
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

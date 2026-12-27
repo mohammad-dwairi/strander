@@ -1,0 +1,311 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { $, browser, expect } from "@wdio/globals";
+import { v7 as newId } from "uuid";
+import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { FOLDER, startEmpty } from "./codebase";
+import { reload } from "./reload";
+
+interface Core {
+  readonly __TAURI_INTERNALS__: {
+    readonly invoke: (command: string, args: object) => Promise<unknown>;
+  };
+}
+
+/** Where the build of these tests looks for `gh`. This one answers with the files beside it, and reaches nothing. */
+const GH = "/tmp/strander-e2e-gh";
+const BASE = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
+const HEAD = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
+const at = new Date(Date.now() - 86_400_000).toISOString();
+
+const answer = (name: string, what: unknown) =>
+  writeFileSync(`${GH}/${name}.json`, JSON.stringify(what));
+
+function install() {
+  writeFileSync(
+    `${GH}/gh`,
+    `#!/bin/sh
+cd ${GH}
+[ -f refusal ] && { cat refusal >&2; exit 4; }
+case "$*" in
+  *--input*) asked=$(cat) ;;
+  *) asked="$*" ;;
+esac
+case "$asked" in
+  */compare/*) cat parted.json ;;
+  */files*) cat files.json ;;
+  *'viewer {'*) cat list.json ;;
+  *'pullRequest('*) cat one.json ;;
+  *) cat file.json ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+}
+
+const row = (number: number, title: string, more: object = {}) => ({
+  number,
+  title,
+  author: { login: "lena" },
+  updatedAt: at,
+  isDraft: false,
+  mergeable: "MERGEABLE",
+  reviewDecision: null,
+  statusCheckRollup: { state: "SUCCESS" },
+  ...more,
+});
+const all = (nodes: unknown[]) => ({ pageInfo: {}, nodes });
+const said = (login: string, body: string) => ({
+  author: { login },
+  createdAt: at,
+  body,
+  isMinimized: false,
+  state: "SUBMITTED",
+});
+
+function writeAnswers() {
+  const waiting = [
+    row(128, "Keep the connection to the bank open", {
+      statusCheckRollup: { state: "FAILURE" },
+    }),
+  ];
+  const own = [
+    row(131, "Send receipts after the answer", {
+      author: { login: "mo" },
+      isDraft: true,
+      statusCheckRollup: { state: "PENDING" },
+    }),
+  ];
+  answer("list", {
+    data: {
+      viewer: { login: "mo" },
+      waiting: { nodes: waiting },
+      own: { nodes: own },
+      repository: {
+        pullRequests: all([
+          ...waiting,
+          ...own,
+          row(119, "Name the currency in every total", {
+            reviewDecision: "APPROVED",
+          }),
+          row(112, "Move the prices to their own service", {
+            mergeable: "CONFLICTING",
+          }),
+        ]),
+      },
+    },
+  });
+  answer("one", {
+    data: {
+      repository: {
+        pullRequest: {
+          ...row(128, "Keep the connection to the bank open"),
+          viewerDidAuthor: false,
+          createdAt: at,
+          state: "OPEN",
+          body: `Each payment opened a **new** connection, which took 180 ms.\n\n${hostileSamples.map(({ text }) => text).join("\n\n")}`,
+          isCrossRepository: false,
+          headRepositoryOwner: { login: "acme" },
+          headRefName: "keep-connection",
+          headRefOid: HEAD,
+          baseRefName: "main",
+          baseRefOid: BASE,
+          reviewDecision: "REVIEW_REQUIRED",
+          additions: 3,
+          deletions: 2,
+          changedFiles: 2,
+          statusCheckRollup: {
+            contexts: all([
+              ...["Linux", "Types"].map((name) => ({
+                __typename: "CheckRun",
+                name,
+                status: "COMPLETED",
+                conclusion: "SUCCESS",
+                checkSuite: { workflowRun: { workflow: { name: "Check" } } },
+              })),
+              {
+                __typename: "StatusContext",
+                context: "deploy",
+                state: "ERROR",
+              },
+            ]),
+          },
+          commits: all([
+            {
+              commit: {
+                oid: HEAD,
+                messageHeadline: "Keep the connection open",
+                authoredDate: at,
+                author: { name: "Lena" },
+              },
+            },
+          ]),
+          comments: all([said("mo", "Does it close when the app quits?")]),
+          reviews: all([
+            {
+              author: { login: "ada" },
+              submittedAt: at,
+              state: "CHANGES_REQUESTED",
+              body: "One question below.",
+            },
+          ]),
+          reviewThreads: all([
+            {
+              path: "src/payment.ts",
+              line: 2,
+              originalLine: 2,
+              isResolved: false,
+              isOutdated: false,
+              comments: all([
+                said("ada", "What if the bank closes it?"),
+                said("lena", "Then it opens a new one."),
+              ]),
+            },
+          ]),
+        },
+      },
+    },
+  });
+  answer("parted", { sha: BASE });
+  answer(
+    "files",
+    ["src/payment.ts", "README.md"].map((filename) => ({
+      filename,
+      status: "modified",
+      previous_filename: null,
+      additions: 1,
+      deletions: 1,
+    })),
+  );
+  const file = (text: string) => ({
+    text,
+    byteSize: text.length,
+    isTruncated: false,
+  });
+  answer("file", {
+    data: {
+      repository: {
+        before: file("export function pay() {\n  open();\n  ask();\n}\n"),
+        after: file(
+          "export function pay() {\n  reuse(); // <img src=x onerror=alert(1)>\n  ask();\n}\n",
+        ),
+      },
+    },
+  });
+}
+
+const call = (command: string, args: object) =>
+  browser.execute(
+    (command, args) =>
+      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    command,
+    args,
+  );
+const panel = () => $("section[aria-label='Pull requests']");
+const option = (words: string) =>
+  panel().$(`.//*[@role="option"][contains(., "${words}")]`);
+
+describe("Pull requests in the built app", () => {
+  before(async () => {
+    rmSync(GH, { recursive: true, force: true });
+    mkdirSync(GH);
+    writeAnswers();
+    startEmpty();
+    const remote = "https://github.com/acme/shop.git";
+    execFileSync("git", ["config", "remote.origin.url", remote], {
+      cwd: FOLDER,
+    });
+
+    await browser.switchToWindow("main");
+    const id = newId();
+    const name = `Workspace ${id}`;
+    await call("create_workspace", { id, name });
+    // With a second one there is a choice to make.
+    await call("create_workspace", { id: newId(), name: "Another" });
+    const projectId = newId();
+    const details = { name: "Checkout", description: "" };
+    await call("create_project", { workspaceId: id, id: projectId, details });
+    await call("link_codebase", { workspaceId: id, projectId, id: newId() });
+    await reload();
+    await $("main").$(`button*=${name}`).click();
+    await $(`.//*[@role="option"][contains(., "Checkout")]`).click();
+    const button = $("button[aria-label='Pull requests']");
+    await button.waitForDisplayed();
+    // It is open already when it was at the last start.
+    if ((await button.getAttribute("aria-pressed")) === "false")
+      await button.click();
+  });
+
+  it("should ask nothing until it is turned on, and then guide to gh and to signing in", async () => {
+    await expect(panel()).toHaveText(
+      expect.stringContaining("about acme/shop alone"),
+    );
+    await panel().$("button*=Turn on for").click();
+
+    await expect(panel().$("code=brew install gh")).toBeDisplayed();
+    install();
+    writeFileSync(`${GH}/refusal`, "please run:  gh auth login\n");
+    await panel().$("button=Look again").click();
+    await expect(panel().$("h3*=gh isn’t signed in")).toBeDisplayed();
+    await panel().$("button=Open the terminal").click();
+    await expect($("section[aria-label='Terminal']")).toBeDisplayed();
+    await $("button[aria-label='Terminal']").click();
+
+    rmSync(`${GH}/refusal`);
+    await panel().$("button=Look again").click();
+    await expect(option("Keep the connection")).toHaveText(
+      expect.stringContaining("Checks failed"),
+    );
+    await expect(option("Move the prices")).toHaveText(
+      expect.stringContaining("Merge conflicts"),
+    );
+  });
+
+  it("should show a pull request, and nothing in its text should act", async () => {
+    await option("Keep the connection").click();
+
+    const page = $("article[aria-label='Pull request #128']");
+    await expect(page.$("h1")).toHaveText(
+      "Keep the connection to the bank open",
+    );
+    await expect(page.$("span=1 of 3 checks failed")).toBeDisplayed();
+    await expect(page).toHaveText(
+      expect.stringContaining("Then it opens a new one."),
+    );
+    const found = await browser.execute(
+      () =>
+        document.querySelectorAll(
+          "article :is(a, img:not([alt='']), iframe, script, style, form, svg [href])",
+        ).length,
+    );
+    expect(found).toBe(0);
+    expect(
+      await browser.execute(() => (window as { hostile?: unknown }).hostile),
+    ).toBeFalsy();
+  });
+
+  it("should show the changes of the file that a remark is about", async () => {
+    await $("button=payment.ts, line 2").click();
+
+    await expect(
+      $("[aria-label='Files of the pull request'] [aria-selected=true]"),
+    ).toHaveText(expect.stringContaining("payment.ts"));
+    await browser.waitUntil(() =>
+      browser.execute(() =>
+        [...document.querySelectorAll(".cm-merge-b [data-change]")].some(
+          (line) => line.textContent.includes("<img src=x"),
+        ),
+      ),
+    );
+    await expect($("main img[src=x]")).not.toExist();
+  });
+
+  it("should close its tabs and ask nothing more once it is turned off", async () => {
+    await panel().$("button[aria-label=More]").click();
+    await $(`.//*[@role="menuitem"][contains(., "Turn off for")]`).click();
+
+    await expect(panel().$("button*=Turn on for")).toBeDisplayed();
+    await expect($("button[aria-label='Close #128']")).not.toExist();
+    expect(existsSync(`${GH}/gh`)).toBe(true);
+  });
+});

@@ -1,0 +1,90 @@
+import type { IconName } from "../../components/Icon";
+import type { Check } from "../../ipc/types/Check";
+import type { CheckState } from "../../ipc/types/CheckState";
+import type { PullRequest } from "../../ipc/types/PullRequest";
+import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
+import type { RemarkKind } from "../../ipc/types/RemarkKind";
+
+/** Whether something is well, stands in the way, is under way, or none of these. It gives the colour. */
+export type Tone = "good" | "bad" | "busy" | "plain";
+
+export interface Said {
+  readonly tone: Tone;
+  readonly icon: IconName;
+  readonly words: string;
+}
+
+const good = (words: string): Said => ({ tone: "good", icon: "check", words });
+const bad = (words: string): Said => ({ tone: "bad", icon: "close", words });
+const busy = (words: string): Said => ({ tone: "busy", icon: "clock", words });
+
+export const checkWords: Record<CheckState, Said> = {
+  passed: good("Passed"),
+  failed: bad("Failed"),
+  running: busy("Running"),
+  skipped: { tone: "plain", icon: "minus", words: "Skipped" },
+};
+
+/** The one thing about a pull request that a row has room for: what stands in its way first. */
+export function rowWords(one: PullRequest): Said | undefined {
+  if (one.hasConflicts) return bad("Merge conflicts");
+  if (one.checks === "failed") return bad("Checks failed");
+  if (one.decision === "changesRequested") return bad("Changes requested");
+  if (one.checks === "running") return busy("Checks running");
+  if (one.decision === "approved") return good("Approved");
+  if (one.checks === "passed") return good("Checks passed");
+  return undefined;
+}
+
+const count = (checks: readonly Check[], state: CheckState) =>
+  checks.filter((check) => check.state === state).length;
+
+/** What all checks come to, or nothing when there are none. */
+export function checksWords(checks: readonly Check[]): Said | undefined {
+  const all = checks.length;
+  if (all === 0) return undefined;
+  const failed = count(checks, "failed");
+  const running = count(checks, "running");
+  const passed = count(checks, "passed");
+  const noun = all === 1 ? "check" : "checks";
+  if (failed > 0)
+    return bad(
+      all === 1 ? "1 check failed" : `${failed} of ${all} checks failed`,
+    );
+  if (running > 0)
+    return busy(
+      all === 1
+        ? "1 check is running"
+        : `${running} of ${all} checks are running`,
+    );
+  if (passed === 0)
+    return { ...checkWords.skipped, words: `${all} ${noun} skipped` };
+  return good(`${passed} ${passed === 1 ? "check" : "checks"} passed`);
+}
+
+/** What is to be said of a pull request before it can be merged, or that it was. */
+export function stateWords(pull: PullRequestRead): Said[] {
+  if (pull.state === "merged") return [good("Merged")];
+  if (pull.state === "closed") return [bad("Closed without a merge")];
+  const said: (Said | false | undefined)[] = [
+    pull.isDraft && { tone: "plain", icon: "pencil", words: "Draft" },
+    pull.decision === "approved" && good("Approved"),
+    pull.decision === "changesRequested" && bad("Changes requested"),
+    pull.decision === "reviewRequired" && busy("A review is required"),
+    pull.hasConflicts === false && good(`No merge conflicts with ${pull.into}`),
+    pull.hasConflicts === true && bad(`Merge conflicts with ${pull.into}`),
+    pull.hasConflicts === null &&
+      busy("GitHub is still looking for merge conflicts"),
+  ];
+  return said.filter((one) => one !== false && one !== undefined);
+}
+
+/** What somebody did, after their name. */
+export const remarkWords: Record<RemarkKind, string> = {
+  comment: "commented",
+  onFile: "commented on",
+  reviewed: "reviewed",
+  approved: "approved",
+  changesRequested: "requested changes",
+  dismissed: "reviewed, which was dismissed",
+};

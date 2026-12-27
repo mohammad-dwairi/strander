@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use strander_agents::{Agents, Helper};
 use strander_core::config::Config;
+use strander_core::github::GitHub;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
@@ -9,6 +10,7 @@ use tauri::{Manager, Runtime};
 
 use files::Files;
 use folder_choice::FolderChoice;
+use web::Browser;
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
 compile_error!(
@@ -24,6 +26,7 @@ pub mod dialog;
 pub mod files;
 pub mod folder_choice;
 pub mod logging;
+pub mod web;
 pub mod window;
 mod window_state;
 
@@ -76,11 +79,22 @@ pub fn run() {
                 app.handle(),
             ));
             app.manage(Files::of_system(app.handle()));
+            app.manage(github());
+            app.manage(Browser::of_system());
             window::create(app.handle())?;
             Ok(())
         })
         .run(context())
         .expect("error while running tauri application");
+}
+
+/// The person's own `gh`. The build that the tests drive asks one of theirs, so that none of them reaches GitHub.
+fn github() -> GitHub {
+    if cfg!(feature = "e2e") {
+        GitHub::with("/tmp/strander-e2e-gh/gh".into())
+    } else {
+        GitHub::default()
+    }
 }
 
 /// The program `strander-mcp` beside this one.

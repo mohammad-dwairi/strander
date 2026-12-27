@@ -214,7 +214,8 @@
   background: var(--bg-row-hover);
 }
 
-.commit[data-selected] {
+.commit[data-selected],
+.fileRow[data-selected] {
   background: var(--bg-row-selected);
 }
 

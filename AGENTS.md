@@ -40,6 +40,9 @@ crates/core/        strander-core: everything Strander does without a window. It
   src/code/         the files of the codebases that a person linked, and nothing beside them
   src/git.rs        Git in those codebases: what was changed, commits, branches, pull and push
     git/run.rs      the one place that starts Git
+  src/github.rs     the pull requests of a codebase, asked of GitHub
+    github/run.rs   the one place that starts `gh`
+  src/programs.rs   how both are run: where they are found, how long they may take and how much they may say
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
     store/          the database that keeps them, its tables in `schema.sql`, and what was changed
@@ -62,6 +65,7 @@ src-tauri/          the app crate: the window and the commands
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
   src/files.rs      the ones for attached files, and the app that opens one
+  src/web.rs        the pages of GitHub that open in the person's browser
   src/commands/     the commands, one file per area
   src/bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
   build.rs          every command, by name
@@ -228,6 +232,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   has what is checked out, its folder, its last commit and how many files are changed. That a worktree exists is read in the linked folder. What
   is in the others is read only once the person allowed it, for each codebase, `reads_worktrees`, and this can be taken back in the menu of the panel.
   Only the rows in sight are read, every ten seconds, and the chosen one every two. A file that was changed there has a tab, named by the folder of the worktree.
+- **Pull requests** are in the fourth panel at the left, `features/github/`, and the open one has a tab, `#128`, with what was said, its
+  commits and its files. Strander only reads them. It asks GitHub with `gh`, the person's own command-line tool, so it holds no key, and the panel says
+  how to install it and to sign in where that is missing. A codebase names where they are by its remotes: the first one on github.com, `upstream` before
+  `origin`, because in a fork they are there. It is off until the person turns it on for a codebase, `pull_requests_of`, which keeps the repository and
+  not a yes: once the remote leads to another one it is off again.
+- **GitHub is asked once a minute** while the panel or a pull request is on screen, and by "Refresh", because it answers each person only so often. What was
+  read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
 - **What changed in a file** has a tab of its own, "changes", with both states beside each other, and marks beside the lines in the editor.
@@ -391,9 +402,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 ## 4. Security
 
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
-everything through commands, holds no secret and never reaches the network. It never reads a file itself: the core reads
+everything through commands, holds no secret and never reaches the network. The core reaches it for two things alone: Git's pull and push, and the pull requests that
+the person turned on. The page never reads a file itself: the core reads
 and writes for it what is in the codebases that a person linked and the files that they attached, reads the worktrees that they allowed, and nothing else. The processes
-that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, and the app for an attached file.
+that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, `gh` for the pull requests of one, the app for an attached file, and
+the browser for a page of GitHub.
 
 - `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
   denies every new window and every device permission.
@@ -450,6 +463,16 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
   codebase, and never writes in one. No command takes the path of one: the page names it by an id, which the core looks up in the list of the repository
   each time. A repository can name any folder there, so the folder has to name this repository too, with a `.git` that is no link, and the rules on
   which folder can be linked bind it as well. Only what was changed there, and the text of a file, can be asked for, and it is read as in a codebase.
+- GitHub is asked about pull requests only once the person turned that on in the window, for each codebase and for the one repository that its remote leads
+  to. The core looks this up again at every question. No command takes the name of a server, a repository or an address, and a remote on any other server
+  is asked nothing.
+- `gh` is started by `github/run.rs` alone, in no codebase, with a question that the core wrote and `github.com` as its server. What the page names goes in as
+  a checked value: a number, a whole hash or the way of a file. Every question only reads, and `crates/core/tests/github.rs` proves what `gh` is given. It
+  cannot ask the person anything, looks for no newer version and tells its makers nothing. Its key stays with it: Strander never asks for it and
+  never sees it.
+- What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
+- The browser opens only when the person asks for it, by `web.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
+  page of `gh`. No link in a text opens it.
 - Git can ask nothing: a password or a key comes from the person's keychain or agent. Strander keeps neither.
 - What Git and a hook say reaches the person as text and never the log, and so do the names of branches, files and authors, and what a commit says or a person looks for in it.
 - Code is drawn as text, by CodeMirror, whose styles have the page's nonce. Signs that nobody sees, such as those that turn

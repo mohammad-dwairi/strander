@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-open-gh-page"
+description = "Enables the open_gh_page command without any pre-configured scope."
+commands.allow = ["open_gh_page"]
+
+[[permission]]
+identifier = "deny-open-gh-page"
+description = "Denies the open_gh_page command without any pre-configured scope."
+commands.deny = ["open_gh_page"]

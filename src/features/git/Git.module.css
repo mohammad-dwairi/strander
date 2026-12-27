@@ -236,6 +236,8 @@
   font-size: 12px;
 }
 
+[data-selected] > .folder,
+[data-selected] > .kind,
 .row[data-selected] .folder,
 .row[data-selected] .kind {
   color: var(--text-default);

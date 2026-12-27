@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use strander_agents::AccessError;
 use strander_core::code::CodeError;
 use strander_core::git::GitError;
+use strander_core::github::GitHubError;
 use strander_core::local::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
@@ -233,6 +234,33 @@ impl From<GitError> for CommandError {
             }
             GitError::Code(error) => return error.into(),
             GitError::System(_) => return Self::internal(message),
+        };
+        Self::user(code, message)
+    }
+}
+
+impl From<GitHubError> for CommandError {
+    fn from(error: GitHubError) -> Self {
+        let message = error.to_string();
+        let code = match error {
+            GitHubError::NoGh => "github.no-gh",
+            GitHubError::NotSignedIn => "github.not-signed-in",
+            GitHubError::NoScope => "github.no-scope",
+            GitHubError::SingleSignOn => "github.single-sign-on",
+            GitHubError::NotShown => "github.not-shown",
+            GitHubError::NoPullRequest => "github.no-pull-request",
+            GitHubError::Unreachable => "github.unreachable",
+            GitHubError::TooOften => "github.too-often",
+            GitHubError::NotAllowed => "github.not-allowed",
+            GitHubError::TooSlow => "github.too-slow",
+            // For the person alone: it can have anything in it, so it never gets into the log.
+            GitHubError::Refused(said) => {
+                let details = Some(json!({ "said": said }));
+                return Self::new(ErrorKind::User, "github.refused", message, details);
+            }
+            GitHubError::Git(error) => return error.into(),
+            GitHubError::Code(error) => return error.into(),
+            GitHubError::System(_) => return Self::internal(message),
         };
         Self::user(code, message)
     }

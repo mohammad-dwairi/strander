@@ -1,0 +1,44 @@
+query ($owner: String!, $name: String!, $waiting: String!, $own: String!) {
+  viewer {
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    pullRequests(
+      first: 100
+      states: OPEN
+      orderBy: { field: UPDATED_AT, direction: DESC }
+    ) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        ...Row
+      }
+    }
+  }
+  waiting: search(query: $waiting, type: ISSUE, first: 50) {
+    nodes {
+      ...Row
+    }
+  }
+  own: search(query: $own, type: ISSUE, first: 50) {
+    nodes {
+      ...Row
+    }
+  }
+}
+
+fragment Row on PullRequest {
+  number
+  title
+  author {
+    login
+  }
+  updatedAt
+  isDraft
+  mergeable
+  reviewDecision
+  statusCheckRollup {
+    state
+  }
+}
