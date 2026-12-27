@@ -68,6 +68,9 @@ describe("the languages of code", () => {
     ["a.sh", 'if [ "a" = 4 ]; then b; fi # c', "if"],
     [".zshrc", 'if [ "a" = 4 ]; then b; fi # c', "if"],
     ["a.sql", "SELECT 'a', 4 -- c", "SELECT"],
+    ["Makefile", 'ifdef A\nB = "a"\n# c', "ifdef"],
+    ["a.graphql", 'type A { b(c: C = "a", d: Int = 4): D } # c', "type"],
+    ["main.tf", 'locals { a = ["a", 4] } # c', "locals"],
     ["a.lua", 'local a = f("a", 4) -- c', "local"],
     ["a.proto", 'message A { a = "a" 4 } // c', "message"],
     ["a.scss", '.a { b: "a" 4; } // c'],
@@ -79,7 +82,8 @@ describe("the languages of code", () => {
     const comment = /(\/\/|#|--) c/.exec(text)![0];
     expect(words.get(comment)).toContain("tok-comment");
     expect(words.get(/"a"|'a'/.exec(text)![0])).toContain("tok-string");
-    if (file !== "a.scss") expect(words.get("4")).toBe("tok-number");
+    if (text.includes("4") && file !== "a.scss")
+      expect(words.get("4")).toBe("tok-number");
     if (keyword) expect(words.get(keyword)).toBe("tok-keyword");
   });
 
@@ -105,7 +109,94 @@ describe("the languages of code", () => {
     expect(words.get("c")).toBe("tok-string");
   });
 
+  it("should tell what is in a Makefile", async () => {
+    const words = await wordsOf(
+      "Makefile",
+      [
+        "export CC := gcc",
+        ".PHONY: all",
+        "all clean: $(OBJ) main.o",
+        "\t@if test -f $< ; then echo '#'; fi # c",
+        "SRC = $(wildcard *.c)",
+      ].join("\n"),
+    );
+
+    expect([...words]).toEqual([
+      ["export", "tok-keyword"],
+      ["CC", "tok-propertyName"],
+      [".PHONY", "tok-keyword"],
+      ["all clean", "tok-variableName"],
+      ["$(OBJ)", "tok-propertyName"],
+      ["\t@", "tok-meta"],
+      ["if", "tok-keyword"],
+      ["$<", "tok-propertyName"],
+      ["then", "tok-keyword"],
+      ["'#'", "tok-string"],
+      ["fi", "tok-keyword"],
+      ["# c", "tok-comment"],
+      ["SRC", "tok-propertyName"],
+      ["wildcard", "tok-keyword"],
+    ]);
+  });
+
+  it("should tell what is in a file of Terraform, also in and after its texts", async () => {
+    const words = await wordsOf(
+      "main.tf",
+      [
+        'resource "aws_instance" "web" {',
+        '  name = "a-${lower(var.env)}-b"',
+        "  data = <<-EOT",
+        "    if x = 1",
+        "  EOT",
+        "  tags = { on = true }",
+        "  /* one",
+        "  two */ count = 2",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(words.get("resource")).toBe("tok-keyword");
+    expect(words.get("lower")).toBe("tok-variableName");
+    expect(words.get('-b"')).toBe("tok-string");
+    expect(words.get("    if x = 1")).toBe("tok-string");
+    expect(words.get("tags")).toBe("tok-propertyName");
+    expect(words.get("true")).toBe("tok-atom");
+    expect(words.get("  two */")).toBe("tok-comment");
+    expect(words.get("count")).toBe("tok-propertyName");
+  });
+
+  it("should tell a word of GraphQL from a field of that name", async () => {
+    const words = await wordsOf(
+      "a.graphql",
+      'query Q($id: ID!) { node(id: $id) @include(if: true) { ... on A { type } } }\n"""\nA "type"\n"""\ninput B { on: Int }',
+    );
+
+    expect(words.get("query")).toBe("tok-keyword");
+    expect(words.get("$id")).toBe("tok-propertyName");
+    expect(words.get("@include")).toBe("tok-meta");
+    expect(words.has("type")).toBe(false);
+    expect(words.get('A "type"')).toBe("tok-string");
+    expect(words.get("input")).toBe("tok-keyword");
+    expect(words.get("on")).toBe("tok-propertyName");
+  });
+
+  it("should tell what is in a list of ignored files", async () => {
+    const words = await wordsOf(".gitignore", "# c\n*.log\n!keep#.log\n");
+
+    expect([...words]).toEqual([
+      ["# c", "tok-comment"],
+      ["*", "tok-keyword"],
+      ["!", "tok-keyword"],
+    ]);
+  });
+
   it.each([
+    ["GNUmakefile", "Makefile"],
+    ["rules.mk", "Makefile"],
+    ["prod.tfvars", "Terraform"],
+    [".terraform.lock.hcl", "Terraform"],
+    ["schema.graphqls", "GraphQL"],
+    [".dockerignore", "Git ignore"],
     ["Dockerfile.dev", "Dockerfile"],
     ["tsconfig.jsonc", "JSON"],
     [".env.local", "Properties files"],
@@ -120,7 +211,7 @@ describe("the languages of code", () => {
   });
 
   it("should have none for a file that it does not know", () => {
-    expect(languageOf("Makefile")).toBeUndefined();
+    expect(languageOf("LICENSE")).toBeUndefined();
     expect(languageOf("notes.unheard")).toBeUndefined();
   });
 });

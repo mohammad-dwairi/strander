@@ -15,6 +15,7 @@ import { gas } from "@codemirror/legacy-modes/mode/gas";
 import { groovy } from "@codemirror/legacy-modes/mode/groovy";
 import { properties } from "@codemirror/legacy-modes/mode/properties";
 import { swift } from "@codemirror/legacy-modes/mode/swift";
+import { ownLanguages } from "./ownLanguages";
 
 /**
  * Files whose names CodeMirror does not know, or takes for another language, with the language that they are in. The first
@@ -108,19 +109,22 @@ const readers: Readonly<Record<string, StreamParser<unknown>>> = {
 };
 
 /** Every language that code has colours for. */
-export const languages = known.map((language) => {
-  const reader = readers[language.name];
-  if (!reader) return language;
-  const { name, alias, extensions, filename } = language;
-  const support = () => new LanguageSupport(StreamLanguage.define(reader));
-  return LanguageDescription.of({
-    name,
-    alias,
-    extensions,
-    filename,
-    load: () => Promise.resolve(support()),
-  });
-});
+export const languages = [
+  ...ownLanguages,
+  ...known.map((language) => {
+    const reader = readers[language.name];
+    if (!reader) return language;
+    const { name, alias, extensions, filename } = language;
+    const support = () => new LanguageSupport(StreamLanguage.define(reader));
+    return LanguageDescription.of({
+      name,
+      alias,
+      extensions,
+      filename,
+      load: () => Promise.resolve(support()),
+    });
+  }),
+];
 
 /** The language of a file, by its name, or nothing when there are no colours for it. */
 export function languageOf(name: string): LanguageDescription | undefined {

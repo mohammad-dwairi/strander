@@ -133,8 +133,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
   every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. Its colours
   are `--code-*`. `languages.ts` there says which language a file is in, and `languages.test.ts` proves each one under a
-  frozen prototype, as in the app: one that fails there has no colours. The icons of files are those of the Material Icon
-  Theme, which the build puts beside the page.
+  frozen prototype, as in the app: one that fails there has no colours. What CodeMirror has not, such as Terraform, is
+  in `ownLanguages.ts`. The icons of files are those of the Material Icon Theme, which the build puts beside the page.
 - **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
   once can come in either order.
