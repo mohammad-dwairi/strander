@@ -13,7 +13,12 @@ import {
   indentUnit,
 } from "@codemirror/language";
 import { searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, type Text } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  type StateEffect,
+  type Text,
+} from "@codemirror/state";
 import {
   crosshairCursor,
   EditorView,
@@ -24,6 +29,7 @@ import {
 } from "@codemirror/view";
 import { changeMarks, compareWith } from "./changeMarks";
 import { shownCode } from "./codeLook";
+import { type CodePlace, placeIn } from "./codePlace";
 import { difference } from "./difference";
 
 export interface CodeEditorProps {
@@ -60,6 +66,11 @@ export interface CodeEditor {
   readonly allowWriting: (canWrite: boolean) => void;
   /** Marks the lines that are not as in another text, such as that of the last commit, or none without one. */
   readonly compare: (before?: string) => void;
+  /**
+   * Selects a place, brings it to the middle of the page and puts the cursor there, at once or when it is drawn next.
+   * Without a place, the person goes on where they were.
+   */
+  readonly goTo: (place?: CodePlace) => void;
   readonly focus: () => void;
   readonly dispose: () => void;
 }
@@ -77,7 +88,9 @@ export function createCodeEditor({
   let isReplacing = false;
   let isDisposed = false;
   /** Where the page was, which an element outside the window forgets. */
-  let kept: ReturnType<EditorView["scrollSnapshot"]> | undefined;
+  let kept: StateEffect<unknown> | undefined;
+  /** Whether the person comes to go on in it, until it is on screen. */
+  let isAwaited = false;
   const writable = (canWrite: boolean) => EditorState.readOnly.of(!canWrite);
 
   const view = new EditorView({
@@ -123,9 +136,13 @@ export function createCodeEditor({
     mount(host) {
       host.append(view.dom);
       if (kept) view.dispatch({ effects: kept });
+      if (isAwaited) view.focus();
+      // The editor scrolls when it is drawn, and it can be taken away and put back before that.
+      const drawn = requestAnimationFrame(() => (isAwaited = false));
       return () => {
+        cancelAnimationFrame(drawn);
         if (isDisposed) return;
-        kept = view.scrollSnapshot();
+        if (!isAwaited) kept = view.scrollSnapshot();
         view.dom.remove();
       };
     },
@@ -140,6 +157,18 @@ export function createCodeEditor({
     allowWriting: (canWrite) =>
       view.dispatch({ effects: writing.reconfigure(writable(canWrite)) }),
     compare: (before) => view.dispatch({ effects: compareWith(before) }),
+    goTo(place) {
+      if (place) {
+        const { from, to } = placeIn(view.state.doc, place);
+        // Selected from its end, so that the cursor is at its start.
+        view.dispatch({ selection: { anchor: to, head: from } });
+        kept = EditorView.scrollIntoView(from, { y: "center" });
+      }
+      if (view.dom.isConnected) {
+        if (place) view.dispatch({ effects: kept });
+        view.focus();
+      } else isAwaited = true;
+    },
     focus: () => view.focus(),
     dispose() {
       isDisposed = true;
