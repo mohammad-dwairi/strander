@@ -1,15 +1,29 @@
 import { type ReactNode, useState } from "react";
+import { Label, Radio, RadioGroup } from "react-aria-components";
 import { v7 as newId } from "uuid";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { TextArea, TextField } from "../../components/Fields";
+import type { Colour } from "../../ipc/types/Colour";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { Project } from "../../ipc/types/Project";
 import type { ProjectDetails } from "../../ipc/types/ProjectDetails";
 import { DeleteProject } from "./DeleteProject";
 import styles from "./ProjectSettings.module.css";
 import { useChangeProject, useCreateProject } from "./queries";
+import { Mark } from "../Mark";
 import { errorWords } from "../words";
+
+const colours: readonly { readonly id: Colour; readonly name: string }[] = [
+  { id: "blue", name: "Blue" },
+  { id: "teal", name: "Teal" },
+  { id: "green", name: "Green" },
+  { id: "gold", name: "Gold" },
+  { id: "orange", name: "Orange" },
+  { id: "red", name: "Red" },
+  { id: "pink", name: "Pink" },
+  { id: "purple", name: "Purple" },
+];
 
 interface FormProps {
   readonly title: string;
@@ -17,12 +31,14 @@ interface FormProps {
   readonly details?: ProjectDetails;
   readonly isPending: boolean;
   readonly error: CommandError | null;
+  /** What else is asked, after the description. */
+  readonly more?: ReactNode;
   readonly apart?: ReactNode;
   readonly onSubmit: (details: ProjectDetails) => void;
   readonly onClose: () => void;
 }
 
-function Form({ details, error, onSubmit, ...dialog }: FormProps) {
+function Form({ details, error, more, onSubmit, ...dialog }: FormProps) {
   const [name, setName] = useState(details?.name ?? "");
   const [description, setDescription] = useState(details?.description ?? "");
   return (
@@ -48,6 +64,7 @@ function Form({ details, error, onSubmit, ...dialog }: FormProps) {
         onChange={setDescription}
         maxLength={2000}
       />
+      {more}
     </Dialog>
   );
 }
@@ -87,13 +104,15 @@ export interface ProjectSettingsProps {
   readonly onClose: () => void;
 }
 
-/** What is changed about a project itself, which is seldom: its name, its description, and that it is there at all. */
+/** What is changed about a project itself, which is seldom: its name, its description, its colour, and that
+ * it is there at all. */
 export function ProjectSettings({
   project,
   onDeleted,
   onClose,
 }: ProjectSettingsProps) {
   const change = useChangeProject();
+  const [colour, setColour] = useState(project.colour);
   const [isDeleting, setDeleting] = useState(false);
   const { workspaceId, id, revision } = project;
   return (
@@ -106,11 +125,33 @@ export function ProjectSettings({
         error={change.error}
         onSubmit={(details) =>
           change.mutate(
-            { workspaceId, id, revision, details },
+            { workspaceId, id, revision, details, colour },
             { onSuccess: onClose },
           )
         }
         onClose={onClose}
+        more={
+          <RadioGroup
+            value={colour}
+            onChange={(colour) => setColour(colour as Colour)}
+            orientation="horizontal"
+            className={styles.colour}
+          >
+            <Label className={styles.label}>Colour</Label>
+            <div className={styles.colours}>
+              {colours.map(({ id, name }) => (
+                <Radio
+                  key={id}
+                  value={id}
+                  aria-label={name}
+                  className={styles.choice}
+                >
+                  <Mark name={project.details.name} colour={id} size="large" />
+                </Radio>
+              ))}
+            </div>
+          </RadioGroup>
+        }
         apart={
           <div className={styles.danger}>
             <p className={styles.what}>

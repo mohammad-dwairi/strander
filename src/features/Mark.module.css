@@ -11,20 +11,36 @@
   background: var(--mark-workspace);
 }
 
+.mark[data-colour="blue"] {
+  background: var(--mark-blue);
+}
+
 .mark[data-colour="teal"] {
   background: var(--mark-teal);
 }
 
-.mark[data-colour="purple"] {
-  background: var(--mark-purple);
+.mark[data-colour="green"] {
+  background: var(--mark-green);
+}
+
+.mark[data-colour="gold"] {
+  background: var(--mark-gold);
+}
+
+.mark[data-colour="orange"] {
+  background: var(--mark-orange);
 }
 
 .mark[data-colour="red"] {
   background: var(--mark-red);
 }
 
-.mark[data-colour="blue"] {
-  background: var(--mark-blue);
+.mark[data-colour="pink"] {
+  background: var(--mark-pink);
+}
+
+.mark[data-colour="purple"] {
+  background: var(--mark-purple);
 }
 
 .small {

@@ -3,4 +3,4 @@
 /**
  * The colour of a project's mark, which tells it from the others at a glance.
  */
-export type Colour = "teal" | "purple" | "red" | "blue";
+export type Colour = "blue" | "teal" | "green" | "gold" | "orange" | "red" | "pink" | "purple";

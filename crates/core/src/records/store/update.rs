@@ -24,6 +24,7 @@ pub(super) const STEPS: &[Step] = &[
     know_codebases,
     know_trackers,
     know_attachments,
+    know_more_colours,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -82,6 +83,12 @@ CREATE TABLE deleted_files (
 CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments
 BEGIN INSERT INTO deleted_files (id) VALUES (OLD.id); END;",
     )?;
+    Ok(())
+}
+
+/// A project can be green, gold, orange or pink from now on. Those from before keep their colour, and an older Strander
+/// refuses what it does not know.
+fn know_more_colours(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 

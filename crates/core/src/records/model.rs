@@ -59,14 +59,19 @@ pub struct Project {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum Colour {
-    Teal,
-    Purple,
-    Red,
     Blue,
+    Teal,
+    Green,
+    Gold,
+    Orange,
+    Red,
+    Pink,
+    Purple,
 }
 
 impl Colour {
-    pub(super) const ALL: [Self; 4] = [Self::Teal, Self::Purple, Self::Red, Self::Blue];
+    /// That of every new project, until the person chooses another one.
+    pub(super) const FIRST: Self = Self::Blue;
 }
 
 /// What a person says about a project.

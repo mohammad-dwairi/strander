@@ -1,7 +1,7 @@
 //! The projects of a workspace.
 
 use serde::Deserialize;
-use strander_core::records::{Project, ProjectDetails, Records};
+use strander_core::records::{Colour, Project, ProjectDetails, Records};
 use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
@@ -30,7 +30,7 @@ pub struct NewProject {
     details: ProjectDetails,
 }
 
-/// New details for a project, and the revision they were written on.
+/// New details and the colour for a project, and the revision they were chosen on.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -41,6 +41,7 @@ pub struct ProjectChange {
     id: Id,
     revision: u32,
     details: ProjectDetails,
+    colour: Colour,
 }
 
 /// A project to delete, at the revision the person saw.
@@ -79,7 +80,7 @@ pub async fn create_project(
     Ok(records.create_project(workspace_id, id, details).await?)
 }
 
-/// Replaces the details of a project.
+/// Replaces the details and the colour of a project.
 #[tauri::command]
 pub async fn change_project(
     records: State<'_, Records>,
@@ -90,9 +91,10 @@ pub async fn change_project(
         id,
         revision,
         details,
+        colour,
     }) = args;
     Ok(records
-        .change_project(workspace_id, id, revision, details)
+        .change_project(workspace_id, id, revision, details, colour)
         .await?)
 }
 

@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
-use strander_core::records::{Records, TicketSpot, TrackerAt, TrackerKey};
+use strander_core::records::{Colour, Records, TicketSpot, TrackerAt, TrackerKey};
 use strander_core::values::{Id, Line};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
@@ -31,6 +31,8 @@ const STORY: usize = 42;
 const HAS_TRACKERS: u32 = 7;
 /// The first version with files that are attached.
 const HAS_ATTACHMENTS: u32 = 8;
+/// The first version with more than four colours of projects.
+const HAS_MORE_COLOURS: u32 = 9;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -69,7 +71,10 @@ async fn fill(records: &Records) {
         .await)
         .unwrap();
     let about = details(json!({"name": "Checkout", "description": "Ship it"}));
-    (records.create_project(acme, id(PROJECT), about).await).unwrap();
+    let created = records.create_project(acme, id(PROJECT), about).await;
+    let about = created.unwrap().details;
+    let orange = records.change_project(acme, id(PROJECT), 1, about, Colour::Orange);
+    orange.await.unwrap();
 
     let folder = records.create_folder(acme, project, id(OUTER), None, line("API"));
     folder.await.unwrap();
@@ -225,6 +230,12 @@ async fn check(records: &Records, version: u32) {
         &projects[0],
         &json!({"id": id(PROJECT), "details": {"name": "Checkout", "description": "Ship it"}}),
     );
+    let colour = if version < HAS_MORE_COLOURS {
+        Colour::Teal
+    } else {
+        Colour::Orange
+    };
+    assert_eq!(projects[0].colour, colour);
 
     let folders = records.list_folders(acme, project).await.unwrap();
     assert_eq!(folders.len(), 2);
@@ -320,7 +331,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_ATTACHMENTS).await;
+    check(&records, HAS_MORE_COLOURS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

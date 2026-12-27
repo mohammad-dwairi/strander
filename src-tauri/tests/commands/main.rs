@@ -88,7 +88,7 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "change_project",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "details":
-            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}}"#,
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}, "colour": "blue"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

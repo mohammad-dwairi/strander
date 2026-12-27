@@ -321,7 +321,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Colours** come from `src/styles/tokens.css` and `src/styles/codeThemes.css` alone. A new pair of ink and ground goes into
   `contrast.test.ts`, which checks it in both themes.
 - **A project gives its colour** to what is chosen and what can be pressed: `--action`, `--accent` and `--bg-row-selected`, by
-  `data-project` on the page. Home and the workspace have Strander's own blue. What has a meaning keeps its colour in every
+  `data-project` on the page. A new project is blue, and the person chooses another colour in
+  its settings alone. Home and the workspace have Strander's own blue. What has a meaning keeps its colour in every
   project, such as `--under-way`, the kinds and Git's. The red one is nearer to clay there, so that nothing looks like a button that
   deletes. A new colour of projects gets its rules at the end of `tokens.css`, and a line in `contrast.test.ts`.
 - **A view has one button that is filled**, for what a person comes to do there.

@@ -92,7 +92,7 @@ async fn should_keep_the_projects_of_one_workspace_from_another() {
     created.await.expect("it is created");
 
     let not_found = Err(RecordError::ProjectNotFound);
-    let change = records.change_project(home, project, 1, details("Mine"));
+    let change = records.change_project(home, project, 1, details("Mine"), Colour::Red);
     assert_eq!(change.await, not_found);
     let creation = records.create_project(home, project, details("Mine"));
     assert_eq!(creation.await, not_found);
@@ -140,25 +140,12 @@ async fn should_create_a_project_once_however_often_it_is_asked() {
 }
 
 #[tokio::test]
-async fn should_give_each_new_project_the_rarest_colour_of_its_workspace() {
+async fn should_give_every_new_project_the_same_colour() {
     let (_folder, records) = records().await;
-    let mut colours = Vec::new();
-    for number in 0..5 {
+    for number in 0..3 {
         let created = records.create_project(acme(), id(number), details("A project"));
-        colours.push(created.await.expect("it is created").colour);
+        assert_eq!(created.await.expect("it is created").colour, Colour::Blue);
     }
-    let [teal, purple, red, blue] = [Colour::Teal, Colour::Purple, Colour::Red, Colour::Blue];
-    assert_eq!(colours, [teal, purple, red, blue, teal]);
-
-    let deletion = records.delete_project(acme(), id(2), 1).await;
-    deletion.expect("it is deleted");
-    let next = records.create_project(acme(), id(9), details("A project"));
-    assert_eq!(next.await.expect("it is created").colour, red);
-
-    let home = id(0xb0);
-    records.create_workspace(home, line("Home")).await.unwrap();
-    let first = records.create_project(home, id(10), details("A project"));
-    assert_eq!(first.await.expect("it is created").colour, teal);
 }
 
 #[tokio::test]
@@ -167,12 +154,15 @@ async fn should_change_a_project_only_at_the_revision_it_is_at() {
     let created = records.create_project(acme(), id(1), details("Before"));
     created.await.unwrap();
 
-    let changed = records.change_project(acme(), id(1), 1, details("After"));
+    let changed = records.change_project(acme(), id(1), 1, details("After"), Colour::Red);
     let changed = changed.await;
-    let late = records.change_project(acme(), id(1), 1, details("Too late"));
+    let late = records.change_project(acme(), id(1), 1, details("Too late"), Colour::Red);
 
     assert_eq!(late.await, Err(RecordError::ProjectChanged));
-    assert_eq!(changed.expect("it is changed").revision, 2);
+    let changed = changed.expect("it is changed");
+    assert_eq!((changed.revision, changed.colour), (2, Colour::Red));
+    let kept = records.list_projects(acme()).await.unwrap();
+    assert_eq!(kept, [changed]);
     assert_eq!(names(&records, acme()).await, ["After"]);
 }
 
@@ -189,7 +179,7 @@ async fn should_delete_a_project_only_at_the_revision_it_is_at() {
     assert_eq!(delete(1).await, Ok(()));
 
     assert_eq!(delete(1).await, Err(RecordError::ProjectNotFound));
-    let change = records.change_project(acme(), id(1), 1, details("One"));
+    let change = records.change_project(acme(), id(1), 1, details("One"), Colour::Red);
     assert_eq!(change.await, Err(RecordError::ProjectNotFound));
     assert_eq!(names(&records, acme()).await, ["Two"]);
 }
