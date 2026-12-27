@@ -149,10 +149,30 @@ describe("the terminal in the built app", () => {
     await showsSoon("kept: yes");
   });
 
+  it("should be renamed from the menu of its tab, and go on in the terminal", async () => {
+    // The driver's press with the right button brings no "contextmenu".
+    await browser.execute(
+      (tab) =>
+        tab.dispatchEvent(
+          new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+        ),
+      await panel().$("button=Local").getElement(),
+    );
+    await $("span=Rename…").click();
+    await $("[role=dialog] input").waitForDisplayed();
+    await browser.keys([..."Server", "Enter"]);
+    await $("[role=dialog]").waitForExist({ reverse: true });
+
+    await expect(panel().$("button=Server")).toBeDisplayed();
+    await type("clear");
+    await type("echo st''ill");
+    await showsSoon("still");
+  });
+
   it("should ask before it ends a program, and close with its shell", async () => {
     await type("echo go''ing; sleep 60");
     await showsSoon("going");
-    await $("button[aria-label='Close Local']").click();
+    await $("button[aria-label='Close Server']").click();
     await $("[role=dialog]").waitForDisplayed();
     await $("button=Close terminal").click();
     await panel().waitForExist({ reverse: true });

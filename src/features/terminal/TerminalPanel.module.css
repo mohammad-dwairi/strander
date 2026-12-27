@@ -47,7 +47,8 @@
   border-radius: 7px;
 }
 
-.tab:hover {
+.tab:hover,
+.tab[data-menu] {
   background: var(--bg-row-hover);
 }
 
@@ -64,6 +65,13 @@
   border-radius: 7px;
   background: transparent;
   white-space: nowrap;
+}
+
+.words {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .close {
