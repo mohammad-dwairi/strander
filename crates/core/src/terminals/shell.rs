@@ -33,7 +33,7 @@ pub(super) struct Shell {
     writer: Mutex<Box<dyn Write + Send>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     process: Option<u32>,
-    is_gone: AtomicBool,
+    is_gone: Arc<AtomicBool>,
 }
 
 impl Shell {
@@ -70,16 +70,19 @@ impl Shell {
             writer: Mutex::new(writer),
             killer: Mutex::new(child.clone_killer()),
             process: child.process_id(),
-            is_gone: AtomicBool::new(false),
+            is_gone: Arc::default(),
         });
 
         // Threads of their own, because both wait as long as the shell lives.
         let output = Arc::clone(&shell.output);
+        let is_gone = Arc::clone(&shell.is_gone);
         let (all_read, is_all_read) = std::sync::mpsc::channel::<()>();
         thread::spawn(move || {
             let mut bytes = vec![0; 64 * 1024];
             while let Ok(count @ 1..) = reader.read(&mut bytes) {
-                if !output.add(&bytes[..count]) {
+                // After the terminal is closed it is read for nobody. A Mac keeps a shell until all that it wrote is read,
+                // so one that nobody reads any more would never be gone.
+                if !output.add(&bytes[..count]) && is_gone.load(Ordering::Acquire) {
                     break;
                 }
             }

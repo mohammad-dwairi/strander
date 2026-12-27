@@ -105,10 +105,10 @@ pub struct CommitRead {
     pub is_cut: bool,
 }
 
-/// The text of a file before a commit and after it. There is none where the file was not there.
+/// The text of a file before something changed it and after that. There is none where the file was not there.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
-pub struct CommitFile {
+pub struct FileStates {
     pub before: Option<String>,
     pub after: Option<String>,
 }

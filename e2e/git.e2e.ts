@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { FOLDER, REMOTE, startEmpty } from "./codebase";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -101,7 +103,7 @@ describe("Git in the built app", () => {
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${name}`).click();
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click();
     const button = $("button[aria-label=Code]");
@@ -229,6 +231,39 @@ describe("Git in the built app", () => {
     await expect(commits).not.toExist();
   });
 
+  it("should read a worktree outside of the linked folder only once that is allowed", async () => {
+    const worktree = `${FOLDER}-agent-${own}`;
+    git("worktree", "add", "-b", `agent-${own}`, worktree);
+    writeFileSync(`${worktree}/${FILE}`, BEFORE);
+    await $("button[aria-label=Git]").click();
+    await $("button=Worktrees").click();
+    const row = $("[role=listbox][aria-label=Worktrees]").$(
+      `.//*[@role="option"][contains(., "agent-${own}")]`,
+    );
+    await row.click();
+    await expect(row).not.toHaveText(expect.stringContaining("changed"));
+
+    await $("button=Allow reading").click();
+    await expect(row).toHaveText(expect.stringContaining("1 changed"));
+    const details = $("section[aria-label='Worktree details']");
+    await expect(details).toHaveText(expect.stringContaining(worktree));
+    await details.$(`.//*[normalize-space(text())="Basket.java"]`).click();
+    await browser.waitUntil(
+      async () => (await count(".cm-merge-b [data-change=modified]")) > 0,
+    );
+    await expect($("main article")).toHaveText(
+      expect.stringContaining(`agent-${own}`),
+    );
+    expect(readFileSync(`${worktree}/${FILE}`, "utf8")).toBe(BEFORE);
+    await $(
+      `button[aria-label="Close Basket.java, ${basename(worktree)}"]`,
+    ).click();
+    git("worktree", "remove", "--force", worktree);
+    await expect(row).not.toExist();
+    await $("button=Commits").click();
+    await $("button[aria-label='Hide Git']").click();
+  });
+
   it("should roll back a file, and only once it is confirmed", async () => {
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE);
     await nameIn("Commit", "Basket.java").click();
@@ -266,7 +301,7 @@ describe("Git in the built app", () => {
       "rgb(255, 251, 235)",
     ]);
 
-    await browser.refresh();
+    await reload();
     // The choice of a workspace says that it is the new page.
     await expect($("h1*=Choose a workspace")).toExist();
     expect(await styleOf("body", "background-color")).toBe(

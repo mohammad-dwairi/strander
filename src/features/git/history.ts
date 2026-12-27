@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Branch } from "../../ipc/types/Branch";
+import type { Worktree } from "../../ipc/types/Worktree";
 
-/** What the person looks at in the commits of a codebase. It stays while the panel is hidden. */
+/** What the person looks at in the Git of a codebase. It stays while the panel is hidden. */
 export interface HistoryView {
   /** The branch whose commits are listed, or nothing for all of them. */
   readonly branch?: string;
@@ -9,12 +10,20 @@ export interface HistoryView {
   readonly find: string;
   /** The hash of the commit whose details are shown. */
   readonly commit?: string;
+  /** Whether the worktrees are shown, and not the commits. */
+  readonly hasWorktrees?: boolean;
+  /** The id of the worktree whose details are shown. */
+  readonly worktree?: string;
 }
 
 export const wholeHistory: HistoryView = { find: "" };
 
 /** As much of a hash as people name a commit by. */
 export const shortHash = (hash: string) => hash.slice(0, 7);
+
+/** What is checked out in a worktree. */
+export const headWords = ({ branch, commit }: Worktree) =>
+  branch ?? (commit ? `HEAD at ${shortHash(commit.id)}` : "No commit");
 
 export interface BranchGroup {
   readonly id: string;

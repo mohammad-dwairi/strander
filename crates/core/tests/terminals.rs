@@ -173,6 +173,27 @@ async fn should_end_the_shell_and_its_program_when_it_is_closed() {
     }
 }
 
+#[tokio::test]
+async fn should_read_on_after_it_is_closed_so_that_no_program_waits_to_write() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().canonicalize().unwrap();
+    let terminals = terminals(&path);
+    terminals.open(id(1), size(80, 24), None).await.unwrap();
+    // It is more than a terminal holds by itself, and is written once nobody asks for it any more.
+    let typed = "trap '' HUP; echo rea\"\"dy; sleep 0.5; head -c 300000 /dev/zero; touch written\n";
+    write(&terminals, id(1), typed).await;
+    read_until(&terminals, id(1), "ready").await;
+
+    terminals.close(id(1));
+
+    // One that does not end by itself is ended after two seconds, so the shell has to be done before.
+    let start = Instant::now();
+    while !path.join("written").exists() {
+        assert!(start.elapsed() < Duration::from_secs(6), "it still waits");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
 fn is_running(process: &str) -> bool {
     let answer = std::process::Command::new("kill")
         .args(["-0", process])
@@ -195,6 +216,10 @@ async fn should_know_whether_a_program_runs() {
         while terminals.is_busy(id(1)).await.unwrap() != expected {
             assert!(start.elapsed() < LONG, "after {typed:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
+            // A program that has only just the terminal can miss the first one.
+            if typed == "\u{3}" {
+                write(&terminals, id(1), typed).await;
+            }
         }
     }
     terminals.close(id(1));

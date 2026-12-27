@@ -1,5 +1,6 @@
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { reload } from "./reload";
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -58,7 +59,7 @@ describe("the terminal in the built app", () => {
     await call("create_workspace", { id, name });
     // With a second one there is a choice to make.
     await call("create_workspace", { id: newId(), name: "Another" });
-    await browser.refresh();
+    await reload();
     await $("main").$(`button*=${name}`).click();
     await $("button[aria-label=Terminal]").waitForDisplayed();
   });
@@ -230,7 +231,7 @@ describe("the terminal in the built app", () => {
     await call("open_terminal", { id, columns: 80, rows: 24, codebase: null });
     await call("write_terminal", { id, text: "ls" });
 
-    await browser.refresh();
+    await reload();
     await $("main").waitForDisplayed();
 
     const code = await browser.execute(

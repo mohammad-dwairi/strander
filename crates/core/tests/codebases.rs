@@ -65,6 +65,15 @@ async fn should_keep_the_codebases_of_each_project_until_they_are_taken_out() {
     assert_eq!(link(other, 1).await, Err(RecordError::CodebaseNotFound));
     link(other, 2).await.unwrap();
 
+    let allowed = records.allow_worktrees(workspace, project, id(1), true);
+    let first = Codebase {
+        reads_worktrees: true,
+        ..first
+    };
+    assert_eq!(allowed.await.as_ref(), Ok(&first));
+    let of_other = records.allow_worktrees(workspace, project, id(2), true);
+    assert_eq!(of_other.await, Err(RecordError::CodebaseNotFound));
+
     let records = Records::new(data.path());
     let list = |project| records.list_codebases(workspace, project);
     assert_eq!(list(project).await, Ok(vec![first.clone()]));
@@ -78,7 +87,8 @@ async fn should_keep_the_codebases_of_each_project_until_they_are_taken_out() {
         "it is another project's"
     );
     (records.unlink_codebase(workspace, project, id(2)).await).unwrap();
-    assert_eq!(list(other).await.map(|all| all.len()), Ok(1));
+    let others = list(other).await.unwrap();
+    assert!(others.len() == 1 && !others[0].reads_worktrees);
     (records.unlink_codebase(workspace, project, id(1)).await).unwrap();
     assert_eq!(list(project).await, Ok(vec![]));
     assert!(on_disk.path().is_dir(), "the folder is not Strander's");

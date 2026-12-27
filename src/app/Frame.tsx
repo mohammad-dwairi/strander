@@ -25,6 +25,8 @@ import {
   codebaseName,
   changesTabId,
   codeTabAt,
+  type PlaceOfWorktree,
+  worktreeTabId,
   codeTabId,
   commitTabId,
   codeTitle,
@@ -46,6 +48,7 @@ import {
   type HistoryView,
 } from "../features/git/history";
 import { HistoryPanel } from "../features/git/HistoryPanel";
+import { WorktreeFilePage } from "../features/git/WorktreeFilePage";
 import { useGitState } from "../features/git/queries";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
@@ -292,6 +295,12 @@ export function Frame({
     codebase &&
     openItem(
       commitTabId({ codebaseId: codebase.id, path }, commit),
+      project?.id,
+    );
+  const openWorktreeFile = (worktree: PlaceOfWorktree, path: string) =>
+    codebase &&
+    openItem(
+      worktreeTabId({ codebaseId: codebase.id, path }, worktree),
       project?.id,
     );
   const listed = listedAt(places.itemId);
@@ -795,10 +804,11 @@ export function Frame({
                                   places.tabs.flatMap(
                                     (id) => codeTabAt(id)?.path ?? [],
                                   ),
-                                )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : ""}`,
+                                )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : code.worktree ? `, ${code.worktree.name}` : ""}`,
                                 change:
                                   code.codebaseId === codebase?.id &&
-                                  !code.commit
+                                  !code.commit &&
+                                  !code.worktree
                                     ? namesColour(colours, ignored, code.path)
                                     : undefined,
                               }
@@ -926,14 +936,26 @@ export function Frame({
                       path={file.path}
                     />
                   )}
-                  {file && filePlace && !file.isChanges && !file.commit && (
-                    <FilePage
+                  {file?.worktree && filePlace && (
+                    <WorktreeFilePage
                       key={places.itemId}
                       codebase={filePlace}
+                      worktree={file.worktree}
                       path={file.path}
-                      files={codeFiles}
                     />
                   )}
+                  {file &&
+                    filePlace &&
+                    !file.isChanges &&
+                    !file.commit &&
+                    !file.worktree && (
+                      <FilePage
+                        key={places.itemId}
+                        codebase={filePlace}
+                        path={file.path}
+                        files={codeFiles}
+                      />
+                    )}
                   {file && filePlace && file.isChanges && (
                     <ChangesPage
                       key={places.itemId}
@@ -1029,6 +1051,7 @@ export function Frame({
             <HistoryPanel
               key={codebasePlace.id}
               codebase={codebasePlace}
+              readsWorktrees={codebase?.readsWorktrees ?? false}
               files={codeFiles}
               view={histories[codebasePlace.id] ?? wholeHistory}
               onView={(view) =>
@@ -1036,6 +1059,7 @@ export function Frame({
               }
               now={now}
               onOpen={openCommitFile}
+              onOpenInWorktree={openWorktreeFile}
               onHide={() => setGitOpen(false)}
             />
           )}

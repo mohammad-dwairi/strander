@@ -10,7 +10,9 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
-use strander_core::records::{AppName, Colour, Records, TicketSpot, TrackerAt, TrackerKey};
+use strander_core::records::{
+    AppName, CodebaseFolder, Colour, Records, TicketSpot, TrackerAt, TrackerKey,
+};
 use strander_core::values::{Id, Line};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
@@ -35,6 +37,8 @@ const HAS_ATTACHMENTS: u32 = 8;
 const HAS_MORE_COLOURS: u32 = 9;
 /// The first version in which an app can write.
 const HAS_APPS: u32 = 10;
+/// The first version that knows whether the worktrees of a codebase may be read.
+const HAS_WORKTREES: u32 = 11;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -111,6 +115,26 @@ async fn fill(records: &Records) {
     fill_tracker(records).await;
     fill_attachment(records).await;
     fill_by_app(records).await;
+    fill_codebase(records).await;
+}
+
+async fn fill_codebase(records: &Records) {
+    let (acme, project) = (id(ACME), id(PROJECT));
+    // It is on every machine, and nothing in it is read.
+    let folder = CodebaseFolder::choose(Path::new("/usr"), Path::new("/nowhere"), &[]).unwrap();
+    let linked = records.link_codebase(acme, project, id(81), folder);
+    assert!(!linked.await.unwrap().reads_worktrees);
+    let allowed = records.allow_worktrees(acme, project, id(81), true);
+    allowed.await.unwrap();
+}
+
+async fn check_codebase(records: &Records) {
+    let codebases = records.list_codebases(id(ACME), id(PROJECT)).await.unwrap();
+    assert_eq!(codebases.len(), 1);
+    has(
+        &codebases[0],
+        &json!({"id": id(81), "folder": "/usr", "readsWorktrees": true}),
+    );
 }
 
 fn tracker() -> TrackerAt {
@@ -320,6 +344,11 @@ async fn check(records: &Records, version: u32) {
         fill_by_app(records).await;
     }
     check_by_app(records).await;
+
+    if version < HAS_WORKTREES {
+        fill_codebase(records).await;
+    }
+    check_codebase(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -355,7 +384,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_APPS).await;
+    check(&records, HAS_WORKTREES).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

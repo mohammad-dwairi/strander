@@ -1,20 +1,12 @@
 import { useRef, useState } from "react";
-import {
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  Virtualizer,
-} from "react-aria-components";
+import { ListBox, ListLayout, Virtualizer } from "react-aria-components";
 import { IconButton } from "../../components/Button";
 import { copyText } from "../../components/copyText";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommitRead } from "../../ipc/types/CommitRead";
 import type { GitChange } from "../../ipc/types/GitChange";
-import { FileIcon } from "../code/FileIcon";
-import { foldersTo, nameOf } from "../code/places";
 import { exactMoment } from "../words";
-import { changeWords, colourOf } from "./changes";
-import git from "./Git.module.css";
+import { ChangedFile } from "./ChangedFile";
 import { GitError } from "./GitProblem";
 import styles from "./HistoryPanel.module.css";
 import { shortHash } from "./history";
@@ -88,28 +80,11 @@ function Files({
             className={styles.list}
             onAction={(path) => onOpen(String(path))}
           >
-            {(change: GitChange) => <FileRow change={change} />}
+            {(change: GitChange) => <ChangedFile change={change} />}
           </ListBox>
         </Virtualizer>
       </div>
     </>
-  );
-}
-
-function FileRow({ change: { path, kind } }: { readonly change: GitChange }) {
-  return (
-    <ListBoxItem
-      id={path}
-      textValue={`${path}, ${changeWords[kind]}`}
-      className={styles.fileRow}
-    >
-      <FileIcon name={nameOf(path)} />
-      <span className={git.file} data-change={colourOf(kind)}>
-        {nameOf(path)}
-      </span>
-      <span className={git.folder}>{foldersTo(path).at(-1)}</span>
-      <span className={git.kind}>{changeWords[kind]}</span>
-    </ListBoxItem>
   );
 }
 

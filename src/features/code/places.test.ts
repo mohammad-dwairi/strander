@@ -5,6 +5,7 @@ import {
   changesTabId,
   codeTabId,
   commitTabId,
+  worktreeTabId,
   codeTitle,
   foldersTo,
 } from "./places";
@@ -17,6 +18,12 @@ describe("the places of code", () => {
     expect(codeTabAt(changesTabId(place))).toEqual({
       ...place,
       isChanges: true,
+    });
+    const worktree = { id: "0123456789abcdef", name: "100%: of an agent" };
+    expect(codeTabAt(worktreeTabId(place, worktree))).toEqual({
+      ...place,
+      isChanges: false,
+      worktree,
     });
     expect(codeTabAt(commitTabId(place, "4f1c2ab"))).toEqual({
       ...place,

@@ -1,109 +1,151 @@
-import { useState } from "react";
+import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { IconButton } from "../../components/Button";
+import { MenuItem, MoreMenu } from "../../components/Menu";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CodeFiles } from "../code/codeFiles";
-import { BranchList } from "./BranchList";
-import { CommitDetails } from "./CommitDetails";
-import { CommitList } from "./CommitList";
-import { GitProblem } from "./GitProblem";
+import { nameOf, type PlaceOfWorktree } from "../code/places";
+import { CommitsView } from "./CommitsView";
+import { GitError } from "./GitProblem";
 import styles from "./HistoryPanel.module.css";
-import { type HistoryView, shortHash, useSettled } from "./history";
-import { NewBranch } from "./NewBranch";
-import {
-  useBranches,
-  useFreshCommits,
-  useGitState,
-  useGitTasks,
-} from "./queries";
+import type { HistoryView } from "./history";
+import { useAllowWorktrees, useGitTasks, useWorktrees } from "./queries";
+import { WorktreeDetails } from "./WorktreeDetails";
+import { WorktreeList } from "./WorktreeList";
 
 export interface HistoryPanelProps {
   readonly codebase: CodebaseOfProject;
+  /** Whether the person lets Strander read the worktrees of the repository. */
+  readonly readsWorktrees: boolean;
   readonly files: CodeFiles;
   readonly view: HistoryView;
   readonly onView: (view: HistoryView) => void;
   readonly now: Date;
   /** Shows what a commit changed in a file. */
   readonly onOpen: (commit: string, path: string) => void;
+  /** Shows what was changed in a file of a worktree. */
+  readonly onOpenInWorktree: (worktree: PlaceOfWorktree, path: string) => void;
   readonly onHide: () => void;
 }
 
-/** The branches of a codebase, their commits, and what each of these changed. */
+/** The commits of a codebase, or the worktrees of its repository. */
 export function HistoryPanel({
   codebase,
+  readsWorktrees,
   files,
   view,
   onView,
   now,
   onOpen,
+  onOpenInWorktree,
   onHide,
 }: HistoryPanelProps) {
-  const { data: state } = useGitState(codebase);
-  const branches = useBranches(codebase, true);
-  useFreshCommits(codebase.id, branches.data, state?.head);
   const tasks = useGitTasks(codebase, files);
-  const [isNewOpen, setNewOpen] = useState(false);
-  const commit = useSettled(view.commit, 80);
-  const isBusy = tasks.current !== undefined;
+  const allow = useAllowWorktrees(codebase);
+  const hasWorktrees = view.hasWorktrees ?? false;
   return (
     <section aria-label="Git" className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>Git</h2>
+        <ToggleButtonGroup
+          aria-label="View"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[hasWorktrees ? "worktrees" : "commits"]}
+          onSelectionChange={(keys) =>
+            onView({ ...view, hasWorktrees: keys.has("worktrees") })
+          }
+          className={styles.views}
+        >
+          <ToggleButton id="commits" className={styles.view}>
+            Commits
+          </ToggleButton>
+          <ToggleButton id="worktrees" className={styles.view}>
+            Worktrees
+          </ToggleButton>
+        </ToggleButtonGroup>
         <p role="status" className={styles.doing}>
           {tasks.current?.do === "fetch" && "Fetching…"}
         </p>
+        {hasWorktrees && readsWorktrees && (
+          <MoreMenu>
+            <MenuItem
+              name="Stop reading worktrees"
+              onAction={() => allow.mutate(false)}
+            />
+          </MoreMenu>
+        )}
         <IconButton icon="minus" label="Hide Git" onPress={onHide} />
       </header>
-      <div className={styles.columns}>
-        <section aria-label="Branches" className={styles.branches}>
-          <header className={styles.top}>
-            <h3 className={styles.label}>Branches</h3>
-            <IconButton
-              icon="fetch"
-              label="Fetch"
-              isDisabled={isBusy}
-              onPress={() => void tasks.run({ do: "fetch" })}
-            />
-            <IconButton
-              icon="plus"
-              label="New branch…"
-              isDisabled={isBusy}
-              onPress={() => setNewOpen(true)}
-            />
-          </header>
-          {tasks.failed?.task.do === "fetch" && (
-            <div className={styles.problem}>
-              <GitProblem tasks={tasks} />
-            </div>
-          )}
-          <BranchList
-            branches={branches.data}
-            current={state?.branch}
-            chosen={view.branch}
-            onChoose={(branch) => onView({ ...view, branch })}
-          />
-        </section>
-        <CommitList
+      {allow.error && (
+        <div className={styles.problem}>
+          <GitError error={allow.error} />
+        </div>
+      )}
+      {hasWorktrees ? (
+        <WorktreesView
           codebase={codebase}
+          isAllowed={readsWorktrees}
           view={view}
-          current={state?.branch}
-          now={now}
           onView={onView}
+          now={now}
+          onOpen={onOpenInWorktree}
         />
-        <CommitDetails
+      ) : (
+        <CommitsView
           codebase={codebase}
-          commit={view.commit && commit}
-          onOpen={onOpen}
-        />
-      </div>
-      {isNewOpen && (
-        <NewBranch
-          from={
-            state?.branch ?? (state?.head ? shortHash(state.head) : "No branch")
-          }
           tasks={tasks}
-          onClose={() => setNewOpen(false)}
+          view={view}
+          onView={onView}
+          now={now}
+          onOpen={onOpen}
         />
       )}
     </section>
+  );
+}
+
+function WorktreesView({
+  codebase,
+  isAllowed,
+  view,
+  onView,
+  now,
+  onOpen,
+}: Pick<HistoryPanelProps, "codebase" | "view" | "onView" | "now"> & {
+  readonly isAllowed: boolean;
+  readonly onOpen: HistoryPanelProps["onOpenInWorktree"];
+}) {
+  const { data = [] } = useWorktrees(codebase);
+  // The linked folder is in sight elsewhere already.
+  const chosen =
+    data.find(({ id }) => id === view.worktree) ??
+    data.find(({ isLinked }) => !isLinked) ??
+    data[0];
+  return (
+    <div className={styles.columns}>
+      <section aria-label="Worktrees" className={styles.worktrees}>
+        <WorktreeList
+          codebase={codebase}
+          isAllowed={isAllowed}
+          chosen={chosen?.id}
+          now={now}
+          onChoose={(worktree) => onView({ ...view, worktree })}
+        />
+      </section>
+      {chosen && (
+        <WorktreeDetails
+          key={chosen.id}
+          codebase={codebase}
+          worktree={chosen}
+          isAllowed={isAllowed || chosen.isLinked}
+          onOpen={(path) =>
+            onOpen({ id: chosen.id, name: nameOf(chosen.folder) }, path)
+          }
+          onShowCommits={(branch) =>
+            onView({ ...view, hasWorktrees: false, branch, find: "" })
+          }
+        />
+      )}
+    </div>
   );
 }

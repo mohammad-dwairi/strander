@@ -57,7 +57,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
 
     // A Mac stops drawing a window that others cover, and what the tests wait for would never come.
     #[cfg(feature = "e2e")]
-    let builder = builder.always_on_top(true);
+    let builder = builder
+        .always_on_top(true)
+        // Another app in full screen has a screen of its own, where it does not help.
+        .initialization_script(include_str!("unseen.js"));
 
     // The page draws the title bar's content under the window's controls.
     #[cfg(target_os = "macos")]

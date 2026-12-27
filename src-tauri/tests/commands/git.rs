@@ -96,6 +96,60 @@ fn should_commit_what_was_changed_and_start_a_branch() {
     }
 }
 
+#[test]
+fn should_read_a_worktree_only_while_the_person_allows_it() {
+    let disk = tempfile::tempdir().unwrap();
+    let folder = disk.path().canonicalize().unwrap().join("shop");
+    let agent = folder.with_file_name("agent");
+    fs::create_dir(&folder).unwrap();
+    git(&folder, &["init", "--initial-branch=main"]);
+    set_up(&folder);
+    git(&folder, &["commit", "--allow-empty", "-m", "First"]);
+    git(&folder, &["worktree", "add", agent.to_str().unwrap()]);
+    fs::write(agent.join("private_name.rs"), "fn secret() {}\n").unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let (_app, window) = app_with(data.path(), &folder);
+
+    let worktrees = call(&window, "list_worktrees", json!({ "args": codebase() })).unwrap();
+    let read = |at: usize| {
+        let of = json!({"worktree": worktrees[at]["id"]});
+        call(&window, "read_worktree", of_codebase(of))
+    };
+    let file = || {
+        let mut of = of_codebase(json!({"worktree": worktrees[1]["id"]}));
+        of = json!({"args": {"worktree": of["args"], "path": "private_name.rs"}});
+        call(&window, "read_worktree_file", of)
+    };
+    let allow = |is_allowed: bool| {
+        let access = of_codebase(json!({ "isAllowed": is_allowed }));
+        call(&window, "allow_worktrees", access).unwrap()
+    };
+    assert_eq!(
+        read(0).unwrap()["branch"],
+        "main",
+        "it is the linked folder"
+    );
+    for refused in [read(1), file()] {
+        assert_eq!(refused.unwrap_err()["code"], "git.worktrees-not-allowed");
+    }
+
+    assert_eq!(allow(true)["readsWorktrees"], true);
+    assert_eq!(
+        read(1).unwrap()["changes"],
+        json!([{"path": "private_name.rs", "kind": "untracked"}])
+    );
+    assert_eq!(
+        file().unwrap(),
+        json!({"before": null, "after": "fn secret() {}\n"})
+    );
+
+    allow(false);
+    assert_eq!(read(1).unwrap_err()["code"], "git.worktrees-not-allowed");
+    for word in ["private_name", "secret"] {
+        assert!(!logged().iter().any(|line| line.to_string().contains(word)));
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn should_give_what_a_hook_says_to_the_person_and_not_to_the_log() {
@@ -140,6 +194,7 @@ fn should_let_the_page_name_no_option_and_no_file_elsewhere() {
             "list_commits",
             json!({"branch": "--output=a", "find": null, "skip": 0}),
         ),
+        ("read_worktree", json!({"worktree": "/etc"})),
         ("read_commit", json!({"commit": "HEAD"})),
         ("read_commit", json!({"commit": "--output=a"})),
         ("read_commit_file", json!({"commit": "HEAD", "path": "a"})),

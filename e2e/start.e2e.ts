@@ -1,10 +1,11 @@
 import { $, $$, browser, expect } from "@wdio/globals";
+import { reload } from "./reload";
 
 describe("the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     // The other tests can have left another page.
-    await browser.refresh();
+    await reload();
   });
 
   it("should start with the choice of a workspace, or with one to create, as its core answers", async () => {

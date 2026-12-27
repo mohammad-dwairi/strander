@@ -9,6 +9,7 @@ export interface CodePlace {
 const PREFIX = "code:";
 const CHANGES = "changes:";
 const COMMIT = /^commit:([0-9a-f]+):/;
+const WORKTREE = /^worktree:([0-9a-f]+):([^:]*):/;
 
 /** The id of the tab of a file. No item has it, because theirs are UUIDs. */
 export const codeTabId = ({ codebaseId, path }: CodePlace) =>
@@ -21,18 +22,35 @@ export const changesTabId = (place: CodePlace) => CHANGES + codeTabId(place);
 export const commitTabId = (place: CodePlace, commit: string) =>
   `commit:${commit}:${codeTabId(place)}`;
 
+/** A worktree of the repository in a codebase, by its id and the name of its folder. */
+export interface PlaceOfWorktree {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The id of the tab that shows what was changed in a file of a worktree. */
+export const worktreeTabId = (
+  place: CodePlace,
+  { id, name }: PlaceOfWorktree,
+) => `worktree:${id}:${encodeURIComponent(name)}:${codeTabId(place)}`;
+
 export interface CodeTab extends CodePlace {
   /** Whether it shows what was changed in the file since the last commit, and not the file itself. */
   readonly isChanges: boolean;
   /** The hash of the commit, when it shows what that one changed in the file. */
   readonly commit?: string;
+  /** The worktree, when it shows what was changed in the file there. */
+  readonly worktree?: PlaceOfWorktree;
 }
 
 /** The file whose tab has that id, or nothing for a tab of anything else. */
 export function codeTabAt(id?: string): CodeTab | undefined {
   const isChanges = id?.startsWith(CHANGES) ?? false;
   const [start, commit] = (id && COMMIT.exec(id)) || [];
-  const own = id?.slice(isChanges ? CHANGES.length : (start?.length ?? 0));
+  const [first, worktree, name] = (id && WORKTREE.exec(id)) || [];
+  const own = id?.slice(
+    isChanges ? CHANGES.length : ((start ?? first)?.length ?? 0),
+  );
   if (!own?.startsWith(PREFIX)) return undefined;
   const slash = own.indexOf("/");
   return {
@@ -40,6 +58,9 @@ export function codeTabAt(id?: string): CodeTab | undefined {
     path: own.slice(slash + 1),
     isChanges,
     ...(commit && { commit }),
+    ...(worktree && {
+      worktree: { id: worktree, name: decodeURIComponent(name!) },
+    }),
   };
 }
 

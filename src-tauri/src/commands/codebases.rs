@@ -36,6 +36,15 @@ pub struct CodebaseOfProject {
     pub(super) id: Id,
 }
 
+/// Whether Strander may read the worktrees of a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct WorktreeAccess {
+    codebase: CodebaseOfProject,
+    is_allowed: bool,
+}
+
 /// The folders of a codebase to list, by their ways.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -117,6 +126,22 @@ pub async fn link_codebase(
         .link_codebase(args.workspace_id, args.project_id, args.id, folder)
         .await?;
     Ok(Some(linked))
+}
+
+/// Lets Strander read the worktrees of a codebase, or not any more.
+#[tauri::command]
+pub async fn allow_worktrees(
+    records: State<'_, Records>,
+    args: Checked<WorktreeAccess>,
+) -> Result<Codebase, CommandError> {
+    let Checked(WorktreeAccess {
+        codebase,
+        is_allowed,
+    }) = args;
+    let (workspace, project) = (codebase.workspace_id, codebase.project_id);
+    Ok(records
+        .allow_worktrees(workspace, project, codebase.id, is_allowed)
+        .await?)
 }
 
 /// Takes a codebase out of its project. The folder stays as it is.

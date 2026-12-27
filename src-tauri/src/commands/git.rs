@@ -4,8 +4,8 @@
 use serde::Deserialize;
 use strander_core::code::Way;
 use strander_core::git::{
-    Branch, BranchName, CommitFile, CommitId, CommitRead, Commits, GitError, GitState, Message,
-    PullKind, Repository,
+    Branch, BranchName, CommitId, CommitRead, Commits, FileStates, GitError, GitState, Message,
+    PullKind, Repository, Worktree, WorktreeId,
 };
 use strander_core::records::Records;
 use strander_core::values::{Line, List};
@@ -15,6 +15,7 @@ use ts_rs::TS;
 use super::arguments::Checked;
 use super::codebases::CodebaseOfProject;
 use super::error::CommandError;
+use crate::folder_choice::FolderChoice;
 
 /// A file to read as the last commit has it.
 #[derive(Debug, Deserialize, TS)]
@@ -63,6 +64,25 @@ pub struct FileOfCommit {
     path: Way,
 }
 
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct WorktreeOfCodebase {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    worktree: WorktreeId,
+}
+
+/// A file to read as the last commit in a worktree has it, and as it is there by now.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct FileOfWorktree {
+    worktree: WorktreeOfCodebase,
+    #[ts(type = "string")]
+    path: Way,
+}
+
 /// The files to commit, as they are on the disk, and what the commit says.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -107,6 +127,26 @@ impl CodebaseOfProject {
         let codebase = self.find(records).await?;
         let repository = Repository::at(codebase.folder.as_path());
         Ok(repository.ok_or(GitError::NoRepository)?)
+    }
+}
+
+impl WorktreeOfCodebase {
+    /// The repository in the worktree, when the person lets Strander read it. The folder that they linked needs no more.
+    async fn repository(
+        &self,
+        records: &Records,
+        folders: &FolderChoice,
+    ) -> Result<Repository, CommandError> {
+        let codebase = self.codebase.find(records).await?;
+        let linked = codebase.folder.as_path();
+        let repository = Repository::at(linked).ok_or(GitError::NoRepository)?;
+        let folder = repository.worktree(&self.worktree).await;
+        if !codebase.reads_worktrees && !folder.as_ref().is_ok_and(|folder| folder == linked) {
+            return Err(GitError::WorktreesNotAllowed.into());
+        }
+        // Not one that nobody could link either, such as one with Strander's own files.
+        let folder = (folders.check(&folder?)).map_err(|_| GitError::NoWorktree)?;
+        Ok(Repository::at(folder.as_path()).ok_or(GitError::NoWorktree)?)
     }
 }
 
@@ -164,10 +204,44 @@ pub async fn read_commit(
 pub async fn read_commit_file(
     records: State<'_, Records>,
     args: Checked<FileOfCommit>,
-) -> Result<CommitFile, CommandError> {
+) -> Result<FileStates, CommandError> {
     let Checked(args) = args;
     let repository = args.codebase.repository(&records).await?;
     Ok(repository.file_of_commit(&args.commit, &args.path).await?)
+}
+
+/// The worktrees of a codebase, as its repository names them.
+#[tauri::command]
+pub async fn list_worktrees(
+    records: State<'_, Records>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<Vec<Worktree>, CommandError> {
+    let Checked(args) = args;
+    Ok(args.repository(&records).await?.worktrees().await?)
+}
+
+/// What was changed in a worktree since its last commit.
+#[tauri::command]
+pub async fn read_worktree(
+    records: State<'_, Records>,
+    folders: State<'_, FolderChoice>,
+    args: Checked<WorktreeOfCodebase>,
+) -> Result<GitState, CommandError> {
+    let Checked(args) = args;
+    let repository = args.repository(&records, &folders).await?;
+    Ok(repository.changes().await?)
+}
+
+/// The text of a file of a worktree in its last commit, and as it is by now.
+#[tauri::command]
+pub async fn read_worktree_file(
+    records: State<'_, Records>,
+    folders: State<'_, FolderChoice>,
+    args: Checked<FileOfWorktree>,
+) -> Result<FileStates, CommandError> {
+    let Checked(args) = args;
+    let repository = args.worktree.repository(&records, &folders).await?;
+    Ok(repository.file_now(&args.path).await?)
 }
 
 /// Commits files of a codebase, and nothing else that was changed.
