@@ -221,11 +221,7 @@ const openProjects = () =>
       name: /^Choose a project$|go to another project$/,
     }),
   );
-/** Picks what is done seldom with the home page on screen. */
-async function pickMore(name: string) {
-  await user.click(button("More"));
-  await user.click(screen.getByRole("menuitem", { name }));
-}
+/** Picks what is done seldom, from the menu of the gear. */
 async function pickSetting(name: string) {
   await user.click(screen.getByRole("button", { name: "Settings" }));
   await user.click(screen.getByRole("menuitem", { name }));
@@ -470,17 +466,32 @@ describe("a new project", () => {
 });
 
 describe("a project", () => {
-  it("should ask for a description when it has none, and then show it", async () => {
+  it("should offer to change it in its settings alone, and get a description there", async () => {
     kept = [{ ...teach, details: { ...teach.details, description: "" } }];
     await show("Teach consensus");
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((one) => one.getAttribute("aria-label") ?? one.textContent)
+        .filter((name) => /edit|delete|rename|descri|more/i.test(name ?? "")),
+    ).toEqual([]);
     await expectAccessible();
-    await user.click(button("Add a description"));
+    await pickSetting("Project settings…");
+    await expectAccessible();
     await user.type(description(), "Raft, by hand.");
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await (await mainAgain()).findByText("Raft, by hand.");
-    expect(main().queryByRole("button", { name: /Add a/ })).toBeNull();
+  });
+
+  it("should have no settings on Home", async () => {
+    await show();
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(
+      screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
+    ).toEqual(["Switch workspace", "Rename workspace"]);
   });
 
   it("should have a home with its name and what it is about", async () => {
@@ -493,7 +504,7 @@ describe("a project", () => {
 
   it("should be edited, also after a change from elsewhere, which is told first", async () => {
     await show("Teach consensus");
-    await pickMore("Edit project");
+    await pickSetting("Project settings…");
     kept = [checkout, { ...teach, revision: 7 }, garden];
     await user.clear(field("Name"));
     await user.type(field("Name"), "Teach Raft{Enter}");
@@ -507,23 +518,42 @@ describe("a project", () => {
     expect(kept[1].details.name).toBe("Teach Raft");
   });
 
-  it("should be deleted after a question, and lead back to the workspace", async () => {
+  it("should be deleted once its name is typed, and lead back to Home", async () => {
     await show("Teach consensus");
-    await pickMore("Delete project");
-    const dialog = screen.getByRole("dialog", {
-      name: "Delete “Teach consensus”?",
-    });
+    await pickSetting("Project settings…");
+    await user.click(screen.getByRole("button", { name: "Delete project…" }));
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Delete “Teach consensus”?" }),
+    );
+    await expectAccessible();
+    await user.keyboard("{Enter}");
+    expect(dialog.getByText(/This is not the name/)).toBeTruthy();
+    await user.keyboard("teach{Enter}");
     expect(kept).toHaveLength(3);
 
-    await user.click(
-      within(dialog).getByRole("button", { name: "Delete project" }),
-    );
+    await user.clear(dialog.getByRole("textbox"));
+    await user.keyboard(" Teach  consensus ");
+    await user.click(dialog.getByRole("button", { name: "Delete project" }));
 
     await mainAgain();
     await atHome();
     expect(kept).toEqual([checkout, garden]);
     await openProjects();
     expect(screen.queryByText("Teach consensus")).toBeNull();
+  });
+
+  it("should keep what is typed in its settings when it is not deleted after all", async () => {
+    await show("Teach consensus");
+    await pickSetting("Project settings…");
+    await user.type(field("Name"), " well");
+    await user.click(screen.getByRole("button", { name: "Delete project…" }));
+
+    await user.keyboard("{Escape}");
+
+    expect((field("Name") as HTMLInputElement).value).toBe(
+      "Teach consensus well",
+    );
+    expect(kept).toHaveLength(3);
   });
 });
 
@@ -709,7 +739,7 @@ describe("the projects that are open", () => {
   it("should give way to Home with ⇧⌘H, but not behind a dialog", async () => {
     const home = () => user.keyboard("{Meta>}{Shift>}h{/Shift}{/Meta}");
     await show("Checkout speed");
-    await pickMore("Edit project");
+    await pickSetting("Project settings…");
     await home();
     expect(screen.getByRole("dialog")).toBeTruthy();
     await user.keyboard("{Escape}");

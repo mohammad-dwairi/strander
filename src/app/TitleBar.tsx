@@ -52,6 +52,8 @@ export interface ToolbarProps {
   readonly onCloseProject: () => void;
   /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
+  /** Opens the settings of the project on screen. */
+  readonly onProjectSettings: () => void;
   readonly onRenameWorkspace: () => void;
   /** Goes back to the choice of a workspace. */
   readonly onSwitchWorkspace: () => void;
@@ -68,6 +70,7 @@ export function Toolbar({
   onHome,
   onCloseProject,
   onShowAll,
+  onProjectSettings,
   onRenameWorkspace,
   onSwitchWorkspace,
 }: ToolbarProps) {
@@ -136,6 +139,15 @@ export function Toolbar({
         label="Settings"
         trigger={<IconButton icon="gear" label="Settings" />}
       >
+        {project && (
+          <MenuSection title={`Project: ${project.details.name}`}>
+            <MenuItem
+              icon={<Icon name="gear" />}
+              name="Project settings…"
+              onAction={onProjectSettings}
+            />
+          </MenuSection>
+        )}
         <MenuSection title={`Workspace: ${workspace.name}`}>
           <MenuItem
             icon={<Icon name="switch" />}
