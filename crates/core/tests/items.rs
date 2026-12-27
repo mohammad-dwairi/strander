@@ -1,13 +1,10 @@
 //! The items of a project and of a workspace, kept in a real folder.
 
-use std::fs;
-use std::time::{Duration, SystemTime};
-
 use rover_core::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
 };
 use rover_core::values::{Id, Line};
-use serde_json::{Value, from_slice, from_value, json};
+use serde_json::{from_value, json};
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -196,6 +193,13 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
             .await,
         Err(RecordError::ItemNotFound)
     );
+    // An id is that of one item, wherever it is.
+    assert_eq!(
+        records
+            .create_item(id(WORKSPACE), None, id(1), None, document("Mine"))
+            .await,
+        Err(RecordError::ItemNotFound)
+    );
 }
 
 #[tokio::test]
@@ -249,44 +253,39 @@ async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every
 
 #[tokio::test]
 async fn should_delete_the_items_of_a_deleted_project_alone() {
-    let (folder, records) = records().await;
-    create(&records, 1, document("Goes")).await;
+    let (_folder, records) = records().await;
+    let (workspace, one, other) = (id(WORKSPACE), Some(id(PROJECT)), Some(id(0xb2)));
     create_project(&records, 0xb2).await;
+    let folder_name = Line::parse("Payments").unwrap();
     (records
-        .create_item(
-            id(WORKSPACE),
-            Some(id(0xb2)),
-            id(2),
-            None,
-            document("Stays"),
-        )
+        .create_folder(workspace, one, id(0xf1), None, folder_name)
         .await)
         .unwrap();
+    for (project, item, folder) in [(one, 1, Some(id(0xf1))), (one, 2, None), (other, 3, None)] {
+        (records
+            .create_item(workspace, project, id(item), folder, document("One"))
+            .await)
+            .unwrap();
+    }
+    (records.link_items(workspace, one, id(1), id(2)).await).unwrap();
 
-    (records.delete_project(id(WORKSPACE), id(PROJECT), 1).await).unwrap();
+    (records.delete_project(workspace, id(PROJECT), 1).await).unwrap();
 
-    let files: Vec<_> = fs::read_dir(folder.path().join("items"))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .collect();
-    assert_eq!(files, [format!("{}.json", id(0xb2))]);
+    assert_eq!(
+        records.list_items(workspace, one).await,
+        Err(RecordError::ProjectNotFound)
+    );
+    let left = records.list_recent_items(workspace, 9).await.unwrap();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].item.id, id(3));
 }
 
 #[tokio::test]
 async fn should_refuse_one_item_too_many() {
-    let (folder, records) = records().await;
-    create(&records, 1, document("One")).await;
-    let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
-    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    let one = file["items"][0].clone();
-    file["items"] = (0..MOST_ITEMS)
-        .map(|number| {
-            let mut item = one.clone();
-            item["id"] = json!(id(0x1000 + number));
-            item
-        })
-        .collect();
-    fs::write(&path, file.to_string()).unwrap();
+    let (_folder, records) = records().await;
+    for number in 0..MOST_ITEMS {
+        create(&records, 0x1000 + number, document("One")).await;
+    }
 
     let refused = records
         .create_item(
@@ -299,101 +298,6 @@ async fn should_refuse_one_item_too_many() {
         .await;
 
     assert_eq!(refused, Err(RecordError::TooManyItems));
-}
-
-#[tokio::test]
-async fn should_never_write_over_items_it_cannot_read_nor_lose_the_projects_for_them() {
-    let (folder, records) = records().await;
-    create(&records, 1, document("One")).await;
-    let path = folder.path().join(format!("items/{}.json", id(PROJECT)));
-    for (text, is_newer) in [
-        ("{\"version\": 1, \"items\": [", false),
-        (
-            "{\"version\": 1, \"items\": [], \"links\": [], \"more\": 1}",
-            false,
-        ),
-        ("{\"version\": 5}", true),
-    ] {
-        fs::write(&path, text).unwrap();
-
-        let refused = records
-            .create_item(
-                id(WORKSPACE),
-                Some(id(PROJECT)),
-                id(2),
-                None,
-                document("Two"),
-            )
-            .await
-            .unwrap_err();
-
-        match refused {
-            RecordError::NewerVersion => assert!(is_newer, "{text}"),
-            RecordError::ItemsDamaged(_) => assert!(!is_newer, "{text}"),
-            other => panic!("{text}: {other:?}"),
-        }
-        assert_eq!(fs::read_to_string(&path).unwrap(), text);
-        assert_eq!(records.list_projects(id(WORKSPACE)).await.unwrap().len(), 1);
-    }
-}
-
-#[tokio::test]
-async fn should_read_a_note_of_an_older_file_as_a_document_and_keep_all_else_of_it() {
-    for (project, older) in [(Some(id(PROJECT)), 3), (None, 4)] {
-        let (folder, records) = records().await;
-        let workspace = id(WORKSPACE);
-        for (item, title) in [(1, "Zebra"), (2, "Ant")] {
-            (records
-                .create_item(workspace, project, id(item), None, document(title))
-                .await)
-                .unwrap();
-        }
-        (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
-        let changed = document("Zebra crossing");
-        (records
-            .change_item(workspace, project, id(1), 1, changed)
-            .await)
-            .unwrap();
-        let before = records.list_items(workspace, project).await.unwrap();
-        let whole = (records.read_item(workspace, project, id(1)).await).unwrap();
-        let name = match project {
-            Some(project) => format!("items/{project}.json"),
-            None => format!("items/workspace-{workspace}.json"),
-        };
-        let path = folder.path().join(name);
-        let read = || from_slice::<Value>(&fs::read(&path).unwrap()).unwrap();
-        let mut file = read();
-        file["version"] = json!(older);
-        for item in file["items"].as_array_mut().unwrap() {
-            item["details"]["content"]["kind"] = json!("note");
-        }
-        let written = file.to_string();
-        fs::write(&path, &written).unwrap();
-
-        // The order is the person's own, and not that of the names.
-        assert_eq!(
-            records.list_items(workspace, project).await.unwrap(),
-            before
-        );
-        assert_eq!(
-            (records.read_item(workspace, project, id(1)).await).unwrap(),
-            whole
-        );
-        assert_eq!(fs::read_to_string(&path).unwrap(), written);
-
-        (records.unlink_items(workspace, project, id(1), id(2)).await).unwrap();
-        let kept = read();
-        assert_eq!(kept["version"], json!(older + 1));
-        for item in kept["items"].as_array().unwrap() {
-            assert_eq!(item["details"]["content"]["kind"], "document");
-        }
-
-        // A file of today has no note.
-        file["version"] = json!(older + 1);
-        fs::write(&path, file.to_string()).unwrap();
-        let refused = records.list_items(workspace, project).await;
-        assert!(matches!(refused, Err(RecordError::ItemsDamaged(_))));
-    }
 }
 
 #[tokio::test]
@@ -441,89 +345,30 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
         again.last_saved(workspace).await.unwrap().at
     };
     assert_eq!(saved(workspace).await, None);
-    create(&records, 1, document("Raft in one page")).await;
+    let first = create(&records, 1, document("Raft in one page")).await;
+    assert_eq!(saved(workspace).await, Some(first.created_at));
     create(&records, 2, document("Leases")).await;
-    let own = folder
-        .path()
-        .join(format!("items/workspace-{workspace}.json"));
-    (records
-        .create_item(
-            workspace,
-            None,
-            id(3),
-            None,
-            document("Of the workspace itself"),
-        )
-        .await)
-        .unwrap();
-
-    // Every file is made old before each step, so that only the step can have made one new.
-    let of_project = folder.path().join(format!("items/{}.json", id(PROJECT)));
-    let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
-    let make_old = || {
-        for path in [&own, &of_project] {
-            let file = fs::File::options().write(true).open(path).unwrap();
-            file.set_modified(old).unwrap();
-        }
+    let mut last = saved(workspace).await;
+    let mut is_later = async || {
+        let before = std::mem::replace(&mut last, saved(workspace).await);
+        last > before
     };
-    make_old();
-    assert_eq!(saved(workspace).await, Some(old.into()));
 
+    let own = document("Of the workspace itself");
+    (records.create_item(workspace, None, id(3), None, own).await).unwrap();
+    assert!(is_later().await);
     (records.link_items(workspace, project, id(1), id(2)).await).unwrap();
-    assert!(saved(workspace).await.unwrap() > old);
-
-    make_old();
+    assert!(is_later().await);
+    (records.link_items(workspace, project, id(2), id(1)).await).unwrap();
+    assert!(!is_later().await, "they were linked already");
     (records.delete_item(workspace, project, id(1), 1).await).unwrap();
-    assert!(saved(workspace).await.unwrap() > old);
-
-    make_old();
+    assert!(is_later().await);
     (records.delete_item(workspace, None, id(3), 1).await).unwrap();
-    assert!(saved(workspace).await.unwrap() > old);
+    assert!(is_later().await);
 
     assert_eq!(saved(id(0xa2)).await, None);
     assert_eq!(
         records.last_saved(id(0xa3)).await,
         Err(RecordError::WorkspaceNotFound)
     );
-}
-
-#[tokio::test]
-async fn should_name_the_scratches_that_had_the_first_line_of_their_text_and_leave_the_text() {
-    let (folder, records) = records().await;
-    let workspace = id(WORKSPACE);
-    let scratch = |title: &str, text: &str| -> ItemDetails {
-        from_value(json!({"title": title, "content": {"kind": "scratch", "text": text}})).unwrap()
-    };
-    let hello = "## Hello\n\nAsk Lina";
-    for (item, details) in [
-        (1, scratch("## Hello", hello)),
-        (2, document("Holidays")),
-        (3, scratch("Milk", "Milk")),
-    ] {
-        (records
-            .create_item(workspace, None, id(item), None, details)
-            .await)
-            .unwrap();
-    }
-    let path = folder
-        .path()
-        .join(format!("items/workspace-{workspace}.json"));
-    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    file["version"] = json!(1);
-    fs::write(&path, file.to_string()).unwrap();
-    let titles = async || {
-        let items = records.list_items(workspace, None).await.unwrap();
-        let titles = items.iter().map(|item| item.title.as_str().to_owned());
-        titles.collect::<Vec<_>>()
-    };
-
-    assert_eq!(titles().await, ["scratch1", "Holidays", "scratch2"]);
-    let first = (records.read_item(workspace, None, id(1)).await).unwrap();
-    assert_eq!(first.details, scratch("scratch1", hello));
-
-    // Once a write kept the names, they are the person's to change, also to the first line of the text.
-    (records.delete_item(workspace, None, id(2), 1).await).unwrap();
-    let named = scratch("Milk", "Milk");
-    (records.change_item(workspace, None, id(3), 1, named).await).unwrap();
-    assert_eq!(titles().await, ["scratch1", "Milk"]);
 }

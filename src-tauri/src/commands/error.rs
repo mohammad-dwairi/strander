@@ -116,8 +116,15 @@ impl From<RecordError> for CommandError {
             }
             RecordError::NewerVersion => "records.newer-version",
             RecordError::Damaged(place) => {
-                log::error!("The file of the records does not parse: {place}");
+                log::error!("The records cannot be read: {place}");
                 return Self::user("records.damaged", "The file of the records is damaged.");
+            }
+            RecordError::UpdateFailed(cause) => {
+                log::error!("The database was not brought to this version: {cause}");
+                return Self::user(
+                    "records.update-failed",
+                    "The records could not be brought to this version of Rover.",
+                );
             }
             RecordError::Storage(_) => return Self::internal(error),
         };
@@ -179,6 +186,9 @@ mod tests {
             page(RecordError::Damaged("line 3".into()))["code"],
             "records.damaged"
         );
+        let failed = page(RecordError::UpdateFailed("no space".into()));
+        assert_eq!(failed["code"], "records.update-failed");
+        assert!(!failed.to_string().contains("no space"));
         assert_eq!(
             page(RecordError::Storage("denied".into()))["code"],
             "app.internal"

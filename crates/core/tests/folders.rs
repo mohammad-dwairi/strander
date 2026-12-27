@@ -1,10 +1,8 @@
 //! The folders of a project and of a workspace, kept in a real folder.
 
-use std::fs;
-
 use rover_core::records::{Folder, ItemDetails, MOST_FOLDERS, RecordError, Records};
 use rover_core::values::{Id, Line};
-use serde_json::{Value, from_value, json};
+use serde_json::{from_value, json};
 
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
@@ -169,14 +167,6 @@ impl Place {
             .map(|item| (item.id, item.folder_id, item.revision))
             .collect()
     }
-
-    fn file(&self) -> std::path::PathBuf {
-        let name = match self.project {
-            Some(project) => format!("items/{project}.json"),
-            None => format!("items/workspace-{}.json", id(WORKSPACE)),
-        };
-        self.folder.path().join(name)
-    }
 }
 
 #[tokio::test]
@@ -311,29 +301,6 @@ async fn should_sort_what_is_in_a_folder_by_name() {
 }
 
 #[tokio::test]
-async fn should_show_what_was_kept_before_there_was_an_order_as_it_was_shown() {
-    for (project, version) in [(Some(PROJECT), 2), (None, 3)] {
-        let place = Place::new(project).await;
-        place.write(11, None, "document").await.unwrap();
-        for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
-            place.create(folder, None, name).await.unwrap();
-        }
-        let mut file: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
-        file["version"] = json!(version);
-        for list in ["folders", "items"] {
-            for row in file[list].as_array_mut().unwrap() {
-                row.as_object_mut().unwrap().remove("place");
-            }
-        }
-        fs::write(place.file(), file.to_string()).unwrap();
-
-        assert_eq!(place.order(None).await, [3, 2, 1, 11].map(id));
-        place.write(12, None, "document").await.unwrap();
-        assert_eq!(place.order(None).await, [3, 2, 1, 11, 12].map(id));
-    }
-}
-
-#[tokio::test]
 async fn should_never_put_a_folder_into_itself() {
     let place = Place::project().await;
     place.create(1, None, "Payments").await.unwrap();
@@ -427,75 +394,12 @@ async fn should_keep_scratches_out_of_folders() {
 }
 
 #[tokio::test]
-async fn should_find_at_the_top_level_what_was_kept_before_there_were_folders() {
-    for (project, version) in [(Some(PROJECT), 1), (None, 2)] {
-        let place = Place::new(project).await;
-        place.write(11, None, "document").await.unwrap();
-        place.write(12, None, "document").await.unwrap();
-        (place.records)
-            .link_items(id(WORKSPACE), place.project, id(11), id(12))
-            .await
-            .unwrap();
-        let mut file: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
-        file["version"] = json!(version);
-        file.as_object_mut().unwrap().remove("folders");
-        for item in file["items"].as_array_mut().unwrap() {
-            item.as_object_mut().unwrap().remove("folderId");
-        }
-        fs::write(place.file(), file.to_string()).unwrap();
-
-        assert_eq!(place.folders().await, []);
-        assert_eq!(place.items().await, [(id(11), None, 1), (id(12), None, 1)]);
-
-        place.create(1, None, "Payments").await.unwrap();
-        place.move_item(11, Some(1)).await.unwrap();
-        let items = place.records.list_items(id(WORKSPACE), place.project).await;
-        assert_eq!(items.unwrap()[0].linked, [id(12)]);
-    }
-}
-
-#[tokio::test]
-async fn should_refuse_a_file_in_which_something_cannot_be_reached() {
-    let place = Place::project().await;
-    place.create(1, None, "Payments").await.unwrap();
-    place.create(2, Some(1), "API").await.unwrap();
-    place.write(11, Some(2), "document").await.unwrap();
-    let whole: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
-    for (pointer, value) in [
-        ("/folders/0/parentId", json!(id(2))),
-        ("/folders/0/parentId", json!(id(9))),
-        ("/folders/1/id", json!(id(1))),
-        ("/items/0/folderId", json!(id(9))),
-    ] {
-        let mut file = whole.clone();
-        *file.pointer_mut(pointer).unwrap() = value;
-        fs::write(place.file(), file.to_string()).unwrap();
-
-        let refused = place.create(3, None, "More").await;
-
-        assert!(
-            matches!(refused, Err(RecordError::ItemsDamaged(_))),
-            "{pointer}: {refused:?}"
-        );
-        assert_eq!(fs::read_to_string(place.file()).unwrap(), file.to_string());
-    }
-}
-
-#[tokio::test]
 async fn should_refuse_one_folder_too_many() {
     let place = Place::project().await;
-    place.create(0, None, "Folder 0").await.unwrap();
-    let mut file: Value = serde_json::from_slice(&fs::read(place.file()).unwrap()).unwrap();
-    let one = file["folders"][0].clone();
-    file["folders"] = (0..MOST_FOLDERS)
-        .map(|number| {
-            let mut folder = one.clone();
-            folder["id"] = json!(id(number));
-            folder["name"] = json!(format!("Folder {number}"));
-            folder
-        })
-        .collect();
-    fs::write(place.file(), file.to_string()).unwrap();
+    for number in 0..MOST_FOLDERS {
+        let name = format!("Folder {number}");
+        place.create(number, None, &name).await.unwrap();
+    }
 
     assert_eq!(
         place.create(MOST_FOLDERS, None, "One more").await,

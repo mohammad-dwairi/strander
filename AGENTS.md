@@ -37,7 +37,10 @@ need. See a change working in the app too.
 ```
 crates/core/        rover-core: everything Rover does without a window. It never depends on Tauri
   src/config/       the build's configuration and the checked environment
-  src/records/      workspaces, their projects and the items of these: what each is, and where they are kept
+  src/records/      workspaces, their projects and the items of these: what each is
+    store/          the database that keeps them, its tables in `schema.sql`, and what was changed
+    store/import/   the JSON files of an older Rover, read once into a new database
+    store/update.rs the steps from one version of the database to the next
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
   src/logging/      the log's lines, their masking and their limits
@@ -113,8 +116,8 @@ src/                the page
   without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
   once can come in either order.
 - **Where records are kept.** `rover_core::records::Records` is the only way to them. Its functions are what a service
-  would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a file
-  is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
+  would offer: async, with the id of a new record from the caller and the revision that a change was made on. Today a
+  database is behind them. A service takes its place there, and neither a command nor the page changes for it. Give
   every new kind of record the same shape.
 - **A folder** is made by a person, in a project or in a workspace itself, and can be in another one. An item and a folder
   each name the one they are in, or null for the top level: that is the whole structure. The kind of an item is never told
@@ -159,10 +162,31 @@ src/                the page
 - **A block is moved by pointer events**, not by the browser's drag and drop, which Tauri takes before the page does.
 - **A rule is checked once**, by the type that is read: see `values.rs` and `records/model.rs`. The same type reads what
   the page sends and what the file holds.
-- **Three kinds of file**: `projects.json`, `reminders/<workspace id>.json`, and `items/<project id>.json` for the items of
-  each project, or `items/workspace-<workspace id>.json` for those of a workspace itself, so that a save writes one place.
-  A change of a file's shape raises its version, in `records/file.rs` or beside it in `records/file/`, and reads the older
-  one.
+- **One database**, `rover.db` in the data folder: SQLite, compiled into the app. `records/store.rs` opens it, and nothing
+  else does. Each function there is one transaction. An id is that of one record of its kind in the whole database. A list
+  never reads what is written in an item.
+- **A new version of the database** is a new step at the end of `STEPS` in `store/update.rs`, beside the change of
+  `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
+  Before the first one that a database takes, Rover copies it to `rover-before-update.db`, in the place of the copy before.
+  A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
+  `tests/fixtures/databases`, with the command in `tests/databases.rs`: every later Rover opens each of them there. A
+  stored one never changes.
+- **From Rover's first release on, a change that affects what people already wrote is tested and highlighted.** That is any
+  change to whether an existing item is still valid, or whether all of it is still there: its shape, its limits, how it is
+  read or how it is written back. A test takes an item from before the change and compares all of its content after it, and
+  the pull request says at its top what happens to existing items. Until that release the rule does not bind.
+- **Every change is recorded with it**, in the same transaction, by an `Operation` of `store/changes.rs`: who did it, when,
+  and what was and is. It is there for what undoes a change or sends it on, and nothing reads it yet. An operation has all
+  that one call did. The saves of one item within ten minutes are joined into one, which takes a new and higher id. A move
+  is kept as what it was asked with, a folder and what stands behind, and not as places. Give every new function that
+  changes something its own.
+- **Deleted for good means so.** When an item, a reminder or a project is deleted, what the changes say of it goes too, and
+  its bytes in `rover.db` are written over. All other changes go after 90 days. The copy from before an update still has
+  it, until the next one.
+- **The files of an older Rover** are read into a new database all at once, or the database is not made and the person is
+  told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
+  `projects.json` without records stays behind, which an older Rover refuses, so that it never begins anew beside the
+  database. `tests/import.rs` has a file of every version there was: never change what these say.
 - **A command** takes one structure that refuses unknown fields, in a parameter `args` of type `Checked<T>`, calls one
   function of the core, and returns its result or a `CommandError`. It is `async`. Add it in five places at once: the
   function, the handler, `build.rs`, the capability, and `src/ipc/commands.ts`. Tests compare the lists.
@@ -218,7 +242,8 @@ ask for is the person's shell in a terminal.
 - What is typed in a terminal and what it answers never gets into the log.
 - The environment is read in `rover_core::config` alone, which refuses a value it does not know. A shell inherits it
   without Rover's own variables. Launch arguments are not read.
-- A file that a newer Rover wrote, or that does not parse, is refused and never written over.
+- A database or a file that a newer Rover wrote, or that does not parse, is refused and never written over. SQLite's
+  messages name tables and columns in the log, and an error of a value never repeats it.
 - The log never gets what a person wrote, nor a secret. It masks secrets as a net under that rule, and limits how much
   the page and the core can write.
 - The tests in `e2e/` prove the content policy and the lock on navigation in the built app. On macOS the test server

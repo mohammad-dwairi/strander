@@ -1,0 +1,209 @@
+//! The databases that a released Rover wrote, one of every version, in `fixtures/databases`. Each has what [`fill`]
+//! writes, and is opened by every later Rover. A stored one never changes.
+//!
+//! After a new version, write its own with
+//! `cargo test -p rover-core --test databases -- --ignored store_the_database_of_this_version`.
+
+use std::fs;
+use std::path::Path;
+
+use rover_core::records::Records;
+use rover_core::values::{Id, Line};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, from_value, json, to_value};
+
+const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/databases");
+const ACME: usize = 0xa1;
+const PRIVATE: usize = 0xa2;
+const PROJECT: usize = 0xb1;
+const PLAN: usize = 11;
+const DOCUMENT: usize = 12;
+const SCRATCH: usize = 13;
+const OUTER: usize = 1;
+const INNER: usize = 2;
+const TO_DO: usize = 21;
+const DONE: usize = 22;
+
+fn id(last: usize) -> Id {
+    Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
+}
+
+fn line(text: &str) -> Line<80> {
+    Line::parse(text).unwrap()
+}
+
+fn details<T: DeserializeOwned>(json: Value) -> T {
+    from_value(json).unwrap()
+}
+
+fn plan() -> Value {
+    json!({"title": "Under 400 ms", "content": {"kind": "plan", "goal": "Nobody waits", "approach": "",
+        "decisions": [{"title": "Send receipts later", "why": "They are slow", "insteadOf": ""}],
+        "steps": ["Keep the connection warm", "Measure"], "openQuestions": "Which bank?"}})
+}
+
+fn document(text: &str) -> Value {
+    json!({"title": "Raft", "content": {"kind": "document", "text": text}})
+}
+
+fn scratch() -> Value {
+    json!({"title": "scratch1", "content": {"kind": "scratch", "text": "Milk 🥛"}})
+}
+
+/// One thing of every kind, and a change of most kinds.
+async fn fill(records: &Records) {
+    let (acme, project) = (id(ACME), Some(id(PROJECT)));
+    (records.create_workspace(acme, line("Acme")).await).unwrap();
+    (records.create_workspace(id(PRIVATE), line("Mine")).await).unwrap();
+    (records
+        .change_workspace(id(PRIVATE), 1, line("Private"))
+        .await)
+        .unwrap();
+    let about = details(json!({"name": "Checkout", "description": "Ship it"}));
+    (records.create_project(acme, id(PROJECT), about).await).unwrap();
+
+    let folder = records.create_folder(acme, project, id(OUTER), None, line("API"));
+    folder.await.unwrap();
+    let folder = records.create_folder(acme, project, id(INNER), Some(id(OUTER)), line("Old"));
+    folder.await.unwrap();
+    let item = records.create_item(acme, project, id(PLAN), Some(id(INNER)), details(plan()));
+    item.await.unwrap();
+    let item = records.create_item(acme, project, id(DOCUMENT), None, details(document("")));
+    item.await.unwrap();
+    let text = details(document("# One leader\n\nIt is \"elected\"."));
+    let change = records.change_item(acme, project, id(DOCUMENT), 1, text);
+    change.await.unwrap();
+    let item = records.create_item(acme, None, id(SCRATCH), None, details(scratch()));
+    item.await.unwrap();
+    (records
+        .link_items(acme, project, id(DOCUMENT), id(PLAN))
+        .await)
+        .unwrap();
+    // Before the folder, which was there first.
+    let moved = records.move_item(acme, project, id(DOCUMENT), None, Some(id(OUTER)));
+    moved.await.unwrap();
+
+    for (reminder, text) in [(TO_DO, "Ask Lina"), (DONE, "Pay the rent")] {
+        let what = json!({"text": text, "day": "2027-01-11"});
+        let created = records.create_reminder(acme, id(reminder), details(what.clone()));
+        created.await.unwrap();
+        if reminder == DONE {
+            let done = records.change_reminder(acme, id(reminder), 1, details(what), true);
+            done.await.unwrap();
+        }
+    }
+}
+
+fn has(found: &impl Serialize, expected: &Value) {
+    let found = to_value(found).unwrap();
+    let expected = expected.as_object().unwrap();
+    for (name, value) in expected {
+        assert_eq!(&found[name], value, "{name} of {found:#}");
+    }
+}
+
+/// Finds what [`fill`] wrote.
+async fn check(records: &Records) {
+    let (acme, project) = (id(ACME), Some(id(PROJECT)));
+    let workspaces = records.list_workspaces().await.unwrap();
+    assert_eq!(workspaces.len(), 2);
+    has(
+        &workspaces[0],
+        &json!({"id": id(ACME), "revision": 1, "name": "Acme"}),
+    );
+    has(
+        &workspaces[1],
+        &json!({"id": id(PRIVATE), "revision": 2, "name": "Private"}),
+    );
+    let projects = records.list_projects(acme).await.unwrap();
+    assert_eq!(projects.len(), 1);
+    has(
+        &projects[0],
+        &json!({"id": id(PROJECT), "details": {"name": "Checkout", "description": "Ship it"}}),
+    );
+
+    let folders = records.list_folders(acme, project).await.unwrap();
+    assert_eq!(folders.len(), 2);
+    let folder = |of: usize| folders.iter().find(|folder| folder.id == id(of)).unwrap();
+    has(folder(OUTER), &json!({"name": "API", "parentId": null}));
+    has(
+        folder(INNER),
+        &json!({"name": "Old", "parentId": id(OUTER)}),
+    );
+
+    let items = records.list_items(acme, project).await.unwrap();
+    assert_eq!(items.len(), 2);
+    for (of, linked) in [(PLAN, DOCUMENT), (DOCUMENT, PLAN)] {
+        let item = items.iter().find(|item| item.id == id(of)).unwrap();
+        has(item, &json!({"linked": [id(linked)]}));
+    }
+    let read = async |of, item| records.read_item(acme, of, id(item)).await.unwrap();
+    let written = read(project, PLAN).await;
+    has(
+        &written,
+        &json!({"details": plan(), "folderId": id(INNER), "revision": 1}),
+    );
+    let written = read(project, DOCUMENT).await;
+    let text = document("# One leader\n\nIt is \"elected\".");
+    has(
+        &written,
+        &json!({"details": text, "folderId": null, "revision": 2}),
+    );
+    assert!(
+        to_value(&written).unwrap()["place"].as_i64()
+            < to_value(folder(OUTER)).unwrap()["place"].as_i64()
+    );
+    has(&read(None, SCRATCH).await, &json!({"details": scratch()}));
+
+    let reminders = records.list_reminders(acme).await.unwrap();
+    assert_eq!(reminders.len(), 2);
+    let reminder =
+        |of: usize| to_value(reminders.iter().find(|r| r.id == id(of)).unwrap()).unwrap();
+    let (to_do, done) = (reminder(TO_DO), reminder(DONE));
+    assert_eq!(
+        to_do["details"],
+        json!({"text": "Ask Lina", "day": "2027-01-11"})
+    );
+    assert!(to_do["doneAt"].is_null() && done["doneAt"].is_string());
+}
+
+#[tokio::test]
+async fn should_open_the_database_of_every_version() {
+    let mut opened = 0;
+    for stored in fs::read_dir(FIXTURES).unwrap() {
+        let folder = tempfile::tempdir().unwrap();
+        let stored = stored.unwrap().path();
+        println!("{}", stored.display());
+        fs::copy(stored, folder.path().join("rover.db")).unwrap();
+        let records = Records::new(folder.path());
+
+        check(&records).await;
+
+        // It is there to go on in, too.
+        let text = details(document("Two leaders"));
+        let change = records.change_item(id(ACME), Some(id(PROJECT)), id(DOCUMENT), 2, text);
+        change.await.unwrap();
+        opened += 1;
+    }
+    assert!(opened > 0);
+}
+
+#[tokio::test]
+#[ignore = "it writes a file of the repository, once for each version of the database"]
+async fn store_the_database_of_this_version() {
+    let folder = tempfile::tempdir().unwrap();
+    let records = Records::new(folder.path());
+    fill(&records).await;
+    check(&records).await;
+    // The last one to close it puts everything into the one file.
+    drop(records);
+    assert!(!folder.path().join("rover.db-wal").exists());
+    let written = fs::read(folder.path().join("rover.db")).unwrap();
+    // SQLite has `user_version` there in the header of every database.
+    let version = u32::from_be_bytes(written[60..64].try_into().unwrap());
+    let stored = Path::new(FIXTURES).join(format!("version-{version}.db"));
+    assert!(!stored.exists(), "version {version} is stored already");
+    fs::create_dir_all(FIXTURES).unwrap();
+    fs::write(stored, written).unwrap();
+}

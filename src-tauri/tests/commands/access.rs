@@ -8,10 +8,11 @@ fn should_answer_each_command_from_the_main_window() {
     let folder = tempfile::tempdir().unwrap();
     let app = app(folder.path());
     let window = open(&app);
-    for command in COMMANDS.iter().rev() {
+    // Each is called on an app without a workspace, so the one that makes it is the last.
+    let (last, others): (Vec<_>, Vec<_>) =
+        (COMMANDS.iter().rev()).partition(|command| command.name == "create_workspace");
+    for command in others.into_iter().chain(last) {
         let args: Value = serde_json::from_str(command.valid_args).unwrap();
-        // Each is called on an app without a workspace.
-        let _ = fs::remove_file(folder.path().join("projects.json"));
 
         let reply = call(&window, command.name, json!({ "args": args }));
 
