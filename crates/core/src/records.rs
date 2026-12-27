@@ -26,7 +26,7 @@ pub use canvas::{
 pub use folder::Folder;
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
-    RecentItem, Scratch, Section,
+    RecentItem, Scratch, Screens, Section,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use reminder::{Reminder, ReminderDetails};

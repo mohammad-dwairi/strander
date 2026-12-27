@@ -16,15 +16,25 @@ export function useContextMenu() {
 }
 
 function keepOrRefuse(event: MouseEvent) {
+  if (!hasOwnMenu(event)) event.preventDefault();
+}
+
+/** Whether the press opens the menu of the Mac: in a text to write in, and on words that are selected. */
+export function hasOwnMenu(
+  event: Pick<MouseEvent, "target" | "clientX" | "clientY">,
+) {
   const { target } = event;
   const isWritten =
     target instanceof HTMLElement &&
     (target.isContentEditable || target.closest("input, textarea") !== null);
-  if (!isWritten && !isOnSelection(event)) event.preventDefault();
+  return isWritten || isOnSelection(event);
 }
 
 /** Whether the press is on words that are selected. Beside them the menu is that of the page. */
-function isOnSelection({ clientX: x, clientY: y }: MouseEvent) {
+function isOnSelection({
+  clientX: x,
+  clientY: y,
+}: Pick<MouseEvent, "clientX" | "clientY">) {
   const selection = getSelection();
   if (!selection || selection.isCollapsed) return false;
   return [...selection.getRangeAt(0).getClientRects()].some(

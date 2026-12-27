@@ -185,6 +185,11 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
                     .await
                     .unwrap()
             );
+            let mut was = was.clone();
+            if was["details"]["content"]["kind"] == "document" {
+                // The files said nothing of a presentation.
+                was["details"]["content"]["screens"] = json!("headings");
+            }
             for (field, was) in was.as_object().unwrap() {
                 assert_eq!(&whole[field], was, "{field}");
             }

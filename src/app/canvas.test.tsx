@@ -47,7 +47,11 @@ const item = (last: number, details: ItemDetails): Item => ({
 });
 const raft = item(10, {
   title: "Raft in one page",
-  content: { kind: "document", text: "One leader takes every write." },
+  content: {
+    kind: "document",
+    text: "One leader takes every write.",
+    screens: "headings",
+  },
 });
 const card = (last: number, x: number, text: string): CanvasNode => ({
   type: "text",

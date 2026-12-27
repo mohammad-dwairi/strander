@@ -90,6 +90,7 @@ export function ContentForm({
       placeholder={`Write${isScratch ? " anything" : ""}, or press / to add something.`}
       maxLength={50_000}
       keepsLines={isScratch}
+      hasScreens={!isScratch}
       isPage={!isInCard}
       isInCard={isInCard}
       autoFocus={wasBlank || isScratch || isInCard}

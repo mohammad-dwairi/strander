@@ -55,6 +55,9 @@
   --term-bright-cyan: #00e5e5;
   --term-bright-white: #ffffff;
 
+  /* What a person points with and draws with while they present. */
+  --marker: #ff6b5e;
+
   /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
   --mark-workspace: #565963;
   --mark-teal: #23757a;

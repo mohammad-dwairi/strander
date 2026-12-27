@@ -77,7 +77,8 @@
 }
 
 /* It lets the glow of the title bar through, which is as light as the ground of what is selected. */
-.icon[aria-current] {
+.icon[aria-current],
+.icon[aria-pressed="true"] {
   background: color-mix(in srgb, var(--text-strong) 11%, transparent);
   color: var(--text-strong);
 }

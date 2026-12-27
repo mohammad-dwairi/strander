@@ -44,6 +44,7 @@ import {
 import type { Listed } from "./lists";
 import { SCRATCHES } from "./openRows";
 import { ROW_HEIGHT, RowLayout } from "./RowLayout";
+import { isPresentKey } from "./usePresentKey";
 import { useRowDrag } from "./useRowDrag";
 
 const HOME = "home";
@@ -228,12 +229,18 @@ export function Contents({
     if (!row || !target) return;
     const task = taskOf(event);
     if (!task) return;
+    const isDocument =
+      typeof target !== "string" &&
+      "item" in target &&
+      target.item.kind === "document";
+    if (task === "present" && !isDocument) return;
     if (task === "menu") {
       const { left, bottom } = row.element.getBoundingClientRect();
       setMenu({ id: row.id, at: { x: left + 24, y: bottom } });
     } else if (typeof target === "string") return;
     else if ("item" in target) onItem(task, target.item);
-    else if (task !== "copy") onTask({ do: task, id: target.folder.id });
+    else if (task !== "copy" && task !== "present")
+      onTask({ do: task, id: target.folder.id });
     event.preventDefault();
     event.stopPropagation();
   };
@@ -449,7 +456,9 @@ function rowOf(target: EventTarget) {
 }
 
 /** What a key does with the row that has the focus. */
-function taskOf({ key, shiftKey, metaKey, ctrlKey, altKey }: KeyboardEvent) {
+function taskOf(event: KeyboardEvent) {
+  const { key, shiftKey, metaKey, ctrlKey, altKey } = event;
+  if (isPresentKey(event)) return "present";
   const isCommand = (metaKey || ctrlKey) && !shiftKey && !altKey;
   if (key === "ContextMenu" || (key === "F10" && shiftKey)) return "menu";
   if (key === "F6" && shiftKey) return "rename";

@@ -7,6 +7,7 @@ import {
   itemToMove,
   type Movable,
 } from "../features/folders/tree";
+import { PRESENT_KEYS } from "../features/items/ItemActions";
 import { KindIcon } from "../features/items/KindIcon";
 import { kindWords } from "../features/items/kindWords";
 import type { Folder } from "../ipc/types/Folder";
@@ -16,10 +17,15 @@ import type { FolderTask } from "./FolderDialogs";
 import type { Listed } from "./lists";
 
 /** What is done with an item from its row. */
-export type ItemTask = "rename" | "copy" | "delete";
+export type ItemTask = "present" | "rename" | "copy" | "delete";
 
 /** The keys that do what the menu of a row does, on the row that has the focus. */
-export const rowKeys = { rename: "⇧F6", copy: "⌘D", delete: "⌘⌫" } as const;
+export const rowKeys = {
+  present: PRESENT_KEYS,
+  rename: "⇧F6",
+  copy: "⌘D",
+  delete: "⌘⌫",
+} as const;
 
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
@@ -203,6 +209,14 @@ export function ContentsMenu({
         name="Open"
         onAction={() => on.onOpen(item.id)}
       />
+      {item.kind === "document" && (
+        <MenuItem
+          icon={<Icon name="present" />}
+          name="Present"
+          shortcut={rowKeys.present}
+          onAction={() => on.onItem("present", item)}
+        />
+      )}
       {isScratch
         ? newScratch(place)
         : create(folders?.find(({ id }) => id === item.folderId))}
