@@ -517,6 +517,7 @@ describe("a project", () => {
     ).toEqual([
       "Switch workspace",
       "Rename workspace",
+      "AI access…",
       "Appearance",
       "Code theme",
     ]);
@@ -965,6 +966,7 @@ it("should say that the window failed, and log the kind of the error alone", asy
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockIPC((command, payload) => {
     if (command === "write_log") lines.push(payload);
+    if (command === "watch_agents") return new Promise(() => {});
     // A workspace without its dates breaks the drawing.
     return [{ details: null, name: "What a person wrote" }];
   });

@@ -4,6 +4,7 @@ import { EditorView } from "prosemirror-view";
 import {
   type MouseEvent,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import { BlockHandle } from "./BlockHandle";
 import styles from "./Editor.module.css";
 import { FormatBar } from "./FormatBar";
 import type { Level } from "./kinds";
+import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open } from "./read";
 import { SlashMenu } from "./SlashMenu";
@@ -47,6 +49,8 @@ export interface EditorProps {
   readonly startsAt?: { readonly x: number; readonly y: number } | "end";
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
   readonly autoFocus?: boolean;
+  /** The letters of the sentences that are marked, as `newSentences` gives them. */
+  readonly marked?: ReadonlySet<string>;
 }
 
 /**
@@ -120,6 +124,7 @@ function Surface({
   isInCard = false,
   startsAt,
   autoFocus = false,
+  marked,
 }: SurfaceProps) {
   const [{ opened, state: first }] = useState(() => {
     const opened = open(text, syntax, { keepsLines });
@@ -222,6 +227,10 @@ function Surface({
     },
     [first, hadFocus, start, label, level, opened],
   );
+
+  useEffect(() => {
+    if (view) mark(view, marked);
+  }, [view, marked]);
 
   function onMouseDown(event: MouseEvent) {
     if (!view || event.button !== 0) return;

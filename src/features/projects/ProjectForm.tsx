@@ -137,7 +137,7 @@ export function ProjectSettings({
             orientation="horizontal"
             className={styles.colour}
           >
-            <Label className={styles.label}>Colour</Label>
+            <Label className={styles.label}>Color</Label>
             <div className={styles.colours}>
               {colours.map(({ id, name }) => (
                 <Radio

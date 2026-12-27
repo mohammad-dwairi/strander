@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { ApprovalDialog } from "../features/agents/ApprovalDialog";
+import { useWatchAgents } from "../features/agents/queries";
 import { useCreateCodeFiles } from "../features/code/queries";
 import { useCreateWritings } from "../features/items/queries";
 import { useCreateTicketWritings } from "../features/trackers/queries";
@@ -13,6 +15,7 @@ import { keepLastWorkspace } from "./lastWorkspace";
  * back to the choice.
  */
 export function Window() {
+  useWatchAgents();
   const workspaces = useWorkspaces();
   const [openId, setOpenId] = useState<string>();
   // Above both, because what could not be saved in one workspace stays when the person goes to another.
@@ -42,24 +45,22 @@ export function Window() {
     };
   }, [writings, codeFiles, ticketWritings]);
 
-  if (workspace)
-    return (
-      <Frame
-        key={workspace.id}
-        workspace={workspace}
-        writings={writings}
-        codeFiles={codeFiles}
-        ticketWritings={ticketWritings}
-        terminals={terminals}
-        onLeave={() => {
-          writings.end();
-          codeFiles.saveAll();
-          setOpenId(undefined);
-          setChoosing(true);
-        }}
-      />
-    );
-  return (
+  const shown = workspace ? (
+    <Frame
+      key={workspace.id}
+      workspace={workspace}
+      writings={writings}
+      codeFiles={codeFiles}
+      ticketWritings={ticketWritings}
+      terminals={terminals}
+      onLeave={() => {
+        writings.end();
+        codeFiles.saveAll();
+        setOpenId(undefined);
+        setChoosing(true);
+      }}
+    />
+  ) : (
     <Entry
       workspaces={workspaces.data}
       error={workspaces.error}
@@ -72,5 +73,11 @@ export function Window() {
       }}
       onRetry={() => void workspaces.refetch()}
     />
+  );
+  return (
+    <>
+      {shown}
+      <ApprovalDialog />
+    </>
   );
 }

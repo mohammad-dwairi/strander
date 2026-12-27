@@ -1,0 +1,20 @@
+---
+name: work-on-ticket
+description: Take a ticket of a Strander tracker, such as PAY-12, from the board to done, in the code that belongs to its project. Use when the person asks to work on, implement or fix a ticket.
+---
+
+# Work on a ticket
+
+1. Read it with `read_ticket`, also its comments. Read the plans and documents it is linked to with `read_item`.
+2. If it does not say enough to begin, ask with `ask_person`. Do not guess what the person wants.
+3. Call `report_status` with `working`, and with the ticket as `about`, so that the person sees where you are.
+4. Move the ticket to the column that means doing, with `change_ticket`. `read_tracker` says what each column means.
+5. Find the code: `get_context` names the folder of the codebase that is open, and `list_contents` those of the project. Work
+   there with your own tools, and by the rules of that repository.
+6. Tick a criterion with `tick_criterion` once you checked that it is met, and not before. Leave one that is not met, and say
+   why in a comment.
+7. Write what the next person needs to know with `comment_on_ticket`: what changed, what you checked and what is left. Do not
+   retell how you got there.
+8. Move the ticket to the column that means done only when every criterion is met and the person does not want to look first.
+   If the board has a column for review, that is the place.
+9. Call `report_status` with `finished` and one sentence for the person.

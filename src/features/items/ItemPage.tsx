@@ -1,4 +1,5 @@
 import { Banner } from "../../components/Banner";
+import { useFreshParts } from "../agents/AgentWork";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import { errorWords } from "../words";
 import { ItemForm } from "./ItemForm";
@@ -13,6 +14,7 @@ export interface ItemPageProps {
 
 /** A plan, a document or a scratch, which is read and written in the same place and looks the same for both. */
 export function ItemPage({ place, writings }: ItemPageProps) {
+  const fresh = useFreshParts(place.id);
   const { writing, failure, onRetry } = useWriting(place, writings);
   return (
     <article className={styles.page}>
@@ -20,6 +22,7 @@ export function ItemPage({ place, writings }: ItemPageProps) {
       {writing && (
         <ItemForm
           draft={writing.draft}
+          fresh={fresh}
           onChange={(draft) => writings.change(place.id, draft)}
         />
       )}

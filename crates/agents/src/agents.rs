@@ -1,0 +1,512 @@
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use strander_core::local::LocalError;
+use strander_core::records::{AppName, Records};
+use strander_core::values::Id;
+use time::OffsetDateTime;
+use tokio::sync::{OnceCell, watch};
+use tokio::task;
+use tokio::time::timeout;
+use ts_rs::TS;
+
+use crate::access::{Access, AllowedApp, Helper};
+use crate::actions::{self, Action, AskPerson, GivenStatus, Refusal, ReportStatus, WaitForAnswer};
+use crate::door::Door;
+use crate::open::OpenNow;
+use crate::sessions::{Agent, AgentStatus, Answer, AnswerState, Session};
+
+/// For how long the page waits for something new before it asks again.
+const LONGEST_WATCH: Duration = Duration::from_secs(25);
+/// For how long an app waits for the person, whatever it says that it can.
+const LONGEST_PATIENCE: Duration = Duration::from_secs(1800);
+/// How many apps that finished and went stay in sight.
+const MOST_FINISHED: usize = 5;
+const MOST_CHOICES: usize = 6;
+
+/// The apps that use Strander, and what the person allowed them. Clones are the same one.
+#[derive(Clone)]
+pub struct Agents(Arc<Shared>);
+
+struct Shared {
+    records: Records,
+    data_folder: PathBuf,
+    helper: Helper,
+    is_started: OnceCell<()>,
+    /// Held while access is changed, so that what is on the disk and what is open go together.
+    changing: tokio::sync::Mutex<Option<Door>>,
+    state: Mutex<State>,
+    /// Counts what the person can see change.
+    version: watch::Sender<u32>,
+}
+
+#[derive(Default)]
+struct State {
+    access: Access,
+    open: Option<OpenNow>,
+    sessions: Vec<Session>,
+    /// The apps that the person has not decided about, and which connection asks.
+    waiting: Vec<(Id, AppName)>,
+    /// The connections that the person refused.
+    refused: Vec<Id>,
+    /// Counts what apps changed in the records.
+    changes: u32,
+}
+
+/// All that the page shows of AI access.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AgentsState {
+    /// Changes with everything below.
+    pub version: u32,
+    /// Changes when an app changed something in the records.
+    pub changes: u32,
+    pub is_on: bool,
+    pub helper: Helper,
+    pub allowed: Vec<AllowedApp>,
+    /// The apps that want to use Strander, for the person to decide.
+    #[ts(type = "string[]")]
+    pub waiting: Vec<AppName>,
+    /// The apps that did something, the last one first.
+    pub agents: Vec<Agent>,
+}
+
+/// Why AI access could not be changed.
+#[derive(Debug, thiserror::Error)]
+pub enum AccessError {
+    #[error("What is allowed could not be read or written: {0}")]
+    File(#[from] LocalError),
+    #[error("Strander cannot be reached by other apps: {0}")]
+    NoDoor(std::io::Error),
+}
+
+/// The connection of one app. It is gone when this is dropped.
+pub(crate) struct Connection {
+    agents: Agents,
+    pub(crate) id: Id,
+    app: AppName,
+    patience: Duration,
+}
+
+impl Agents {
+    /// The apps that use `records`, which are in `data_folder`.
+    pub fn new(records: Records, data_folder: &Path, helper: Helper) -> Self {
+        Self(Arc::new(Shared {
+            records,
+            data_folder: data_folder.to_owned(),
+            helper,
+            is_started: OnceCell::new(),
+            changing: tokio::sync::Mutex::new(None),
+            state: Mutex::default(),
+            version: watch::Sender::new(1),
+        }))
+    }
+
+    /// Reads what the person allowed, and lets apps connect if they said so. Everything else here does that first.
+    pub async fn start(&self) {
+        let start = async || {
+            let access = match self.blocking(Access::read).await {
+                Ok(access) => access,
+                Err(error) => {
+                    log::error!("AI access is off, because what was allowed is not known: {error}");
+                    return;
+                }
+            };
+            let is_on = access.is_on;
+            self.state().access = access;
+            if is_on {
+                let mut door = self.0.changing.lock().await;
+                match Door::open(self.clone()).await {
+                    Ok(open) => *door = Some(open),
+                    Err(error) => log::error!("No app can reach Strander: {error}"),
+                }
+            }
+            self.changed();
+        };
+        self.0.is_started.get_or_init(start).await;
+    }
+
+    pub async fn look(&self) -> AgentsState {
+        self.start().await;
+        self.snapshot()
+    }
+
+    /// Waits until something is not as in the version `since`, and not for ever.
+    pub async fn watch(&self, since: u32) -> AgentsState {
+        self.start().await;
+        let mut version = self.0.version.subscribe();
+        // Either way what is there now is right.
+        timeout(LONGEST_WATCH, version.wait_for(|now| *now != since))
+            .await
+            .ok();
+        self.snapshot()
+    }
+
+    /// Lets apps connect, or ends every connection.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be kept, or when no app could reach Strander.
+    pub async fn turn(&self, is_on: bool) -> Result<AgentsState, AccessError> {
+        self.start().await;
+        let mut door = self.0.changing.lock().await;
+        if is_on && door.is_none() {
+            let open = Door::open(self.clone())
+                .await
+                .map_err(AccessError::NoDoor)?;
+            self.keep(|access| access.is_on = true).await?;
+            *door = Some(open);
+        } else if !is_on {
+            self.keep(|access| access.is_on = false).await?;
+            // Whoever is connected goes with it.
+            *door = None;
+            let mut state = self.state();
+            state.waiting.clear();
+            state.sessions.clear();
+        }
+        self.changed();
+        Ok(self.snapshot())
+    }
+
+    /// Takes what the person says about an app that waits.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be kept.
+    pub async fn decide(&self, app: AppName, is_allowed: bool) -> Result<AgentsState, AccessError> {
+        self.start().await;
+        let _changing = self.0.changing.lock().await;
+        // Nobody is allowed who does not ask: the person decides about what they see.
+        if is_allowed && self.state().waiting.iter().any(|(_, waits)| *waits == app) {
+            let allowed_at = OffsetDateTime::now_utc();
+            let name = app.clone();
+            self.keep(|access| {
+                if !access.has(&name) {
+                    access.allowed.push(AllowedApp { name, allowed_at });
+                }
+            })
+            .await?;
+        }
+        let mut state = self.state();
+        let (decided, waiting) =
+            (state.waiting.drain(..)).partition::<Vec<_>, _>(|(_, waits)| *waits == app);
+        state.waiting = waiting;
+        if !is_allowed {
+            state
+                .refused
+                .extend(decided.into_iter().map(|(connection, _)| connection));
+        }
+        drop(state);
+        self.changed();
+        Ok(self.snapshot())
+    }
+
+    /// Takes back that an app is allowed. It has to ask again.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be kept.
+    pub async fn forget(&self, app: &AppName) -> Result<AgentsState, AccessError> {
+        self.start().await;
+        let _changing = self.0.changing.lock().await;
+        self.keep(|access| access.allowed.retain(|allowed| allowed.name != *app))
+            .await?;
+        for session in &mut self.state().sessions {
+            if session.agent.app == *app {
+                session.is_shown = false;
+            }
+        }
+        self.changed();
+        Ok(self.snapshot())
+    }
+
+    /// Gives an agent the answer of the person. An answer that comes too late does nothing.
+    pub fn answer(&self, answer: &Answer) {
+        let is_taken = (self.state().sessions.iter_mut()).any(|session| session.answer(answer));
+        if is_taken {
+            self.changed();
+        }
+    }
+
+    /// Takes an agent out of sight, until it does something again.
+    pub fn dismiss(&self, agent: Id) {
+        let mut state = self.state();
+        state
+            .sessions
+            .retain(|session| session.agent.id != agent || session.agent.is_here);
+        for session in &mut state.sessions {
+            if session.agent.id == agent {
+                session.is_shown = false;
+            }
+        }
+        drop(state);
+        self.changed();
+    }
+
+    pub fn note_open(&self, open: OpenNow) {
+        self.state().open = Some(open);
+    }
+
+    fn snapshot(&self) -> AgentsState {
+        let version = *self.0.version.borrow();
+        let state = self.state();
+        let mut agents: Vec<_> = (state.sessions.iter())
+            .filter(|session| session.is_shown)
+            .map(|session| session.agent.clone())
+            .collect();
+        agents.sort_by_key(|agent| std::cmp::Reverse(agent.at));
+        let mut waiting: Vec<AppName> = Vec::new();
+        for (_, app) in &state.waiting {
+            if !waiting.contains(app) {
+                waiting.push(app.clone());
+            }
+        }
+        AgentsState {
+            version,
+            changes: state.changes,
+            is_on: state.access.is_on,
+            helper: self.0.helper.clone(),
+            allowed: state.access.allowed.clone(),
+            waiting,
+            agents,
+        }
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        // Each change of it is whole, so it is right also after a panic elsewhere.
+        self.0.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn changed(&self) {
+        self.0
+            .version
+            .send_modify(|version| *version = version.wrapping_add(1));
+    }
+
+    /// Changes what is allowed, on the disk first. Whoever calls it holds `changing`.
+    async fn keep(&self, change: impl FnOnce(&mut Access)) -> Result<(), LocalError> {
+        // What a newer Strander wrote, or what is damaged, is not written over.
+        let mut access = self.blocking(Access::read).await?;
+        change(&mut access);
+        let written = access.clone();
+        self.blocking(move |folder| written.write(folder)).await?;
+        self.state().access = access;
+        Ok(())
+    }
+
+    async fn blocking<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Path) -> Result<T, LocalError> + Send + 'static,
+    ) -> Result<T, LocalError> {
+        let folder = self.0.data_folder.clone();
+        task::spawn_blocking(move || work(&folder))
+            .await
+            .unwrap_or_else(|error| Err(LocalError::Io(std::io::Error::other(error))))
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn data_folder(&self) -> &Path {
+        &self.0.data_folder
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn connect(&self, app: AppName, patience: Duration) -> Connection {
+        let session = Session::new(app.clone());
+        let id = session.agent.id;
+        self.state().sessions.push(session);
+        Connection {
+            agents: self.clone(),
+            id,
+            app,
+            patience: patience.min(LONGEST_PATIENCE),
+        }
+    }
+}
+
+#[cfg_attr(not(unix), expect(dead_code, reason = "no app connects there"))]
+impl Connection {
+    /// Does what the app asked for, once the person allows it, and gives the words for its AI.
+    pub(crate) async fn call(
+        &self,
+        action: &str,
+        arguments: Map<String, Value>,
+    ) -> Result<String, Refusal> {
+        let action = Action::parse(action, arguments)?;
+        self.wait_until_allowed().await?;
+        self.with_session(Session::note_call);
+        self.agents.changed();
+        match action {
+            Action::ReportStatus(says) => self.report(says).await,
+            Action::AskPerson(asks) => self.ask(asks).await,
+            Action::WaitForAnswer(WaitForAnswer { question }) => {
+                let id = Id::parse(&question)
+                    .ok_or_else(|| Refusal::new("`question` is not the id of a question."))?;
+                self.wait_for_answer(id).await
+            }
+            action => {
+                let open = self.agents.state().open.clone();
+                let done = actions::run(&self.records(), open.as_ref(), action).await?;
+                if done.about.is_some() {
+                    self.with_session(|session| session.agent.about = done.about);
+                    let mut state = self.agents.state();
+                    state.changes = state.changes.wrapping_add(1);
+                    drop(state);
+                    self.agents.changed();
+                }
+                Ok(done.value.to_string())
+            }
+        }
+    }
+
+    fn records(&self) -> Records {
+        self.agents.0.records.for_app(self.app.clone())
+    }
+
+    fn with_session(&self, change: impl FnOnce(&mut Session)) {
+        let mut state = self.agents.state();
+        if let Some(session) = (state.sessions.iter_mut()).find(|one| one.agent.id == self.id) {
+            change(session);
+        }
+    }
+
+    async fn wait_until_allowed(&self) -> Result<(), Refusal> {
+        let mut version = self.agents.0.version.subscribe();
+        // The person allows an app and not a call, so the question stays also when this call is over.
+        let decided = version.wait_for(|_| self.is_allowed().is_some());
+        match timeout(self.patience, decided).await {
+            Err(_) => Err(Refusal::new(
+                "The person has not said yet whether you may use Strander. Tell them that a window in Strander asks for it, and try again once they answered.",
+            )),
+            Ok(_) if self.is_allowed() == Some(true) => Ok(()),
+            Ok(_) => Err(Refusal::new(
+                "The person did not allow you to use Strander. Go on without it, and do not ask again.",
+            )),
+        }
+    }
+
+    /// What the person says about the app, whom this asks when they said nothing yet.
+    fn is_allowed(&self) -> Option<bool> {
+        let mut state = self.agents.state();
+        if state.access.has(&self.app) {
+            return Some(true);
+        }
+        if state.refused.contains(&self.id) {
+            return Some(false);
+        }
+        if !state.waiting.iter().any(|(waits, _)| *waits == self.id) {
+            state.waiting.push((self.id, self.app.clone()));
+            drop(state);
+            // Not in here: whoever waits for a new version calls this while it reads the version.
+            let agents = self.agents.clone();
+            task::spawn(async move { agents.changed() });
+        }
+        None
+    }
+
+    async fn report(&self, says: ReportStatus) -> Result<String, Refusal> {
+        let summary = actions::text("summary", Some(&says.summary))?;
+        let about = match &says.about {
+            Some(about) => {
+                let open = self.agents.state().open.clone();
+                Some(actions::find_place(&self.records(), open.as_ref(), about).await?)
+            }
+            None => None,
+        };
+        let is_finished = says.status == GivenStatus::Finished;
+        self.with_session(|session| session.report(is_finished, summary, about));
+        self.agents.changed();
+        Ok(json!({ "shown": true }).to_string())
+    }
+
+    async fn ask(&self, asks: AskPerson) -> Result<String, Refusal> {
+        let question = actions::text("question", Some(&asks.question))?;
+        if question.as_str().is_empty() {
+            return Err(Refusal::new("`question` is empty."));
+        }
+        let choices = asks.choices.unwrap_or_default();
+        if choices.len() > MOST_CHOICES {
+            return Err(Refusal(format!("Give at most {MOST_CHOICES} choices.")));
+        }
+        let choices = choices
+            .iter()
+            .map(|choice| actions::line("choices", choice));
+        let choices = choices.collect::<Result<_, _>>()?;
+        let mut id = None;
+        self.with_session(|session| id = Some(session.ask(question, choices)));
+        self.agents.changed();
+        match id {
+            Some(id) => self.wait_for_answer(id).await,
+            None => Err(Refusal::new("Strander ended the connection.")),
+        }
+    }
+
+    async fn wait_for_answer(&self, id: Id) -> Result<String, Refusal> {
+        /// Takes the question back when the app stops to wait, and not when it only waited for as long as it can.
+        struct Waiting<'a>(&'a Connection, Option<Id>);
+        impl Drop for Waiting<'_> {
+            fn drop(&mut self) {
+                if let Some(id) = self.1 {
+                    self.0.with_session(|session| session.withdraw(id));
+                    self.0.agents.changed();
+                }
+            }
+        }
+
+        let state = || {
+            let state = self.agents.state();
+            let session = state.sessions.iter().find(|one| one.agent.id == self.id);
+            session.map_or(AnswerState::Gone, |session| session.answer_to(id))
+        };
+        let mut version = self.agents.0.version.subscribe();
+        let mut waiting = Waiting(self, Some(id));
+        let answered = version.wait_for(|_| state() != AnswerState::Open);
+        let is_late = timeout(self.patience, answered).await.is_err();
+        waiting.1 = None;
+        drop(waiting);
+        match state() {
+            AnswerState::Answered(answer) => Ok(json!({ "answer": answer }).to_string()),
+            AnswerState::Open if is_late => Ok(json!({
+                "question": id,
+                "answer": null,
+                "note": "The person has not answered yet, and still sees the question. Call wait_for_answer with this question.",
+            })
+            .to_string()),
+            _ => Err(Refusal::new("The question is not open any more. Ask it again if you still need the answer.")),
+        }
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        let mut state = self.agents.state();
+        state
+            .waiting
+            .retain(|(connection, _)| *connection != self.id);
+        state.refused.retain(|connection| *connection != self.id);
+        // Who finished stays in sight, for the person who was away.
+        state.sessions.retain_mut(|session| {
+            if session.agent.id != self.id {
+                return true;
+            }
+            session.agent.is_here = false;
+            session.is_shown && session.agent.status == AgentStatus::Finished
+        });
+        let gone = state
+            .sessions
+            .iter()
+            .filter(|session| !session.agent.is_here)
+            .count();
+        let mut over = gone.saturating_sub(MOST_FINISHED);
+        state.sessions.retain(|session| {
+            let is_over = !session.agent.is_here && over > 0;
+            over -= usize::from(is_over);
+            !is_over
+        });
+        drop(state);
+        self.agents.changed();
+    }
+}

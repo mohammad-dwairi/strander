@@ -1,0 +1,249 @@
+use serde_json::{Value, json};
+use strander_core::records::{
+    Content, Found, FoundKind, Item, ItemKind, Records, TrackerSummary, Whereabouts,
+};
+use strander_core::values::{Id, Line};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
+use super::arguments::{ListContents, ReadItem, Search};
+use super::place::{self, Place};
+use super::{Done, Refusal, code};
+use crate::open::OpenNow;
+
+/// The most items of an answer. An app cuts one that is too long, wherever that is.
+const MOST_ITEMS: usize = 200;
+const MOST_FOUND: usize = 30;
+
+pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result<Done, Refusal> {
+    let Some(open) = open else {
+        return Ok(Done::read(json!({
+            "open": null,
+            "note": "Nothing is open yet. list_projects has all there is.",
+        })));
+    };
+    let workspaces = records.list_workspaces().await?;
+    let workspace = (workspaces.iter().find(|one| one.id == open.workspace_id))
+        .ok_or_else(|| Refusal::new("The workspace that was open is gone."))?;
+    let mut says = json!({ "workspace": { "id": workspace.id, "name": workspace.name } });
+    if let Some(id) = open.project_id {
+        let projects = records.list_projects(open.workspace_id).await?;
+        if let Some(project) = projects.iter().find(|project| project.id == id) {
+            says["project"] = json!({
+                "id": id,
+                "name": project.details.name,
+                "description": project.details.description,
+            });
+            says["codebase"] = open_code(records, open, id).await?;
+        }
+    } else {
+        says["note"] = "The person is on their Home, in no project.".into();
+    }
+    if let Some(id) = open.record_id {
+        // What was just deleted is not open any more.
+        says["on_screen"] = on_screen(records, id).await.unwrap_or(Value::Null);
+    }
+    Ok(Done::read(says))
+}
+
+async fn open_code(records: &Records, open: &OpenNow, project: Id) -> Result<Value, Refusal> {
+    let codebases = records.list_codebases(open.workspace_id, project).await?;
+    let is_open = |id| open.codebase_id == Some(id);
+    let Some(codebase) = (codebases.iter().find(|one| is_open(one.id))).or(codebases.first())
+    else {
+        return Ok(Value::Null);
+    };
+    let mut says = code::describe(codebase).await;
+    if let Some(file) = open.file.as_ref().filter(|_| is_open(codebase.id)) {
+        says["open_file"] = code::describe_file(codebase, file);
+    }
+    let others = codebases.iter().filter(|other| other.id != codebase.id);
+    says["other_codebases"] = others.map(|other| json!(other.folder.as_path())).collect();
+    Ok(says)
+}
+
+async fn on_screen(records: &Records, id: Id) -> Result<Value, Refusal> {
+    Ok(match records.whereabouts(id).await? {
+        Some(Whereabouts::Item {
+            workspace,
+            project,
+            id,
+        }) => {
+            let item = records.read_item(workspace, project, id).await?;
+            json!({ "id": id, "kind": item.details.content.kind(), "title": item.details.title,
+                "revision": item.revision })
+        }
+        Some(Whereabouts::Tracker(at)) => {
+            let board = records.read_board(at).await?;
+            json!({ "id": id, "kind": "tracker", "title": board.tracker.details.name, "key": board.tracker.key })
+        }
+        Some(Whereabouts::Ticket { at, id }) => {
+            let ticket = records.read_ticket(at, id).await?.summary;
+            let key = records.read_board(at).await?.tracker.key;
+            json!({ "ticket": format!("{}-{}", key.as_str(), ticket.ticket_number), "kind": ticket.kind,
+                "title": ticket.title, "revision": ticket.revision })
+        }
+        Some(Whereabouts::Project { .. }) | None => Value::Null,
+    })
+}
+
+pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
+    let mut all = Vec::new();
+    for workspace in records.list_workspaces().await? {
+        let projects = records.list_projects(workspace.id).await?;
+        let projects = projects.iter().map(|project| {
+            json!({ "id": project.id, "name": project.details.name, "description": project.details.description })
+        });
+        all.push(json!({
+            "id": workspace.id,
+            "name": workspace.name,
+            "projects": projects.collect::<Vec<_>>(),
+        }));
+    }
+    Ok(Done::read(json!({ "workspaces": all })))
+}
+
+pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<Done, Refusal> {
+    let Place { workspace, project } = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
+    let folders = records.list_folders(workspace, project).await?;
+    let items = records.list_items(workspace, project).await?;
+    let skip = takes.skip.unwrap_or(0);
+    let shown = items.iter().skip(skip).take(MOST_ITEMS).map(|item| {
+        json!({ "id": item.id, "kind": item.kind, "title": item.title, "folder": item.folder_id,
+            "changed": moment(item.updated_at) })
+    });
+    let mut says = json!({
+        "folders": folders.iter()
+            .map(|folder| json!({ "id": folder.id, "name": folder.name, "in": folder.parent_id }))
+            .collect::<Vec<_>>(),
+        "items": shown.collect::<Vec<_>>(),
+    });
+    let left = items.len().saturating_sub(skip + MOST_ITEMS);
+    if left > 0 {
+        says["more_items"] = left.into();
+    }
+    match project {
+        Some(project) => {
+            let trackers = records.list_trackers(workspace, project).await?;
+            says["trackers"] = trackers.iter().map(summary_of_tracker).collect();
+            let mut codebases = Vec::new();
+            for codebase in records.list_codebases(workspace, project).await? {
+                codebases.push(json!(codebase.folder.as_path()));
+            }
+            says["codebases"] = codebases.into();
+        }
+        None => {
+            let reminders = records.list_reminders(workspace).await?;
+            let reminders = reminders.iter().map(|reminder| {
+                json!({ "text": reminder.details.text, "day": reminder.details.day,
+                    "is_done": reminder.done_at.is_some() })
+            });
+            says["reminders"] = reminders.collect();
+        }
+    }
+    Ok(Done::read(says))
+}
+
+fn summary_of_tracker(summary: &TrackerSummary) -> Value {
+    let tracker = &summary.tracker;
+    json!({ "id": tracker.id, "key": tracker.key, "name": tracker.details.name, "open_tickets": summary.open })
+}
+
+pub(super) async fn search(records: &Records, takes: Search) -> Result<Done, Refusal> {
+    let words = Refusal::of("words", Line::parse(&takes.words))?;
+    let found = records.search(words, MOST_FOUND).await?;
+    let found: Vec<_> = found.iter().map(describe_found).collect();
+    Ok(Done::read(json!({ "found": found })))
+}
+
+fn describe_found(found: &Found) -> Value {
+    let (id, project) = match found.at {
+        Whereabouts::Project { id, .. } => (id, None),
+        Whereabouts::Item { id, project, .. } => (id, project),
+        Whereabouts::Tracker(at) => (at.id, Some(at.project_id)),
+        Whereabouts::Ticket { at, id } => (id, Some(at.project_id)),
+    };
+    let mut says = match &found.kind {
+        FoundKind::Project => json!({ "kind": "project" }),
+        FoundKind::Item(kind) => json!({ "kind": kind }),
+        FoundKind::Ticket(kind, name) => json!({ "kind": kind, "ticket": name }),
+    };
+    says["id"] = json!(id);
+    says["title"] = found.title.as_str().into();
+    if let Some(project) = project {
+        says["project"] = json!(project);
+    } else if let Whereabouts::Item { workspace, .. } = found.at {
+        says["workspace"] = json!(workspace);
+    }
+    if let Some(excerpt) = &found.excerpt {
+        says["excerpt"] = excerpt.as_str().into();
+    }
+    says
+}
+
+pub(super) async fn item(records: &Records, takes: ReadItem) -> Result<Done, Refusal> {
+    let at = place::item(records, &takes.id).await?;
+    let item = records.read_item(at.workspace, at.project, at.id).await?;
+    let mut says = describe(&item);
+    says["workspace"] = json!(at.workspace);
+
+    let items = records.list_items(at.workspace, at.project).await?;
+    let linked = (items.iter())
+        .filter(|other| other.linked.contains(&at.id))
+        .map(|other| json!({ "id": other.id, "kind": other.kind, "title": other.title }));
+    let mut linked: Vec<_> = linked.collect();
+    if let Some(project) = at.project {
+        let tickets = (records.list_linked_tickets(at.workspace, project, at.id)).await?;
+        linked.extend(tickets.iter().map(|linked| {
+            let name = format!(
+                "{}-{}",
+                linked.tracker_key.as_str(),
+                linked.ticket.ticket_number
+            );
+            json!({ "ticket": name, "title": linked.ticket.title, "column": linked.column.name })
+        }));
+    }
+    says["linked"] = linked.into();
+    Ok(Done::read(says))
+}
+
+/// All that is written in an item, and the revision to change it on.
+pub(super) fn describe(item: &Item) -> Value {
+    let content = &item.details.content;
+    let mut says = json!({
+        "id": item.id,
+        "kind": content.kind(),
+        "title": item.details.title,
+        "revision": item.revision,
+        "project": item.project_id,
+        "changed": moment(item.updated_at),
+    });
+    match content {
+        Content::Plan(plan) => {
+            says["goal"] = json!(plan.goal);
+            says["approach"] = json!(plan.approach);
+            let decisions = plan.decisions.as_slice().iter().map(|decision| {
+                json!({ "title": decision.title, "why": decision.why, "instead_of": decision.instead_of })
+            });
+            says["decisions"] = decisions.collect();
+            says["steps"] = json!(plan.steps);
+            says["open_questions"] = json!(plan.open_questions);
+        }
+        Content::Document(document) => says["text"] = json!(document.text),
+        Content::Scratch(scratch) => says["text"] = json!(scratch.text),
+        Content::Canvas(canvas) => says["canvas"] = json!(canvas),
+    }
+    if content.kind() == ItemKind::Canvas {
+        says["note"] = "You can read this, and only the person changes it.".into();
+    }
+    says
+}
+
+pub(super) fn moment(at: OffsetDateTime) -> String {
+    at.format(&Rfc3339).unwrap_or_default()
+}

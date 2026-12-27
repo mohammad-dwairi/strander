@@ -1,5 +1,6 @@
 import { Icon } from "../../components/Icon";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
+import { useTicketNote } from "../agents/AgentWork";
 import { dayName } from "../home/days";
 import { EpicDot, KindMark, Points, PriorityMark, StateWord } from "./Marks";
 import styles from "./TicketCard.module.css";
@@ -55,11 +56,13 @@ export function TicketCard({
 }) {
   const epic = showsEpic ? work.epicOf(ticket) : undefined;
   const parts = work.partsOf(ticket);
+  const note = useTicketNote(ticket.id);
   return (
     <button
       type="button"
       {...handlers}
       className={styles.card}
+      data-agent={note !== undefined || undefined}
       data-open={isOpen || undefined}
     >
       <span className={styles.title}>{ticket.title}</span>
@@ -103,6 +106,7 @@ export function TicketCard({
           {pointsOn(work, ticket)}
         </span>
       </span>
+      {note && <span className={styles.note}>{note}</span>}
     </button>
   );
 }

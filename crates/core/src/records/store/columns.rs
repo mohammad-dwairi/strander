@@ -9,7 +9,7 @@ use serde::de::{DeserializeOwned, IntoDeserializer};
 use time::OffsetDateTime;
 
 use crate::local::LocalError;
-use crate::records::{CodebaseFolder, CommentText, TrackerKey};
+use crate::records::{Actor, CodebaseFolder, CommentText, TrackerKey};
 use crate::values::{Day, Id, Line, Text, Whole};
 
 fn refused(reason: impl Into<String>) -> FromSqlError {
@@ -85,6 +85,18 @@ impl ToSql for TrackerKey {
 impl FromSql for TrackerKey {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::parse(value.as_str()?).ok_or_else(|| refused("it is no key of a tracker"))
+    }
+}
+
+impl ToSql for Actor {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.to_string().to_sql(column)
+    }
+}
+
+impl FromSql for Actor {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).ok_or_else(|| refused("it is nobody that Strander knows"))
     }
 }
 

@@ -310,7 +310,7 @@ export function NewTicket({
         label="Title"
         placeholder={
           kind === "epic"
-            ? "What do its items work towards?"
+            ? "What do its items work toward?"
             : "What needs doing?"
         }
         value={title}

@@ -68,6 +68,10 @@ export interface ToolbarProps {
   /** Opens the settings of the project on screen. */
   readonly onProjectSettings: () => void;
   readonly onRenameWorkspace: () => void;
+  /** Opens what the person says about AI apps. */
+  readonly onAccess: () => void;
+  /** The app that is at work. */
+  readonly agents: ReactNode;
   /** Goes back to the choice of a workspace. */
   readonly onSwitchWorkspace: () => void;
 }
@@ -85,6 +89,8 @@ export function Toolbar({
   onShowAll,
   onProjectSettings,
   onRenameWorkspace,
+  onAccess,
+  agents,
   onSwitchWorkspace,
 }: ToolbarProps) {
   const appearance = useAppearance();
@@ -150,6 +156,7 @@ export function Toolbar({
         )}
       </Menu>
       <span data-tauri-drag-region className={styles.space} />
+      {agents}
       <Menu
         label="Settings"
         trigger={<IconButton icon="gear" isLarge label="Settings" />}
@@ -176,6 +183,11 @@ export function Toolbar({
           />
         </MenuSection>
         <MenuSection title="On this Mac">
+          <MenuItem
+            icon={<Icon name="agent" />}
+            name="AI access…"
+            onAction={onAccess}
+          />
           <Submenu icon={<Icon name="palette" />} name="Appearance">
             {themes.map(({ id, name }) => (
               <MenuItem

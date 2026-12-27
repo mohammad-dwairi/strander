@@ -3,6 +3,8 @@
 //! A command is added in five places at once: its function here, [`handler`], the list in `build.rs`, the
 //! capability of the window, and the page's list in `src/ipc/commands.ts`.
 
+pub mod activity;
+pub mod agents;
 pub mod arguments;
 pub mod attachments;
 pub mod codebases;
@@ -24,6 +26,16 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        activity::list_activity,
+        activity::read_change,
+        activity::undo_change,
+        agents::answer_agent,
+        agents::decide_agent,
+        agents::dismiss_agent,
+        agents::forget_agent,
+        agents::note_open,
+        agents::turn_agent_access,
+        agents::watch_agents,
         attachments::attach_files,
         attachments::delete_attachment,
         attachments::open_attachment,

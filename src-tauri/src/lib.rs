@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use strander_agents::{Agents, Helper};
 use strander_core::config::Config;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
@@ -55,10 +56,16 @@ pub fn run() {
             );
             let app_data = app.path().app_data_dir()?;
             let former = app_data.with_file_name(FORMER_IDENTIFIER);
-            app.manage(Records::new_or_from(
-                &config.data_folder(&app_data),
-                &config.data_folder(&former),
-            ));
+            let data_folder = config.data_folder(&app_data);
+            let records = Records::new_or_from(&data_folder, &config.data_folder(&former));
+            let agents = Agents::new(
+                records.clone(),
+                &data_folder,
+                helper(&config, &app.config().identifier)?,
+            );
+            app.manage(records);
+            app.manage(agents.clone());
+            tauri::async_runtime::spawn(async move { agents.start().await });
             app.manage(Arc::new(Terminals::new(
                 &app.path().home_dir()?,
                 config.environment.has_locale,
@@ -74,6 +81,19 @@ pub fn run() {
         })
         .run(context())
         .expect("error while running tauri application");
+}
+
+/// The program `strander-mcp` beside this one.
+fn helper(config: &Config, identifier: &str) -> std::io::Result<Helper> {
+    let name = format!("strander-mcp{}", std::env::consts::EXE_SUFFIX);
+    let path = std::env::current_exe()?.with_file_name(name);
+    let profile = config.environment.profile.as_ref();
+    let profile = profile.map(|profile| profile.as_str().to_owned());
+    Ok(Helper::new(
+        path.to_string_lossy().into_owned(),
+        profile,
+        identifier,
+    ))
 }
 
 /// The configuration Tauri merged at build time from `tauri.conf.json` and the platform's own file, with the

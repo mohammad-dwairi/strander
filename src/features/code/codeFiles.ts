@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import {
+  type ChosenLines,
   type CodeEditor,
   type CodeText,
   createCodeEditor,
@@ -32,6 +33,8 @@ export interface OpenFile {
   readonly error?: CommandError;
   /** Its tab is closed, so it ends once it is saved. */
   readonly isEnding: boolean;
+  /** The lines that are selected, or nothing for a cursor alone. */
+  readonly lines?: ChosenLines;
 }
 
 export interface CodeCore {
@@ -102,6 +105,10 @@ export function createCodeFiles(core: CodeCore) {
         text,
         canWrite,
         onChange: () => onTyped(id),
+        onSelect: (lines) => {
+          const before = all.get(id)?.lines;
+          if (lines?.join() !== before?.join()) update(id, { lines });
+        },
       });
     if (canWrite !== file.canWrite) editor.allowWriting(canWrite);
     update(id, {
@@ -290,3 +297,7 @@ export type CodeFiles = ReturnType<typeof createCodeFiles>;
 
 export const useCodeFiles = (files: CodeFiles) =>
   useSyncExternalStore(files.subscribe, files.all);
+
+/** The lines that are selected in an open file. */
+export const useChosenLines = (files: CodeFiles, id?: string) =>
+  useSyncExternalStore(files.subscribe, () => files.all().get(id ?? "")?.lines);

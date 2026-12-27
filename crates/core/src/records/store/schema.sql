@@ -94,10 +94,13 @@ CREATE TABLE codebases (
   UNIQUE (project_id, folder)
 ) STRICT;
 
--- Who writes in Strander. Today that is one person, whom the first ticket or comment makes: there are no accounts.
+-- Who writes in Strander: one person, whom the first ticket or comment makes, because there are no accounts, and the apps
+-- that they let write here.
 CREATE TABLE people (
   number INTEGER PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
+  -- The name of an app. Null for the person.
+  app TEXT,
   created_at INTEGER NOT NULL
 ) STRICT;
 
@@ -232,12 +235,15 @@ CREATE INDEX ticket_links_by_item ON ticket_links (item_id);
 CREATE TABLE operations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   workspace_id TEXT NOT NULL,
-  -- Who did it. Today only `person`.
+  -- Who did it: `person`, or `app:` and the name of an app that the person let use Strander.
   actor TEXT NOT NULL,
   -- When the first and the last of the saves that it holds were made.
   began_at INTEGER NOT NULL,
-  at INTEGER NOT NULL
+  at INTEGER NOT NULL,
+  -- The operation that this one took back. Null for any other.
+  undoes INTEGER
 ) STRICT;
+CREATE INDEX operations_by_undone ON operations (undoes);
 
 CREATE TABLE changes (
   number INTEGER PRIMARY KEY,

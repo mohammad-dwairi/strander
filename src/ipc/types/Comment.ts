@@ -9,6 +9,10 @@ export type Comment = { id: string,
  */
 revision: number, 
 /**
- * The person who wrote it. Today that is the one who uses this Mac.
+ * Who wrote it: the person who uses this Mac, or an app that they let write here.
  */
-authorId: string, text: string, createdAt: string, updatedAt: string, };
+authorId: string, 
+/**
+ * The name of that app, or nothing for the person.
+ */
+authorApp: string | null, text: string, createdAt: string, updatedAt: string, };

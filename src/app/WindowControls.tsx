@@ -49,7 +49,7 @@ export function WindowControls() {
           <path d="M3.5 3.5l5 5M8.5 3.5l-5 5" />
         </svg>
       </button>
-      <button type="button" aria-label="Minimise window" disabled />
+      <button type="button" aria-label="Minimize window" disabled />
       <button
         type="button"
         aria-label="Leave full screen"

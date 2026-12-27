@@ -1,6 +1,7 @@
 //! Tests of the commands through Tauri's own message path, with the app's real handler, manifest and capability.
 
 mod access;
+mod agents;
 mod arguments;
 mod attachments;
 mod capabilities;
@@ -22,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use serde_json::Value;
+use strander_agents::{Agents, Helper};
 use strander_core::config::LogLevel;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
@@ -53,6 +55,11 @@ const COMMANDS: &[Command] = &[
         name: "add_criterion",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f20", "text": "One request"}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "answer_agent",
+        valid_args: r#"{"questionId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "text": "Twice"}"#,
+        fails_with: None,
     },
     Command {
         name: "arrange_ticket",
@@ -176,6 +183,11 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "decide_agent",
+        valid_args: r#"{"app": "Claude Code", "isAllowed": true}"#,
+        fails_with: None,
+    },
+    Command {
         name: "delete_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
         fails_with: Some("workspace.not-found"),
@@ -226,6 +238,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "dismiss_agent",
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10"}"#,
+        fails_with: None,
+    },
+    Command {
         name: "fetch_commits",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),
@@ -234,6 +251,11 @@ const COMMANDS: &[Command] = &[
         name: "finish_sprint",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "nextId": null}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "forget_agent",
+        valid_args: r#"{"app": "Claude Code"}"#,
+        fails_with: None,
     },
     Command {
         name: "is_terminal_busy",
@@ -253,6 +275,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "link_ticket",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "itemId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f30", "isLinked": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "list_activity",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -321,6 +348,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "note_open",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "recordId": null, "codebaseId": null, "file": null}"#,
+        fails_with: None,
+    },
+    Command {
         name: "open_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
         fails_with: Some("workspace.not-found"),
@@ -344,6 +376,11 @@ const COMMANDS: &[Command] = &[
         name: "read_board",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_change",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": 1}"#,
+        fails_with: Some("change.not-found"),
     },
     Command {
         name: "read_code_file",
@@ -416,6 +453,16 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "turn_agent_access",
+        valid_args: r#"{"isOn": false}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "undo_change",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": 1}"#,
+        fails_with: Some("change.not-found"),
+    },
+    Command {
         name: "unlink_codebase",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),
@@ -424,6 +471,11 @@ const COMMANDS: &[Command] = &[
         name: "unlink_items",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "otherId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "watch_agents",
+        valid_args: r#"{"version": 0}"#,
+        fails_with: None,
     },
     Command {
         name: "write_code_file",
@@ -508,9 +560,16 @@ fn files_chosen(files: Vec<PathBuf>, place: Option<PathBuf>) -> Files {
 
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
+    let records = Records::new(folder);
+    let helper = Helper::new(
+        "/Applications/Strander.app/Contents/MacOS/strander-mcp".into(),
+        None,
+        "io.dwairi.strander",
+    );
     mock_builder()
         .manage(PageLimit::default())
-        .manage(Records::new(folder))
+        .manage(Agents::new(records.clone(), folder, helper))
+        .manage(records)
         .manage(Arc::new(Terminals::new(folder, false)))
         .manage(FolderChoice::new(
             HOME.into(),

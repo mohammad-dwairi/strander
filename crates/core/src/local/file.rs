@@ -16,10 +16,7 @@ use super::LocalError;
 ///
 /// Fails, and leaves the file as it is, when it cannot be read, when a newer version of Strander wrote it and when it does
 /// not parse. What a person wrote is in it, so it is never replaced by an empty one.
-pub(crate) fn read<T: DeserializeOwned>(
-    path: &Path,
-    version: u64,
-) -> Result<Option<T>, LocalError> {
+pub fn read<T: DeserializeOwned>(path: &Path, version: u64) -> Result<Option<T>, LocalError> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
@@ -38,14 +35,14 @@ pub(crate) fn read<T: DeserializeOwned>(
 /// Replaces the file at `path` with `value`, creating its folder when needed. A failure at any step leaves either
 /// the old file or the new one. The temporary files of earlier writes that the app did not live to finish are removed
 /// first.
-pub(crate) fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalError> {
+pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalError> {
     remove_dead_writes(path);
     stage(path, value)?.commit()?;
     Ok(())
 }
 
 /// When the file at `path` was last written. A missing file gives `None`.
-pub(crate) fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
+pub fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
     match fs::metadata(path).and_then(|file| file.modified()) {
         Ok(moment) => Ok(Some(moment)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

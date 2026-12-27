@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use super::{Attachment, CanvasColour, Column};
+use super::{AppName, Attachment, CanvasColour, Column};
 use crate::values::{Day, Id, Line, List, Text, Whole};
 
 /// Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a plan or a document
@@ -185,9 +185,12 @@ pub struct Comment {
     pub id: Id,
     /// Counts the changes, from 1. A change names the revision it was made on.
     pub revision: u32,
-    /// The person who wrote it. Today that is the one who uses this Mac.
+    /// Who wrote it: the person who uses this Mac, or an app that they let write here.
     #[ts(type = "string")]
     pub author_id: Id,
+    /// The name of that app, or nothing for the person.
+    #[ts(type = "string | null")]
+    pub author_app: Option<AppName>,
     #[ts(type = "string")]
     pub text: CommentText,
     #[serde(with = "time::serde::rfc3339")]

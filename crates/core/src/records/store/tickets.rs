@@ -4,13 +4,13 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use super::Store;
 use super::attachments;
 use super::changes::{Operation, Record, value};
 use super::columns::{Json, Moment, Word};
 use super::items::kind_of;
 use super::places;
 use super::trackers::{column_of, find_sprint};
+use super::{Store, Writing};
 use crate::records::{
     CanvasColour, ColumnMeaning, Comment, CommentText, Criterion, ItemKind, LinkedTicket,
     MOST_COMMENTS, MOST_CRITERIA, MOST_TICKETS, Priority, RecordError, SprintState, Ticket,
@@ -30,9 +30,9 @@ const SUMMARY: &str =
 
 /// A ticket as its own row has it.
 #[derive(Debug, Clone)]
-struct Kept {
-    summary: TicketSummary,
-    description: Text<100_000>,
+pub(super) struct Kept {
+    pub(super) summary: TicketSummary,
+    pub(super) description: Text<100_000>,
     author: Id,
 }
 
@@ -318,6 +318,7 @@ impl Store {
                 id,
                 revision: 1,
                 author_id: who_writes(transaction, now)?,
+                author_app: transaction.actor.app().cloned(),
                 text,
                 created_at: now,
                 updated_at: now,
@@ -533,7 +534,7 @@ pub(super) fn forget(
     operation.deleted_for_good(Record::Ticket, id)
 }
 
-fn delete(
+pub(super) fn delete(
     transaction: &Transaction<'_>,
     operation: &Operation<'_>,
     id: Id,
@@ -552,7 +553,7 @@ fn delete(
 }
 
 /// Makes one choice about a ticket, when it can be made for one of its kind.
-fn set(
+pub(super) fn set(
     transaction: &Transaction<'_>,
     tracker: &Tracker,
     ticket: &mut TicketSummary,
@@ -593,22 +594,20 @@ fn set(
     Ok(())
 }
 
-/// The person who uses this Mac.
-pub(super) fn who_writes(
-    transaction: &Transaction<'_>,
-    now: OffsetDateTime,
-) -> rusqlite::Result<Id> {
+/// The person who uses this Mac, or the app that they let write here.
+pub(super) fn who_writes(transaction: &Writing<'_>, now: OffsetDateTime) -> rusqlite::Result<Id> {
+    let app = transaction.actor.app();
     let known = transaction
-        .prepare_cached("SELECT id FROM people ORDER BY number LIMIT 1")?
-        .query_row([], |row| row.get(0))
+        .prepare_cached("SELECT id FROM people WHERE app IS ?1 ORDER BY number LIMIT 1")?
+        .query_row([app], |row| row.get(0))
         .optional()?;
     if let Some(id) = known {
         return Ok(id);
     }
     let id = Id::new();
     transaction.execute(
-        "INSERT INTO people (id, created_at) VALUES (?1, ?2)",
-        params![id, Moment(now)],
+        "INSERT INTO people (id, app, created_at) VALUES (?1, ?2, ?3)",
+        params![id, app, Moment(now)],
     )?;
     Ok(id)
 }
@@ -637,7 +636,7 @@ fn next_colour(transaction: &Transaction<'_>, tracker: Id) -> rusqlite::Result<C
 }
 
 /// A place at `spot` for the ticket `id`. When the one that it goes before is gone by now, that is behind all others.
-fn place_for(
+pub(super) fn place_for(
     transaction: &Transaction<'_>,
     tracker: Id,
     id: Id,
@@ -665,7 +664,7 @@ fn place_for(
 }
 
 /// The ticket that stands right behind `ticket`.
-fn next_of(
+pub(super) fn next_of(
     transaction: &Transaction<'_>,
     tracker: Id,
     ticket: &TicketSummary,
@@ -678,7 +677,7 @@ fn next_of(
         .optional()
 }
 
-fn parts_of(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Vec<Id>> {
+pub(super) fn parts_of(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Vec<Id>> {
     transaction
         .prepare_cached("SELECT id FROM tickets WHERE parent_id = ?1 ORDER BY number")?
         .query_map([id], |row| row.get(0))?
@@ -691,7 +690,11 @@ fn exists(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
         .exists([id])
 }
 
-fn find(transaction: &Transaction<'_>, tracker: Id, id: Id) -> Result<Kept, RecordError> {
+pub(super) fn find(
+    transaction: &Transaction<'_>,
+    tracker: Id,
+    id: Id,
+) -> Result<Kept, RecordError> {
     transaction
         .prepare_cached(&format!(
             "SELECT {SUMMARY}, description, author_id FROM tickets WHERE id = ?1 AND tracker_id = ?2"
@@ -725,7 +728,10 @@ pub(super) fn whole(
         })?
         .collect::<Result<_, _>>()?;
     let comments = transaction
-        .prepare_cached("SELECT * FROM comments WHERE ticket_id = ?1 ORDER BY number")?
+        .prepare_cached(
+            "SELECT comments.*, people.app FROM comments JOIN people ON people.id = author_id
+             WHERE ticket_id = ?1 ORDER BY comments.number",
+        )?
         .query_map([id], |row| {
             let Moment(created_at) = row.get("created_at")?;
             let Moment(updated_at) = row.get("updated_at")?;
@@ -733,6 +739,7 @@ pub(super) fn whole(
                 id: row.get("id")?,
                 revision: row.get("revision")?,
                 author_id: row.get("author_id")?,
+                author_app: row.get("app")?,
                 text: row.get("text")?,
                 created_at,
                 updated_at,
@@ -795,7 +802,7 @@ pub(super) fn touch(
 }
 
 /// What the record of changes says of a ticket: all but its place, which a move tells, and the counts of what is in it.
-fn said_of(ticket: &Kept) -> Result<Value, RecordError> {
+pub(super) fn said_of(ticket: &Kept) -> Result<Value, RecordError> {
     let mut said = value(&ticket.summary)?;
     if let Some(fields) = said.as_object_mut() {
         for name in [
@@ -845,7 +852,7 @@ fn insert(transaction: &Transaction<'_>, tracker: Id, ticket: &Kept) -> rusqlite
 }
 
 /// Writes what a person can change of a ticket, but its place, with the record of it.
-fn save(
+pub(super) fn save(
     transaction: &Transaction<'_>,
     operation: &Operation<'_>,
     before: &Kept,

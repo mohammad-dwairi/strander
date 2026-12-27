@@ -37,6 +37,7 @@ import {
 } from "./commands";
 import styles from "./Editor.module.css";
 import { findKinds, type Kind, type Offer } from "./kinds";
+import { marked } from "./marked";
 import { open, type ReadOptions } from "./read";
 import { markdownRules } from "./rules";
 import { marks, nodes, schema } from "./schema";
@@ -463,6 +464,7 @@ export const pluginsFor = ({
   history(),
   focus,
   addresses,
+  marked,
   hints(placeholder),
   presses,
 ];

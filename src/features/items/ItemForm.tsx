@@ -1,7 +1,10 @@
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Button, IconButton } from "../../components/Button";
 import { Editor } from "../../components/editor/Editor";
+import { sentencesOf } from "../../components/sentences";
 import { WritingField } from "../../components/WritingField";
+import type { Section } from "../../ipc/types/Section";
+import { FreshNote, type FreshPart } from "../agents/AgentWork";
 import {
   type DecisionDraft,
   type Draft,
@@ -11,13 +14,17 @@ import {
 import styles from "./ItemPage.module.css";
 import { sectionWords } from "./kindWords";
 
+/** What apps at work have just written, by the names of the parts. */
+type Fresh = ReadonlyMap<string, FreshPart>;
+
 export interface ItemFormProps {
   readonly draft: Draft;
+  readonly fresh?: Fresh;
   readonly onChange: (draft: Draft) => void;
 }
 
 /** What an item says, as it reads and to write in. Nothing has to be saved by the person. */
-export function ItemForm({ draft, onChange }: ItemFormProps) {
+export function ItemForm({ draft, fresh, onChange }: ItemFormProps) {
   const { title } = draft;
   const form = useRef<HTMLDivElement>(null);
 
@@ -51,7 +58,7 @@ export function ItemForm({ draft, onChange }: ItemFormProps) {
           </p>
         )}
       </div>
-      <ContentForm draft={draft} onChange={onChange} />
+      <ContentForm draft={draft} fresh={fresh} onChange={onChange} />
     </div>
   );
 }
@@ -64,6 +71,7 @@ export interface ContentFormProps extends ItemFormProps {
 /** What an item says without its name. A canvas has a page of its own. */
 export function ContentForm({
   draft,
+  fresh,
   onChange,
   isInCard = false,
 }: ContentFormProps) {
@@ -75,13 +83,15 @@ export function ContentForm({
     return (
       <PlanForm
         plan={content}
+        fresh={fresh}
         wasBlank={wasBlank}
         isInCard={isInCard}
         onChange={(content) => onChange({ ...draft, content })}
       />
     );
   const isScratch = content.kind === "scratch";
-  return (
+  const written = fresh?.get(sectionWords.text);
+  const editor = (
     <Editor
       label={isScratch ? "Scratch" : sectionWords.text}
       text={content.text}
@@ -94,25 +104,43 @@ export function ContentForm({
       isPage={!isInCard}
       isInCard={isInCard}
       autoFocus={wasBlank || isScratch || isInCard}
+      marked={written?.letters}
     />
+  );
+  return (
+    <>
+      {written && (
+        <p className={styles.fresh}>
+          <FreshNote part={written} />
+        </p>
+      )}
+      {editor}
+    </>
   );
 }
 
 interface PlanFormProps {
   readonly plan: PlanDraft;
+  readonly fresh?: Fresh;
   readonly wasBlank: boolean;
   readonly isInCard: boolean;
   readonly onChange: (plan: PlanDraft) => void;
 }
 
 /** Every plan has the same sections in the same order, also the ones without words so far. */
-function PlanForm({ plan, wasBlank, isInCard, onChange }: PlanFormProps) {
+function PlanForm({
+  plan,
+  fresh,
+  wasBlank,
+  isInCard,
+  onChange,
+}: PlanFormProps) {
   const text = (
     name: "goal" | "approach" | "openQuestions",
     placeholder: string,
   ) => (
     <section>
-      <h2 className={styles.heading}>{sectionWords[name]}</h2>
+      <SectionHeading name={name} fresh={fresh} />
       <Editor
         label={sectionWords[name]}
         text={plan[name]}
@@ -122,6 +150,7 @@ function PlanForm({ plan, wasBlank, isInCard, onChange }: PlanFormProps) {
         maxLength={10_000}
         isInCard={isInCard}
         autoFocus={(wasBlank || isInCard) && name === "goal"}
+        marked={fresh?.get(sectionWords[name])?.letters}
       />
     </section>
   );
@@ -131,10 +160,12 @@ function PlanForm({ plan, wasBlank, isInCard, onChange }: PlanFormProps) {
       {text("approach", "How will you get there?")}
       <Decisions
         decisions={plan.decisions}
+        fresh={fresh}
         onChange={(decisions) => onChange({ ...plan, decisions })}
       />
       <Steps
         steps={plan.steps}
+        fresh={fresh}
         onChange={(steps) => onChange({ ...plan, steps })}
       />
       {text("openQuestions", "What do you not know yet?")}
@@ -142,21 +173,46 @@ function PlanForm({ plan, wasBlank, isInCard, onChange }: PlanFormProps) {
   );
 }
 
+/** The heading of a section, with who has just written in it beside it. */
+function SectionHeading({
+  name,
+  fresh,
+}: {
+  readonly name: Section;
+  readonly fresh?: Fresh;
+}) {
+  return (
+    <div className={styles.headed}>
+      <h2 className={styles.heading}>{sectionWords[name]}</h2>
+      <FreshNote part={fresh?.get(sectionWords[name])} />
+    </div>
+  );
+}
+
+/** Whether an app at work has just written one of these texts. */
+const isFresh = (part: FreshPart | undefined, ...texts: readonly string[]) =>
+  part !== undefined &&
+  texts.some((text) =>
+    sentencesOf(text).some(({ letters }) => part.letters.has(letters)),
+  );
+
 const without = <Row,>(rows: readonly Row[], place: number) =>
   rows.filter((_, other) => other !== place);
 
 function Decisions({
   decisions,
+  fresh,
   onChange,
 }: {
   readonly decisions: readonly DecisionDraft[];
+  readonly fresh?: Fresh;
   readonly onChange: (decisions: readonly DecisionDraft[]) => void;
 }) {
   // The row that was added last takes the focus, and none does when the page opens.
   const [added, setAdded] = useState(-1);
   return (
     <section>
-      <h2 className={styles.heading}>{sectionWords.decisions}</h2>
+      <SectionHeading name="decisions" fresh={fresh} />
       {decisions.length > 0 && (
         <ul className={styles.decisions}>
           {decisions.map((decision, place) => {
@@ -166,6 +222,14 @@ function Decisions({
               <li
                 key={place}
                 aria-label={`Decision ${place + 1}`}
+                data-fresh={
+                  isFresh(
+                    fresh?.get(sectionWords.decisions),
+                    decision.title,
+                    decision.why,
+                    decision.insteadOf,
+                  ) || undefined
+                }
                 className={styles.decision}
               >
                 <div className={styles.decided}>
@@ -254,9 +318,11 @@ function Reason({ name, text, onChange, placeholder, isSeldom }: ReasonProps) {
 /** One line for each step. Return adds one below, and Backspace takes an empty one away. */
 function Steps({
   steps,
+  fresh,
   onChange,
 }: {
   readonly steps: readonly string[];
+  readonly fresh?: Fresh;
   readonly onChange: (steps: readonly string[]) => void;
 }) {
   // A row is known by a key of its own, so that the focus and its place in the text stay when one goes in above.
@@ -293,11 +359,17 @@ function Steps({
 
   return (
     <section>
-      <h2 className={styles.heading}>{sectionWords.steps}</h2>
+      <SectionHeading name="steps" fresh={fresh} />
       {steps.length > 0 && (
         <ol className={styles.steps}>
           {steps.map((step, place) => (
-            <li key={keys[place]} className={styles.step}>
+            <li
+              key={keys[place]}
+              className={styles.step}
+              data-fresh={
+                isFresh(fresh?.get(sectionWords.steps), step) || undefined
+              }
+            >
               <span aria-hidden className={styles.number}>
                 {place + 1}
               </span>

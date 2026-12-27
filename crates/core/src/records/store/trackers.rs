@@ -3,11 +3,11 @@
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::Store;
 use super::changes::Record;
 use super::columns::{Json, Moment, Word};
 use super::items::Place;
 use super::tickets;
+use super::{Store, Writing};
 use crate::records::{
     Board, Column, ColumnMeaning, MOST_SPRINTS, MOST_TRACKERS, RecordError, Sprint, SprintDetails,
     SprintResult, SprintState, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
@@ -334,7 +334,7 @@ impl Store {
     pub(super) fn write_tracker<T>(
         &self,
         at: TrackerAt,
-        work: impl FnOnce(&Transaction<'_>, Place, Tracker) -> Result<T, RecordError>,
+        work: impl FnOnce(&Writing<'_>, Place, Tracker) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
         self.write_place(
             at.workspace_id,

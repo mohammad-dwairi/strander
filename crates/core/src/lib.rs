@@ -4,7 +4,7 @@
 pub mod code;
 pub mod config;
 pub mod git;
-mod local;
+pub mod local;
 pub mod logging;
 pub mod records;
 pub mod terminals;
