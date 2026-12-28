@@ -94,6 +94,7 @@ const COMMANDS: &[&str] = &[
     "read_board",
     "read_change",
     "read_code_file",
+    "read_blame",
     "read_commit",
     "read_commit_file",
     "read_committed_file",

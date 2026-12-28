@@ -294,7 +294,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Git** is the person's own, `strander_core::git`, with their settings and keys, so it does here what it does in a terminal. It
   is there when Git's own folder is right in the folder of a codebase, and a repository around it is not taken. The row under the
   name of the codebase has the branch, pull and push, and counts what was changed. The panel "Commit", the third at the left,
-  has the changed files below their groups, with the tools of IntelliJ above them, and the message. Only "Rollback" loses a change, for the
+  has the changed files below their groups, with the tools of IntelliJ above them, and the message. Only "Rollback" there loses a change, for the
   files that are selected and after a question. Strander never forces a push and never leaves a merge half done: a pull with a merge
   conflict is aborted. A new kind of task follows that. The page uses Git’s own terms, such as HEAD, remote, upstream and merge conflict.
 - **What was changed** is read every two seconds while the code, the commit or a file is on screen, and less often where Git is slow.
@@ -342,6 +342,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
+- **One change is put back** where it is seen: from the mark beside its lines in the editor, which shows what stood there, with the arrow between the
+  sides of a diff, and with ⌥⌘Z at the cursor. Nobody is asked, because it is a step of the text that ⌘Z takes back. So the tab "changes" has no
+  text of its own: it is the open file of `codeFiles.ts`, which ends with the last of its two tabs, and a save that another program came before is refused as
+  everywhere. `components/code/rollback.ts` works out the lines. A diff of a commit, a worktree or a pull request offers none.
+- **Blame** is shown beside the numbers of the lines once the person turns it on for a file, with the right button there or in its menu, until its tab is closed. Git is asked about
+  the last commit alone, `git/blame.rs`, and only once for each. The page finds the lines of it in what is typed by now, so a line that was changed has no name. A press on
+  one shows its commit in the panel "Git".
 - **What changed in a file** has a tab of its own, "changes", with both states beside each other, and marks beside the lines in the editor.
   Both are `@codemirror/merge`, which gives up exactness on a large text before it holds the window.
 - **Code keeps what the file has**: its line ends, its byte order mark and its rights. A file with more than one kind of line end is

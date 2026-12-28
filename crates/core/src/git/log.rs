@@ -168,7 +168,7 @@ pub(super) fn is_hash(text: &str) -> bool {
 }
 
 /// What somebody wrote, as one line without signs that nobody sees.
-fn line(text: &str) -> String {
+pub(super) fn line(text: &str) -> String {
     let signs = text.chars().filter(|sign| !turns_direction(*sign));
     signs
         .map(|sign| if sign.is_control() { ' ' } else { sign })

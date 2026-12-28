@@ -301,3 +301,7 @@
   padding: 16px;
   color: var(--text-muted);
 }
+
+.choice {
+  width: min(320px, 100%);
+}

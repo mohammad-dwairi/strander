@@ -117,6 +117,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-print-copy",
         "allow-pull-commits",
         "allow-push-commits",
+        "allow-read-blame",
         "allow-read-board",
         "allow-read-change",
         "allow-read-code-file",
