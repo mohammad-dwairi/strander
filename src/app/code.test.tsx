@@ -3,7 +3,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Codebase } from "../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../ipc/types/CodebaseOfProject";
 import type { CodeEntry } from "../ipc/types/CodeEntry";
@@ -12,6 +12,8 @@ import type { CodeFileForApp } from "../ipc/types/CodeFileForApp";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
 import type { CodeSearch } from "../ipc/types/CodeSearch";
+import type { CodeEntryName } from "../ipc/types/CodeEntryName";
+import type { CodeEntryPlace } from "../ipc/types/CodeEntryPlace";
 import type { NewCodeEntry } from "../ipc/types/NewCodeEntry";
 import type { FoundFiles } from "../ipc/types/FoundFiles";
 import type { FoundLines } from "../ipc/types/FoundLines";
@@ -47,6 +49,9 @@ let saved: CodeFileChange[];
 /** What was opened in another app, and which one takes nothing. */
 let handedOn: CodeFileForApp[];
 let broken: string | undefined;
+/** What went to the Trash, and what does not go there. */
+let trashed: string[];
+let stuck: string | undefined;
 /** What was looked for, and what holds the next answer back. */
 let searches: string[];
 let held: Promise<void> | undefined;
@@ -110,6 +115,8 @@ beforeEach(() => {
   saved = [];
   handedOn = [];
   broken = undefined;
+  trashed = [];
+  stuck = undefined;
   searches = [];
   held = undefined;
   mockIPC((command, payload) => {
@@ -165,6 +172,27 @@ beforeEach(() => {
         files[isFolder ? `${path}/` : path] = "";
         return null;
       }
+      case "rename_code_entry": {
+        const { path, name } = args as CodeEntryName;
+        const to = path.slice(0, path.lastIndexOf("/") + 1) + name;
+        if (files[to] !== undefined)
+          throw { kind: "user", code: "code.exists", message: "" };
+        for (const [one, text] of Object.entries(files))
+          if (one === path || one.startsWith(`${path}/`)) {
+            delete files[one];
+            files[to + one.slice(path.length)] = text;
+          }
+        return null;
+      }
+      case "delete_code_entry": {
+        const { path } = args as CodeEntryPlace;
+        if (path === stuck)
+          throw { kind: "user", code: "code.no-trash", message: "" };
+        for (const one of Object.keys(files))
+          if (one === path || one.startsWith(`${path}/`)) delete files[one];
+        trashed.push(path);
+        return null;
+      }
       case "find_code_files":
       case "find_code_lines": {
         const { sought } = args as CodeSearch;
@@ -202,6 +230,7 @@ beforeEach(() => {
 const user = userEvent.setup();
 const panel = () => within(screen.getByRole("region", { name: "Code" }));
 const row = (name: string) => panel().findByRole("row", { name });
+const editor = (name: string) => screen.findByRole("textbox", { name });
 const tabs = () => within(screen.getByRole("navigation", { name: "Tabs" }));
 
 /** Opens the project and its code. */
@@ -368,6 +397,174 @@ describe("code in a project", () => {
     await user.keyboard("notes.md{Enter}");
     await tabs().findByRole("button", { name: "notes.md" });
     expect(files["notes.md"]).toBe("");
+  });
+
+  it("should rename a file with what is typed in it, and a folder with the tabs of its files", async () => {
+    await open();
+    await link();
+    await user.click(await row("src"));
+    await user.click(await row("main.rs"));
+    await user.click(await editor("main.rs"));
+    await user.keyboard("// mine");
+    await user.pointer({ keys: "[MouseRight]", target: await row("main.rs") });
+    await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
+    await screen.findByRole("dialog", { name: "Rename “main.rs”" });
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "a/b{Enter}");
+    expect(await screen.findByText("A name has no slash.")).toBeTruthy();
+    await user.clear(name);
+    await user.type(name, "app.rs{Enter}");
+
+    await tabs().findByRole("button", { name: "app.rs" });
+    expect(tabs().queryByRole("button", { name: "main.rs" })).toBeNull();
+    expect(files["src/main.rs"]).toBeUndefined();
+    expect(files["src/app.rs"]).toContain("// mine");
+    await waitFor(async () =>
+      expect((await editor("app.rs")).textContent).toContain("// mine"),
+    );
+    await waitFor(async () =>
+      expect(document.activeElement).toBe(await row("app.rs")),
+    );
+
+    await user.click(await row("src"));
+    await user.keyboard("{Shift>}{F6}{/Shift}");
+    await screen.findByRole("dialog", { name: "Rename “src”" });
+    const folder = screen.getByRole("textbox", { name: "Name" });
+    await user.clear(folder);
+    await user.type(folder, "lib{Enter}");
+    await row("lib");
+    expect(files["lib/app.rs"]).toContain("// mine");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(await row("README.md"));
+    await user.click(tabs().getByRole("button", { name: "app.rs" }));
+    expect((await editor("app.rs")).textContent).toContain("// mine");
+  });
+
+  it.each(["{Backspace}", "{Delete}", "{Meta>}{Backspace}{/Meta}"])(
+    "should move a file to the Trash with %s after a question, and go on with the next row",
+    async (keys) => {
+      await open();
+      await link();
+      await user.click(await row("src"));
+      await user.click(await row("main.rs"));
+      await editor("main.rs");
+      (await row("main.rs")).focus();
+      await user.keyboard(keys);
+      await screen.findByRole("dialog", {
+        name: "Move “main.rs” to the Trash?",
+      });
+      expect(trashed).toEqual([]);
+      await user.keyboard("{Escape}");
+      expect(trashed).toEqual([]);
+      await waitFor(async () =>
+        expect(document.activeElement).toBe(await row("main.rs")),
+      );
+      await user.keyboard(keys);
+      await user.click(
+        await screen.findByRole("button", { name: "Move to Trash" }),
+      );
+      await waitFor(() => expect(trashed).toEqual(["src/main.rs"]));
+      await waitFor(() =>
+        expect(tabs().queryByRole("button", { name: "main.rs" })).toBeNull(),
+      );
+      await waitFor(async () =>
+        expect(document.activeElement).toBe(await row("README.md")),
+      );
+      expect(saved).toEqual([]);
+      // The step back is to Home, where the person was before the project, and not to the file.
+      await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+      await screen.findByRole("option", { name: /Checkout/ });
+    },
+  );
+
+  it("should select several rows with ⌘, ⇧ and the arrows, and delete them at once", async () => {
+    files["src/other.rs"] = "";
+    await open();
+    await link();
+    await user.click(await row("src"));
+    const selected = () =>
+      panel()
+        .getAllByRole("row", { selected: true })
+        .map((row) => row.textContent);
+    await user.click(await row("main.rs"));
+    await user.keyboard("{Shift>}");
+    await user.click(await row("README.md"));
+    await user.keyboard("{/Shift}");
+    expect(selected()).toEqual(["main.rs", "other.rs", "README.md"]);
+    // Nothing else came on screen, and nothing was opened.
+    expect(tabs().queryByRole("button", { name: "README.md" })).toBeNull();
+
+    await user.click(await row("main.rs"));
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(selected()).toEqual(["main.rs", "other.rs"]);
+    await user.pointer({ keys: "[MouseRight]", target: await row("other.rs") });
+    const menu = within(await screen.findByRole("menu"));
+    expect(menu.queryByRole("menuitem", { name: "Rename…" })).toBeNull();
+    stuck = "src/other.rs";
+    await user.click(menu.getByRole("menuitem", { name: "Delete 2 items…" }));
+    await screen.findByRole("dialog", { name: "Move 2 items to the Trash?" });
+    await user.click(screen.getByRole("button", { name: "Move to Trash" }));
+    expect(await screen.findByText(/still there/)).toBeTruthy();
+    await screen.findByRole("dialog", {
+      name: "Move “other.rs” to the Trash?",
+    });
+    expect(trashed).toEqual(["src/main.rs"]);
+    stuck = undefined;
+    await user.click(screen.getByRole("button", { name: "Move to Trash" }));
+    await waitFor(() => expect(trashed).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should add a row to the selection and take it out again with ⌘ on a Mac", async () => {
+    const platform = vi.spyOn(navigator, "platform", "get");
+    platform.mockReturnValue("MacIntel");
+    await open();
+    await link();
+    await user.click(await row("src"));
+    await user.click(await row("main.rs"));
+    await user.keyboard("{Meta>}");
+    await user.click(await row("README.md"));
+    await user.click(await row("src"));
+    await user.click(await row("src"));
+    await user.keyboard("{/Meta}{Backspace}");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Move 2 items to the Trash?",
+    });
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((one) => one.textContent),
+    ).toEqual(["src/main.rs", "README.md"]);
+    platform.mockRestore();
+  });
+
+  it("should leave a file where it is while what is typed in it cannot be saved", async () => {
+    await open();
+    await link();
+    await user.click(await row("README.md"));
+    await user.click(await editor("README.md"));
+    await user.paste("mine ");
+    files["README.md"] = "theirs";
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByRole("button", { name: "Take the file’s" });
+    (await row("README.md")).focus();
+    await user.keyboard("{Delete}");
+    await user.click(
+      await screen.findByRole("button", { name: "Move to Trash" }),
+    );
+    expect(await screen.findByText(/could not be saved/)).toBeTruthy();
+    expect(trashed).toEqual([]);
+  });
+
+  it("should take a folder once, not also the files in it that are selected with it", async () => {
+    await open();
+    await link();
+    await user.click(await row("src"));
+    await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}{Backspace}");
+    await screen.findByRole("dialog", { name: "Move “src” to the Trash?" });
+    await user.click(screen.getByRole("button", { name: "Move to Trash" }));
+    await waitFor(() => expect(trashed).toEqual(["src"]));
   });
 
   it("should ask which text stays when another program writes in the file too", async () => {
@@ -542,7 +739,6 @@ describe("the search in code", () => {
   const dialog = () => within(screen.getByRole("dialog"));
   const field = () => dialog().getByRole<HTMLInputElement>("combobox");
   const chosen = () => dialog().findByRole("option", { selected: true });
-  const editor = (name: string) => screen.findByRole("textbox", { name });
   /** What is selected in an editor, with the number of its line. */
   const selected = (element: HTMLElement) => {
     const { state } = EditorView.findFromDOM(element)!;

@@ -6,8 +6,16 @@ import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CodebasesOfProject } from "../../ipc/types/CodebasesOfProject";
 import { errorWords } from "../words";
-import { codebaseName, nameOf } from "./places";
-import { useCreateCode, useLinkCodebase, useUnlinkCodebase } from "./queries";
+import type { CodeFiles } from "./codeFiles";
+import styles from "./CodeDialogs.module.css";
+import { codebaseName, nameOf, renamedPath } from "./places";
+import {
+  useCreateCode,
+  useDeleteCode,
+  useLinkCodebase,
+  useRenameCode,
+  useUnlinkCodebase,
+} from "./queries";
 
 export interface LinkCodebaseProps {
   readonly place: CodebasesOfProject;
@@ -143,6 +151,134 @@ export function NewCode({
         autoCorrect="off"
         spellCheck="false"
       />
+    </Dialog>
+  );
+}
+
+/** A file or a folder of a codebase that the person does something to. */
+export interface CodeTarget {
+  readonly path: string;
+  readonly isFolder: boolean;
+}
+
+interface CodeTargetProps {
+  readonly place: CodebaseOfProject;
+  readonly files: CodeFiles;
+  readonly onClose: () => void;
+}
+
+export interface RenameCodeProps extends CodeTargetProps, CodeTarget {
+  /** Called with the way that it has now. */
+  readonly onRenamed: (path: string) => void;
+}
+
+/** Asks for another name for a file or a folder, which stays where it is. */
+export function RenameCode({
+  place,
+  files,
+  path,
+  isFolder,
+  onRenamed,
+  onClose,
+}: RenameCodeProps) {
+  const before = nameOf(path);
+  const [name, setName] = useState(before);
+  const rename = useRenameCode(files);
+  const what = isFolder ? "folder" : "file";
+  const next = name.trim();
+  return (
+    <Dialog
+      title={`Rename “${before}”`}
+      action={`Rename ${what}`}
+      isPending={rename.isPending}
+      problem={rename.error ? errorWords(rename.error) : undefined}
+      onSubmit={() =>
+        next === before
+          ? onClose()
+          : rename.mutate(
+              { codebase: place, path, name: next },
+              { onSuccess: () => onRenamed(renamedPath(path, next)) },
+            )
+      }
+      onClose={onClose}
+    >
+      <TextField
+        label="Name"
+        help="Links to it in your plans and documents keep the old name. Code that names it stays as it is too."
+        value={name}
+        onChange={setName}
+        validate={(name) =>
+          name.includes("/")
+            ? "A name has no slash."
+            : problemOf(name.trim(), what)
+        }
+        maxLength={255}
+        autoFocus
+        autoCorrect="off"
+        spellCheck="false"
+      />
+    </Dialog>
+  );
+}
+
+/** How many files are named. */
+const MOST = 8;
+
+export interface DeleteCodeProps extends CodeTargetProps {
+  readonly targets: readonly CodeTarget[];
+  /** Called with the ways of what went to the Trash, also when others did not. */
+  readonly onDeleted: (paths: readonly string[]) => void;
+}
+
+/** Asks before files and folders go to the Trash. */
+export function DeleteCode({
+  place,
+  files,
+  targets,
+  onDeleted,
+  onClose,
+}: DeleteCodeProps) {
+  const [left, setLeft] = useState(targets);
+  const remove = useDeleteCode(files);
+  const error = remove.error ?? remove.data?.error;
+  const [first] = left;
+  const isOne = left.length === 1;
+  const hasFolder = left.some(({ isFolder }) => isFolder);
+  return (
+    <Dialog
+      title={
+        isOne
+          ? `Move “${nameOf(first.path)}” to the Trash?`
+          : `Move ${left.length} items to the Trash?`
+      }
+      action="Move to Trash"
+      kind="danger"
+      isPending={remove.isPending}
+      problem={error ? errorWords(error) : undefined}
+      onSubmit={() =>
+        remove.mutate(
+          { codebase: place, paths: left.map(({ path }) => path) },
+          {
+            onSuccess: ({ gone, error }) => {
+              setLeft(left.filter(({ path }) => !gone.includes(path)));
+              if (gone.length > 0) onDeleted(gone);
+              if (!error) onClose();
+            },
+          },
+        )
+      }
+      onClose={onClose}
+    >
+      <ul className={styles.named}>
+        {left.slice(0, MOST).map(({ path, isFolder }) => (
+          <li key={path}>{isFolder ? `${path}/` : path}</li>
+        ))}
+        {left.length > MOST && <li>and {left.length - MOST} more</li>}
+      </ul>
+      <p>
+        {hasFolder && "A folder goes with everything in it. "}
+        You can put {isOne ? "it" : "them"} back from the Trash of your Mac.
+      </p>
     </Dialog>
   );
 }

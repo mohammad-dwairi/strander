@@ -25,6 +25,7 @@ import {
   openedBeside,
   type Place,
   placeFrom,
+  renamed,
   sideFor,
   tabsIn,
   textsIn,
@@ -289,6 +290,35 @@ export function usePlaces(
      */
     closeItems: (ids: readonly string[], at?: 0 | 1) =>
       changeHere((place) => closed(place, ids, at)),
+
+    /**
+     * Closes tabs whose files the person deleted, wherever they are, so that no step leads to them either.
+     * Gives the same as `closeItems`.
+     */
+    closeGone(isGone: (id?: string) => boolean) {
+      const next = closed(place, tabsIn(place).filter(isGone));
+      setPlaces({ ...places, [projectId ?? WORKSPACE]: next });
+      const itemId = itemIn(next);
+      const now = { projectId, itemId };
+      setHistory(
+        without(
+          isSamePlace(here, now) ? history : goneTo(history, now),
+          (stop) => isGone(stop.itemId),
+        ),
+      );
+      return itemId === here.itemId ? undefined : itemId;
+    },
+
+    /** Gives tabs of what is on screen other ids, because what they show has another name. */
+    renameItems(nameOf: (id: string) => string) {
+      change(projectId, (place) => renamed(place, nameOf));
+      setHistory(({ stops, at }) => ({
+        stops: stops.map((stop) =>
+          stop.itemId ? { ...stop, itemId: nameOf(stop.itemId) } : stop,
+        ),
+        at,
+      }));
+    },
 
     /** Puts a tab before another one of its side, or at the end when that is null. */
     moveItem: (id: string, at: 0 | 1, beforeId: string | null) =>

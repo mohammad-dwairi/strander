@@ -25,6 +25,8 @@ import type { CodebaseOfProject } from "./types/CodebaseOfProject";
 import type { CodebasesOfProject } from "./types/CodebasesOfProject";
 import type { CodeFile } from "./types/CodeFile";
 import type { CodeFileChange } from "./types/CodeFileChange";
+import type { CodeEntryName } from "./types/CodeEntryName";
+import type { CodeEntryPlace } from "./types/CodeEntryPlace";
 import type { NewCodeEntry } from "./types/NewCodeEntry";
 import type { CodeFileForApp } from "./types/CodeFileForApp";
 import type { InstalledApp } from "./types/InstalledApp";
@@ -215,6 +217,10 @@ export interface Commands {
   /** Whether each of them is there. */
   check_code_files: { args: CodeFilePlaces; result: boolean[] };
   create_code_entry: { args: NewCodeEntry; result: null };
+  /** It stays in its folder, and never takes the place of another one. */
+  rename_code_entry: { args: CodeEntryName; result: null };
+  /** It goes to the Trash of the Mac. */
+  delete_code_entry: { args: CodeEntryPlace; result: null };
   find_code_files: { args: CodeSearch; result: FoundFiles };
   find_code_lines: { args: CodeSearch; result: FoundLines };
   /** Where they are, or nothing without a remote. It stays on this Mac. */
@@ -406,6 +412,8 @@ export const commandNames = Object.keys({
   fetch_commits: true,
   check_code_files: true,
   create_code_entry: true,
+  rename_code_entry: true,
+  delete_code_entry: true,
   find_code_files: true,
   find_code_lines: true,
   import_page: true,

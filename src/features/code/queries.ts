@@ -11,9 +11,10 @@ import { call } from "../../ipc/commands";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommandError } from "../../ipc/types/CommandError";
+import type { CodeEntryName } from "../../ipc/types/CodeEntryName";
 import type { NewCodeEntry } from "../../ipc/types/NewCodeEntry";
 import { noteSaved } from "../lastSaved";
-import { codebaseName } from "./places";
+import { codebaseName, isWithin } from "./places";
 import { type CodeFiles, createCodeFiles } from "./codeFiles";
 
 /** How often what is on screen is read again, in milliseconds: other programs change it too, and nothing tells of it. */
@@ -99,6 +100,70 @@ export function useCreateCode() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (entry: NewCodeEntry) => call("create_code_entry", entry),
+    onSuccess: (_, { codebase }) =>
+      void cache.invalidateQueries({ queryKey: ["code-folders", codebase.id] }),
+  });
+}
+
+/** Files or folders of a codebase that something is done to, once what is typed in them is saved. */
+async function settled(
+  files: CodeFiles,
+  codebase: CodebaseOfProject,
+  paths: readonly string[],
+) {
+  const isMeant = (path: string) =>
+    paths.some((entry) => isWithin(path, entry));
+  if (await files.settle(codebase.id, isMeant)) return;
+  const error: CommandError = {
+    kind: "user",
+    code: "code.unsaved",
+    message: "What was typed could not be saved.",
+  };
+  throw error;
+}
+
+/** Renames a file or a folder where it is. */
+export function useRenameCode(files: CodeFiles) {
+  const cache = useQueryClient();
+  return useMutation<null, CommandError, CodeEntryName>({
+    mutationFn: async (entry) => {
+      await settled(files, entry.codebase, [entry.path]);
+      return call("rename_code_entry", entry);
+    },
+    onSuccess: (_, { codebase }) =>
+      void cache.invalidateQueries({ queryKey: ["code-folders", codebase.id] }),
+  });
+}
+
+/** What went to the Trash, and why the next one did not. */
+interface Deleted {
+  readonly gone: readonly string[];
+  readonly error?: CommandError;
+}
+
+/** Moves files and folders to the Trash, one after another, until one of them does not go. */
+export function useDeleteCode(files: CodeFiles) {
+  const cache = useQueryClient();
+  return useMutation<
+    Deleted,
+    CommandError,
+    { readonly codebase: CodebaseOfProject; readonly paths: readonly string[] }
+  >({
+    mutationFn: async ({ codebase, paths }) => {
+      await settled(files, codebase, paths);
+      const gone: string[] = [];
+      for (const path of paths) {
+        try {
+          await call("delete_code_entry", { codebase, path });
+        } catch (error) {
+          // What another program deleted meanwhile is as gone as the person wants it.
+          if ((error as CommandError).code !== "code.not-found")
+            return { gone, error: error as CommandError };
+        }
+        gone.push(path);
+      }
+      return { gone };
+    },
     onSuccess: (_, { codebase }) =>
       void cache.invalidateQueries({ queryKey: ["code-folders", codebase.id] }),
   });

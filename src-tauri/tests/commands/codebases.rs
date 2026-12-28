@@ -179,11 +179,30 @@ fn should_link_the_folder_that_the_person_chooses_and_open_and_save_a_file_in_it
         b""
     );
     assert_eq!(create().unwrap_err()["code"], "code.exists");
+    let rename = |name: &str| {
+        let names = json!({"path": "new_names", "name": name});
+        call(&window, "rename_code_entry", of_codebase(names))
+    };
+    assert_eq!(rename("main.rs").unwrap_err()["code"], "code.exists");
+    assert_eq!(rename("other_names"), Ok(Value::Null));
+    assert_eq!(rename("more").unwrap_err()["code"], "code.not-found");
+    let delete = |path: &str| {
+        let place = json!({ "path": path });
+        call(&window, "delete_code_entry", of_codebase(place))
+    };
+    assert_eq!(delete("other_names"), Ok(Value::Null));
+    assert!(!chosen.join("other_names").exists());
+    let trashed = chosen.with_file_name("trashed");
+    assert!(trashed.join("fresh_name.rs").is_file());
+    fs::create_dir(chosen.join("kept")).unwrap();
+    assert_eq!(delete("kept").unwrap_err()["code"], "code.no-trash");
+    assert_eq!(delete("").unwrap_err()["code"], "code.outside");
+    assert!(chosen.join("kept").is_dir());
 
     call(&window, "unlink_codebase", json!({ "args": codebase() })).unwrap();
     assert_eq!(read(Value::Null).unwrap_err()["code"], "codebase.not-found");
     assert!(chosen.join("main.rs").is_file());
-    for word in ["private_name", "secret_name", "fresh_name"] {
+    for word in ["private_name", "secret_name", "fresh_name", "other_names"] {
         assert!(!logged().iter().any(|line| line.to_string().contains(word)));
     }
 }
@@ -243,6 +262,9 @@ fn should_let_the_page_name_no_folder_of_the_mac() {
                 "create_code_entry",
                 json!({"path": path, "isFolder": false}),
             ),
+            ("delete_code_entry", json!({"path": path})),
+            ("rename_code_entry", json!({"path": path, "name": "a"})),
+            ("rename_code_entry", json!({"path": "a", "name": path})),
         ] {
             let refusal = call(&window, command, of_codebase(args)).unwrap_err();
             assert_eq!(refusal["code"], "arguments.invalid", "{command} {path}");

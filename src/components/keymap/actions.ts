@@ -426,6 +426,7 @@ export const fixed = [
   { name: "Menu of what has the focus", keys: "⇧F10" },
   { name: "Commit, or send a comment", keys: "⌘↩" },
   { name: "Remove what is selected on a canvas", keys: "⌫" },
+  { name: "Delete the selected files of a codebase", keys: "⌫ or ⌦" },
   { name: "Next screen while presenting", keys: "→" },
   { name: "Previous screen while presenting", keys: "←" },
   { name: "Pointer while presenting", keys: "P" },

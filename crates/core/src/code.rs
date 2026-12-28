@@ -1,5 +1,6 @@
 //! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes,
-//! creates and searches them.
+//! creates,
+//! renames and searches them.
 //!
 //! Whoever asks names a file by its way from the folder of the codebase, and nothing outside that folder can be reached: a
 //! way never goes up, and a link in the folder that leads out of it is refused. Neither can Git's own folder, because what
@@ -10,6 +11,7 @@
 
 mod create;
 mod file;
+mod rename;
 mod search;
 mod way;
 
@@ -154,6 +156,26 @@ impl Code {
             .await
     }
 
+    /// Gives the file or the folder at `way` the name `name`, where it is. It never takes the place of another one. A link
+    /// is renamed itself, and not what it leads to.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it is not there or cannot be renamed, when `name` is more than a name, and when something has it already.
+    pub async fn rename(&self, way: Way, name: Way) -> Result<(), CodeError> {
+        self.on_disk(move |root| rename::rename(&entry(root, &way)?, &name))
+            .await
+    }
+
+    /// Where the file or the folder at `way` is on this Mac, for the Trash. A link is that link, and not what it leads to.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it is not in the codebase, and for the codebase itself.
+    pub async fn place_of_entry(&self, way: Way) -> Result<PathBuf, CodeError> {
+        self.on_disk(move |root| entry(root, &way)).await
+    }
+
     /// Whether each of `files` is there. One that is no way in the codebase is not, such as one that a text made up.
     ///
     /// # Errors
@@ -237,6 +259,18 @@ fn resolve(root: &Path, way: &Way) -> Result<PathBuf, CodeError> {
     if (within.iter()).any(|part| part.to_str().is_none_or(is_of_git)) {
         return Err(CodeError::Outside);
     }
+    Ok(path)
+}
+
+/// Where the file or the folder at `way` is itself. The links before it are followed, and it can be one.
+fn entry(root: &Path, way: &Way) -> Result<PathBuf, CodeError> {
+    let (folder, name) = way.as_str().rsplit_once('/').unwrap_or(("", way.as_str()));
+    if name.is_empty() {
+        return Err(CodeError::Outside);
+    }
+    let folder = Way::parse(folder).map_err(|_| CodeError::Outside)?;
+    let path = resolve(root, &folder)?.join(name);
+    path.symlink_metadata()?;
     Ok(path)
 }
 

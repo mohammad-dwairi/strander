@@ -176,6 +176,10 @@ const reasons: Record<string, string> = {
   "code.exists": "Something of that name is there already. Choose another one.",
   "code.bad-name":
     "Your Mac does not take that name. Choose a shorter one, without unusual signs.",
+  "code.unsaved":
+    "What you typed in a file there could not be saved. Open the file and choose what happens to it first.",
+  "code.no-trash":
+    "Your Mac did not take it to the Trash, so it is still there.",
   "code.changed":
     "Another program changed this file while you wrote in it. Choose which text stays.",
   "git.missing":
