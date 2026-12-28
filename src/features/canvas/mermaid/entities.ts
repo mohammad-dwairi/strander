@@ -4,7 +4,7 @@ import {
   wordsOf,
 } from "../../../components/diagram/source";
 import type { LineEnd } from "../../../ipc/types/LineEnd";
-import { DiagramBuilder, directionFrom } from "./diagram";
+import { DiagramBuilder, type Most, directionFrom } from "./diagram";
 
 const NAME = '("[^"]+"|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)';
 const relation = new RegExp(
@@ -26,8 +26,12 @@ const ends: Readonly<Record<string, LineEnd>> = {
   "o{": "zeroOrMore",
 };
 
-export function readEntities(_header: string, lines: readonly TextLine[]) {
-  const diagram = new DiagramBuilder();
+export function readEntities(
+  _header: string,
+  lines: readonly TextLine[],
+  most: Most,
+) {
+  const diagram = new DiagramBuilder(most);
   let open: { readonly id: string; readonly line: number } | undefined;
   const named = (name: string, line: number) => {
     const id = wordsOf(name);

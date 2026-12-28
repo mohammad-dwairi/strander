@@ -16,8 +16,7 @@ import ReactMarkdown, {
 import { Icon } from "../Icon";
 import { drawTable, type TableWords } from "./drawTable";
 import type { DrawnLook } from "./tableLooks";
-import { Sequence } from "../diagram/Sequence";
-import { isSequence } from "../diagram/source";
+import { Diagram, isDiagram } from "../diagram/Diagram";
 import { isLive, isOwn, LiveContext, type LivePart } from "./live";
 import { type NoteKind, noteKinds } from "./boxes";
 import { noteOfRecord, recordAt } from "./recordLinks";
@@ -148,8 +147,8 @@ const elements: Components = {
     />
   ),
   pre: ({ node, children }: Props<"pre">) => {
-    const sequence = sequenceIn(node);
-    if (sequence !== undefined) return <Sequence text={sequence} />;
+    const diagram = diagramIn(node);
+    if (diagram !== undefined) return <Diagram text={diagram} />;
     return <pre>{children}</pre>;
   },
   aside: ({ node, children }: Props<"aside">) => {
@@ -225,8 +224,8 @@ function Folded({ node, children }: Props<"details">) {
   );
 }
 
-/** The text of a block of code when it is a sequence diagram, which is drawn and not shown as code. */
-function sequenceIn(node: Props<"pre">["node"]) {
+/** The text of a block of code when it is a diagram, which is drawn and not shown as code. */
+function diagramIn(node: Props<"pre">["node"]) {
   const [code] = node?.children ?? [];
   if (code?.type !== "element" || code.tagName !== "code") return undefined;
   const { className } = code.properties;
@@ -235,7 +234,7 @@ function sequenceIn(node: Props<"pre">["node"]) {
   const text = code.children
     .map((child) => (child.type === "text" ? child.value : ""))
     .join("");
-  return isSequence(text) ? text : undefined;
+  return isDiagram("mermaid", text) ? text : undefined;
 }
 
 const Level = createContext<MarkdownProps["level"]>(2);

@@ -87,6 +87,11 @@ export const hostileSamples: readonly HostileSample[] = [
     words: `January<img src="x" onerror="${act}">1 Jan to 31 Jan`,
   },
   {
+    name: "a sequence with a handler and a link",
+    text: `\`\`\`mermaid\nsequenceDiagram\nparticipant A as <script>act()</script>\nlink A: Read @ javascript:${act}\nA->>A: Hi\n\`\`\``,
+    words: "<script>act()</script>Hi",
+  },
+  {
     name: "a class of the app in the language of code",
     text: "```js&#32;foreign\ncode\n```",
     words: "code",

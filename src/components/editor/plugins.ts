@@ -46,6 +46,7 @@ import {
   pasteGrid,
   wholeTables,
 } from "./table";
+import { isDiagram } from "../diagram/Diagram";
 import { isDrawn, type TableLook } from "../markdown/tableLooks";
 import { findKinds, type Offer, type Offered } from "./kinds";
 import { chooseLink, links, openLink } from "./links";
@@ -219,7 +220,7 @@ const hints = (placeholder: string) =>
           });
         if (!hasFocus(state) || $from.depth === 0) return null;
         const { parent } = $from;
-        if (parent.type === nodes.source)
+        if (parent.type === nodes.source || isDrawnCode(parent))
           return around($from.before(), parent, { class: styles.open });
         const cell = cellAt($from);
         if (cell) return around(cell.at, cell.table, { class: styles.open });
@@ -351,10 +352,14 @@ export function clipboardText({ content, openStart, openEnd }: Slice): string {
   );
 }
 
+const isDrawnCode = (node?: Node | null) =>
+  node?.type === nodes.code_block &&
+  isDiagram(node.attrs.language, node.textContent);
+
 const isDrawnTable = (node?: Node | null) =>
   node?.type === nodes.table && isDrawn(node.attrs.look as TableLook | null);
 
-/** Into the Markdown of a block that is drawn, or into the cells of a chart: the arrow keys would pass over it. */
+/** Into the Markdown of a block that is drawn, the code of a diagram or the cells of a chart: the arrow keys would pass over it. */
 const enterSource =
   (by: -1 | 1): Command =>
   (state, dispatch, view) => {
@@ -369,7 +374,12 @@ const enterSource =
     const edge = by < 0 ? $head.before(1) : $head.after(1);
     const { nodeBefore, nodeAfter } = state.doc.resolve(edge);
     const node = by < 0 ? nodeBefore : nodeAfter;
-    if (node?.type !== nodes.source && !isDrawnTable(node)) return false;
+    if (
+      node?.type !== nodes.source &&
+      !isDrawnCode(node) &&
+      !isDrawnTable(node)
+    )
+      return false;
     const at = by < 0 ? edge - 1 : edge + 1;
     dispatch?.(
       state.tr

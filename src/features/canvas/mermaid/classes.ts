@@ -4,7 +4,7 @@ import {
   wordsOf,
 } from "../../../components/diagram/source";
 import type { LineEnd } from "../../../ipc/types/LineEnd";
-import { DiagramBuilder, directionFrom } from "./diagram";
+import { DiagramBuilder, type Most, directionFrom } from "./diagram";
 
 const NAME =
   "(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)";
@@ -32,8 +32,12 @@ const endOf = (sign?: string) => (sign && ends[sign]) || "none";
 const generic = (text: string) => text.replace(/~([^~]*)~/g, "<$1>");
 const plain = (name: string) => name.replaceAll("`", "");
 
-export function readClasses(_header: string, lines: readonly TextLine[]) {
-  const diagram = new DiagramBuilder();
+export function readClasses(
+  _header: string,
+  lines: readonly TextLine[],
+  most: Most,
+) {
+  const diagram = new DiagramBuilder(most);
   /** What is open: the rows of a class, or a namespace. */
   let open: { readonly id: string; readonly line: number } | undefined;
   let space: string | undefined;

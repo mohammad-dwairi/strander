@@ -37,11 +37,16 @@
 		const end = lines[first]?.text === "---" ? lines.findIndex(({ text }, index) => index > first && text === "---") : -1;
 		return lines.slice(end + 1).filter(({ text }) => text && !text.startsWith("%%"));
 	}
+	var headerOf = (text) => linesOf$1(withoutFence(text.slice(0, 5e3)))[0]?.text ?? "";
 	/** Whether a text begins as a sequence diagram, which is drawn whole in a card. */
-	function isSequence(text) {
-		const [header] = linesOf$1(withoutFence(text.slice(0, 5e3)));
-		return header?.text === "sequenceDiagram";
-	}
+	var isSequence = (text) => headerOf(text) === "sequenceDiagram";
+	/** How each diagram begins that is made of shapes and of lines between them. */
+	var graphs = {
+		flowchart: /^(flowchart|graph)(-elk)?(\s|;|$)/,
+		classes: /^classDiagram(-v2)?$/,
+		entities: /^erDiagram$/,
+		states: /^stateDiagram(-v2)?$/
+	};
 	/**
 	* About how wide a text is drawn. It is reckoned and not measured, so that a diagram gets the same layout wherever it is
 	* made.
@@ -3230,19 +3235,28 @@
 	// \0uuid
 	var v7 = () => globalThis.newId();
 	// src/features/canvas/mermaid/diagram.ts
+	var onCanvas = {
+		parts: 500,
+		lines: MOST_EDGES,
+		place: "a canvas"
+	};
 	/** Collects what a text says of a diagram, by the names that it uses, and makes a canvas of it. */
 	var DiagramBuilder = class {
+		most;
 		direction = "TB";
 		#parts = /* @__PURE__ */ new Map();
 		#groups = /* @__PURE__ */ new Map();
 		#relations = [];
+		constructor(most) {
+			this.most = most;
+		}
 		has(id) {
 			return this.#parts.has(id) || this.#groups.has(id);
 		}
 		/** Adds a part, or says more of one that is there. */
 		part(id, more = {}, line = 1) {
 			const before = this.#parts.get(id);
-			if (!before && this.#parts.size + this.#groups.size >= 500) throw new DiagramError(line, `a canvas has room for 500 parts at most.`);
+			if (!before && this.#parts.size + this.#groups.size >= this.most.parts) throw new DiagramError(line, `${this.most.place} has room for ${this.most.parts} parts at most.`);
 			const part = {
 				...emptyShape("process"),
 				name: id,
@@ -3268,7 +3282,7 @@
 			});
 		}
 		relate(relation, line) {
-			if (this.#relations.length >= 1e3) throw new DiagramError(line, `a canvas has room for ${MOST_EDGES} lines at most.`);
+			if (this.#relations.length >= this.most.lines) throw new DiagramError(line, `${this.most.place} has room for ${this.most.lines} lines at most.`);
 			this.#relations.push(relation);
 		}
 		/** The diagram on a board, laid out, with its upper left corner anywhere. */
@@ -3363,8 +3377,8 @@
 	/** `List~String~` is `List<String>`. */
 	var generic = (text) => text.replace(/~([^~]*)~/g, "<$1>");
 	var plain = (name) => name.replaceAll("`", "");
-	function readClasses(_header, lines) {
-		const diagram = new DiagramBuilder();
+	function readClasses(_header, lines, most) {
+		const diagram = new DiagramBuilder(most);
 		/** What is open: the rows of a class, or a namespace. */
 		let open;
 		let space;
@@ -3473,8 +3487,8 @@
 		"}o": "zeroOrMore",
 		"o{": "zeroOrMore"
 	};
-	function readEntities(_header, lines) {
-		const diagram = new DiagramBuilder();
+	function readEntities(_header, lines, most) {
+		const diagram = new DiagramBuilder(most);
 		let open;
 		const named = (name, line) => {
 			const id = wordsOf(name);
@@ -3751,8 +3765,8 @@
 			};
 		}
 	};
-	function readFlowchart(header, lines) {
-		const diagram = new DiagramBuilder();
+	function readFlowchart(header, lines, most) {
+		const diagram = new DiagramBuilder(most);
 		diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
 		const open = [];
 		for (const { number, text: whole } of lines) for (const text of statementsOf(whole)) {
@@ -3785,8 +3799,8 @@
 		fork: "fork",
 		join: "fork"
 	};
-	function readStates(_header, lines) {
-		const diagram = new DiagramBuilder();
+	function readStates(_header, lines, most) {
+		const diagram = new DiagramBuilder(most);
 		const open = [];
 		let note;
 		let notes = 0;
@@ -3887,13 +3901,13 @@
 	}
 	var MOST_LINE = 2e3;
 	var kinds = [
-		[/^(flowchart|graph)(-elk)?(\s|;|$)/, readFlowchart],
-		[/^classDiagram(-v2)?$/, readClasses],
-		[/^erDiagram$/, readEntities],
-		[/^stateDiagram(-v2)?$/, readStates]
+		[graphs.flowchart, readFlowchart],
+		[graphs.classes, readClasses],
+		[graphs.entities, readEntities],
+		[graphs.states, readStates]
 	];
 	/** Reads a diagram that is written as Mermaid, and lays it out. A text that is none throws a `DiagramError`. */
-	function readDiagram(text) {
+	function readDiagram(text, most = onCanvas) {
 		const source = withoutFence(text).replace(/\r\n?/g, "\n");
 		if (source.length > 1e5) throw new DiagramError(1, "this text is too long for one diagram.");
 		const [header, ...lines] = linesOf$1(source);
@@ -3906,7 +3920,7 @@
 		return read(head.trim(), same ? [{
 			number: header.number,
 			text: same
-		}, ...lines] : lines);
+		}, ...lines] : lines, most);
 	}
 	// src/components/diagram/drawSequence.ts
 	/** The most messages and other steps that are drawn. */

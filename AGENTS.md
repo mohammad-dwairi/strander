@@ -92,7 +92,7 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal, `chart/` and `phases/` draw a table, `code/` writes code, `diagram/` draws a sequence, `keymap/` has the keys of
+                    terminal, `chart/` and `phases/` draw a table, `code/` writes code, `diagram/` draws a diagram in a text, `keymap/` has the keys of
                     everything
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
@@ -466,8 +466,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   Mermaid, because every AI writes it: flowcharts, classes, tables and states. The parser is Strander's own and takes what a
   diagram says, not its styles, its settings or its links. A text that it cannot read is refused with the number of the
   line. A new kind of diagram is a file there.
-- **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
-  wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
+- **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it, and a canvas has it in a card.
+- **A diagram in a text** is a block of code in the language `mermaid`, which other programs draw too. `Markdown` and the editor draw every kind that a canvas reads, with the same parser, shapes and
+  layout: `GraphPicture.tsx` of the canvas makes a picture of it, which `App.tsx` gives to the components by `GraphContext`, because these know no feature. While the cursor is in it, its code stands below. It is smaller than on a
+  canvas, at most 100 parts, and each is drawn by itself after the text, so that no text holds the window. What cannot be drawn is shown as code, with the reason.
 - **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a sheet, a shape, a group or a line, with
   the action that takes each, whose key is that of most whiteboards. Its button and its tooltip follow from there. A tool that makes something
   gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is
@@ -611,7 +613,7 @@ the browser for a page of GitHub.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
 - Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
   followed, and no image is loaded. Two kinds of link can be: to a file of a codebase of the project, and to an item, a tracker, a ticket or a project of the same workspace, when the person presses it, and only in an item and once the core said that it is
-  there. It opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
+  there. It opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.

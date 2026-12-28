@@ -5,7 +5,7 @@ import {
 } from "../../../components/diagram/source";
 import type { LineEnd } from "../../../ipc/types/LineEnd";
 import type { Shape } from "../../../ipc/types/Shape";
-import { DiagramBuilder, directionFrom } from "./diagram";
+import { DiagramBuilder, type Most, directionFrom } from "./diagram";
 
 /** The brackets around the words of a part, the longest first, and the shape that they mean. */
 const brackets: readonly (readonly [string, string, Shape])[] = [
@@ -207,8 +207,12 @@ class Statement {
   }
 }
 
-export function readFlowchart(header: string, lines: readonly TextLine[]) {
-  const diagram = new DiagramBuilder();
+export function readFlowchart(
+  header: string,
+  lines: readonly TextLine[],
+  most: Most,
+) {
+  const diagram = new DiagramBuilder(most);
   diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
   const open: string[] = [];
   for (const { number, text: whole } of lines)

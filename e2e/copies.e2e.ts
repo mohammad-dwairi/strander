@@ -100,6 +100,7 @@ describe("a copy for others in the built app", () => {
         `[The flow](strander://item/${ids.flow})`,
         `[Load test](strander://item/${ids.other})`,
         `[Numbers](strander://item/${ids.page})`,
+        "```mermaid\nflowchart TB\n  a[Count] --> b[Take the money]\n```",
         "The end.",
       ].join("\n\n"),
     });
@@ -139,6 +140,8 @@ describe("a copy for others in the built app", () => {
       "&lt;h1&gt;Under &quot;400&quot; ms&lt;/h1&gt;",
       "As of ",
       "--page-height: 6000px",
+      'aria-label="Diagram of Count, Take the money"',
+      "@media print",
       ":where(body){margin:0 auto}",
       "The end.",
     ])

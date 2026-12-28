@@ -148,6 +148,8 @@ describe("the editor", () => {
         [...document.body.querySelectorAll(acting)]
           // Two signs of the editor's own, without an address.
           .filter(({ className }) => className !== "ProseMirror-separator")
+          // The drawing of a diagram, and not what is in it.
+          .filter((one) => !one.matches("[data-diagram] > svg"))
           // The menu of a table, which has nothing of the text.
           .filter((one) => !one.closest("[data-text-menu]"))
           .map(({ outerHTML }) => outerHTML),
