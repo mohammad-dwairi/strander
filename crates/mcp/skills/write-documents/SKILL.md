@@ -12,14 +12,15 @@ explains or records something. A canvas shows how things fit together. A page of
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
    name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
-   and a table can be a comparison, a chart or a plan over time: see below.
+   a table can be a comparison, a chart or a plan over time, and a numbered list a walkthrough: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
    - Mermaid is drawn in a text only as a sequence diagram, in a block of code with the language mermaid. Put any other diagram on a
      canvas with `create_canvas`, and join the two with `link`.
 5. Link to a file of the code with [Price.java](strander://code/shop/src/Price.java). `get_context` says what the links of the
-   codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It is to a whole file.
+   codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It can name
+   lines of it, which Strander then follows: see the walkthrough below.
    Link to what is in Strander too, and show it as it is now: see below.
 6. Change a part of a text with `replace` in `change_document`, which leaves the rest as the person wrote it. Read the text first and
    name its `revision`. When that is refused, somebody wrote meanwhile: read it again.
@@ -97,6 +98,32 @@ One comment right above a table says what it is shown as. The table stays what i
 - What a chart cannot show, such as a cell without a number in a line of key numbers, stays a table.
 - All of them stand at the top of the text, and not in a list or in a quote.
 
+## Lead somebody through the code
+
+A walkthrough explains how something works, step by step, each with the code that it is about. It is a numbered list below one comment.
+Take it for how a request goes through the code, for a change that others should understand, or for what somebody new has to know.
+
+    <!-- walkthrough -->
+    1. **The shop asks for the price**
+
+       One request for each article, one after another. With forty articles that is most of the time.
+
+       [Price.java](strander://code/shop/src/Price.java?at=4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345#L18-L23)
+
+    2. **The bank answers in any order**
+
+       So the sum is made only when all of them are there.
+
+- A step begins with a bold title. Below it, three spaces in, stand a few sentences and what it shows, with a blank line between them.
+- A link that is alone in its paragraph is a card there too: lines of a file, a canvas, a tracker or another document. One for each step
+  stands beside its words in a wide window.
+- **#L18-L23** at the end of a link to a file are its lines, and #L18 is one. Show the 5 to 25 lines that the step is about and never paste
+  them. **?at=** has the whole hash of the commit in which you counted them, which git rev-parse HEAD says. With it Strander finds the lines
+  again when the code moves, and tells the reader when they changed since. Leave it out when the file has changes that are not committed.
+- When you are asked to bring one up to date, read the lines as they are now, correct the words, and then name the new commit and lines.
+- Three to eight steps are read to the end. Say why something is so, because the code says what it does.
+- It stands at the top of the text, and not in a list or in a quote. Steps that somebody has to do are a task list or tickets instead.
+
 ## Show what is in Strander
 
 A link can lead to what is kept there: strander://item/ID for a plan, a document or a canvas, strander://tracker/ID,
@@ -107,7 +134,7 @@ of what it leads to.
 - **Alone in its paragraph** it is a card that shows what it leads to, as that is by then: the open tickets of a tracker, the drawing
   of a canvas, the start of a document or a file. With ?as=link at the end of its address it stays a link there too, and with ?as=card it is
   a small card with the name alone.
-- In a list, a table or a quote there are no cards.
+- In a list, a table or a quote there are no cards, but in the steps of a walkthrough there are.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
   The others are ?show=progress, with how far each epic is, ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
 

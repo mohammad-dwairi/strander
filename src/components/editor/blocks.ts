@@ -1,10 +1,10 @@
 import type { Node, NodeType, ResolvedPos } from "prosemirror-model";
 import type { EditorState, Transaction } from "prosemirror-state";
-import { isList, nodes } from "./schema";
+import { isHolder, isList, nodes } from "./schema";
 
 /**
  * A block that can be moved as one: each block at the top of the text, and in the place of a list each of its items,
- * however deep.
+ * however deep. The steps of a walkthrough are units like items, and what stands in one goes with it.
  */
 export interface Unit {
   /** Where it starts. */
@@ -12,19 +12,24 @@ export interface Unit {
   readonly node: Node;
 }
 
-const isItem = (node: Node) => node.type === nodes.list_item;
+const isItem = ({ type }: Node) =>
+  type === nodes.list_item || type === nodes.step;
+
+/** Whether a unit has its place in a list or a walkthrough, and stands in no other block. */
+const holds = (node: Node | null | undefined, { type }: Node) =>
+  type === nodes.step ? node?.type === nodes.walkthrough : isList(node);
 
 /** The unit that a place in the text is in: the item around it that is nearest, or else the block at the top. */
 export function unitAt($at: ResolvedPos): Unit | undefined {
   for (let depth = $at.depth; depth > 0; depth -= 1) {
     const node = $at.node(depth);
-    if (isItem(node) || (depth === 1 && !isList(node)))
+    if (isItem(node) || (depth === 1 && !isHolder(node)))
       return { at: $at.before(depth), node };
   }
   // Between two blocks: the one that starts there.
   const { nodeAfter } = $at;
   if (!nodeAfter) return undefined;
-  if (!isList(nodeAfter)) return { at: $at.pos, node: nodeAfter };
+  if (!isHolder(nodeAfter)) return { at: $at.pos, node: nodeAfter };
   return { at: $at.pos + 1, node: nodeAfter.firstChild! };
 }
 
@@ -40,9 +45,9 @@ export function unitOf({ selection }: EditorState): Unit | undefined {
 export function unitsOf(doc: Node): readonly Unit[] {
   const units: Unit[] = [];
   doc.descendants((node, at, parent) => {
-    if (isItem(node) || (parent === doc && !isList(node)))
+    if (isItem(node) || (parent === doc && !isHolder(node)))
       units.push({ at, node });
-    return isList(node) || isItem(node);
+    return isHolder(node) || isItem(node);
   });
   return units;
 }
@@ -50,7 +55,7 @@ export function unitsOf(doc: Node): readonly Unit[] {
 /** Makes one list of two of a kind that meet at a place. */
 function joinLists(tr: Transaction, at: number) {
   const { nodeBefore, nodeAfter } = tr.doc.resolve(at);
-  if (isList(nodeBefore) && nodeBefore!.type === nodeAfter?.type) tr.join(at);
+  if (isHolder(nodeBefore) && nodeBefore!.type === nodeAfter?.type) tr.join(at);
 }
 
 /** Takes a unit away, with the list that has nothing left in it, and gives the place where it was. */
@@ -83,7 +88,7 @@ export function move(tr: Transaction, unit: Unit, to: number): Transaction {
   const from = cut(tr, unit);
   const wasCut = tr.mapping.maps.length;
   const target = tr.mapping.slice(start).map(to, -1);
-  if (list && !isList(tr.doc.resolve(target).parent)) {
+  if (list && !holds(tr.doc.resolve(target).parent, node)) {
     const own = list.type.create({ ...list.attrs, start: 1 }, node);
     tr.insert(target, own);
     joinLists(tr, target + own.nodeSize);
@@ -128,14 +133,16 @@ export function gapsFor(doc: Node, dragged: Unit): readonly Gap[] {
   const isDragged = isItem(dragged.node);
   doc.forEach((node, at, place) => {
     const isLast = place === doc.childCount - 1;
-    if (!isDragged || (!isList(node) && !isList(doc.maybeChild(place - 1))))
+    const isHeld = (other: Node | null) =>
+      isDragged && holds(other, dragged.node);
+    if (!isHeld(node) && !isHeld(doc.maybeChild(place - 1)))
       gaps.push({ at, beside: at, edge: "top" });
     if (isDragged)
       node.descendants((item, offset, parent) => {
         const itemAt = at + 1 + offset;
         // Not into itself.
         if (itemAt === dragged.at) return false;
-        if (!isItem(item)) return true;
+        if (item.type !== dragged.node.type) return true;
         gaps.push({ at: itemAt, beside: itemAt, edge: "top" });
         if (item === parent?.lastChild)
           gaps.push({
@@ -145,7 +152,7 @@ export function gapsFor(doc: Node, dragged: Unit): readonly Gap[] {
           });
         return true;
       });
-    if (isLast && !(isDragged && isList(node)))
+    if (isLast && !isHeld(node))
       gaps.push({ at: at + node.nodeSize, beside: at, edge: "bottom" });
   });
   return gaps;

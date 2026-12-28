@@ -39,7 +39,7 @@
 }
 
 .text > :last-child,
-.text :is(li, blockquote, section) > :last-child {
+.text :is(li, blockquote, section:where([data-answer])) > :last-child {
   margin-bottom: 0;
 }
 
@@ -188,7 +188,9 @@
 }
 
 .text[data-large] > :last-child,
-.text[data-large] :is(li, blockquote, section) > :last-child {
+.text[data-large]
+  :is(li, blockquote, section:where([data-answer]))
+  > :last-child {
   margin-bottom: 0;
 }
 
@@ -531,5 +533,116 @@
 @media (prefers-reduced-motion: reduce) {
   .text [data-fold] .sign > svg {
     transition: none;
+  }
+}
+
+/* Steps that are read one after another, with a line that leads from each number to the next one. */
+.text ol[data-steps] {
+  margin: 1.6em 0;
+  padding: 0;
+  container-type: inline-size;
+  counter-reset: step;
+  list-style: none;
+}
+
+.text ol[data-steps]:first-child {
+  margin-top: 0;
+}
+
+.text ol[data-steps]:last-child {
+  margin-bottom: 0;
+}
+
+.text ol[data-steps] > li {
+  position: relative;
+  padding-left: 2.7em;
+  counter-increment: step;
+}
+
+.text ol[data-steps] > li:not(:first-child) {
+  margin-top: 1.7em;
+}
+
+.text ol[data-steps] > li::before {
+  position: absolute;
+  top: -0.05em;
+  left: 0;
+  width: 1.75em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  color: var(--accent);
+  content: counter(step);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.75em;
+  text-align: center;
+}
+
+.text ol[data-steps] > li:not(:last-child)::after {
+  position: absolute;
+  top: 2.1em;
+  bottom: -1.35em;
+  left: 0.875em;
+  width: 1px;
+  background: var(--line-control);
+  content: "";
+}
+
+.text ol[data-steps] > li > [data-title] {
+  margin-bottom: 0.3em;
+}
+
+.text ol[data-steps] > li > [data-title]:last-child {
+  margin-bottom: 0;
+}
+
+.text ol[data-steps] > li > :is(p, ul, ol) {
+  margin: 0 0 0.8em;
+}
+
+.text ol[data-steps] > li > :is(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+.text ol[data-steps] > li > [data-part] > section {
+  margin: 0.9em 0;
+}
+
+.text ol[data-steps] > li > [data-part]:last-child > section {
+  margin-bottom: 0;
+}
+
+/* Where there is room, the one thing that a step shows stands beside its words. */
+@container (min-width: 52em) {
+  .text
+    ol[data-steps]
+    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) {
+    display: grid;
+    grid-template-rows: repeat(19, min-content) 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 2em;
+  }
+
+  .text
+    ol[data-steps]
+    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
+    > * {
+    grid-column: 1;
+  }
+
+  .text
+    ol[data-steps]
+    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
+    > [data-part] {
+    grid-row: 1 / span 20;
+    grid-column: 2;
+  }
+
+  .text
+    ol[data-steps]
+    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
+    > [data-part]
+    > section {
+    margin: 0;
   }
 }

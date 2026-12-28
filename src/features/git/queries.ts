@@ -148,12 +148,14 @@ export function useCommit(codebase: CodebaseOfProject, commit?: string) {
 /** The text of a file before a commit and after it. */
 export function useCommitFile(
   codebase: CodebaseOfProject,
-  commit: string,
+  commit: string | undefined,
   path: string,
 ) {
   return useQuery({
     queryKey: ["git-commit-file", codebase.id, commit, path],
-    queryFn: () => call("read_commit_file", { codebase, commit, path }),
+    queryFn: commit
+      ? () => call("read_commit_file", { codebase, commit, path })
+      : skipToken,
     staleTime: Infinity,
     gcTime: 0,
   });

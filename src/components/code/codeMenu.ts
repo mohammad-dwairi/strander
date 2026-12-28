@@ -3,6 +3,7 @@ import { Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { flushSync } from "react-dom";
 import type { Point } from "./codeEditor";
+import type { LineRange } from "./followLines";
 
 /** Closes a menu and then acts, for what needs the focus: nothing beside a menu can have it while that is open. */
 export const afterClosing = (onClose: () => void, act: () => void) => () => {
@@ -20,6 +21,10 @@ export interface TextActions {
   readonly find: () => void;
   /** Whether there is something to cut or to copy. */
   readonly isSelected: boolean;
+  /** The lines that something is selected in, or that of the cursor. */
+  readonly lines: LineRange;
+  /** Whether the whole text is that one, whatever its lines end with. */
+  readonly isSameAs: (text: string) => boolean;
 }
 
 export function textActions(view: EditorView): TextActions {
@@ -28,13 +33,22 @@ export function textActions(view: EditorView): TextActions {
     view.focus();
     document.execCommand(command);
   };
-  const { readOnly, selection } = view.state;
+  const { doc, readOnly, selection } = view.state;
+  const { from, to, empty } = selection.main;
+  const last = doc.lineAt(to);
+  // Up to the start of a line is not in it.
+  const isBefore = !empty && to === last.from;
   return {
     cut: readOnly ? undefined : ask("cut"),
     copy: ask("copy"),
     paste: readOnly ? undefined : ask("paste"),
     find: () => void openSearchPanel(view),
-    isSelected: !selection.main.empty,
+    isSelected: !empty,
+    lines: {
+      from: doc.lineAt(from).number,
+      to: last.number - (isBefore ? 1 : 0),
+    },
+    isSameAs: (text) => text.replace(/\r\n?/g, "\n") === doc.toString(),
   };
 }
 

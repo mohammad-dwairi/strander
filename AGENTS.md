@@ -295,12 +295,15 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   file, also above what was changed in one, is the way to it from its codebase, `features/code/FilePath.tsx`. Both name the codebase of that file, which need not be the open one.
 - **A link to a file of the code** is an ordinary link of Markdown in a plan, a document or a scratch, `strander://code/shop/src/Price.java`: the name of the folder
   of a codebase of the project, and the way in it, percent-encoded, `components/markdown/fileLinks.ts`. So other programs show it as a link, it says what it leads to, and it
-  holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. A press on it, or ⌥⏎ in it, opens the
-  tab of the file. When the file is gone, or no such codebase is linked, the link says so: it is looked for every five seconds while the item is on screen. What follows "?" or "#" is
-  left for later, but `as` and `show` below. An app writes one itself, and `get_context` says what it starts with.
+  holds when a codebase is linked again. Nothing of the file is kept. A press on it, or ⌥⏎ in it, opens the
+  tab of the file. When the file is gone, or no such codebase is linked, the link says so: it is looked for every five seconds while the item is on screen. An app writes one itself, and `get_context` says what it starts with.
+- **A link to lines of a file** ends with them, `#L18-L23`, and `?at=` names the commit in which they were counted, by its whole hash. As a live part it shows these lines where they are by now:
+  `components/code/followLines.ts` compares the file of that commit with the one on the disk, and `features/live/LiveLines.tsx` says when they changed since, and how. "The text is still right" names
+  the last commit instead, so it is there only once the file is committed. "Copy link to these lines" in the menu of a file makes one, with the commit only where that has the same text. Without a
+  commit, or with one that is not there, the lines with these numbers are shown.
 - **A link to what is in Strander** is one too: `strander://item/`, `tracker/`, `ticket/` or `project/` and the id, `components/markdown/recordLinks.ts`. Its words are the name
   that it had when it was linked, and stay. When it has another one by now, or is gone, the link says so. It is looked up in the workspace of the text alone, `look_up_record`.
-- **A live part** is a link to what is in Strander or to a file that stands alone in its paragraph, at the top of a text, `components/markdown/live.ts`: it is drawn as what it leads
+- **A live part** is a link to what is in Strander or to a file that stands alone in its paragraph, at the top of a text or in a step of a walkthrough, `components/markdown/live.ts`: it is drawn as what it leads
   to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. It stands in a box, so that nobody takes what it shows for the text
   around it. Its name opens what it leads to, and a press anywhere else on it its menu, `components/editor/LinkMenu.tsx`: to open it, to change or copy the link, and to show it as a preview, a compact card,
   `?as=card`, or a link, `?as=link`. A link in a sentence has the same menu behind the small mark after it, and shows below the sentence what is chosen there. ⇧F10 opens either. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
@@ -498,6 +501,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   above it says what it is shown as, `components/markdown/tableLooks.ts`: `<!-- comparison -->`, `<!-- phases -->`, or a chart, `<!-- chart: bars -->`, `line` or `numbers`. So its numbers are written once, and other programs
   show the table. "Show as" offers only what its numbers can be, and `drawTable.tsx` says that. The chosen option of a comparison is the one with a bold name. The cells of a chart are there while somebody
   writes in them.
+- **A walkthrough** is a numbered list below the line `<!-- walkthrough -->`, `Step` in `boxes.ts` and `components/editor/steps.ts`: each step has a title, which is its bold start, and any blocks. A live
+  part works in it as at the top of a text, and where there is room one alone stands beside the words. A step is moved like an item of a list, and only a walkthrough has steps.
 - **Phases** are a plan over time, `components/phases/`: a name, two days and a link to the work in each row. What is done, under way or late follows from that work in the tracker by today, and nobody writes it. Without
   a link only the days are shown.
 - **A chart** is HTML and lines of SVG of Strander's own, with no package. Its colours are `--chart-*`, which tell four series apart also for who sees few colours. It has no axis for a second unit.
@@ -606,7 +611,7 @@ the browser for a page of GitHub.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
 - Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
   followed, and no image is loaded. Two kinds of link can be: to a file of a codebase of the project, and to an item, a tracker, a ticket or a project of the same workspace, when the person presses it, and only in an item and once the core said that it is
-  there. It opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
+  there. It opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.

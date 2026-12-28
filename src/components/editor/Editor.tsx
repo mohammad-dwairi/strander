@@ -47,6 +47,7 @@ import {
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open, type Opened } from "./read";
+import { nodes } from "./schema";
 import { SlashMenu } from "./SlashMenu";
 import { SourceView } from "./SourceView";
 import { cellAt } from "./table";
@@ -137,8 +138,10 @@ function atPart(
   command: (at: number) => Command,
 ) {
   let found: number | undefined;
-  view.state.doc.forEach((_, at) => {
-    if (view.nodeDOM(at) === place) found = at;
+  // At the top of the text or in a step.
+  view.state.doc.descendants(({ type }, at) => {
+    if (type === nodes.live && view.nodeDOM(at) === place) found = at;
+    return found === undefined;
   });
   if (found !== undefined) command(found)(view.state, view.dispatch);
   view.focus();

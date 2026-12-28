@@ -13,7 +13,7 @@ export interface ItemLinksProps {
   /** Those of its project, once they are known. */
   readonly codebases?: readonly Codebase[];
   readonly writings: Writings;
-  readonly onOpenFile: (file: CodePlace) => void;
+  readonly onOpenFile: (file: CodePlace, line?: number) => void;
   readonly onOpenRecord: (record: FoundRecord) => void;
   readonly children: ReactNode;
 }

@@ -115,6 +115,12 @@ const kinds: readonly Kind[] = [
     also: "question decision verdict spike box callout",
   },
   {
+    id: "walkthrough",
+    name: "Walkthrough",
+    icon: "steps",
+    also: "steps tour explanation guide how code numbered",
+  },
+  {
     id: "table",
     name: "Table",
     icon: "table",

@@ -72,6 +72,11 @@ export const hostileSamples: readonly HostileSample[] = [
     words: `<img src="x" onerror="${act}">aYes`,
   },
   {
+    name: "a walkthrough with a handler",
+    text: `<!-- walkthrough -->\n1. **<img src="x" onerror="${act}">**\n\n   <img src="x" onerror="${act}">`,
+    words: `<img src="x" onerror="${act}"><img src="x" onerror="${act}">`,
+  },
+  {
     name: "a chart with a handler and a style",
     text: `<!-- chart: bars -->\n| | b, <img src="x" onerror="${act}"> |\n| - | - |\n| a;background:url(//web.invalid) | 1;background:url(//web.invalid) |`,
     words: `a;background:url(//web.invalid)1 <img src="x" onerror="${act}">`,

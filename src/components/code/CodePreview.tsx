@@ -3,7 +3,7 @@ import styles from "./CodePreview.module.css";
 import { type ShownCodeProps, showCode } from "./showCode";
 
 /** The lines around a place in a file, or its first ones. */
-export function CodePreview({ name, text, place }: ShownCodeProps) {
+export function CodePreview({ name, text, place, lines }: ShownCodeProps) {
   const host = useRef<HTMLDivElement>(null);
   const { line, at: [from, to] = [0, 0] } = place ?? {};
   useLayoutEffect(
@@ -11,9 +11,10 @@ export function CodePreview({ name, text, place }: ShownCodeProps) {
       showCode(host.current!, {
         name,
         text,
+        lines,
         place: line === undefined ? undefined : { line, at: [from, to] },
       }),
-    [name, text, line, from, to],
+    [name, text, lines, line, from, to],
   );
   return <div ref={host} className={styles.view} />;
 }

@@ -3,10 +3,11 @@ import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, it } from "vitest";
 import { readSyntax } from "../markdown/tree";
 import { gapsFor, unitAt } from "./blocks";
-import { moveTo } from "./commands";
+import { moveTo, putLink, turnInto } from "./commands";
 import type { Level } from "./kinds";
-import { clipboardText, pluginsFor } from "./plugins";
+import { clipboardText, pluginsFor, writeBelow } from "./plugins";
 import { open } from "./read";
+import { toNumbers } from "./steps";
 import {
   addColumn,
   addRow,
@@ -480,6 +481,120 @@ describe("a table", () => {
     );
     view.dispatch(view.state.tr.setNodeAttribute(5, "look", "comparison"));
     expect(now()).toContain("one\n\n<!-- comparison -->\n| Name |");
+  });
+});
+
+describe("a walkthrough", () => {
+  const sign = "<!-- walkthrough -->\n";
+
+  it("should be written from step to step with Return alone", () => {
+    start("");
+    type("/walk{Enter}Ask{Enter}The shop asks.{Enter}Twice.{Enter}{Enter}");
+    type("Answer{Enter}{Enter}{Enter}{Enter}The end.");
+    expect(now()).toBe(
+      `${sign}1. **Ask**\n\n   The shop asks.\n\n   Twice.\n\n2. **Answer**\n\nThe end.`,
+    );
+  });
+
+  it("should be made of a line and of a list, and be a list again", () => {
+    start("one^");
+    turnInto.walkthrough(view.state, view.dispatch);
+    type("!");
+    expect(now()).toBe(`${sign}1. **one!**`);
+    view.destroy();
+
+    start("- one^\n- **two**\n  - three");
+    turnInto.walkthrough(view.state, view.dispatch);
+    type("!");
+    expect(now()).toBe(`${sign}1. **one!**\n\n2. **two**\n\n   - three`);
+    toNumbers(2)(view.state, view.dispatch);
+    expect(now()).toBe("1. one!\n\n2. two\n   - three");
+    view.destroy();
+
+    start("- [ ] one^");
+    expect(turnInto.walkthrough(view.state)).toBe(false);
+  });
+
+  it("should lose no word to Backspace at the start of a title", () => {
+    const at = (word: string) => {
+      view.state.doc.descendants((node, place) => {
+        if (node.isText && node.text === word)
+          view.dispatch(
+            view.state.tr.setSelection(
+              TextSelection.create(view.state.doc, place),
+            ),
+          );
+      });
+    };
+    start(`${sign}1. **one**\n\n   a\n2. **two**\n\n   b`);
+    at("two");
+    type("{Backspace}");
+    expect(now()).toBe(`${sign}1. **one**\n\n   a\n\n   two\n\n   b`);
+    at("one");
+    type("{Backspace}");
+    expect(now()).toBe("one\n\na\n\ntwo\n\nb");
+    view.destroy();
+
+    start(`${sign}1. **one**\n2. **two**`);
+    at("one");
+    type("{Backspace}x");
+    expect(now()).toBe(`xone\n\n${sign}1. **two**`);
+    view.destroy();
+
+    // One without words goes away.
+    start(`${sign}1. **one**\n2.\n3. **two**`);
+    at("two");
+    type("{ArrowLeft}");
+    const { doc, tr } = view.state;
+    const second = 1 + doc.firstChild!.firstChild!.nodeSize;
+    view.dispatch(tr.setSelection(TextSelection.create(doc, second + 2)));
+    type("{Backspace}!");
+    expect(now()).toBe(`${sign}1. **one!**\n\n2. **two**`);
+  });
+
+  it("should show what an empty line of a step gets a link to, and take one that is pasted", () => {
+    const href = "strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+    start(`${sign}1. **one**`);
+    type("{Enter}");
+    putLink({ href, words: "Plan" })(view.state, view.dispatch);
+    type("after");
+    expect(now()).toBe(`${sign}1. **one**\n\n   [Plan](${href})\n\n   after`);
+    type("{Enter}");
+    paste({ "text/plain": `[Other](${href})` });
+    const step = view.state.doc.firstChild!.firstChild!;
+    expect(step.children.map(({ type }) => type.name)).toEqual([
+      "step_title",
+      "live",
+      "paragraph",
+      "live",
+    ]);
+  });
+
+  it("should have steps that are moved and copied, and dropped only where a step can be", () => {
+    start(`${sign}1. **one**\n2. **two^**\n\n   b\n\ntext\n\n- item`);
+    type("{Alt-Shift-ArrowUp}");
+    const { doc } = view.state;
+    const unit = unitAt(doc.resolve(4))!;
+    expect(unit.node.type.name).toBe("step");
+    const targets = gapsFor(doc, unit).map(
+      ({ at }) => doc.resolve(at).parent.type.name,
+    );
+    expect(new Set(targets)).toEqual(new Set(["walkthrough", "doc"]));
+    const item = unitAt(doc.resolve(doc.content.size - 3))!;
+    expect(
+      gapsFor(doc, item).map(({ at }) => doc.resolve(at).parent.type.name),
+    ).not.toContain("walkthrough");
+    const end = doc.content.size - doc.lastChild!.nodeSize;
+    view.dispatch(moveTo(view.state, unit, end));
+    expect(view.state.doc.child(2).type.name).toBe("walkthrough");
+    expect(clipboardText(view.state.doc.slice(1, 5))).toContain(sign);
+  });
+
+  it("should stay a list of its own beside another one", () => {
+    start(`${sign}1. **one**`);
+    writeBelow(view);
+    type("1. two");
+    expect(now()).toBe(`${sign}1. **one**\n\n1) two`);
   });
 });
 

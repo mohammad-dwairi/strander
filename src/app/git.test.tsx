@@ -568,7 +568,13 @@ describe("Git in a codebase", () => {
     await waitFor(() =>
       expect(document.querySelector(".cm-change")).toBeTruthy(),
     );
-    const always = ["Cut", "Copy", "Paste", "Find in file"];
+    const always = [
+      "Cut",
+      "Copy",
+      "Paste",
+      "Find in file",
+      "Copy link to this line",
+    ];
 
     expect(await menuOf("main.rs", 1)).toEqual([...always, "Show blame"]);
     await user.keyboard("{Escape}");
@@ -582,6 +588,37 @@ describe("Git in a codebase", () => {
     await user.click(screen.getByRole("menuitem", { name: "Rollback" }));
     await user.keyboard("{Meta>}s{/Meta}");
     await waitFor(() => expect(text).toBe("fn main() {\n}\n"));
+  });
+
+  it("should copy a link to lines, with the commit only where that has them", async () => {
+    let copied = "";
+    document.execCommand = () => {
+      const event = new Event("copy", { bubbles: true });
+      const setData = (_: string, text: string) => (copied = text);
+      Object.assign(event, { clipboardData: { setData } });
+      return document.dispatchEvent(event);
+    };
+    await open("Code");
+    await user.click(panel("Code").getByText("src"));
+    await user.click(await panel("Code").findByText("main.rs"));
+    await waitFor(() =>
+      expect(document.querySelector(".cm-change")).toBeTruthy(),
+    );
+    const copy = async (name: string) => {
+      await user.click(screen.getByRole("menuitem", { name }));
+      return copied;
+    };
+
+    await menuOf("main.rs", 2);
+    expect(await copy("Copy link to this line")).toMatch(
+      /^\[main\.rs\]\(strander:\/\/code\/[^/]+\/src\/main\.rs#L2\)$/,
+    );
+    await menuOf("main.rs", 2);
+    await user.click(screen.getByRole("menuitem", { name: "Rollback" }));
+    await menuOf("main.rs", 1);
+    expect(await copy("Copy link to this line")).toContain(
+      `main.rs?at=${state!.head}#L1)`,
+    );
   });
 
   it("should have that menu on both sides of a diff, where nothing can be written", async () => {

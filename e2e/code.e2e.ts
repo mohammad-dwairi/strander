@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
@@ -13,6 +14,7 @@ interface Core {
 }
 
 const FILE = `${FOLDER}/src/shop/Checkout.java`;
+const STEPS = `${FOLDER}/src/Steps.java`;
 const KOTLIN = `${FOLDER}/src/main/kotlin/com/acme/shop/Price.kt`;
 const JAVA = `package shop;
 
@@ -66,6 +68,10 @@ const paste = (text: string) =>
     );
   }, text);
 
+const workspaceId = newId();
+const projectId = newId();
+const name = `Workspace ${workspaceId}`;
+
 describe("code in the built app", () => {
   before(async () => {
     startEmpty();
@@ -75,18 +81,15 @@ describe("code in the built app", () => {
     mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true });
     writeFileSync(KOTLIN, "// A price.\nfun price(): Int = round(400)\n");
     await browser.switchToWindow("main");
-    const id = newId();
-    const name = `Workspace ${id}`;
-    await call("create_workspace", { id, name });
-    const projectId = newId();
+    await call("create_workspace", { id: workspaceId, name });
     await call("create_project", {
-      workspaceId: id,
+      workspaceId,
       id: projectId,
       details: { name: "Checkout speed", description: "" },
     });
     const link = `strander://code/${basename(FOLDER)}/src/shop/Checkout.java`;
     await call("create_item", {
-      workspaceId: id,
+      workspaceId,
       projectId,
       id: newId(),
       folderId: null,
@@ -278,7 +281,7 @@ describe("code in the built app", () => {
       }, word);
     const menu = $("[role=menu][aria-label=Code]");
     const item = (name: string) =>
-      menu.$(`.//*[@role="menuitem"][contains(., "${name}")]`);
+      menu.$(`.//*[@role="menuitem"][.//*[text()="${name}"]]`);
     const isDisabled = async (name: string) =>
       (await item(name).getAttribute("aria-disabled")) === "true";
     const selected = () => browser.execute(() => String(getSelection()));
@@ -473,6 +476,74 @@ describe("code in the built app", () => {
     await expect($("main [aria-label=Text] p")).toHaveText(
       expect.stringMatching(/\. Price\.kt too$/),
     );
+  });
+
+  it("should follow the lines that a step of a walkthrough shows, and say when they changed", async () => {
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", FOLDER, ...args], { encoding: "utf8" }).trim();
+    const commit = () => {
+      git("add", "src/Steps.java");
+      git("commit", "-m", "Steps", "--", "src/Steps.java");
+      return git("rev-parse", "HEAD");
+    };
+    for (const [name, value] of [
+      ["user.name", "Someone"],
+      ["user.email", "someone@example.com"],
+      ["commit.gpgsign", "false"],
+    ])
+      git("config", name, value);
+    writeFileSync(STEPS, "one\ntwo\nthree\nfour\n");
+    const address = `strander://code/${basename(FOLDER)}/src/Steps.java`;
+    const textAt = (hash: string, lines: string) =>
+      `<!-- walkthrough -->\n1. **It counts**\n\n   [Steps.java](${address}?at=${hash}#${lines})`;
+    const walkthrough = { workspaceId, projectId, id: newId() };
+    await call("create_item", {
+      ...walkthrough,
+      folderId: null,
+      details: {
+        title: "How it counts",
+        content: { kind: "document", text: textAt(commit(), "L2-L3") },
+      },
+    });
+    await reload();
+    await enter(name);
+    await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
+    const contents = $("button[aria-label=Contents]");
+    await contents.waitForDisplayed();
+    if ((await contents.getAttribute("aria-pressed")) === "false")
+      await contents.click();
+    await $(`.//*[@role="row"][contains(., "How it counts")]`).click();
+
+    const step = $("main ol[data-steps] > li");
+    const shows = (wanted: string[]) =>
+      browser.waitUntil(async () => {
+        const lines = await browser.execute(() =>
+          [...document.querySelectorAll("main [data-steps] .cm-line")].map(
+            (line) => line.textContent,
+          ),
+        );
+        return JSON.stringify(lines) === JSON.stringify(wanted);
+      });
+    await expect(step.$("[data-title]")).toHaveText("It counts");
+    await shows(["two", "three"]);
+
+    writeFileSync(STEPS, "new\none\ntwo\n3\nfour\n");
+    // A document reads the files that it shows every five seconds.
+    const again = { timeout: 15_000 };
+    await step.$("span=Changed since this was written").waitForDisplayed(again);
+    await shows(["two", "3"]);
+    await step.$("button=Show changes").click();
+    await shows(["two", "three", "3"]);
+    const hash = commit();
+    await step.$("button=The text is still right").waitForDisplayed(again);
+    await step.$("button=The text is still right").click();
+    await shows(["two", "3"]);
+    await browser.waitUntil(async () => {
+      const { details } = (await call("read_item", walkthrough)) as {
+        details: { content: { text: string } };
+      };
+      return details.content.text === textAt(hash, "L3-L4");
+    });
   });
 
   it("should let the page name no folder and no file outside the codebase", async () => {

@@ -105,6 +105,19 @@ and one right after.
 | - | -
 | c | 1 | 2 |
 
+<!--walkthrough-->
+1. **It starts *here*.** With a
+   second line.
+
+   [Price.java](strander://code/shop/src/Price.java?at=c0ffee#L18-L23)
+2. **Then**
+   a
+3. nothing bold
+4.
+
+1) another list
+2) of two
+
 [raft]: https://raft.github.io
 [^1]: A note
     of two lines`;
@@ -267,6 +280,46 @@ describe("a note and an answer", () => {
   });
 });
 
+describe("a walkthrough", () => {
+  const steps = (text: string) =>
+    read(text).doc.firstChild!.children.map(({ children }) =>
+      children.map((node) => `${node.type.name}: ${node.textContent}`),
+    );
+
+  it("should have a title where a step begins with one", () => {
+    expect(
+      steps(
+        `<!-- walkthrough -->\n1. **A**\n\n   b\n2. **A.** b\n3. **A**\n   b\n4. **a** b\n5. c\n\n   [d](${href})`,
+      ),
+    ).toEqual([
+      ["step_title: A", "paragraph: b"],
+      ["step_title: A.", "paragraph: b"],
+      ["step_title: A", "paragraph: b"],
+      ["step_title: ", "paragraph: a b"],
+      ["step_title: ", "paragraph: c", "live: "],
+    ]);
+  });
+
+  it("should be a numbered list with bold titles in any other program", () => {
+    const { doc } = read(
+      `<!--Walkthrough-->\n1) **A.** b\n2) **C**\n   - d\n\n   [e](${href})\n\n1. f`,
+    );
+    expect(write(doc)).toBe(
+      `<!-- walkthrough -->\n1. **A.**\n\n   b\n\n2. **C**\n\n   - d\n\n   [e](${href})\n\n1) f`,
+    );
+  });
+
+  it.each([
+    ["bullets", "- a"],
+    ["tasks", "1. [ ] a"],
+    ["a list that begins elsewhere", "3. a"],
+    ["nothing", ""],
+  ])("should not be made of %s", (_, list) => {
+    const { doc } = read(`<!-- walkthrough -->\n${list}`);
+    expect(doc.firstChild!.type.name).toBe("source");
+  });
+});
+
 describe("what is written", () => {
   const p = (...content: (Node | Node[])[]) =>
     nodes.paragraph.create(null, content.flat());
@@ -321,7 +374,7 @@ describe("what is written", () => {
 
   it("should be read as it was meant, whatever is typed", () => {
     // A small generator, always with the same numbers, so that a failure comes again.
-    let seed = 7;
+    let seed = 11;
     const next = (below: number) => {
       seed = (seed * 48271) % 2147483647;
       return seed % below;
@@ -341,7 +394,7 @@ describe("what is written", () => {
       });
     const block = (depth: number): Node => {
       // Only at the top of a text does a new screen start.
-      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 13);
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 14);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -383,6 +436,25 @@ describe("what is written", () => {
           ),
         );
       }
+      if (kind === 13)
+        return nodes.walkthrough.create(
+          null,
+          Array.from({ length: 1 + next(3) }, () =>
+            nodes.step.create(null, [
+              nodes.step_title.create(
+                null,
+                [t("a"), ...line()].map((words) =>
+                  words.mark(marks.strong.removeFromSet(words.marks)),
+                ),
+              ),
+              ...Array.from({ length: next(3) }, () =>
+                next(4)
+                  ? block(depth + 1)
+                  : nodes.live.create({ href, words: "Checkout" }),
+              ),
+            ]),
+          ),
+        );
       if (kind === 10)
         return nodes.note.create(
           { kind: pick(["note", "warning"]), fold: pick(["", "-", "+"]) },
