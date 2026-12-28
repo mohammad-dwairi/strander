@@ -244,7 +244,7 @@ fn first_column(board: &Board, meaning: ColumnMeaning) -> Result<Id, Refusal> {
         .ok_or_else(|| Refusal::new("The tracker has no column that means this."))
 }
 
-fn meaning(board: &Board, ticket: &TicketSummary) -> Option<ColumnMeaning> {
+pub(super) fn meaning(board: &Board, ticket: &TicketSummary) -> Option<ColumnMeaning> {
     column_of(&board.tracker, ticket).map(|column| column.meaning)
 }
 
@@ -621,7 +621,7 @@ pub(super) fn place_of(at: TrackerAt, tracker: &Tracker, ticket: &TicketSummary)
     }
 }
 
-fn name_of(tracker: &Tracker, ticket: &TicketSummary) -> String {
+pub(super) fn name_of(tracker: &Tracker, ticket: &TicketSummary) -> String {
     format!("{}-{}", tracker.key.as_str(), ticket.ticket_number)
 }
 

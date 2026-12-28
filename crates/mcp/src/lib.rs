@@ -7,7 +7,7 @@ mod skills;
 mod strander;
 
 use std::io::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rmcp::ServiceExt;
 use rmcp::transport::stdio;
@@ -28,11 +28,12 @@ pub fn run(configuration: &str, identifier: &str) -> Result<(), Error> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
-    runtime.block_on(serve(&folder))
+    let works_in = (config.environment.agent_folder).or_else(|| std::env::current_dir().ok());
+    runtime.block_on(serve(&folder, works_in))
 }
 
-async fn serve(data_folder: &Path) -> Result<(), Error> {
-    let service = Server::new(data_folder)
+async fn serve(data_folder: &Path, works_in: Option<PathBuf>) -> Result<(), Error> {
+    let service = Server::new(data_folder, works_in)
         .serve(stdio())
         .await
         .map_err(Error::other)?;

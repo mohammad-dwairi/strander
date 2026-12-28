@@ -34,6 +34,9 @@ pub enum FromHelper {
         action: String,
         arguments: Map<String, Value>,
     },
+    /// What to tell the AI at its start of the project that it works for. Nobody is asked for it: an app that the person has
+    /// not allowed gets nothing.
+    Begin { id: u64, folder: PathBuf },
     /// The app waits for a call no longer.
     Cancel { id: u64 },
 }
@@ -46,4 +49,14 @@ pub struct FromStrander {
     pub is_done: bool,
     /// What the action gives, or why it did nothing, for the AI to read.
     pub text: String,
+}
+
+/// The answer to [`FromHelper::Begin`], as the text of [`FromStrander`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Beginning {
+    /// Which project the folder belongs to, if any.
+    pub place: String,
+    /// The overview of that project, when there is just one.
+    pub overview: Option<String>,
 }

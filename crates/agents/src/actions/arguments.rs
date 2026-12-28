@@ -39,6 +39,13 @@ pub(crate) struct ReadItem {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct ReadItems {
+    /// The ids of plans, documents, canvases and scratches, 100 at most.
+    pub(super) ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ReadTracker {
     /// The id of the tracker.
     pub(super) id: String,

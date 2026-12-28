@@ -137,6 +137,21 @@ async fn serve(stream: UnixStream, agents: Agents) {
                 });
                 running.push((id, call));
             }
+            FromHelper::Begin { id, folder } => {
+                let (connection, writer) = (connection.clone(), writer.clone());
+                let room = room.clone();
+                let call = calls.spawn(async move {
+                    let _room = room.acquire().await;
+                    let begins = match &connection {
+                        Ok(connection) => connection.begin(&folder).await,
+                        Err(_) => None,
+                    };
+                    let text = begins.and_then(|begins| serde_json::to_string(&begins).ok());
+                    let (is_done, text) = (text.is_some(), text.unwrap_or_default());
+                    answer(&writer, &FromStrander { id, is_done, text }).await;
+                });
+                running.push((id, call));
+            }
             FromHelper::Cancel { id } => {
                 for (_, call) in running.iter().filter(|(one, _)| *one == id) {
                     call.abort();

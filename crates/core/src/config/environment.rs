@@ -1,9 +1,12 @@
 use std::ffi::{OsStr, OsString};
+use std::path::PathBuf;
 
 use super::{ConfigError, Configuration};
 
 const PROFILE: &str = "STRANDER_PROFILE";
 const LOG_LEVEL: &str = "STRANDER_LOG_LEVEL";
+/// Claude Code says with it where it works, to each helper that it starts.
+const AGENT_FOLDER: &str = "CLAUDE_PROJECT_DIR";
 
 /// The variables that are for this launch of the app alone. A program that the app starts never gets them.
 pub(crate) const OWN_VARIABLES: [&str; 3] = [PROFILE, LOG_LEVEL, "TAURI_WEBDRIVER_PORT"];
@@ -21,6 +24,8 @@ pub struct Environment {
     pub log_level: LogLevel,
     /// Whether the launch names a language, for the programs that the app starts. One from the Finder does not.
     pub has_locale: bool,
+    /// The folder in which the AI app works that started the helper, when it says so. A relative one is left out.
+    pub agent_folder: Option<PathBuf>,
 }
 
 /// The name of a profile: 1 to 32 characters of `a` to `z`, `0` to `9` and `-`, so it is safe in a path.
@@ -59,10 +64,12 @@ impl Environment {
             .unwrap_or_default();
         let has_locale =
             (LOCALE.iter()).any(|name| variable(name).is_some_and(|value| !value.is_empty()));
+        let agent_folder = variable(AGENT_FOLDER).map(PathBuf::from);
         Ok(Self {
             profile,
             log_level,
             has_locale,
+            agent_folder: agent_folder.filter(|folder| folder.is_absolute()),
         })
     }
 }
@@ -145,6 +152,15 @@ mod tests {
         assert!(has_locale(&[("LC_CTYPE", "UTF-8")]));
         assert!(!has_locale(&[("LANG", "")]));
         assert!(!has_locale(&[]));
+    }
+
+    #[test]
+    fn should_take_the_folder_of_an_agent_only_when_it_is_whole() {
+        let folder = |value| read(true, &[(AGENT_FOLDER, value)]).unwrap().agent_folder;
+
+        assert_eq!(folder("/code/shop"), Some(PathBuf::from("/code/shop")));
+        assert_eq!(folder("shop"), None);
+        assert_eq!(folder(""), None);
     }
 
     #[test]

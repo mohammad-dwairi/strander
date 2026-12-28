@@ -240,6 +240,7 @@ mod tests {
                 "list_contents",
                 "search",
                 "read_item",
+                "read_items",
                 "read_tracker",
                 "read_ticket",
                 "create_plan",

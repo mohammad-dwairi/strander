@@ -23,6 +23,7 @@ use crate::claims::{Claim, Claims};
 use crate::door::Door;
 use crate::open::OpenNow;
 use crate::sessions::{Agent, AgentStatus, Answer, AnswerState, Session};
+use crate::wire::Beginning;
 
 /// For how long the page waits for something new before it asks again.
 const LONGEST_WATCH: Duration = Duration::from_secs(25);
@@ -355,6 +356,22 @@ impl Agents {
 
 #[cfg_attr(not(unix), expect(dead_code, reason = "no app connects there"))]
 impl Connection {
+    /// What the AI is told at its start, when the person allowed the app already. They are not asked for it and see nothing of
+    /// it, because every session of the app begins so, whatever it is about.
+    pub(crate) async fn begin(&self, folder: &Path) -> Option<Beginning> {
+        if !self.agents.state().access.has(&self.app) {
+            return None;
+        }
+        let claims = self.agents.state().claims.by_ticket();
+        match actions::begin(&self.agents.0.records, &claims, folder).await {
+            Ok(beginning) => Some(beginning),
+            Err(refusal) => {
+                log::warn!("An app got no overview at its start: {}", refusal.0);
+                None
+            }
+        }
+    }
+
     /// Does what the app asked for, once the person allows it, and gives the words for its AI.
     pub(crate) async fn call(
         &self,

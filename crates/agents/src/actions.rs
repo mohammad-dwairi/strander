@@ -5,6 +5,7 @@
 //! code file. What it says of a pull request stays here until the person sends it.
 
 mod arguments;
+mod beginning;
 mod canvas;
 mod code;
 mod organizing;
@@ -32,11 +33,13 @@ use arguments::{
     CreateFolder, CreatePlan, CreateProject, CreateReminder, CreateScratch, CreateTicket,
     CreateTracker, DrawDiagram, FinishSprint, LinkRecords, ListChanges, ListContents, Move,
     Nothing, OneChange, PinRecord, PlanSprint, PostAnnouncement, PullRequestOfTicket, ReadItem,
-    ReadPullRequestFile, ReadTicket, ReadTracker, RenameFolder, Search, SortFolder, TickCriterion,
+    ReadItems, ReadPullRequestFile, ReadTicket, ReadTracker, RenameFolder, Search, SortFolder,
+    TickCriterion,
 };
 pub(crate) use arguments::{
     AskPerson, ClaimTicket, GivenStatus, ReleaseTicket, ReportStatus, WaitForAnswer,
 };
+pub(crate) use beginning::begin;
 pub(crate) use place::ticket as find_ticket;
 pub(crate) use tickets::{claim, is_done, release};
 
@@ -111,6 +114,8 @@ actions! {
         "Finds projects, plans, documents, canvases, scratches, trackers and tickets by the words in their names and texts, in every workspace. It finds what has all of the words, so give one or two that would be written there, and not a question.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
         "Reads a plan, a document, a canvas or a scratch, with its revision, which every change of it has to name.";
+    ReadItems(ReadItems), "read_items", "Read several plans or documents", true,
+        "Reads several plans, documents, canvases and scratches at once, each as read_item gives it, in the order of `ids`. Use it to learn what a project is about, with the ids of list_contents. What is too much for one answer is in `not_read`: give that as `ids` to go on. One that cannot be read says why.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
         "Reads a tracker: its columns, its sprints and its tickets in the order of the person, with who has taken which. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12. With `with_details` each has its description, criteria and comments too. A long answer comes in parts and says how many tickets are left. `as_of` of an answer goes into `changed_since` of a later call, which then has only what changed meanwhile.";
     ReadTicket(ReadTicket), "read_ticket", "Read a ticket", true,
@@ -146,11 +151,11 @@ actions! {
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
         "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
     CreatePlan(CreatePlan), "create_plan", "Create a plan", false,
-        "Creates a plan. A plan always has the same sections: goal, approach, decisions, steps and open questions. Leave out what is not known yet.";
+        "Creates a plan. A plan always has the same sections: goal, approach, decisions, steps and open questions. Leave out what is not known yet. It can link to a file of the code, as in [Price.java](strander://code/shop/src/Price.java): get_context says what the links of a codebase start with, then comes the path in it, with %20 for a space.";
     ChangePlan(ChangePlan), "change_plan", "Change a plan", false,
         "Changes a plan. Only the sections that are given change, and each one is replaced as a whole. Read the plan first and name its revision.";
     CreateDocument(CreateDocument), "create_document", "Create a document", false,
-        "Creates a document of Markdown. For a quick note of the person alone there is create_scratch.";
+        "Creates a document of Markdown. For a quick note of the person alone there is create_scratch. It can link to a file of the code, as in [Price.java](strander://code/shop/src/Price.java): get_context says what the links of a codebase start with, then comes the path in it, with %20 for a space.";
     CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
         "Creates a scratch: a quick note in the personal space of the person. A project has none.";
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
@@ -338,6 +343,7 @@ pub(crate) async fn run(
         Action::ListContents(takes) => reading::contents(records, takes).await,
         Action::Search(takes) => reading::search(records, takes).await,
         Action::ReadItem(takes) => reading::item(records, takes).await,
+        Action::ReadItems(takes) => reading::items(records, takes).await,
         Action::ReadTracker(takes) => tickets::read_tracker(records, claims, takes).await,
         Action::ReadTicket(takes) => tickets::read(records, open, claims, takes).await,
         Action::ListChanges(takes) => organizing::changes(records, takes).await,

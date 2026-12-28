@@ -6,7 +6,7 @@ use strander_core::values::{Id, Line};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
-use super::arguments::{ListContents, ReadItem, Search};
+use super::arguments::{ListContents, ReadItem, ReadItems, Search};
 use super::place::{self, Place};
 use super::{Done, Refusal, canvas, code, organizing};
 use crate::open::OpenNow;
@@ -14,6 +14,10 @@ use crate::open::OpenNow;
 /// The most items of an answer. An app cuts one that is too long, wherever that is.
 const MOST_ITEMS: usize = 200;
 const MOST_FOUND: usize = 30;
+/// The most items that are read at once, and how long they get before the answer stops, in bytes. With the ids of the others it
+/// stays below the 50,000 characters of which Claude Code makes a file. One item that is longer comes whole, alone.
+const MOST_READ: usize = 100;
+const LONGEST_READ: usize = 44_000;
 
 pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result<Done, Refusal> {
     let Some(open) = open else {
@@ -209,7 +213,40 @@ fn describe_found(found: &Found) -> Value {
 }
 
 pub(super) async fn item(records: &Records, takes: ReadItem) -> Result<Done, Refusal> {
-    let at = place::item(records, &takes.id).await?;
+    whole(records, &takes.id).await.map(Done::read)
+}
+
+/// Reads as many of them as one answer has room for.
+pub(super) async fn items(records: &Records, takes: ReadItems) -> Result<Done, Refusal> {
+    let ids = takes.ids;
+    if ids.is_empty() || ids.len() > MOST_READ {
+        return Err(Refusal(format!("Give 1 to {MOST_READ} `ids`.")));
+    }
+    let mut read = Vec::new();
+    let mut length = 0;
+    for id in &ids {
+        // One that somebody just deleted does not keep the others.
+        let says = match whole(records, id).await {
+            Ok(says) => says,
+            Err(why) => json!({ "id": id, "not_there": why.0 }),
+        };
+        length += says.to_string().len();
+        if !read.is_empty() && length > LONGEST_READ {
+            break;
+        }
+        read.push(says);
+    }
+    let left = &ids[read.len()..];
+    let mut says = json!({ "items": read });
+    if !left.is_empty() {
+        says["not_read"] = json!(left);
+    }
+    Ok(Done::read(says))
+}
+
+/// An item with what it is linked to.
+async fn whole(records: &Records, id: &str) -> Result<Value, Refusal> {
+    let at = place::item(records, id).await?;
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     let mut says = describe(&item);
     says["workspace"] = json!(at.workspace);
@@ -231,7 +268,7 @@ pub(super) async fn item(records: &Records, takes: ReadItem) -> Result<Done, Ref
         }));
     }
     says["linked"] = linked.into();
-    Ok(Done::read(says))
+    Ok(says)
 }
 
 /// All that is written in an item, and the revision to change it on.
