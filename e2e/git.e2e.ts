@@ -217,20 +217,24 @@ describe("Git in the built app", () => {
     await $("button[aria-label='Open the file']").click();
   });
 
-  // The driver's press with the right button brings no "contextmenu".
+  // The driver's press with the right button brings no "contextmenu". The first mark can be there before it has its place.
   const pressBeside = () =>
-    browser.execute(() => {
-      const mark = document.querySelector(".cm-change")!;
-      const { x, y } = mark.getBoundingClientRect();
-      mark.dispatchEvent(
-        new MouseEvent("contextmenu", {
-          bubbles: true,
-          cancelable: true,
-          clientX: x + 1,
-          clientY: y + 5,
-        }),
-      );
-    });
+    browser.waitUntil(() =>
+      browser.execute(() => {
+        const mark = document.querySelector(".cm-change");
+        if (!mark?.getBoundingClientRect().height) return false;
+        const { x, y } = mark.getBoundingClientRect();
+        mark.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: x + 1,
+            clientY: y + 5,
+          }),
+        );
+        return true;
+      }),
+    );
 
   it("should show who wrote the lines, and the commit of one", async () => {
     await $("main header button[aria-label='Show diff']").waitForExist();
