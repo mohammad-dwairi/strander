@@ -162,6 +162,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
+- **The page has one side or two**, beside each other, and never one above the other: `app/sides.ts` says what each one has, without a view, and `drawSide` in `Frame.tsx` draws them alike. A tab
+  goes to the other side from its menu or by a drag to the right half, and a side whose last tab goes closes. Whatever has a tab can be on either side, and the same thing on both. Every project has
+  its own two, in the first of which its home page stays. Home covers both, because it has no tabs. The share of each is the person's, on this Mac, and no launch opens a second side again.
+- **One side is the one in use**: where the person pressed, typed or came to with the keys. Its tab is marked. What is opened goes there, or to where it is in sight already, and so do ⌘W, Back, the details, the way in the
+  status bar, the codebase at the left and what AI apps are told is on screen. A new kind of tab says what it shows by `viewOf` of its id, and never by what is on screen, so that it can be on both sides.
+- **One text on both sides is one draft.** The views of an item, a ticket or a file share what is typed and what is saved, and what is typed in one is in the other at once, where the cursor stays. A draft ends when the last
+  view of it does, `show` in `writings.ts`. `components/editor/elsewhere.ts` puts it into the other view of a text, and `codeEditor.ts` has a second view of the same file, with the same steps to undo.
 - **The keymap** is the person's own, `components/keymap/`. `actions.ts` lists everything that keys do, with the keys of IntelliJ on a Mac wherever it has the
   same action: a new action takes those too. What Strander had before stays as the second keys where nothing else needs them. The person sees and changes them under
   "Keyboard shortcuts…" in the menu of the gear, `features/keymap/`. Only what they changed is kept, on this Mac. Keys that another action has in the same place are never taken in
@@ -169,7 +176,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Nothing else names keys.** A view says what it does for an action with `useKeys`, and an element names the place it is with `data-keys`, such as `code` or `canvas`: the innermost
   place comes first, and then what the keys do everywhere. A button, a menu and a tooltip name the action, `keysOf`, so they always show the keys of the person. What no person can change,
   such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
-- **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. The menu bar has ⇧⌘W for the window, `src-tauri/src/menu.rs`, because the page hears of ⌘W first.
+- **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. With two sides it closes the one in use when that has no tab open. The menu bar has ⇧⌘W for the window, `src-tauri/src/menu.rs`, because the page hears of ⌘W first.
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
@@ -183,7 +190,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   several, each with its key, such as `PAY`, which no other of the workspace has and which never changes. It is a simple
   board, or Scrum with a backlog and sprints: `usesSprints`, which a person turns on and off without losing anything.
 - **Trackers have a panel of their own** at the left, apart from the plans and the documents. Everything that is open is in one
-  row of tabs, whatever it is, so that it stays in sight. A tracker is never in the contents,
+  row of tabs for each side of the page, whatever it is, so that it stays in sight. A tracker is never in the contents,
   and the project's home page only leads to it. `app/useTrackerSpace.tsx` has what each part of the window shows of them.
 - **An icon at the left changes the panel beside it, and nothing else.** What is open stays open until the person opens
   something else, and to open something leaves the panel as it is.
@@ -400,7 +407,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app.
 - **The code of a page** runs only in its tab, once the person presses "Run", `features/pages/RunningPage.tsx`, and until they press "Stop" or leave it. Everywhere else, and before, the page is its still
   picture, which has to say something by itself. It runs in a view of its own that the system draws above the window, `src-tauri/src/running.rs`, so the page of the app hides it while a menu or a dialog is above that place.
-  One page runs at a time, and nothing of it is kept.
+  One page runs at a time, also with two sides, and nothing of it is kept.
 - **A sheet** on a canvas, whose type is still `page`, is one of paper with a text as long as a document's, in the same editor with all that it has: the
   handles, the screen breaks and the presentation too. What the editor learns for a document, a sheet has by that. It gets
   higher with its text, and the board goes along with the cursor. A sheet is on light or on dark paper, `data-paper`,
