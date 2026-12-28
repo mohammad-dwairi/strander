@@ -8,6 +8,7 @@ use crate::records::tracker::sprint::{Sprint, SprintState};
 pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
     let (transaction, operation, change) = (undoing.transaction, undoing.operation, undoing.change);
     let id = undoing.id()?;
+    undoing.check_says_something()?;
     let tracker = undoing.tracker(sprint::tracker_of(transaction, id)?)?;
     match (change.action, &change.before, &change.after) {
         (Action::Create, _, Some(_)) => {

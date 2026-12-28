@@ -7,6 +7,7 @@ use crate::records::tracker::ticket::comment;
 pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
     let (transaction, operation, change) = (undoing.transaction, undoing.operation, undoing.change);
     let id = undoing.id()?;
+    undoing.check_says_something()?;
     let (ticket, mut comment) = comment::find(transaction, id)?.ok_or(RecordError::ChangedSince)?;
     match (change.action, &change.before, &change.after) {
         (Action::Create, _, Some(_)) => {

@@ -10,6 +10,7 @@ use crate::records::tracker::board;
 pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
     let (transaction, operation, change) = (undoing.transaction, undoing.operation, undoing.change);
     let id = undoing.id()?;
+    undoing.check_says_something()?;
     let mut tracker = undoing.tracker(match change.record {
         Record::Column => board::tracker_with(transaction, id)?,
         _ => Some(id),
