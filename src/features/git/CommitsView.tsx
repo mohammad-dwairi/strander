@@ -24,6 +24,7 @@ export interface CommitsViewProps {
   readonly now: Date;
   /** Shows what a commit changed in a file. */
   readonly onOpen: (commit: string, path: string) => void;
+  readonly onCreatePull?: () => void;
 }
 
 /** The branches of a codebase, their commits, and what each of these changed. */
@@ -34,6 +35,7 @@ export function CommitsView({
   onView,
   now,
   onOpen,
+  onCreatePull,
 }: CommitsViewProps) {
   const { data: state } = useGitState(codebase);
   const branches = useBranches(codebase, true);
@@ -60,6 +62,14 @@ export function CommitsView({
               isDisabled={isBusy}
               onPress={() => setNewAt(null)}
             />
+            {onCreatePull && state?.branch && (
+              <IconButton
+                icon="pull-request"
+                label="Create pull request…"
+                isDisabled={isBusy}
+                onPress={onCreatePull}
+              />
+            )}
           </header>
           {tasks.failed?.task.do === "fetch" && (
             <div className={styles.problem}>

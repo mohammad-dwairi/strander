@@ -8,6 +8,7 @@ import {
   keyFor,
   lanesOf,
   moveInto,
+  namedTicket,
   spotIn,
   withProperties,
   withSpot,
@@ -103,6 +104,17 @@ describe("workOf", () => {
     expect(ids(found(work, work.work, "code THE"))).toEqual(["t3"]);
     expect(found(work, work.work, " ")).toBe(work.work);
     expect(found(work, work.work, "refund")).toEqual([]);
+  });
+
+  it.each([
+    ["pay-4-total", "t4"],
+    ["fix/PAY-6", "t6"],
+    ["repay-4", undefined],
+    ["pay-44", undefined],
+    ["pay-4b", undefined],
+    ["faster", undefined],
+  ])("should find in %s the ticket that it names", (text, id) => {
+    expect(namedTicket([work], ["", text])?.ticketId).toBe(id);
   });
 });
 

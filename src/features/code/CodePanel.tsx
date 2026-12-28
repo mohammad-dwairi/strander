@@ -19,7 +19,7 @@ import type { CommandError } from "../../ipc/types/CommandError";
 import { errorWords } from "../words";
 import styles from "./CodePanel.module.css";
 import { type ChangeColour, coloursOf, namesColour } from "../git/changes";
-import { GitBar } from "../git/GitBar";
+import { GitBar, type PullRequestOffer } from "../git/GitBar";
 import { GitError } from "../git/GitProblem";
 import { useGitState } from "../git/queries";
 import type { CodeFiles } from "./codeFiles";
@@ -56,6 +56,7 @@ export interface CodePanelProps {
   readonly onCommit: () => void;
   /** Opens the search for a text. */
   readonly onFind: () => void;
+  readonly pulls?: PullRequestOffer;
   readonly onHide: () => void;
 }
 
@@ -77,6 +78,7 @@ export function CodePanel({
   files,
   onCommit,
   onFind,
+  pulls,
   onHide,
 }: CodePanelProps) {
   /** Counts how often the person asked for the open file. */
@@ -169,6 +171,7 @@ export function CodePanel({
           state={git.data}
           files={files}
           onCommit={onCommit}
+          pulls={pulls}
         />
       )}
       {git.error && error === null && (

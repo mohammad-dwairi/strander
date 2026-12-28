@@ -24,6 +24,8 @@ export interface HistoryPanelProps {
   readonly onOpen: (commit: string, path: string) => void;
   /** Shows what was changed in a file of a worktree. */
   readonly onOpenInWorktree: (worktree: PlaceOfWorktree, path: string) => void;
+  /** Asks what a new pull request of the checked-out branch says, where these are turned on. */
+  readonly onCreatePull?: () => void;
   readonly onHide: () => void;
 }
 
@@ -37,6 +39,7 @@ export function HistoryPanel({
   now,
   onOpen,
   onOpenInWorktree,
+  onCreatePull,
   onHide,
 }: HistoryPanelProps) {
   const tasks = useGitTasks(codebase, files);
@@ -98,6 +101,7 @@ export function HistoryPanel({
           onView={onView}
           now={now}
           onOpen={onOpen}
+          onCreatePull={onCreatePull}
         />
       )}
     </section>

@@ -529,7 +529,7 @@ impl Repository {
     }
 
     /// The remote that a new branch goes to.
-    async fn remote(&self) -> Result<String, GitError> {
+    pub(crate) async fn remote(&self) -> Result<String, GitError> {
         let done = Program::reading(&self.0).await?.run(&["remote"]).await?;
         let output = String::from_utf8_lossy(&done.well()?.output).into_owned();
         let mut names = output.lines().filter(|name| !name.starts_with('-'));

@@ -201,6 +201,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "create_pull_request",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "new": {"branch": "faster", "into": "main", "title": "Ask once", "text": "", "isDraft": true}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "details":
             {"text": "Ask Lena", "day": "2027-01-11"}}"#,
@@ -665,6 +670,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "sort_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "start_pull_request",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "into": null}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
