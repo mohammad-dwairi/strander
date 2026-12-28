@@ -7,6 +7,7 @@ export {
   type Note,
   type NoteKind,
   noteKinds,
+  type Part,
   partsOf,
   type Step,
   UNANSWERED,

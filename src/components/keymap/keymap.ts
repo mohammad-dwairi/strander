@@ -1,3 +1,4 @@
+import { createListeners } from '@components/listeners'
 import { type Action, type ActionId, actions, type Place } from './actions'
 import { type Chord, chordsOf, isChord } from './chords'
 
@@ -44,14 +45,14 @@ let changed = read()
 
 export let keymap = whole(changed)
 
-const listeners = new Set<() => void>()
+const { subscribe, tell } = createListeners()
+
+export { subscribe }
 
 const change = (next: Changed) => {
   changed = next
   keymap = whole(changed)
-  for (const listener of listeners) {
-    listener()
-  }
+  tell()
   try {
     if (changed.size === 0) {
       localStorage.removeItem(KEYMAP)
@@ -67,9 +68,7 @@ const change = (next: Changed) => {
 export const readKeymap = () => {
   changed = read()
   keymap = whole(changed)
-  for (const listener of listeners) {
-    listener()
-  }
+  tell()
 }
 
 // It comes from other windows alone. Storage that was cleared as a whole names no key.
@@ -78,11 +77,6 @@ window.addEventListener('storage', ({ key }) => {
     readKeymap()
   }
 })
-
-export const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
-}
 
 /** The chord that a button or a menu shows for an action, or nothing when it has none. */
 export const shownKeys = (id: ActionId): Chord | undefined => keymap.get(id)?.[0]

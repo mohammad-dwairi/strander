@@ -1,61 +1,31 @@
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type PointerEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react'
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { actionIn } from '@components/keymap'
-import { Icon } from '../icon'
-import { ContextMenu, MenuItem, MenuLine } from '../menu'
-import { spotAt, type TabDrop, type TabOrderProps } from './tab-order'
+import { DragPreview } from './drag-preview'
+import { TabMenu } from './tab-menu'
+import type { TabOrderProps } from './tab-order'
 import styles from './tab-order.module.css'
-
-/** A tab under the pointer. */
-interface Drag {
-  readonly id: string
-  readonly x: number
-  readonly y: number
-  readonly drop?: TabDrop
-}
+import { useTabDrag } from './use-tab-drag'
 
 interface OpenMenu {
   readonly id: string
   readonly at: { readonly x: number; readonly y: number }
 }
 
-/** How far the pointer goes before a press is a drag, in pixels. */
-const SLACK = 5
-
-/** How near to an end of the row the pointer scrolls it, and how far at each frame. */
-const EDGE = 24
-
-const SCROLL = 8
-
 /**
  * The order of a row of tabs, which is the person's own: they drag a tab with the pointer, move it with the keys, or
  * with its menu, which the right button and ⇧F10 open. Each tab is one element that takes the props of `tab`, and its
  * first button goes to it. `over` is drawn beside the tabs.
- *
- * It listens to the pointer and not to the browser's own drag, which never starts on a button of React Aria.
  */
 export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, onKey }: TabOrderProps) => {
-  const [drag, setDrag] = useState<Drag>()
+  const { drag, startDrag } = useTabDrag({ tabs, onMove, dropAt })
   const [menu, setMenu] = useState<OpenMenu>()
-  // A tab can come or go while another is dragged.
-  const latest = useRef({ tabs, onMove, dropAt })
-  const dragging = useRef<AbortController>(undefined)
   /** The button of a tab that was moved with the keys. The browser takes the focus from what it puts elsewhere. */
   const focused = useRef<HTMLElement>(undefined)
   useLayoutEffect(() => {
-    latest.current = { tabs, onMove, dropAt }
     focused.current?.focus()
     focused.current = undefined
   }, [tabs, onMove, dropAt])
-  useEffect(() => () => dragging.current?.abort(), [])
 
   const openMenu = (menu: OpenMenu) => {
     onMenu?.()
@@ -70,118 +40,6 @@ export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, 
     onMove(id, tabs[by < 0 ? to : to + 1]?.id ?? null)
     return true
   }
-
-  const startDrag = (id: string, down: PointerEvent<HTMLElement>) => {
-    const tab = down.currentTarget
-    const row = tab.parentElement!
-    const { pointerId } = down
-    const hadFocus = document.activeElement
-    const listening = new AbortController()
-    const options = { capture: true, signal: listening.signal }
-    let at = { x: down.clientX, y: down.clientY }
-    const from = at
-    let isDragged = false
-    let isEndingPress = false
-    dragging.current?.abort()
-    dragging.current = listening
-
-    const dropNow = (): TabDrop | undefined => {
-      const { tabs, onMove, dropAt } = latest.current
-      const across = dropAt?.(id, at, row)
-      if (across) {
-        return across
-      }
-      const ids = tabs.map((tab) => tab.id)
-      const spot = spotAt(row, ids, id, at)
-      return spot && { line: spot.line, onDrop: () => onMove(id, spot.beforeId) }
-    }
-    const show = () => setDrag({ id, ...at, drop: dropNow() })
-    const scroll = () => {
-      if (listening.signal.aborted) {
-        return
-      }
-      const { left, right } = row.getBoundingClientRect()
-      const by = at.x < left + EDGE ? -SCROLL : at.x > right - EDGE ? SCROLL : 0
-      const before = row.scrollLeft
-      if (by) {
-        row.scrollLeft += by
-      }
-      if (row.scrollLeft !== before) {
-        show()
-      }
-      requestAnimationFrame(scroll)
-    }
-    const begin = () => {
-      isDragged = true
-      // The press ends here, so that letting go does not open the tab.
-      isEndingPress = true
-      tab.dispatchEvent(new window.PointerEvent('pointercancel', { bubbles: true, pointerId }))
-      isEndingPress = false
-      // The pointer is heard outside the window too.
-      tab.setPointerCapture?.(pointerId)
-      requestAnimationFrame(scroll)
-    }
-    const end = () => {
-      listening.abort()
-      setDrag(undefined)
-      // It stays where the person was, such as in a terminal.
-      if (isDragged && hadFocus instanceof HTMLElement && hadFocus.isConnected) {
-        hadFocus.focus()
-      }
-    }
-
-    window.addEventListener(
-      'pointermove',
-      (event) => {
-        if (event.pointerId !== pointerId) {
-          return
-        }
-        at = { x: event.clientX, y: event.clientY }
-        const isFar = Math.hypot(at.x - from.x, at.y - from.y) >= SLACK
-        if (!isDragged && isFar) {
-          begin()
-        }
-        if (isDragged) {
-          show()
-        }
-      },
-      options
-    )
-    window.addEventListener(
-      'pointerup',
-      (event) => {
-        if (event.pointerId !== pointerId) {
-          return
-        }
-        const drop = isDragged ? dropNow() : undefined
-        end()
-        drop?.onDrop()
-      },
-      options
-    )
-    window.addEventListener(
-      'pointercancel',
-      () => {
-        if (!isEndingPress) {
-          end()
-        }
-      },
-      options
-    )
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        if (!isDragged || event.key !== 'Escape') {
-          return
-        }
-        event.preventDefault()
-        event.stopPropagation()
-        end()
-      },
-      options
-    )
-  }
-
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
     const { key, shiftKey } = event
     const action = actionIn('tabs', event)
@@ -200,16 +58,6 @@ export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, 
 
   const ofMenu = tabs.findIndex(({ id }) => id === menu?.id)
   const dragged = tabs.find(({ id }) => id === drag?.id)
-  const move = (by: 1 | -1) => (
-    <MenuItem
-      icon={<Icon name={by < 0 ? 'left' : 'right'} />}
-      name={by < 0 ? 'Move left' : 'Move right'}
-      keysOf={by < 0 ? 'moveLeft' : 'moveRight'}
-      isDisabled={by < 0 ? ofMenu === 0 : ofMenu === tabs.length - 1}
-      onAction={() => step(tabs[ofMenu].id, by)}
-    />
-  )
-
   return {
     isMenuOpen: ofMenu >= 0,
 
@@ -244,27 +92,18 @@ export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, 
 
     over: (
       <>
-        {drag?.drop?.line && <span aria-hidden className={styles.line} style={drag.drop.line} />}
-        {drag?.drop?.area && <span aria-hidden className={styles.area} style={drag.drop.area} />}
-        {drag && dragged && (
-          <span
-            aria-hidden
-            className={styles.preview}
-            // At the left of the pointer when the window ends at its right.
-            data-left={drag.x > window.innerWidth - 260 || undefined}
-            style={{ left: drag.x, top: drag.y }}
-          >
-            {dragged.name}
-          </span>
-        )}
+        {drag && <DragPreview drag={drag} name={dragged?.name} />}
         {menu && ofMenu >= 0 && (
-          <ContextMenu label={`Actions for ${tabs[ofMenu].name}`} at={menu.at} onClose={() => setMenu(undefined)}>
-            {menuStart?.(menu.id)}
-            {move(-1)}
-            {move(1)}
-            <MenuLine />
-            {menuEnd(menu.id)}
-          </ContextMenu>
+          <TabMenu
+            name={tabs[ofMenu].name}
+            at={menu.at}
+            start={menuStart?.(menu.id)}
+            end={menuEnd(menu.id)}
+            isFirst={ofMenu === 0}
+            isLast={ofMenu === tabs.length - 1}
+            onStep={(by) => step(menu.id, by)}
+            onClose={() => setMenu(undefined)}
+          />
         )}
       </>
     )

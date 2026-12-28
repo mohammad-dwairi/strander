@@ -10,9 +10,8 @@ import { coloursOf, useGitState } from '@records/git'
 import { errorWords } from '@records/words'
 import type { CodeTarget, NewCodePlace } from '../dialogs'
 import styles from './code-panel.module.css'
-import { Files } from './files'
-import { newCode } from './new-code'
-import { NONE } from './rows'
+import { NewCodeItems } from './new-code-items'
+import { Files, NONE } from './tree'
 
 export interface CodePanelProps {
   readonly workspaceId: string
@@ -126,7 +125,7 @@ export const CodePanel: FC<CodePanelProps> = ({
         {codebase && (
           <>
             <Menu label="New" trigger={<IconButton icon="plus" label="New file or folder" />}>
-              {newCode('', onCreate)}
+              <NewCodeItems folder="" onCreate={onCreate} />
             </Menu>
             <IconButton icon="find" label="Find text in the code" keysOf="findInCode" onPress={onFind} />
             <IconButton

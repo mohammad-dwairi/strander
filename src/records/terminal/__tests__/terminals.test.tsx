@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Screen, ScreenProps } from '@components/terminal/screen'
 import { TerminalPanel } from '@features/terminal/terminal-panel'
-import { createTerminals, firstPart, type Terminals } from '../terminals'
+import { firstPart } from '../connect'
+import { createTerminals } from '../terminals'
+import type { Terminals } from '../terminals-state'
 import { useTerminals } from '../use-terminals'
 
 /** A screen that keeps what is written, because jsdom lays nothing out. */

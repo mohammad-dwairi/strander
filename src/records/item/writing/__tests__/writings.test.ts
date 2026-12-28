@@ -4,9 +4,10 @@ import type { CommandError } from '@ipc/types/command-error'
 import type { Item } from '@ipc/types/item'
 import type { ItemChange } from '@ipc/types/item-change'
 import type { ItemDeletion } from '@ipc/types/item-deletion'
+import { REST } from '@records/saving'
 import { detailsOf } from '../draft'
 import { isUntouchedScratch } from '../draft-names'
-import { createWritings, REST } from '../writings'
+import { createWritings } from '../writings'
 
 const id = '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb2'
 

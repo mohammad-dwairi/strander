@@ -1,3 +1,4 @@
+import { createListeners } from '@components/listeners'
 import type { Width } from '@ipc/types/width'
 
 /** What the person can choose for the whole app. */
@@ -80,13 +81,10 @@ const read = (): Appearance => ({
 
 export let appearance = read()
 
-const listeners = new Set<() => void>()
+const listeners = createListeners()
 
 /** Tells of each change of a colour, until the function that it returns is called. */
-export const onThemeChange = (listener: () => void) => {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
-}
+export const onThemeChange = listeners.subscribe
 
 export const root = document.documentElement
 
@@ -97,7 +95,7 @@ export const showProjectColour = (colour?: string) => {
   } else {
     delete root.dataset.project
   }
-  listeners.forEach((listener) => listener())
+  listeners.tell()
 }
 
 /** How many views show what goes on paper, which is light in either theme. */
@@ -119,9 +117,7 @@ const show = () => {
   const chosen = theme === 'system' ? (isMacLight() ? 'light' : 'dark') : theme
   root.dataset.theme = onPaper > 0 ? 'light' : chosen
   root.dataset.code = codeTheme
-  for (const listener of listeners) {
-    listener()
-  }
+  listeners.tell()
 }
 
 /** Gives the page the colours that the person chose on this Mac, and goes along with the Mac when they chose that. */

@@ -1,31 +1,26 @@
 import { type FC, type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { Dialog, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
 
 import type { CodePlace } from '@components/code'
-import { Banner, Icon } from '@components/controls'
-import { shownKeys, useKeys } from '@components/keymap'
+import { Banner } from '@components/controls'
+import { useKeys } from '@components/keymap'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import type { FoundFiles } from '@ipc/types/found-files'
-import type { FoundGroup } from '@ipc/types/found-group'
-import type { FoundLines } from '@ipc/types/found-lines'
 import type { FoundRecord } from '@ipc/types/found-record'
-import { type SearchPlace, useFoundCode, useFoundRecords } from '@records/search'
+import type { SearchPlace } from '@records/search'
 import { errorWords } from '@records/words'
-import { useWorkspaceName } from '@records/workspace'
-import { fileResults, lineResults, recordResults, type Result, type Target } from '../results'
+import type { Target } from '../results'
 import styles from '../results/search-dialog.module.css'
-import { Found } from './found'
+import { FoundRows } from './found-rows'
+import { countWords, fewOf, type Row } from './group'
+import { KindChoice } from './kind-choice'
 import { isOfCode, kindsWith, type SearchKind, searchKinds } from './kinds'
 import { Preview } from './preview'
+import { SearchField } from './search-field'
+import { SearchFooter } from './search-footer'
+import { useGroups } from './use-groups'
 
 /** How many rows Page Up and Page Down go. */
 const PAGE = 8
-
-/** How many of each kind are among all of them. */
-const FEW = 5
-
-/** How much has to be typed for the text in the code. One letter is on nearly every line. */
-const LEAST_OF_LINES = 2
 
 export interface SearchDialogProps {
   readonly place: SearchPlace
@@ -50,19 +45,6 @@ export interface SearchDialogProps {
   readonly onClose: () => void
 }
 
-interface Group {
-  readonly kind: Exclude<SearchKind, 'all'> | 'projects'
-  readonly name: string
-  readonly results: readonly Result[]
-  /** Whether there are more than these. */
-  readonly isCut: boolean
-  /** Whether these are of what is typed by now. */
-  readonly isSettled: boolean
-}
-
-/** A row that opens what was found, or the one that leads to all of its kind. */
-type Row = Result | { readonly id: string; readonly all: SearchKind }
-
 /**
  * Finds what was written in Strander, the files of the open codebase by their names, and text in them, while the person
  * types. The focus stays in the field, and the arrows choose a row, as in a menu that is searched. React Aria's own needs
@@ -84,7 +66,6 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   const { ask, nothing } = searchKinds[kind]
   const kinds = kindsWith(code !== undefined)
   const field = useRef<HTMLInputElement>(null)
-  const list = useRef<HTMLDivElement>(null)
   const listId = useId()
   const [chosen, setChosen] = useState(0)
   /** Whether the person pressed Return before what they typed was found. */
@@ -146,9 +127,6 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   )
 
   useEffect(() => field.current?.select(), [])
-  useEffect(() => {
-    list.current?.querySelector('[aria-selected=true]')?.scrollIntoView?.({ block: 'nearest' })
-  }, [at, row?.id])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = {
@@ -187,94 +165,23 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     >
       <Modal className={styles.modal}>
         <Dialog aria-label="Search" className={styles.dialog}>
-          <ToggleButtonGroup
-            aria-label="Look for"
-            className={styles.kinds}
-            disallowEmptySelection
-            selectedKeys={[kind]}
-            onSelectionChange={(keys) => {
-              const next = kinds.find((kind) => keys.has(kind))
-              if (next) {
-                change(next)
-              }
+          <KindChoice kinds={kinds} kind={kind} onKind={change} />
+          <SearchField
+            ref={field}
+            ask={ask}
+            sought={sought}
+            onSought={(sought) => {
+              setChosen(0)
+              setAwaited(false)
+              onSought(sought)
             }}
-          >
-            {kinds.map((kind) => {
-              const words = searchKinds[kind]
-              const keys = 'action' in words && shownKeys(words.action)
-              return (
-                <ToggleButton key={kind} id={kind} className={styles.kind}>
-                  {words.name}
-                  {keys && <kbd>{keys}</kbd>}
-                </ToggleButton>
-              )
-            })}
-          </ToggleButtonGroup>
-          <div className={styles.field}>
-            <Icon name="find" />
-            <input
-              ref={field}
-              autoFocus
-              role="combobox"
-              aria-label={ask}
-              aria-autocomplete="list"
-              aria-expanded={rows.length > 0}
-              aria-controls={listId}
-              aria-activedescendant={row && `${listId}-${at}`}
-              placeholder={ask}
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              maxLength={200}
-              value={sought}
-              onChange={(event) => {
-                setChosen(0)
-                setAwaited(false)
-                onSought(event.target.value)
-              }}
-              onKeyDown={onKeyDown}
-            />
-            <span role="status" className={styles.count}>
-              {isSettled && !isAll && groups[0] && countWords(groups[0])}
-            </span>
-          </div>
-          <div
-            ref={list}
-            id={listId}
-            role="listbox"
-            aria-label={searchKinds[kind].name}
-            data-kind={kind}
-            className={styles.rows}
-          >
-            {shown.map((group) => (
-              <div key={group.kind} role="group" aria-label={group.name} data-kind={group.kind}>
-                {isAll && (
-                  <div aria-hidden className={styles.heading}>
-                    {group.name}
-                  </div>
-                )}
-                {group.rows.map((row) => {
-                  const index = rows.indexOf(row)
-                  return (
-                    <div
-                      key={row.id}
-                      id={`${listId}-${index}`}
-                      role="option"
-                      aria-selected={index === at}
-                      className={styles.row}
-                      // The focus stays in the field.
-                      onMouseDown={(event) => event.preventDefault()}
-                      // Only when the pointer moves, and not when the rows do under it.
-                      onPointerMove={() => index !== at && setChosen(index)}
-                      onClick={() => open(row)}
-                    >
-                      {'all' in row ? <span className={styles.all}>{allWords(group)}</span> : <Found result={row} />}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+            onKeyDown={onKeyDown}
+            listId={listId}
+            hasRows={rows.length > 0}
+            chosenId={row && `${listId}-${at}`}
+            count={isSettled && !isAll && groups[0] ? countWords(groups[0]) : undefined}
+          />
+          <FoundRows id={listId} kind={kind} shown={shown} at={at} onChoose={setChosen} onOpen={open} />
           {error && (
             <div className={styles.note}>
               <Banner onRetry={retry}>{errorWords(error)}</Banner>
@@ -290,107 +197,9 @@ export const SearchDialog: FC<SearchDialogProps> = ({
           {code && kind === 'lines' && target && 'path' in target && (
             <Preview codebase={code.codebase} path={target.path} place={target.place!} />
           )}
-          <footer className={styles.footer}>
-            <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> Choose
-            </span>
-            <span>
-              <kbd>↩</kbd> Open
-            </span>
-            <span className={styles.scope}>In {code && isOfCode(kind) ? code.name : placeName}</span>
-          </footer>
+          <SearchFooter scope={code && isOfCode(kind) ? code.name : placeName} />
         </Dialog>
       </Modal>
     </ModalOverlay>
   )
-}
-
-const NONE: FoundGroup = { records: [], isCut: false }
-
-/** What was found of the chosen kind, or of each one, in the order that they are listed in: what is quick to find first. */
-const useGroups = ({
-  place,
-  projectNames,
-  codebase,
-  kind,
-  sought
-}: Pick<SearchDialogProps, 'place' | 'projectNames' | 'kind' | 'sought'> & {
-  readonly codebase?: CodebaseOfProject
-}) => {
-  const isAll = kind === 'all'
-  const workspaceName = useWorkspaceName(place.workspaceId)
-  const asks = (one: SearchKind) => (sought && (isAll || kind === one) ? sought : undefined)
-  const records = useFoundRecords(place, asks('items') ?? asks('tickets'))
-  const files = useFoundCode<FoundFiles>('find_code_files', codebase, asks('files'))
-  const lines = useFoundCode<FoundLines>(
-    'find_code_lines',
-    codebase,
-    sought.trim().length >= LEAST_OF_LINES ? asks('lines') : undefined
-  )
-  const placeOf = ({ what, projectId }: FoundRecord) =>
-    projectNames && what.type !== 'project' ? (projectId ? projectNames.get(projectId) : workspaceName) : undefined
-  const isThere = ({ data, error, isPlaceholderData }: typeof records) =>
-    error !== null || (data !== undefined && !isPlaceholderData)
-  const ofRecords = (kind: 'projects' | 'items' | 'tickets', name: string): Group => {
-    const { records: found, isCut } = records.data?.[kind] ?? NONE
-    return {
-      kind,
-      name,
-      results: recordResults(found, sought, placeOf),
-      isCut,
-      isSettled: isThere(records)
-    }
-  }
-  const groups: Group[] = []
-  if (isAll && sought) {
-    groups.push(ofRecords('projects', 'Projects'))
-  }
-  if (asks('items')) {
-    groups.push(ofRecords('items', searchKinds.items.name))
-  }
-  if (asks('tickets')) {
-    groups.push(ofRecords('tickets', searchKinds.tickets.name))
-  }
-  if (codebase && asks('files')) {
-    groups.push({
-      kind: 'files',
-      name: searchKinds.files.name,
-      results: fileResults(files.data),
-      isCut: files.data?.isCut ?? false,
-      isSettled: files.error !== null || (files.data !== undefined && !files.isPlaceholderData)
-    })
-  }
-  if (codebase && asks('lines') && sought.trim().length >= LEAST_OF_LINES) {
-    groups.push({
-      kind: 'lines',
-      name: searchKinds.lines.name,
-      results: lineResults(lines.data),
-      isCut: lines.data?.isCut ?? false,
-      isSettled: lines.error !== null || (lines.data !== undefined && !lines.isPlaceholderData)
-    })
-  }
-  const failed = [records, files, lines].filter(({ error }) => error)
-  return {
-    groups,
-    error: failed.at(0)?.error,
-    retry: () => failed.forEach((query) => void query.refetch())
-  }
-}
-
-/** The first ones of a group, with a row that leads to all of them when there are more. */
-const fewOf = ({ kind, results, isCut }: Group): readonly Row[] => {
-  const few = results.slice(0, FEW)
-  return kind === 'projects' || (few.length === results.length && !isCut)
-    ? few
-    : [...few, { id: `all-${kind}`, all: kind }]
-}
-
-const allWords = ({ results, isCut }: Group) => (isCut ? 'Show more' : `Show all ${results.length}`)
-
-const countWords = ({ kind, results: { length }, isCut }: Group) => {
-  if (length === 0 || kind === 'projects') {
-    return ''
-  }
-  const { one } = searchKinds[kind]
-  return isCut ? `The first ${length} ${one}s` : `${length} ${one}${length === 1 ? '' : 's'}`
 }

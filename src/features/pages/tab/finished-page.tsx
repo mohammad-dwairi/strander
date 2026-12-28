@@ -1,6 +1,7 @@
 import { type FC, useId, useState, useSyncExternalStore } from 'react'
 
 import { Banner, Button } from '@components/controls'
+import { createListeners } from '@components/listeners'
 import { useItem } from '@records/item'
 import { errorWords } from '@records/words'
 import { PageFrame } from '../frame'
@@ -11,18 +12,11 @@ import { RunningPage } from './running-page'
 /** The tab whose page runs. There is one at most, and the same page can be on both sides. */
 let runner: string | undefined
 
-const listeners = new Set<() => void>()
+const { subscribe, tell } = createListeners()
 
 const letRun = (id: string) => {
   runner = id
-  for (const listener of listeners) {
-    listener()
-  }
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
+  tell()
 }
 
 /** Whether there is code in a page, which decides alone whether it can be asked for: what runs is the core's to say. */

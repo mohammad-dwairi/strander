@@ -98,3 +98,5 @@ export const blaming = (onCommit: (commit: string, view: EditorView) => void) =>
     show: (blamed?: Blamed) => place.reconfigure(blamed ? blameGutter(blamed, onCommit) : [])
   }
 }
+
+export type Blaming = ReturnType<typeof blaming>

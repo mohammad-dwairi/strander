@@ -2,7 +2,7 @@ import { DiagramError, linesOf, withoutFence, wordsOf } from '../source'
 
 export type Head = 'arrow' | 'open' | 'cross' | 'none'
 
-type Step =
+export type Step =
   | {
       readonly is: 'message'
       readonly from: string
@@ -24,7 +24,7 @@ type Step =
   | { readonly is: 'close' }
   | { readonly is: 'activate' | 'deactivate'; readonly who: string }
 
-interface Participant {
+export interface Participant {
   readonly name: string
   readonly isActor: boolean
 }

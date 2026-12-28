@@ -1,0 +1,41 @@
+import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
+import { DiagramBuilder, directionFrom, type Most } from '../diagram'
+import { Statement } from './statement'
+
+/** What says how something looks or acts and not what it is. A diagram of Strander has one look, and nothing in it acts. */
+const ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/
+
+/** Splits a line at each `;` that is not in quotes. */
+const statementsOf = (text: string) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? []
+
+export const readFlowchart = (header: string, lines: readonly TextLine[], most: Most) => {
+  const diagram = new DiagramBuilder(most)
+  diagram.direction = directionFrom(header.split(/\s+/)[1] ?? '') ?? 'TB'
+  const open: string[] = []
+  for (const { number, text: whole } of lines) {
+    for (const text of statementsOf(whole)) {
+      if (!text || ignored.test(text)) {
+        continue
+      }
+      if (/^end$/i.test(text)) {
+        if (!open.pop()) {
+          throw new DiagramError(number, '“end” closes no subgraph.')
+        }
+        continue
+      }
+      const [, head] = /^subgraph\b\s*(.*)$/.exec(text) ?? []
+      if (head === undefined) {
+        new Statement({ number, text }, diagram, open.at(-1)).read()
+        continue
+      }
+      const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? []
+      const own = id ?? (wordsOf(head) || `subgraph ${number}`)
+      diagram.group(own, wordsOf(title ?? head), open.at(-1))
+      open.push(own)
+    }
+  }
+  if (open.length > 0) {
+    throw new DiagramError(lines.at(-1)?.number ?? 1, `the subgraph “${open.at(-1)}” has no “end”.`)
+  }
+  return diagram.build()
+}

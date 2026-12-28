@@ -1,1 +1,3 @@
-export { drawSequence, HALF_BAR, LOOP, type SequenceDrawing, TAB } from './draw-sequence'
+export { drawSequence } from './draw-sequence'
+export type { SequenceDrawing } from './drawing'
+export { HALF_BAR, LOOP, TAB } from './measures'

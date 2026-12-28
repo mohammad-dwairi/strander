@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandError } from '@ipc/types/command-error'
 import type { Ticket } from '@ipc/types/ticket'
 import type { TicketChange } from '@ipc/types/ticket-change'
-import { createTicketWritings, REST } from '../ticket-writings'
+import { REST } from '@records/saving'
+import { createTicketWritings } from '../ticket-writings'
 
 const id = 't1'
 

@@ -1,53 +1,15 @@
-import { type FC, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { Input, SearchField, useFilter } from 'react-aria-components'
+import { type FC, useId, useRef, useState } from 'react'
+import { useFilter } from 'react-aria-components'
 
-import { Button, Dialog, IconButton } from '@components/controls'
-import {
-  type ActionId,
-  actions,
-  addChord,
-  besideOf,
-  type Chord,
-  fixed,
-  groups,
-  inTheWayOf,
-  isChanged,
-  type Place,
-  recordChords,
-  refusalOf,
-  removeChord,
-  resetAction,
-  resetAll,
-  useKeymap
-} from '@components/keymap'
+import { Dialog, IconButton } from '@components/controls'
+import { actions, fixed, groups, isChanged, removeChord, resetAction, useKeymap } from '@components/keymap'
+import { FindKeys } from './find-keys'
 import styles from './keymap-dialog.module.css'
-import { addId, type Asking, FIND, Row } from './row'
+import { ResetAll } from './reset-all'
+import { addId, FIND, Row } from './row'
+import { useAsking } from './use-asking'
 
-const where: Readonly<Record<Place, string>> = {
-  everywhere: 'everywhere else',
-  text: 'a text',
-  code: 'code',
-  diff: 'a diff',
-  canvas: 'a canvas',
-  contents: 'the contents',
-  changes: 'the changed files',
-  tabs: 'a tab',
-  tickets: 'a ticket',
-  terminal: 'the terminal'
-}
-
-/** Says what a chord does elsewhere, because the innermost place decides. */
-const noteOf = (id: ActionId, chord: Chord) => {
-  const isEverywhere = actions.get(id)!.in.some((place) => place === 'everywhere')
-  const notes = besideOf(id, chord).map((other) =>
-    isEverywhere
-      ? `In ${where[other.in[0]]}, ${chord} still does “${other.name}”.`
-      : `Everywhere else, ${chord} does “${other.name}”.`
-  )
-  return notes.join(' ') || undefined
-}
-
-interface KeymapDialogProps {
+export interface KeymapDialogProps {
   readonly onClose: () => void
 }
 
@@ -56,65 +18,9 @@ export const KeymapDialog: FC<KeymapDialogProps> = ({ onClose }) => {
   const keymap = useKeymap()
   const { contains } = useFilter({ sensitivity: 'base' })
   const [sought, setSought] = useState('')
-  const [asking, setAsking] = useState<Asking>()
-  const [isResetting, setResetting] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const headings = useId()
-  const recordedId = asking?.isRecording ? asking.id : undefined
-
-  const record = (id: Asking['id']) => setAsking({ id, isRecording: true })
-  /** The focus goes back to the button that the keys were asked for with. */
-  const end = (id: Asking['id'], note?: string) => {
-    setAsking(note ? { id, isRecording: false, note } : undefined)
-    document.getElementById(addId(id))?.focus()
-  }
-  const give = (id: ActionId, chord: Chord) => {
-    const note = noteOf(id, chord)
-    addChord(id, chord)
-    end(id, note)
-  }
-  const onChord = useEffectEvent((chord: Chord) => {
-    if (!recordedId) {
-      return
-    }
-    if (chord === '⎋' || chord === '⇥') {
-      return end(recordedId)
-    }
-    if (recordedId === FIND) {
-      setSought(chord)
-      return end(FIND)
-    }
-    const { isPlain, keys } = actions.get(recordedId)!
-    const refusal = keys.includes(chord) ? undefined : refusalOf(chord, isPlain ?? false)
-    if (refusal) {
-      return setAsking({ id: recordedId, isRecording: true, refusal })
-    }
-    const by = inTheWayOf(recordedId, chord)
-    if (by.length > 0) {
-      return setAsking({
-        id: recordedId,
-        isRecording: false,
-        taken: { chord, by }
-      })
-    }
-    give(recordedId, chord)
-  })
-  useEffect(() => {
-    if (!recordedId) {
-      return
-    }
-    const stop = recordChords((chord) => onChord(chord))
-    const leave = () => setAsking(undefined)
-    // A press anywhere is something else that the person does. On its own button it starts anew.
-    window.addEventListener('pointerdown', leave, { capture: true })
-    window.addEventListener('blur', leave)
-    return () => {
-      stop()
-      window.removeEventListener('pointerdown', leave, { capture: true })
-      window.removeEventListener('blur', leave)
-    }
-  }, [recordedId])
-
+  const { asking, recordedId, record, end, give, stop } = useAsking(setSought)
   const words = sought.trim()
   const fits = (group: string, name: string, keys: readonly string[]) =>
     keys.includes(words) || contains(name, words) || contains(group, words)
@@ -133,27 +39,13 @@ export const KeymapDialog: FC<KeymapDialogProps> = ({ onClose }) => {
         These are the keys of IntelliJ on a Mac, wherever it does the same. Yours take their place.
       </p>
       <div className={styles.top}>
-        <SearchField
-          aria-label="Find by name or keys"
-          autoFocus
-          value={sought}
-          onChange={(text) => {
+        <FindKeys
+          sought={sought}
+          onSought={(text) => {
             setSought(text)
             list.current?.scrollTo?.(0, 0)
           }}
-          className={styles.search}
-        >
-          <Input
-            placeholder="Find by name or keys"
-            // Return would leave the dialog, which has nothing to submit.
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-              }
-            }}
-            className={styles.find}
-          />
-        </SearchField>
+        />
         <IconButton
           id={addId(FIND)}
           icon="keyboard"
@@ -164,21 +56,7 @@ export const KeymapDialog: FC<KeymapDialogProps> = ({ onClose }) => {
         <span role="status" className={styles.asked}>
           {recordedId === FIND && 'Press the keys…'}
         </span>
-        {changed > 0 && (
-          <Button
-            kind={isResetting ? 'danger' : 'secondary'}
-            onPress={() => {
-              if (isResetting) {
-                resetAll()
-              }
-              setAsking(undefined)
-              setResetting(!isResetting)
-            }}
-            onBlur={() => setResetting(false)}
-          >
-            {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all…'}
-          </Button>
-        )}
+        {changed > 0 && <ResetAll changed={changed} onReset={stop} />}
       </div>
       <div ref={list} className={styles.list}>
         {shown.map(({ name, rows }, index) => (
