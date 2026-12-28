@@ -60,7 +60,11 @@ describe("the notifications of the built app", () => {
   });
 
   it("should say when a new reminder will notify", async () => {
-    await $("section[aria-label=Contents] button[aria-label=New]").click();
+    // Another test can have left another panel there.
+    const contents = $("button[aria-label=Contents]");
+    if ((await contents.getAttribute("aria-pressed")) !== "true")
+      await contents.click();
+    await $("section[aria-label=Personal] button[aria-label=New]").click();
     await choose("New reminder");
     const dialog = $("[role=dialog]");
     await dialog.waitForDisplayed();
