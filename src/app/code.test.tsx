@@ -12,6 +12,7 @@ import type { CodeFileForApp } from "../ipc/types/CodeFileForApp";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
 import type { CodeSearch } from "../ipc/types/CodeSearch";
+import type { NewCodeEntry } from "../ipc/types/NewCodeEntry";
 import type { FoundFiles } from "../ipc/types/FoundFiles";
 import type { FoundLines } from "../ipc/types/FoundLines";
 import { App } from "./App";
@@ -79,19 +80,21 @@ const entriesOf = (folder: string): CodeEntry[] => {
   const names = Object.keys(files)
     .filter((path) => path.startsWith(start))
     .map((path) => path.slice(start.length).split("/"));
-  return [...new Set(names.map(([name]) => name))].map((name) => {
-    const isFolder = names.some(
-      (steps) => steps[0] === name && steps.length > 1,
-    );
-    // As the core does: a folder is in one entry with the only folder in it.
-    const within = isFolder ? entriesOf(start + name) : [];
-    const isAlone = within.length === 1 && within[0].isFolder;
-    return {
-      name: isAlone ? `${name}/${within[0].name}` : name,
-      isFolder,
-      isPackage: isFolder && folder.endsWith("java"),
-    };
-  });
+  return [...new Set(names.map(([name]) => name))]
+    .filter(Boolean)
+    .map((name) => {
+      const isFolder = names.some(
+        (steps) => steps[0] === name && steps.length > 1,
+      );
+      // As the core does: a folder is in one entry with the only folder in it.
+      const within = isFolder ? entriesOf(start + name) : [];
+      const isAlone = within.length === 1 && within[0].isFolder;
+      return {
+        name: isAlone ? `${name}/${within[0].name}` : name,
+        isFolder,
+        isPackage: isFolder && folder.endsWith("java"),
+      };
+    });
 };
 
 beforeEach(() => {
@@ -153,6 +156,15 @@ beforeEach(() => {
           entries: entriesOf(path),
           isCut: false,
         }));
+      case "create_code_entry": {
+        const { path, isFolder } = args as NewCodeEntry;
+        const isThere = Object.keys(files).some(
+          (one) => one === path || one.startsWith(`${path}/`),
+        );
+        if (isThere) throw { kind: "user", code: "code.exists", message: "" };
+        files[isFolder ? `${path}/` : path] = "";
+        return null;
+      }
       case "find_code_files":
       case "find_code_lines": {
         const { sought } = args as CodeSearch;
@@ -291,6 +303,71 @@ describe("code in a project", () => {
     );
     await user.keyboard("{ArrowRight}");
     expect(await row("Checkout.java")).toBeTruthy();
+  });
+
+  it("should create a file where the person presses with the right button, and open it to write in", async () => {
+    await open();
+    await link();
+    const press = async (target: Element) => {
+      await user.pointer({ keys: "[MouseRight]", target });
+      return within(await screen.findByRole("menu"));
+    };
+    const create = (name: string) => user.keyboard(`${name}{Enter}`);
+
+    const ofFolder = await press(await row("src"));
+    await user.click(ofFolder.getByRole("menuitem", { name: "New file…" }));
+    await screen.findByRole("dialog", { name: "New file in “src”" });
+    await create("main.rs");
+    expect(await screen.findByText(/of that name is there/)).toBeTruthy();
+    await user.clear(screen.getByRole("textbox", { name: "Name" }));
+    await create("../secret");
+    expect(await screen.findByText(/are no names/)).toBeTruthy();
+    await user.clear(screen.getByRole("textbox", { name: "Name" }));
+    await create("util/price.rs");
+
+    await tabs().findByRole("button", { name: "price.rs" });
+    expect(files["src/util/price.rs"]).toBe("");
+    expect(await row("price.rs")).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement?.className).toContain("cm-content"),
+    );
+
+    const ofFile = await press(await row("main.rs"));
+    await user.click(ofFile.getByRole("menuitem", { name: "New folder…" }));
+    await screen.findByRole("dialog", { name: "New folder in “src”" });
+    await create("empty");
+    expect(await row("empty")).toBeTruthy();
+    expect(files).toHaveProperty(["src/empty/"]);
+
+    const ofSpace = await press(
+      panel().getByRole("treegrid", { name: "Files of shop" }),
+    );
+    await user.click(ofSpace.getByRole("menuitem", { name: "New file…" }));
+    await screen.findByRole("dialog", { name: "New file in “shop”" });
+    await user.keyboard("{Escape}");
+  });
+
+  it("should create something with the keys and from the panel's button too", async () => {
+    await open();
+    await link();
+    await user.click(await row("README.md"));
+    await user.click(await row("src"));
+    await user.keyboard("{Shift>}{F10}{/Shift}");
+    await user.click(
+      await screen.findByRole("menuitem", { name: "New file…" }),
+    );
+    await screen.findByRole("dialog", { name: "New file in “src”" });
+    await user.keyboard("{Escape}");
+
+    await user.click(
+      panel().getByRole("button", { name: "New file or folder" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "New file…" }),
+    );
+    await user.keyboard("notes.md{Enter}");
+    await tabs().findByRole("button", { name: "notes.md" });
+    expect(files["notes.md"]).toBe("");
   });
 
   it("should ask which text stays when another program writes in the file too", async () => {

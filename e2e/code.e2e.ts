@@ -116,6 +116,56 @@ describe("code in the built app", () => {
     await expect(row(".git")).not.toBeExisting();
   });
 
+  it("should create a file and a folder from the menu of the right button", async () => {
+    // The driver's own press with the right button brings no "contextmenu".
+    const pressRight = async (name: string) =>
+      browser.execute(
+        (row) => {
+          const { x, y } = row.getBoundingClientRect();
+          row.dispatchEvent(
+            new MouseEvent("contextmenu", {
+              bubbles: true,
+              cancelable: true,
+              clientX: x + 60,
+              clientY: y + 12,
+            }),
+          );
+        },
+        (await row(name).getElement()) as unknown as HTMLElement,
+      );
+    const create = async (what: string, name: string) => {
+      await $(`.//*[@role="menuitem"][contains(., "New ${what}")]`).click();
+      const dialog = $("[role=dialog]");
+      await dialog.$("input").waitForDisplayed();
+      await dialog.$("input").setValue(name);
+      await dialog.$(`button=Create ${what}`).click();
+      await dialog.waitForExist({ reverse: true });
+    };
+    await pressRight("src");
+    await create("file", "util/Rounding.java");
+
+    await editor().waitForDisplayed();
+    await expect(row("Rounding.java")).toBeDisplayed();
+    expect(readFileSync(`${FOLDER}/src/util/Rounding.java`, "utf8")).toBe("");
+    await browser.waitUntil(() =>
+      browser.execute(() =>
+        document.activeElement!.classList.contains("cm-content"),
+      ),
+    );
+
+    await pressRight("README.md");
+    await create("folder", "empty");
+    await expect(row("empty")).toBeDisplayed();
+    // The next tests begin with every folder folded and no file open.
+    await panel().$("button[aria-label='Collapse all']").click();
+    await browser.execute(() =>
+      document
+        .querySelector<HTMLElement>("button[aria-label^='Close Rounding']")!
+        .click(),
+    );
+    await editor().waitForExist({ reverse: true });
+  });
+
   it("should open a file in the colours of its language, with its icon", async () => {
     await row("src").click();
     await row("shop").click();

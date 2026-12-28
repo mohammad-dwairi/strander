@@ -49,6 +49,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-commit-files",
         "allow-create-announcement",
         "allow-create-branch",
+        "allow-create-code-entry",
         "allow-create-folder",
         "allow-create-item",
         "allow-create-project",

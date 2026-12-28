@@ -11,6 +11,7 @@ import { call } from "../../ipc/commands";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CommandError } from "../../ipc/types/CommandError";
+import type { NewCodeEntry } from "../../ipc/types/NewCodeEntry";
 import { noteSaved } from "../lastSaved";
 import { codebaseName } from "./places";
 import { type CodeFiles, createCodeFiles } from "./codeFiles";
@@ -90,6 +91,16 @@ export function useCodeFolders(
     placeholderData: (before, query) =>
       query?.queryKey[1] === codebase.id ? keepPreviousData(before) : undefined,
     gcTime: 0,
+  });
+}
+
+/** Creates an empty file or a folder, where nothing of that name is. */
+export function useCreateCode() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (entry: NewCodeEntry) => call("create_code_entry", entry),
+    onSuccess: (_, { codebase }) =>
+      void cache.invalidateQueries({ queryKey: ["code-folders", codebase.id] }),
   });
 }
 

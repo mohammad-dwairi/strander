@@ -210,6 +210,8 @@ impl From<CodeError> for CommandError {
             CodeError::TooLarge => "code.too-large",
             CodeError::ReadOnly => "code.read-only",
             CodeError::NotAllowed => "code.not-allowed",
+            CodeError::Exists => "code.exists",
+            CodeError::BadName => "code.bad-name",
             CodeError::Changed => "code.changed",
             CodeError::System(_) => return Self::internal(error),
         };

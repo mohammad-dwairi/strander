@@ -173,6 +173,9 @@ const reasons: Record<string, string> = {
   "code.read-only": "This file is locked, so it could not be saved.",
   "code.not-allowed":
     "Your Mac does not let Strander at this file. Look at its permissions, then try again.",
+  "code.exists": "Something of that name is there already. Choose another one.",
+  "code.bad-name":
+    "Your Mac does not take that name. Choose a shorter one, without unusual signs.",
   "code.changed":
     "Another program changed this file while you wrote in it. Choose which text stays.",
   "git.missing":

@@ -27,6 +27,7 @@ const COMMANDS: &[&str] = &[
     "commit_files",
     "create_announcement",
     "create_branch",
+    "create_code_entry",
     "create_folder",
     "create_item",
     "create_project",

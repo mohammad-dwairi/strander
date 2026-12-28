@@ -25,6 +25,7 @@ import type { CodebaseOfProject } from "./types/CodebaseOfProject";
 import type { CodebasesOfProject } from "./types/CodebasesOfProject";
 import type { CodeFile } from "./types/CodeFile";
 import type { CodeFileChange } from "./types/CodeFileChange";
+import type { NewCodeEntry } from "./types/NewCodeEntry";
 import type { CodeFileForApp } from "./types/CodeFileForApp";
 import type { InstalledApp } from "./types/InstalledApp";
 import type { CodeFilePlaces } from "./types/CodeFilePlaces";
@@ -211,6 +212,7 @@ export interface Commands {
   fetch_commits: { args: CodebaseOfProject; result: null };
   /** Whether each of them is there. */
   check_code_files: { args: CodeFilePlaces; result: boolean[] };
+  create_code_entry: { args: NewCodeEntry; result: null };
   find_code_files: { args: CodeSearch; result: FoundFiles };
   find_code_lines: { args: CodeSearch; result: FoundLines };
   /** Where they are, or nothing without a remote. It stays on this Mac. */
@@ -395,6 +397,7 @@ export const commandNames = Object.keys({
   delete_reminder: true,
   fetch_commits: true,
   check_code_files: true,
+  create_code_entry: true,
   find_code_files: true,
   find_code_lines: true,
   import_page: true,
@@ -491,7 +494,7 @@ export const commandNames = Object.keys({
 
 /** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
 const quiet =
-  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_file$/;
+  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/;
 
 export const changesNothing = (name: CommandName) => quiet.test(name);
 

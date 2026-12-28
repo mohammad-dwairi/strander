@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-create-code-entry"
+description = "Enables the create_code_entry command without any pre-configured scope."
+commands.allow = ["create_code_entry"]
+
+[[permission]]
+identifier = "deny-create-code-entry"
+description = "Denies the create_code_entry command without any pre-configured scope."
+commands.deny = ["create_code_entry"]

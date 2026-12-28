@@ -1,5 +1,5 @@
-//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes and
-//! searches them.
+//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes,
+//! creates and searches them.
 //!
 //! Whoever asks names a file by its way from the folder of the codebase, and nothing outside that folder can be reached: a
 //! way never goes up, and a link in the folder that leads out of it is refused. Neither can Git's own folder, because what
@@ -8,6 +8,7 @@
 //! Only text in UTF-8 is read. It is given with `\n` as its line end, and is written back with the line end and the byte
 //! order mark that the file has.
 
+mod create;
 mod file;
 mod search;
 mod way;
@@ -139,6 +140,17 @@ impl Code {
     /// Fails as [`Code::read`] does, when the file was changed since, and when it cannot be written.
     pub async fn write(&self, way: Way, stamp: Stamp, text: FileText) -> Result<Stamp, CodeError> {
         self.on_disk(move |root| file::write(&resolve(root, &way)?, &stamp, &text))
+            .await
+    }
+
+    /// Creates an empty file at `way`, or a folder, with the folders on the way to it that are not there. Nothing that is
+    /// there is changed, and a failure leaves nothing behind.
+    ///
+    /// # Errors
+    ///
+    /// Fails when something is there already, when `way` leads out of the codebase, and when it cannot be written there.
+    pub async fn create(&self, way: Way, is_folder: bool) -> Result<(), CodeError> {
+        self.on_disk(move |root| create::create(root, &way, is_folder))
             .await
     }
 
@@ -326,6 +338,10 @@ pub enum CodeError {
     ReadOnly,
     #[error("The system does not let Strander at the file.")]
     NotAllowed,
+    #[error("Something of that name is there already.")]
+    Exists,
+    #[error("The disk takes no such name.")]
+    BadName,
     #[error("The file was changed since it was read.")]
     Changed,
     #[error("The files of the codebase could not be read or written: {0}")]
@@ -337,6 +353,8 @@ impl From<io::Error> for CodeError {
         match error.kind() {
             io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Self::NotFound,
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => Self::NotAllowed,
+            io::ErrorKind::AlreadyExists => Self::Exists,
+            io::ErrorKind::InvalidFilename => Self::BadName,
             _ => Self::System(error.to_string()),
         }
     }

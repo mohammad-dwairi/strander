@@ -274,6 +274,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A folder of a codebase with nothing but another folder in it** is one row with that one, `docs/api`, and a package below
   `src/main/java` and its like is written `com.acme.shop`. The core says what is one, `code.rs`, with every list. Each
   folder of such a row is open by itself, so that nothing closes when a file is put between them.
+- **A new file or folder of a codebase** is made from the menu of a row in the panel "Code", of the space below the rows, which means the codebase itself, or from the "+" at its top, `code/create.rs` and
+  `NewCode` in `CodeDialogs.tsx`. On a file it goes beside that one. A name with slashes makes the folders on its way too. A new file is empty and opens at once, with the cursor in it. To rename, to move and to delete
+  a file is not there yet.
 - **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the
   open ones above every view, with their editor, so that the cursor and what can be undone stay. A file saves itself, once
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
@@ -607,6 +610,7 @@ the browser for a page of GitHub.
   link allows. No command takes the path of a folder: the page names a codebase by its id, and a file by its way in it. A
   way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder
   cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
+- What is new in a codebase is made by `code/create.rs` alone, under the same rules for its way. It is empty, it never takes the place of anything, also not of a link that leads nowhere, and a failure leaves no folder behind.
 - A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
   No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
   100 MB, and never a folder, a pipe or a device. A copy is never saved over Strander's own files.

@@ -1,4 +1,11 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   Button,
   ListLayout,
@@ -11,7 +18,8 @@ import { Banner } from "../../components/Banner";
 import { Button as TextButton, IconButton } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
 import { Icon } from "../../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../../components/Menu";
+import { ContextMenu, Menu, MenuItem, MenuLine } from "../../components/Menu";
+import { asksForMenu, belowRow, rowOf } from "../../components/treeRow";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CodeFolder } from "../../ipc/types/CodeFolder";
@@ -23,6 +31,7 @@ import { GitBar, type PullRequestOffer } from "../git/GitBar";
 import { GitError } from "../git/GitProblem";
 import { useGitState } from "../git/queries";
 import type { CodeFiles } from "./codeFiles";
+import type { NewCodePlace } from "./CodeDialogs";
 import { FileIcon } from "./FileIcon";
 import { codebaseName, foldersTo, nameOf } from "./places";
 import { useCodeFolders } from "./queries";
@@ -45,6 +54,10 @@ export interface CodePanelProps {
   /** The way of the file on screen, when it is of this codebase. */
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
+  /** Asks for the name of a new file or folder. */
+  readonly onCreate: (place: NewCodePlace) => void;
+  /** The way of the folder that was created last, which comes into sight. */
+  readonly newFolder?: string;
   /** The ways of the folders that are open in each codebase. */
   readonly openFolders: Readonly<Record<string, ReadonlySet<string>>>;
   readonly onOpenFolders: (
@@ -74,6 +87,8 @@ export function CodePanel({
   onOpenWindow,
   openPath,
   onOpen,
+  onCreate,
+  newFolder,
   openFolders,
   onOpenFolders,
   onLink,
@@ -133,6 +148,12 @@ export function CodePanel({
         )}
         {codebase && (
           <>
+            <Menu
+              label="New"
+              trigger={<IconButton icon="plus" label="New file or folder" />}
+            >
+              {newCode("", onCreate)}
+            </Menu>
             <IconButton
               icon="find"
               label="Find text in the code"
@@ -196,6 +217,8 @@ export function CodePanel({
           name={codebaseName(codebase)}
           openPath={openPath}
           onOpen={onOpen}
+          onCreate={onCreate}
+          newFolder={newFolder}
           open={openFolders[codebase.id] ?? NONE}
           onOpenFolders={(change) => onOpenFolders(codebase.id, change)}
           asked={asked}
@@ -205,6 +228,22 @@ export function CodePanel({
   );
 }
 
+/** What can be created in a folder of a codebase, as items of a menu. */
+const newCode = (folder: string, onCreate: CodePanelProps["onCreate"]) => (
+  <>
+    <MenuItem
+      icon={<Icon name="document" />}
+      name="New file…"
+      onAction={() => onCreate({ folder, isFolder: false })}
+    />
+    <MenuItem
+      icon={<Icon name="folder-plus" />}
+      name="New folder…"
+      onAction={() => onCreate({ folder, isFolder: true })}
+    />
+  </>
+);
+
 interface FilesProps {
   readonly codebase: CodebaseOfProject;
   readonly name: string;
@@ -213,6 +252,8 @@ interface FilesProps {
   readonly ignored?: readonly string[];
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
+  readonly onCreate: CodePanelProps["onCreate"];
+  readonly newFolder?: string;
   readonly open: ReadonlySet<string>;
   readonly onOpenFolders: (
     change: (open: ReadonlySet<string>) => ReadonlySet<string>,
@@ -240,11 +281,18 @@ function Files({
   ignored,
   openPath,
   onOpen,
+  onCreate,
+  newFolder,
   open,
   onOpenFolders,
   asked,
 }: FilesProps) {
   const { data, error, refetch } = useCodeFolders(codebase, [...open]);
+  /** The menu that is open, and the way of the row it is about, which is empty for the codebase itself. */
+  const [menu, setMenu] = useState<{
+    readonly path: string;
+    readonly at: { readonly x: number; readonly y: number };
+  }>();
   const list = useRef<HTMLDivElement>(null);
   /** The file to bring into sight, once its folders are read. */
   const wanted = useRef<string>(undefined);
@@ -261,6 +309,9 @@ function Files({
         : new Set([...open, ...way]),
     );
   });
+  useEffect(() => {
+    if (newFolder !== undefined) wanted.current = newFolder;
+  }, [newFolder]);
   // The file on screen is always in sight here once it is opened. The person can fold its folder after that.
   useEffect(() => showOpen(), [openPath, asked]);
   useEffect(() => {
@@ -287,6 +338,26 @@ function Files({
         : new Set([...open, ...own]);
     });
 
+  const onContextMenu = (event: MouseEvent) => {
+    event.preventDefault();
+    const row = rowOf(event.target);
+    row?.element.focus({ preventScroll: true });
+    setMenu({
+      path: row?.id ?? "",
+      at: { x: event.clientX, y: event.clientY },
+    });
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const row = asksForMenu(event) && rowOf(event.target);
+    if (!row) return;
+    setMenu({ path: row.id, at: belowRow(row.element) });
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  /** The folder that something new goes into: the one of the row, or the one that its file is in. */
+  const folderAt = (path: string) =>
+    folders.has(path) ? path : (foldersTo(path).at(-1) ?? "");
+
   return (
     <>
       {error && (
@@ -294,7 +365,15 @@ function Files({
           <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>
         </div>
       )}
-      <div className={styles.rows}>
+      <div
+        className={styles.rows}
+        onContextMenu={onContextMenu}
+        onKeyDownCapture={onKeyDown}
+        // On a Mac, a press with the Control key asks for the menu, and opens nothing.
+        onPointerDownCapture={(event) => {
+          if (event.ctrlKey) event.stopPropagation();
+        }}
+      >
         <Virtualizer
           layout={ListLayout}
           layoutOptions={{ rowSize: ROW_HEIGHT }}
@@ -324,6 +403,15 @@ function Files({
           </Tree>
         </Virtualizer>
       </div>
+      {menu && (
+        <ContextMenu
+          label={`Actions for ${menu.path ? nameOf(menu.path) : name}`}
+          at={menu.at}
+          onClose={() => setMenu(undefined)}
+        >
+          {newCode(folderAt(menu.path), onCreate)}
+        </ContextMenu>
+      )}
       {isCut && (
         <p className={styles.cut}>
           A folder has more than 5,000 files. Not all of them are here.
@@ -340,6 +428,7 @@ function Files({
         id={path}
         textValue={title}
         hasChildItems={isFolder}
+        data-menu={menu?.path === path || undefined}
         className={styles.row}
       >
         <TreeItemContent>

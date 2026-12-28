@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { v7 as newId } from "uuid";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
@@ -20,7 +21,12 @@ import { AccessDialog } from "../features/agents/AccessDialog";
 import { changeTabAt } from "../features/activity/places";
 import { NewAnnouncement } from "../features/announcements/AnnouncementForm";
 import { CanvasPage } from "../features/canvas/CanvasPage";
-import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
+import {
+  LinkCodebase,
+  NewCode,
+  type NewCodePlace,
+  UnlinkCodebase,
+} from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
@@ -39,6 +45,7 @@ import {
   commitTabId,
   isPlainFile,
   codeTitle,
+  foldersTo,
   nameOf,
 } from "../features/code/places";
 import { useCodebases, useOpenInApp } from "../features/code/queries";
@@ -337,6 +344,10 @@ export function Frame({
   const [searchFor, setSearchFor] = useState<SearchKind>();
   const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
+  /** Where the file or the folder goes whose name is asked for. */
+  const [newCode, setNewCode] = useState<NewCodePlace>();
+  /** The way of the folder that was created last, to be shown. */
+  const [newFolder, setNewFolder] = useState<string>();
   const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
   /** The file with code whose tab has that id. */
   const fileAt = (id?: string) =>
@@ -812,6 +823,7 @@ export function Frame({
     searchFor !== undefined ||
     task !== undefined ||
     unlinked !== undefined ||
+    newCode !== undefined ||
     other !== undefined ||
     trackers.isCovered ||
     pulls.isCovered ||
@@ -1546,6 +1558,8 @@ export function Frame({
                     : undefined
                 }
                 onOpen={openFile}
+                onCreate={setNewCode}
+                newFolder={newFolder}
                 openFolders={openFolders}
                 onOpenFolders={changeFolders}
                 onLink={() => setDialog("link-codebase")}
@@ -1901,6 +1915,29 @@ export function Frame({
             close();
           }}
           onClose={close}
+        />
+      )}
+      {newCode && codebase && codebasePlace && (
+        <NewCode
+          {...newCode}
+          place={codebasePlace}
+          codebase={codebase}
+          onCreated={(path) => {
+            flushSync(() => setNewCode(undefined));
+            if (newCode.isFolder) {
+              const way = foldersTo(`${path}/`);
+              changeFolders(codebase.id, (open) => new Set([...open, ...way]));
+              return setNewFolder(path);
+            }
+            openFile(path);
+            // The dialog gives the focus back to the row in the next frame, so the file takes it after that.
+            requestAnimationFrame(() =>
+              requestAnimationFrame(
+                () => void codeFiles.goTo(codebasePlace, path),
+              ),
+            );
+          }}
+          onClose={() => setNewCode(undefined)}
         />
       )}
       {unlinked && project && (

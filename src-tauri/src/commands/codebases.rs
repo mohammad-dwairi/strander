@@ -97,6 +97,17 @@ pub struct CodeFileChange {
     text: FileText,
 }
 
+/// A file or a folder to create in a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewCodeEntry {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+    is_folder: bool,
+}
+
 /// What to look for in a codebase.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -211,6 +222,17 @@ pub async fn write_code_file(
     let Checked(args) = args;
     let code = args.codebase.code(&records).await?;
     Ok(code.write(args.path, args.stamp, args.text).await?)
+}
+
+/// Creates an empty file or a folder in a codebase, where nothing of that name is.
+#[tauri::command]
+pub async fn create_code_entry(
+    records: State<'_, Records>,
+    args: Checked<NewCodeEntry>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.create(args.path, args.is_folder).await?)
 }
 
 /// Whether each of some files is there.

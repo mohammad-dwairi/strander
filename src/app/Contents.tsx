@@ -19,6 +19,7 @@ import { Banner } from "../components/Banner";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Menu, MenuItem, MenuLine, MenuSection } from "../components/Menu";
+import { asksForMenu, belowRow, rowOf } from "../components/treeRow";
 import {
   type Movable,
   pathTo,
@@ -245,10 +246,8 @@ export function Contents({
       "item" in target &&
       target.item.kind === "document";
     if (task === "present" && !isDocument) return;
-    if (task === "menu") {
-      const { left, bottom } = row.element.getBoundingClientRect();
-      setMenu({ id: row.id, at: { x: left + 24, y: bottom } });
-    } else if (typeof target === "string") return;
+    if (task === "menu") setMenu({ id: row.id, at: belowRow(row.element) });
+    else if (typeof target === "string") return;
     else if ("item" in target) onItem(task, target.item);
     else if (task === "rename" || task === "delete")
       onTask({ do: task, id: target.folder.id });
@@ -491,16 +490,9 @@ export function Contents({
   }
 }
 
-/** The row that something is in, with its id. Nothing for the space under the rows. */
-function rowOf(target: EventTarget) {
-  const element = (target as Element).closest<HTMLElement>("[data-key]");
-  return element ? { element, id: element.dataset.key! } : undefined;
-}
-
 /** What a key does with the row that has the focus. */
 function taskOf(event: KeyboardEvent) {
-  const { key, shiftKey } = event;
-  if (key === "ContextMenu" || (key === "F10" && shiftKey)) return "menu";
+  if (asksForMenu(event)) return "menu";
   const action = actionIn("contents", event);
   if (action === "duplicate") return "copy";
   if (
