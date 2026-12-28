@@ -33,7 +33,13 @@ import {
   unitOf,
   unitsOf,
 } from "./blocks";
-import { asCard, asLink, isLive, isOwn, type LivePart } from "../markdown/live";
+import {
+  type Form,
+  isLive,
+  isOwn,
+  type LivePart,
+  shownAs,
+} from "../markdown/live";
 import { isList, marks, nodes, taskAttrs } from "./schema";
 
 /** What a block can be turned into, and what can be put in with "/". */
@@ -258,29 +264,31 @@ export function linkAlone(state: EditorState) {
 }
 
 /** Shows what the link at the cursor leads to: in its place when it stands alone, and else below its block. */
-export const showAsCard: Command = (state, dispatch) => {
-  const link = linkAt(state);
-  if (!link || !isOwn(link.href)) return false;
-  const words = state.doc.textBetween(link.from, link.to).trim();
-  const part = { href: asCard(link.href), words };
-  if (!linkAlone(state)) return insertLive(part)(state, dispatch);
-  const { $from } = state.selection;
-  const live = nodes.live.create(part);
-  const { tr } = state;
-  tr.replaceWith($from.before(), $from.after(), live);
-  tr.setSelection(NodeSelection.create(tr.doc, $from.before()));
-  dispatch?.(tr.scrollIntoView());
-  return true;
-};
+export const showAs =
+  (form: Exclude<Form, "link">): Command =>
+  (state, dispatch) => {
+    const link = linkAt(state);
+    if (!link || !isOwn(link.href)) return false;
+    const words = state.doc.textBetween(link.from, link.to).trim();
+    const part = { href: shownAs(link.href, form), words };
+    if (!linkAlone(state)) return insertLive(part)(state, dispatch);
+    const { $from } = state.selection;
+    const live = nodes.live.create(part);
+    const { tr } = state;
+    tr.replaceWith($from.before(), $from.after(), live);
+    tr.setSelection(NodeSelection.create(tr.doc, $from.before()));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
 
 /** Makes the live part at a place a link again, with the cursor after it. */
-export const showAsLink =
+const showAsLink =
   (at: number): Command =>
   (state, dispatch) => {
     const node = state.doc.nodeAt(at);
     if (node?.type !== nodes.live) return false;
     const { href, words, title } = node.attrs as Record<string, string>;
-    const mark = marks.link.create({ href: asLink(href), title });
+    const mark = marks.link.create({ href: shownAs(href, "link"), title });
     const text = state.schema.text(words || "Link", [mark]);
     const { tr } = state;
     tr.replaceWith(at, at + node.nodeSize, nodes.paragraph.create(null, text));
@@ -289,13 +297,31 @@ export const showAsLink =
     return true;
   };
 
-/** Gives the live part at a place another address. */
+/** Gives the live part at a place another address, which can say that it is a link from now on. */
 export const changePart =
   (at: number, href: string): Command =>
   (state, dispatch) => {
+    if (state.doc.nodeAt(at)?.type !== nodes.live) return false;
+    if (!isLive(href)) return showAsLink(at)(state, dispatch);
+    dispatch?.(state.tr.setNodeAttribute(at, "href", href));
+    return true;
+  };
+
+/** Puts another link in the place of the live part, or its words alone when the person took the link away. */
+export const replacePart =
+  (at: number, { href, words }: LivePart): Command =>
+  (state, dispatch) => {
     const node = state.doc.nodeAt(at);
     if (node?.type !== nodes.live) return false;
-    dispatch?.(state.tr.setNodeAttribute(at, "href", href));
+    const text = (words: string, href: string) =>
+      state.schema.text(words, href ? [marks.link.create({ href })] : []);
+    const next = isLive(href)
+      ? nodes.live.create({ href, words })
+      : nodes.paragraph.create(
+          null,
+          text(words || (node.attrs.words as string) || "Link", href),
+        );
+    dispatch?.(state.tr.replaceWith(at, at + node.nodeSize, next));
     return true;
   };
 

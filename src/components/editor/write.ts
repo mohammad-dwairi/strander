@@ -17,7 +17,7 @@ import {
   toMarkdown,
 } from "mdast-util-to-markdown";
 import { Fragment, type Mark, type Node } from "prosemirror-model";
-import { asLink } from "../markdown/live";
+import { shownAs } from "../markdown/live";
 import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
 import { isList, marks, nodes } from "./schema";
@@ -182,7 +182,8 @@ function nest(pieces: readonly Piece[]): PhrasingContent[] {
 function paragraph(node: Node): Paragraph {
   const children = inline(node);
   const [link, ...others] = children;
-  if (link?.type === "link" && others.length === 0) link.url = asLink(link.url);
+  if (link?.type === "link" && others.length === 0)
+    link.url = shownAs(link.url, "link");
   return { type: "paragraph", children };
 }
 

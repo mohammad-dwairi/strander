@@ -184,17 +184,47 @@
   white-space: normal;
 }
 
-/* In sight once the part is what the person is at, beside it, so that nothing moves for it. */
-.asLink {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  padding-left: 6px;
-  opacity: 0;
+/* The box of a part says itself that it is selected. */
+.text .live:global(.ProseMirror-selectednode) {
+  background: none;
+  box-shadow: none;
 }
 
-.live:is(:hover, :focus-within, :global(.ProseMirror-selectednode)) .asLink {
-  opacity: 1;
+.live:global(.ProseMirror-selectednode) > section {
+  border-color: var(--accent);
+}
+
+/* A mark after a link, which opens its menu. It stands in the line like a letter. */
+.options {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  vertical-align: middle;
+}
+
+.options::after {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.options:hover {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
 }
 
 .handle {

@@ -291,9 +291,7 @@ describe("a link that stands alone", () => {
     await open();
     const part = await screen.findByRole("region", { name: "Payments" });
     await user.click(
-      await within(part).findByRole("button", {
-        name: "What it shows: In short",
-      }),
+      within(part).getByRole("button", { name: "Link options" }),
     );
     await user.click(
       await screen.findByRole("menuitem", { name: "Under way" }),
@@ -364,15 +362,33 @@ describe("a link that stands alone", () => {
     await open();
     const part = await screen.findByRole("region", { name: "Load test" });
 
+    // A press on the box and not on its name opens the menu.
+    await user.click(await within(part).findByText("It held."));
+    expect(
+      (await screen.findAllByRole("menuitem")).map((row) => row.textContent),
+    ).toEqual([
+      "Open",
+      "Change…",
+      "Copy link",
+      "Preview",
+      "Compact card",
+      "Link",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Compact card" }));
+    await saves(`[Load test](${OTHER}?as=card)`);
+    expect(within(part).queryByText("It held.")).toBeNull();
+
     await user.click(
-      within(part).getByRole("button", { name: "Show as link" }),
+      within(part).getByRole("button", { name: "Link options" }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Link" }));
     await saves(`[Load test](${OTHER}?as=link)`);
     expect(screen.queryByRole("region", { name: "Load test" })).toBeNull();
 
     await user.click(
-      await screen.findByRole("button", { name: "Show as card" }),
+      await screen.findByRole("button", { name: "Link options" }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Preview" }));
     await screen.findByRole("region", { name: "Load test" });
     await saves(`[Load test](${OTHER})`);
   });
@@ -390,6 +406,47 @@ describe("a link in a sentence", () => {
 
     await screen.findByRole("button", { name: "Close Load test" });
     expect(saved).toEqual([]);
+  });
+});
+
+describe("the menu of a link in a sentence", () => {
+  const openMenu = async () =>
+    user.click(await screen.findByRole("button", { name: "Link options" }));
+
+  it("should show what it leads to below the sentence, which keeps the link", async () => {
+    text = `See [the test](${OTHER}).`;
+    await open();
+    await openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Link" })).toBeNull();
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Compact card" }),
+    );
+
+    await screen.findByRole("region", { name: "Load test" });
+    await saves(`See [the test](${OTHER}).\n\n[the test](${OTHER}?as=card)`);
+  });
+
+  it("should open what it leads to", async () => {
+    text = `See [the test](${OTHER}).`;
+    await open();
+    await waitFor(() =>
+      expect(document.querySelector("[data-record]")).toBeTruthy(),
+    );
+    await openMenu();
+    await user.click(await screen.findByRole("menuitem", { name: "Open" }));
+
+    await screen.findByRole("button", { name: "Close Load test" });
+    expect(saved).toEqual([]);
+  });
+
+  it("should open by its keys for a card that is selected", async () => {
+    text = `[Load test](${OTHER})`;
+    const area = await open();
+    await screen.findByRole("region", { name: "Load test" });
+    // The card is all of the text, so it is what is selected.
+    fireEvent.keyDown(area, { key: "F10", shiftKey: true });
+
+    await screen.findByRole("menuitem", { name: "Compact card" });
   });
 });
 
@@ -448,10 +505,9 @@ describe("the choice of what to link to", () => {
     await open();
     const part = await screen.findByRole("region", { name: "Load test" });
     await user.click(
-      within(part).getByRole("button", { name: "Show as link" }),
+      within(part).getByRole("button", { name: "Link options" }),
     );
-
-    await user.click(await screen.findByRole("button", { name: "Change…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Change…" }));
     await user.click(
       await screen.findByRole("menuitem", { name: "Remove the link" }),
     );

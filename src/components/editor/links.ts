@@ -7,7 +7,7 @@ import {
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { type FileLinks, fileOf, noteOf } from "../markdown/fileLinks";
-import type { Live } from "../markdown/live";
+import { isOwn, type Live } from "../markdown/live";
 import { noteOfRecord, recordAt } from "../markdown/recordLinks";
 import { webAddress } from "../markdown/webAddress";
 import { linkAt, putLink } from "./commands";
@@ -49,6 +49,21 @@ function linksIn(doc: Node) {
 export const linkedFiles = (doc: Node) =>
   linksIn(doc).flatMap(({ href }) => fileOf(href) ?? []);
 
+/** What opens the menu of a link, which the editor draws: a press on the words leads to what they name. */
+function optionsButton() {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.tabIndex = -1;
+  button.className = styles.options;
+  // The focus stays in the text, and comes back to it from the menu.
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.contentEditable = "false";
+  button.dataset.linkOptions = "";
+  button.setAttribute("aria-label", "Link options");
+  button.title = "Link options (⇧F10)";
+  return button;
+}
+
 /** Where links lead to, after their words, as in a text that is only read. */
 function draw(doc: Node, files?: FileLinks, live?: Live) {
   const shown: Decoration[] = [];
@@ -80,19 +95,30 @@ function draw(doc: Node, files?: FileLinks, live?: Live) {
         );
     } else if (address && address !== words && address !== `${words}/`)
       text = ` (${address})`;
-    if (!text) continue;
-    shown.push(
-      Decoration.widget(
-        to,
-        () => {
-          const element = document.createElement("span");
-          element.className = styles.address;
-          element.textContent = text;
-          return element;
-        },
-        { side: 1, marks: [], key: text, ignoreSelection: true },
-      ),
-    );
+    if (text)
+      shown.push(
+        Decoration.widget(
+          to,
+          () => {
+            const element = document.createElement("span");
+            element.className = styles.address;
+            element.textContent = text;
+            return element;
+          },
+          { side: 1, marks: [], key: text, ignoreSelection: true },
+        ),
+      );
+    if (live && isOwn(href))
+      shown.push(
+        Decoration.widget(to, optionsButton, {
+          side: 2,
+          marks: [],
+          key: "options",
+          ignoreSelection: true,
+          // The cursor stays where it is.
+          stopEvent: () => true,
+        }),
+      );
   }
   return DecorationSet.create(doc, shown);
 }

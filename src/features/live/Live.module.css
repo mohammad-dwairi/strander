@@ -1,22 +1,38 @@
-/* Sizes are in letters, so that a part grows with the text around it when that is presented. */
+/* A box, so that what it shows is not taken for the words of the document. Sizes are in letters, so that a part grows with the text around it when that is presented. */
 .part {
   /* The headings of what is shown are smaller than those of the document around it. */
   --heading-size: 17px;
   --subheading-size: 15px;
 
   position: relative;
-  margin: 1.4em 0 1.6em;
+  margin: 1.2em 0 1.4em;
+  padding: 0 0.9em;
+  border: 1px solid var(--line-control);
+  border-radius: 10px;
+  background: var(--bg-raised);
   cursor: default;
   font-size: 1em;
   line-height: 1.5;
   white-space: normal;
 }
 
+.part[data-can-choose] {
+  cursor: pointer;
+}
+
+.part[data-can-choose]:hover {
+  border-color: var(--line-field);
+}
+
+.part > :last-child:not(.head) {
+  margin-bottom: 0.9em;
+}
+
 .head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 1.9em;
+  min-height: 2.6em;
 }
 
 .head > svg,
@@ -43,7 +59,8 @@
 }
 
 .name[data-hovered] {
-  background: var(--bg-row-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .name[data-focus-visible] {
@@ -67,38 +84,10 @@
   font-size: 0.87em;
 }
 
-/* What a tracker shows, which is in sight once the person is at it, or always when they chose it. */
-.view {
+.options {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 0 -6px;
-  padding: 1px 6px;
-  border: 0;
-  border-radius: 5px;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.view[data-quiet] {
-  opacity: 0;
-}
-
-.part:is(:hover, :focus-within) .view,
-.view[aria-expanded="true"] {
-  opacity: 1;
-}
-
-.view[data-hovered],
-.view[aria-expanded="true"] {
-  background: var(--bg-row-hover);
-}
-
-.view[data-focus-visible] {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  margin-right: -0.4em;
+  color: var(--text-muted);
 }
 
 .lost {
@@ -152,7 +141,6 @@
       transparent 1.4px
     )
     0 0 / 18px 18px;
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   mask-image: none;
 }
 
@@ -189,7 +177,8 @@
   background: var(--kind-tracker);
 }
 
-.tickets {
+/* A list of the text around it is further in. */
+.part .tickets {
   margin: 0;
   padding: 0;
   font-size: 0.93em;

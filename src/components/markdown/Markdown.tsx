@@ -105,7 +105,7 @@ function RecordLink({ href, children }: { href: string; children: ReactNode }) {
 
 /** Keeps the addresses of Strander's own too, which `Address` would not show and nothing else follows. */
 const urlTransform = (url: string) =>
-  isLive(url) ? url : defaultUrlTransform(url);
+  isOwn(url) ? url : defaultUrlTransform(url);
 
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
 const elements: Components = {

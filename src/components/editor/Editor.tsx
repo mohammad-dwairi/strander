@@ -1,7 +1,14 @@
 import type { Root } from "mdast";
-import { EditorState, Selection } from "prosemirror-state";
+import {
+  type Command,
+  EditorState,
+  NodeSelection,
+  Selection,
+  TextSelection,
+} from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
+  type KeyboardEvent,
   type MouseEvent,
   use,
   useCallback,
@@ -11,9 +18,9 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button, IconButton } from "../Button";
+import { Button } from "../Button";
 import { Markdown } from "../markdown/Markdown";
-import { LiveContext, type LivePart } from "../markdown/live";
+import { isOwn, LiveContext, type LivePart } from "../markdown/live";
 import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
@@ -21,10 +28,17 @@ import { BlockHandle } from "./BlockHandle";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
-import { changePart, showAsLink } from "./commands";
+import { changePart, linkAlone, linkAt, replacePart, showAs } from "./commands";
 import type { Level } from "./kinds";
+import { LinkMenu } from "./LinkMenu";
 import { LiveView } from "./LiveView";
-import { linkedFiles, linkedRecords, setLinks } from "./links";
+import {
+  chooseLink,
+  linkedFiles,
+  linkedRecords,
+  openLink,
+  setLinks,
+} from "./links";
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open } from "./read";
@@ -92,19 +106,18 @@ export function Editor({ text, onChange, ...props }: EditorProps) {
   );
 }
 
-/** Makes a link of the live part that is drawn in a place. */
-function showAsLinkIn(view: EditorView, place: HTMLElement) {
+/** Does something with the live part that is drawn in a place, if it is still there. */
+function atPart(
+  view: EditorView,
+  place: HTMLElement,
+  command: (at: number) => Command,
+) {
+  let found: number | undefined;
   view.state.doc.forEach((_, at) => {
-    if (view.nodeDOM(at) === place) showAsLink(at)(view.state, view.dispatch);
+    if (view.nodeDOM(at) === place) found = at;
   });
+  if (found !== undefined) command(found)(view.state, view.dispatch);
   view.focus();
-}
-
-function changePartIn(view: EditorView, place: HTMLElement, href: string) {
-  view.state.doc.forEach((_, at) => {
-    if (view.nodeDOM(at) === place)
-      changePart(at, href)(view.state, view.dispatch);
-  });
 }
 
 /** A text that would hold the window as an editor: to read, or to write with its signs. */
@@ -264,6 +277,44 @@ function Surface({
     if (view) mark(view, marked);
   }, [view, marked]);
 
+  /** Where the menu of the link that the cursor is in was asked for. */
+  const [optionsAt, setOptionsAt] = useState<{ x: number; y: number }>();
+  const link = optionsAt && linkAt(state);
+  const run = (command: Command) => {
+    if (!view) return;
+    command(view.state, view.dispatch);
+    view.focus();
+  };
+  function onClick({ target }: MouseEvent) {
+    const button = (target as Element).closest("[data-link-options]");
+    if (!view || !button || !view.dom.contains(button)) return;
+    const { left, bottom } = button.getBoundingClientRect();
+    const { doc, tr } = view.state;
+    const at = view.posAtDOM(button, 0);
+    view.dispatch(tr.setSelection(TextSelection.near(doc.resolve(at), -1)));
+    view.focus();
+    setOptionsAt({ x: left, y: bottom });
+  }
+  /** ⇧F10 opens the menu of the link that the cursor is in, or of the part that is selected. */
+  function onKeyDown(event: KeyboardEvent) {
+    const isAsked =
+      (event.key === "F10" && event.shiftKey) || event.key === "ContextMenu";
+    if (!view || !live || !isAsked) return;
+    const { selection } = view.state;
+    if (selection instanceof NodeSelection) {
+      const button = (view.nodeDOM(selection.from) as Element).querySelector(
+        "[data-part-options]",
+      );
+      if (!(button instanceof HTMLElement)) return;
+      event.preventDefault();
+      button.click();
+    } else if (isOwn(linkAt(view.state)?.href)) {
+      event.preventDefault();
+      const { left, bottom } = view.coordsAtPos(selection.from);
+      setOptionsAt({ x: left, y: bottom });
+    }
+  }
+
   const files = use(FileLinksContext);
   const ask = files?.ask;
   useEffect(() => ask?.(linkedFiles(state.doc)), [ask, state.doc]);
@@ -289,6 +340,8 @@ function Surface({
       data-page={isPage || undefined}
       data-in-card={isInCard || undefined}
       onMouseDown={onMouseDown}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
     >
       <div ref={mount} />
       {view && (
@@ -300,6 +353,22 @@ function Surface({
             offer={{ level, hasScreens, hasLive: live !== undefined }}
           />
           <FormatBar view={view} state={state} />
+          {link && (
+            <LinkMenu
+              at={optionsAt}
+              href={link.href}
+              words={state.doc.textBetween(link.from, link.to)}
+              isInText={!linkAlone(state)}
+              onOpen={openLink(state) ? () => run(openLink) : undefined}
+              onShow={
+                showAs("whole")(state)
+                  ? (form) => form !== "link" && run(showAs(form))
+                  : undefined
+              }
+              onReplace={() => void chooseLink(view)}
+              onClose={() => setOptionsAt(undefined)}
+            />
+          )}
         </>
       )}
       {isFull && (
@@ -314,20 +383,13 @@ function Surface({
             <Markdown text={drawing} level={level} />
           ) : (
             live?.draw(drawing, {
-              beside: (
-                <div className={styles.asLink}>
-                  <IconButton
-                    icon="link"
-                    label="Show as link"
-                    onPress={() => {
-                      if (view) showAsLinkIn(view, place);
-                    }}
-                  />
-                </div>
-              ),
-              onChange: (href) => {
-                if (view) changePartIn(view, place, href);
-              },
+              onChange: (href) =>
+                view && atPart(view, place, (at) => changePart(at, href)),
+              onReplace: () =>
+                void live.choose(drawing.href).then((link) => {
+                  if (link && view && !view.isDestroyed)
+                    atPart(view, place, (at) => replacePart(at, link));
+                }),
             })
           ),
           place,

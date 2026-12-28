@@ -84,7 +84,7 @@ export function LiveParts({
         const record = recordAt(href);
         const file = fileOf(href) ?? "";
         return (
-          <Controls value={controls}>
+          <Controls value={{ ...controls, href, words }}>
             {record ? (
               <LiveRecord
                 key={record.id}

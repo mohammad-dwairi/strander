@@ -312,6 +312,27 @@ describe("the clipboard", () => {
     expect(now()).toBe("a **b**\n\n- c");
   });
 
+  it("should keep a link in the sentence that it is pasted into, and show it on a line of its own", () => {
+    const link =
+      "[the test](strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f)";
+    start("One two^ three.");
+    paste({ "text/plain": `${link}\n` });
+    expect(now()).toBe(`One two${link} three.`);
+
+    start("One two^");
+    paste({ "text/plain": ` ${link}` });
+    expect(now()).toBe(`One two ${link}`);
+
+    start("- One^");
+    paste({ "text/plain": link });
+    expect(now()).toBe(`- One${link}`);
+
+    start("");
+    paste({ "text/plain": link });
+    expect(view.state.doc.firstChild!.type.name).toBe("live");
+    expect(now()).toBe(link);
+  });
+
   it("should keep its signs in code", () => {
     start("```\na^\n```");
     paste({ "text/plain": "**b**\n- c" });

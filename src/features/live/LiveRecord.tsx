@@ -1,9 +1,7 @@
 import { type ReactNode, use } from "react";
-import { Button } from "react-aria-components";
-import { Icon } from "../../components/Icon";
-import { Menu, MenuItem } from "../../components/Menu";
+import { MenuItem, MenuLine, MenuSection } from "../../components/Menu";
 import { FileLinksContext } from "../../components/markdown/fileLinks";
-import { LiveContext } from "../../components/markdown/live";
+import { LiveContext, shownAs } from "../../components/markdown/live";
 import type { FoundRecord } from "../../ipc/types/FoundRecord";
 import type { TrackerAt } from "../../ipc/types/TrackerAt";
 import { ItemContent } from "../canvas/ItemContent";
@@ -16,7 +14,7 @@ import { useWork } from "../trackers/queries";
 import type { Work } from "../trackers/work";
 import { errorWords } from "../words";
 import styles from "./Live.module.css";
-import { Controls, Nothing, Part, type PartProps } from "./Part";
+import { Controls, Nothing, Part, type PartProps, useIsCompact } from "./Part";
 import { useLookedUp } from "./queries";
 import {
   partsOfTracker,
@@ -139,7 +137,7 @@ export function LiveRecord({
   }
 }
 
-type OfTracker = Omit<PartProps, "icon" | "knot" | "children"> & {
+type OfTracker = Omit<PartProps, "icon" | "knot" | "children" | "choices"> & {
   readonly tracker: TrackerAt;
 };
 
@@ -173,7 +171,8 @@ function LiveTracker({
   ...part
 }: OfTracker & { readonly href: string }) {
   const view = viewIn(href);
-  const onChange = use(Controls)?.onChange;
+  const { onChange } = use(Controls);
+  const isCompact = useIsCompact();
   const { works, error } = useWork([tracker]);
   const work = works.get(tracker.id);
   const parts = work && partsOfTracker(work, view);
@@ -186,33 +185,28 @@ function LiveTracker({
         <>
           {fact}
           {parts?.sprint && <span>Sprint {parts.sprint.number}</span>}
-          {work && onChange ? (
-            <Menu
-              label="What it shows"
-              trigger={
-                <Button
-                  aria-label={`What it shows: ${viewName(view)}`}
-                  data-quiet={!view || undefined}
-                  className={styles.view}
-                >
-                  {viewName(view)}
-                  <Icon name="chevron-down" />
-                </Button>
-              }
-            >
+          {view && !isCompact && <span>{viewName(view)}</span>}
+        </>
+      }
+      choices={
+        work &&
+        onChange && (
+          <>
+            <MenuLine />
+            <MenuSection title="In the preview">
               {[undefined, ...viewsOf(work)].map((one) => (
                 <MenuItem
                   key={one ?? "short"}
                   name={viewName(one)}
-                  isCurrent={one === view}
-                  onAction={() => onChange(withView(href, one))}
+                  isCurrent={!isCompact && one === view}
+                  onAction={() =>
+                    onChange(withView(shownAs(href, "whole"), one))
+                  }
                 />
               ))}
-            </Menu>
-          ) : (
-            view && <span>{viewName(view)}</span>
-          )}
-        </>
+            </MenuSection>
+          </>
+        )
       }
     >
       {error && !work && <p className={styles.rest}>{errorWords(error)}</p>}
