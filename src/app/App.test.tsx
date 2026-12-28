@@ -755,18 +755,21 @@ describe("a project", () => {
       await user.click(await screen.findByRole("menuitem", { name }));
     };
     const kept = () =>
-      ["document-texture", "document-cable"].map((key) =>
+      ["document-texture", "document-cable", "document-width"].map((key) =>
         localStorage.getItem(key),
       );
     await show();
     expect(kept()).not.toContain("on");
     await press("Paper texture");
-    expect(kept()).toEqual(["on", "off"]);
+    expect(kept()).toEqual(["on", "off", "normal"]);
     await press("Cable to what it shows");
-    expect(kept()).toEqual(["on", "on"]);
+    expect(kept()).toEqual(["on", "on", "normal"]);
+    await press("Full width");
+    expect(kept()).toEqual(["on", "on", "full"]);
+    await press("Normal");
     await press("Paper texture");
     await press("Cable to what it shows");
-    expect(kept()).toEqual(["off", "off"]);
+    expect(kept()).toEqual(["off", "off", "normal"]);
   });
 
   it("should have a home with its name and what it is about", async () => {

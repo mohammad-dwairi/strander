@@ -20,12 +20,13 @@ export function ItemPage({ place, writings }: ItemPageProps) {
   const fresh = useFreshParts(place.id);
   const { writing, failure, onRetry } = useWriting(place, writings);
   const content = writing?.draft.content;
-  const { hasTexture, hasCable } = useLook(content && lookOf(content));
+  const { hasTexture, hasCable, width } = useLook(content && lookOf(content));
   return (
     <div data-texture={hasTexture || undefined} className={styles.ground}>
       <article
         data-kind={content?.kind}
         data-cable={hasCable || undefined}
+        data-width={width}
         className={styles.page}
       >
         {hasCable && <Cable />}

@@ -169,6 +169,23 @@ pub struct Look {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cable: Option<bool>,
+    /// How wide it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub width: Option<Width>,
+}
+
+/// How wide a plan, a document or a scratch is, where its place has the room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "kebab-case")]
+#[ts(export)]
+pub enum Width {
+    /// As wide as lines are read well.
+    Normal,
+    /// With more room for tables and for what it shows.
+    Wide,
+    /// All of its place.
+    Full,
 }
 
 impl Look {
@@ -386,14 +403,19 @@ mod tests {
             for look in [
                 json!({"texture": true}),
                 json!({"texture": false, "cable": true}),
+                json!({"width": "normal"}),
+                json!({"cable": true, "width": "wide"}),
+                json!({"width": "full"}),
             ] {
                 content["look"] = look;
                 assert_eq!(same(&content), content);
             }
             content["look"] = json!({});
             assert!(same(&content).get("look").is_none());
-            content["look"] = json!({"font": "Inter"});
-            assert!(from_value::<Content>(content).is_err());
+            for look in [json!({"font": "Inter"}), json!({"width": "900px"})] {
+                content["look"] = look;
+                assert!(from_value::<Content>(content.clone()).is_err());
+            }
         }
     }
 

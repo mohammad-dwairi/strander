@@ -299,6 +299,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the size of its headings, `--heading-size`, so a panel, a comment and a card keep small ones. Two things are off until the person turns them on: the texture of smooth
   paper, `--ground-document`, and the cable. The menu of the gear has the default of each, for all plans, documents and scratches on this Mac. The menu of one has them under "Look", for it alone: `Look` in
   `records/item.rs` keeps only what was chosen, and the rest goes along with the default. An AI app neither reads nor changes it.
+- **The width of a document** is a part of its look: normal, which is the one from the start, wide, or all of its place, `--column` in `ItemPage.module.css`. No text gets wider than its place, so beside another side of
+  the page all three can be the same. A copy for others and a presentation have their own width.
 - **The cable** down the side of a document has a strand for each live part, in the colour of its kind, which leaves it where that part stands, `features/live/Cable.tsx`. `strands.ts` works out
   the way of each one. It is decoration: it says nothing that the text does not, no screen reader reads it, and it is not there where the page is narrow.
 - **A copy for others**, `features/copies/`, is made of a document with "Save a copy…" in its menu: a web page in one file, Markdown, or what the dialog of the system to print makes a PDF

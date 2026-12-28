@@ -9,7 +9,11 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { chooseCable, chooseTexture } from "../components/appearance";
+import {
+  chooseCable,
+  chooseTexture,
+  chooseWidth,
+} from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
@@ -402,6 +406,18 @@ describe("a link that stands alone", () => {
       chooseTexture(false);
     });
     expect(has()).toEqual([false, false, false]);
+
+    // Its width, from the default to one of its own and back.
+    const { dataset } = page;
+    expect(dataset.width).toBe("normal");
+    await choose("Width", "Wide");
+    await looks({ width: "wide" });
+    act(() => chooseWidth("full"));
+    expect(dataset.width).toBe("wide");
+    await choose("Width", "Default (full width)");
+    expect(dataset.width).toBe("full");
+    act(() => chooseWidth("normal"));
+    expect(dataset.width).toBe("normal");
   });
 
   it("should say that what it leads to is gone", async () => {
