@@ -1193,6 +1193,16 @@ impl Records {
             .await
     }
 
+    /// Writes a copy of what is in Strander for others to where the person chose, in the place of the file that is there.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file cannot be written, and when it would be one of Strander's own.
+    pub async fn save_file(&self, bytes: Vec<u8>, to: PathBuf) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.write_where_chosen(&mut bytes.as_slice(), &to))
+            .await
+    }
+
     /// Makes a file of an attachment for another app to open, and gives its path. It is there until the next launch.
     ///
     /// # Errors

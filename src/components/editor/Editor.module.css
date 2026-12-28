@@ -219,6 +219,12 @@
   stroke-width: 2.2;
 }
 
+/* The strand of a card ends below it, and gives way while it is there. */
+:global([data-cable]) .handle:not(:hover) {
+  background: var(--bg-panel);
+  box-shadow: 2px 0 var(--bg-panel);
+}
+
 .handle:hover {
   background: var(--bg-row-hover);
 }

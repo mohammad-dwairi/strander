@@ -51,7 +51,7 @@ crates/core/        strander-core: everything Strander does without a window. It
     store/update.rs the steps from one version of the database to the next
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
-  src/pages.rs      what a page of HTML becomes when it is drawn: one sealed file, with the look in `pages/`
+  src/pages.rs      what a page of HTML becomes when it is drawn or saved, and a copy of a document: one sealed file, with the look in `pages/`
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
 crates/agents/      strander-agents: what AI apps on this Mac may do here, without a window
@@ -243,6 +243,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   all documents on this Mac: the texture of smooth paper, `--ground-document`, and the cable.
 - **The cable** down the side of a document has a strand for each live part, in the colour of its kind, which leaves it where that part stands, `features/live/Cable.tsx`. `strands.ts` works out
   the way of each one. It is decoration: it says nothing that the text does not, no screen reader reads it, and it is not there where the page is narrow.
+- **A copy for others**, `features/copies/`, is made of a document with "Save a copy…" in its menu: a web page in one file, Markdown, or what the dialog of the system to print makes a PDF
+  of. The view shows the copy as others get it, on light ground in either theme, `showOnPaper`. What it shows of Strander is in it as it is now, with the day, and never changes after that.
+  The person sees a list of these first and takes out what others should not see. Code is out until they say so. A web page is what the window drew, `snapshot.ts`, with the rules of
+  style that it needs, so a new live part is in it by itself. In Markdown it is written out, `markdown.ts`: a new one needs its words there. A page of HTML has one kind of copy, the page itself.
 - **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
@@ -517,6 +521,8 @@ the browser for a page of GitHub.
 - A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
   No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
   100 MB, and never a folder, a pipe or a device. A copy is never saved over Strander's own files.
+- A copy for others leaves Strander the same way: the person says where it goes in the dialog of the system, and nothing is sent. A web page has its own policy in it, so that no code runs in it
+  and it loads nothing in any browser, and neither an address of Strander nor an id. `e2e/copies.e2e.ts` looks for them.
 - An attached file is opened when the person asks for it, and by no text, link or launch. `files.rs` hands it to the system, without a shell.
   Only the kinds in `OPENED` of `records/attachment.rs` are opened, which are the ones that an app shows: never a program, a script, an
   installer, a page or a drawing that a browser would run, or a document with macros. A kind that is not listed can only be saved. The app gets a

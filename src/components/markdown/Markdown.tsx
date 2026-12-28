@@ -15,7 +15,7 @@ import ReactMarkdown, {
 } from "react-markdown";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
-import { isLive, LiveContext, type LivePart } from "./live";
+import { isLive, isOwn, LiveContext, type LivePart } from "./live";
 import { noteOfRecord, recordAt } from "./recordLinks";
 import { FileLinksContext, fileOf, noteOf } from "./fileLinks";
 import styles from "./Markdown.module.css";
@@ -186,6 +186,37 @@ function linkAlone(node: Props<"p">["node"]): LivePart | undefined {
   return typeof href === "string" && isLive(href)
     ? { href, words: wordsOf(link).trim() }
     : undefined;
+}
+
+/** A link of Strander in a text, with where it is written there. */
+export interface PlacedLink extends LivePart {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The links of a text that lead to something of Strander: those that stand alone and are drawn as that, and the others. */
+export function ownLinksIn(tree: Root) {
+  const alone: PlacedLink[] = [];
+  const others: PlacedLink[] = [];
+  const add = (all: PlacedLink[], node: ElementContent, link: LivePart) => {
+    const [from, to] = [node.position?.start, node.position?.end];
+    if (from?.offset !== undefined && to?.offset !== undefined)
+      all.push({ ...link, from: from.offset, to: to.offset });
+  };
+  const visit = (node: ElementContent) => {
+    if (node.type !== "element") return;
+    const { href } = node.properties;
+    if (node.tagName === "a" && typeof href === "string" && isOwn(href))
+      add(others, node, { href, words: wordsOf(node).trim() });
+    else node.children.forEach(visit);
+  };
+  for (const node of tree.children) {
+    if (node.type !== "element") continue;
+    const link = node.tagName === "p" ? linkAlone(node) : undefined;
+    if (link) add(alone, node, link);
+    else visit(node);
+  }
+  return { alone, others };
 }
 
 const wordsOf = (node: ElementContent): string =>

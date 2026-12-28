@@ -90,6 +90,15 @@ impl Store {
         to: &Path,
     ) -> Result<(), RecordError> {
         let mut from = self.open_copy(at, ticket, id)?.1;
+        self.write_where_chosen(&mut from, to)
+    }
+
+    /// Writes a file to where the person chose, in the place of the one that is there.
+    pub(in crate::records) fn write_where_chosen(
+        &self,
+        from: &mut impl Read,
+        to: &Path,
+    ) -> Result<(), RecordError> {
         // Strander's own files are changed by nothing else, by a link to one of them neither.
         let own = self.data_folder.canonicalize().map_err(on_disk)?;
         let is_own = |path: &Path| path.canonicalize().is_ok_and(|path| path.starts_with(&own));
@@ -98,11 +107,11 @@ impl Store {
         }
         // Not by way of a file beside it: macOS allows Strander the one that the person chose, and asks about any other.
         let not_saved = |error: io::Error| {
-            log::warn!("An attached file could not be saved: {error}");
+            log::warn!("A file could not be saved: {error}");
             RecordError::AttachmentNotSaved
         };
         let file = File::create(to).map_err(not_saved)?;
-        write_out(&mut from, file, to).map_err(|error| {
+        write_out(from, file, to).map_err(|error| {
             // A part of a file would pass for the whole one.
             fs::remove_file(to).ok();
             not_saved(error)
@@ -260,7 +269,7 @@ fn remove_folder(folder: &Path) -> io::Result<()> {
 
 /// Writes a file that leaves Strander, and tells macOS that it came from elsewhere, as a browser does with a download: the
 /// system and the apps are as careful with it then as they were before it was attached.
-fn write_out(from: &mut File, mut file: File, to: &Path) -> io::Result<()> {
+fn write_out(from: &mut impl Read, mut file: File, to: &Path) -> io::Result<()> {
     io::copy(from, &mut file)?;
     if cfg!(target_os = "macos") {
         let now = OffsetDateTime::now_utc().unix_timestamp();

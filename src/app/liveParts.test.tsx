@@ -13,6 +13,7 @@ import { chooseCable } from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
+import type { CopyToSave } from "../ipc/types/CopyToSave";
 import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
 import type { RecordOfWorkspace } from "../ipc/types/RecordOfWorkspace";
@@ -112,12 +113,14 @@ let text: string;
 let files: string[];
 let linked: unknown[];
 let saved: ItemChange[];
+let copied: CopyToSave | undefined;
 
 beforeEach(() => {
   localStorage.clear();
   text = "";
   files = [PRICE, "src/PriceList.java"];
   saved = [];
+  copied = undefined;
   linked = [codebase];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
@@ -200,6 +203,9 @@ beforeEach(() => {
             content: { kind: "document", text, screens: "headings" },
           },
         };
+      case "save_copy":
+        copied = args as CopyToSave;
+        return true;
       case "change_item": {
         const change = args as ItemChange;
         saved.push(change);
@@ -430,5 +436,59 @@ describe("the choice of what to link to", () => {
     );
 
     await saves("Load test");
+  });
+});
+
+describe("a copy for others", () => {
+  it("should have what the document shows but code, until the person says so", async () => {
+    text = `See [it](${OTHER}).\n\n[Pay](${TRACKER})\n\n[Price.java](strander://code/shop/src/Price.java)\n\nAfter`;
+    await open();
+    const openCopy = async () => {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "Save a copy…" }),
+      );
+      return screen.findByRole("dialog", { name: "Save a copy" });
+    };
+    const root = document.documentElement;
+    const theme = root.dataset.theme;
+
+    const view = await openCopy();
+    expect(root.dataset.theme).toBe("light");
+    const code = await within(view).findByRole("checkbox", {
+      name: "Price.java",
+    });
+    expect(code).toHaveProperty("checked", false);
+    await user.click(within(view).getByRole("radio", { name: /^Markdown/ }));
+    await user.click(
+      within(view).getByRole("button", { name: "Save Markdown…" }),
+    );
+
+    await waitFor(() => expect(copied?.title).toBe("Prices"));
+    const written = (copied!.copy as { text: string }).text;
+    expect(written).toMatch(
+      /^# Prices\n\nSee it\.\n\n> \*\*Payments\*\*, as of /,
+    );
+    expect(written).toContain("> - PAY-2 Show the fee (In progress)\n");
+    expect(written).toMatch(/\n\nAfter\n$/);
+    expect(written).not.toMatch(/Price\.java|strander:/);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Save a copy" })).toBeNull(),
+    );
+    expect(root.dataset.theme).toBe(theme);
+
+    const again = await openCopy();
+    await user.click(
+      await within(again).findByRole("checkbox", { name: "Price.java" }),
+    );
+    await user.click(within(again).getByRole("radio", { name: /^Markdown/ }));
+    await user.click(
+      within(again).getByRole("button", { name: "Save Markdown…" }),
+    );
+    await waitFor(() =>
+      expect((copied!.copy as { text: string }).text).toContain(
+        `> \`\`\`\n> // ${PRICE}`,
+      ),
+    );
   });
 });

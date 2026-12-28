@@ -13,6 +13,9 @@ use regex::{Captures, Regex};
 /// opens nothing, also when it is loaded on its own.
 pub const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; webrtc 'block'; sandbox";
 
+/// The same for a file that leaves Strander, which says it itself. A frame in it holds to it too.
+const SAVED_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'";
+
 /// What else is said with every page. No name of a server that is written in one is looked up.
 pub const HEADERS: [(&str, &str); 4] = [
     ("Content-Type", "text/html; charset=utf-8"),
@@ -24,6 +27,8 @@ pub const HEADERS: [(&str, &str); 4] = [
 /// The colours of Strander, by the names that they have in the app.
 const TOKENS: &str = include_str!("../../../src/styles/tokens.css");
 const STYLE: &str = include_str!("pages/page.css");
+/// The colours of code, which a copy of a document can have in it.
+const CODE: &str = include_str!("../../../src/styles/codeThemes.css");
 
 /// The typefaces of Strander, as they are in the packages that the page of the app has them from.
 const FONTS: [(&str, u16, &[u8]); 3] = [
@@ -71,17 +76,89 @@ pub struct Look<'l> {
 /// Two elements act on the network where no policy holds them: `link`, which connects to a server ahead of time, and `meta`,
 /// which can turn the look-up of names on. A page needs neither, so both are elements that nobody knows.
 #[must_use]
-pub fn whole(html: &str, Look { is_light, project }: Look<'_>) -> String {
+pub fn whole(html: &str, look: Look<'_>) -> String {
+    file(&harmless(html), look, "")
+}
+
+/// Such a file to keep or to send to somebody, in the light theme, as on paper. It has its own policy in it.
+#[must_use]
+pub fn saved(title: &str, html: &str, project: Option<&str>) -> String {
+    saved_with(title, &harmless(html), project, "")
+}
+
+/// The frame of a page in what the window drew of a document.
+static FRAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(?s)<iframe [^>]*?src=\"page://localhost/([^/\"]+)/([^/\"]+)/([^/\"?]+)[^\"]*\"[^>]*></iframe>")
+        .expect("the pattern is valid")
+});
+
+/// The pages of HTML that stand in a copy, each by its workspace, its project or "-", and its id.
+#[must_use]
+pub fn pages_in(drawn: &str) -> Vec<[String; 3]> {
+    (FRAME.captures_iter(drawn))
+        .map(|found| [1, 2, 3].map(|at| found[at].to_owned()))
+        .collect()
+}
+
+/// The file of a document: `drawn` is what the window drew of it and `style` the rules for that. Each page of HTML in it
+/// is put into its frame, by what `read` gives for its id, so that the file has everything in it.
+#[must_use]
+pub fn document(
+    title: &str,
+    drawn: &str,
+    style: &str,
+    project: Option<&str>,
+    read: impl Fn(&str) -> Option<String>,
+) -> String {
+    let look = Look {
+        is_light: true,
+        project,
+    };
+    let drawn = harmless(drawn);
+    let drawn = FRAME.replace_all(&drawn, |found: &Captures<'_>| {
+        let page = read(&found[3]).map_or_else(String::new, |html| escaped(&whole(&html, look)));
+        format!(
+            "<iframe sandbox=\"\" style=\"display:block;width:100%;height:100%;border:0\" srcdoc=\"{page}\"></iframe>"
+        )
+    });
+    // No rule has this sign in it, and with it one could end the styles.
+    let style = format!("{CODE}{}", style.replace('<', ""));
+    saved_with(title, &drawn, project, &style)
+}
+
+fn saved_with(title: &str, html: &str, project: Option<&str>, style: &str) -> String {
+    let head = format!(
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"{SAVED_POLICY}\">\n<title>{}</title>\n<style>\n{style}</style>\n",
+        escaped(title)
+    );
+    let look = Look {
+        is_light: true,
+        project,
+    };
+    file(html, look, &head)
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn harmless(html: &str) -> Cow<'_, str> {
     static ACTING: LazyLock<Regex> =
         LazyLock::new(|| Regex::new("(?i)<(link|meta)").expect("the pattern is valid"));
+    ACTING.replace_all(html, "<x-$1")
+}
+
+fn file(html: &str, Look { is_light, project }: Look<'_>, head: &str) -> String {
     let theme = if is_light { "light" } else { "dark" };
     let project = project
         .filter(|name| name.bytes().all(|sign| sign.is_ascii_lowercase()))
         .map(|name| format!(" data-project=\"{name}\""))
         .unwrap_or_default();
-    let html = ACTING.replace_all(html, "<x-$1");
     format!(
-        "<!doctype html>\n<html lang=\"en\" data-theme=\"{theme}\"{project}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<style>\n{}</style>\n</head>\n<body>\n{html}\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\" data-theme=\"{theme}\"{project}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<style>\n{}</style>\n{head}</head>\n<body>\n{html}\n</body>\n</html>\n",
         *LOOK
     )
 }
@@ -110,6 +187,23 @@ pub fn words(html: &str) -> String {
         }
     });
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A name for the file of something that a person gave a name, with what every disk takes, such as `Load test.html`.
+#[must_use]
+pub fn file_name(title: &str, ending: &str) -> String {
+    let name: String = (title.chars())
+        .map(|sign| match sign {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
+            sign if sign.is_control() => ' ',
+            sign => sign,
+        })
+        .filter(|sign| !matches!(sign, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+        .take(100)
+        .collect();
+    let name = name.trim().trim_start_matches('.').trim();
+    let name = if name.is_empty() { "Copy" } else { name };
+    format!("{name}.{ending}")
 }
 
 #[cfg(test)]
@@ -163,5 +257,37 @@ mod tests {
         let html = "<!doctype html><title>T</title><style>p { color: red }</style><!-- no --><h1>Fish &amp; chips</h1>\n<p class=\"a\">Cost  <b>4&nbsp;€</b> &euro; 1 < 2</p><script>let x</script>";
 
         assert_eq!(words(html), "Fish & chips Cost 4 € &euro; 1 < 2");
+    }
+
+    #[test]
+    fn should_keep_a_document_with_everything_that_is_in_it() {
+        let frame = "<iframe title=\"P\" src=\"page://localhost/w1/-/p1?theme=light&amp;revision=1\" class=\"f\"></iframe>";
+        let drawn = format!("<h1>A</h1>{frame}<link href=x>");
+        assert_eq!(pages_in(&drawn), [["w1", "-", "p1"].map(str::to_owned)]);
+
+        let file = document(
+            "A \"B\" </title>",
+            &drawn,
+            ".f { color: red }</style><script>",
+            Some("teal"),
+            |id| (id == "p1").then(|| "<p>Price \"4\"</p>".to_owned()),
+        );
+
+        assert!(file.contains("data-theme=\"light\" data-project=\"teal\""));
+        assert!(file.contains("<title>A &quot;B&quot; &lt;/title&gt;</title>"));
+        assert!(
+            file.contains("http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';")
+        );
+        assert!(file.contains("srcdoc=\"&lt;!doctype html&gt;"));
+        assert!(file.contains("&lt;p&gt;Price &quot;4&quot;&lt;/p&gt;"));
+        assert!(!file.contains("page://") && !file.contains("<script") && file.contains("<x-link"));
+        assert!(file.contains("--code-keyword"));
+    }
+
+    #[test]
+    fn should_name_a_file_so_that_every_disk_takes_it() {
+        assert_eq!(file_name("Load test 🎉", "html"), "Load test 🎉.html");
+        assert_eq!(file_name("../a/b: c\n", "md"), "-a-b- c.md");
+        assert_eq!(file_name(" .. ", "md"), "Copy.md");
     }
 }
