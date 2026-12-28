@@ -10,10 +10,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Screen, ScreenProps } from "../components/terminal/screen";
 import { noteOtherWindows } from "../ipc/commands";
+import { trackerTabId } from "../features/trackers/places";
+import type { Codebase } from "../ipc/types/Codebase";
 import type { NewsSince } from "../ipc/types/NewsSince";
 import type { Project } from "../ipc/types/Project";
 import type { WindowNews } from "../ipc/types/WindowNews";
 import type { WindowStart } from "../ipc/types/WindowStart";
+import type { Tracker } from "../ipc/types/Tracker";
 import type { Workspace } from "../ipc/types/Workspace";
 import { App } from "./App";
 
@@ -51,6 +54,28 @@ const garden: Project = {
   ...checkout,
   id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e02",
   details: { name: "Garden", description: "" },
+};
+
+const shop: Codebase = {
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec1",
+  folder: "/Users/dana/shop",
+  createdAt: "2026-12-01T08:00:00Z",
+  readsWorktrees: false,
+  pullRequestsOf: null,
+};
+const docs: Codebase = {
+  ...shop,
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec2",
+  folder: "/Users/dana/docs",
+};
+const payments: Tracker = {
+  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed1",
+  revision: 1,
+  key: "PAY",
+  details: { name: "Payments", usesSprints: false },
+  columns: [{ id: "todo", name: "To do", meaning: "to-do" }],
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
 };
 
 const user = userEvent.setup();
@@ -107,6 +132,12 @@ beforeEach(() => {
       case "note_open":
       case "tell_windows":
         return null;
+      case "list_codebases":
+        return [shop, docs];
+      case "list_trackers":
+        return [{ tracker: payments, open: 0 }];
+      case "read_board":
+        return { tracker: payments, sprints: [], tickets: [] };
       default:
         if (command.startsWith("list_")) return [];
         throw { kind: "user", code: "app.internal", message: command };
@@ -141,6 +172,35 @@ describe("a window that was opened beside another one", () => {
       null,
     );
     expect(localStorage.getItem(key)).toBe(JSON.stringify([garden.id]));
+  });
+
+  it("should begin with the files of its codebase, and change nothing in the others", async () => {
+    beginAt({ workspace: acme.id, project: checkout.id, codebase: docs.id });
+    render(<App />);
+
+    const code = await screen.findByRole("region", { name: "Code" });
+    expect(await within(code).findByText("docs")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Contents" })).toBe(null);
+    const kept = Object.values({ ...localStorage });
+    expect(kept.filter((one) => String(one).includes(docs.id))).toEqual([]);
+  });
+
+  it("should begin with its tracker, with all the room for the board", async () => {
+    beginAt({
+      workspace: acme.id,
+      project: checkout.id,
+      tab: trackerTabId({ trackerId: payments.id }),
+    });
+    render(<App />);
+
+    await waitFor(() => expect(title()).toBe("Payments"));
+    expect(document.title).toBe("Checkout speed – Payments");
+    expect(screen.queryByRole("region", { name: "Trackers" })).toBe(null);
+
+    await user.keyboard("{Shift>}{F4}{/Shift}");
+    await waitFor(() =>
+      expect(opened[0]?.tabId).toBe(trackerTabId({ trackerId: payments.id })),
+    );
   });
 
   it("should read again what another window changed", async () => {

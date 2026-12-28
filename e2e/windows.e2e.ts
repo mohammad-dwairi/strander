@@ -20,6 +20,20 @@ const call = (command: string, args: object) =>
 const heading = () => $("main h1");
 const text = () => $("main [contenteditable=true]");
 
+/** Types at the end of the document in the window on screen. */
+const write = async (words: string) => {
+  await browser.execute(() => {
+    const editor = document.querySelector<HTMLElement>(
+      "main [contenteditable=true]",
+    )!;
+    editor.focus();
+    getSelection()!.selectAllChildren(editor.querySelector("p")!);
+    getSelection()!.collapseToEnd();
+  });
+  await browser.pause(100);
+  for (const key of words) await browser.keys(key);
+};
+
 describe("a second window of the built app", () => {
   const workspaceId = newId();
   const projectId = newId();
@@ -68,21 +82,20 @@ describe("a second window of the built app", () => {
   it("should show what is written in the other one, and the other way round", async () => {
     for (const label of ["main", "window-2"]) {
       await browser.switchToWindow(label);
-      await $("aside").$("span=Notes").click();
+      await $("//*[@role='row'][contains(., 'Notes')]").click();
       await expect(text()).toHaveText("First line");
     }
-    await text().click();
-    await browser.keys(" from the second");
+    await write(" from the second");
     await browser.switchToWindow("main");
     await expect(text()).toHaveText(expect.stringContaining("from the second"));
 
-    await text().click();
-    await browser.keys(" and the first");
+    await write(" and the first");
     await browser.switchToWindow("window-2");
     await expect(text()).toHaveText(expect.stringContaining("and the first"));
   });
 
   it("should be locked like the first one", async () => {
+    await browser.switchToWindow("window-2");
     const address = await browser.getUrl();
     expect(address).toMatch(/^tauri:\/\/localhost\//);
     const ran = await browser.execute(() => {
@@ -99,6 +112,7 @@ describe("a second window of the built app", () => {
   });
 
   it("should end alone", async () => {
+    await browser.switchToWindow("window-2");
     await call("end_window", {}).catch(() => {});
     await browser.waitUntil(
       async () => (await browser.getWindowHandles()).length === 1,
