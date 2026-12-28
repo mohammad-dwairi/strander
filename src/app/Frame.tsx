@@ -402,6 +402,11 @@ export function Frame({
       worktreeTabId({ codebaseId: codebase.id, path }, worktree),
       project?.id,
     );
+  /** Closes tabs. The panels follow the file that comes on screen, so that nobody commits in another codebase. */
+  const closeItems = (ids: readonly string[]) => {
+    const next = codeTabAt(places.closeItems(ids));
+    if (next) openCodebase(next.codebaseId);
+  };
   const listed = listedAt(places.itemId);
   const trackers = useTrackerSpace({
     workspaceId: workspace.id,
@@ -414,7 +419,7 @@ export function Frame({
     now,
     pinsOf: pinning.menuOf,
     onOpen: (id) => openItem(id, project?.id),
-    onClose: places.closeItems,
+    onClose: closeItems,
   });
   const pulls = usePullRequestSpace({
     workspaceId: workspace.id,
@@ -427,7 +432,7 @@ export function Frame({
     tabs: places.tabs,
     openId: places.itemId,
     onOpen: (id) => openItem(id, project?.id),
-    onClose: places.closeItems,
+    onClose: closeItems,
     onTerminal: () => terminals.show(),
     linkedTo: trackers.linkedToPull,
   });
@@ -610,7 +615,7 @@ export function Frame({
       const other = code.isChanges ? file : changesTabId(code);
       if (!places.tabs.includes(other)) codeFiles.end(file);
     } else if (!code) writings.end(id);
-    places.closeItems([id]);
+    closeItems([id]);
   };
   const createScratch = () => {
     if (newScratch.isPending || !personalId) return;
@@ -1690,7 +1695,7 @@ export function Frame({
           onUnlinked={() => {
             codeFiles.drop(unlinked.id);
             pulls.closeOf(unlinked.id);
-            places.closeItems(
+            closeItems(
               places.tabs.filter(
                 (id) => codeTabAt(id)?.codebaseId === unlinked.id,
               ),
@@ -1750,7 +1755,7 @@ export function Frame({
           onMoved={(what) => {
             const ids = itemsOf(folderList, itemList, what);
             ids.forEach(writings.drop);
-            places.closeItems(ids);
+            closeItems(ids);
           }}
           onClose={() => setTask(undefined)}
         />
