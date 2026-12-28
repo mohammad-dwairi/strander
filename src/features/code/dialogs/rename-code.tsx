@@ -1,29 +1,23 @@
-import { useState } from "react";
-import { Dialog, TextField } from "../../../components/controls";
-import { nameOf, renamedPath, useRenameCode } from "../../../records/codebase";
-import { errorWords } from "../../../records/words";
-import type { CodeTarget, CodeTargetProps } from "./code-target";
-import { problemOf } from "./problem-of";
+import { type FC, useState } from 'react'
+
+import { Dialog, TextField } from '@components/controls'
+import { nameOf, renamedPath, useRenameCode } from '@records/codebase'
+import { errorWords } from '@records/words'
+import type { CodeTarget, CodeTargetProps } from './code-target'
+import { problemOf } from './problem-of'
 
 export interface RenameCodeProps extends CodeTargetProps, CodeTarget {
   /** Called with the way that it has now. */
-  readonly onRenamed: (path: string) => void;
+  readonly onRenamed: (path: string) => void
 }
 
 /** Asks for another name for a file or a folder, which stays where it is. */
-export function RenameCode({
-  place,
-  files,
-  path,
-  isFolder,
-  onRenamed,
-  onClose,
-}: RenameCodeProps) {
-  const before = nameOf(path);
-  const [name, setName] = useState(before);
-  const rename = useRenameCode(files);
-  const what = isFolder ? "folder" : "file";
-  const next = name.trim();
+export const RenameCode: FC<RenameCodeProps> = ({ place, files, path, isFolder, onRenamed, onClose }) => {
+  const before = nameOf(path)
+  const [name, setName] = useState(before)
+  const rename = useRenameCode(files)
+  const what = isFolder ? 'folder' : 'file'
+  const next = name.trim()
   return (
     <Dialog
       title={`Rename “${before}”`}
@@ -35,7 +29,7 @@ export function RenameCode({
           ? onClose()
           : rename.mutate(
               { codebase: place, path, name: next },
-              { onSuccess: () => onRenamed(renamedPath(path, next)) },
+              { onSuccess: () => onRenamed(renamedPath(path, next)) }
             )
       }
       onClose={onClose}
@@ -45,16 +39,12 @@ export function RenameCode({
         help="Links to it in your plans and documents keep the old name. Code that names it stays as it is too."
         value={name}
         onChange={setName}
-        validate={(name) =>
-          name.includes("/")
-            ? "A name has no slash."
-            : problemOf(name.trim(), what)
-        }
+        validate={(name) => (name.includes('/') ? 'A name has no slash.' : problemOf(name.trim(), what))}
         maxLength={255}
         autoFocus
         autoCorrect="off"
         spellCheck="false"
       />
     </Dialog>
-  );
+  )
 }

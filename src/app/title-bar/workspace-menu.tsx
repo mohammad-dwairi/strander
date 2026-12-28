@@ -1,27 +1,23 @@
-import { Button } from "react-aria-components";
-import { Icon, Menu, MenuItem, MenuLine } from "../../components/controls";
-import type { Workspace } from "../../ipc/types/workspace";
-import { WorkspaceMark } from "../../records/workspace";
-import styles from "../frame/frame.module.css";
+import type { FC } from 'react'
+import { Button } from 'react-aria-components'
+
+import { switchStyles } from '@app/shell'
+import { Icon, Menu, MenuItem, MenuLine } from '@components/controls'
+import type { Workspace } from '@ipc/types/workspace'
+import { WorkspaceMark } from '@records/workspace'
 
 export interface WorkspaceMenuProps {
   /** The open one. */
-  readonly workspace: Workspace;
+  readonly workspace: Workspace
   /** All of them. */
-  readonly workspaces: readonly Workspace[];
-  readonly onOpen: (id: string) => void;
-  readonly onRename: () => void;
-  readonly onCreate: () => void;
+  readonly workspaces: readonly Workspace[]
+  readonly onOpen: (id: string) => void
+  readonly onRename: () => void
+  readonly onCreate: () => void
 }
 
 /** Shows which workspace is open, at the lower end of the strip at the right, and leads to the others. */
-export function WorkspaceMenu({
-  workspace,
-  workspaces,
-  onOpen,
-  onRename,
-  onCreate,
-}: WorkspaceMenuProps) {
+export const WorkspaceMenu: FC<WorkspaceMenuProps> = ({ workspace, workspaces, onOpen, onRename, onCreate }) => {
   const row = (one: Workspace) => (
     <MenuItem
       key={one.id}
@@ -31,15 +27,15 @@ export function WorkspaceMenu({
       isCurrent={one.id === workspace.id}
       onAction={() => onOpen(one.id)}
     />
-  );
-  const label = `Workspace: ${workspace.name}`;
-  const others = workspaces.filter(({ isPersonal }) => !isPersonal);
+  )
+  const label = `Workspace: ${workspace.name}`
+  const others = workspaces.filter(({ isPersonal }) => !isPersonal)
   return (
     <Menu
       label={label}
       placement="left bottom"
       trigger={
-        <Button aria-label={label} className={styles.switch} data-at="end">
+        <Button aria-label={label} className={switchStyles.switch} data-at="end">
           <WorkspaceMark workspace={workspace} size="medium" />
         </Button>
       }
@@ -49,17 +45,9 @@ export function WorkspaceMenu({
       {others.map(row)}
       <MenuLine />
       {!workspace.isPersonal && (
-        <MenuItem
-          icon={<Icon name="pencil" />}
-          name={`Rename “${workspace.name}”…`}
-          onAction={onRename}
-        />
+        <MenuItem icon={<Icon name="pencil" />} name={`Rename “${workspace.name}”…`} onAction={onRename} />
       )}
-      <MenuItem
-        icon={<Icon name="plus" />}
-        name="New workspace…"
-        onAction={onCreate}
-      />
+      <MenuItem icon={<Icon name="plus" />} name="New workspace…" onAction={onCreate} />
     </Menu>
-  );
+  )
 }

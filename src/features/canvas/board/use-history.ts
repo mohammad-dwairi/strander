@@ -1,43 +1,44 @@
-import { useState } from "react";
-import type { Canvas } from "../../../ipc/types/canvas";
+import { useState } from 'react'
 
-const MOST = 200;
+import type { Canvas } from '@ipc/types/canvas'
+
+const MOST = 200
 
 interface Steps {
-  readonly past: readonly Canvas[];
-  readonly future: readonly Canvas[];
+  readonly past: readonly Canvas[]
+  readonly future: readonly Canvas[]
   /** What the last step led to. Any other canvas came from elsewhere, and these steps say nothing about it. */
-  readonly last?: Canvas;
+  readonly last?: Canvas
   /** What the last step was part of, such as the typing in one card. */
-  readonly part?: string;
+  readonly part?: string
 }
 
 const isSame = (one: Canvas | undefined, other: Canvas) =>
-  one?.nodes === other.nodes &&
-  one.edges === other.edges &&
-  one.background === other.background;
+  one?.nodes === other.nodes && one.edges === other.edges && one.background === other.background
 
-const NONE: Steps = { past: [], future: [] };
+const NONE: Steps = { past: [], future: [] }
 
 /** Changes of a canvas that can be undone, for as long as it is on screen. */
-export function useHistory(now: Canvas, onChange: (canvas: Canvas) => void) {
-  const [steps, setSteps] = useState(NONE);
-  const { past, future, part } = isSame(steps.last, now) ? steps : NONE;
+export const useHistory = (now: Canvas, onChange: (canvas: Canvas) => void) => {
+  const [steps, setSteps] = useState(NONE)
+  const { past, future, part } = isSame(steps.last, now) ? steps : NONE
   const go = (steps: Steps & { readonly last: Canvas }) => {
-    setSteps(steps);
-    onChange(steps.last);
-  };
+    setSteps(steps)
+    onChange(steps.last)
+  }
   return {
     /** Makes a step. Steps after each other that are part of the same thing are undone together. */
-    commit(next: Canvas, partOf?: string) {
-      if (isSame(next, now)) return;
-      const goesOn = partOf !== undefined && partOf === part;
+    commit: (next: Canvas, partOf?: string) => {
+      if (isSame(next, now)) {
+        return
+      }
+      const goesOn = partOf !== undefined && partOf === part
       go({
         past: goesOn ? past : [...past, now].slice(-MOST),
         future: [],
         last: next,
-        part: partOf,
-      });
+        part: partOf
+      })
     },
     undo:
       past.length > 0
@@ -45,7 +46,7 @@ export function useHistory(now: Canvas, onChange: (canvas: Canvas) => void) {
             go({
               past: past.slice(0, -1),
               future: [now, ...future],
-              last: past.at(-1)!,
+              last: past.at(-1)!
             })
         : undefined,
     redo:
@@ -54,8 +55,8 @@ export function useHistory(now: Canvas, onChange: (canvas: Canvas) => void) {
             go({
               past: [...past, now],
               future: future.slice(1),
-              last: future[0],
+              last: future[0]
             })
-        : undefined,
-  };
+        : undefined
+  }
 }

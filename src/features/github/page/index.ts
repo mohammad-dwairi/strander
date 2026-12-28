@@ -1,1 +1,1 @@
-export { PullRequestPage } from "./pull-request-page";
+export { PullRequestPage } from './pull-request-page'

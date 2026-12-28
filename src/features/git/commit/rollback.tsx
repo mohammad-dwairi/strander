@@ -1,40 +1,36 @@
-import { Dialog } from "../../../components/controls";
-import type { GitChange } from "../../../ipc/types/git-change";
-import { colourOf, type GitTasks } from "../../../records/git";
-import { errorWords } from "../../../records/words";
-import styles from "../git.module.css";
+import type { FC } from 'react'
+
+import { Dialog } from '@components/controls'
+import type { GitChange } from '@ipc/types/git-change'
+import { colourOf, type GitTasks } from '@records/git'
+import { errorWords } from '@records/words'
+import styles from '../git.module.css'
 
 /** How many files are named. */
-const MOST = 8;
+const MOST = 8
 
 export interface RollbackProps {
-  readonly changes: readonly GitChange[];
-  readonly tasks: GitTasks;
-  readonly onClose: () => void;
+  readonly changes: readonly GitChange[]
+  readonly tasks: GitTasks
+  readonly onClose: () => void
 }
 
 /** Asks before files go back to the last commit, because what was changed in them is lost. */
-export function Rollback({ changes, tasks, onClose }: RollbackProps) {
-  const isAdded = changes.some(({ kind }) => kind === "added");
+export const Rollback: FC<RollbackProps> = ({ changes, tasks, onClose }) => {
+  const isAdded = changes.some(({ kind }) => kind === 'added')
   const leave = () => {
-    tasks.dismiss();
-    onClose();
-  };
+    tasks.dismiss()
+    onClose()
+  }
   return (
     <Dialog
-      title={
-        changes.length === 1
-          ? "Roll back this file?"
-          : `Roll back ${changes.length} files?`
-      }
+      title={changes.length === 1 ? 'Roll back this file?' : `Roll back ${changes.length} files?`}
       action="Rollback"
       kind="danger"
       isPending={tasks.current !== undefined}
       problem={tasks.failed && errorWords(tasks.failed.error)}
       onSubmit={() =>
-        void tasks
-          .run({ do: "rollback", paths: changes.map(({ path }) => path) })
-          .then((isDone) => isDone && onClose())
+        void tasks.run({ do: 'rollback', paths: changes.map(({ path }) => path) }).then((isDone) => isDone && onClose())
       }
       onClose={leave}
     >
@@ -46,13 +42,8 @@ export function Rollback({ changes, tasks, onClose }: RollbackProps) {
         ))}
         {changes.length > MOST && <li>and {changes.length - MOST} more</li>}
       </ul>
-      <p>
-        Every uncommitted change in {changes.length === 1 ? "it" : "them"} is
-        lost. This can’t be undone.
-      </p>
-      {isAdded && (
-        <p>A file that is not in HEAD stays on the disk and is unversioned.</p>
-      )}
+      <p>Every uncommitted change in {changes.length === 1 ? 'it' : 'them'} is lost. This can’t be undone.</p>
+      {isAdded && <p>A file that is not in HEAD stays on the disk and is unversioned.</p>}
     </Dialog>
-  );
+  )
 }

@@ -1,3 +1,3 @@
-export { BoardView } from "./board-view";
-export { useShown } from "./use-shown";
-export type { ViewProps } from "./view-props";
+export { BoardView } from './board-view'
+export { useShown } from './use-shown'
+export type { ViewProps } from './view-props'

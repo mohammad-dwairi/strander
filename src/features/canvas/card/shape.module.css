@@ -26,12 +26,12 @@
 }
 
 /* The two dots and the bar of a flow are full. */
-.outline:is([data-shape="start"], [data-shape="fork"]) .body,
-.outline[data-shape="end"] .marks {
+.outline:is([data-shape='start'], [data-shape='fork']) .body,
+.outline[data-shape='end'] .marks {
   fill: var(--ink, var(--text-muted));
 }
 
-.outline[data-shape="component"] .marks {
+.outline[data-shape='component'] .marks {
   stroke-width: 1.2px;
 }
 
@@ -71,38 +71,38 @@
   white-space: pre-line;
 }
 
-.words[data-shape="decision"] .name {
+.words[data-shape='decision'] .name {
   max-width: 74%;
   padding: 0;
 }
 
-.words[data-shape="useCase"] .name {
+.words[data-shape='useCase'] .name {
   max-width: 84%;
   padding: 0;
 }
 
-.words[data-shape="circle"] .name {
+.words[data-shape='circle'] .name {
   padding: 0 4px;
 }
 
-.words[data-shape="data"] .name {
+.words[data-shape='data'] .name {
   padding: 0 24px;
 }
 
-.words[data-shape="database"] .name {
+.words[data-shape='database'] .name {
   padding-top: 8px;
 }
 
-.words[data-shape="note"] .name {
+.words[data-shape='note'] .name {
   padding: 0 18px;
   text-align: start;
 }
 
-.words[data-shape="actor"] {
+.words[data-shape='actor'] {
   align-items: flex-end;
 }
 
-.words[data-shape="actor"] .name {
+.words[data-shape='actor'] .name {
   padding: 0;
 }
 
@@ -114,11 +114,7 @@
 
 .head {
   padding: 8px 14px;
-  background: color-mix(
-    in srgb,
-    var(--ink, var(--text-muted)) 14%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--ink, var(--text-muted)) 14%, transparent);
   border-radius: 5px 5px 0 0;
   text-align: center;
 }

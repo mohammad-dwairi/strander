@@ -1,12 +1,5 @@
-export {
-  type Action,
-  type ActionId,
-  actions,
-  fixed,
-  groups,
-  type Place,
-} from "./actions";
-export { type Chord, refusalOf } from "./chords";
+export { type Action, type ActionId, actions, fixed, groups, type Place } from './actions'
+export { type Chord, refusalOf } from './chords'
 export {
   actionIn,
   addChord,
@@ -16,8 +9,8 @@ export {
   removeChord,
   resetAction,
   resetAll,
-  shownKeys,
-} from "./keymap";
-export { useKeymap } from "./use-keymap";
-export { type KeyActions, recordChords, useKeys } from "./use-keys";
-export { useShownKeys } from "./use-shown-keys";
+  shownKeys
+} from './keymap'
+export { useKeymap } from './use-keymap'
+export { type KeyActions, recordChords, useKeys } from './use-keys'
+export { useShownKeys } from './use-shown-keys'

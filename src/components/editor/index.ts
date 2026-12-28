@@ -1,2 +1,2 @@
-export { Editor } from "./editor";
-export { LinkMenu } from "./links";
+export { Editor } from './editor'
+export { LinkMenu } from './links'

@@ -1,14 +1,20 @@
-import type { Work } from "../../../records/tracker";
-import styles from "../live.module.css";
-import { epicsOf, noneOf } from "./tracker-parts";
+import type { FC } from 'react'
+
+import type { Work } from '@records/tracker'
+import styles from '../live.module.css'
+import { epicsOf, noneOf } from './tracker-parts'
 
 /** How many epics a document shows. All of them are in the tracker. */
-const MOST_EPICS = 12;
+const MOST_EPICS = 12
 
-export function Epics({ work }: { readonly work: Work }) {
-  const epics = epicsOf(work);
-  const more = epics.length - MOST_EPICS;
-  const rest = epics.length === 0 ? noneOf("progress") : `${more} more`;
+interface EpicsProps {
+  readonly work: Work
+}
+
+export const Epics: FC<EpicsProps> = ({ work }) => {
+  const epics = epicsOf(work)
+  const more = epics.length - MOST_EPICS
+  const rest = epics.length === 0 ? noneOf('progress') : `${more} more`
   return (
     <>
       <ul className={styles.epics}>
@@ -25,9 +31,7 @@ export function Epics({ work }: { readonly work: Work }) {
           </li>
         ))}
       </ul>
-      {(more > 0 || epics.length === 0) && (
-        <p className={styles.rest}>{rest}</p>
-      )}
+      {(more > 0 || epics.length === 0) && <p className={styles.rest}>{rest}</p>}
     </>
-  );
+  )
 }

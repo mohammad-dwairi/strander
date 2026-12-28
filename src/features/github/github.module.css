@@ -185,31 +185,8 @@
   flex: 1;
 }
 
-.said {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-}
-
-.said > svg {
-  flex: none;
-}
-
-.said[data-tone="good"] {
-  color: var(--git-added);
-}
-
-.said[data-tone="bad"] {
-  color: var(--text-danger);
-}
-
-.said[data-tone="busy"] {
-  color: var(--under-way);
-}
-
 /* This colour is too faint there. */
-.row[data-selected] .said[data-tone="busy"] {
+.row[data-selected] [data-said][data-tone='busy'] {
   color: inherit;
 }
 
@@ -323,7 +300,7 @@
   gap: 8px;
 }
 
-.states .said {
+.states [data-said] {
   gap: 8px;
 }
 
@@ -346,7 +323,7 @@
   gap: 12px;
 }
 
-.checkList .said {
+.checkList [data-said] {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;

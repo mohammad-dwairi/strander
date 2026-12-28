@@ -1,42 +1,36 @@
-import { useState } from "react";
-import { Button, IconButton, WritingField } from "../../../components/controls";
-import { type DecisionDraft, sectionWords } from "../../../records/item";
-import styles from "../page/item-page.module.css";
-import { type Fresh, isFresh } from "./fresh";
-import { Reason } from "./reason";
-import { SectionHeading } from "./section-heading";
-import { without } from "./without";
+import { type FC, useState } from 'react'
 
-export function Decisions({
-  decisions,
-  fresh,
-  onChange,
-}: {
-  readonly decisions: readonly DecisionDraft[];
-  readonly fresh?: Fresh;
-  readonly onChange: (decisions: readonly DecisionDraft[]) => void;
-}) {
+import { Button, IconButton, WritingField } from '@components/controls'
+import { type DecisionDraft, sectionWords } from '@records/item'
+import styles from '../page/item-page.module.css'
+import { type Fresh, isFresh } from './fresh'
+import { Reason } from './reason'
+import { SectionHeading } from './section-heading'
+import { without } from './without'
+
+interface DecisionsProps {
+  readonly decisions: readonly DecisionDraft[]
+  readonly fresh?: Fresh
+  readonly onChange: (decisions: readonly DecisionDraft[]) => void
+}
+
+export const Decisions: FC<DecisionsProps> = ({ decisions, fresh, onChange }) => {
   // The row that was added last takes the focus, and none does when the page opens.
-  const [added, setAdded] = useState(-1);
+  const [added, setAdded] = useState(-1)
   return (
     <section>
       <SectionHeading name="decisions" fresh={fresh} />
       {decisions.length > 0 && (
         <ul className={styles.decisions}>
           {decisions.map((decision, place) => {
-            const change = (part: Partial<DecisionDraft>) =>
-              onChange(decisions.with(place, { ...decision, ...part }));
+            const change = (part: Partial<DecisionDraft>) => onChange(decisions.with(place, { ...decision, ...part }))
             return (
               <li
                 key={place}
                 aria-label={`Decision ${place + 1}`}
                 data-fresh={
-                  isFresh(
-                    fresh?.get(sectionWords.decisions),
-                    decision.title,
-                    decision.why,
-                    decision.insteadOf,
-                  ) || undefined
+                  isFresh(fresh?.get(sectionWords.decisions), decision.title, decision.why, decision.insteadOf) ||
+                  undefined
                 }
                 className={styles.decision}
               >
@@ -55,8 +49,8 @@ export function Decisions({
                       icon="close"
                       label="Remove decision"
                       onPress={() => {
-                        setAdded(-1);
-                        onChange(without(decisions, place));
+                        setAdded(-1)
+                        onChange(without(decisions, place))
                       }}
                     />
                   </span>
@@ -75,7 +69,7 @@ export function Decisions({
                   isSeldom
                 />
               </li>
-            );
+            )
           })}
         </ul>
       )}
@@ -84,12 +78,12 @@ export function Decisions({
         icon="plus"
         isDisabled={decisions.length >= 50}
         onPress={() => {
-          setAdded(decisions.length);
-          onChange([...decisions, { title: "", why: "", insteadOf: "" }]);
+          setAdded(decisions.length)
+          onChange([...decisions, { title: '', why: '', insteadOf: '' }])
         }}
       >
         Add a decision
       </Button>
     </section>
-  );
+  )
 }

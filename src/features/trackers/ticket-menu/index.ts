@@ -1,2 +1,2 @@
-export { TicketActions } from "./ticket-actions";
-export { TicketMenu } from "./ticket-menu";
+export { ticketActions } from './ticket-actions'
+export { TicketMenu } from './ticket-menu'

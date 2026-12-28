@@ -1,1 +1,10 @@
-export { useEndWindow, useOpenWindow, useWatchWindow } from "./queries";
+export {
+  closeWindow,
+  leaveFullScreen,
+  logError,
+  useEndWindow,
+  useFullScreen,
+  useOpenWindow,
+  useWatchWindow,
+  useWholeScreen
+} from './queries'

@@ -1,30 +1,22 @@
-import { StateWord, type Work } from "../../../records/tracker";
-import styles from "../live.module.css";
-import {
-  type partsOfTracker,
-  restWords,
-  type TrackerView,
-} from "./tracker-parts";
+import type { FC } from 'react'
 
-export function Tickets({
-  work,
-  parts,
-  view,
-}: {
-  readonly work: Work;
-  readonly parts: ReturnType<typeof partsOfTracker>;
-  readonly view?: TrackerView;
-}) {
-  const { shown, done, count } = parts;
-  const rest = restWords(parts, view);
+import { StateWord, type Work } from '@records/tracker'
+import styles from '../live.module.css'
+import { type partsOfTracker, restWords, type TrackerView } from './tracker-parts'
+
+interface TicketsProps {
+  readonly work: Work
+  readonly parts: ReturnType<typeof partsOfTracker>
+  readonly view?: TrackerView
+}
+
+export const Tickets: FC<TicketsProps> = ({ work, parts, view }) => {
+  const { shown, done, count } = parts
+  const rest = restWords(parts, view)
   return (
     <>
       {count > 0 && !view && (
-        <div
-          role="img"
-          aria-label={`${done} of ${count} are done`}
-          className={styles.progress}
-        >
+        <div role="img" aria-label={`${done} of ${count} are done`} className={styles.progress}>
           <span style={{ width: `${(100 * done) / count}%` }} />
         </div>
       )}
@@ -41,5 +33,5 @@ export function Tickets({
       )}
       {rest && <p className={styles.rest}>{rest}</p>}
     </>
-  );
+  )
 }

@@ -7,39 +7,39 @@
   font-weight: 600;
 }
 
-.mark[data-colour="workspace"] {
+.mark[data-colour='workspace'] {
   background: var(--mark-workspace);
 }
 
-.mark[data-colour="blue"] {
+.mark[data-colour='blue'] {
   background: var(--mark-blue);
 }
 
-.mark[data-colour="teal"] {
+.mark[data-colour='teal'] {
   background: var(--mark-teal);
 }
 
-.mark[data-colour="green"] {
+.mark[data-colour='green'] {
   background: var(--mark-green);
 }
 
-.mark[data-colour="gold"] {
+.mark[data-colour='gold'] {
   background: var(--mark-gold);
 }
 
-.mark[data-colour="orange"] {
+.mark[data-colour='orange'] {
   background: var(--mark-orange);
 }
 
-.mark[data-colour="red"] {
+.mark[data-colour='red'] {
   background: var(--mark-red);
 }
 
-.mark[data-colour="pink"] {
+.mark[data-colour='pink'] {
   background: var(--mark-pink);
 }
 
-.mark[data-colour="purple"] {
+.mark[data-colour='purple'] {
   background: var(--mark-purple);
 }
 

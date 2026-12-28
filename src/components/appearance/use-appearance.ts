@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { appearance, onThemeChange } from "./appearance";
+import { useSyncExternalStore } from 'react'
 
-export const useAppearance = () =>
-  useSyncExternalStore(onThemeChange, () => appearance);
+import { appearance, onThemeChange } from './appearance'
+
+export const useAppearance = () => useSyncExternalStore(onThemeChange, () => appearance)

@@ -8,20 +8,20 @@
   color: var(--kind-tracker);
 }
 
-.kind[data-ticket="story"] {
+.kind[data-ticket='story'] {
   color: var(--canvas-green);
 }
 
-.kind[data-ticket="task"],
-.kind[data-ticket="subtask"] {
+.kind[data-ticket='task'],
+.kind[data-ticket='subtask'] {
   color: var(--under-way);
 }
 
-.kind[data-ticket="bug"] {
+.kind[data-ticket='bug'] {
   color: var(--canvas-red);
 }
 
-.kind[data-ticket="epic"] {
+.kind[data-ticket='epic'] {
   color: var(--canvas-purple);
 }
 
@@ -30,19 +30,19 @@
   fill: var(--line-control);
 }
 
-.priority[data-priority="urgent"] [data-lit] {
+.priority[data-priority='urgent'] [data-lit] {
   fill: var(--canvas-red);
 }
 
-.priority[data-priority="high"] [data-lit] {
+.priority[data-priority='high'] [data-lit] {
   fill: var(--canvas-orange);
 }
 
-.priority[data-priority="medium"] [data-lit] {
+.priority[data-priority='medium'] [data-lit] {
   fill: var(--canvas-yellow);
 }
 
-.priority[data-priority="low"] [data-lit] {
+.priority[data-priority='low'] [data-lit] {
   fill: var(--text-muted);
 }
 
@@ -64,11 +64,11 @@
   font-size: 12px;
 }
 
-.state[data-meaning="doing"] {
+.state[data-meaning='doing'] {
   color: var(--under-way);
 }
 
-.state[data-meaning="done"] {
+.state[data-meaning='done'] {
   color: var(--canvas-green);
 }
 

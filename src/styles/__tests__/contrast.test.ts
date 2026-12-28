@@ -1,303 +1,239 @@
-import { expect, it } from "vitest";
-import { codeThemes } from "../../components/appearance/appearance";
-import codeCss from "../code-themes.css?raw";
-import css from "../tokens.css?raw";
+import { expect, it } from 'vitest'
 
-type Tokens = Readonly<Record<string, string>>;
+import { codeThemes } from '@components/appearance/appearance'
+import codeCss from '../code-themes.css?raw'
+import css from '../tokens.css?raw'
+
+type Tokens = Readonly<Record<string, string>>
 
 /** The colours that a rule of a sheet gives, by its selector. */
-function tokensOf(css: string, selector: string): Tokens {
-  const start = css.indexOf(`\n${selector} {`);
-  if (start < 0) throw new Error(`There is no rule for ${selector}.`);
-  const rule = css.slice(start, css.indexOf("\n}", start));
-  return Object.fromEntries(
-    [...rule.matchAll(/--([a-z\d-]+): (#[0-9a-f]{6,8});/g)].map((m) => [
-      m[1],
-      m[2],
-    ]),
-  );
+const tokensOf = (css: string, selector: string): Tokens => {
+  const start = css.indexOf(`\n${selector} {`)
+  if (start < 0) {
+    throw new Error(`There is no rule for ${selector}.`)
+  }
+  const rule = css.slice(start, css.indexOf('\n}', start))
+  return Object.fromEntries([...rule.matchAll(/--([a-z\d-]+): (#[0-9a-f]{6,8});/g)].map((m) => [m[1], m[2]]))
 }
 
 const codeTokens = (name: string) => ({
-  dark: tokensOf(codeCss, `[data-code="${name}"]`),
-  light: tokensOf(codeCss, `[data-theme="light"] [data-code="${name}"]`),
-});
+  dark: tokensOf(codeCss, `[data-code='${name}']`),
+  light: tokensOf(codeCss, `[data-theme='light'] [data-code='${name}']`)
+})
 
-const own = codeTokens("strander");
+const own = codeTokens('strander')
 
-const dark: Tokens = { ...tokensOf(css, ":root"), ...own.dark };
+const dark: Tokens = { ...tokensOf(css, ':root'), ...own.dark }
 
 const light: Tokens = {
   ...dark,
-  ...tokensOf(css, ':root[data-theme="light"]'),
-  ...own.light,
-};
+  ...tokensOf(css, ":root[data-theme='light']"),
+  ...own.light
+}
 
-const ofProjects = [
-  "blue",
-  "teal",
-  "green",
-  "gold",
-  "orange",
-  "red",
-  "pink",
-  "purple",
-];
+const ofProjects = ['blue', 'teal', 'green', 'gold', 'orange', 'red', 'pink', 'purple']
 
 const ofProject = (colour: string) => {
-  const inDark = tokensOf(css, `:root[data-project="${colour}"]`);
+  const inDark = tokensOf(css, `:root[data-project='${colour}']`)
   return {
     [`dark, ${colour}`]: { ...dark, ...inDark },
     [`light, ${colour}`]: {
       ...light,
       ...inDark,
-      ...tokensOf(css, `:root[data-theme="light"][data-project="${colour}"]`),
-    },
-  };
-};
+      ...tokensOf(css, `:root[data-theme='light'][data-project='${colour}']`)
+    }
+  }
+}
 
 const both: Readonly<Record<string, Tokens>> = {
   dark,
   light,
-  ...Object.assign({}, ...ofProjects.map(ofProject)),
-};
-
-function luminance(tokens: Tokens, name: string) {
-  const hex = tokens[name];
-  if (!hex) throw new Error(`There is no colour token ${name}.`);
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const part = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  ...Object.assign({}, ...ofProjects.map(ofProject))
 }
 
-function contrast(tokens: Tokens, one: string, other: string) {
-  const [dark, light] = [luminance(tokens, one), luminance(tokens, other)].sort(
-    (a, b) => a - b,
-  );
-  return (light + 0.05) / (dark + 0.05);
+const luminance = (tokens: Tokens, name: string) => {
+  const hex = tokens[name]
+  if (!hex) {
+    throw new Error(`There is no colour token ${name}.`)
+  }
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const part = parseInt(hex.slice(start, start + 2), 16) / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const contrast = (tokens: Tokens, one: string, other: string) => {
+  const [dark, light] = [luminance(tokens, one), luminance(tokens, other)].sort((a, b) => a - b)
+  return (light + 0.05) / (dark + 0.05)
 }
 
 const grounds = [
-  "bg-frame",
-  "bg-panel",
-  "bg-raised",
-  "bg-tab",
-  "bg-card",
-  "bg-row-hover",
-  "bg-row-selected",
-  "bg-frame-hover",
-  "bg-button-hover",
-];
+  'bg-frame',
+  'bg-panel',
+  'bg-raised',
+  'bg-tab',
+  'bg-card',
+  'bg-row-hover',
+  'bg-row-selected',
+  'bg-frame-hover',
+  'bg-button-hover'
+]
 
-const glows = ["glow-home", ...ofProjects.map((name) => `glow-${name}`)];
+const glows = ['glow-home', ...ofProjects.map((name) => `glow-${name}`)]
 
 /** Every colour of the terminal but black, which a program draws grounds with. */
-const ofTerminal = Object.keys(dark).filter(
-  (name) => name.startsWith("term-") && name !== "term-black",
-);
+const ofTerminal = Object.keys(dark).filter((name) => name.startsWith('term-') && name !== 'term-black')
 
 /** The words of code, which are read on the line that has the cursor too. */
 const ofCode = Object.keys(dark).filter(
-  (name) =>
-    name.startsWith("code-") &&
-    !["ground", "line", "selection", "match", "found"].includes(name.slice(5)),
-);
+  (name) => name.startsWith('code-') && !['ground', 'line', 'selection', 'match', 'found'].includes(name.slice(5))
+)
 
-const ofCanvas = ["red", "orange", "yellow", "green", "cyan", "purple"].map(
-  (name) => `canvas-${name}`,
-);
+const ofCanvas = ['red', 'orange', 'yellow', 'green', 'cyan', 'purple'].map((name) => `canvas-${name}`)
 
-const cards = ofCanvas.map((name) => `${name}-ground`);
+const cards = ofCanvas.map((name) => `${name}-ground`)
 
-type Pair = [ink: string, least: number, on: string[]];
+type Pair = [ink: string, least: number, on: string[]]
 
 const pairs: readonly Pair[] = [
-  ["text-strong", 4.5, [...grounds, ...glows, ...cards]],
-  ["text-default", 4.5, [...grounds, ...glows, ...cards]],
+  ['text-strong', 4.5, [...grounds, ...glows, ...cards]],
+  ['text-default', 4.5, [...grounds, ...glows, ...cards]],
   [
-    "text-muted",
+    'text-muted',
     4.5,
-    [
-      "bg-frame",
-      "bg-panel",
-      "bg-raised",
-      "bg-row-hover",
-      "bg-tab",
-      "bg-card",
-      "bg-button-hover",
-      ...cards,
-    ],
+    ['bg-frame', 'bg-panel', 'bg-raised', 'bg-row-hover', 'bg-tab', 'bg-card', 'bg-button-hover', ...cards]
   ],
   // The icons in the strips at the sides.
-  ["text-muted", 3, glows],
+  ['text-muted', 3, glows],
   [
-    "text-danger",
+    'text-danger',
     4.5,
-    [
-      "bg-frame",
-      "bg-panel",
-      "bg-raised",
-      "bg-tab",
-      "bg-row-hover",
-      "bg-row-selected",
-      "bg-button-hover",
-    ],
+    ['bg-frame', 'bg-panel', 'bg-raised', 'bg-tab', 'bg-row-hover', 'bg-row-selected', 'bg-button-hover']
   ],
   [
-    "on-colour",
+    'on-colour',
     4.5,
-    [
-      "mark-workspace",
-      ...ofProjects.map((name) => `mark-${name}`),
-      "action",
-      "action-hover",
-      "danger",
-      "danger-hover",
-    ],
+    ['mark-workspace', ...ofProjects.map((name) => `mark-${name}`), 'action', 'action-hover', 'danger', 'danger-hover']
   ],
-  ["line-field", 3, ["bg-field", "bg-raised", "bg-panel"]],
-  ["accent", 3, grounds],
-  ["under-way", 4.5, ["bg-panel", "bg-row-hover", "bg-card"]],
-  ["agent-working", 4.5, ["bg-frame", "bg-card"]],
-  ["agent-working", 3, ["bg-panel", "bg-row-selected", "bg-row-hover"]],
-  ["agent-asking", 4.5, ["agent-asking-ground", "bg-card"]],
-  ["agent-asking", 3, ["bg-panel", "bg-row-selected", "bg-row-hover"]],
-  ["agent-line", 3, ["bg-tab"]],
-  ["text-strong", 4.5, ["agent-asking-ground", "agent-ground"]],
-  ["text-default", 4.5, ["agent-ground"]],
-  ["text-muted", 4.5, ["agent-ground"]],
-  ...["added", "removed"].flatMap((name): Pair[] => [
+  ['line-field', 3, ['bg-field', 'bg-raised', 'bg-panel']],
+  ['accent', 3, grounds],
+  ['under-way', 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],
+  ['agent-working', 4.5, ['bg-frame', 'bg-card']],
+  ['agent-working', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
+  ['agent-asking', 4.5, ['agent-asking-ground', 'bg-card']],
+  ['agent-asking', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
+  ['agent-line', 3, ['bg-tab']],
+  ['text-strong', 4.5, ['agent-asking-ground', 'agent-ground']],
+  ['text-default', 4.5, ['agent-ground']],
+  ['text-muted', 4.5, ['agent-ground']],
+  ...['added', 'removed'].flatMap((name): Pair[] => [
     [`text-${name}`, 4.5, [`text-${name}-ground`]],
-    ["text-default", 4.5, [`text-${name}-ground`]],
-    ["text-strong", 4.5, [`text-${name}-ground`]],
-    ["text-muted", 4.5, [`text-${name}-ground`]],
+    ['text-default', 4.5, [`text-${name}-ground`]],
+    ['text-strong', 4.5, [`text-${name}-ground`]],
+    ['text-muted', 4.5, [`text-${name}-ground`]]
   ]),
-  ["marker", 3, ["bg-panel", "bg-raised"]],
-  ["kind-plan", 3, grounds],
-  ["kind-document", 3, grounds],
-  ["kind-canvas", 3, grounds],
-  ["kind-page", 3, grounds],
-  ["kind-scratch", 3, grounds],
-  ["kind-tracker", 3, grounds],
-  ["kind-code", 3, grounds],
-  ...["blue", "yellow", "purple", "green", "orange", "cyan"].map(
-    (name): Pair => [
-      `graph-${name}`,
-      3,
-      ["bg-panel", "bg-row-hover", "bg-row-selected"],
-    ],
-  ),
+  ['marker', 3, ['bg-panel', 'bg-raised']],
+  ['kind-plan', 3, grounds],
+  ['kind-document', 3, grounds],
+  ['kind-canvas', 3, grounds],
+  ['kind-page', 3, grounds],
+  ['kind-scratch', 3, grounds],
+  ['kind-tracker', 3, grounds],
+  ['kind-code', 3, grounds],
+  ...['blue', 'yellow', 'purple', 'green', 'orange', 'cyan'].map((name): Pair => [
+    `graph-${name}`,
+    3,
+    ['bg-panel', 'bg-row-hover', 'bg-row-selected']
+  ]),
   // The name of a group on its colour, and the label of a line in its own.
-  ["bg-panel", 4.5, ofCanvas],
-  ...ofCanvas.map((ink): Pair => [ink, 4.5, ["bg-panel", `${ink}-ground`]]),
-  ...["light", "dark"].flatMap((name): Pair[] => {
-    const paper = `paper-${name}`;
-    const grounds = ["", "-raised", "-hover", "-selected"].map(
-      (ground) => paper + ground,
-    );
+  ['bg-panel', 4.5, ofCanvas],
+  ...ofCanvas.map((ink): Pair => [ink, 4.5, ['bg-panel', `${ink}-ground`]]),
+  ...['light', 'dark'].flatMap((name): Pair[] => {
+    const paper = `paper-${name}`
+    const grounds = ['', '-raised', '-hover', '-selected'].map((ground) => paper + ground)
     return [
       [`${paper}-strong`, 4.5, grounds],
       [`${paper}-default`, 4.5, grounds],
       [`${paper}-muted`, 4.5, grounds.slice(0, 3)],
-      [`${paper}-field`, 3, grounds.slice(0, 2)],
-    ];
+      [`${paper}-field`, 3, grounds.slice(0, 2)]
+    ]
   }),
-  ["tip", 3, ["bg-raised"]],
+  ['tip', 3, ['bg-raised']],
   ...[1, 2, 3, 4].flatMap((place): Pair[] => [
-    [`chart-${place}`, 3, ["bg-panel"]],
-    [`paper-light-chart-${place}`, 3, ["paper-light"]],
-    [`paper-dark-chart-${place}`, 3, ["paper-dark"]],
+    [`chart-${place}`, 3, ['bg-panel']],
+    [`paper-light-chart-${place}`, 3, ['paper-light']],
+    [`paper-dark-chart-${place}`, 3, ['paper-dark']]
   ]),
-  ["paper-light-tip", 3, ["paper-light-raised"]],
-  ["paper-dark-tip", 3, ["paper-dark-raised"]],
+  ['paper-light-tip', 3, ['paper-light-raised']],
+  ['paper-dark-tip', 3, ['paper-dark-raised']],
   // The sign of a warning on the ground of one.
-  ["paper-light-note-line", 3, ["paper-light-note"]],
-  ["paper-dark-note-line", 3, ["paper-dark-note"]],
-  ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
-  ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
-  ["paper-light-default", 4.5, ["paper-light-note"]],
-  ["paper-dark-accent", 3, ["paper-dark", "paper-dark-selected"]],
-  ["paper-dark-danger", 4.5, ["paper-dark", "paper-dark-raised"]],
-  ["paper-dark-default", 4.5, ["paper-dark-note"]],
-  ...ofCode.map((name): Pair => [name, 4.5, ["code-ground", "code-line"]]),
+  ['paper-light-note-line', 3, ['paper-light-note']],
+  ['paper-dark-note-line', 3, ['paper-dark-note']],
+  ['paper-light-danger', 4.5, ['paper-light', 'paper-light-raised']],
+  ['paper-light-accent', 3, ['paper-light', 'paper-light-selected']],
+  ['paper-light-default', 4.5, ['paper-light-note']],
+  ['paper-dark-accent', 3, ['paper-dark', 'paper-dark-selected']],
+  ['paper-dark-danger', 4.5, ['paper-dark', 'paper-dark-raised']],
+  ['paper-dark-default', 4.5, ['paper-dark-note']],
+  ...ofCode.map((name): Pair => [name, 4.5, ['code-ground', 'code-line']]),
   // The numbers of the lines stand beside the ground of a change, and not on it.
   ...ofCode
-    .filter((name) => name !== "code-gutter")
-    .map((name): Pair => [
-      name,
-      4.5,
-      ["diff-added", "diff-modified", "diff-removed"],
-    ]),
-  ...["added", "modified", "removed", "conflicted", "ignored"].map(
-    (name): Pair => [
-      `git-${name}`,
-      4.5,
-      ["bg-panel", "bg-row-hover", "bg-row-selected", "bg-tab"],
-    ],
-  ),
-  ["code-text", 4.5, ["code-selection", "code-match", "code-found"]],
-  ["text-strong", 4.5, ["code-found"]],
-  ...ofTerminal.map((name): Pair => [name, 4.5, ["bg-panel"]]),
-];
+    .filter((name) => name !== 'code-gutter')
+    .map((name): Pair => [name, 4.5, ['diff-added', 'diff-modified', 'diff-removed']]),
+  ...['added', 'modified', 'removed', 'conflicted', 'ignored'].map((name): Pair => [
+    `git-${name}`,
+    4.5,
+    ['bg-panel', 'bg-row-hover', 'bg-row-selected', 'bg-tab']
+  ]),
+  ['code-text', 4.5, ['code-selection', 'code-match', 'code-found']],
+  ['text-strong', 4.5, ['code-found']],
+  ...ofTerminal.map((name): Pair => [name, 4.5, ['bg-panel']])
+]
 
-it.each(
-  Object.keys(both).flatMap((theme) =>
-    pairs.map((pair) => [theme, ...pair] as const),
-  ),
-)(
-  "should give, in the %s theme, %s at least %d:1 on every ground it is drawn on",
+it.each(Object.keys(both).flatMap((theme) => pairs.map((pair) => [theme, ...pair] as const)))(
+  'should give, in the %s theme, %s at least %d:1 on every ground it is drawn on',
   (theme, ink, least, on) => {
-    const tokens = both[theme];
-    const failing = on.filter(
-      (ground) => contrast(tokens, ink, ground) < least,
-    );
+    const tokens = both[theme]
+    const failing = on.filter((ground) => contrast(tokens, ink, ground) < least)
 
-    expect(
-      failing.map((g) => `${g}: ${contrast(tokens, ink, g).toFixed(2)}`),
-    ).toEqual([]);
-  },
-);
+    expect(failing.map((g) => `${g}: ${contrast(tokens, ink, g).toFixed(2)}`)).toEqual([])
+  }
+)
 
 it.each(Object.keys(both))(
-  "should have words and a sign that can be told apart from the tint of an announcement in the %s theme",
+  'should have words and a sign that can be told apart from the tint of an announcement in the %s theme',
   (theme) => {
-    const tokens = both[theme];
-    const tint =
-      /--announcement-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/;
-    const share = Number(tint.exec(css)?.[1]) / 100;
-    const part = (name: string, start: number) =>
-      parseInt(tokens[name].slice(start, start + 2), 16);
+    const tokens = both[theme]
+    const tint = /--announcement-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/
+    const share = Number(tint.exec(css)?.[1]) / 100
+    const part = (name: string, start: number) => parseInt(tokens[name].slice(start, start + 2), 16)
     const mixed = [1, 3, 5].map((start) =>
-      Math.round(
-        share * part("accent", start) + (1 - share) * part("bg-panel", start),
-      )
+      Math.round(share * part('accent', start) + (1 - share) * part('bg-panel', start))
         .toString(16)
-        .padStart(2, "0"),
-    );
-    const tinted = { ...tokens, tint: `#${mixed.join("")}` };
+        .padStart(2, '0')
+    )
+    const tinted = { ...tokens, tint: `#${mixed.join('')}` }
 
-    expect(contrast(tinted, "accent", "tint")).toBeGreaterThanOrEqual(3);
-    for (const ink of ["text-strong", "text-default", "announcement-muted"])
-      expect(contrast(tinted, ink, "tint")).toBeGreaterThanOrEqual(4.5);
-  },
-);
+    expect(contrast(tinted, 'accent', 'tint')).toBeGreaterThanOrEqual(3)
+    for (const ink of ['text-strong', 'text-default', 'announcement-muted']) {
+      expect(contrast(tinted, ink, 'tint')).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+)
 
 /** Their makers decide how strong each word is. The text itself has to be easy to read all the same. */
 it.each(codeThemes.map(({ id }) => id))(
-  "should have every colour of code in the theme %s, on a dark and on a light ground",
+  'should have every colour of code in the theme %s, on a dark and on a light ground',
   (name) => {
-    const { dark, light } = codeTokens(name);
-    const names = Object.keys(own.dark).filter((token) =>
-      token.startsWith("code-"),
-    );
+    const { dark, light } = codeTokens(name)
+    const names = Object.keys(own.dark).filter((token) => token.startsWith('code-'))
 
     for (const tokens of [dark, light]) {
-      expect(Object.keys(tokens)).toEqual(expect.arrayContaining(names));
-      expect(contrast(tokens, "code-text", "code-ground")).toBeGreaterThan(4);
+      expect(Object.keys(tokens)).toEqual(expect.arrayContaining(names))
+      expect(contrast(tokens, 'code-text', 'code-ground')).toBeGreaterThan(4)
     }
-    expect(luminance(dark, "code-ground")).toBeLessThan(0.1);
-    expect(luminance(light, "code-ground")).toBeGreaterThan(0.8);
-  },
-);
+    expect(luminance(dark, 'code-ground')).toBeLessThan(0.1)
+    expect(luminance(light, 'code-ground')).toBeGreaterThan(0.8)
+  }
+)

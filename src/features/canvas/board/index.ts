@@ -1,2 +1,2 @@
-export { Board, type Spot } from "./board";
-export { track } from "./track";
+export { Board, type Spot } from './board'
+export { track } from './track'

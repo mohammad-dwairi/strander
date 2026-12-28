@@ -1,1 +1,1 @@
-export { CopyView } from "./copy-view";
+export { CopyView } from './copy-view'

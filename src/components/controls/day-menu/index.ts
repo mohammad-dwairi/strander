@@ -1,1 +1,1 @@
-export { DayMenu } from "./day-menu";
+export { DayMenu } from './day-menu'

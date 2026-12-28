@@ -93,7 +93,7 @@
   color: var(--text-muted);
   font:
     15px/19px ui-monospace,
-    "SF Mono",
+    'SF Mono',
     Menlo,
     monospace;
   cursor: default;

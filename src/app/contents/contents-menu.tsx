@@ -1,138 +1,102 @@
-import type { ReactNode } from "react";
-import {
-  ContextMenu,
-  Icon,
-  MenuItem,
-  MenuLine,
-  Submenu,
-} from "../../components/controls";
-import type { Folder } from "../../ipc/types/folder";
-import type { ItemKind } from "../../ipc/types/item-kind";
-import type { ItemSummary } from "../../ipc/types/item-summary";
-import { folderToMove, itemToMove, type Movable } from "../../records/folder";
-import { KindIcon, kindWords, newWords } from "../../records/item";
-import type { FolderTask } from "./folder-dialogs";
-import type { Listed } from "./lists";
+import type { FC, ReactNode } from 'react'
+
+import { ContextMenu, Icon, MenuItem, MenuLine, Submenu } from '@components/controls'
+import type { Folder } from '@ipc/types/folder'
+import type { ItemKind } from '@ipc/types/item-kind'
+import type { ItemSummary } from '@ipc/types/item-summary'
+import { folderToMove, itemToMove, type Movable } from '@records/folder'
+import { KindIcon, kindWords, newWords } from '@records/item'
+import type { FolderTask } from './folder-dialogs'
+import type { Listed } from './lists'
 
 /** What is done with an item from its row. */
-export type ItemTask = "openBeside" | "present" | "rename" | "copy" | "delete";
+export type ItemTask = 'openBeside' | 'present' | 'rename' | 'copy' | 'delete'
 
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
-  readonly onOpen: (id: string) => void;
+  readonly onOpen: (id: string) => void
   /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in Personal. */
-  readonly onCreate: (what: Listed, folder?: Folder) => void;
+  readonly onCreate: (what: Listed, folder?: Folder) => void
   /** Does something with folders that asks first. */
-  readonly onTask: (task: FolderTask) => void;
-  readonly onItem: (task: ItemTask, item: ItemSummary) => void;
+  readonly onTask: (task: FolderTask) => void
+  readonly onItem: (task: ItemTask, item: ItemSummary) => void
   /** Sorts what is in a folder by name, or at the top level when it is null. */
-  readonly onSort: (id: string | null) => void;
+  readonly onSort: (id: string | null) => void
   /** What the menu of an item offers to pin it to a home page. */
-  readonly pinsOf: (id: string) => ReactNode;
+  readonly pinsOf: (id: string) => ReactNode
 }
 
 /** What a menu is about: a folder, an item, the group of the scratches, or all that is open. */
-export type MenuTarget =
-  | { readonly folder: Folder }
-  | { readonly item: ItemSummary }
-  | "scratches"
-  | "all";
+export type MenuTarget = { readonly folder: Folder } | { readonly item: ItemSummary } | 'scratches' | 'all'
 
 interface CreateItemsProps {
-  readonly folder?: Folder;
-  readonly folders?: readonly Folder[];
-  readonly blocked: readonly Listed[];
-  readonly on: ContentsActions;
+  readonly folder?: Folder
+  readonly folders?: readonly Folder[]
+  readonly blocked: readonly Listed[]
+  readonly on: ContentsActions
 }
 
-function newItem(
-  kind: ItemKind,
-  name: string,
-  { blocked, on, folder }: CreateItemsProps,
-) {
-  return (
-    <MenuItem
-      icon={<KindIcon kind={kind} />}
-      name={name}
-      isDisabled={blocked.includes(kind)}
-      onAction={() => on.onCreate(kind, folder)}
-    />
-  );
-}
+const newItem = (kind: ItemKind, name: string, { blocked, on, folder }: CreateItemsProps) => (
+  <MenuItem
+    icon={<KindIcon kind={kind} />}
+    name={name}
+    isDisabled={blocked.includes(kind)}
+    onAction={() => on.onCreate(kind, folder)}
+  />
+)
 
 /** What can be created there, as items of a menu. `isWhole` gives each its whole name: "New document", and not "Document". */
-export function newItems(props: CreateItemsProps, isWhole = false): ReactNode {
-  const { folder, folders, on } = props;
-  const name = (one: string) =>
-    isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1);
+export const newItems = (props: CreateItemsProps, isWhole = false): ReactNode => {
+  const { folder, folders, on } = props
+  const name = (one: string) => (isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1))
   return (
     <>
-      {newItem("plan", name(newWords("plan")), props)}
-      {newItem("document", name(newWords("document")), props)}
-      {newItem("canvas", name(newWords("canvas")), props)}
-      {newItem("page", name(newWords("page")), props)}
+      {newItem('plan', name(newWords('plan')), props)}
+      {newItem('document', name(newWords('document')), props)}
+      {newItem('canvas', name(newWords('canvas')), props)}
+      {newItem('page', name(newWords('page')), props)}
       <MenuItem
         icon={<Icon name="folder-plus" />}
-        name={name("folder")}
+        name={name('folder')}
         isDisabled={!folders}
-        onAction={() => on.onTask({ do: "create", parentId: folder?.id })}
+        onAction={() => on.onTask({ do: 'create', parentId: folder?.id })}
       />
     </>
-  );
+  )
 }
 
 /** A new scratch goes to the others in Personal, whatever is open. */
 export const newScratch = (props: CreateItemsProps) =>
-  newItem("scratch", "New scratch", { ...props, folder: undefined });
+  newItem('scratch', 'New scratch', { ...props, folder: undefined })
 
 export interface ContentsMenuProps {
-  readonly target: MenuTarget;
-  readonly at: { readonly x: number; readonly y: number };
-  readonly folders?: readonly Folder[];
-  readonly blocked: readonly Listed[];
-  readonly on: ContentsActions;
+  readonly target: MenuTarget
+  readonly at: { readonly x: number; readonly y: number }
+  readonly folders?: readonly Folder[]
+  readonly blocked: readonly Listed[]
+  readonly on: ContentsActions
   /** Opens or folds a folder and all in it, or everything without an id. Nothing where there is none. */
-  readonly onFold?: (isOpen: boolean) => void;
-  readonly onClose: () => void;
+  readonly onFold?: (isOpen: boolean) => void
+  readonly onClose: () => void
 }
 
 /** The menu of a row, or of the contents as a whole: beside the pointer, or below the row's button. */
-export function ContentsMenu({
-  target,
-  at,
-  onFold,
-  onClose,
-  ...place
-}: ContentsMenuProps) {
-  const { folders, on } = place;
+export const ContentsMenu: FC<ContentsMenuProps> = ({ target, at, onFold, onClose, ...place }) => {
+  const { folders, on } = place
   const create = (folder?: Folder) => (
     <Submenu icon={<Icon name="plus" />} name="New">
       {newItems({ ...place, folder })}
     </Submenu>
-  );
+  )
   const moveTo = (what: Movable) => (
-    <MenuItem
-      icon={<Icon name="move" />}
-      name="Move to…"
-      onAction={() => on.onTask({ do: "move", what })}
-    />
-  );
+    <MenuItem icon={<Icon name="move" />} name="Move to…" onAction={() => on.onTask({ do: 'move', what })} />
+  )
   const sort = (id: string | null) => (
-    <MenuItem
-      icon={<Icon name="sort" />}
-      name="Sort by name"
-      isDisabled={!folders}
-      onAction={() => on.onSort(id)}
-    />
-  );
+    <MenuItem icon={<Icon name="sort" />} name="Sort by name" isDisabled={!folders} onAction={() => on.onSort(id)} />
+  )
   const fold = (
     <>
-      <MenuItem
-        icon={<Icon name="expand" />}
-        name="Expand all"
-        isDisabled={!onFold}
-        onAction={() => onFold?.(true)}
-      />
+      <MenuItem icon={<Icon name="expand" />} name="Expand all" isDisabled={!onFold} onAction={() => onFold?.(true)} />
       <MenuItem
         icon={<Icon name="collapse" />}
         name="Collapse all"
@@ -140,29 +104,31 @@ export function ContentsMenu({
         onAction={() => onFold?.(false)}
       />
     </>
-  );
+  )
   const menu = (label: string, children: ReactNode) => (
     <ContextMenu label={label} at={at} onClose={onClose}>
       {children}
     </ContextMenu>
-  );
+  )
 
-  if (target === "all")
+  if (target === 'all') {
     return menu(
-      "Contents",
+      'Contents',
       <>
         {create()}
         <MenuLine />
         {sort(null)}
         <MenuLine />
         {fold}
-      </>,
-    );
-  if (target === "scratches")
-    return menu(kindWords.scratch.many, newScratch(place));
-  if ("folder" in target) {
-    const { folder } = target;
-    const { id, name } = folder;
+      </>
+    )
+  }
+  if (target === 'scratches') {
+    return menu(kindWords.scratch.many, newScratch(place))
+  }
+  if ('folder' in target) {
+    const { folder } = target
+    const { id, name } = folder
     return menu(
       `Actions for ${name}`,
       <>
@@ -172,7 +138,7 @@ export function ContentsMenu({
           icon={<Icon name="pencil" />}
           name="Rename…"
           keysOf="rename"
-          onAction={() => on.onTask({ do: "rename", id })}
+          onAction={() => on.onTask({ do: 'rename', id })}
         />
         {moveTo(folderToMove(folder))}
         {sort(id)}
@@ -183,50 +149,44 @@ export function ContentsMenu({
           icon={<Icon name="trash" />}
           name="Delete…"
           keysOf="delete"
-          onAction={() => on.onTask({ do: "delete", id })}
+          onAction={() => on.onTask({ do: 'delete', id })}
         />
-      </>,
-    );
+      </>
+    )
   }
-  const { item } = target;
-  const isScratch = item.kind === "scratch";
+  const { item } = target
+  const isScratch = item.kind === 'scratch'
   return menu(
     `Actions for ${item.title}`,
     <>
-      <MenuItem
-        icon={<KindIcon kind={item.kind} />}
-        name="Open"
-        onAction={() => on.onOpen(item.id)}
-      />
+      <MenuItem icon={<KindIcon kind={item.kind} />} name="Open" onAction={() => on.onOpen(item.id)} />
       <MenuItem
         icon={<Icon name="split" />}
         name="Open on the other side"
         keysOf="openBeside"
-        onAction={() => on.onItem("openBeside", item)}
+        onAction={() => on.onItem('openBeside', item)}
       />
-      {item.kind === "document" && (
+      {item.kind === 'document' && (
         <MenuItem
           icon={<Icon name="present" />}
           name="Present"
           keysOf="present"
-          onAction={() => on.onItem("present", item)}
+          onAction={() => on.onItem('present', item)}
         />
       )}
-      {isScratch
-        ? newScratch(place)
-        : create(folders?.find(({ id }) => id === item.folderId))}
+      {isScratch ? newScratch(place) : create(folders?.find(({ id }) => id === item.folderId))}
       <MenuLine />
       <MenuItem
         icon={<Icon name="pencil" />}
         name="Rename…"
         keysOf="rename"
-        onAction={() => on.onItem("rename", item)}
+        onAction={() => on.onItem('rename', item)}
       />
       <MenuItem
         icon={<Icon name="copy" />}
         name="Duplicate"
         keysOf="duplicate"
-        onAction={() => on.onItem("copy", item)}
+        onAction={() => on.onItem('copy', item)}
       />
       {!isScratch && moveTo(itemToMove(item))}
       {on.pinsOf(item.id)}
@@ -235,8 +195,8 @@ export function ContentsMenu({
         icon={<Icon name="trash" />}
         name="Delete…"
         keysOf="delete"
-        onAction={() => on.onItem("delete", item)}
+        onAction={() => on.onItem('delete', item)}
       />
-    </>,
-  );
+    </>
+  )
 }

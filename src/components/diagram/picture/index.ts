@@ -1,2 +1,2 @@
-export { Picture } from "./picture";
-export { Words } from "./words";
+export { Picture } from './picture'
+export { Words } from './words'

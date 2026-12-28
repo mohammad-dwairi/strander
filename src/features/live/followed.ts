@@ -1,15 +1,13 @@
-import type { Live } from "../../components/links";
-import { useProgress } from "../../records/lookup";
+import type { Live } from '@components/links'
+import { useProgress } from '@records/lookup'
 
 /** What is drawn again whenever the work goes on that some links lead to. */
-export function Followed({
+export const Followed = ({
   workspaceId,
   hrefs,
-  children,
+  children
 }: {
-  readonly workspaceId: string;
-  readonly hrefs: readonly string[];
-  readonly children: Parameters<Live["follow"]>[1];
-}) {
-  return children(useProgress(workspaceId, hrefs));
-}
+  readonly workspaceId: string
+  readonly hrefs: readonly string[]
+  readonly children: Parameters<Live['follow']>[1]
+}) => children(useProgress(workspaceId, hrefs))

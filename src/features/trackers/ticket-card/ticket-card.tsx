@@ -1,55 +1,41 @@
-import { Icon } from "../../../components/controls";
-import type { TicketSummary } from "../../../ipc/types/ticket-summary";
-import type { LinkedPulls } from "../../../records/pull-request";
-import {
-  EpicDot,
-  KindMark,
-  Points,
-  PriorityMark,
-  type Work,
-} from "../../../records/tracker";
-import { useTicketNote } from "../../agents";
-import type { TicketHandlers } from "../drag";
-import { Due } from "./due";
-import { PullOfCard } from "./pull-of-card";
-import styles from "./ticket-card.module.css";
+import type { FC } from 'react'
+
+import { Icon } from '@components/controls'
+import { useTicketNote } from '@features/agents'
+import type { TicketSummary } from '@ipc/types/ticket-summary'
+import type { LinkedPulls } from '@records/pull-request'
+import { EpicDot, KindMark, Points, PriorityMark, type Work } from '@records/tracker'
+import type { TicketHandlers } from '../drag'
+import { Due } from './due'
+import { PullOfCard } from './pull-of-card'
+import styles from './ticket-card.module.css'
 
 export interface TicketViewProps {
-  readonly work: Work;
-  readonly ticket: TicketSummary;
-  readonly today: string;
+  readonly work: Work
+  readonly ticket: TicketSummary
+  readonly today: string
   /** Whether it is the one that is open beside the view. */
-  readonly isOpen: boolean;
-  readonly handlers: TicketHandlers;
+  readonly isOpen: boolean
+  readonly handlers: TicketHandlers
 }
 
 /** Whose points count: they are there in a tracker with sprints alone. */
 export const pointsOn = ({ tracker }: Work, { points }: TicketSummary) =>
-  tracker.details.usesSprints && points !== null && <Points points={points} />;
+  tracker.details.usesSprints && points !== null && <Points points={points} />
 
 /** A ticket on the board. */
-export function TicketCard({
-  work,
-  ticket,
-  today,
-  isOpen,
-  handlers,
-  pulls,
-  showsEpic,
-}: TicketViewProps & {
-  /** Whether it names its epic, which the lanes can do already. */
-  readonly showsEpic: boolean;
-  readonly pulls: LinkedPulls;
-}) {
-  const epic = showsEpic ? work.epicOf(ticket) : undefined;
-  const parts = work.partsOf(ticket);
-  const note = useTicketNote(ticket.id, work.isDone(ticket));
+export const TicketCard: FC<
+  TicketViewProps & {
+    /** Whether it names its epic, which the lanes can do already. */
+    readonly showsEpic: boolean
+    readonly pulls: LinkedPulls
+  }
+> = ({ work, ticket, today, isOpen, handlers, pulls, showsEpic }) => {
+  const epic = showsEpic ? work.epicOf(ticket) : undefined
+  const parts = work.partsOf(ticket)
+  const note = useTicketNote(ticket.id, work.isDone(ticket))
   return (
-    <div
-      className={styles.card}
-      data-agent={note !== undefined || undefined}
-      data-open={isOpen || undefined}
-    >
+    <div className={styles.card} data-agent={note !== undefined || undefined} data-open={isOpen || undefined}>
       <button type="button" {...handlers} className={styles.about}>
         <span className={styles.title}>{ticket.title}</span>
         {epic && (
@@ -67,11 +53,9 @@ export function TicketCard({
             ))}
           </span>
         )}
-        {(ticket.priority === "urgent" || ticket.due) && (
+        {(ticket.priority === 'urgent' || ticket.due) && (
           <span className={styles.facts}>
-            {ticket.priority === "urgent" && (
-              <span className={styles.urgent}>Urgent</span>
-            )}
+            {ticket.priority === 'urgent' && <span className={styles.urgent}>Urgent</span>}
             <Due work={work} ticket={ticket} today={today} />
           </span>
         )}
@@ -98,5 +82,5 @@ export function TicketCard({
         <PullOfCard key={link.id} link={link} pulls={pulls} />
       ))}
     </div>
-  );
+  )
 }

@@ -1,1 +1,1 @@
-export { isScreenBreak, SCREEN_BREAK, screensOf } from "./screens";
+export { isScreenBreak, SCREEN_BREAK, screensOf } from './screens'

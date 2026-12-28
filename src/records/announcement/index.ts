@@ -1,6 +1,1 @@
-export {
-  useAnnouncements,
-  useChangeAnnouncement,
-  useCreateAnnouncement,
-  useDeleteAnnouncement,
-} from "./queries";
+export { useAnnouncements, useChangeAnnouncement, useCreateAnnouncement, useDeleteAnnouncement } from './queries'

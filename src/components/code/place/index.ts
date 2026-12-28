@@ -1,1 +1,1 @@
-export { type CodePlace, placeIn } from "./code-place";
+export { type CodePlace, placeIn } from './code-place'

@@ -1,9 +1,1 @@
-export {
-  backspaceInStep,
-  enterInStep,
-  freeDepth,
-  isOnEmptyLine,
-  stepAt,
-  toNumbers,
-  toWalkthrough,
-} from "./steps";
+export { backspaceInStep, enterInStep, freeDepth, isOnEmptyLine, stepAt, toNumbers, toWalkthrough } from './steps'

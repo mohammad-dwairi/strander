@@ -191,7 +191,7 @@
 }
 
 .comment:is(:hover, :focus-within) .when button,
-.when button[aria-expanded="true"] {
+.when button[aria-expanded='true'] {
   opacity: 1;
 }
 

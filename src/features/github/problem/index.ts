@@ -1,1 +1,1 @@
-export { GitHubProblem } from "./github-problem";
+export { GitHubProblem } from './github-problem'

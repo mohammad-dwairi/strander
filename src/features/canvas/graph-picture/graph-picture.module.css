@@ -20,12 +20,12 @@
 }
 
 /* The two dots and the bar of a flow are full. */
-:is([data-shape="start"], [data-shape="fork"]) > .body,
-[data-shape="end"] > .marks {
+:is([data-shape='start'], [data-shape='fork']) > .body,
+[data-shape='end'] > .marks {
   fill: var(--text-muted);
 }
 
-[data-shape="component"] > .marks {
+[data-shape='component'] > .marks {
   stroke-width: 1.2px;
 }
 

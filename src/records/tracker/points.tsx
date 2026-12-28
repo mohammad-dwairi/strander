@@ -1,13 +1,13 @@
-import styles from "./marks.module.css";
+import type { FC } from 'react'
 
-export function Points({ points }: { readonly points: number }) {
-  return (
-    <span
-      role="img"
-      aria-label={`${points} ${points === 1 ? "point" : "points"}`}
-      className={styles.points}
-    >
-      {points}
-    </span>
-  );
+import styles from './marks.module.css'
+
+interface PointsProps {
+  readonly points: number
 }
+
+export const Points: FC<PointsProps> = ({ points }) => (
+  <span role="img" aria-label={`${points} ${points === 1 ? 'point' : 'points'}`} className={styles.points}>
+    {points}
+  </span>
+)

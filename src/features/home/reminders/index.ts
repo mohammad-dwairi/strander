@@ -1,2 +1,2 @@
-export { NewReminder } from "./new-reminder";
-export { Reminders, shownOn, type Sought } from "./reminders";
+export { NewReminder } from './new-reminder'
+export { Reminders, shownOn, type Sought } from './reminders'

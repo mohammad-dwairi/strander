@@ -1,68 +1,57 @@
-import type { ReactNode } from "react";
-import { LargeIcon } from "../../../components/controls";
-import { ActivityPanel, ChangePage } from "../../../features/activity";
-import {
-  AgentCard,
-  AgentPill,
-  AgentWorkProvider,
-} from "../../../features/agents";
-import type { Activity } from "../../../ipc/types/activity";
-import type { ActivityOfPlace } from "../../../ipc/types/activity-of-place";
-import type { Agent } from "../../../ipc/types/agent";
-import type { Claim } from "../../../ipc/types/claim";
-import type { OpenNow } from "../../../ipc/types/open-now";
-import type { Project } from "../../../ipc/types/project";
-import {
-  changeTabAt,
-  changeTabId,
-  PlaceIcon,
-  titleOf,
-  useActivity,
-} from "../../../records/activity";
-import { byUrgency, useAgents, useNoteOpen } from "../../../records/agent";
-import { pullRequestTabId } from "../../../records/pull-request";
-import { trackerTabId } from "../../../records/tracker";
-import styles from "../../frame/frame.module.css";
-import type { Tab } from "../../tabs";
+import type { ReactNode } from 'react'
 
-const NOBODY: readonly Agent[] = [];
+import { StripeSwitch } from '@app/shell'
+import type { Tab } from '@app/tabs'
+import { ActivityPanel, ChangePage } from '@features/activity'
+import { AgentCard, AgentPill, AgentWorkProvider } from '@features/agents'
+import type { Activity } from '@ipc/types/activity'
+import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
+import type { Agent } from '@ipc/types/agent'
+import type { Claim } from '@ipc/types/claim'
+import type { OpenNow } from '@ipc/types/open-now'
+import type { Project } from '@ipc/types/project'
+import { changeTabAt, changeTabId, PlaceIcon, titleOf, useActivity } from '@records/activity'
+import { byUrgency, useAgents, useNoteOpen } from '@records/agent'
+import { pullRequestTabId } from '@records/pull-request'
+import { trackerTabId } from '@records/tracker'
 
-const UNCLAIMED: readonly Claim[] = [];
+const NOBODY: readonly Agent[] = []
 
-const NOTHING: readonly Activity[] = [];
+const UNCLAIMED: readonly Claim[] = []
+
+const NOTHING: readonly Activity[] = []
 
 /** The id of the tab of what something was done in, or nothing for what is on a home page. */
-function tabIdOf(place: ActivityOfPlace) {
+const tabIdOf = (place: ActivityOfPlace) => {
   switch (place.in) {
-    case "item":
-      return place.id;
-    case "ticket":
-      return trackerTabId({ trackerId: place.trackerId, ticketId: place.id });
-    case "tracker":
-      return trackerTabId({ trackerId: place.id });
-    case "pull-request":
-      return pullRequestTabId(place);
+    case 'item':
+      return place.id
+    case 'ticket':
+      return trackerTabId({ trackerId: place.trackerId, ticketId: place.id })
+    case 'tracker':
+      return trackerTabId({ trackerId: place.id })
+    case 'pull-request':
+      return pullRequestTabId(place)
+    default:
+      return undefined
   }
 }
 
 export interface AgentSpaceProps {
-  readonly workspaceId: string;
-  readonly projectId?: string;
-  readonly projects?: readonly Project[];
-  readonly now: Date;
+  readonly workspaceId: string
+  readonly projectId?: string
+  readonly projects?: readonly Project[]
+  readonly now: Date
   /** What the person has open, for the apps that ask. */
-  readonly open: Pick<
-    OpenNow,
-    "recordId" | "codebaseId" | "file" | "pullRequest"
-  >;
-  readonly isShown: boolean;
-  readonly onShow: (isShown: boolean) => void;
+  readonly open: Pick<OpenNow, 'recordId' | 'codebaseId' | 'file' | 'pullRequest'>
+  readonly isShown: boolean
+  readonly onShow: (isShown: boolean) => void
   /** Opens the tab with that id, or without one the home page. */
-  readonly onOpen: (id?: string, projectId?: string) => void;
+  readonly onOpen: (id?: string, projectId?: string) => void
 }
 
 /** What each part of the window shows of what was done here, and of the apps that do something now. */
-export function useAgentSpace({
+export const useAgentSpace = ({
   workspaceId,
   projectId,
   projects,
@@ -70,19 +59,16 @@ export function useAgentSpace({
   open,
   isShown,
   onShow,
-  onOpen,
-}: AgentSpaceProps) {
-  const state = useAgents();
-  const { data: activity = NOTHING } = useActivity(
-    workspaceId,
-    projectId ?? null,
-  );
-  const agents = state?.agents ?? NOBODY;
-  useNoteOpen({ workspaceId, projectId: projectId ?? null, ...open });
+  onOpen
+}: AgentSpaceProps) => {
+  const state = useAgents()
+  const { data: activity = NOTHING } = useActivity(workspaceId, projectId ?? null)
+  const agents = state?.agents ?? NOBODY
+  useNoteOpen({ workspaceId, projectId: projectId ?? null, ...open })
   const changeOf = (id?: string) => {
-    const change = changeTabAt(id);
-    return activity.find((one) => one.id === change);
-  };
+    const change = changeTabAt(id)
+    return activity.find((one) => one.id === change)
+  }
 
   return {
     /** Whether an app waits in front of the window for the person to decide. */
@@ -101,27 +87,10 @@ export function useAgentSpace({
       </AgentWorkProvider>
     ),
 
-    pill: (
-      <AgentPill
-        agents={agents}
-        now={now}
-        isActivityShown={isShown}
-        onPress={() => onShow(!isShown)}
-      />
-    ),
+    pill: <AgentPill agents={agents} now={now} isActivityShown={isShown} onPress={() => onShow(!isShown)} />,
 
     /** The switch of the panel, for the strip at the right. */
-    button: (
-      <button
-        type="button"
-        aria-label="Activity"
-        aria-pressed={isShown}
-        className={styles.switch}
-        onClick={() => onShow(!isShown)}
-      >
-        <LargeIcon name="clock" />
-      </button>
-    ),
+    button: <StripeSwitch name="Activity" icon="clock" isOn={isShown} onPress={() => onShow(!isShown)} />,
 
     panel: isShown && (
       <ActivityPanel
@@ -131,12 +100,8 @@ export function useAgentSpace({
         projectId={projectId}
         projects={projects}
         now={now}
-        onOpen={({ place, projectId }) =>
-          onOpen(tabIdOf(place), projectId ?? undefined)
-        }
-        onShowChange={({ id, projectId }) =>
-          onOpen(changeTabId(id), projectId ?? undefined)
-        }
+        onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
+        onShowChange={({ id, projectId }) => onOpen(changeTabId(id), projectId ?? undefined)}
         onHide={() => onShow(false)}
       >
         {byUrgency(agents, now).map((agent) => (
@@ -145,29 +110,27 @@ export function useAgentSpace({
             agent={agent}
             workspaceId={workspaceId}
             now={now}
-            onOpen={({ place, projectId }) =>
-              onOpen(tabIdOf(place), projectId ?? undefined)
-            }
+            onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
           />
         ))}
       </ActivityPanel>
     ),
 
     /** The tab with that id, or nothing for a tab of anything else, or of a change that is not listed any more. */
-    tab(id: string): Tab | undefined {
-      const change = changeOf(id);
+    tab: (id: string): Tab | undefined => {
+      const change = changeOf(id)
       return (
         change && {
           id,
           icon: <PlaceIcon place={change.place} />,
-          title: `${titleOf(change.place)}, changes`,
+          title: `${titleOf(change.place)}, changes`
         }
-      );
+      )
     },
 
     /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
-    viewOf(id?: string) {
-      const shown = changeOf(id);
+    viewOf: (id?: string) => {
+      const shown = changeOf(id)
       return {
         /** Whether a change has the page. */
         isOpen: shown !== undefined,
@@ -177,12 +140,10 @@ export function useAgentSpace({
             workspaceId={workspaceId}
             activity={shown}
             now={now}
-            onOpen={() =>
-              onOpen(tabIdOf(shown.place), shown.projectId ?? undefined)
-            }
+            onOpen={() => onOpen(tabIdOf(shown.place), shown.projectId ?? undefined)}
           />
-        ),
-      };
-    },
-  };
+        )
+      }
+    }
+  }
 }

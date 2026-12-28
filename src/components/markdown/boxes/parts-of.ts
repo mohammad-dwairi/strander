@@ -1,154 +1,138 @@
-import type {
-  Blockquote,
-  List,
-  ListItem,
-  Paragraph,
-  PhrasingContent,
-  Root,
-} from "mdast";
-import { lookIn } from "../table";
-import type { Answer, Fold, Note, NoteKind, Part, Step } from "./part";
+import type { Blockquote, List, ListItem, Paragraph, PhrasingContent, Root } from 'mdast'
 
-export const ANSWER = "<!-- answer -->";
+import { lookIn } from '../table'
+import type { Answer, Fold, Note, NoteKind, Part, Step } from './part'
 
-export const WALKTHROUGH = "<!-- walkthrough -->";
+export const ANSWER = '<!-- answer -->'
+
+export const WALKTHROUGH = '<!-- walkthrough -->'
 
 /** What an answer without one says. */
-export const UNANSWERED = "Not answered yet";
+export const UNANSWERED = 'Not answered yet'
 
-const isAnswerSign = (html: string) => /^<!--\s*answer\s*-->$/i.test(html);
+const isAnswerSign = (html: string) => /^<!--\s*answer\s*-->$/i.test(html)
 
-const isWalkthroughSign = (html: string) =>
-  /^<!--\s*walkthrough\s*-->$/i.test(html);
+const isWalkthroughSign = (html: string) => /^<!--\s*walkthrough\s*-->$/i.test(html)
 
-const NOTE =
-  /^\[!(note|tip|important|warning|caution)\]([-+]?)(?:[ \t]+|(?=\n)|$)/i;
+const NOTE = /^\[!(note|tip|important|warning|caution)\]([-+]?)(?:[ \t]+|(?=\n)|$)/i
 
 const holdsLine = (node: PhrasingContent): boolean =>
-  node.type === "break" ||
-  ("value" in node && node.value.includes("\n")) ||
-  ("children" in node && node.children.some(holdsLine));
+  node.type === 'break' ||
+  ('value' in node && node.value.includes('\n')) ||
+  ('children' in node && node.children.some(holdsLine))
 
-export const words = (value: string): PhrasingContent[] =>
-  value ? [{ type: "text", value }] : [];
+export const words = (value: string): PhrasingContent[] => (value ? [{ type: 'text', value }] : [])
 
 /** What a quote says as a note, or nothing when it is only a quote. */
-function noteIn({ children }: Blockquote, text: string): Note | undefined {
-  const [first, ...rest] = children;
-  if (first?.type !== "paragraph") return undefined;
-  const [sign, ...others] = first.children;
-  if (sign?.type !== "text") return undefined;
-  const [found, kind, fold] = NOTE.exec(sign.value) ?? [];
-  // Whoever wrote a backslash before it wants the words. The parser can tell no position of a part of a line.
-  if (!found || !text.startsWith(found.trimEnd(), first.position?.start.offset))
-    return undefined;
-  const all = [...words(sign.value.slice(found.length)), ...others];
-  const at = all.findIndex(
-    (node) =>
-      node.type === "break" ||
-      (node.type === "text" && node.value.includes("\n")),
-  );
-  let title = all;
-  let lead: PhrasingContent[] = [];
-  if (at >= 0) {
-    const end = all[at];
-    const value = end.type === "text" ? end.value : "\n";
-    const line = value.indexOf("\n");
-    title = [...all.slice(0, at), ...words(value.slice(0, line))];
-    lead = [...words(value.slice(line + 1)), ...all.slice(at + 1)];
+const noteIn = ({ children }: Blockquote, text: string): Note | undefined => {
+  const [first, ...rest] = children
+  if (first?.type !== 'paragraph') {
+    return undefined
   }
-  if (title.some(holdsLine)) return undefined;
-  const start: Paragraph[] =
-    lead.length > 0 ? [{ type: "paragraph", children: lead }] : [];
+  const [sign, ...others] = first.children
+  if (sign?.type !== 'text') {
+    return undefined
+  }
+  const [found, kind, fold] = NOTE.exec(sign.value) ?? []
+  // Whoever wrote a backslash before it wants the words. The parser can tell no position of a part of a line.
+  if (!found || !text.startsWith(found.trimEnd(), first.position?.start.offset)) {
+    return undefined
+  }
+  const all = [...words(sign.value.slice(found.length)), ...others]
+  const at = all.findIndex((node) => node.type === 'break' || (node.type === 'text' && node.value.includes('\n')))
+  let title = all
+  let lead: PhrasingContent[] = []
+  if (at >= 0) {
+    const end = all[at]
+    const value = end.type === 'text' ? end.value : '\n'
+    const line = value.indexOf('\n')
+    title = [...all.slice(0, at), ...words(value.slice(0, line))]
+    lead = [...words(value.slice(line + 1)), ...all.slice(at + 1)]
+  }
+  if (title.some(holdsLine)) {
+    return undefined
+  }
+  const start: Paragraph[] = lead.length > 0 ? [{ type: 'paragraph', children: lead }] : []
   return {
     kind: kind.toLowerCase() as NoteKind,
     fold: fold as Fold,
     title,
-    body: [...start, ...rest],
-  };
+    body: [...start, ...rest]
+  }
 }
 
 /** The question of an answer is its first line, when all of that is bold. */
-function answerOf({ children }: Blockquote): Answer {
-  const [first, ...rest] = children;
-  const line = first?.type === "paragraph" ? first.children : [];
-  const [question, ...others] = line;
-  return question?.type === "strong" && others.length === 0
+const answerOf = ({ children }: Blockquote): Answer => {
+  const [first, ...rest] = children
+  const line = first?.type === 'paragraph' ? first.children : []
+  const [question, ...others] = line
+  return question?.type === 'strong' && others.length === 0
     ? { question: question.children, body: rest }
-    : { question: [], body: children };
+    : { question: [], body: children }
 }
 
 /** The title of a step is the bold start of its first line, when that ends there or is a sentence. */
-function stepOf({ children }: ListItem): Step {
-  const [first, ...rest] = children;
-  const none = { title: [], body: children };
-  if (first?.type !== "paragraph") return none;
-  const [title, next, ...others] = first.children;
-  if (title?.type !== "strong") return none;
-  if (!next) return { title: title.children, body: rest };
-  const isBreak = next.type === "break";
-  const [blank] = (next.type === "text" && /^\s+/.exec(next.value)) || [""];
-  const isSentence = /[.:!?]$/.test(plainWords(title)) && blank !== "";
-  if (!isBreak && !blank.includes("\n") && !isSentence) return none;
-  const start =
-    next.type === "text" ? words(next.value.slice(blank.length)) : [];
+const stepOf = ({ children }: ListItem): Step => {
+  const [first, ...rest] = children
+  const none = { title: [], body: children }
+  if (first?.type !== 'paragraph') {
+    return none
+  }
+  const [title, next, ...others] = first.children
+  if (title?.type !== 'strong') {
+    return none
+  }
+  if (!next) {
+    return { title: title.children, body: rest }
+  }
+  const isBreak = next.type === 'break'
+  const [blank] = (next.type === 'text' && /^\s+/.exec(next.value)) || ['']
+  const isSentence = /[.:!?]$/.test(plainWords(title)) && blank !== ''
+  if (!isBreak && !blank.includes('\n') && !isSentence) {
+    return none
+  }
+  const start = next.type === 'text' ? words(next.value.slice(blank.length)) : []
   const line: Paragraph = {
-    type: "paragraph",
-    children: [...start, ...others],
-  };
+    type: 'paragraph',
+    children: [...start, ...others]
+  }
   return {
     title: title.children,
-    body: line.children.length > 0 ? [line, ...rest] : rest,
-  };
+    body: line.children.length > 0 ? [line, ...rest] : rest
+  }
 }
 
 /** The steps of a numbered list. One that begins elsewhere, or has tasks, stays a list. */
-function stepsIn({ ordered, start, children }: List) {
-  const isPlain = children.every(({ checked }) => typeof checked !== "boolean");
-  return ordered && (start ?? 1) === 1 && isPlain
-    ? children.map(stepOf)
-    : undefined;
+const stepsIn = ({ ordered, start, children }: List) => {
+  const isPlain = children.every(({ checked }) => typeof checked !== 'boolean')
+  return ordered && (start ?? 1) === 1 && isPlain ? children.map(stepOf) : undefined
 }
 
 /** The blocks at the top of a text. Only there is something a note or an answer. */
-export function partsOf({ children }: Root, text: string): readonly Part[] {
-  const parts: Part[] = [];
+export const partsOf = ({ children }: Root, text: string): readonly Part[] => {
+  const parts: Part[] = []
   for (let at = 0; at < children.length; at += 1) {
-    const node = children[at];
-    const next = children[at + 1];
-    if (
-      node.type === "html" &&
-      isAnswerSign(node.value.trim()) &&
-      next?.type === "blockquote"
-    ) {
-      parts.push({ node: next, comment: node, answer: answerOf(next) });
-      at += 1;
-    } else if (
-      node.type === "html" &&
-      next?.type === "table" &&
-      lookIn(node.value)
-    ) {
-      parts.push({ node: next, comment: node, look: lookIn(node.value) });
-      at += 1;
-    } else if (
-      node.type === "html" &&
-      isWalkthroughSign(node.value.trim()) &&
-      next?.type === "list" &&
-      stepsIn(next)
-    ) {
-      parts.push({ node: next, comment: node, steps: stepsIn(next) });
-      at += 1;
-    } else
+    const node = children[at]
+    const next = children[at + 1]
+    if (node.type === 'html' && isAnswerSign(node.value.trim()) && next?.type === 'blockquote') {
+      parts.push({ node: next, comment: node, answer: answerOf(next) })
+      at += 1
+    } else if (node.type === 'html' && next?.type === 'table' && lookIn(node.value)) {
+      parts.push({ node: next, comment: node, look: lookIn(node.value) })
+      at += 1
+    } else if (node.type === 'html' && isWalkthroughSign(node.value.trim()) && next?.type === 'list' && stepsIn(next)) {
+      parts.push({ node: next, comment: node, steps: stepsIn(next) })
+      at += 1
+    } else {
       parts.push({
         node,
-        note: node.type === "blockquote" ? noteIn(node, text) : undefined,
-      });
+        note: node.type === 'blockquote' ? noteIn(node, text) : undefined
+      })
+    }
   }
-  return parts;
+  return parts
 }
 
 /** The words of a cell or of anything else, without what marks them. */
-export const plainWords = (node: {
-  value?: string;
-  children?: readonly object[];
-}): string => node.value ?? node.children?.map(plainWords).join("") ?? "";
+export const plainWords = (node: { value?: string; children?: readonly object[] }): string =>
+  node.value ?? node.children?.map(plainWords).join('') ?? ''

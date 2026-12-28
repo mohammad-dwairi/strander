@@ -1,26 +1,26 @@
-import { Button, Icon } from "../../../components/controls";
-import { FindMenu } from "../../../components/lists";
-import type { CodebaseOfProject } from "../../../ipc/types/codebase-of-project";
-import { useBranches } from "../../../records/git";
-import { useGitHubPlace } from "../../../records/pull-request";
-import styles from "../github.module.css";
+import type { FC } from 'react'
+
+import { Button, Icon } from '@components/controls'
+import { FindMenu } from '@components/lists'
+import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import { useBranches } from '@records/git'
+import { useGitHubPlace } from '@records/pull-request'
+import styles from '../github.module.css'
+
+interface IntoProps {
+  readonly codebase: CodebaseOfProject
+  readonly into: string
+  readonly onChange: (into: string) => void
+}
 
 /** The branch that a pull request is merged into. */
-export function Into({
-  codebase,
-  into,
-  onChange,
-}: {
-  readonly codebase: CodebaseOfProject;
-  readonly into: string;
-  readonly onChange: (into: string) => void;
-}) {
-  const { data: place } = useGitHubPlace(codebase);
-  const { data: branches = [] } = useBranches(codebase);
-  const start = `${place?.remote}/`;
+export const Into: FC<IntoProps> = ({ codebase, into, onChange }) => {
+  const { data: place } = useGitHubPlace(codebase)
+  const { data: branches = [] } = useBranches(codebase)
+  const start = `${place?.remote}/`
   const names = branches
     .filter(({ name, isRemote }) => isRemote && name.startsWith(start))
-    .map(({ name }) => name.slice(start.length));
+    .map(({ name }) => name.slice(start.length))
   return (
     <div className={styles.into}>
       <span className={styles.label}>Merge into</span>
@@ -36,10 +36,10 @@ export function Into({
           id: name,
           name,
           icon: <Icon name="branch" />,
-          isCurrent: name === into,
+          isCurrent: name === into
         }))}
         onPick={onChange}
       />
     </div>
-  );
+  )
 }

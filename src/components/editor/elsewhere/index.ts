@@ -1,1 +1,1 @@
-export { changeTo, isFromElsewhere, originsIn } from "./elsewhere";
+export { changeTo, isFromElsewhere, originsIn } from './elsewhere'

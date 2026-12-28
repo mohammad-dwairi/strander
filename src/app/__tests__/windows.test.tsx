@@ -1,395 +1,371 @@
-import { mockIPC } from "@tauri-apps/api/mocks";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Screen, ScreenProps } from "../../components/terminal/screen";
-import { noteOtherWindows } from "../../ipc/commands";
-import type { Codebase } from "../../ipc/types/codebase";
-import type { NewsSince } from "../../ipc/types/news-since";
-import type { Project } from "../../ipc/types/project";
-import type { Tracker } from "../../ipc/types/tracker";
-import type { WindowNews } from "../../ipc/types/window-news";
-import type { WindowStart } from "../../ipc/types/window-start";
-import type { Workspace } from "../../ipc/types/workspace";
-import { trackerTabId } from "../../records/tracker/places";
-import { App } from "../start/app";
+import { mockIPC } from '@tauri-apps/api/mocks'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { App } from '@app/start/app'
+import type { Screen, ScreenProps } from '@components/terminal/screen'
+import { noteOtherWindows } from '@ipc/commands'
+import type { Codebase } from '@ipc/types/codebase'
+import type { NewsSince } from '@ipc/types/news-since'
+import type { Project } from '@ipc/types/project'
+import type { Tracker } from '@ipc/types/tracker'
+import type { WindowNews } from '@ipc/types/window-news'
+import type { WindowStart } from '@ipc/types/window-start'
+import type { Workspace } from '@ipc/types/workspace'
+import { trackerTabId } from '@records/tracker/places'
 
 /** A screen without a size, because jsdom lays nothing out. */
-vi.mock("../../components/terminal/screen", () => ({
+vi.mock('@components/terminal/screen', () => ({
   createScreen: ({ onSize }: ScreenProps): Screen => ({
     mount: () => {
-      onSize(80, 24);
-      return () => {};
+      onSize(80, 24)
+      return () => {}
     },
     write: () => Promise.resolve(),
     focus: () => {},
     hasFocus: () => false,
-    dispose: () => {},
-  }),
-}));
+    dispose: () => {}
+  })
+}))
 
 const acme: Workspace = {
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1",
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
   revision: 1,
-  name: "Acme",
+  name: 'Acme',
   isPersonal: true,
-  createdAt: "2026-12-01T08:00:00Z",
-  updatedAt: "2026-12-01T08:00:00Z",
-};
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-01T08:00:00Z'
+}
 
 const checkout: Project = {
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01",
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01',
   workspaceId: acme.id,
   revision: 1,
-  colour: "teal",
-  details: { name: "Checkout speed", description: "" },
-  createdAt: "2026-12-01T08:00:00Z",
-  updatedAt: "2026-12-20T08:00:00Z",
-};
+  colour: 'teal',
+  details: { name: 'Checkout speed', description: '' },
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-20T08:00:00Z'
+}
 
 const garden: Project = {
   ...checkout,
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e02",
-  details: { name: "Garden", description: "" },
-};
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e02',
+  details: { name: 'Garden', description: '' }
+}
 
 const shop: Codebase = {
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec1",
-  folder: "/Users/dana/shop",
-  createdAt: "2026-12-01T08:00:00Z",
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec1',
+  folder: '/Users/dana/shop',
+  createdAt: '2026-12-01T08:00:00Z',
   readsWorktrees: false,
-  pullRequestsOf: null,
-};
+  pullRequestsOf: null
+}
 
 const docs: Codebase = {
   ...shop,
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec2",
-  folder: "/Users/dana/docs",
-};
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec2',
+  folder: '/Users/dana/docs'
+}
 
 const payments: Tracker = {
-  id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed1",
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed1',
   revision: 1,
-  key: "PAY",
-  details: { name: "Payments", usesSprints: false },
-  columns: [{ id: "todo", name: "To do", meaning: "to-do" }],
-  createdAt: "2026-12-01T08:00:00Z",
-  updatedAt: "2026-12-01T08:00:00Z",
-};
+  key: 'PAY',
+  details: { name: 'Payments', usesSprints: false },
+  columns: [{ id: 'todo', name: 'To do', meaning: 'to-do' }],
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-01T08:00:00Z'
+}
 
-const user = userEvent.setup();
+const user = userEvent.setup()
 
-let projects: Project[];
+let projects: Project[]
 
-let opened: WindowStart[];
+let opened: WindowStart[]
 
-let ended: number;
+let ended: number
 
 /** Whether a program runs in every terminal. */
-let isBusy: boolean;
+let isBusy: boolean
 
-let news: WindowNews;
+let news: WindowNews
 
-let wake: () => void;
+let wake: () => void
 
 /** Has the core tell the page something new. */
-function tell(change: Partial<WindowNews>) {
-  news = { ...news, ...change, version: news.version + 1 };
-  wake();
+const tell = (change: Partial<WindowNews>) => {
+  news = { ...news, ...change, version: news.version + 1 }
+  wake()
 }
 
 beforeEach(() => {
-  localStorage.clear();
-  projects = [checkout, garden];
-  opened = [];
-  ended = 0;
-  isBusy = false;
-  news = { version: 1, changes: 0, closings: 0, isAlone: false, shows: null };
-  wake = () => {};
+  localStorage.clear()
+  projects = [checkout, garden]
+  opened = []
+  ended = 0
+  isBusy = false
+  news = { version: 1, changes: 0, closings: 0, isAlone: false, shows: null }
+  wake = () => {}
   mockIPC(async (command, payload) => {
-    if (command.startsWith("plugin:")) return false;
-    const { args } = payload as { args: unknown };
-    switch (command) {
-      case "list_workspaces":
-        return [acme];
-      case "list_projects":
-        return projects;
-      case "read_last_saved":
-        return { at: null };
-      case "open_window":
-        opened.push(args as WindowStart);
-        return null;
-      case "end_window":
-        ended++;
-        return null;
-      case "is_terminal_busy":
-        return isBusy;
-      case "watch_window":
-        if ((args as NewsSince).version === news.version)
-          await new Promise<void>((resolve) => (wake = resolve));
-        return news;
-      case "watch_agents":
-      case "read_terminal":
-        return new Promise(() => {});
-      case "open_terminal":
-      case "resize_terminal":
-      case "close_terminal":
-      case "note_open":
-      case "tell_windows":
-        return null;
-      case "list_codebases":
-        return [shop, docs];
-      case "list_trackers":
-        return [{ tracker: payments, open: 0 }];
-      case "read_board":
-        return { tracker: payments, sprints: [], tickets: [] };
-      default:
-        if (command.startsWith("list_")) return [];
-        throw { kind: "user", code: "app.internal", message: command };
+    if (command.startsWith('plugin:')) {
+      return false
     }
-  });
-});
+    const { args } = payload as { args: unknown }
+    switch (command) {
+      case 'list_workspaces':
+        return [acme]
+      case 'list_projects':
+        return projects
+      case 'read_last_saved':
+        return { at: null }
+      case 'open_window':
+        opened.push(args as WindowStart)
+        return null
+      case 'end_window':
+        ended++
+        return null
+      case 'is_terminal_busy':
+        return isBusy
+      case 'watch_window':
+        if ((args as NewsSince).version === news.version) {
+          await new Promise<void>((resolve) => (wake = resolve))
+        }
+        return news
+      case 'watch_agents':
+      case 'read_terminal':
+        return new Promise(() => {})
+      case 'open_terminal':
+      case 'resize_terminal':
+      case 'close_terminal':
+      case 'note_open':
+      case 'tell_windows':
+        return null
+      case 'list_codebases':
+        return [shop, docs]
+      case 'list_trackers':
+        return [{ tracker: payments, open: 0 }]
+      case 'read_board':
+        return { tracker: payments, sprints: [], tickets: [] }
+      default:
+        if (command.startsWith('list_')) {
+          return []
+        }
+        throw { kind: 'user', code: 'app.internal', message: command }
+    }
+  })
+})
 
 afterEach(() => {
-  history.replaceState(null, "", "/");
-  noteOtherWindows(false);
-});
+  history.replaceState(null, '', '/')
+  noteOtherWindows(false)
+})
 
-const title = () => screen.queryByRole("heading", { level: 1 })?.textContent;
+const title = () => screen.queryByRole('heading', { level: 1 })?.textContent
 
 const beginAt = (start: Record<string, string>) =>
-  history.replaceState(
-    null,
-    "",
-    `/?${new URLSearchParams({ window: "window-2", ...start }).toString()}`,
-  );
+  history.replaceState(null, '', `/?${new URLSearchParams({ window: 'window-2', ...start }).toString()}`)
 
 /** Shows the window beside another one, with a project. */
-async function showBeside() {
-  beginAt({ workspace: acme.id, project: checkout.id });
-  render(<App />);
-  await waitFor(() => expect(title()).toBe("Checkout speed"));
+const showBeside = async () => {
+  beginAt({ workspace: acme.id, project: checkout.id })
+  render(<App />)
+  await waitFor(() => expect(title()).toBe('Checkout speed'))
 }
 
-describe("a window that was opened beside another one", () => {
-  it("should begin in its project, and change nothing of what the first one has open", async () => {
-    const key = `open-in-${acme.id}`;
-    localStorage.setItem(key, JSON.stringify({ projectIds: [garden.id] }));
+describe('a window that was opened beside another one', () => {
+  it('should begin in its project, and change nothing of what the first one has open', async () => {
+    const key = `open-in-${acme.id}`
+    localStorage.setItem(key, JSON.stringify({ projectIds: [garden.id] }))
 
-    await showBeside();
+    await showBeside()
 
-    expect(document.title).toBe("Checkout speed");
-    expect(screen.queryByRole("navigation", { name: "Open projects" })).toBe(
-      null,
-    );
-    expect(localStorage.getItem(key)).toBe(
-      JSON.stringify({ projectIds: [garden.id] }),
-    );
-  });
+    expect(document.title).toBe('Checkout speed')
+    expect(screen.queryByRole('navigation', { name: 'Open projects' })).toBe(null)
+    expect(localStorage.getItem(key)).toBe(JSON.stringify({ projectIds: [garden.id] }))
+  })
 
-  it("should begin with the files of its codebase, and change nothing in the others", async () => {
-    beginAt({ workspace: acme.id, project: checkout.id, codebase: docs.id });
-    render(<App />);
+  it('should begin with the files of its codebase, and change nothing in the others', async () => {
+    beginAt({ workspace: acme.id, project: checkout.id, codebase: docs.id })
+    render(<App />)
 
-    const code = await screen.findByRole("region", { name: "Code" });
-    expect(await within(code).findByText("docs")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Contents" })).toBe(null);
+    const code = await screen.findByRole('region', { name: 'Code' })
+    expect(await within(code).findByText('docs')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Contents' })).toBe(null)
     const kept = Object.entries({ ...localStorage })
       .filter(([, value]) => String(value).includes(docs.id))
-      .map(([key]) => key);
-    expect(kept).toEqual([`window-2/open-codebase-${checkout.id}`]);
-  });
+      .map(([key]) => key)
+    expect(kept).toEqual([`window-2/open-codebase-${checkout.id}`])
+  })
 
-  it("should begin with its tracker, with all the room for the board", async () => {
+  it('should begin with its tracker, with all the room for the board', async () => {
     beginAt({
       workspace: acme.id,
       project: checkout.id,
-      tab: trackerTabId({ trackerId: payments.id }),
-    });
-    render(<App />);
+      tab: trackerTabId({ trackerId: payments.id })
+    })
+    render(<App />)
 
-    await waitFor(() => expect(title()).toBe("Payments"));
-    expect(document.title).toBe("Checkout speed – Payments");
-    expect(screen.queryByRole("region", { name: "Trackers" })).toBe(null);
+    await waitFor(() => expect(title()).toBe('Payments'))
+    expect(document.title).toBe('Checkout speed – Payments')
+    expect(screen.queryByRole('region', { name: 'Trackers' })).toBe(null)
 
-    await user.keyboard("{Shift>}{F4}{/Shift}");
-    await waitFor(() =>
-      expect(opened[0]?.tabId).toBe(trackerTabId({ trackerId: payments.id })),
-    );
-  });
+    await user.keyboard('{Shift>}{F4}{/Shift}')
+    await waitFor(() => expect(opened[0]?.tabId).toBe(trackerTabId({ trackerId: payments.id })))
+  })
 
-  it("should offer what a tab shows to yet another one", async () => {
+  it('should offer what a tab shows to yet another one', async () => {
     beginAt({
       workspace: acme.id,
       project: checkout.id,
-      tab: trackerTabId({ trackerId: payments.id }),
-    });
-    render(<App />);
-    fireEvent.contextMenu(
-      await screen.findByRole("button", { name: "Payments" }),
-    );
-    await user.click(
-      screen.getByRole("menuitem", { name: /^Open in new window/ }),
-    );
-    await waitFor(() => expect(opened[0]?.projectId).toBe(checkout.id));
-  });
+      tab: trackerTabId({ trackerId: payments.id })
+    })
+    render(<App />)
+    fireEvent.contextMenu(await screen.findByRole('button', { name: 'Payments' }))
+    await user.click(screen.getByRole('menuitem', { name: /^Open in new window/ }))
+    await waitFor(() => expect(opened[0]?.projectId).toBe(checkout.id))
+  })
 
-  it("should read again what another window changed", async () => {
-    await showBeside();
+  it('should read again what another window changed', async () => {
+    await showBeside()
 
-    projects = [
-      { ...checkout, details: { name: "Faster checkout", description: "" } },
-    ];
-    tell({ changes: 1 });
+    projects = [{ ...checkout, details: { name: 'Faster checkout', description: '' } }]
+    tell({ changes: 1 })
 
-    await waitFor(() => expect(title()).toBe("Faster checkout"));
-  });
+    await waitFor(() => expect(title()).toBe('Faster checkout'))
+  })
 
-  it("should leave a project that another window deleted", async () => {
-    await showBeside();
+  it('should leave a project that another window deleted', async () => {
+    await showBeside()
 
-    projects = [garden];
-    tell({ changes: 1 });
+    projects = [garden]
+    tell({ changes: 1 })
 
-    await waitFor(() => expect(document.title).toBe("Home"));
-  });
-});
+    await waitFor(() => expect(document.title).toBe('Home'))
+  })
+})
 
-describe("the next launch", () => {
-  const tracker = trackerTabId({ trackerId: payments.id });
+describe('the next launch', () => {
+  const tracker = trackerTabId({ trackerId: payments.id })
   const launch = (address: string) => {
-    cleanup();
-    history.replaceState(null, "", address);
-    render(<App />);
-  };
+    cleanup()
+    history.replaceState(null, '', address)
+    render(<App />)
+  }
   const tabs = () =>
-    within(screen.getByRole("main"))
-      .queryAllByRole("button", { name: /^Close / })
-      .map((button) => button.getAttribute("aria-label"));
+    within(screen.getByRole('main'))
+      .queryAllByRole('button', { name: /^Close / })
+      .map((button) => button.getAttribute('aria-label'))
 
-  it("should bring a window back with its project, its tabs and its panels", async () => {
+  it('should bring a window back with its project, its tabs and its panels', async () => {
     beginAt({
       workspace: acme.id,
       project: checkout.id,
-      tab: tracker,
-    });
-    render(<App />);
-    await waitFor(() => expect(title()).toBe("Payments"));
+      tab: tracker
+    })
+    render(<App />)
+    await waitFor(() => expect(title()).toBe('Payments'))
 
-    launch("/?window=window-2&again=yes");
-    await waitFor(() => expect(title()).toBe("Payments"));
-    expect(document.title).toBe("Checkout speed – Payments");
-    expect(screen.queryByRole("region", { name: "Contents" })).toBe(null);
+    launch('/?window=window-2&again=yes')
+    await waitFor(() => expect(title()).toBe('Payments'))
+    expect(document.title).toBe('Checkout speed – Payments')
+    expect(screen.queryByRole('region', { name: 'Contents' })).toBe(null)
 
     // One alone begins with Home, and has the same open there.
-    launch("/?window=window-2");
-    const list = await screen.findByRole("listbox", { name: "Projects" });
-    expect(document.title).toBe("Home");
-    await user.click(
-      within(list).getByRole("option", { name: "Checkout speed" }),
-    );
-    await waitFor(() => expect(title()).toBe("Payments"));
+    launch('/?window=window-2')
+    const list = await screen.findByRole('listbox', { name: 'Projects' })
+    expect(document.title).toBe('Home')
+    await user.click(within(list).getByRole('option', { name: 'Checkout speed' }))
+    await waitFor(() => expect(title()).toBe('Payments'))
 
     // Another window that gets its label has nothing of it.
-    launch(`/?window=window-2&workspace=${acme.id}`);
-    await screen.findByRole("listbox", { name: "Projects" });
-    expect(localStorage.getItem(`window-2/open-in-${acme.id}`)).not.toContain(
-      payments.id,
-    );
-  });
+    launch(`/?window=window-2&workspace=${acme.id}`)
+    await screen.findByRole('listbox', { name: 'Projects' })
+    expect(localStorage.getItem(`window-2/open-in-${acme.id}`)).not.toContain(payments.id)
+  })
 
-  it("should bring back both sides, without what is gone", async () => {
-    const gone = garden.id;
+  it('should bring back both sides, without what is gone', async () => {
+    const gone = garden.id
     const place = {
       sides: [
         { tabs: [gone, tracker], itemId: tracker },
-        { tabs: [gone], itemId: gone },
+        { tabs: [gone], itemId: gone }
       ],
-      at: 1,
-    };
+      at: 1
+    }
     const open = {
       projectId: checkout.id,
       projectIds: [checkout.id],
-      places: { [checkout.id]: place },
-    };
-    localStorage.setItem(`open-in-${acme.id}`, JSON.stringify(open));
-
-    launch("/?window=main&again=yes");
-
-    await waitFor(() => expect(title()).toBe("Payments"));
-    await waitFor(() => expect(tabs()).toEqual(["Close Payments"]));
-  });
-
-  it("should begin with Home when what was kept makes no sense, or its project is gone", async () => {
-    const places = { "": 7, [checkout.id]: { sides: ["", null] } };
-    for (const kept of [
-      "{",
-      "[]",
-      JSON.stringify({ projectId: 1, projectIds: "x", places }),
-      JSON.stringify({ projectId: payments.id, projectIds: [payments.id] }),
-    ]) {
-      localStorage.setItem(`open-in-${acme.id}`, kept);
-      launch("/?window=main&again=yes");
-      await screen.findByRole("listbox", { name: "Projects" });
+      places: { [checkout.id]: place }
     }
-  });
-});
+    localStorage.setItem(`open-in-${acme.id}`, JSON.stringify(open))
 
-describe("to open another window", () => {
-  it("should be offered for a project, by its menu on Home and by the keys in it", async () => {
-    render(<App />);
-    const list = await screen.findByRole("listbox", { name: "Projects" });
-    fireEvent.contextMenu(within(list).getByRole("option", { name: "Garden" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Open in new window" }),
-    );
+    launch('/?window=main&again=yes')
+
+    await waitFor(() => expect(title()).toBe('Payments'))
+    await waitFor(() => expect(tabs()).toEqual(['Close Payments']))
+  })
+
+  it('should begin with Home when what was kept makes no sense, or its project is gone', async () => {
+    const places = { '': 7, [checkout.id]: { sides: ['', null] } }
+    for (const kept of [
+      '{',
+      '[]',
+      JSON.stringify({ projectId: 1, projectIds: 'x', places }),
+      JSON.stringify({ projectId: payments.id, projectIds: [payments.id] })
+    ]) {
+      localStorage.setItem(`open-in-${acme.id}`, kept)
+      launch('/?window=main&again=yes')
+      await screen.findByRole('listbox', { name: 'Projects' })
+    }
+  })
+})
+
+describe('to open another window', () => {
+  it('should be offered for a project, by its menu on Home and by the keys in it', async () => {
+    render(<App />)
+    const list = await screen.findByRole('listbox', { name: 'Projects' })
+    fireEvent.contextMenu(within(list).getByRole('option', { name: 'Garden' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Open in new window' }))
     const start = {
       workspaceId: acme.id,
       projectId: garden.id,
       tabId: null,
-      codebaseId: null,
-    };
-    await waitFor(() => expect(opened).toEqual([start]));
+      codebaseId: null
+    }
+    await waitFor(() => expect(opened).toEqual([start]))
 
-    await user.click(within(list).getByRole("option", { name: "Garden" }));
-    await waitFor(() => expect(title()).toBe("Garden"));
-    await user.keyboard("{Shift>}{F4}{/Shift}");
-    await waitFor(() => expect(opened).toEqual([start, start]));
-  });
-});
+    await user.click(within(list).getByRole('option', { name: 'Garden' }))
+    await waitFor(() => expect(title()).toBe('Garden'))
+    await user.keyboard('{Shift>}{F4}{/Shift}')
+    await waitFor(() => expect(opened).toEqual([start, start]))
+  })
+})
 
-describe("to close one of several windows", () => {
-  it("should end it without a question when nothing is lost", async () => {
-    await showBeside();
-    tell({ closings: 1 });
-    await waitFor(() => expect(ended).toBe(1));
-    expect(screen.queryByRole("alertdialog")).toBe(null);
-  });
+describe('to close one of several windows', () => {
+  it('should end it without a question when nothing is lost', async () => {
+    await showBeside()
+    tell({ closings: 1 })
+    await waitFor(() => expect(ended).toBe(1))
+    expect(screen.queryByRole('alertdialog')).toBe(null)
+  })
 
-  it("should ask first when a program runs in one of its terminals", async () => {
-    await showBeside();
-    await user.click(screen.getByRole("button", { name: "Terminal" }));
-    await screen.findByRole("region", { name: "Terminal" });
-    isBusy = true;
+  it('should ask first when a program runs in one of its terminals', async () => {
+    await showBeside()
+    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    await screen.findByRole('region', { name: 'Terminal' })
+    isBusy = true
 
-    tell({ closings: 1 });
-    const question = () =>
-      screen.findByRole("alertdialog", { name: "Close this window?" });
-    await question();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("alertdialog")).toBe(null);
-    expect(ended).toBe(0);
+    tell({ closings: 1 })
+    const question = () => screen.findByRole('alertdialog', { name: 'Close this window?' })
+    await question()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBe(null)
+    expect(ended).toBe(0)
 
-    tell({ closings: 2 });
-    await question();
-    await user.click(screen.getByRole("button", { name: "Close window" }));
-    await waitFor(() => expect(ended).toBe(1));
-  });
-});
+    tell({ closings: 2 })
+    await question()
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
+    await waitFor(() => expect(ended).toBe(1))
+  })
+})

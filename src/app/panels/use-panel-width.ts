@@ -1,12 +1,10 @@
-import { useKeptSize } from "./panel-widths";
+import { useKeptSize } from './panel-widths'
 
 /** The narrowest and the widest a panel at a side can be made. In a narrow window it is drawn narrower than it was made. */
-const NARROWEST = 220;
+const NARROWEST = 220
 
-const WIDEST = 640;
+const WIDEST = 640
 
 /** How wide the person made a panel at a side on this Mac, or its first width. */
-export const usePanelWidth = (
-  panel: "contents" | "details" | "ticket" | "activity",
-  first: number,
-) => useKeptSize(`width-${panel}`, first, NARROWEST, WIDEST);
+export const usePanelWidth = (panel: 'contents' | 'details' | 'ticket' | 'activity', first: number) =>
+  useKeptSize(`width-${panel}`, first, NARROWEST, WIDEST)

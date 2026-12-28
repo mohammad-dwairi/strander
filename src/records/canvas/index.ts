@@ -1,4 +1,4 @@
-export { colours } from "./colours";
+export { colours } from './colours'
 export {
   boundsOf,
   type Box,
@@ -23,10 +23,10 @@ export {
   shiftsOf,
   sides,
   snapMoved,
-  toGrid,
-} from "./geometry";
-export { arranged, tidied } from "./layout";
-export { type Most, MOST_SOURCE, readDiagram, sequenceCard } from "./mermaid";
+  toGrid
+} from './geometry'
+export { arranged, tidied } from './layout'
+export { type Most, MOST_SOURCE, readDiagram, sequenceCard } from './mermaid'
 export {
   fitted,
   flowShapes,
@@ -38,8 +38,8 @@ export {
   outlineOf,
   shapeName,
   table,
-  umlShapes,
-} from "./shapes";
+  umlShapes
+} from './shapes'
 export {
   align,
   type Alignment,
@@ -73,5 +73,5 @@ export {
   textLength,
   toFront,
   usualEnds,
-  withContents,
-} from "./state";
+  withContents
+} from './state'

@@ -1,11 +1,5 @@
-export { askedOf, linkedPulls, type LinkedPulls } from "./linked";
-export {
-  firstView,
-  type OpenComment,
-  pullRequestTabAt,
-  pullRequestTabId,
-  type PullRequestView,
-} from "./places";
+export { askedOf, type LinkedPulls, linkedPulls } from './linked'
+export { firstView, type OpenComment, pullRequestTabAt, pullRequestTabId, type PullRequestView } from './places'
 export {
   useAllowPullRequests,
   useCreatePullRequest,
@@ -20,9 +14,9 @@ export {
   usePullRequestStart,
   useReview,
   useStartAfterPush,
-  useWriteReview,
-} from "./queries";
-export { SaidOf } from "./said";
+  useWriteReview
+} from './queries'
+export { SaidOf } from './said'
 export {
   checksWords,
   checkWords,
@@ -32,5 +26,5 @@ export {
   linesWords,
   remarkWords,
   rowWords,
-  stateWords,
-} from "./words";
+  stateWords
+} from './words'

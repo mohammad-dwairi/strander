@@ -115,7 +115,7 @@
 }
 
 .lanes[data-hovered],
-.lanes[aria-expanded="true"] {
+.lanes[aria-expanded='true'] {
   background: var(--bg-button-hover);
 }
 
@@ -177,7 +177,7 @@
   fill: var(--bg-row-selected);
 }
 
-.progress [data-meaning="done"] {
+.progress [data-meaning='done'] {
   fill: var(--canvas-green);
 }
 

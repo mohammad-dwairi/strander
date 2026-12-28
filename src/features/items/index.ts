@@ -1,7 +1,10 @@
-export { ItemActions, Unsaved } from "./actions";
-export { Details } from "./details";
-export { DeleteItem, NewItem, RenameItem } from "./dialogs";
-export { ContentForm } from "./form";
-export { LinkPicker } from "./link-picker";
-export { ItemList } from "./list";
-export { ItemPage } from "./page";
+export { ItemActions, Unsaved } from './actions'
+export { default as unsavedStyles } from './actions/item-actions.module.css'
+export { Details } from './details'
+export { default as detailsStyles } from './details/details.module.css'
+export { DeleteItem, NewItem, RenameItem } from './dialogs'
+export { ContentForm } from './form'
+export { LinkPicker } from './link-picker'
+export { ItemList } from './list'
+export { default as listStyles } from './list/item-list.module.css'
+export { ItemPage } from './page'

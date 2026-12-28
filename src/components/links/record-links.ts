@@ -1,21 +1,20 @@
 /** What a link to a record of Strander can lead to. A plan, a document, a canvas, a page of HTML and a scratch are items. */
-const kinds = ["tracker", "ticket", "item", "project"] as const;
+const kinds = ['tracker', 'ticket', 'item', 'project'] as const
 
-export type RecordKind = (typeof kinds)[number];
+export type RecordKind = (typeof kinds)[number]
 
 export interface RecordLink {
-  readonly kind: RecordKind;
-  readonly id: string;
+  readonly kind: RecordKind
+  readonly id: string
 }
 
-const LINK =
-  /^strander:\/\/([a-z]+)\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\/?(?:[?#].*)?$/i;
+const LINK = /^strander:\/\/([a-z]+)\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\/?(?:[?#].*)?$/i
 
 /** The record that an address names, or nothing when it is no such address. What stands behind a "?" says nothing yet. */
-export function recordAt(address?: string | null): RecordLink | undefined {
-  const [, name, id] = LINK.exec(address ?? "") ?? [];
-  const kind = kinds.find((kind) => kind === name?.toLowerCase());
-  return kind && { kind, id: id.toLowerCase() };
+export const recordAt = (address?: string | null): RecordLink | undefined => {
+  const [, name, id] = LINK.exec(address ?? '') ?? []
+  const kind = kinds.find((kind) => kind === name?.toLowerCase())
+  return kind && { kind, id: id.toLowerCase() }
 }
 
 /**
@@ -23,8 +22,7 @@ export function recordAt(address?: string | null): RecordLink | undefined {
  * null. Nothing while it is not known.
  */
 export const noteOfRecord = (words: string, name?: string | null) =>
-  name === null ? " (gone)" : name && name !== words ? ` (${name})` : "";
+  name === null ? ' (gone)' : name && name !== words ? ` (${name})` : ''
 
 /** The address of a record. macOS does not know it, so nothing outside of Strander opens anything by it. */
-export const recordAddress = ({ kind, id }: RecordLink) =>
-  `strander://${kind}/${id}`;
+export const recordAddress = ({ kind, id }: RecordLink) => `strander://${kind}/${id}`

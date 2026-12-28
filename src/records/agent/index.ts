@@ -1,4 +1,4 @@
-export { type Client, clients, commandFor } from "./clients";
+export { type Client, clients, commandFor } from './clients'
 export {
   useAgents,
   useAllowPersonal,
@@ -8,6 +8,6 @@ export {
   useForget,
   useNoteOpen,
   useTurnAccess,
-  useWatchAgents,
-} from "./queries";
-export { byUrgency, isAtWork, stateOf, stateWords } from "./states";
+  useWatchAgents
+} from './queries'
+export { byUrgency, isAtWork, stateOf, stateWords } from './states'

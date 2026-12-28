@@ -1,1 +1,1 @@
-export { Presentation } from "./presentation";
+export { Presentation } from './presentation'

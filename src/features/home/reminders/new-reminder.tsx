@@ -1,55 +1,35 @@
-import { useState } from "react";
-import { v7 as newId } from "uuid";
-import {
-  DayMenu,
-  Dialog,
-  TextField,
-  TimeField,
-} from "../../../components/controls";
-import { typedTime } from "../../../components/time";
-import {
-  silenceWords,
-  useNotifications,
-  whenWords,
-} from "../../../records/notification";
-import {
-  clockOf,
-  dayName,
-  dayOf,
-  nearDays,
-  useCreateReminder,
-} from "../../../records/reminder";
-import { errorWords } from "../../../records/words";
-import styles from "./new-reminder.module.css";
+import { type FC, useState } from 'react'
+import { v7 as newId } from 'uuid'
+
+import { DayMenu, Dialog, TextField, TimeField } from '@components/controls'
+import { typedTime } from '@components/time'
+import { silenceWords, useNotifications, whenWords } from '@records/notification'
+import { clockOf, dayName, dayOf, nearDays, useCreateReminder } from '@records/reminder'
+import { errorWords } from '@records/words'
+import styles from './new-reminder.module.css'
 
 export interface NewReminderProps {
   /** The id of Personal, which every reminder is in. */
-  readonly personalId: string;
-  readonly now: Date;
+  readonly personalId: string
+  readonly now: Date
   /** Whether the person is there, and sees it once it is set. */
-  readonly isThere: boolean;
-  readonly onClose: () => void;
+  readonly isThere: boolean
+  readonly onClose: () => void
 }
 
 /** Asks for a reminder, wherever the person is. */
-export function NewReminder({
-  personalId,
-  now,
-  isThere,
-  onClose,
-}: NewReminderProps) {
-  const [id] = useState(() => newId());
-  const [text, setText] = useState("");
-  const today = dayOf(now);
-  const [day, setDay] = useState(today);
-  const [typed, setTyped] = useState(() => typedTime());
-  const notifications = useNotifications();
+export const NewReminder: FC<NewReminderProps> = ({ personalId, now, isThere, onClose }) => {
+  const [id] = useState(() => newId())
+  const [text, setText] = useState('')
+  const today = dayOf(now)
+  const [day, setDay] = useState(today)
+  const [typed, setTyped] = useState(() => typedTime())
+  const notifications = useNotifications()
   const help =
-    notifications?.standing === "unavailable"
+    notifications?.standing === 'unavailable'
       ? undefined
-      : (silenceWords(notifications) ??
-        whenWords({ day, time: typed.time }, { today, clock: clockOf(now) }));
-  const { mutate, isPending, error } = useCreateReminder();
+      : (silenceWords(notifications) ?? whenWords({ day, time: typed.time }, { today, clock: clockOf(now) }))
+  const { mutate, isPending, error } = useCreateReminder()
   return (
     <Dialog
       title="New reminder"
@@ -64,10 +44,10 @@ export function NewReminder({
             details: {
               text: text.trim(),
               day: day < today ? today : day,
-              time: typed.time ?? null,
-            },
+              time: typed.time ?? null
+            }
           },
-          { onSuccess: onClose },
+          { onSuccess: onClose }
         )
       }
       onClose={onClose}
@@ -76,7 +56,7 @@ export function NewReminder({
         label="What to think of"
         value={text}
         onChange={setText}
-        validate={(text) => (text.trim() ? null : "Say what to remind you of.")}
+        validate={(text) => (text.trim() ? null : 'Say what to remind you of.')}
         maxLength={300}
         autoFocus
       />
@@ -94,9 +74,7 @@ export function NewReminder({
         </DayMenu>
       </div>
       <TimeField typed={typed} onType={setTyped} help={help} />
-      {!isThere && (
-        <p className={styles.where}>It will be on Home of Personal.</p>
-      )}
+      {!isThere && <p className={styles.where}>It will be on Home of Personal.</p>}
     </Dialog>
-  );
+  )
 }

@@ -1,1 +1,1 @@
-export { ActivityPanel } from "./activity-panel";
+export { ActivityPanel } from './activity-panel'

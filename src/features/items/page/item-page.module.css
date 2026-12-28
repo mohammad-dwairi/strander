@@ -26,11 +26,11 @@
 }
 
 /* It gets as wide as its place at most, so in a narrow one all of them are the same. */
-.page[data-width="wide"] {
+.page[data-width='wide'] {
   --column: 960px;
 }
 
-.page[data-width="full"] {
+.page[data-width='full'] {
   --column: 100cqi;
 }
 
@@ -73,7 +73,7 @@
 }
 
 /* A scratch asks for nothing, and its name is seldom one that somebody gave it. */
-.page[data-kind="scratch"] .title {
+.page[data-kind='scratch'] .title {
   font-size: 27px;
   line-height: 1.2;
 }

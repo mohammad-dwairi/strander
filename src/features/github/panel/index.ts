@@ -1,1 +1,1 @@
-export { PullRequestPanel } from "./pull-request-panel";
+export { PullRequestPanel } from './pull-request-panel'

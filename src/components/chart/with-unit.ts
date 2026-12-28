@@ -1,4 +1,3 @@
-import { shown } from "./read-chart";
+import { shown } from './read-chart'
 
-export const withUnit = (value: number, unit: string) =>
-  unit ? `${shown(value)} ${unit}` : shown(value);
+export const withUnit = (value: number, unit: string) => (unit ? `${shown(value)} ${unit}` : shown(value))

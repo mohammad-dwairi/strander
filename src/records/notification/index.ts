@@ -1,6 +1,2 @@
-export {
-  notificationsKey,
-  useChooseNotifications,
-  useNotifications,
-} from "./queries";
-export { silenceWords, whenWords } from "./words";
+export { notificationsKey, useChooseNotifications, useNotifications } from './queries'
+export { silenceWords, whenWords } from './words'

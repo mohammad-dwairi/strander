@@ -1,28 +1,22 @@
-import { newSentences } from "../../components/sentences";
-import type { Decision } from "../../ipc/types/decision";
-import type { TextStates } from "../../ipc/types/text-states";
-import { sectionWords } from "../item";
-import { canvasParts, nodesOf, text } from "./canvas-parts";
-import type { Part } from "./part";
+import { newSentences } from '@components/sentences'
+import type { Decision } from '@ipc/types/decision'
+import type { TextStates } from '@ipc/types/text-states'
+import { sectionWords } from '@records/item'
+import { canvasParts, nodesOf, text } from './canvas-parts'
+import type { Part } from './part'
 
 const decisionRow = ({ title, why, insteadOf }: Decision) =>
-  [
-    title && `**${title}**`,
-    why && `Why: ${why}`,
-    insteadOf && `Instead of: ${insteadOf}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  [title && `**${title}**`, why && `Why: ${why}`, insteadOf && `Instead of: ${insteadOf}`].filter(Boolean).join('\n\n')
 
-function partsOf(states: TextStates, which: "before" | "after"): Part[] {
-  if (states.of === "ticket") {
-    const { title, description } = states[which];
-    return [text("Title", title), text("Description", description)];
+const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
+  if (states.of === 'ticket') {
+    const { title, description } = states[which]
+    return [text('Title', title), text('Description', description)]
   }
-  const { title, content } = states[which];
-  const name = text("Name", title);
+  const { title, content } = states[which]
+  const name = text('Name', title)
   switch (content.kind) {
-    case "plan":
+    case 'plan':
       return [
         name,
         text(sectionWords.goal, content.goal),
@@ -30,90 +24,93 @@ function partsOf(states: TextStates, which: "before" | "after"): Part[] {
         {
           name: sectionWords.decisions,
           isNumbered: false,
-          rows: content.decisions.map(decisionRow),
+          rows: content.decisions.map(decisionRow)
         },
         { name: sectionWords.steps, isNumbered: true, rows: content.steps },
-        text(sectionWords.openQuestions, content.openQuestions),
-      ];
-    case "canvas":
-      return [name, ...canvasParts(content, nodesOf(states))];
-    case "page":
+        text(sectionWords.openQuestions, content.openQuestions)
+      ]
+    case 'canvas':
+      return [name, ...canvasParts(content, nodesOf(states))]
+    case 'page':
       return [
         name,
         {
-          name: "HTML",
+          name: 'HTML',
           isNumbered: false,
-          rows: content.html.split("\n").filter((line) => line.trim()),
-        },
-      ];
+          rows: content.html.split('\n').filter((line) => line.trim())
+        }
+      ]
     default:
-      return [name, text(sectionWords.text, content.text)];
+      return [name, text(sectionWords.text, content.text)]
   }
 }
 
 export interface Row {
-  readonly text: string;
+  readonly text: string
   /** Whether the other state is without it. */
-  readonly isChanged: boolean;
+  readonly isChanged: boolean
 }
 
 /** The most rows of which each is compared with each. */
-const MOST = 400;
+const MOST = 400
 
 /** Which rows of two lists are in both, in the same order. */
-function compare(before: readonly string[], after: readonly string[]) {
-  const longest = Array.from({ length: before.length + 1 }, () =>
-    new Array<number>(after.length + 1).fill(0),
-  );
-  if (before.length <= MOST && after.length <= MOST)
-    for (let one = before.length - 1; one >= 0; one -= 1)
-      for (let other = after.length - 1; other >= 0; other -= 1)
+const compare = (before: readonly string[], after: readonly string[]) => {
+  const longest = Array.from({ length: before.length + 1 }, () => new Array<number>(after.length + 1).fill(0))
+  if (before.length <= MOST && after.length <= MOST) {
+    for (let one = before.length - 1; one >= 0; one -= 1) {
+      for (let other = after.length - 1; other >= 0; other -= 1) {
         longest[one][other] =
           before[one] === after[other]
             ? longest[one + 1][other + 1] + 1
-            : Math.max(longest[one + 1][other], longest[one][other + 1]);
-  const kept = { before: new Set<number>(), after: new Set<number>() };
-  let [one, other] = [0, 0];
+            : Math.max(longest[one + 1][other], longest[one][other + 1])
+      }
+    }
+  }
+  const kept = { before: new Set<number>(), after: new Set<number>() }
+  let [one, other] = [0, 0]
   while (one < before.length && other < after.length) {
     if (before[one] === after[other]) {
-      kept.before.add(one++);
-      kept.after.add(other++);
-    } else if (longest[one + 1][other] >= longest[one][other + 1]) one += 1;
-    else other += 1;
+      kept.before.add(one++)
+      kept.after.add(other++)
+    } else if (longest[one + 1][other] >= longest[one][other + 1]) {
+      one += 1
+    } else {
+      other += 1
+    }
   }
   const rows = (texts: readonly string[], kept: ReadonlySet<number>): Row[] =>
-    texts.map((text, at) => ({ text, isChanged: !kept.has(at) }));
+    texts.map((text, at) => ({ text, isChanged: !kept.has(at) }))
   return {
     before: rows(before, kept.before),
-    after: rows(after, kept.after),
-  };
+    after: rows(after, kept.after)
+  }
 }
 
 export interface ChangedPart {
-  readonly name: string;
-  readonly isNumbered: boolean;
-  readonly before: readonly Row[];
-  readonly after: readonly Row[];
+  readonly name: string
+  readonly isNumbered: boolean
+  readonly before: readonly Row[]
+  readonly after: readonly Row[]
 }
 
 /** The parts that say something else after a change, each with what it said before. */
-export function changedParts(states: TextStates): ChangedPart[] {
-  const after = partsOf(states, "after");
-  return partsOf(states, "before").flatMap(({ name, isNumbered, rows }, at) => {
-    const now = after[at]?.rows ?? [];
-    const compared = compare(rows, now);
+export const changedParts = (states: TextStates): ChangedPart[] => {
+  const after = partsOf(states, 'after')
+  return partsOf(states, 'before').flatMap(({ name, isNumbered, rows }, at) => {
+    const now = after[at]?.rows ?? []
+    const compared = compare(rows, now)
     return [...compared.before, ...compared.after].some((row) => row.isChanged)
       ? [{ name, isNumbered, ...compared }]
-      : [];
-  });
+      : []
+  })
 }
 
 /** The letters of every sentence that a change put into each part, by the name of the part. */
 export const addedBy = (states: TextStates) =>
   new Map(
     changedParts(states).map(({ name, before, after }) => {
-      const words = (rows: readonly Row[]) =>
-        rows.map(({ text }) => text).join("\n\n");
-      return [name, newSentences(words(before), words(after))] as const;
-    }),
-  );
+      const words = (rows: readonly Row[]) => rows.map(({ text }) => text).join('\n\n')
+      return [name, newSentences(words(before), words(after))] as const
+    })
+  )

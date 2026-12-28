@@ -1,28 +1,29 @@
-import { Fragment } from "react";
-import styles from "./chart.module.css";
-import { Legend } from "./legend";
-import { type ChartData, shown, ticksFor } from "./read-chart";
-import { withUnit } from "./with-unit";
+import { type FC, Fragment } from 'react'
+
+import styles from './chart.module.css'
+import { Legend } from './legend'
+import { type ChartData, shown, ticksFor } from './read-chart'
+import { withUnit } from './with-unit'
 
 /** The most names below a line, so that none is written over another. */
-const MOST_NAMES = 6;
+const MOST_NAMES = 6
 
-export function Line({ names, series }: ChartData) {
-  const ticks = ticksFor(
-    series.flatMap(({ values }) => values.filter((v) => v !== undefined)),
-  );
-  const [low, high] = [ticks[0], ticks.at(-1)!];
-  const last = names.length - 1;
-  const across = (place: number) => (100 * place) / last;
-  const up = (value: number) => (100 * (value - low)) / (high - low);
-  const every = Math.ceil(names.length / MOST_NAMES);
+export const Line: FC<ChartData> = ({ names, series }) => {
+  const ticks = ticksFor(series.flatMap(({ values }) => values.filter((v) => v !== undefined)))
+  const [low, high] = [ticks[0], ticks.at(-1)!]
+  const last = names.length - 1
+  const across = (place: number) => (100 * place) / last
+  const up = (value: number) => (100 * (value - low)) / (high - low)
+  const every = Math.ceil(names.length / MOST_NAMES)
   const says = series
     .map(({ name, unit, values }) => {
-      const known = values.filter((value) => value !== undefined);
-      if (known.length === 0) return `${name}: nothing`;
-      return `${name}: from ${withUnit(known[0], unit)} to ${withUnit(known.at(-1)!, unit)}`;
+      const known = values.filter((value) => value !== undefined)
+      if (known.length === 0) {
+        return `${name}: nothing`
+      }
+      return `${name}: from ${withUnit(known[0], unit)} to ${withUnit(known.at(-1)!, unit)}`
     })
-    .join(". ");
+    .join('. ')
   return (
     <>
       <Legend series={series} />
@@ -34,9 +35,7 @@ export function Line({ names, series }: ChartData) {
             </span>
           ))}
           {/* As wide as the widest of them. */}
-          <b>
-            {ticks.map(shown).reduce((a, b) => (b.length > a.length ? b : a))}
-          </b>
+          <b>{ticks.map(shown).reduce((a, b) => (b.length > a.length ? b : a))}</b>
         </div>
         <div className={styles.plot}>
           {ticks.map((tick) => (
@@ -52,20 +51,22 @@ export function Line({ names, series }: ChartData) {
                 d={values
                   .map((value, at) =>
                     value === undefined
-                      ? ""
-                      : `${at === 0 || values[at - 1] === undefined ? "M" : "L"}${across(at)} ${100 - up(value)}`,
+                      ? ''
+                      : `${at === 0 || values[at - 1] === undefined ? 'M' : 'L'}${across(at)} ${100 - up(value)}`
                   )
-                  .join("")}
+                  .join('')}
               />
             ))}
           </svg>
           {series.map(({ values }, place) => {
-            const at = values.findLastIndex((value) => value !== undefined);
-            if (at < 0) return null;
+            const at = values.findLastIndex((value) => value !== undefined)
+            if (at < 0) {
+              return null
+            }
             const spot = {
               left: `${across(at)}%`,
-              bottom: `${up(values[at]!)}%`,
-            };
+              bottom: `${up(values[at]!)}%`
+            }
             return (
               <Fragment key={place}>
                 <i data-series={place} className={styles.dot} style={spot} />
@@ -73,7 +74,7 @@ export function Line({ names, series }: ChartData) {
                   {shown(values[at]!)}
                 </span>
               </Fragment>
-            );
+            )
           })}
           {names.map((name, at) => (
             <div
@@ -88,11 +89,7 @@ export function Line({ names, series }: ChartData) {
                   <span key={place}>
                     <i data-series={place} />
                     {name}
-                    <b>
-                      {values[at] === undefined
-                        ? "–"
-                        : withUnit(values[at], unit)}
-                    </b>
+                    <b>{values[at] === undefined ? '–' : withUnit(values[at], unit)}</b>
                   </span>
                 ))}
               </div>
@@ -106,11 +103,11 @@ export function Line({ names, series }: ChartData) {
                   <span key={at} style={{ left: `${across(at)}%` }}>
                     {name}
                   </span>
-                ),
+                )
             )}
           </div>
         </div>
       </div>
     </>
-  );
+  )
 }

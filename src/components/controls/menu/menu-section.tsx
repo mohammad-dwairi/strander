@@ -1,19 +1,17 @@
-import type { ReactNode } from "react";
-import { Header, MenuSection as AriaMenuSection } from "react-aria-components";
-import styles from "./menu.module.css";
+import type { FC, ReactNode } from 'react'
+import { Header, MenuSection as AriaMenuSection } from 'react-aria-components'
+
+import styles from './menu.module.css'
+
+interface MenuSectionProps {
+  readonly title: string
+  readonly children: ReactNode
+}
 
 /** Items that belong together, under a heading that says what they are. */
-export function MenuSection({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <AriaMenuSection>
-      <Header className={styles.heading}>{title}</Header>
-      {children}
-    </AriaMenuSection>
-  );
-}
+export const MenuSection: FC<MenuSectionProps> = ({ title, children }) => (
+  <AriaMenuSection>
+    <Header className={styles.heading}>{title}</Header>
+    {children}
+  </AriaMenuSection>
+)

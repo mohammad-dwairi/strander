@@ -1,1 +1,1 @@
-export { GitKeys } from "./git-keys";
+export { GitKeys } from './git-keys'

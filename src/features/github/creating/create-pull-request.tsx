@@ -1,53 +1,51 @@
-import { Label, RadioGroup } from "react-aria-components";
-import { Dialog, TextArea, TextField } from "../../../components/controls";
-import type { CodebaseOfProject } from "../../../ipc/types/codebase-of-project";
-import type { CommandError } from "../../../ipc/types/command-error";
-import type { CodeFiles } from "../../../records/codebase";
-import { useGitTasks } from "../../../records/git";
-import {
-  useCreatePullRequest,
-  usePullRequestStart,
-} from "../../../records/pull-request";
-import { useLinkPullRequest } from "../../../records/tracker";
-import { errorWords } from "../../../records/words";
-import { GitProblem } from "../../git";
-import { TicketField, type TicketRef, useTicketRows } from "../../trackers";
-import styles from "../github.module.css";
-import { GitHubProblem } from "../problem";
-import { Choice } from "./choice";
-import { Into } from "./into";
-import { StartWords } from "./start-words";
+import type { FC } from 'react'
+import { Label, RadioGroup } from 'react-aria-components'
+
+import { Dialog, TextArea, TextField } from '@components/controls'
+import { GitProblem } from '@features/git'
+import { TicketField, type TicketRef, useTicketRows } from '@features/trackers'
+import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { CodeFiles } from '@records/codebase'
+import { useGitTasks } from '@records/git'
+import { useCreatePullRequest, usePullRequestStart } from '@records/pull-request'
+import { useLinkPullRequest } from '@records/tracker'
+import { errorWords } from '@records/words'
+import styles from '../github.module.css'
+import { GitHubProblem } from '../problem'
+import { Choice } from './choice'
+import { Into } from './into'
+import { StartWords } from './start-words'
 
 /** The longest title and text that GitHub takes, with some room. */
-const LONGEST_TITLE = 256;
+const LONGEST_TITLE = 256
 
-const LONGEST_TEXT = 60_000;
+const LONGEST_TEXT = 60_000
 
 /** What the person chose or typed for a pull request. What is not here is Strander's proposal. */
 export interface PullRequestDraft {
-  readonly into?: string;
-  readonly title?: string;
-  readonly text?: string;
-  readonly isDraft?: boolean;
+  readonly into?: string
+  readonly title?: string
+  readonly text?: string
+  readonly isDraft?: boolean
   /** Null when they want none. */
-  readonly ticket?: TicketRef | null;
+  readonly ticket?: TicketRef | null
 }
 
 export interface CreatePullRequestProps {
-  readonly codebase: CodebaseOfProject;
+  readonly codebase: CodebaseOfProject
   /** The branch that is checked out. */
-  readonly branch: string | null;
-  readonly files: CodeFiles;
-  readonly draft: PullRequestDraft;
-  readonly onDraft: (draft: PullRequestDraft) => void;
+  readonly branch: string | null
+  readonly files: CodeFiles
+  readonly draft: PullRequestDraft
+  readonly onDraft: (draft: PullRequestDraft) => void
   /** Opens a pull request, which ends this. */
-  readonly onOpen: (number: number) => void;
-  readonly onTerminal: () => void;
-  readonly onClose: () => void;
+  readonly onOpen: (number: number) => void
+  readonly onTerminal: () => void
+  readonly onClose: () => void
 }
 
 /** What a pull request of the checked-out branch says, before it goes to GitHub. */
-export function CreatePullRequest({
+export const CreatePullRequest: FC<CreatePullRequestProps> = ({
   codebase,
   branch,
   files,
@@ -55,38 +53,41 @@ export function CreatePullRequest({
   onDraft,
   onOpen,
   onTerminal,
-  onClose,
-}: CreatePullRequestProps) {
-  const start = usePullRequestStart(codebase, branch, draft.into);
-  const tasks = useGitTasks(codebase, files);
-  const create = useCreatePullRequest(codebase);
-  const { link } = useLinkPullRequest(codebase);
-  const is = start.data;
-  const said = is?.is === "ready" ? is : undefined;
-  const title = draft.title ?? said?.title ?? "";
-  const text = draft.text ?? said?.text ?? "";
-  const tickets = useTicketRows(codebase, [branch ?? "", title, text]);
-  const ticket =
-    draft.ticket === undefined ? tickets.named : (draft.ticket ?? undefined);
-  const { number: made } = create.data ?? {};
-  const change = (change: PullRequestDraft) => onDraft({ ...draft, ...change });
+  onClose
+}) => {
+  const start = usePullRequestStart(codebase, branch, draft.into)
+  const tasks = useGitTasks(codebase, files)
+  const create = useCreatePullRequest(codebase)
+  const { link } = useLinkPullRequest(codebase)
+  const is = start.data
+  const said = is?.is === 'ready' ? is : undefined
+  const title = draft.title ?? said?.title ?? ''
+  const text = draft.text ?? said?.text ?? ''
+  const tickets = useTicketRows(codebase, [branch ?? '', title, text])
+  const ticket = draft.ticket === undefined ? tickets.named : (draft.ticket ?? undefined)
+  const { number: made } = create.data ?? {}
+  const change = (change: PullRequestDraft) => onDraft({ ...draft, ...change })
 
   const submit = async () => {
-    if (!said) return;
+    if (!said) {
+      return
+    }
     const { number } = await create.mutateAsync({
       branch: said.branch,
       into: said.into,
       title: title.trim(),
       text: text.trim(),
-      isDraft: draft.isDraft ?? false,
-    });
+      isDraft: draft.isDraft ?? false
+    })
     // It is not proposed again.
-    onDraft({});
-    if (ticket) await link.mutateAsync({ ...ticket, number });
-    onOpen(number);
-  };
+    onDraft({})
+    if (ticket) {
+      await link.mutateAsync({ ...ticket, number })
+    }
+    onOpen(number)
+  }
 
-  if (made !== undefined && link.error)
+  if (made !== undefined && link.error) {
     return (
       <Dialog
         title={`#${made} is on GitHub`}
@@ -98,77 +99,68 @@ export function CreatePullRequest({
       >
         <p>The pull request was created. You can link it on its page.</p>
       </Dialog>
-    );
+    )
+  }
 
-  const open = is?.is === "open" ? is.number : undefined;
+  const open = is?.is === 'open' ? is.number : undefined
   const action =
-    is?.is === "notPushed"
-      ? "Push"
+    is?.is === 'notPushed'
+      ? 'Push'
       : open !== undefined
         ? `Open #${open}`
-        : said && (draft.isDraft ? "Create draft" : "Create pull request");
+        : said && (draft.isDraft ? 'Create draft' : 'Create pull request')
   const act = () => {
-    if (open !== undefined) onOpen(open);
-    else if (is?.is === "notPushed")
-      void tasks.run({ do: "push" }).then(() => start.refetch());
+    if (open !== undefined) {
+      onOpen(open)
+    } else if (is?.is === 'notPushed') {
+      void tasks.run({ do: 'push' }).then(() => start.refetch())
+    }
     // The mutation has the reason of a failure.
-    else void submit().catch(() => {});
-  };
+    else {
+      void submit().catch(() => {})
+    }
+  }
   return (
     <Dialog
       title="New pull request"
       isWide
       action={start.error ? undefined : action}
-      leave={action && !start.error ? "Cancel" : "Close"}
-      isPending={
-        create.isPending ||
-        link.isPending ||
-        tasks.current !== undefined ||
-        start.isPlaceholderData
-      }
+      leave={action && !start.error ? 'Cancel' : 'Close'}
+      isPending={create.isPending || link.isPending || tasks.current !== undefined || start.isPlaceholderData}
       // Once it is there, nothing is left of the doubt.
-      problem={
-        create.error && open === undefined
-          ? errorWords(create.error)
-          : undefined
-      }
+      problem={create.error && open === undefined ? errorWords(create.error) : undefined}
       onSubmit={act}
       onClose={() => {
-        if (!create.isPending && !link.isPending) onClose();
+        if (!create.isPending && !link.isPending) {
+          onClose()
+        }
       }}
     >
       {start.error ? (
         <GitHubProblem
-          error={start.error as CommandError}
+          error={start.error}
           onAgain={() => void start.refetch()}
           onTerminal={() => {
-            onClose();
-            onTerminal();
+            onClose()
+            onTerminal()
           }}
         />
       ) : (
         <p role="status" className={is && styles.start}>
-          {is ? <StartWords start={is} /> : "Asking GitHub…"}
+          {is ? <StartWords start={is} /> : 'Asking GitHub…'}
         </p>
       )}
-      {!start.error &&
-        (is?.is === "ready" ||
-          is?.is === "intoItself" ||
-          is?.is === "nothingNew") && (
-          <Into
-            codebase={codebase}
-            into={is.into}
-            onChange={(into) => change({ into })}
-          />
-        )}
-      {is?.is === "notPushed" && <GitProblem tasks={tasks} />}
+      {!start.error && (is?.is === 'ready' || is?.is === 'intoItself' || is?.is === 'nothingNew') && (
+        <Into codebase={codebase} into={is.into} onChange={(into) => change({ into })} />
+      )}
+      {is?.is === 'notPushed' && <GitProblem tasks={tasks} />}
       {said && !start.error && (
         <>
           <TextField
             label="Title"
             value={title}
             onChange={(title) => change({ title })}
-            validate={(title) => (title.trim() ? null : "Write a title.")}
+            validate={(title) => (title.trim() ? null : 'Write a title.')}
             maxLength={LONGEST_TITLE}
             autoFocus
           />
@@ -180,33 +172,19 @@ export function CreatePullRequest({
             maxLength={LONGEST_TEXT}
             rows={8}
           />
-          <TicketField
-            tickets={tickets}
-            chosen={ticket}
-            onChange={(ticket) => change({ ticket })}
-          />
+          <TicketField tickets={tickets} chosen={ticket} onChange={(ticket) => change({ ticket })} />
           <RadioGroup
-            value={draft.isDraft ? "draft" : "ready"}
-            onChange={(value) => change({ isDraft: value === "draft" })}
+            value={draft.isDraft ? 'draft' : 'ready'}
+            onChange={(value) => change({ isDraft: value === 'draft' })}
             className={styles.verdicts}
           >
             <Label className={styles.label}>Create it as</Label>
-            <Choice
-              value="ready"
-              name="Ready for review"
-              about="GitHub asks the people who review here."
-            />
-            <Choice
-              value="draft"
-              name="A draft"
-              about="Others see it, and nobody is asked yet."
-            />
+            <Choice value="ready" name="Ready for review" about="GitHub asks the people who review here." />
+            <Choice value="draft" name="A draft" about="Others see it, and nobody is asked yet." />
           </RadioGroup>
-          <p className={styles.small}>
-            Everybody who can see the repository can read it there.
-          </p>
+          <p className={styles.small}>Everybody who can see the repository can read it there.</p>
         </>
       )}
     </Dialog>
-  );
+  )
 }

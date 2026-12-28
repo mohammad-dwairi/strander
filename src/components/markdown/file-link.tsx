@@ -1,25 +1,24 @@
-import { type ReactNode, use, useEffect } from "react";
-import { FileLinksContext, noteOf } from "../links";
-import styles from "./markdown.module.css";
+import { type FC, type ReactNode, use, useEffect } from 'react'
+
+import { FileLinksContext, noteOf } from '@components/links'
+import styles from './markdown.module.css'
+
+interface FileLinkProps {
+  file: string
+  line?: number
+  children: ReactNode
+}
 
 /** The words of a link to a file of the code, which open it where the text may do so and the file is there. */
-export function FileLink({
-  file,
-  line,
-  children,
-}: {
-  file: string;
-  line?: number;
-  children: ReactNode;
-}) {
-  const links = use(FileLinksContext);
-  const ask = links?.ask;
-  useEffect(() => ask?.([file]), [ask, file]);
-  const state = links?.states.get(file);
-  const words = typeof children === "string" ? children : "";
+export const FileLink: FC<FileLinkProps> = ({ file, line, children }) => {
+  const links = use(FileLinksContext)
+  const ask = links?.ask
+  useEffect(() => ask?.([file]), [ask, file])
+  const state = links?.states.get(file)
+  const words = typeof children === 'string' ? children : ''
   return (
     <>
-      {links && state === "there" ? (
+      {links && state === 'there' ? (
         <button
           type="button"
           title={`Open ${file}`}
@@ -35,5 +34,5 @@ export function FileLink({
       )}
       <span className={styles.address}>{noteOf(file, words, state)}</span>
     </>
-  );
+  )
 }

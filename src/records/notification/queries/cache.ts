@@ -1,1 +1,1 @@
-export const notificationsKey = ["notifications"];
+export const notificationsKey = ['notifications']

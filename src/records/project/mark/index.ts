@@ -1,1 +1,1 @@
-export { Mark } from "./mark";
+export { Mark } from './mark'

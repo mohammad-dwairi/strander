@@ -81,15 +81,15 @@
   color: var(--accent);
 }
 
-.phase[data-state="done"] b {
+.phase[data-state='done'] b {
   color: var(--tip);
 }
 
-.phase[data-state="late"] b {
+.phase[data-state='late'] b {
   color: var(--text-danger);
 }
 
-.phase[data-state="now"] b {
+.phase[data-state='now'] b {
   color: var(--accent);
 }
 
@@ -122,7 +122,7 @@
   background: var(--accent);
 }
 
-.phase[data-state="late"] .span {
+.phase[data-state='late'] .span {
   background: color-mix(in srgb, var(--text-danger) 30%, var(--bg-panel));
 }
 

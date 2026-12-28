@@ -1,1 +1,1 @@
-export { CodePanel } from "./code-panel";
+export { CodePanel } from './code-panel'

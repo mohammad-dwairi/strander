@@ -114,12 +114,12 @@
 }
 
 /* It has several kinds, one below the other. */
-.rows[data-kind="all"] {
+.rows[data-kind='all'] {
   max-height: 532px;
 }
 
 /* The lines around what was found are below. */
-.rows[data-kind="lines"] {
+.rows[data-kind='lines'] {
   max-height: 252px;
 }
 
@@ -162,7 +162,7 @@
   border-radius: 6px;
 }
 
-.row[aria-selected="true"] {
+.row[aria-selected='true'] {
   background: var(--bg-row-selected);
 }
 
@@ -185,13 +185,13 @@
   font-size: 12px;
 }
 
-[data-kind="lines"] .text {
+[data-kind='lines'] .text {
   flex: 1 1 0;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
 }
 
-[data-kind="lines"] .where {
+[data-kind='lines'] .where {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 40%;

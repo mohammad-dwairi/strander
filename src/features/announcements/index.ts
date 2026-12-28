@@ -1,2 +1,2 @@
-export { Announcements } from "./announcements";
-export { NewAnnouncement } from "./new-announcement";
+export { Announcements } from './announcements'
+export { NewAnnouncement } from './new-announcement'

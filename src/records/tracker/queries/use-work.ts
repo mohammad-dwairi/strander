@@ -1,43 +1,45 @@
-import { useQueries } from "@tanstack/react-query";
-import { call } from "../../../ipc/commands";
-import type { Board } from "../../../ipc/types/board";
-import type { CommandError } from "../../../ipc/types/command-error";
-import type { TrackerAt } from "../../../ipc/types/tracker-at";
-import { type Work, workOf } from "../work";
-import { boardKey } from "./cache";
+import { useQueries } from '@tanstack/react-query'
+
+import { call } from '@ipc/commands'
+import type { Board } from '@ipc/types/board'
+import type { CommandError } from '@ipc/types/command-error'
+import type { TrackerAt } from '@ipc/types/tracker-at'
+import { type Work, workOf } from '../work'
+import { boardKey } from './cache'
 
 /** Everything that the views of some trackers show, by the ids of these. */
-export function useWork(trackers: readonly TrackerAt[]) {
-  return useQueries({
+export const useWork = (trackers: readonly TrackerAt[]) =>
+  useQueries({
     queries: trackers.map((tracker) => ({
       queryKey: boardKey(tracker),
-      queryFn: () => call("read_board", { tracker }),
+      queryFn: () => call('read_board', { tracker })
     })),
-    combine: combineBoards,
-  });
-}
+    combine: combineBoards
+  })
 
 /** What was made of a board, so that one that did not change is not looked through again. */
-const works = new WeakMap<Board, Work>();
+const works = new WeakMap<Board, Work>()
 
-function combineBoards(
+const combineBoards = (
   boards: readonly {
-    readonly data?: Board;
-    readonly error: Error | CommandError | null;
-    readonly refetch: () => unknown;
-  }[],
-) {
-  const all = new Map<string, Work>();
+    readonly data?: Board
+    readonly error: Error | CommandError | null
+    readonly refetch: () => unknown
+  }[]
+) => {
+  const all = new Map<string, Work>()
   for (const { data } of boards) {
-    if (!data) continue;
-    const work = works.get(data) ?? workOf(data);
-    works.set(data, work);
-    all.set(data.tracker.id, work);
+    if (!data) {
+      continue
+    }
+    const work = works.get(data) ?? workOf(data)
+    works.set(data, work)
+    all.set(data.tracker.id, work)
   }
-  const failed = boards.find(({ error }) => error);
+  const failed = boards.find(({ error }) => error)
   return {
     works: all as ReadonlyMap<string, Work>,
     error: failed?.error as CommandError | undefined,
-    onRetry: () => void failed?.refetch(),
-  };
+    onRetry: () => void failed?.refetch()
+  }
 }

@@ -1,1 +1,1 @@
-export { type Mark, Marked, marksWithin } from "./marked";
+export { type Mark, Marked, marksWithin } from './marked'

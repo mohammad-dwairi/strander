@@ -1,7 +1,2 @@
-export {
-  afterClosing,
-  menuOfText,
-  textActions,
-  type TextActions,
-} from "./code-menu";
-export { TextItems } from "./text-items";
+export { afterClosing, menuOfText, type TextActions, textActions } from './code-menu'
+export { TextItems } from './text-items'

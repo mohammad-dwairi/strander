@@ -2,4 +2,4 @@
 export const scaleOf = (element: Element | null) =>
   element instanceof HTMLElement && element.offsetWidth > 0
     ? element.getBoundingClientRect().width / element.offsetWidth || 1
-    : 1;
+    : 1

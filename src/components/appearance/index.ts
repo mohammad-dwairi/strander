@@ -11,9 +11,9 @@ export {
   showOnPaper,
   showProjectColour,
   themes,
-  widths,
-} from "./appearance";
-export { useAppearance } from "./use-appearance";
-export { useIsLight } from "./use-is-light";
-export { useLook } from "./use-look";
-export { useProjectColour } from "./use-project-colour";
+  widths
+} from './appearance'
+export { useAppearance } from './use-appearance'
+export { useIsLight } from './use-is-light'
+export { useLook } from './use-look'
+export { useProjectColour } from './use-project-colour'

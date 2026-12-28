@@ -1,1 +1,1 @@
-export { newSentences, sentencesOf } from "./sentences";
+export { newSentences, sentencesOf } from './sentences'

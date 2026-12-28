@@ -1,5 +1,5 @@
-import { type CalendarDate, parseDate } from "@internationalized/date";
-import { type ReactNode, useRef, useState } from "react";
+import { type CalendarDate, parseDate } from '@internationalized/date'
+import { type FC, type ReactNode, useRef, useState } from 'react'
 import {
   Button,
   Calendar,
@@ -10,40 +10,41 @@ import {
   Heading,
   Menu,
   MenuTrigger,
-  Popover,
-} from "react-aria-components";
-import { typedTime, type TypedTime } from "../../time";
-import { Button as PushButton, IconButton } from "../button";
-import { TimeField } from "../fields";
-import { MenuItem, MenuLine } from "../menu";
-import menuStyles from "../menu/menu.module.css";
-import styles from "./day-menu.module.css";
+  Popover
+} from 'react-aria-components'
+
+import { type TypedTime, typedTime } from '@components/time'
+import { Button as PushButton, IconButton } from '../button'
+import { TimeField } from '../fields'
+import { MenuItem, MenuLine } from '../menu'
+import menuStyles from '../menu/menu.module.css'
+import styles from './day-menu.module.css'
 
 export interface DayMenuProps {
   /** What the menu is about, for assistive technology. */
-  readonly label: string;
+  readonly label: string
   /** The words of its button, and whether they say something that needs attention or wait for the pointer. */
-  readonly children: string;
-  readonly tone?: "late" | "set" | "waiting";
+  readonly children: string
+  readonly tone?: 'late' | 'set' | 'waiting'
   /** The days that are offered by name. */
   readonly days: readonly {
-    readonly day: string;
-    readonly name: string;
-    readonly date: string;
-  }[];
+    readonly day: string
+    readonly name: string
+    readonly date: string
+  }[]
   /** The first day that can be chosen, and the one that is, such as "2027-01-11". */
-  readonly first: string;
-  readonly chosen?: string;
-  readonly onChoose: (day: string) => void;
+  readonly first: string
+  readonly chosen?: string
+  readonly onChoose: (day: string) => void
   /** The time of the day, such as "09:30", or null when it has none. Without this, no time can be chosen. */
-  readonly time?: string | null;
-  readonly onChooseTime?: (time: string | null) => void;
+  readonly time?: string | null
+  readonly onChooseTime?: (time: string | null) => void
   /** What else can be done, under the days. */
-  readonly more?: ReactNode;
+  readonly more?: ReactNode
 }
 
 /** The choice of a day: a few by their name, and any other in a calendar, which takes the place of the menu. */
-export function DayMenu({
+export const DayMenu: FC<DayMenuProps> = ({
   label,
   children,
   tone,
@@ -53,50 +54,35 @@ export function DayMenu({
   onChoose,
   time,
   onChooseTime,
-  more,
-}: DayMenuProps) {
-  const button = useRef<HTMLButtonElement>(null);
-  const [isCalendar, setCalendar] = useState(false);
+  more
+}) => {
+  const button = useRef<HTMLButtonElement>(null)
+  const [isCalendar, setCalendar] = useState(false)
   /** What is typed as the time, while it is asked for. */
-  const [typed, setTyped] = useState<TypedTime>();
-  const from = parseDate(first);
-  const value = chosen && chosen >= first ? parseDate(chosen) : null;
+  const [typed, setTyped] = useState<TypedTime>()
+  const from = parseDate(first)
+  const value = chosen && chosen >= first ? parseDate(chosen) : null
   return (
     <>
       <MenuTrigger>
-        <Button
-          ref={button}
-          aria-label={label}
-          data-tone={tone}
-          className={styles.button}
-        >
+        <Button ref={button} aria-label={label} data-tone={tone} className={styles.button}>
           {children}
         </Button>
         <Popover className={menuStyles.popover} placement="bottom end">
           <Menu aria-label={label} className={menuStyles.menu}>
             {days.map(({ day, name, date }) => (
-              <MenuItem
-                key={day}
-                name={name}
-                detail={date}
-                onAction={() => onChoose(day)}
-              />
+              <MenuItem key={day} name={name} detail={date} onAction={() => onChoose(day)} />
             ))}
             <MenuItem name="Another day…" onAction={() => setCalendar(true)} />
             {onChooseTime && (
               <>
                 <MenuLine />
                 <MenuItem
-                  name={time ? "Change time…" : "Set a time…"}
+                  name={time ? 'Change time…' : 'Set a time…'}
                   detail={time ?? undefined}
-                  onAction={() => setTyped(typedTime(time ?? ""))}
+                  onAction={() => setTyped(typedTime(time ?? ''))}
                 />
-                {time && (
-                  <MenuItem
-                    name="Remove time"
-                    onAction={() => onChooseTime(null)}
-                  />
-                )}
+                {time && <MenuItem name="Remove time" onAction={() => onChooseTime(null)} />}
               </>
             )}
             {more && <MenuLine />}
@@ -119,17 +105,13 @@ export function DayMenu({
             defaultValue={value}
             defaultFocusedValue={value ?? from}
             onChange={(day) => {
-              setCalendar(false);
-              onChoose(day.toString());
+              setCalendar(false)
+              onChoose(day.toString())
             }}
           >
             <header className={styles.month}>
               <Heading className={styles.name} />
-              <IconButton
-                slot="previous"
-                icon="chevron-left"
-                label="Previous"
-              />
+              <IconButton slot="previous" icon="chevron-left" label="Previous" />
               <IconButton slot="next" icon="chevron-right" label="Next" />
             </header>
             <CalendarGrid className={styles.grid}>
@@ -142,7 +124,9 @@ export function DayMenu({
         triggerRef={button}
         isOpen={typed !== undefined}
         onOpenChange={(isOpen) => {
-          if (!isOpen) setTyped(undefined);
+          if (!isOpen) {
+            setTyped(undefined)
+          }
         }}
         className={menuStyles.popover}
         placement="bottom end"
@@ -152,11 +136,11 @@ export function DayMenu({
             <Form
               className={styles.time}
               onSubmit={(event) => {
-                event.preventDefault();
+                event.preventDefault()
                 // React has the form around the menu hear of it too, although this one is not in it.
-                event.stopPropagation();
-                setTyped(undefined);
-                onChooseTime?.(typed.time ?? null);
+                event.stopPropagation()
+                setTyped(undefined)
+                onChooseTime?.(typed.time ?? null)
               }}
             >
               <TimeField typed={typed} onType={setTyped} isRequired autoFocus />
@@ -168,5 +152,5 @@ export function DayMenu({
         </Dialog>
       </Popover>
     </>
-  );
+  )
 }

@@ -1,30 +1,26 @@
-import type { CodebaseOfProject } from "../../../ipc/types/codebase-of-project";
-import { useCommit } from "../../../records/git";
-import { GitError } from "../problem";
-import { About } from "./about";
-import { Files } from "./files";
-import styles from "./history-panel.module.css";
+import type { FC } from 'react'
+
+import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import { useCommit } from '@records/git'
+import { GitError } from '../problem'
+import { About } from './about'
+import { Files } from './files'
+import styles from './history-panel.module.css'
 
 export interface CommitDetailsProps {
-  readonly codebase: CodebaseOfProject;
+  readonly codebase: CodebaseOfProject
   /** The hash of the chosen commit, or nothing before there is one. */
-  readonly commit?: string;
+  readonly commit?: string
   /** Shows what the commit changed in a file. */
-  readonly onOpen: (commit: string, path: string) => void;
+  readonly onOpen: (commit: string, path: string) => void
 }
 
 /** The files that a commit changed, and what it says. */
-export function CommitDetails({
-  codebase,
-  commit,
-  onOpen,
-}: CommitDetailsProps) {
-  const { data, error } = useCommit(codebase, commit);
+export const CommitDetails: FC<CommitDetailsProps> = ({ codebase, commit, onOpen }) => {
+  const { data, error } = useCommit(codebase, commit)
   return (
     <section aria-label="Commit details" className={styles.details}>
-      {!commit && (
-        <p className={styles.note}>Select a commit to see what it changed.</p>
-      )}
+      {!commit && <p className={styles.note}>Select a commit to see what it changed.</p>}
       {error && (
         <div className={styles.problem}>
           <GitError error={error} />
@@ -37,5 +33,5 @@ export function CommitDetails({
         </>
       )}
     </section>
-  );
+  )
 }

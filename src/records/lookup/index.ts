@@ -1,1 +1,1 @@
-export { useAllLookedUp, useLookedUp, useProgress } from "./queries";
+export { useAllLookedUp, useLookedUp, useProgress } from './queries'

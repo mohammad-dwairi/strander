@@ -190,7 +190,7 @@
   accent-color: var(--accent);
 }
 
-.sheet [data-copied]:has(div[data-kind="page"]) .height {
+.sheet [data-copied]:has(div[data-kind='page']) .height {
   display: flex;
 }
 
@@ -206,7 +206,7 @@
   mask-image: none;
 }
 
-.sheet section div[data-kind="page"] {
+.sheet section div[data-kind='page'] {
   height: var(--page-height);
 }
 
@@ -242,7 +242,7 @@
     print-color-adjust: exact;
   }
 
-  .sheet [data-copied]:has(div[data-kind="page"]) .height {
+  .sheet [data-copied]:has(div[data-kind='page']) .height {
     display: none;
   }
 
@@ -261,7 +261,7 @@
     display: block;
     height: 90px;
     margin-bottom: -90px;
-    content: "";
+    content: '';
   }
 
   /* The window behind it, which is as high as the screen and has no second sheet. */

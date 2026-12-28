@@ -1,31 +1,32 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { I18nProvider } from "react-aria-components";
-import { GraphContext } from "../../components/diagram";
-import { useKeys } from "../../components/keymap";
-import { drawGraph } from "../../features/canvas";
-import { closeWindow } from "../../ipc/commands";
-import { useContextMenu, usePressAfterDrag, useRefusedDrops } from "../pointer";
-import { Window } from "./window";
-import { WindowError } from "./window-error";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { type FC, useState } from 'react'
+import { I18nProvider } from 'react-aria-components'
+
+import { useContextMenu, usePressAfterDrag, useRefusedDrops } from '@app/pointer'
+import { GraphContext } from '@components/diagram'
+import { useKeys } from '@components/keymap'
+import { drawGraph } from '@features/canvas'
+import { closeWindow } from '@records/window'
+import { Window } from './window'
+import { WindowError } from './window-error'
 
 /** The core is on this Mac, so a call never waits for a network, and trying a failed read again changes nothing. */
 const createCache = () =>
   new QueryClient({
     defaultOptions: {
-      queries: { networkMode: "always", retry: false },
-      mutations: { networkMode: "always" },
-    },
-  });
+      queries: { networkMode: 'always', retry: false },
+      mutations: { networkMode: 'always' }
+    }
+  })
 
-export function App() {
-  const [cache] = useState(createCache);
+export const App: FC = () => {
+  const [cache] = useState(createCache)
   // Here, so that they hold also while an error stands in for the window.
-  useContextMenu();
-  useRefusedDrops();
-  usePressAfterDrag();
+  useContextMenu()
+  useRefusedDrops()
+  usePressAfterDrag()
   // Where no tab is open to be closed.
-  useKeys({ closeTab: closeWindow }, { isLast: true });
+  useKeys({ closeTab: closeWindow }, { isLast: true })
   return (
     <WindowError>
       <I18nProvider locale="en-GB">
@@ -36,5 +37,5 @@ export function App() {
         </QueryClientProvider>
       </I18nProvider>
     </WindowError>
-  );
+  )
 }

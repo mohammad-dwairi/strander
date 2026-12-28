@@ -48,7 +48,7 @@
 }
 
 .picker[data-hovered],
-.picker[aria-expanded="true"] {
+.picker[aria-expanded='true'] {
   background: var(--bg-row-hover);
 }
 
@@ -91,7 +91,7 @@
 }
 
 /* React Aria puts the row's content in one cell of a grid. */
-.row > [role="gridcell"] {
+.row > [role='gridcell'] {
   display: flex !important;
   align-items: center;
   gap: 6px;

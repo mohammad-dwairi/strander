@@ -1,2 +1,2 @@
-export { Pins } from "./pins";
-export { usePinning } from "./use-pinning";
+export { Pins } from './pins'
+export { usePinning } from './use-pinning'

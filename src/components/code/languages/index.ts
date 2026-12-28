@@ -1,1 +1,1 @@
-export { languageOf } from "./languages";
+export { languageOf } from './languages'

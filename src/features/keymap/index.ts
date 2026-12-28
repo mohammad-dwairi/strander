@@ -1,1 +1,1 @@
-export { KeymapDialog } from "./keymap-dialog";
+export { KeymapDialog } from './keymap-dialog'

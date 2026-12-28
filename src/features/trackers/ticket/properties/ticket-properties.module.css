@@ -31,7 +31,7 @@
 }
 
 .value[data-hovered],
-.value[aria-expanded="true"] {
+.value[aria-expanded='true'] {
   background: var(--bg-row-hover);
 }
 
@@ -45,7 +45,7 @@
   font-size: inherit;
 }
 
-.value > [data-meaning="to-do"] {
+.value > [data-meaning='to-do'] {
   color: inherit;
 }
 

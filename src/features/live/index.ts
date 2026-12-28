@@ -1,1 +1,1 @@
-export { LiveParts } from "./live-parts";
+export { LiveParts } from './live-parts'

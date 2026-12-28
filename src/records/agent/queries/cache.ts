@@ -1,1 +1,1 @@
-export const agentsKey = ["agents"];
+export const agentsKey = ['agents']

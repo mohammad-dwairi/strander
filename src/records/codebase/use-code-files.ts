@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import type { CodeFiles } from "./code-files";
+import { useSyncExternalStore } from 'react'
 
-export const useCodeFiles = (files: CodeFiles) =>
-  useSyncExternalStore(files.subscribe, files.all);
+import type { CodeFiles } from './code-files'
+
+export const useCodeFiles = (files: CodeFiles) => useSyncExternalStore(files.subscribe, files.all)

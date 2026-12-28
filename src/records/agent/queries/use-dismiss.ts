@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { call } from "../../../ipc/commands";
+import { useMutation } from '@tanstack/react-query'
 
-export const useDismiss = () =>
-  useMutation({ mutationFn: (id: string) => call("dismiss_agent", { id }) });
+import { call } from '@ipc/commands'
+
+export const useDismiss = () => useMutation({ mutationFn: (id: string) => call('dismiss_agent', { id }) })

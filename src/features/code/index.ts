@@ -1,4 +1,4 @@
-export { ChangesPage } from "./changes";
+export { ChangesPage } from './changes'
 export {
   type CodeTarget,
   DeleteCode,
@@ -6,14 +6,7 @@ export {
   NewCode,
   type NewCodePlace,
   RenameCode,
-  UnlinkCodebase,
-} from "./dialogs";
-export {
-  BlameItem,
-  FileMenu,
-  FilePage,
-  FilePath,
-  FileState,
-  UnsavedFiles,
-} from "./file";
-export { CodePanel } from "./panel";
+  UnlinkCodebase
+} from './dialogs'
+export { BlameItem, FileMenu, FilePage, FilePath, FileState, UnsavedFiles } from './file'
+export { CodePanel } from './panel'

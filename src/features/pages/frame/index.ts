@@ -1,1 +1,1 @@
-export { PageFrame } from "./page-frame";
+export { PageFrame } from './page-frame'

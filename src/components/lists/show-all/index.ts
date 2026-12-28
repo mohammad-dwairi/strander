@@ -1,1 +1,1 @@
-export { ShowAll } from "./show-all";
+export { ShowAll } from './show-all'

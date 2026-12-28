@@ -46,7 +46,7 @@
 }
 
 /* The box stands where a bullet would, on the first line of its task. */
-.text [role="checkbox"] {
+.text [role='checkbox'] {
   position: absolute;
   top: 5px;
   left: -20px;
@@ -58,16 +58,16 @@
   cursor: pointer;
 }
 
-.text [role="checkbox"]:hover {
+.text [role='checkbox']:hover {
   border-color: var(--accent);
 }
 
-.text [aria-checked="true"] {
+.text [aria-checked='true'] {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-.text [aria-checked="true"]::after {
+.text [aria-checked='true']::after {
   position: absolute;
   top: 0;
   left: 3px;
@@ -75,11 +75,11 @@
   height: 7px;
   border: solid var(--bg-panel);
   border-width: 0 2px 2px 0;
-  content: "";
+  content: '';
   transform: rotate(45deg);
 }
 
-.text li[data-task="done"] > div > p {
+.text li[data-task='done'] > div > p {
   color: var(--text-muted);
 }
 
@@ -149,11 +149,7 @@
   position: relative;
   height: 1px;
   margin: 18px 0;
-  background: repeating-linear-gradient(
-    to right,
-    var(--line-control) 0 4px,
-    transparent 4px 9px
-  );
+  background: repeating-linear-gradient(to right, var(--line-control) 0 4px, transparent 4px 9px);
   cursor: default;
 }
 
@@ -161,7 +157,7 @@
 .text [data-screen-break]::before {
   position: absolute;
   inset: -9px 0;
-  content: "";
+  content: '';
 }
 
 .text [data-screen-break]::after {
@@ -177,8 +173,7 @@
   opacity: 0;
 }
 
-.text
-  [data-screen-break]:is(:hover, :global(.ProseMirror-selectednode))::after {
+.text [data-screen-break]:is(:hover, :global(.ProseMirror-selectednode))::after {
   opacity: 1;
 }
 
@@ -232,11 +227,11 @@
   display: none;
 }
 
-.text [data-align="center"] {
+.text [data-align='center'] {
   text-align: center;
 }
 
-.text [data-align="right"] {
+.text [data-align='right'] {
   text-align: end;
 }
 
@@ -251,7 +246,7 @@
   transform: translate(-100%, -100%);
 }
 
-.surface:not(:focus-within) .corner:not(:has([aria-expanded="true"])) {
+.surface:not(:focus-within) .corner:not(:has([aria-expanded='true'])) {
   visibility: hidden;
 }
 
@@ -294,7 +289,7 @@
   height: 5px;
   border: solid currentColor;
   border-width: 0 1.4px 1.4px 0;
-  content: "";
+  content: '';
   transform: rotate(45deg);
 }
 
@@ -379,7 +374,7 @@
   border-radius: 6px;
 }
 
-.kind[aria-selected="true"] {
+.kind[aria-selected='true'] {
   background: var(--bg-row-selected);
   color: var(--text-strong);
 }
@@ -390,7 +385,7 @@
   font: inherit;
 }
 
-.kind[aria-selected="true"] kbd {
+.kind[aria-selected='true'] kbd {
   color: var(--text-default);
 }
 

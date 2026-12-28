@@ -8,19 +8,19 @@
   background: var(--series);
 }
 
-.chart [data-series="0"] {
+.chart [data-series='0'] {
   --series: var(--chart-1);
 }
 
-.chart [data-series="1"] {
+.chart [data-series='1'] {
   --series: var(--chart-2);
 }
 
-.chart [data-series="2"] {
+.chart [data-series='2'] {
   --series: var(--chart-3);
 }
 
-.chart [data-series="3"] {
+.chart [data-series='3'] {
   --series: var(--chart-4);
 }
 
@@ -129,7 +129,7 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.plot i[data-tick="0"] {
+.plot i[data-tick='0'] {
   border-color: var(--line-control);
 }
 
@@ -194,7 +194,7 @@
   bottom: 0;
   left: 50%;
   border-left: 1px solid var(--line-field);
-  content: "";
+  content: '';
   opacity: 0;
 }
 

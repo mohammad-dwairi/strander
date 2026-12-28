@@ -1,42 +1,37 @@
-import type { ReactNode } from "react";
-import { copyLink } from "../../clipboard";
-import {
-  ContextMenu,
-  Icon,
-  MenuItem,
-  MenuLine,
-  MenuSection,
-} from "../../controls";
-import { type Form, formOf, recordAt, shownAs } from "../../links";
+import type { FC, ReactNode } from 'react'
+
+import { copyLink } from '@components/clipboard'
+import { ContextMenu, Icon, MenuItem, MenuLine, MenuSection } from '@components/controls'
+import { type Form, formOf, recordAt, shownAs } from '@components/links'
 
 export interface LinkMenuProps {
   /** Where its corner is, in the window. */
-  readonly at: { readonly x: number; readonly y: number };
+  readonly at: { readonly x: number; readonly y: number }
   /** Where the link leads to, as it is written. */
-  readonly href: string;
+  readonly href: string
   /** What it says. */
-  readonly words: string;
+  readonly words: string
   /** Whether other words stand around the link, which stays there then: what it leads to is shown below them. */
-  readonly isInText?: boolean;
+  readonly isInText?: boolean
   /** Nothing while it leads nowhere. */
-  readonly onOpen?: () => void;
+  readonly onOpen?: () => void
   /** Nothing where only a link can be. */
-  readonly onShow?: (form: Form) => void;
+  readonly onShow?: (form: Form) => void
   /** Asks for something else to link to. */
-  readonly onReplace: () => void;
-  readonly onClose: () => void;
+  readonly onReplace: () => void
+  readonly onClose: () => void
   /** What else can be chosen of what is shown, as a section. */
-  readonly children?: ReactNode;
+  readonly children?: ReactNode
 }
 
 const forms = [
-  { form: "whole", name: "Preview", icon: "page" },
-  { form: "card", name: "Compact card", icon: "card" },
-  { form: "link", name: "Link", icon: "text" },
-] as const;
+  { form: 'whole', name: 'Preview', icon: 'page' },
+  { form: 'card', name: 'Compact card', icon: 'card' },
+  { form: 'link', name: 'Link', icon: 'text' }
+] as const
 
 /** What can be done with a link to something of Strander: to open it, and how it is shown in the text. */
-export function LinkMenu({
+export const LinkMenu: FC<LinkMenuProps> = ({
   at,
   href,
   words,
@@ -45,38 +40,22 @@ export function LinkMenu({
   onShow,
   onReplace,
   onClose,
-  children,
-}: LinkMenuProps) {
+  children
+}) => {
   // There is no more of a ticket to see than its card.
-  const isOfTicket = recordAt(href)?.kind === "ticket";
-  const offered = forms.filter(
-    ({ form }) =>
-      !(isInText && form === "link") && !(isOfTicket && form === "whole"),
-  );
-  const now = formOf(href);
-  const form = isOfTicket && now === "whole" ? "card" : now;
+  const isOfTicket = recordAt(href)?.kind === 'ticket'
+  const offered = forms.filter(({ form }) => !(isInText && form === 'link') && !(isOfTicket && form === 'whole'))
+  const now = formOf(href)
+  const form = isOfTicket && now === 'whole' ? 'card' : now
   return (
     <ContextMenu label="Link options" at={at} onClose={onClose}>
-      <MenuItem
-        icon={<Icon name="open" />}
-        name="Open"
-        isDisabled={!onOpen}
-        onAction={onOpen}
-      />
-      <MenuItem
-        icon={<Icon name="pencil" />}
-        name="Change…"
-        onAction={onReplace}
-      />
-      <MenuItem
-        icon={<Icon name="copy" />}
-        name="Copy link"
-        onAction={() => copyLink(words, shownAs(href, "whole"))}
-      />
+      <MenuItem icon={<Icon name="open" />} name="Open" isDisabled={!onOpen} onAction={onOpen} />
+      <MenuItem icon={<Icon name="pencil" />} name="Change…" onAction={onReplace} />
+      <MenuItem icon={<Icon name="copy" />} name="Copy link" onAction={() => copyLink(words, shownAs(href, 'whole'))} />
       {onShow && (
         <>
           <MenuLine />
-          <MenuSection title={isInText ? "Show below as" : "Show as"}>
+          <MenuSection title={isInText ? 'Show below as' : 'Show as'}>
             {offered.map(({ form: one, name, icon }) => (
               <MenuItem
                 key={one}
@@ -91,5 +70,5 @@ export function LinkMenu({
       )}
       {children}
     </ContextMenu>
-  );
+  )
 }

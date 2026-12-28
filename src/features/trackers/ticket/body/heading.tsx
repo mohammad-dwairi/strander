@@ -1,16 +1,15 @@
-import styles from "./ticket-body.module.css";
+import type { FC } from 'react'
 
-export function Heading({
-  children,
-  note,
-}: {
-  readonly children: string;
-  readonly note?: string;
-}) {
-  return (
-    <h2 className={styles.heading}>
-      {children}
-      {note && <span className={styles.note}>{note}</span>}
-    </h2>
-  );
+import styles from './ticket-body.module.css'
+
+interface HeadingProps {
+  readonly children: string
+  readonly note?: string
 }
+
+export const Heading: FC<HeadingProps> = ({ children, note }) => (
+  <h2 className={styles.heading}>
+    {children}
+    {note && <span className={styles.note}>{note}</span>}
+  </h2>
+)

@@ -1,1 +1,1 @@
-export { FindMenu } from "./find-menu";
+export { FindMenu } from './find-menu'

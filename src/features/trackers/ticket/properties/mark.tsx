@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
-import styles from "./ticket-properties.module.css";
+import type { FC, ReactNode } from 'react'
+
+import styles from './ticket-properties.module.css'
+
+interface MarkProps {
+  readonly children: ReactNode
+}
 
 /** Whatever its mark is, each value starts at one edge. */
-export const Mark = ({ children }: { readonly children: ReactNode }) => (
-  <span className={styles.mark}>{children}</span>
-);
+export const Mark: FC<MarkProps> = ({ children }) => <span className={styles.mark}>{children}</span>

@@ -10,20 +10,12 @@
 /* The grounds of what was changed since the last commit. */
 [data-code] {
   --diff-added: color-mix(in srgb, var(--git-added) 16%, var(--code-ground));
-  --diff-modified: color-mix(
-    in srgb,
-    var(--git-modified) 16%,
-    var(--code-ground)
-  );
-  --diff-removed: color-mix(
-    in srgb,
-    var(--git-removed) 16%,
-    var(--code-ground)
-  );
+  --diff-modified: color-mix(in srgb, var(--git-modified) 16%, var(--code-ground));
+  --diff-removed: color-mix(in srgb, var(--git-removed) 16%, var(--code-ground));
   --diff-blank: color-mix(in srgb, var(--code-text) 5%, var(--code-ground));
 }
 
-[data-code="strander"] {
+[data-code='strander'] {
   --code-ground: #191a1d;
   --code-text: #bcbec4;
   --code-gutter: #868a93;
@@ -45,8 +37,8 @@
   --diff-blank: #1f2024;
 }
 
-[data-theme="light"][data-code="strander"],
-[data-theme="light"] [data-code="strander"] {
+[data-theme='light'][data-code='strander'],
+[data-theme='light'] [data-code='strander'] {
   --code-ground: #ffffff;
   --code-text: #1b1d22;
   --code-gutter: #6b6e77;
@@ -68,7 +60,7 @@
   --diff-blank: #f3f4f6;
 }
 
-[data-code="github"] {
+[data-code='github'] {
   --code-ground: #0d1117;
   --code-text: #f0f6fc;
   --code-gutter: #9198a1;
@@ -86,8 +78,8 @@
   --code-found: #f2cc6033;
 }
 
-[data-theme="light"][data-code="github"],
-[data-theme="light"] [data-code="github"] {
+[data-theme='light'][data-code='github'],
+[data-theme='light'] [data-code='github'] {
   --code-ground: #ffffff;
   --code-text: #1f2328;
   --code-gutter: #59636e;
@@ -105,7 +97,7 @@
   --code-found: #fae17d66;
 }
 
-[data-code="dracula"] {
+[data-code='dracula'] {
   --code-ground: #282a36;
   --code-text: #f8f8f2;
   --code-gutter: #6272a4;
@@ -123,8 +115,8 @@
   --code-found: #ffffff40;
 }
 
-[data-theme="light"][data-code="dracula"],
-[data-theme="light"] [data-code="dracula"] {
+[data-theme='light'][data-code='dracula'],
+[data-theme='light'] [data-code='dracula'] {
   --code-ground: #fffbeb;
   --code-text: #1f1f1f;
   --code-gutter: #6c664b;
@@ -142,7 +134,7 @@
   --code-found: #846e1540;
 }
 
-[data-code="one"] {
+[data-code='one'] {
   --code-ground: #282c34;
   --code-text: #abb2bf;
   --code-gutter: #7f848e;
@@ -160,8 +152,8 @@
   --code-found: #ffffff22;
 }
 
-[data-theme="light"][data-code="one"],
-[data-theme="light"] [data-code="one"] {
+[data-theme='light'][data-code='one'],
+[data-theme='light'] [data-code='one'] {
   --code-ground: #fafafa;
   --code-text: #383a42;
   --code-gutter: #9d9d9f;
@@ -179,7 +171,7 @@
   --code-found: #526fff33;
 }
 
-[data-code="solarized"] {
+[data-code='solarized'] {
   --code-ground: #002b36;
   --code-text: #839496;
   --code-gutter: #586e75;
@@ -197,8 +189,8 @@
   --code-found: #b5890040;
 }
 
-[data-theme="light"][data-code="solarized"],
-[data-theme="light"] [data-code="solarized"] {
+[data-theme='light'][data-code='solarized'],
+[data-theme='light'] [data-code='solarized'] {
   --code-ground: #fdf6e3;
   --code-text: #657b83;
   --code-gutter: #93a1a1;
@@ -216,7 +208,7 @@
   --code-found: #b5890040;
 }
 
-[data-code="catppuccin"] {
+[data-code='catppuccin'] {
   --code-ground: #1e1e2e;
   --code-text: #cdd6f4;
   --code-gutter: #7f849c;
@@ -234,8 +226,8 @@
   --code-found: #3e5767;
 }
 
-[data-theme="light"][data-code="catppuccin"],
-[data-theme="light"] [data-code="catppuccin"] {
+[data-theme='light'][data-code='catppuccin'],
+[data-theme='light'] [data-code='catppuccin'] {
   --code-ground: #eff1f5;
   --code-text: #4c4f69;
   --code-gutter: #8c8fa1;

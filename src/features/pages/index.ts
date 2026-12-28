@@ -1,2 +1,2 @@
-export { PageFrame } from "./frame";
-export { PageTab } from "./tab";
+export { PageFrame } from './frame'
+export { PageTab } from './tab'

@@ -90,7 +90,7 @@
 .text :is(code, pre) {
   border-radius: 5px;
   background: var(--bg-raised);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 13px;
 }
 
@@ -188,9 +188,7 @@
 }
 
 .text[data-large] > :last-child,
-.text[data-large]
-  :is(li, blockquote, section:where([data-answer]))
-  > :last-child {
+.text[data-large] :is(li, blockquote, section:where([data-answer])) > :last-child {
   margin-bottom: 0;
 }
 
@@ -310,7 +308,7 @@
   display: block;
   margin-bottom: 0.35em;
   color: var(--accent);
-  content: "✓ Chosen";
+  content: '✓ Chosen';
   font:
     600 0.8em/1.2 Inter,
     sans-serif;
@@ -326,16 +324,16 @@
   display: inline-block;
   width: 1.3em;
   color: var(--text-muted);
-  content: "✕";
+  content: '✕';
 }
 
-.text [data-says="yes"]::before {
+.text [data-says='yes']::before {
   color: var(--accent);
-  content: "✓";
+  content: '✓';
 }
 
-.text [data-says="partly"]::before {
-  content: "–";
+.text [data-says='partly']::before {
+  content: '–';
 }
 
 /* Notes and answers stand out a little more than the text around them. Every size follows the letters. */
@@ -347,9 +345,7 @@
   margin-top: 1.2em;
 }
 
-.text
-  :is([data-note], [data-answer])
-  :is(p, ul, ol, pre, blockquote):last-child {
+.text :is([data-note], [data-answer]) :is(p, ul, ol, pre, blockquote):last-child {
   margin-bottom: 0;
 }
 
@@ -393,16 +389,16 @@
   height: 1.15em;
 }
 
-.text [data-note="tip"] > .sign {
+.text [data-note='tip'] > .sign {
   color: var(--tip);
 }
 
-.text aside:is([data-note="warning"], [data-note="caution"]) {
+.text aside:is([data-note='warning'], [data-note='caution']) {
   background: var(--canvas-yellow-ground);
   box-shadow: none;
 }
 
-.text :is([data-note="warning"], [data-note="caution"]) > .sign {
+.text :is([data-note='warning'], [data-note='caution']) > .sign {
   color: var(--canvas-yellow);
 }
 
@@ -458,7 +454,7 @@
   background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
 }
 
-.text [data-answer="open"] {
+.text [data-answer='open'] {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--line-control);
 }
@@ -519,14 +515,14 @@
     linear-gradient(var(--accent) 0 0) 0 0 / 0.7em 100% no-repeat,
     var(--second) 0.8em 0 / 0.7em 100% no-repeat,
     var(--third) 1.6em 0 / 0.7em 100% no-repeat;
-  content: "";
+  content: '';
 }
 
-.text li:is([data-confidence="medium"], [data-confidence="high"])::after {
+.text li:is([data-confidence='medium'], [data-confidence='high'])::after {
   --second: linear-gradient(var(--accent) 0 0);
 }
 
-.text li[data-confidence="high"]::after {
+.text li[data-confidence='high']::after {
   --third: linear-gradient(var(--accent) 0 0);
 }
 
@@ -585,7 +581,7 @@
   left: 0.875em;
   width: 1px;
   background: var(--line-control);
-  content: "";
+  content: '';
 }
 
 .text ol[data-steps] > li > [data-title] {
@@ -614,35 +610,23 @@
 
 /* Where there is room, the one thing that a step shows stands beside its words. */
 @container (min-width: 52em) {
-  .text
-    ol[data-steps]
-    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) {
+  .text ol[data-steps] > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) {
     display: grid;
     grid-template-rows: repeat(19, min-content) 1fr;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     column-gap: 2em;
   }
 
-  .text
-    ol[data-steps]
-    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
-    > * {
+  .text ol[data-steps] > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) > * {
     grid-column: 1;
   }
 
-  .text
-    ol[data-steps]
-    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
-    > [data-part] {
+  .text ol[data-steps] > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) > [data-part] {
     grid-row: 1 / span 20;
     grid-column: 2;
   }
 
-  .text
-    ol[data-steps]
-    > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part]))
-    > [data-part]
-    > section {
+  .text ol[data-steps] > li:has(> [data-part]):not(:has(> [data-part] ~ [data-part])) > [data-part] > section {
     margin: 0;
   }
 }

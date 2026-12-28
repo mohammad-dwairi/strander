@@ -1,1 +1,1 @@
-export { LinkPicker, nameOfRecord } from "./link-picker";
+export { LinkPicker, nameOfRecord } from './link-picker'

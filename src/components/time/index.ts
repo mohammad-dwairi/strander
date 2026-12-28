@@ -1,1 +1,1 @@
-export { typedTime, type TypedTime } from "./time";
+export { type TypedTime, typedTime } from './time'

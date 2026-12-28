@@ -1,5 +1,5 @@
-import { toggleMark } from "prosemirror-commands";
-import { marks } from "../schema";
+import { toggleMark } from 'prosemirror-commands'
 
-export const toggle = (name: Exclude<keyof typeof marks, "link" | "literal">) =>
-  toggleMark(marks[name]);
+import { marks } from '../schema'
+
+export const toggle = (name: Exclude<keyof typeof marks, 'link' | 'literal'>) => toggleMark(marks[name])

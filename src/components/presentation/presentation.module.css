@@ -26,8 +26,8 @@
   cursor: none;
 }
 
-.stage[data-tool="point"] .scroller,
-.stage[data-tool="point"] .scroller * {
+.stage[data-tool='point'] .scroller,
+.stage[data-tool='point'] .scroller * {
   cursor: none;
   user-select: none;
 }

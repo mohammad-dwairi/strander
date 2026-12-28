@@ -1,1 +1,1 @@
-export { LiveRecord } from "./live-record";
+export { LiveRecord } from './live-record'

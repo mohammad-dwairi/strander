@@ -1,1 +1,1 @@
-export { startOf, TrackerPage } from "./tracker-page";
+export { startOf, TrackerPage } from './tracker-page'

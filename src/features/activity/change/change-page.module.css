@@ -73,11 +73,11 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.row[data-change="added"] {
+.row[data-change='added'] {
   background: var(--text-added-ground);
 }
 
-.row[data-change="removed"] {
+.row[data-change='removed'] {
   background: var(--text-removed-ground);
 }
 
@@ -100,10 +100,10 @@
   line-height: 21px;
 }
 
-.row[data-change="added"] > .word {
+.row[data-change='added'] > .word {
   color: var(--text-added);
 }
 
-.row[data-change="removed"] > .word {
+.row[data-change='removed'] > .word {
   color: var(--text-removed);
 }

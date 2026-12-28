@@ -1,1 +1,1 @@
-export { PageTab } from "./page-tab";
+export { PageTab } from './page-tab'

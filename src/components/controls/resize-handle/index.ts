@@ -1,1 +1,1 @@
-export { ResizeHandle } from "./resize-handle";
+export { ResizeHandle } from './resize-handle'

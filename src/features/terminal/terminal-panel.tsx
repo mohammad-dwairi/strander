@@ -1,60 +1,46 @@
-import { useEffect, useRef, useState } from "react";
-import { Button } from "react-aria-components";
-import {
-  Banner,
-  Dialog,
-  Icon,
-  IconButton,
-  MenuItem,
-  MenuLine,
-  useTabOrder,
-} from "../../components/controls";
-import { actionIn } from "../../components/keymap";
-import { TerminalScreen } from "../../components/terminal";
-import {
-  isTerminalBusy,
-  type OpenTerminal,
-  type Terminals,
-  useTerminals,
-} from "../../records/terminal";
-import { errorWords } from "../../records/words";
-import { RenameTerminal } from "./rename-terminal";
-import styles from "./terminal-panel.module.css";
+import { type FC, useEffect, useRef, useState } from 'react'
+import { Button } from 'react-aria-components'
+
+import { Banner, Dialog, Icon, IconButton, MenuItem, MenuLine, useTabOrder } from '@components/controls'
+import { actionIn } from '@components/keymap'
+import { TerminalScreen } from '@components/terminal'
+import { isTerminalBusy, type OpenTerminal, type Terminals, useTerminals } from '@records/terminal'
+import { errorWords } from '@records/words'
+import { RenameTerminal } from './rename-terminal'
+import styles from './terminal-panel.module.css'
+
+interface TerminalPanelProps {
+  readonly terminals: Terminals
+}
 
 /** The terminals at the bottom of the window, each under a tab. */
-export function TerminalPanel({
-  terminals,
-}: {
-  readonly terminals: Terminals;
-}) {
-  const { list, currentId, error } = useTerminals(terminals);
-  const [asked, setAsked] = useState<OpenTerminal>();
-  const [renamedId, setRenamedId] = useState<string>();
-  const current = list.find(({ id }) => id === currentId);
+export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
+  const { list, currentId, error } = useTerminals(terminals)
+  const [asked, setAsked] = useState<OpenTerminal>()
+  const [renamedId, setRenamedId] = useState<string>()
+  const current = list.find(({ id }) => id === currentId)
   // Its shell can end while the person is asked.
-  const toClose = list.find(({ id }) => id === asked?.id);
-  const renamed = list.find(({ id }) => id === renamedId);
+  const toClose = list.find(({ id }) => id === asked?.id)
+  const renamed = list.find(({ id }) => id === renamedId)
   const close = async (one: OpenTerminal) => {
-    if (await isTerminalBusy(one.id)) setAsked(one);
-    else terminals.close(one.id);
-  };
+    if (await isTerminalBusy(one.id)) {
+      setAsked(one)
+    } else {
+      terminals.close(one.id)
+    }
+  }
   /** What had the focus before a menu or a dialog of a tab. */
-  const before = useRef<Element | null>(null);
+  const before = useRef<Element | null>(null)
   const keepFocus = () => {
-    before.current = document.activeElement;
-  };
+    before.current = document.activeElement
+  }
   const order = useTabOrder({
     tabs: list,
     onMove: terminals.move,
     onMenu: keepFocus,
     menuStart: (id) => (
       <>
-        <MenuItem
-          icon={<Icon name="pencil" />}
-          name="Rename…"
-          keysOf="rename"
-          onAction={() => setRenamedId(id)}
-        />
+        <MenuItem icon={<Icon name="pencil" />} name="Rename…" keysOf="rename" onAction={() => setRenamedId(id)} />
         <MenuLine />
       </>
     ),
@@ -62,30 +48,37 @@ export function TerminalPanel({
       <MenuItem
         icon={<Icon name="close" />}
         name="Close"
-        keysOf={id === currentId ? "closeTab" : undefined}
+        keysOf={id === currentId ? 'closeTab' : undefined}
         onAction={() => void close(list.find((one) => one.id === id)!)}
       />
     ),
     onKey: (event, id) => {
-      if (actionIn("tabs", event) !== "rename") return false;
-      keepFocus();
-      setRenamedId(id);
-      return true;
-    },
-  });
-  const isAsking = Boolean(order.isMenuOpen || renamed || toClose);
-  const wasAsking = useRef(false);
-  const currentScreen = current?.screen;
+      if (actionIn('tabs', event) !== 'rename') {
+        return false
+      }
+      keepFocus()
+      setRenamedId(id)
+      return true
+    }
+  })
+  const isAsking = Boolean(order.isMenuOpen || renamed || toClose)
+  const wasAsking = useRef(false)
+  const currentScreen = current?.screen
   // At once, before React Aria would do it a moment later: what is typed in between would be lost. Not in a layout effect,
   // when a dialog still keeps the rest of the window from the focus.
   useEffect(() => {
-    const isOver = wasAsking.current && !isAsking;
-    wasAsking.current = isAsking;
-    if (!isOver || document.activeElement !== document.body) return;
-    const { current: element } = before;
-    if (element instanceof HTMLElement && element.isConnected) element.focus();
-    else currentScreen?.focus();
-  }, [isAsking, currentScreen]);
+    const isOver = wasAsking.current && !isAsking
+    wasAsking.current = isAsking
+    if (!isOver || document.activeElement !== document.body) {
+      return
+    }
+    const { current: element } = before
+    if (element instanceof HTMLElement && element.isConnected) {
+      element.focus()
+    } else {
+      currentScreen?.focus()
+    }
+  }, [isAsking, currentScreen])
   return (
     <section
       aria-label="Terminal"
@@ -94,16 +87,23 @@ export function TerminalPanel({
       // Before the terminal, which would send some keys to its program.
       onKeyDownCapture={(event) => {
         // React tells of a dialog over the panel too.
-        if (!event.currentTarget.contains(event.target as Node)) return;
-        const action = actionIn("terminal", event);
-        if (!action) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.repeat) return;
-        if (action === "newTerminal") terminals.open();
-        else if (current) {
-          keepFocus();
-          void close(current);
+        if (!event.currentTarget.contains(event.target as Node)) {
+          return
+        }
+        const action = actionIn('terminal', event)
+        if (!action) {
+          return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.repeat) {
+          return
+        }
+        if (action === 'newTerminal') {
+          terminals.open()
+        } else if (current) {
+          keepFocus()
+          void close(current)
         }
       }}
     >
@@ -111,11 +111,7 @@ export function TerminalPanel({
         <h2 className={styles.title}>Terminal</h2>
         <div role="group" aria-label="Terminals" className={styles.tabs}>
           {list.map((one) => (
-            <span
-              key={one.id}
-              {...order.tab(one.id, styles.tab)}
-              data-open={one.id === currentId || undefined}
-            >
+            <span key={one.id} {...order.tab(one.id, styles.tab)} data-open={one.id === currentId || undefined}>
               <Button
                 aria-current={one.id === currentId || undefined}
                 className={styles.name}
@@ -127,28 +123,18 @@ export function TerminalPanel({
                 aria-label={`Close ${one.name}`}
                 className={styles.close}
                 onPress={() => {
-                  before.current = document.activeElement;
-                  void close(one);
+                  before.current = document.activeElement
+                  void close(one)
                 }}
               >
                 <Icon name="close" />
               </Button>
             </span>
           ))}
-          <IconButton
-            icon="plus"
-            label="New terminal"
-            keysOf="newTerminal"
-            onPress={terminals.open}
-          />
+          <IconButton icon="plus" label="New terminal" keysOf="newTerminal" onPress={terminals.open} />
           {order.over}
         </div>
-        <IconButton
-          icon="minus"
-          label="Hide terminal"
-          keysOf="showTerminal"
-          onPress={terminals.hide}
-        />
+        <IconButton icon="minus" label="Hide terminal" keysOf="showTerminal" onPress={terminals.hide} />
       </header>
       {error && (
         <div className={styles.problem}>
@@ -160,8 +146,8 @@ export function TerminalPanel({
         <RenameTerminal
           name={renamed.name}
           onRename={(name) => {
-            terminals.rename(renamed.id, name);
-            setRenamedId(undefined);
+            terminals.rename(renamed.id, name)
+            setRenamedId(undefined)
           }}
           onClose={() => setRenamedId(undefined)}
         />
@@ -173,8 +159,8 @@ export function TerminalPanel({
           kind="danger"
           isPending={false}
           onSubmit={() => {
-            setAsked(undefined);
-            terminals.close(toClose.id);
+            setAsked(undefined)
+            terminals.close(toClose.id)
           }}
           onClose={() => setAsked(undefined)}
         >
@@ -182,5 +168,5 @@ export function TerminalPanel({
         </Dialog>
       )}
     </section>
-  );
+  )
 }

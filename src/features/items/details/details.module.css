@@ -68,7 +68,7 @@
   color: var(--text-muted);
 }
 
-.row[data-state="written"] > svg {
+.row[data-state='written'] > svg {
   color: var(--accent);
 }
 

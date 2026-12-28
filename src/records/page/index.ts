@@ -1,1 +1,1 @@
-export { placePage, stopPage, useRunPage } from "./queries";
+export { placePage, stopPage, useRunPage } from './queries'

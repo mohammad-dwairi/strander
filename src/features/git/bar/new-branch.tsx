@@ -1,24 +1,25 @@
-import { useState } from "react";
-import { Dialog, TextField } from "../../../components/controls";
-import type { GitTasks } from "../../../records/git";
-import { errorWords } from "../../../records/words";
+import { type FC, useState } from 'react'
+
+import { Dialog, TextField } from '@components/controls'
+import type { GitTasks } from '@records/git'
+import { errorWords } from '@records/words'
 
 export interface NewBranchProps {
   /** What it starts at, in words. */
-  readonly from: string;
+  readonly from: string
   /** The hash of the commit that it starts at, unless it is what is checked out. */
-  readonly at?: string | null;
-  readonly tasks: GitTasks;
-  readonly onClose: () => void;
+  readonly at?: string | null
+  readonly tasks: GitTasks
+  readonly onClose: () => void
 }
 
 /** Asks for the name of a new branch, and goes to it. */
-export function NewBranch({ from, at = null, tasks, onClose }: NewBranchProps) {
-  const [name, setName] = useState("");
+export const NewBranch: FC<NewBranchProps> = ({ from, at = null, tasks, onClose }) => {
+  const [name, setName] = useState('')
   const leave = () => {
-    tasks.dismiss();
-    onClose();
-  };
+    tasks.dismiss()
+    onClose()
+  }
   return (
     <Dialog
       title="New branch"
@@ -27,7 +28,7 @@ export function NewBranch({ from, at = null, tasks, onClose }: NewBranchProps) {
       problem={tasks.failed && errorWords(tasks.failed.error)}
       onSubmit={() =>
         void tasks
-          .run({ do: "create", name: name.trim().replaceAll(/\s+/g, "-"), at })
+          .run({ do: 'create', name: name.trim().replaceAll(/\s+/g, '-'), at })
           .then((isDone) => isDone && onClose())
       }
       onClose={leave}
@@ -42,5 +43,5 @@ export function NewBranch({ from, at = null, tasks, onClose }: NewBranchProps) {
         autoFocus
       />
     </Dialog>
-  );
+  )
 }

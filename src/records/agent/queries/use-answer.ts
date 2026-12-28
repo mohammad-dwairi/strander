@@ -1,6 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
-import { call } from "../../../ipc/commands";
-import type { Answer } from "../../../ipc/types/answer";
+import { useMutation } from '@tanstack/react-query'
 
-export const useAnswer = () =>
-  useMutation({ mutationFn: (answer: Answer) => call("answer_agent", answer) });
+import { call } from '@ipc/commands'
+import type { Answer } from '@ipc/types/answer'
+
+export const useAnswer = () => useMutation({ mutationFn: (answer: Answer) => call('answer_agent', answer) })

@@ -1,10 +1,5 @@
-export { ChangePopover } from "./change-popover";
-export {
-  type DiffNote,
-  type DiffNotes,
-  type DiffRollback,
-  DiffView,
-} from "./diff";
+export { ChangePopover } from './change-popover'
+export { type DiffNote, type DiffNotes, type DiffRollback, DiffView } from './diff'
 export {
   type Blamed,
   type BlamedLine,
@@ -15,8 +10,8 @@ export {
   CodeView,
   createCodeEditor,
   type Point,
-  type ShownChange,
-} from "./editor";
-export { afterClosing, TextItems } from "./menu";
-export type { CodePlace } from "./place";
-export { CodePreview, followLines, type LineRange, linesOf } from "./preview";
+  type ShownChange
+} from './editor'
+export { afterClosing, TextItems } from './menu'
+export type { CodePlace } from './place'
+export { CodePreview, followLines, type LineRange, linesOf } from './preview'

@@ -101,7 +101,7 @@
 }
 
 /* A long name gives way, and not the icon before it. */
-.branches [role="gridcell"] > svg {
+.branches [role='gridcell'] > svg {
   flex: none;
 }
 
@@ -235,27 +235,27 @@
   stroke-width: 1.5;
 }
 
-.graph [data-line="0"] {
+.graph [data-line='0'] {
   --line: var(--graph-blue);
 }
 
-.graph [data-line="1"] {
+.graph [data-line='1'] {
   --line: var(--graph-yellow);
 }
 
-.graph [data-line="2"] {
+.graph [data-line='2'] {
   --line: var(--graph-purple);
 }
 
-.graph [data-line="3"] {
+.graph [data-line='3'] {
   --line: var(--graph-green);
 }
 
-.graph [data-line="4"] {
+.graph [data-line='4'] {
   --line: var(--graph-orange);
 }
 
-.graph [data-line="5"] {
+.graph [data-line='5'] {
   --line: var(--graph-cyan);
 }
 
@@ -369,8 +369,7 @@
   text-align: right;
 }
 
-.commit[data-selected]
-  :is(.name, .more, .author, .time, .place, .last, .changed) {
+.commit[data-selected] :is(.name, .more, .author, .time, .place, .last, .changed) {
   color: var(--text-default);
 }
 

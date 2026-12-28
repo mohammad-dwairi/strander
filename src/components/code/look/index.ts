@@ -1,1 +1,1 @@
-export { shownCode } from "./code-look";
+export { shownCode } from './code-look'

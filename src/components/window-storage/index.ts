@@ -1,7 +1,1 @@
-export {
-  beginStorage,
-  keepOfWindow,
-  readOfWindow,
-  readOfWindowOrFirst,
-  windowLabel,
-} from "./window-storage";
+export { beginStorage, keepOfWindow, readOfWindow, readOfWindowOrFirst, windowLabel } from './window-storage'

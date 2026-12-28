@@ -1,7 +1,12 @@
-import type { Pin } from "../../ipc/types/pin";
-import { KindIcon } from "../../records/item";
-import { TrackerIcon } from "../../records/tracker";
+import type { FC } from 'react'
 
-export function PinnedIcon({ pin: { kind } }: { readonly pin: Pin }) {
-  return kind === "tracker" ? <TrackerIcon /> : <KindIcon kind={kind} />;
+import type { Pin } from '@ipc/types/pin'
+import { KindIcon } from '@records/item'
+import { TrackerIcon } from '@records/tracker'
+
+interface PinnedIconProps {
+  readonly pin: Pin
 }
+
+export const PinnedIcon: FC<PinnedIconProps> = ({ pin: { kind } }) =>
+  kind === 'tracker' ? <TrackerIcon /> : <KindIcon kind={kind} />

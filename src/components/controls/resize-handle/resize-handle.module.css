@@ -10,15 +10,15 @@
   z-index: 1;
 }
 
-.handle[data-side="left"] {
+.handle[data-side='left'] {
   left: -7px;
 }
 
-.handle[data-side="right"] {
+.handle[data-side='right'] {
   right: -7px;
 }
 
-.handle[data-side="bottom"] {
+.handle[data-side='bottom'] {
   top: auto;
   right: 0;
   bottom: -7px;
@@ -33,10 +33,10 @@
   width: 1px;
   height: 100%;
   margin: 0 auto;
-  content: "";
+  content: '';
 }
 
-.handle[data-side="bottom"]::after {
+.handle[data-side='bottom']::after {
   width: 100%;
   height: 1px;
   /* In the middle, as the margin of the others does. */

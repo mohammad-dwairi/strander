@@ -1,1 +1,1 @@
-export { ChangedFile } from "./changed-file";
+export { ChangedFile } from './changed-file'

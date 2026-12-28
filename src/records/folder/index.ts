@@ -5,8 +5,8 @@ export {
   useFolders,
   useMoveElsewhere,
   useWorkspacesToMoveTo,
-  type WorkspaceToMoveTo,
-} from "./queries";
+  type WorkspaceToMoveTo
+} from './queries'
 export {
   canMoveTo,
   canMoveToSpot,
@@ -19,6 +19,6 @@ export {
   pathWords,
   type Row,
   type Spot,
-  treeOf,
-} from "./tree";
-export { useMove } from "./use-move";
+  treeOf
+} from './tree'
+export { useMove } from './use-move'

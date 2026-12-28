@@ -1,5 +1,5 @@
-export type { CodeFiles, OpenFile } from "./code-files";
-export { FileIcon } from "./file-icon";
+export type { CodeFiles, OpenFile } from './code-files'
+export { FileIcon } from './file-icon'
 export {
   changesTabId,
   codebaseName,
@@ -17,8 +17,8 @@ export {
   ownFileAt,
   type PlaceOfWorktree,
   renamedPath,
-  worktreeTabId,
-} from "./places";
+  worktreeTabId
+} from './places'
 export {
   AGAIN,
   codebasesKey,
@@ -33,9 +33,9 @@ export {
   useLinkedFiles,
   useOpenInApp,
   useRenameCode,
-  useUnlinkCodebase,
-} from "./queries";
-export { useChosenLines } from "./use-chosen-lines";
-export { useCodeFiles } from "./use-code-files";
-export { keepOpenCodebase, useOpenCodebase } from "./use-open-codebase";
-export { useOpenFile } from "./use-open-file";
+  useUnlinkCodebase
+} from './queries'
+export { useChosenLines } from './use-chosen-lines'
+export { useCodeFiles } from './use-code-files'
+export { keepOpenCodebase, useOpenCodebase } from './use-open-codebase'
+export { useOpenFile } from './use-open-file'

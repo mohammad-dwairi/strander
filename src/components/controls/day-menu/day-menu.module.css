@@ -9,12 +9,12 @@
 }
 
 .button[data-hovered],
-.button[aria-expanded="true"],
-.button[data-tone="set"] {
+.button[aria-expanded='true'],
+.button[data-tone='set'] {
   color: var(--text-strong);
 }
 
-.button[data-tone="late"] {
+.button[data-tone='late'] {
   color: var(--text-danger);
 }
 

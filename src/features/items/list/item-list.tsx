@@ -1,59 +1,52 @@
-import { Button as RowButton } from "react-aria-components";
-import { Banner, IconButton } from "../../../components/controls";
-import { ShowAll } from "../../../components/lists";
-import type { CommandError } from "../../../ipc/types/command-error";
-import type { ItemKind } from "../../../ipc/types/item-kind";
-import type { ItemSummary } from "../../../ipc/types/item-summary";
-import { KindIcon, kindWords, latest, newWords } from "../../../records/item";
-import { errorWords, momentWords } from "../../../records/words";
-import styles from "./item-list.module.css";
+import type { FC } from 'react'
+import { Button as RowButton } from 'react-aria-components'
+
+import { Banner, IconButton } from '@components/controls'
+import { ShowAll } from '@components/lists'
+import type { CommandError } from '@ipc/types/command-error'
+import type { ItemKind } from '@ipc/types/item-kind'
+import type { ItemSummary } from '@ipc/types/item-summary'
+import { KindIcon, kindWords, latest, newWords } from '@records/item'
+import { errorWords, momentWords } from '@records/words'
+import styles from './item-list.module.css'
 
 /** The most of a kind on a home page. */
-const MOST = 5;
+const MOST = 5
 
 export interface ItemListProps {
-  readonly kinds: readonly ItemKind[];
+  readonly kinds: readonly ItemKind[]
   /** Nothing until they are read. */
-  readonly items?: readonly ItemSummary[];
-  readonly error: CommandError | null;
-  readonly now: Date;
-  readonly onOpen: (id: string) => void;
+  readonly items?: readonly ItemSummary[]
+  readonly error: CommandError | null
+  readonly now: Date
+  readonly onOpen: (id: string) => void
   /** Creates one from the head of its list. */
-  readonly onCreate?: (kind: ItemKind) => void;
+  readonly onCreate?: (kind: ItemKind) => void
   /** Goes to the page with all of a kind. */
-  readonly onShowAll: (kind: ItemKind) => void;
-  readonly onRetry: () => void;
+  readonly onShowAll: (kind: ItemKind) => void
+  readonly onRetry: () => void
 }
 
 /** What a project or a workspace itself holds, on its home page: a list for each kind, with the ones that changed last. */
-export function ItemList({
-  kinds,
-  items,
-  error,
-  now,
-  onOpen,
-  onCreate,
-  onShowAll,
-  onRetry,
-}: ItemListProps) {
-  if (error) return <Banner onRetry={onRetry}>{errorWords(error)}</Banner>;
-  if (!items) return null;
+export const ItemList: FC<ItemListProps> = ({ kinds, items, error, now, onOpen, onCreate, onShowAll, onRetry }) => {
+  if (error) {
+    return <Banner onRetry={onRetry}>{errorWords(error)}</Banner>
+  }
+  if (!items) {
+    return null
+  }
   return kinds.map((kind) => {
-    const { many } = kindWords[kind];
-    const some = items.filter((item) => item.kind === kind);
+    const { many } = kindWords[kind]
+    const some = items.filter((item) => item.kind === kind)
     // Most people never bring one in, so there is nothing to say of pages until there is one.
-    if (kind === "page" && some.length === 0) return null;
+    if (kind === 'page' && some.length === 0) {
+      return null
+    }
     return (
       <section key={kind}>
         <header className={styles.header}>
           <h2 className={styles.label}>{many}</h2>
-          {onCreate && (
-            <IconButton
-              icon="plus"
-              label={`New ${newWords(kind)}`}
-              onPress={() => onCreate(kind)}
-            />
-          )}
+          {onCreate && <IconButton icon="plus" label={`New ${newWords(kind)}`} onPress={() => onCreate(kind)} />}
         </header>
         {some.length === 0 ? (
           <p className={styles.nothing}>No {many.toLowerCase()} yet.</p>
@@ -64,22 +57,14 @@ export function ItemList({
                 <RowButton className={styles.row} onPress={() => onOpen(id)}>
                   <KindIcon kind={kind} />
                   <span className={styles.title}>{title}</span>
-                  <span className={styles.when}>
-                    {momentWords(updatedAt, now)}
-                  </span>
+                  <span className={styles.when}>{momentWords(updatedAt, now)}</span>
                 </RowButton>
               </li>
             ))}
           </ul>
         )}
-        {some.length > MOST && (
-          <ShowAll
-            count={some.length}
-            of={many.toLowerCase()}
-            onPress={() => onShowAll(kind)}
-          />
-        )}
+        {some.length > MOST && <ShowAll count={some.length} of={many.toLowerCase()} onPress={() => onShowAll(kind)} />}
       </section>
-    );
-  });
+    )
+  })
 }

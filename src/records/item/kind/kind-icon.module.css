@@ -3,22 +3,22 @@
   flex: none;
 }
 
-.icon[data-kind="plan"] svg {
+.icon[data-kind='plan'] svg {
   color: var(--kind-plan);
 }
 
-.icon[data-kind="document"] svg {
+.icon[data-kind='document'] svg {
   color: var(--kind-document);
 }
 
-.icon[data-kind="canvas"] svg {
+.icon[data-kind='canvas'] svg {
   color: var(--kind-canvas);
 }
 
-.icon[data-kind="scratch"] svg {
+.icon[data-kind='scratch'] svg {
   color: var(--kind-scratch);
 }
 
-.icon[data-kind="page"] svg {
+.icon[data-kind='page'] svg {
   color: var(--kind-page);
 }

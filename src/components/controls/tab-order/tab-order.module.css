@@ -22,7 +22,7 @@
   height: 6px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  content: "";
+  content: '';
 }
 
 /* The part of the page that the tab gets by a drop. */

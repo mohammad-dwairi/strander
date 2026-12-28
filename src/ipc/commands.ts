@@ -1,364 +1,365 @@
-import { invoke } from "@tauri-apps/api/core";
-import type { Activity } from "./types/activity";
-import type { ActivityIn } from "./types/activity-in";
-import type { AgentAccess } from "./types/agent-access";
-import type { AgentApp } from "./types/agent-app";
-import type { AgentDecision } from "./types/agent-decision";
-import type { AgentInPersonal } from "./types/agent-in-personal";
-import type { AgentRef } from "./types/agent-ref";
-import type { AgentsSince } from "./types/agents-since";
-import type { AgentsState } from "./types/agents-state";
-import type { Announcement } from "./types/announcement";
-import type { AnnouncementChange } from "./types/announcement-change";
-import type { AnnouncementDeletion } from "./types/announcement-deletion";
-import type { AnnouncementsOfPlace } from "./types/announcements-of-place";
-import type { Answer } from "./types/answer";
-import type { AttachedFiles } from "./types/attached-files";
-import type { Blame } from "./types/blame";
-import type { Board } from "./types/board";
-import type { Branch } from "./types/branch";
-import type { BranchOfCodebase } from "./types/branch-of-codebase";
-import type { ChangeRef } from "./types/change-ref";
-import type { ChangedText } from "./types/changed-text";
-import type { CodeEntryName } from "./types/code-entry-name";
-import type { CodeEntryPlace } from "./types/code-entry-place";
-import type { CodeFile } from "./types/code-file";
-import type { CodeFileChange } from "./types/code-file-change";
-import type { CodeFileForApp } from "./types/code-file-for-app";
-import type { CodeFilePlaces } from "./types/code-file-places";
-import type { CodeFileRead } from "./types/code-file-read";
-import type { CodeFolder } from "./types/code-folder";
-import type { CodeFolders } from "./types/code-folders";
-import type { CodeSearch } from "./types/code-search";
-import type { Codebase } from "./types/codebase";
-import type { CodebaseOfProject } from "./types/codebase-of-project";
-import type { CodebasesOfProject } from "./types/codebases-of-project";
-import type { ColumnName } from "./types/column-name";
-import type { CommandError } from "./types/command-error";
-import type { CommentChange } from "./types/comment-change";
-import type { CommentDeletion } from "./types/comment-deletion";
-import type { CommitOfCodebase } from "./types/commit-of-codebase";
-import type { CommitRead } from "./types/commit-read";
-import type { Commits } from "./types/commits";
-import type { CommitsOfCodebase } from "./types/commits-of-codebase";
-import type { CommittedFile } from "./types/committed-file";
-import type { CopyToSave } from "./types/copy-to-save";
-import type { CriterionChange } from "./types/criterion-change";
-import type { CriterionDeletion } from "./types/criterion-deletion";
-import type { FileOfCommit } from "./types/file-of-commit";
-import type { FileOfWorktree } from "./types/file-of-worktree";
-import type { FileStates } from "./types/file-states";
-import type { FileStatesOfPullRequest } from "./types/file-states-of-pull-request";
-import type { FilesOfPullRequest } from "./types/files-of-pull-request";
-import type { Folder } from "./types/folder";
-import type { FolderChange } from "./types/folder-change";
-import type { FolderDeletion } from "./types/folder-deletion";
-import type { FolderMove } from "./types/folder-move";
-import type { FolderSort } from "./types/folder-sort";
-import type { FoundFiles } from "./types/found-files";
-import type { FoundLines } from "./types/found-lines";
-import type { FoundRecord } from "./types/found-record";
-import type { FoundRecords } from "./types/found-records";
-import type { GitState } from "./types/git-state";
-import type { GitHubPlace } from "./types/github-place";
-import type { InstalledApp } from "./types/installed-app";
-import type { Item } from "./types/item";
-import type { ItemChange } from "./types/item-change";
-import type { ItemDeletion } from "./types/item-deletion";
-import type { ItemLink } from "./types/item-link";
-import type { ItemMove } from "./types/item-move";
-import type { ItemOfPlace } from "./types/item-of-place";
-import type { ItemSummary } from "./types/item-summary";
-import type { ItemsOfPlace } from "./types/items-of-place";
-import type { LastSaved } from "./types/last-saved";
-import type { LinkedTicket } from "./types/linked-ticket";
-import type { MoveElsewhere } from "./types/move-elsewhere";
-import type { NewAnnouncement } from "./types/new-announcement";
-import type { NewAttachments } from "./types/new-attachments";
-import type { NewBranch } from "./types/new-branch";
-import type { NewCodeEntry } from "./types/new-code-entry";
-import type { NewComment } from "./types/new-comment";
-import type { NewCommit } from "./types/new-commit";
-import type { NewCriterion } from "./types/new-criterion";
-import type { NewFolder } from "./types/new-folder";
-import type { NewItem } from "./types/new-item";
-import type { NewProject } from "./types/new-project";
-import type { NewPullRequestLink } from "./types/new-pull-request-link";
-import type { NewReminder } from "./types/new-reminder";
-import type { NewReviewComment } from "./types/new-review-comment";
-import type { NewSprint } from "./types/new-sprint";
-import type { NewTerminal } from "./types/new-terminal";
-import type { NewTicket } from "./types/new-ticket";
-import type { NewTracker } from "./types/new-tracker";
-import type { NewWorkspace } from "./types/new-workspace";
-import type { NewsSince } from "./types/news-since";
-import type { NoticeChoices } from "./types/notice-choices";
-import type { NotificationsState } from "./types/notifications-state";
-import type { NumbersOfPullRequests } from "./types/numbers-of-pull-requests";
-import type { OneAttachment } from "./types/one-attachment";
-import type { OneTicket } from "./types/one-ticket";
-import type { OneTracker } from "./types/one-tracker";
-import type { OpenNow } from "./types/open-now";
-import type { OpenTerminal } from "./types/open-terminal";
-import type { PageLine } from "./types/page-line";
-import type { PageOfGitHub } from "./types/page-of-github";
-import type { PagePlacing } from "./types/page-placing";
-import type { PageToImport } from "./types/page-to-import";
-import type { PageToRun } from "./types/page-to-run";
-import type { Pin } from "./types/pin";
-import type { PinChoice } from "./types/pin-choice";
-import type { PinsOfPlace } from "./types/pins-of-place";
-import type { Project } from "./types/project";
-import type { ProjectChange } from "./types/project-change";
-import type { ProjectDeletion } from "./types/project-deletion";
-import type { ProjectsOfWorkspace } from "./types/projects-of-workspace";
-import type { Pull } from "./types/pull";
-import type { PullRequest } from "./types/pull-request";
-import type { PullRequestAccess } from "./types/pull-request-access";
-import type { PullRequestFiles } from "./types/pull-request-files";
-import type { PullRequestLink } from "./types/pull-request-link";
-import type { PullRequestOfCodebase } from "./types/pull-request-of-codebase";
-import type { PullRequestRead } from "./types/pull-request-read";
-import type { PullRequestStart } from "./types/pull-request-start";
-import type { PullRequestToCreate } from "./types/pull-request-to-create";
-import type { PullRequests } from "./types/pull-requests";
-import type { RecentItem } from "./types/recent-item";
-import type { RecentItems } from "./types/recent-items";
-import type { RecordOfWorkspace } from "./types/record-of-workspace";
-import type { RecordSearch } from "./types/record-search";
-import type { Reminder } from "./types/reminder";
-import type { ReminderChange } from "./types/reminder-change";
-import type { ReminderDeletion } from "./types/reminder-deletion";
-import type { RemindersOfWorkspace } from "./types/reminders-of-workspace";
-import type { Review } from "./types/review";
-import type { ReviewCommentChange } from "./types/review-comment-change";
-import type { ReviewCommentDeletion } from "./types/review-comment-deletion";
-import type { ReviewSummary } from "./types/review-summary";
-import type { ReviewToSend } from "./types/review-to-send";
-import type { Rollback } from "./types/rollback";
-import type { SavedInWorkspace } from "./types/saved-in-workspace";
-import type { Sprint } from "./types/sprint";
-import type { SprintChange } from "./types/sprint-change";
-import type { SprintDeletion } from "./types/sprint-deletion";
-import type { SprintEnd } from "./types/sprint-end";
-import type { StartOfPullRequest } from "./types/start-of-pull-request";
-import type { TerminalInput } from "./types/terminal-input";
-import type { TerminalSize } from "./types/terminal-size";
-import type { Ticket } from "./types/ticket";
-import type { TicketArrangement } from "./types/ticket-arrangement";
-import type { TicketChange } from "./types/ticket-change";
-import type { TicketDeletion } from "./types/ticket-deletion";
-import type { TicketLink } from "./types/ticket-link";
-import type { TicketsOfItem } from "./types/tickets-of-item";
-import type { Tracker } from "./types/tracker";
-import type { TrackerChange } from "./types/tracker-change";
-import type { TrackerDeletion } from "./types/tracker-deletion";
-import type { TrackerSummary } from "./types/tracker-summary";
-import type { TrackersOfProject } from "./types/trackers-of-project";
-import type { WindowNews } from "./types/window-news";
-import type { WindowStart } from "./types/window-start";
-import type { Workspace } from "./types/workspace";
-import type { WorkspaceChange } from "./types/workspace-change";
-import type { Worktree } from "./types/worktree";
-import type { WorktreeAccess } from "./types/worktree-access";
-import type { WorktreeOfCodebase } from "./types/worktree-of-codebase";
+import { invoke } from '@tauri-apps/api/core'
+
+import type { Activity } from './types/activity'
+import type { ActivityIn } from './types/activity-in'
+import type { AgentAccess } from './types/agent-access'
+import type { AgentApp } from './types/agent-app'
+import type { AgentDecision } from './types/agent-decision'
+import type { AgentInPersonal } from './types/agent-in-personal'
+import type { AgentRef } from './types/agent-ref'
+import type { AgentsSince } from './types/agents-since'
+import type { AgentsState } from './types/agents-state'
+import type { Announcement } from './types/announcement'
+import type { AnnouncementChange } from './types/announcement-change'
+import type { AnnouncementDeletion } from './types/announcement-deletion'
+import type { AnnouncementsOfPlace } from './types/announcements-of-place'
+import type { Answer } from './types/answer'
+import type { AttachedFiles } from './types/attached-files'
+import type { Blame } from './types/blame'
+import type { Board } from './types/board'
+import type { Branch } from './types/branch'
+import type { BranchOfCodebase } from './types/branch-of-codebase'
+import type { ChangeRef } from './types/change-ref'
+import type { ChangedText } from './types/changed-text'
+import type { CodeEntryName } from './types/code-entry-name'
+import type { CodeEntryPlace } from './types/code-entry-place'
+import type { CodeFile } from './types/code-file'
+import type { CodeFileChange } from './types/code-file-change'
+import type { CodeFileForApp } from './types/code-file-for-app'
+import type { CodeFilePlaces } from './types/code-file-places'
+import type { CodeFileRead } from './types/code-file-read'
+import type { CodeFolder } from './types/code-folder'
+import type { CodeFolders } from './types/code-folders'
+import type { CodeSearch } from './types/code-search'
+import type { Codebase } from './types/codebase'
+import type { CodebaseOfProject } from './types/codebase-of-project'
+import type { CodebasesOfProject } from './types/codebases-of-project'
+import type { ColumnName } from './types/column-name'
+import type { CommandError } from './types/command-error'
+import type { CommentChange } from './types/comment-change'
+import type { CommentDeletion } from './types/comment-deletion'
+import type { CommitOfCodebase } from './types/commit-of-codebase'
+import type { CommitRead } from './types/commit-read'
+import type { Commits } from './types/commits'
+import type { CommitsOfCodebase } from './types/commits-of-codebase'
+import type { CommittedFile } from './types/committed-file'
+import type { CopyToSave } from './types/copy-to-save'
+import type { CriterionChange } from './types/criterion-change'
+import type { CriterionDeletion } from './types/criterion-deletion'
+import type { FileOfCommit } from './types/file-of-commit'
+import type { FileOfWorktree } from './types/file-of-worktree'
+import type { FileStates } from './types/file-states'
+import type { FileStatesOfPullRequest } from './types/file-states-of-pull-request'
+import type { FilesOfPullRequest } from './types/files-of-pull-request'
+import type { Folder } from './types/folder'
+import type { FolderChange } from './types/folder-change'
+import type { FolderDeletion } from './types/folder-deletion'
+import type { FolderMove } from './types/folder-move'
+import type { FolderSort } from './types/folder-sort'
+import type { FoundFiles } from './types/found-files'
+import type { FoundLines } from './types/found-lines'
+import type { FoundRecord } from './types/found-record'
+import type { FoundRecords } from './types/found-records'
+import type { GitState } from './types/git-state'
+import type { GitHubPlace } from './types/github-place'
+import type { InstalledApp } from './types/installed-app'
+import type { Item } from './types/item'
+import type { ItemChange } from './types/item-change'
+import type { ItemDeletion } from './types/item-deletion'
+import type { ItemLink } from './types/item-link'
+import type { ItemMove } from './types/item-move'
+import type { ItemOfPlace } from './types/item-of-place'
+import type { ItemSummary } from './types/item-summary'
+import type { ItemsOfPlace } from './types/items-of-place'
+import type { LastSaved } from './types/last-saved'
+import type { LinkedTicket } from './types/linked-ticket'
+import type { MoveElsewhere } from './types/move-elsewhere'
+import type { NewAnnouncement } from './types/new-announcement'
+import type { NewAttachments } from './types/new-attachments'
+import type { NewBranch } from './types/new-branch'
+import type { NewCodeEntry } from './types/new-code-entry'
+import type { NewComment } from './types/new-comment'
+import type { NewCommit } from './types/new-commit'
+import type { NewCriterion } from './types/new-criterion'
+import type { NewFolder } from './types/new-folder'
+import type { NewItem } from './types/new-item'
+import type { NewProject } from './types/new-project'
+import type { NewPullRequestLink } from './types/new-pull-request-link'
+import type { NewReminder } from './types/new-reminder'
+import type { NewReviewComment } from './types/new-review-comment'
+import type { NewSprint } from './types/new-sprint'
+import type { NewTerminal } from './types/new-terminal'
+import type { NewTicket } from './types/new-ticket'
+import type { NewTracker } from './types/new-tracker'
+import type { NewWorkspace } from './types/new-workspace'
+import type { NewsSince } from './types/news-since'
+import type { NoticeChoices } from './types/notice-choices'
+import type { NotificationsState } from './types/notifications-state'
+import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
+import type { OneAttachment } from './types/one-attachment'
+import type { OneTicket } from './types/one-ticket'
+import type { OneTracker } from './types/one-tracker'
+import type { OpenNow } from './types/open-now'
+import type { OpenTerminal } from './types/open-terminal'
+import type { PageLine } from './types/page-line'
+import type { PageOfGitHub } from './types/page-of-github'
+import type { PagePlacing } from './types/page-placing'
+import type { PageToImport } from './types/page-to-import'
+import type { PageToRun } from './types/page-to-run'
+import type { Pin } from './types/pin'
+import type { PinChoice } from './types/pin-choice'
+import type { PinsOfPlace } from './types/pins-of-place'
+import type { Project } from './types/project'
+import type { ProjectChange } from './types/project-change'
+import type { ProjectDeletion } from './types/project-deletion'
+import type { ProjectsOfWorkspace } from './types/projects-of-workspace'
+import type { Pull } from './types/pull'
+import type { PullRequest } from './types/pull-request'
+import type { PullRequestAccess } from './types/pull-request-access'
+import type { PullRequestFiles } from './types/pull-request-files'
+import type { PullRequestLink } from './types/pull-request-link'
+import type { PullRequestOfCodebase } from './types/pull-request-of-codebase'
+import type { PullRequestRead } from './types/pull-request-read'
+import type { PullRequestStart } from './types/pull-request-start'
+import type { PullRequestToCreate } from './types/pull-request-to-create'
+import type { PullRequests } from './types/pull-requests'
+import type { RecentItem } from './types/recent-item'
+import type { RecentItems } from './types/recent-items'
+import type { RecordOfWorkspace } from './types/record-of-workspace'
+import type { RecordSearch } from './types/record-search'
+import type { Reminder } from './types/reminder'
+import type { ReminderChange } from './types/reminder-change'
+import type { ReminderDeletion } from './types/reminder-deletion'
+import type { RemindersOfWorkspace } from './types/reminders-of-workspace'
+import type { Review } from './types/review'
+import type { ReviewCommentChange } from './types/review-comment-change'
+import type { ReviewCommentDeletion } from './types/review-comment-deletion'
+import type { ReviewSummary } from './types/review-summary'
+import type { ReviewToSend } from './types/review-to-send'
+import type { Rollback } from './types/rollback'
+import type { SavedInWorkspace } from './types/saved-in-workspace'
+import type { Sprint } from './types/sprint'
+import type { SprintChange } from './types/sprint-change'
+import type { SprintDeletion } from './types/sprint-deletion'
+import type { SprintEnd } from './types/sprint-end'
+import type { StartOfPullRequest } from './types/start-of-pull-request'
+import type { TerminalInput } from './types/terminal-input'
+import type { TerminalSize } from './types/terminal-size'
+import type { Ticket } from './types/ticket'
+import type { TicketArrangement } from './types/ticket-arrangement'
+import type { TicketChange } from './types/ticket-change'
+import type { TicketDeletion } from './types/ticket-deletion'
+import type { TicketLink } from './types/ticket-link'
+import type { TicketsOfItem } from './types/tickets-of-item'
+import type { Tracker } from './types/tracker'
+import type { TrackerChange } from './types/tracker-change'
+import type { TrackerDeletion } from './types/tracker-deletion'
+import type { TrackerSummary } from './types/tracker-summary'
+import type { TrackersOfProject } from './types/trackers-of-project'
+import type { WindowNews } from './types/window-news'
+import type { WindowStart } from './types/window-start'
+import type { Workspace } from './types/workspace'
+import type { WorkspaceChange } from './types/workspace-change'
+import type { Worktree } from './types/worktree'
+import type { WorktreeAccess } from './types/worktree-access'
+import type { WorktreeOfCodebase } from './types/worktree-of-codebase'
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
   /** This and the others of a review keep it on this Mac, until `send_review`. */
-  add_review_comment: { args: NewReviewComment; result: Review };
-  change_review_comment: { args: ReviewCommentChange; result: Review };
-  delete_review_comment: { args: ReviewCommentDeletion; result: Review };
-  list_pins: { args: PinsOfPlace; result: Pin[] };
-  read_review: { args: PullRequestOfCodebase; result: Review };
-  link_pull_request: { args: NewPullRequestLink; result: Ticket };
+  add_review_comment: { args: NewReviewComment; result: Review }
+  change_review_comment: { args: ReviewCommentChange; result: Review }
+  delete_review_comment: { args: ReviewCommentDeletion; result: Review }
+  list_pins: { args: PinsOfPlace; result: Pin[] }
+  read_review: { args: PullRequestOfCodebase; result: Review }
+  link_pull_request: { args: NewPullRequestLink; result: Ticket }
   list_pull_requests_by_number: {
-    args: NumbersOfPullRequests;
-    result: PullRequest[];
-  };
+    args: NumbersOfPullRequests
+    result: PullRequest[]
+  }
   list_tickets_of_pull_request: {
-    args: PullRequestOfCodebase;
-    result: LinkedTicket[];
-  };
-  set_pin: { args: PinChoice; result: null };
-  unlink_pull_request: { args: PullRequestLink; result: Ticket };
+    args: PullRequestOfCodebase
+    result: LinkedTicket[]
+  }
+  set_pin: { args: PinChoice; result: null }
+  unlink_pull_request: { args: PullRequestLink; result: Ticket }
   /** What a pull request of the checked-out branch would say. Nothing is written for it. */
-  start_pull_request: { args: StartOfPullRequest; result: PullRequestStart };
+  start_pull_request: { args: StartOfPullRequest; result: PullRequestStart }
   /** This and `send_review` write to GitHub. It gives the number. */
-  create_pull_request: { args: PullRequestToCreate; result: number };
+  create_pull_request: { args: PullRequestToCreate; result: number }
   /** It gives what is left to send, which is nothing. */
-  send_review: { args: ReviewToSend; result: Review };
-  write_review_summary: { args: ReviewSummary; result: Review };
-  allow_pull_requests: { args: PullRequestAccess; result: Codebase };
-  allow_worktrees: { args: WorktreeAccess; result: Codebase };
-  attach_files: { args: NewAttachments; result: AttachedFiles | null };
-  change_announcement: { args: AnnouncementChange; result: Announcement };
-  change_folder: { args: FolderChange; result: Folder };
-  change_item: { args: ItemChange; result: Item };
-  change_project: { args: ProjectChange; result: Project };
-  change_reminder: { args: ReminderChange; result: Reminder };
-  change_workspace: { args: WorkspaceChange; result: Workspace };
-  close_terminal: { args: OpenTerminal; result: null };
-  commit_files: { args: NewCommit; result: null };
-  create_announcement: { args: NewAnnouncement; result: Announcement };
-  create_branch: { args: NewBranch; result: null };
-  create_folder: { args: NewFolder; result: Folder };
-  create_item: { args: NewItem; result: Item };
-  create_project: { args: NewProject; result: Project };
-  create_reminder: { args: NewReminder; result: Reminder };
-  create_workspace: { args: NewWorkspace; result: Workspace };
-  delete_announcement: { args: AnnouncementDeletion; result: null };
-  delete_attachment: { args: OneAttachment; result: Ticket };
-  delete_folder: { args: FolderDeletion; result: null };
-  delete_item: { args: ItemDeletion; result: null };
-  delete_project: { args: ProjectDeletion; result: null };
-  delete_reminder: { args: ReminderDeletion; result: null };
-  fetch_commits: { args: CodebaseOfProject; result: null };
+  send_review: { args: ReviewToSend; result: Review }
+  write_review_summary: { args: ReviewSummary; result: Review }
+  allow_pull_requests: { args: PullRequestAccess; result: Codebase }
+  allow_worktrees: { args: WorktreeAccess; result: Codebase }
+  attach_files: { args: NewAttachments; result: AttachedFiles | null }
+  change_announcement: { args: AnnouncementChange; result: Announcement }
+  change_folder: { args: FolderChange; result: Folder }
+  change_item: { args: ItemChange; result: Item }
+  change_project: { args: ProjectChange; result: Project }
+  change_reminder: { args: ReminderChange; result: Reminder }
+  change_workspace: { args: WorkspaceChange; result: Workspace }
+  close_terminal: { args: OpenTerminal; result: null }
+  commit_files: { args: NewCommit; result: null }
+  create_announcement: { args: NewAnnouncement; result: Announcement }
+  create_branch: { args: NewBranch; result: null }
+  create_folder: { args: NewFolder; result: Folder }
+  create_item: { args: NewItem; result: Item }
+  create_project: { args: NewProject; result: Project }
+  create_reminder: { args: NewReminder; result: Reminder }
+  create_workspace: { args: NewWorkspace; result: Workspace }
+  delete_announcement: { args: AnnouncementDeletion; result: null }
+  delete_attachment: { args: OneAttachment; result: Ticket }
+  delete_folder: { args: FolderDeletion; result: null }
+  delete_item: { args: ItemDeletion; result: null }
+  delete_project: { args: ProjectDeletion; result: null }
+  delete_reminder: { args: ReminderDeletion; result: null }
+  fetch_commits: { args: CodebaseOfProject; result: null }
   /** Whether each of them is there. */
-  check_code_files: { args: CodeFilePlaces; result: boolean[] };
-  create_code_entry: { args: NewCodeEntry; result: null };
+  check_code_files: { args: CodeFilePlaces; result: boolean[] }
+  create_code_entry: { args: NewCodeEntry; result: null }
   /** It stays in its folder, and never takes the place of another one. */
-  rename_code_entry: { args: CodeEntryName; result: null };
+  rename_code_entry: { args: CodeEntryName; result: null }
   /** It goes to the Trash of the Mac. */
-  delete_code_entry: { args: CodeEntryPlace; result: null };
-  find_code_files: { args: CodeSearch; result: FoundFiles };
-  find_code_lines: { args: CodeSearch; result: FoundLines };
+  delete_code_entry: { args: CodeEntryPlace; result: null }
+  find_code_files: { args: CodeSearch; result: FoundFiles }
+  find_code_lines: { args: CodeSearch; result: FoundLines }
   /** Where they are, or nothing without a remote. It stays on this Mac. */
-  find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null };
+  find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null }
   /** What was written in the workspace or in one project of it. */
-  find_records: { args: RecordSearch; result: FoundRecords };
+  find_records: { args: RecordSearch; result: FoundRecords }
   /** Asks the person for a file of HTML, and gives nothing when they choose none. */
-  import_page: { args: PageToImport; result: Item | null };
-  is_terminal_busy: { args: OpenTerminal; result: boolean };
+  import_page: { args: PageToImport; result: Item | null }
+  is_terminal_busy: { args: OpenTerminal; result: boolean }
   /** Asks the person for the folder, and gives nothing when they choose none. */
-  link_codebase: { args: CodebaseOfProject; result: Codebase | null };
-  link_items: { args: ItemLink; result: null };
-  list_announcements: { args: AnnouncementsOfPlace; result: Announcement[] };
+  link_codebase: { args: CodebaseOfProject; result: Codebase | null }
+  link_items: { args: ItemLink; result: null }
+  list_announcements: { args: AnnouncementsOfPlace; result: Announcement[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
-  list_apps: { args: Record<string, never>; result: InstalledApp[] };
-  list_branches: { args: CodebaseOfProject; result: Branch[] };
+  list_apps: { args: Record<string, never>; result: InstalledApp[] }
+  list_branches: { args: CodebaseOfProject; result: Branch[] }
   /** As the repository names them. Nothing is read in them. */
-  list_worktrees: { args: CodebaseOfProject; result: Worktree[] };
-  list_commits: { args: CommitsOfCodebase; result: Commits };
+  list_worktrees: { args: CodebaseOfProject; result: Worktree[] }
+  list_commits: { args: CommitsOfCodebase; result: Commits }
   /** This and what reads one ask GitHub. */
-  list_pull_requests: { args: CodebaseOfProject; result: PullRequests };
+  list_pull_requests: { args: CodebaseOfProject; result: PullRequests }
   list_pull_request_files: {
-    args: FilesOfPullRequest;
-    result: PullRequestFiles;
-  };
-  list_code_folders: { args: CodeFolders; result: CodeFolder[] };
-  list_codebases: { args: CodebasesOfProject; result: Codebase[] };
-  list_folders: { args: ItemsOfPlace; result: Folder[] };
-  list_items: { args: ItemsOfPlace; result: ItemSummary[] };
-  list_projects: { args: ProjectsOfWorkspace; result: Project[] };
-  list_recent_items: { args: RecentItems; result: RecentItem[] };
-  list_reminders: { args: RemindersOfWorkspace; result: Reminder[] };
-  list_workspaces: { args: Record<string, never>; result: Workspace[] };
+    args: FilesOfPullRequest
+    result: PullRequestFiles
+  }
+  list_code_folders: { args: CodeFolders; result: CodeFolder[] }
+  list_codebases: { args: CodebasesOfProject; result: Codebase[] }
+  list_folders: { args: ItemsOfPlace; result: Folder[] }
+  list_items: { args: ItemsOfPlace; result: ItemSummary[] }
+  list_projects: { args: ProjectsOfWorkspace; result: Project[] }
+  list_recent_items: { args: RecentItems; result: RecentItem[] }
+  list_reminders: { args: RemindersOfWorkspace; result: Reminder[] }
+  list_workspaces: { args: Record<string, never>; result: Workspace[] }
   /** What a link in a text names, or nothing when the workspace has no such record. */
-  look_up_record: { args: RecordOfWorkspace; result: FoundRecord | null };
-  move_folder: { args: FolderMove; result: null };
-  move_elsewhere: { args: MoveElsewhere; result: null };
-  open_attachment: { args: OneAttachment; result: null };
+  look_up_record: { args: RecordOfWorkspace; result: FoundRecord | null }
+  move_folder: { args: FolderMove; result: null }
+  move_elsewhere: { args: MoveElsewhere; result: null }
+  open_attachment: { args: OneAttachment; result: null }
   /** In one of these apps. */
-  open_code_file: { args: CodeFileForApp; result: null };
+  open_code_file: { args: CodeFileForApp; result: null }
   /** In the person's browser. */
-  open_gh_page: { args: Record<string, never>; result: null };
-  open_on_github: { args: PageOfGitHub; result: null };
-  pull_commits: { args: Pull; result: null };
-  push_commits: { args: CodebaseOfProject; result: null };
-  read_pull_request: { args: PullRequestOfCodebase; result: PullRequestRead };
+  open_gh_page: { args: Record<string, never>; result: null }
+  open_on_github: { args: PageOfGitHub; result: null }
+  pull_commits: { args: Pull; result: null }
+  push_commits: { args: CodebaseOfProject; result: null }
+  read_pull_request: { args: PullRequestOfCodebase; result: PullRequestRead }
   read_pull_request_file: {
-    args: FileStatesOfPullRequest;
-    result: FileStates;
-  };
-  read_worktree: { args: WorktreeOfCodebase; result: GitState };
-  read_worktree_file: { args: FileOfWorktree; result: FileStates };
-  read_blame: { args: FileOfCommit; result: Blame };
-  read_commit: { args: CommitOfCodebase; result: CommitRead };
-  read_commit_file: { args: FileOfCommit; result: FileStates };
+    args: FileStatesOfPullRequest
+    result: FileStates
+  }
+  read_worktree: { args: WorktreeOfCodebase; result: GitState }
+  read_worktree_file: { args: FileOfWorktree; result: FileStates }
+  read_blame: { args: FileOfCommit; result: Blame }
+  read_commit: { args: CommitOfCodebase; result: CommitRead }
+  read_commit_file: { args: FileOfCommit; result: FileStates }
   /** Nothing when the last commit has no such file. */
-  read_committed_file: { args: CommittedFile; result: string | null };
+  read_committed_file: { args: CommittedFile; result: string | null }
   /** Nothing when it has no Git. */
-  read_git_state: { args: CodebaseOfProject; result: GitState | null };
-  rollback_files: { args: Rollback; result: null };
+  read_git_state: { args: CodebaseOfProject; result: GitState | null }
+  rollback_files: { args: Rollback; result: null }
   /** Runs the code of a page in a view above the window, in the place of the one before. */
-  run_page: { args: PageToRun; result: null };
+  run_page: { args: PageToRun; result: null }
   /** Follows the window, or hides the page while something is above it. */
-  place_page: { args: PagePlacing; result: null };
-  stop_page: { args: Record<string, never>; result: null };
-  print_copy: { args: Record<string, never>; result: null };
-  save_attachment: { args: OneAttachment; result: boolean };
-  save_copy: { args: CopyToSave; result: boolean };
-  sort_folder: { args: FolderSort; result: null };
-  move_item: { args: ItemMove; result: null };
-  open_terminal: { args: NewTerminal; result: null };
+  place_page: { args: PagePlacing; result: null }
+  stop_page: { args: Record<string, never>; result: null }
+  print_copy: { args: Record<string, never>; result: null }
+  save_attachment: { args: OneAttachment; result: boolean }
+  save_copy: { args: CopyToSave; result: boolean }
+  sort_folder: { args: FolderSort; result: null }
+  move_item: { args: ItemMove; result: null }
+  open_terminal: { args: NewTerminal; result: null }
   /** Nothing when the file still is as the page has it. */
-  read_code_file: { args: CodeFileRead; result: CodeFile | null };
-  read_item: { args: ItemOfPlace; result: Item };
-  read_last_saved: { args: SavedInWorkspace; result: LastSaved };
+  read_code_file: { args: CodeFileRead; result: CodeFile | null }
+  read_item: { args: ItemOfPlace; result: Item }
+  read_last_saved: { args: SavedInWorkspace; result: LastSaved }
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
-  read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] };
-  resize_terminal: { args: TerminalSize; result: null };
-  switch_branch: { args: BranchOfCodebase; result: null };
-  unlink_codebase: { args: CodebaseOfProject; result: null };
-  unlink_items: { args: ItemLink; result: null };
-  write_code_file: { args: CodeFileChange; result: string };
-  write_log: { args: PageLine; result: null };
-  write_terminal: { args: TerminalInput; result: null };
-  add_comment: { args: NewComment; result: Ticket };
-  add_criterion: { args: NewCriterion; result: Ticket };
-  arrange_ticket: { args: TicketArrangement; result: Ticket };
-  change_comment: { args: CommentChange; result: Ticket };
-  change_criterion: { args: CriterionChange; result: Ticket };
-  change_sprint: { args: SprintChange; result: Sprint };
-  change_ticket: { args: TicketChange; result: Ticket };
-  change_tracker: { args: TrackerChange; result: Tracker };
-  create_sprint: { args: NewSprint; result: Sprint };
-  create_ticket: { args: NewTicket; result: Ticket };
-  create_tracker: { args: NewTracker; result: Tracker };
-  delete_comment: { args: CommentDeletion; result: Ticket };
-  delete_criterion: { args: CriterionDeletion; result: Ticket };
-  delete_sprint: { args: SprintDeletion; result: null };
-  delete_ticket: { args: TicketDeletion; result: null };
-  delete_tracker: { args: TrackerDeletion; result: null };
-  finish_sprint: { args: SprintEnd; result: Sprint };
-  link_ticket: { args: TicketLink; result: Ticket };
-  list_linked_tickets: { args: TicketsOfItem; result: LinkedTicket[] };
-  list_trackers: { args: TrackersOfProject; result: TrackerSummary[] };
-  read_board: { args: OneTracker; result: Board };
-  read_ticket: { args: OneTicket; result: Ticket };
-  rename_column: { args: ColumnName; result: Tracker };
-  start_sprint: { args: SprintChange; result: Sprint };
-  answer_agent: { args: Answer; result: null };
-  decide_agent: { args: AgentDecision; result: AgentsState };
-  dismiss_agent: { args: AgentRef; result: null };
-  allow_personal: { args: AgentInPersonal; result: AgentsState };
-  forget_agent: { args: AgentApp; result: AgentsState };
+  read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] }
+  resize_terminal: { args: TerminalSize; result: null }
+  switch_branch: { args: BranchOfCodebase; result: null }
+  unlink_codebase: { args: CodebaseOfProject; result: null }
+  unlink_items: { args: ItemLink; result: null }
+  write_code_file: { args: CodeFileChange; result: string }
+  write_log: { args: PageLine; result: null }
+  write_terminal: { args: TerminalInput; result: null }
+  add_comment: { args: NewComment; result: Ticket }
+  add_criterion: { args: NewCriterion; result: Ticket }
+  arrange_ticket: { args: TicketArrangement; result: Ticket }
+  change_comment: { args: CommentChange; result: Ticket }
+  change_criterion: { args: CriterionChange; result: Ticket }
+  change_sprint: { args: SprintChange; result: Sprint }
+  change_ticket: { args: TicketChange; result: Ticket }
+  change_tracker: { args: TrackerChange; result: Tracker }
+  create_sprint: { args: NewSprint; result: Sprint }
+  create_ticket: { args: NewTicket; result: Ticket }
+  create_tracker: { args: NewTracker; result: Tracker }
+  delete_comment: { args: CommentDeletion; result: Ticket }
+  delete_criterion: { args: CriterionDeletion; result: Ticket }
+  delete_sprint: { args: SprintDeletion; result: null }
+  delete_ticket: { args: TicketDeletion; result: null }
+  delete_tracker: { args: TrackerDeletion; result: null }
+  finish_sprint: { args: SprintEnd; result: Sprint }
+  link_ticket: { args: TicketLink; result: Ticket }
+  list_linked_tickets: { args: TicketsOfItem; result: LinkedTicket[] }
+  list_trackers: { args: TrackersOfProject; result: TrackerSummary[] }
+  read_board: { args: OneTracker; result: Board }
+  read_ticket: { args: OneTicket; result: Ticket }
+  rename_column: { args: ColumnName; result: Tracker }
+  start_sprint: { args: SprintChange; result: Sprint }
+  answer_agent: { args: Answer; result: null }
+  decide_agent: { args: AgentDecision; result: AgentsState }
+  dismiss_agent: { args: AgentRef; result: null }
+  allow_personal: { args: AgentInPersonal; result: AgentsState }
+  forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
-  list_activity: { args: ActivityIn; result: Activity[] };
-  note_open: { args: OpenNow; result: null };
+  list_activity: { args: ActivityIn; result: Activity[] }
+  note_open: { args: OpenNow; result: null }
   /** Nothing when it changed no text. */
-  read_change: { args: ChangeRef; result: ChangedText | null };
-  turn_agent_access: { args: AgentAccess; result: AgentsState };
-  undo_change: { args: ChangeRef; result: null };
+  read_change: { args: ChangeRef; result: ChangedText | null }
+  turn_agent_access: { args: AgentAccess; result: AgentsState }
+  undo_change: { args: ChangeRef; result: null }
   /** Waits until something is not as in the version that the page has, for half a minute at most. */
-  watch_agents: { args: AgentsSince; result: AgentsState };
+  watch_agents: { args: AgentsSince; result: AgentsState }
   /** Ends this window, or closes it as its button does when it is the last one. */
-  end_window: { args: Record<string, never>; result: null };
-  open_window: { args: WindowStart; result: null };
+  end_window: { args: Record<string, never>; result: null }
+  open_window: { args: WindowStart; result: null }
   /** Has the other windows read their records again. */
-  tell_windows: { args: Record<string, never>; result: null };
+  tell_windows: { args: Record<string, never>; result: null }
   read_notifications: {
-    args: Record<string, never>;
-    result: NotificationsState;
-  };
+    args: Record<string, never>
+    result: NotificationsState
+  }
   /** Asks the system for its permission too, when that was not asked yet. */
-  choose_notifications: { args: NoticeChoices; result: NotificationsState };
+  choose_notifications: { args: NoticeChoices; result: NotificationsState }
   /** Waits as `watch_agents` does. */
-  watch_window: { args: NewsSince; result: WindowNews };
+  watch_window: { args: NewsSince; result: WindowNews }
 }
 
-export type CommandName = keyof Commands;
+export type CommandName = keyof Commands
 
 /** The names in `Commands`, which a test compares with the core's own list. */
 export const commandNames = Object.keys({
@@ -507,86 +508,71 @@ export const commandNames = Object.keys({
   tell_windows: true,
   read_notifications: true,
   choose_notifications: true,
-  watch_window: true,
-} satisfies Record<CommandName, true>);
+  watch_window: true
+} satisfies Record<CommandName, true>)
 
 /** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
 const quiet =
-  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/;
+  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/
 
-export const changesNothing = (name: CommandName) => quiet.test(name);
+export const changesNothing = (name: CommandName) => quiet.test(name)
 
-let hasOthers = false;
+let hasOthers = false
 
 /** Says whether there are other windows, which are told of each change then. */
-export function noteOtherWindows(areThere: boolean) {
-  hasOthers = areThere;
+export const noteOtherWindows = (areThere: boolean) => {
+  hasOthers = areThere
 }
 
 /**
  * Calls a command of the core. A failed call rejects with a `CommandError`. Tauri refuses a command the window was
  * not granted with a text instead, which becomes an internal error, because the page never calls such a command.
  */
-export async function call<Name extends CommandName>(
+export const call = async <Name extends CommandName>(
   name: Name,
-  args: Commands[Name]["args"],
-): Promise<Commands[Name]["result"]> {
+  args: Commands[Name]['args']
+): Promise<Commands[Name]['result']> => {
   try {
-    const result = await invoke<Commands[Name]["result"]>(name, { args });
-    if (hasOthers && !changesNothing(name))
-      invoke("tell_windows", { args: {} }).catch(() =>
-        logError("The other windows could not be told of a change"),
-      );
-    return result;
+    const result = await invoke<Commands[Name]['result']>(name, { args })
+    if (hasOthers && !changesNothing(name)) {
+      invoke('tell_windows', { args: {} }).catch(() => logError('The other windows could not be told of a change'))
+    }
+    return result
   } catch (error) {
-    throw isCommandError(error) ? error : internal(String(error));
+    throw isCommandError(error) ? error : internal(String(error))
   }
 }
 
 /** Whether the window fills the screen. An answer that does not come counts as no. */
 export const isFullScreen = () =>
-  invoke<unknown>("plugin:window|is_fullscreen").then(
+  invoke<unknown>('plugin:window|is_fullscreen').then(
     (isFull) => isFull === true,
-    () => false,
-  );
+    () => false
+  )
 
 /** Lets the window fill the screen, as the Mac's green button does. */
-export function enterFullScreen() {
-  invoke("plugin:window|set_fullscreen", { value: true }).catch(() =>
-    logError("The window could not fill the screen"),
-  );
+export const enterFullScreen = () => {
+  invoke('plugin:window|set_fullscreen', { value: true }).catch(() => logError('The window could not fill the screen'))
 }
 
 /** Gives the window its size and the Mac's own frame back. */
-export function leaveFullScreen() {
-  invoke("plugin:window|set_fullscreen", { value: false }).catch(() =>
-    logError("The window could not leave full screen"),
-  );
+export const leaveFullScreen = () => {
+  invoke('plugin:window|set_fullscreen', { value: false }).catch(() =>
+    logError('The window could not leave full screen')
+  )
 }
 
 /** Closes the window as its own button does. On a Mac the app goes on without it. */
-export function closeWindow() {
-  invoke("plugin:window|close").catch(() =>
-    logError("The window could not be closed"),
-  );
+export const closeWindow = () => {
+  invoke('plugin:window|close').catch(() => logError('The window could not be closed'))
 }
 
 /** Writes an error of the page to the log, never with what a person wrote. A line that cannot be written is lost. */
-export function logError(message: string) {
-  call("write_log", { level: "error", message: message.slice(0, 2000) }).catch(
-    () => {},
-  );
+export const logError = (message: string) => {
+  call('write_log', { level: 'error', message: message.slice(0, 2000) }).catch(() => {})
 }
 
-function isCommandError(error: unknown): error is CommandError {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "kind" in error &&
-    "code" in error
-  );
-}
+const isCommandError = (error: unknown): error is CommandError =>
+  typeof error === 'object' && error !== null && 'kind' in error && 'code' in error
 
-function internal(message: string): CommandError {
-  return { kind: "internal", code: "app.internal", message };
-}
+const internal = (message: string): CommandError => ({ kind: 'internal', code: 'app.internal', message })

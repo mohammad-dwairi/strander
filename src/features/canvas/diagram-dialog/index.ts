@@ -1,1 +1,1 @@
-export { DiagramDialog } from "./diagram-dialog";
+export { DiagramDialog } from './diagram-dialog'

@@ -1,5 +1,9 @@
-import styles from "./agents.module.css";
+import type { FC } from 'react'
 
-export function StateDot({ state }: { readonly state: string }) {
-  return <span aria-hidden data-state={state} className={styles.dot} />;
+import styles from './agents.module.css'
+
+interface StateDotProps {
+  readonly state: string
 }
+
+export const StateDot: FC<StateDotProps> = ({ state }) => <span aria-hidden data-state={state} className={styles.dot} />

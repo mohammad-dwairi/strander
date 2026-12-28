@@ -1,14 +1,8 @@
-import { useEffect, useState } from "react";
-import { moved } from "../../components/controls";
-import {
-  goneTo,
-  isSamePlace,
-  stepped,
-  type Stop,
-  withLine,
-  without,
-} from "./history";
-import { type createKeptPlaces, WORKSPACE } from "./kept-places";
+import { useEffect, useState } from 'react'
+
+import { moved } from '@components/controls'
+import { goneTo, isSamePlace, stepped, type Stop, withLine, without } from './history'
+import { type createKeptPlaces, WORKSPACE } from './kept-places'
 import {
   closed,
   goneToSide,
@@ -23,39 +17,34 @@ import {
   type Place,
   renamed,
   sideFor,
-  tabsIn,
-} from "./sides";
+  tabsIn
+} from './sides'
 
-export type KeptPlaces = ReturnType<typeof createKeptPlaces>;
+export type KeptPlaces = ReturnType<typeof createKeptPlaces>
 
 /**
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
  * workspace itself. All of it is open again at the next launch. With `firstId`, the person came for that item of the
  * workspace itself.
  */
-export function usePlaces(
-  workspaceId: string,
-  all: KeptPlaces,
-  firstId?: string,
-) {
-  const [before] = useState(() => all.of(workspaceId));
+export const usePlaces = (workspaceId: string, all: KeptPlaces, firstId?: string) => {
+  const [before] = useState(() => all.of(workspaceId))
   /** The id of the project on screen, or nothing for the workspace itself. */
-  const [projectId, setProjectId] = useState(
-    firstId ? undefined : before.projectId,
-  );
-  const [projectIds, setProjectIds] = useState(before.projectIds);
+  const [projectId, setProjectId] = useState(firstId ? undefined : before.projectId)
+  const [projectIds, setProjectIds] = useState(before.projectIds)
   const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() => {
-    const { [WORKSPACE]: own = nowhere, ...others } = before.places;
-    return { ...others, [WORKSPACE]: firstId ? opened(own, firstId) : own };
-  });
-  const placeOf = (project = WORKSPACE) => places[project] ?? nowhere;
-  const [history, setHistory] = useState(before.history);
-  const { restored } = before;
-  const place = placeOf(projectId);
-  const here: Stop = { projectId, itemId: itemIn(place) };
+    const { [WORKSPACE]: own = nowhere, ...others } = before.places
+    return { ...others, [WORKSPACE]: firstId ? opened(own, firstId) : own }
+  })
+  const placeOf = (project = WORKSPACE) => places[project] ?? nowhere
+  const [history, setHistory] = useState(before.history)
+  const { restored } = before
+  const place = placeOf(projectId)
+  const here: Stop = { projectId, itemId: itemIn(place) }
   // Whatever led to another place, it is one more. A step back or forward is at its place already.
-  if (!isSamePlace(history.stops[history.at], here))
-    setHistory(goneTo(history, here));
+  if (!isSamePlace(history.stops[history.at], here)) {
+    setHistory(goneTo(history, here))
+  }
   useEffect(
     () =>
       all.keep(workspaceId, {
@@ -63,30 +52,30 @@ export function usePlaces(
         projectIds,
         places,
         history,
-        restored,
+        restored
       }),
-    [all, workspaceId, projectId, projectIds, places, history, restored],
-  );
+    [all, workspaceId, projectId, projectIds, places, history, restored]
+  )
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => {
-      const place = by(places[project] ?? nowhere);
+      const place = by(places[project] ?? nowhere)
       // Home covers both sides, so none of the two is there for it alone.
-      const isForHome =
-        project === WORKSPACE && place.sides[0].itemId === undefined;
-      return { ...places, [project]: isForHome ? joined(place, 0) : place };
-    });
+      const isForHome = project === WORKSPACE && place.sides[0].itemId === undefined
+      return { ...places, [project]: isForHome ? joined(place, 0) : place }
+    })
   /** Changes what is open here, and gives the id of the item that comes on screen in the side in use, if another one does. */
   const changeHere = (by: (place: Place) => Place) => {
-    const next = itemIn(by(place));
-    change(projectId, by);
-    return next === here.itemId ? undefined : next;
-  };
+    const next = itemIn(by(place))
+    change(projectId, by)
+    return next === here.itemId ? undefined : next
+  }
   /** Shows a project, in a tab at the end when it has none yet, or the workspace itself. */
   const show = (project?: string) => {
-    if (project && !projectIds.includes(project))
-      setProjectIds([...projectIds, project]);
-    setProjectId(project);
-  };
+    if (project && !projectIds.includes(project)) {
+      setProjectIds([...projectIds, project])
+    }
+    setProjectId(project)
+  }
 
   /** The home page of a project is a tab of its first side. Home is a page of its own, over all that is open. */
   const home = (project?: string) => (place: Place) =>
@@ -94,19 +83,14 @@ export function usePlaces(
       ? {
           ...place,
           sides: [{ tabs: place.sides[0].tabs }, place.sides[1]] as const,
-          at: 0 as const,
+          at: 0 as const
         }
-      : { ...place, isHome: true };
+      : { ...place, isHome: true }
   /** Shows an item, in a tab at the end when it has none yet, or the home page. */
   const showItem = (itemId?: string, project?: string, at?: 0 | 1) => {
-    change(
-      project,
-      itemId === undefined
-        ? home(project)
-        : (place) => opened(place, itemId, at),
-    );
-    show(project);
-  };
+    change(project, itemId === undefined ? home(project) : (place) => opened(place, itemId, at))
+    show(project)
+  }
 
   return {
     projectId,
@@ -122,8 +106,7 @@ export function usePlaces(
     at: place.at,
 
     /** Whether a project was open already when the window began. */
-    wasOpen: (project?: string) =>
-      project !== undefined && before.projectIds.includes(project),
+    wasOpen: (project?: string) => project !== undefined && before.projectIds.includes(project),
 
     /** Goes to a project, or to the workspace itself, where the person left it. */
     goTo: show,
@@ -138,19 +121,16 @@ export function usePlaces(
      * Goes to an item of a project, or to one of the workspace itself, in a tab of its own: on a side that is asked for, or
      * else where it is in sight or has a tab, or on the side in use.
      */
-    openItem: (itemId: string, project?: string, at?: 0 | 1) =>
-      showItem(itemId, project, at),
+    openItem: (itemId: string, project?: string, at?: 0 | 1) => showItem(itemId, project, at),
 
     /** Shows an item on the other side, which is there from then on. */
-    openBeside: (itemId: string) =>
-      change(projectId, (place) => openedBeside(place, itemId)),
+    openBeside: (itemId: string) => change(projectId, (place) => openedBeside(place, itemId)),
 
     /** The side that something of what is open is shown on. */
     sideFor: (itemId?: string) => (itemId ? sideFor(place, itemId) : 0),
 
     /** Goes to one of the two sides. */
-    goToSide: (at: 0 | 1) =>
-      change(projectId, (place) => goneToSide(place, at)),
+    goToSide: (at: 0 | 1) => change(projectId, (place) => goneToSide(place, at)),
 
     /** Moves a tab to the other side, before another one there, or to the end when that is null. */
     moveAcross: (id: string, from: 0 | 1, beforeId?: string | null) =>
@@ -164,28 +144,30 @@ export function usePlaces(
     forward: history.stops[history.at + 1] as Stop | undefined,
 
     /** Goes back or forward. A tab that was closed meanwhile is open again. */
-    step(by: -1 | 1) {
-      const to = history.stops[history.at + by];
-      if (!to) return;
-      setHistory((history) => stepped(history, by));
-      showItem(to.itemId, to.projectId);
+    step: (by: -1 | 1) => {
+      const to = history.stops[history.at + by]
+      if (!to) {
+        return
+      }
+      setHistory((history) => stepped(history, by))
+      showItem(to.itemId, to.projectId)
     },
 
     /** Keeps the line of a file that the person is on, before they leave it. */
-    keepLine: (line?: number) =>
-      setHistory((history) => withLine(history, line)),
+    keepLine: (line?: number) => setHistory((history) => withLine(history, line)),
 
     /** Goes to another line of the file on screen, which is a place of its own. */
     goToLine: () => setHistory((history) => goneTo(history, here)),
 
     /** Forgets what is gone, so that no step leads to it, and closes the tabs of it that the last launch had. */
-    forget(isGone: (stop: Stop) => boolean) {
-      const gone = tabsIn(place).filter(
-        (itemId) => restored.has(itemId) && isGone({ projectId, itemId }),
-      );
-      if (gone.length > 0) change(projectId, (place) => closed(place, gone));
-      if (history.stops.some((stop, at) => at !== history.at && isGone(stop)))
-        setHistory(without(history, isGone));
+    forget: (isGone: (stop: Stop) => boolean) => {
+      const gone = tabsIn(place).filter((itemId) => restored.has(itemId) && isGone({ projectId, itemId }))
+      if (gone.length > 0) {
+        change(projectId, (place) => closed(place, gone))
+      }
+      if (history.stops.some((stop, at) => at !== history.at && isGone(stop))) {
+        setHistory(without(history, isGone))
+      }
     },
 
     /**
@@ -193,36 +175,28 @@ export function usePlaces(
      * or to the home page, and a side without any tab is closed.
      * Gives the id of the item that comes on screen in the side in use, if another one does.
      */
-    closeItems: (ids: readonly string[], at?: 0 | 1) =>
-      changeHere((place) => closed(place, ids, at)),
+    closeItems: (ids: readonly string[], at?: 0 | 1) => changeHere((place) => closed(place, ids, at)),
 
     /**
      * Closes tabs whose files the person deleted, wherever they are, so that no step leads to them either.
      * Gives the same as `closeItems`.
      */
-    closeGone(isGone: (id?: string) => boolean) {
-      const next = closed(place, tabsIn(place).filter(isGone));
-      setPlaces({ ...places, [projectId ?? WORKSPACE]: next });
-      const itemId = itemIn(next);
-      const now = { projectId, itemId };
-      setHistory(
-        without(
-          isSamePlace(here, now) ? history : goneTo(history, now),
-          (stop) => isGone(stop.itemId),
-        ),
-      );
-      return itemId === here.itemId ? undefined : itemId;
+    closeGone: (isGone: (id?: string) => boolean) => {
+      const next = closed(place, tabsIn(place).filter(isGone))
+      setPlaces({ ...places, [projectId ?? WORKSPACE]: next })
+      const itemId = itemIn(next)
+      const now = { projectId, itemId }
+      setHistory(without(isSamePlace(here, now) ? history : goneTo(history, now), (stop) => isGone(stop.itemId)))
+      return itemId === here.itemId ? undefined : itemId
     },
 
     /** Gives tabs of what is on screen other ids, because what they show has another name. */
-    renameItems(nameOf: (id: string) => string) {
-      change(projectId, (place) => renamed(place, nameOf));
+    renameItems: (nameOf: (id: string) => string) => {
+      change(projectId, (place) => renamed(place, nameOf))
       setHistory(({ stops, at }) => ({
-        stops: stops.map((stop) =>
-          stop.itemId ? { ...stop, itemId: nameOf(stop.itemId) } : stop,
-        ),
-        at,
-      }));
+        stops: stops.map((stop) => (stop.itemId ? { ...stop, itemId: nameOf(stop.itemId) } : stop)),
+        at
+      }))
     },
 
     /** Puts a tab before another one of its side, or at the end when that is null. */
@@ -230,21 +204,19 @@ export function usePlaces(
       change(projectId, (place) => movedWithin(place, id, at, beforeId)),
 
     /** Puts the tab of a project before another one, or at the end when that is null. */
-    moveProject: (id: string, beforeId: string | null) =>
-      setProjectIds(moved(projectIds, id, beforeId)),
+    moveProject: (id: string, beforeId: string | null) => setProjectIds(moved(projectIds, id, beforeId)),
 
     /**
      * Closes the tab of a project, with all that is open in it. The one on screen gives its place to its neighbour, or
      * to the workspace itself. Gives the id of the project that is then on screen.
      */
-    closeProject(id: string) {
-      const left = projectIds.filter((other) => other !== id);
-      const next =
-        projectId === id ? neighbour(projectIds, left, id) : projectId;
-      setProjectIds(left);
-      change(id, () => nowhere);
-      setProjectId(next);
-      return next;
-    },
-  };
+    closeProject: (id: string) => {
+      const left = projectIds.filter((other) => other !== id)
+      const next = projectId === id ? neighbour(projectIds, left, id) : projectId
+      setProjectIds(left)
+      change(id, () => nowhere)
+      setProjectId(next)
+      return next
+    }
+  }
 }

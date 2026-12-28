@@ -1,1 +1,1 @@
-export { easeWords, isSlow } from "./ease-words";
+export { easeWords, isSlow } from './ease-words'

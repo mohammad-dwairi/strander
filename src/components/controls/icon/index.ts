@@ -1,2 +1,2 @@
-export { Icon, type IconName, type LargeIconName } from "./icon";
-export { LargeIcon } from "./large-icon";
+export { Icon, type IconName, type LargeIconName } from './icon'
+export { LargeIcon } from './large-icon'

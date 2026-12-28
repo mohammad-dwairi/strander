@@ -1,26 +1,30 @@
-import { ListBoxItem } from "react-aria-components";
-import { Icon } from "../../../components/controls";
-import type { Commit } from "../../../ipc/types/commit";
-import { momentWords } from "../../../records/words";
-import type { GraphRow } from "./graph";
-import { GraphCell } from "./graph-cell";
-import styles from "./history-panel.module.css";
+import type { FC } from 'react'
+import { ListBoxItem } from 'react-aria-components'
+
+import { Icon } from '@components/controls'
+import type { Commit } from '@ipc/types/commit'
+import { momentWords } from '@records/words'
+import type { GraphRow } from './graph'
+import { GraphCell } from './graph-cell'
+import styles from './history-panel.module.css'
 
 /** How many names of a commit a row has room for. */
-const MOST_LABELS = 3;
+const MOST_LABELS = 3
 
-export function CommitRow({
+interface CommitRowProps {
+  readonly commit: Commit
+  readonly graph?: GraphRow
+  readonly current?: string | null
+  readonly now: Date
+}
+
+export const CommitRow: FC<CommitRowProps> = ({
   commit: { id, subject, labels, author, authoredAt },
   graph,
   current,
-  now,
-}: {
-  readonly commit: Commit;
-  readonly graph?: GraphRow;
-  readonly current?: string | null;
-  readonly now: Date;
-}) {
-  const more = labels.length - MOST_LABELS;
+  now
+}) => {
+  const more = labels.length - MOST_LABELS
   return (
     <ListBoxItem id={id} textValue={subject} className={styles.commit}>
       {graph && <GraphCell row={graph} />}
@@ -31,18 +35,16 @@ export function CommitRow({
             key={`${kind} ${name}`}
             className={styles.name}
             data-kind={kind}
-            data-current={(kind === "branch" && name === current) || undefined}
+            data-current={(kind === 'branch' && name === current) || undefined}
           >
-            {kind === "tag" && <Icon name="bookmark" />}
+            {kind === 'tag' && <Icon name="bookmark" />}
             <span>{name}</span>
           </span>
         ))}
         {more > 0 && <span className={styles.more}>+{more}</span>}
       </span>
       <span className={styles.author}>{author}</span>
-      <span className={styles.time}>
-        {authoredAt && momentWords(authoredAt, now)}
-      </span>
+      <span className={styles.time}>{authoredAt && momentWords(authoredAt, now)}</span>
     </ListBoxItem>
-  );
+  )
 }

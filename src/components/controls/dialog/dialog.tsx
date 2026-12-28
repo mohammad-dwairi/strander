@@ -1,76 +1,73 @@
-import type { FormEvent, ReactNode } from "react";
-import {
-  Dialog as AriaDialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from "react-aria-components";
-import { Banner } from "../banner";
-import { Button, Buttons } from "../button";
-import styles from "./dialog.module.css";
+import type { FC, ReactNode, SubmitEvent } from 'react'
+import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+
+import { Banner } from '../banner'
+import { Button, Buttons } from '../button'
+import styles from './dialog.module.css'
 
 export interface DialogProps {
-  readonly title: string;
-  readonly children: ReactNode;
+  readonly title: string
+  readonly children: ReactNode
   /** The words of the action, which name it: "Create project". Nothing where there is only something to look at. */
-  readonly action?: string;
+  readonly action?: string
   /** Another way to do it, beside the action. */
-  readonly other?: { readonly words: string; readonly onPress: () => void };
+  readonly other?: { readonly words: string; readonly onPress: () => void }
   /** The words of the way out. */
-  readonly leave?: string;
+  readonly leave?: string
   /** Whether it comes without being asked for, so that it is read out at once. */
-  readonly isAlert?: boolean;
+  readonly isAlert?: boolean
   /** For a long list, which needs the room. */
-  readonly isWide?: boolean;
-  readonly kind?: "primary" | "danger";
+  readonly isWide?: boolean
+  readonly kind?: 'primary' | 'danger'
   /** Whether the action has the focus at the start, so that Return does it where there is no field to write in. */
-  readonly startsAtAction?: boolean;
+  readonly startsAtAction?: boolean
   /** While the action is under way, it cannot be started again. */
-  readonly isPending?: boolean;
+  readonly isPending?: boolean
   /** Why the last try failed. */
-  readonly problem?: string;
+  readonly problem?: string
   /** What stands apart from the task, under it. */
-  readonly apart?: ReactNode;
+  readonly apart?: ReactNode
   /** Called when every field of the content is valid. The dialog stays open until the caller removes it. */
-  readonly onSubmit?: () => void;
+  readonly onSubmit?: () => void
   /** Called when the person leaves with Escape or that way out. */
-  readonly onClose: () => void;
+  readonly onClose: () => void
 }
 
 /** One task over the window. It holds the focus, and gives it back to the control that had it. Return submits it. */
-export function Dialog({
+export const Dialog: FC<DialogProps> = ({
   title,
   children,
   action,
   other,
-  leave = "Cancel",
+  leave = 'Cancel',
   isAlert = false,
   isWide = false,
-  kind = "primary",
+  kind = 'primary',
   startsAtAction = false,
   isPending,
   problem,
   apart,
   onSubmit,
-  onClose,
-}: DialogProps) {
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!isPending) onSubmit?.();
-  };
+  onClose
+}) => {
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault()
+    if (!isPending) {
+      onSubmit?.()
+    }
+  }
   return (
     <ModalOverlay
       isOpen
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
+        if (!isOpen) {
+          onClose()
+        }
       }}
       className={styles.overlay}
     >
       <Modal data-wide={isWide || undefined} className={styles.modal}>
-        <AriaDialog
-          role={isAlert ? "alertdialog" : "dialog"}
-          className={styles.dialog}
-        >
+        <AriaDialog role={isAlert ? 'alertdialog' : 'dialog'} className={styles.dialog}>
           <Heading slot="title" className={styles.title}>
             {title}
           </Heading>
@@ -83,16 +80,9 @@ export function Dialog({
             <footer className={styles.footer}>
               <Buttons>
                 <Button onPress={onClose}>{leave}</Button>
-                {other && (
-                  <Button onPress={other.onPress}>{other.words}</Button>
-                )}
+                {other && <Button onPress={other.onPress}>{other.words}</Button>}
                 {action && (
-                  <Button
-                    kind={kind}
-                    type="submit"
-                    isPending={isPending}
-                    autoFocus={startsAtAction}
-                  >
+                  <Button kind={kind} type="submit" isPending={isPending} autoFocus={startsAtAction}>
                     {action}
                   </Button>
                 )}
@@ -102,5 +92,5 @@ export function Dialog({
         </AriaDialog>
       </Modal>
     </ModalOverlay>
-  );
+  )
 }

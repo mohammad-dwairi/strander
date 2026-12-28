@@ -4,12 +4,12 @@ export {
   FileLinksContext,
   fileOf,
   type FileState,
-  linesAt,
   type LinesAt,
+  linesAt,
   nameOfFile,
   noteOf,
-  withLines,
-} from "./file-links";
+  withLines
+} from './file-links'
 export {
   type ChosenLink,
   type Form,
@@ -20,12 +20,7 @@ export {
   LiveContext,
   type LiveControls,
   type LivePart,
-  shownAs,
-} from "./live";
-export {
-  noteOfRecord,
-  recordAddress,
-  recordAt,
-  type RecordKind,
-} from "./record-links";
-export { typedAddress, webAddress } from "./web-address";
+  shownAs
+} from './live'
+export { noteOfRecord, recordAddress, recordAt, type RecordKind } from './record-links'
+export { typedAddress, webAddress } from './web-address'

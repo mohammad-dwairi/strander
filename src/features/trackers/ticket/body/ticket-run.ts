@@ -1,3 +1,3 @@
-import type { TicketTask } from "../../../../records/tracker";
+import type { TicketTask } from '@records/tracker'
 
-export type Run = (task: TicketTask) => Promise<boolean>;
+export type Run = (task: TicketTask) => Promise<boolean>

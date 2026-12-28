@@ -49,7 +49,7 @@
   stroke-width: 4px;
 }
 
-.box[data-type="group"] {
+.box[data-type='group'] {
   fill: transparent;
 }
 
@@ -66,14 +66,14 @@
   white-space: pre-line;
 }
 
-.words[data-type="shape"] {
+.words[data-type='shape'] {
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
 }
 
-.words[data-type="group"] {
+.words[data-type='group'] {
   color: var(--text-muted);
 }
 

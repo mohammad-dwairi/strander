@@ -1,1 +1,1 @@
-export { boxLooks, hasFacts } from "./looks";
+export { boxLooks, hasFacts } from './looks'

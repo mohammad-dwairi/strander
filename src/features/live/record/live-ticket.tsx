@@ -1,17 +1,18 @@
-import type { ReactNode } from "react";
-import { StateWord, useWork } from "../../../records/tracker";
-import { Part } from "../part";
-import type { OfTracker } from "./live-record";
+import type { FC, ReactNode } from 'react'
 
-export function LiveTicket({
+import { StateWord, useWork } from '@records/tracker'
+import { Part } from '../part'
+import type { OfTracker } from './live-record'
+
+export const LiveTicket: FC<OfTracker & { readonly id: string; readonly icon: ReactNode }> = ({
   tracker,
   id,
   fact,
   ...part
-}: OfTracker & { readonly id: string; readonly icon: ReactNode }) {
-  const work = useWork([tracker]).works.get(tracker.id);
-  const ticket = work?.ticket(id);
-  const isTold = ticket && ticket.kind !== "epic";
+}) => {
+  const work = useWork([tracker]).works.get(tracker.id)
+  const ticket = work?.ticket(id)
+  const isTold = ticket && ticket.kind !== 'epic'
   return (
     <Part
       {...part}
@@ -23,5 +24,5 @@ export function LiveTicket({
         </>
       }
     />
-  );
+  )
 }

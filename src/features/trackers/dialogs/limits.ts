@@ -1,1 +1,1 @@
-export const MOST_NAME = 80;
+export const MOST_NAME = 80

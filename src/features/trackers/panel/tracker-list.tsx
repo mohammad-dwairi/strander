@@ -1,20 +1,24 @@
-import { Button as RowButton } from "react-aria-components";
-import { IconButton } from "../../../components/controls";
-import type { TrackerSummary } from "../../../ipc/types/tracker-summary";
-import { TrackerIcon } from "../../../records/tracker";
-import styles from "../../items/list/item-list.module.css";
-import { trackerNote } from "./trackers-panel";
+import type { FC } from 'react'
+import { Button as RowButton } from 'react-aria-components'
+
+import { IconButton } from '@components/controls'
+import { listStyles as styles } from '@features/items'
+import type { TrackerSummary } from '@ipc/types/tracker-summary'
+import { TrackerIcon } from '@records/tracker'
+import { trackerNote } from './trackers-panel'
 
 export interface TrackerListProps {
   /** Nothing until they are read. */
-  readonly trackers?: readonly TrackerSummary[];
-  readonly onOpen: (id: string) => void;
-  readonly onNew: () => void;
+  readonly trackers?: readonly TrackerSummary[]
+  readonly onOpen: (id: string) => void
+  readonly onNew: () => void
 }
 
 /** The trackers of a project on its home page, which is a shortcut to them. */
-export function TrackerList({ trackers, onOpen, onNew }: TrackerListProps) {
-  if (!trackers) return null;
+export const TrackerList: FC<TrackerListProps> = ({ trackers, onOpen, onNew }) => {
+  if (!trackers) {
+    return null
+  }
   return (
     <section>
       <header className={styles.header}>
@@ -26,7 +30,7 @@ export function TrackerList({ trackers, onOpen, onNew }: TrackerListProps) {
       ) : (
         <ul aria-label="Trackers" className={styles.list}>
           {trackers.map((summary) => {
-            const { id, details } = summary.tracker;
+            const { id, details } = summary.tracker
             return (
               <li key={id}>
                 <RowButton className={styles.row} onPress={() => onOpen(id)}>
@@ -35,10 +39,10 @@ export function TrackerList({ trackers, onOpen, onNew }: TrackerListProps) {
                   <span className={styles.when}>{trackerNote(summary)}</span>
                 </RowButton>
               </li>
-            );
+            )
           })}
         </ul>
       )}
     </section>
-  );
+  )
 }

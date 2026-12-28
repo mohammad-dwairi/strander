@@ -79,7 +79,7 @@
 }
 
 .branch[data-hovered],
-.branch[aria-expanded="true"],
+.branch[aria-expanded='true'],
 .counts[data-hovered] {
   background: var(--bg-row-hover);
 }
@@ -107,11 +107,11 @@
 }
 
 /* A panel is narrow, so what can be done stands below the words. */
-.problem > [role="alert"] {
+.problem > [role='alert'] {
   flex-wrap: wrap;
 }
 
-.problem > [role="alert"] > p {
+.problem > [role='alert'] > p {
   flex: 1 1 calc(100% - 40px);
 }
 
@@ -169,7 +169,7 @@
 }
 
 /* React Aria puts the row's content in one cell of a grid. */
-.row > [role="gridcell"] {
+.row > [role='gridcell'] {
   display: flex !important;
   align-items: center;
   gap: 6px;
@@ -222,7 +222,7 @@
   color: var(--change);
 }
 
-.file[data-change="removed"] {
+.file[data-change='removed'] {
   text-decoration: line-through;
 }
 

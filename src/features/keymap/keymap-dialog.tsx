@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { Input, SearchField, useFilter } from "react-aria-components";
-import { Button, Dialog, IconButton } from "../../components/controls";
+import { type FC, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import { Input, SearchField, useFilter } from 'react-aria-components'
+
+import { Button, Dialog, IconButton } from '@components/controls'
 import {
   type ActionId,
   actions,
@@ -17,115 +18,119 @@ import {
   removeChord,
   resetAction,
   resetAll,
-  useKeymap,
-} from "../../components/keymap";
-import styles from "./keymap-dialog.module.css";
-import { addId, type Asking, FIND, Row } from "./row";
+  useKeymap
+} from '@components/keymap'
+import styles from './keymap-dialog.module.css'
+import { addId, type Asking, FIND, Row } from './row'
 
 const where: Readonly<Record<Place, string>> = {
-  everywhere: "everywhere else",
-  text: "a text",
-  code: "code",
-  diff: "a diff",
-  canvas: "a canvas",
-  contents: "the contents",
-  changes: "the changed files",
-  tabs: "a tab",
-  tickets: "a ticket",
-  terminal: "the terminal",
-};
+  everywhere: 'everywhere else',
+  text: 'a text',
+  code: 'code',
+  diff: 'a diff',
+  canvas: 'a canvas',
+  contents: 'the contents',
+  changes: 'the changed files',
+  tabs: 'a tab',
+  tickets: 'a ticket',
+  terminal: 'the terminal'
+}
 
 /** Says what a chord does elsewhere, because the innermost place decides. */
-function noteOf(id: ActionId, chord: Chord) {
-  const isEverywhere = actions
-    .get(id)!
-    .in.some((place) => place === "everywhere");
+const noteOf = (id: ActionId, chord: Chord) => {
+  const isEverywhere = actions.get(id)!.in.some((place) => place === 'everywhere')
   const notes = besideOf(id, chord).map((other) =>
     isEverywhere
       ? `In ${where[other.in[0]]}, ${chord} still does “${other.name}”.`
-      : `Everywhere else, ${chord} does “${other.name}”.`,
-  );
-  return notes.join(" ") || undefined;
+      : `Everywhere else, ${chord} does “${other.name}”.`
+  )
+  return notes.join(' ') || undefined
+}
+
+interface KeymapDialogProps {
+  readonly onClose: () => void
 }
 
 /** All that can be done by keys, with the way to other keys for each. */
-export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
-  const keymap = useKeymap();
-  const { contains } = useFilter({ sensitivity: "base" });
-  const [sought, setSought] = useState("");
-  const [asking, setAsking] = useState<Asking>();
-  const [isResetting, setResetting] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  const headings = useId();
-  const recordedId = asking?.isRecording ? asking.id : undefined;
+export const KeymapDialog: FC<KeymapDialogProps> = ({ onClose }) => {
+  const keymap = useKeymap()
+  const { contains } = useFilter({ sensitivity: 'base' })
+  const [sought, setSought] = useState('')
+  const [asking, setAsking] = useState<Asking>()
+  const [isResetting, setResetting] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const headings = useId()
+  const recordedId = asking?.isRecording ? asking.id : undefined
 
-  const record = (id: Asking["id"]) => setAsking({ id, isRecording: true });
+  const record = (id: Asking['id']) => setAsking({ id, isRecording: true })
   /** The focus goes back to the button that the keys were asked for with. */
-  const end = (id: Asking["id"], note?: string) => {
-    setAsking(note ? { id, isRecording: false, note } : undefined);
-    document.getElementById(addId(id))?.focus();
-  };
+  const end = (id: Asking['id'], note?: string) => {
+    setAsking(note ? { id, isRecording: false, note } : undefined)
+    document.getElementById(addId(id))?.focus()
+  }
   const give = (id: ActionId, chord: Chord) => {
-    const note = noteOf(id, chord);
-    addChord(id, chord);
-    end(id, note);
-  };
+    const note = noteOf(id, chord)
+    addChord(id, chord)
+    end(id, note)
+  }
   const onChord = useEffectEvent((chord: Chord) => {
-    if (!recordedId) return;
-    if (chord === "⎋" || chord === "⇥") return end(recordedId);
-    if (recordedId === FIND) {
-      setSought(chord);
-      return end(FIND);
+    if (!recordedId) {
+      return
     }
-    const { isPlain, keys } = actions.get(recordedId)!;
-    const refusal = keys.includes(chord)
-      ? undefined
-      : refusalOf(chord, isPlain ?? false);
-    if (refusal)
-      return setAsking({ id: recordedId, isRecording: true, refusal });
-    const by = inTheWayOf(recordedId, chord);
-    if (by.length > 0)
+    if (chord === '⎋' || chord === '⇥') {
+      return end(recordedId)
+    }
+    if (recordedId === FIND) {
+      setSought(chord)
+      return end(FIND)
+    }
+    const { isPlain, keys } = actions.get(recordedId)!
+    const refusal = keys.includes(chord) ? undefined : refusalOf(chord, isPlain ?? false)
+    if (refusal) {
+      return setAsking({ id: recordedId, isRecording: true, refusal })
+    }
+    const by = inTheWayOf(recordedId, chord)
+    if (by.length > 0) {
       return setAsking({
         id: recordedId,
         isRecording: false,
-        taken: { chord, by },
-      });
-    give(recordedId, chord);
-  });
+        taken: { chord, by }
+      })
+    }
+    give(recordedId, chord)
+  })
   useEffect(() => {
-    if (!recordedId) return;
-    const stop = recordChords((chord) => onChord(chord));
-    const leave = () => setAsking(undefined);
+    if (!recordedId) {
+      return
+    }
+    const stop = recordChords((chord) => onChord(chord))
+    const leave = () => setAsking(undefined)
     // A press anywhere is something else that the person does. On its own button it starts anew.
-    window.addEventListener("pointerdown", leave, { capture: true });
-    window.addEventListener("blur", leave);
+    window.addEventListener('pointerdown', leave, { capture: true })
+    window.addEventListener('blur', leave)
     return () => {
-      stop();
-      window.removeEventListener("pointerdown", leave, { capture: true });
-      window.removeEventListener("blur", leave);
-    };
-  }, [recordedId]);
+      stop()
+      window.removeEventListener('pointerdown', leave, { capture: true })
+      window.removeEventListener('blur', leave)
+    }
+  }, [recordedId])
 
-  const words = sought.trim();
+  const words = sought.trim()
   const fits = (group: string, name: string, keys: readonly string[]) =>
-    keys.includes(words) || contains(name, words) || contains(group, words);
+    keys.includes(words) || contains(name, words) || contains(group, words)
   const shown = groups.flatMap(({ name }) => {
     const rows = [...actions.values()].filter(
-      ({ id, group, name: action }) =>
-        group === name && fits(name, action, keymap.get(id)!),
-    );
-    return rows.length > 0 ? [{ name, rows }] : [];
-  });
-  const fixedRows = fixed.filter(({ name, keys }) =>
-    fits("Always the same", name, [keys]),
-  );
-  const changed = [...actions.keys()].filter(isChanged).length;
+      ({ id, group, name: action }) => group === name && fits(name, action, keymap.get(id)!)
+    )
+    return rows.length > 0 ? [{ name, rows }] : []
+  })
+  const fixedRows = fixed.filter(({ name, keys }) => fits('Always the same', name, [keys]))
+  const changed = [...actions.keys()].filter(isChanged).length
 
   return (
     <Dialog title="Keyboard shortcuts" leave="Done" isWide onClose={onClose}>
       <p className={styles.about}>
-        These are the keys of IntelliJ on a Mac, wherever it does the same.
-        Yours take their place.
+        These are the keys of IntelliJ on a Mac, wherever it does the same. Yours take their place.
       </p>
       <div className={styles.top}>
         <SearchField
@@ -133,8 +138,8 @@ export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
           autoFocus
           value={sought}
           onChange={(text) => {
-            setSought(text);
-            list.current?.scrollTo?.(0, 0);
+            setSought(text)
+            list.current?.scrollTo?.(0, 0)
           }}
           className={styles.search}
         >
@@ -142,7 +147,9 @@ export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
             placeholder="Find by name or keys"
             // Return would leave the dialog, which has nothing to submit.
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.preventDefault();
+              if (event.key === 'Enter') {
+                event.preventDefault()
+              }
             }}
             className={styles.find}
           />
@@ -155,21 +162,21 @@ export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
           onPress={() => record(FIND)}
         />
         <span role="status" className={styles.asked}>
-          {recordedId === FIND && "Press the keys…"}
+          {recordedId === FIND && 'Press the keys…'}
         </span>
         {changed > 0 && (
           <Button
-            kind={isResetting ? "danger" : "secondary"}
+            kind={isResetting ? 'danger' : 'secondary'}
             onPress={() => {
-              if (isResetting) resetAll();
-              setAsking(undefined);
-              setResetting(!isResetting);
+              if (isResetting) {
+                resetAll()
+              }
+              setAsking(undefined)
+              setResetting(!isResetting)
             }}
             onBlur={() => setResetting(false)}
           >
-            {isResetting
-              ? `Reset ${changed} ${changed === 1 ? "action" : "actions"}`
-              : "Reset all…"}
+            {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all…'}
           </Button>
         )}
       </div>
@@ -188,12 +195,12 @@ export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
                   asking={asking?.id === action.id ? asking : undefined}
                   onAdd={() => record(action.id)}
                   onRemove={(chord) => {
-                    removeChord(action.id, chord);
-                    end(action.id);
+                    removeChord(action.id, chord)
+                    end(action.id)
                   }}
                   onReset={() => {
-                    resetAction(action.id);
-                    end(action.id);
+                    resetAction(action.id)
+                    end(action.id)
                   }}
                   onTake={(chord) => give(action.id, chord)}
                   onCancel={() => end(action.id)}
@@ -218,11 +225,9 @@ export function KeymapDialog({ onClose }: { readonly onClose: () => void }) {
           </section>
         )}
         {shown.length + fixedRows.length === 0 && (
-          <p className={styles.nothing}>
-            Nothing has this name, and nothing is done by these keys.
-          </p>
+          <p className={styles.nothing}>Nothing has this name, and nothing is done by these keys.</p>
         )}
       </div>
     </Dialog>
-  );
+  )
 }

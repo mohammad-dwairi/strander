@@ -1,217 +1,201 @@
-import type { Canvas } from "../../../ipc/types/canvas";
-import type { CanvasEdge } from "../../../ipc/types/canvas-edge";
-import type { LineEnd } from "../../../ipc/types/line-end";
-import type { Side } from "../../../ipc/types/side";
-import { type Box, middleOf, type Point } from "./box";
-import { distance, pointOn } from "./sides";
+import type { Canvas } from '@ipc/types/canvas'
+import type { CanvasEdge } from '@ipc/types/canvas-edge'
+import type { LineEnd } from '@ipc/types/line-end'
+import type { Side } from '@ipc/types/side'
+import { type Box, middleOf, type Point } from './box'
+import { distance, pointOn } from './sides'
 
 const away: Record<Side, Point> = {
   top: { x: 0, y: -1 },
   right: { x: 1, y: 0 },
   bottom: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-};
+  left: { x: -1, y: 0 }
+}
 
 /** How far a line keeps from its node, so that what is drawn at its end just meets the side. */
 const gaps: Partial<Record<LineEnd, number>> = {
   arrow: 7,
   triangle: 14,
   diamond: 18,
-  hollowDiamond: 18,
-};
+  hollowDiamond: 18
+}
 
 /** Where a line meets a node, and what is drawn there. */
 export interface EndAt {
-  readonly point: Point;
-  readonly side: Side;
-  readonly end: LineEnd;
+  readonly point: Point
+  readonly side: Side
+  readonly end: LineEnd
 }
 
 export interface Curve {
   /** The path of an SVG. */
-  readonly path: string;
-  readonly middle: Point;
+  readonly path: string
+  readonly middle: Point
 }
 
 /** A point that is so far out of a side, and so far along it. */
-export const outOf = (
-  { point, side }: Pick<EndAt, "point" | "side">,
-  by: number,
-  across = 0,
-): Point => ({
+export const outOf = ({ point, side }: Pick<EndAt, 'point' | 'side'>, by: number, across = 0): Point => ({
   x: point.x + away[side].x * by + away[side].y * across,
-  y: point.y + away[side].y * by + away[side].x * across,
-});
+  y: point.y + away[side].y * by + away[side].x * across
+})
 
 const halfway = (one: Point, other: Point): Point => ({
   x: (one.x + other.x) / 2,
-  y: (one.y + other.y) / 2,
-});
+  y: (one.y + other.y) / 2
+})
 
-export const at = ({ x, y }: Point) => `${x},${y}`;
+export const at = ({ x, y }: Point) => `${x},${y}`
 
 /** How far the two feet of a line are apart that leads back to the side it leaves. */
-const LOOP = 28;
+const LOOP = 28
 
 /** How far each end of a line is moved along its side, off the middle, so that it keeps off the ends of others. */
 export interface Shift {
-  readonly from: number;
-  readonly to: number;
+  readonly from: number
+  readonly to: number
 }
 
 /** The two ends of a line between two boxes. */
-export function endsOf(
+export const endsOf = (
   { fromSide, fromEnd, toSide, toEnd, fromNode, toNode }: CanvasEdge,
   fromBox: Box,
   toBox: Box,
-  shift: Shift = { from: 0, to: 0 },
-): { readonly from: EndAt; readonly to: EndAt } {
+  shift: Shift = { from: 0, to: 0 }
+): { readonly from: EndAt; readonly to: EndAt } => {
   const from = {
     point: pointOn(fromBox, fromSide, shift.from),
     side: fromSide,
-    end: fromEnd,
-  };
+    end: fromEnd
+  }
   const to = {
     point: pointOn(toBox, toSide, shift.to),
     side: toSide,
-    end: toEnd,
-  };
-  if (fromNode !== toNode || fromSide !== toSide) return { from, to };
+    end: toEnd
+  }
+  if (fromNode !== toNode || fromSide !== toSide) {
+    return { from, to }
+  }
   return {
     from: { ...from, point: outOf(from, 0, -LOOP / 2) },
-    to: { ...to, point: outOf(to, 0, LOOP / 2) },
-  };
+    to: { ...to, point: outOf(to, 0, LOOP / 2) }
+  }
 }
 
 /** Whether a line goes to the left of one of its ends, or up from it where it leaves at the side. */
-export function goesBack(
+export const goesBack = (
   ends: { readonly from: EndAt; readonly to: EndAt },
   bends: readonly Point[],
-  end: "from" | "to",
-) {
-  const { point, side } = ends[end];
-  const other = ends[end === "from" ? "to" : "from"].point;
-  const next = bends.at(end === "from" ? 0 : -1) ?? other;
-  return side === "top" || side === "bottom"
-    ? next.x < point.x
-    : next.y < point.y;
+  end: 'from' | 'to'
+) => {
+  const { point, side } = ends[end]
+  const other = ends[end === 'from' ? 'to' : 'from'].point
+  const next = bends.at(end === 'from' ? 0 : -1) ?? other
+  return side === 'top' || side === 'bottom' ? next.x < point.x : next.y < point.y
 }
 
-const NO_SHIFT: Shift = { from: 0, to: 0 };
+const NO_SHIFT: Shift = { from: 0, to: 0 }
 
 /**
  * How the ends of lines are moved that meet a class or a table on one side, by the id of the line. There each end says
  * something, so none may lie on another, in the order in which they come. Lines of inheritance meet in one point, as UML
  * draws them.
  */
-export function shiftsOf({
-  nodes,
-  edges,
-}: Pick<Canvas, "nodes" | "edges">): ReadonlyMap<string, Shift> {
-  const boxes = new Map(nodes.map((node) => [node.id, node]));
-  const sides = new Map<
-    string,
-    { edge: CanvasEdge; end: keyof Shift; toward: number; sign: string }[]
-  >();
-  for (const edge of edges)
-    for (const end of ["from", "to"] as const) {
-      const isFrom = end === "from";
-      const box = boxes.get(isFrom ? edge.fromNode : edge.toNode);
-      const other = boxes.get(isFrom ? edge.toNode : edge.fromNode);
-      if (box?.type !== "shape" || !other || other === box) continue;
-      if (box.shape !== "class" && box.shape !== "entity") continue;
-      const side = isFrom ? edge.fromSide : edge.toSide;
-      const next = edge.bends.at(isFrom ? 0 : -1) ?? middleOf(other);
-      const key = `${box.id} ${side}`;
-      const sign = isFrom ? edge.fromEnd : edge.toEnd;
+export const shiftsOf = ({ nodes, edges }: Pick<Canvas, 'nodes' | 'edges'>): ReadonlyMap<string, Shift> => {
+  const boxes = new Map(nodes.map((node) => [node.id, node]))
+  const sides = new Map<string, { edge: CanvasEdge; end: keyof Shift; toward: number; sign: string }[]>()
+  for (const edge of edges) {
+    for (const end of ['from', 'to'] as const) {
+      const isFrom = end === 'from'
+      const box = boxes.get(isFrom ? edge.fromNode : edge.toNode)
+      const other = boxes.get(isFrom ? edge.toNode : edge.fromNode)
+      if (box?.type !== 'shape' || !other || other === box) {
+        continue
+      }
+      if (box.shape !== 'class' && box.shape !== 'entity') {
+        continue
+      }
+      const side = isFrom ? edge.fromSide : edge.toSide
+      const next = edge.bends.at(isFrom ? 0 : -1) ?? middleOf(other)
+      const key = `${box.id} ${side}`
+      const sign = isFrom ? edge.fromEnd : edge.toEnd
       sides.set(key, [
         ...(sides.get(key) ?? []),
         {
           edge,
           end,
-          toward: side === "top" || side === "bottom" ? next.x : next.y,
-          sign: sign === "triangle" ? sign : `${edge.id} ${end}`,
-        },
-      ]);
+          toward: side === 'top' || side === 'bottom' ? next.x : next.y,
+          sign: sign === 'triangle' ? sign : `${edge.id} ${end}`
+        }
+      ])
     }
-  const shifts = new Map<string, Shift>();
+  }
+  const shifts = new Map<string, Shift>()
   for (const [key, ends] of sides) {
-    const places = new Map<string, number[]>();
-    for (const { sign, toward } of ends)
-      places.set(sign, [...(places.get(sign) ?? []), toward]);
-    if (places.size < 2) continue;
-    const mean = (of: number[]) =>
-      of.reduce((sum, one) => sum + one, 0) / of.length;
-    const order = [...places]
-      .toSorted(([, one], [, other]) => mean(one) - mean(other))
-      .map(([sign]) => sign);
-    const [id, side] = key.split(" ");
-    const { width, height } = boxes.get(id)!;
-    const room = side === "top" || side === "bottom" ? width : height;
-    const step = Math.min(48, room / (order.length + 0.5));
-    for (const { edge, end, sign } of ends)
+    const places = new Map<string, number[]>()
+    for (const { sign, toward } of ends) {
+      places.set(sign, [...(places.get(sign) ?? []), toward])
+    }
+    if (places.size < 2) {
+      continue
+    }
+    const mean = (of: number[]) => of.reduce((sum, one) => sum + one, 0) / of.length
+    const order = [...places].toSorted(([, one], [, other]) => mean(one) - mean(other)).map(([sign]) => sign)
+    const [id, side] = key.split(' ')
+    const { width, height } = boxes.get(id)!
+    const room = side === 'top' || side === 'bottom' ? width : height
+    const step = Math.min(48, room / (order.length + 0.5))
+    for (const { edge, end, sign } of ends) {
       shifts.set(edge.id, {
         ...(shifts.get(edge.id) ?? NO_SHIFT),
-        [end]: (order.indexOf(sign) - (order.length - 1) / 2) * step,
-      });
+        [end]: (order.indexOf(sign) - (order.length - 1) / 2) * step
+      })
+    }
   }
-  return shifts;
+  return shifts
 }
 
 /** A line that leaves one side and reaches the other straight, and bends softly between them and at each of its bends. */
-export function curveBetween(
-  from: EndAt,
-  to: EndAt,
-  bends: readonly Point[] = [],
-): Curve {
-  const a = outOf(from, gaps[from.end] ?? 0);
-  const d = outOf(to, gaps[to.end] ?? 0);
+export const curveBetween = (from: EndAt, to: EndAt, bends: readonly Point[] = []): Curve => {
+  const a = outOf(from, gaps[from.end] ?? 0)
+  const d = outOf(to, gaps[to.end] ?? 0)
   if (bends.length > 0) {
     // It goes one way at every bend, so that it is straight beside the nodes it passes. One that leaves a side and comes
     // back to the same side goes along it.
-    const isAlong = from.side === to.side;
-    const isUpright = (away[from.side].x === 0) !== isAlong;
-    const points = [a, ...bends, d];
+    const isAlong = from.side === to.side
+    const isUpright = (away[from.side].x === 0) !== isAlong
+    const points = [a, ...bends, d]
     const path = points.slice(1).map((next, index) => {
-      const last = points[index];
-      const { x, y } = halfway(last, next);
-      const reach = Math.max(
-        24,
-        0.7 *
-          (isUpright ? Math.abs(next.x - last.x) : Math.abs(next.y - last.y)),
-      );
+      const last = points[index]
+      const { x, y } = halfway(last, next)
+      const reach = Math.max(24, 0.7 * (isUpright ? Math.abs(next.x - last.x) : Math.abs(next.y - last.y)))
       const one =
-        isAlong && index === 0
-          ? outOf({ ...from, point: a }, reach)
-          : isUpright
-            ? { x: last.x, y }
-            : { x, y: last.y };
+        isAlong && index === 0 ? outOf({ ...from, point: a }, reach) : isUpright ? { x: last.x, y } : { x, y: last.y }
       const other =
         isAlong && index === bends.length
           ? outOf({ ...to, point: d }, reach)
           : isUpright
             ? { x: next.x, y }
-            : { x, y: next.y };
-      return ` C${at(one)} ${at(other)} ${at(next)}`;
-    });
-    const half = (bends.length - 1) / 2;
+            : { x, y: next.y }
+      return ` C${at(one)} ${at(other)} ${at(next)}`
+    })
+    const half = (bends.length - 1) / 2
     return {
-      path: `M${at(a)}${path.join("")}`,
-      middle: halfway(bends[Math.floor(half)], bends[Math.ceil(half)]),
-    };
+      path: `M${at(a)}${path.join('')}`,
+      middle: halfway(bends[Math.floor(half)], bends[Math.ceil(half)])
+    }
   }
-  const far = distance(from.point, to.point);
-  const isLoop = from.side === to.side && far <= LOOP;
+  const far = distance(from.point, to.point)
+  const isLoop = from.side === to.side && far <= LOOP
   // One that comes back on the side it leaves keeps near to it.
-  const most = from.side === to.side ? 48 : 160;
-  const reach = isLoop ? 56 : Math.min(most, Math.max(24, far / 2));
-  const b = outOf(from, reach);
-  const c = outOf(to, reach);
+  const most = from.side === to.side ? 48 : 160
+  const reach = isLoop ? 56 : Math.min(most, Math.max(24, far / 2))
+  const b = outOf(from, reach)
+  const c = outOf(to, reach)
   return {
     path: `M${at(a)} C${at(b)} ${at(c)} ${at(d)}`,
     middle: {
       x: (a.x + 3 * b.x + 3 * c.x + d.x) / 8,
-      y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8,
-    },
-  };
+      y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8
+    }
+  }
 }

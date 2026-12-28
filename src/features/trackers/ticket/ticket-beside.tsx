@@ -1,20 +1,21 @@
-import { IconButton, MoreMenu } from "../../../components/controls";
-import { KindMark, useTicketTask } from "../../../records/tracker";
-import { TicketActions } from "../ticket-menu";
-import { TicketBody } from "./body";
-import type { OfTicket } from "./of-ticket";
-import { TicketProperties, type TicketPropertiesProps } from "./properties";
-import styles from "./ticket-views.module.css";
+import type { FC } from 'react'
 
-export interface TicketBesideProps
-  extends OfTicket, Omit<TicketPropertiesProps, "onOpen"> {
-  readonly onOpenTab: () => void;
-  readonly onDelete: () => void;
-  readonly onClose: () => void;
+import { IconButton, MoreMenu } from '@components/controls'
+import { KindMark, useTicketTask } from '@records/tracker'
+import { ticketActions } from '../ticket-menu'
+import { TicketBody } from './body'
+import type { OfTicket } from './of-ticket'
+import { TicketProperties, type TicketPropertiesProps } from './properties'
+import styles from './ticket-views.module.css'
+
+export interface TicketBesideProps extends OfTicket, Omit<TicketPropertiesProps, 'onOpen'> {
+  readonly onOpenTab: () => void
+  readonly onDelete: () => void
+  readonly onClose: () => void
 }
 
 /** A ticket in a panel beside the board, so that both are in sight. */
-export function TicketBeside({
+export const TicketBeside: FC<TicketBesideProps> = ({
   items,
   onOpenItem,
   pulls,
@@ -22,10 +23,10 @@ export function TicketBeside({
   onDelete,
   onClose,
   ...of
-}: TicketBesideProps) {
-  const { work, summary, tracker, now, onOpen } = of;
-  const key = work.keyOf(summary);
-  const task = useTicketTask(tracker);
+}) => {
+  const { work, summary, tracker, now, onOpen } = of
+  const key = work.keyOf(summary)
+  const task = useTicketTask(tracker)
   return (
     <section aria-label={key} className={styles.beside}>
       <header className={styles.header}>
@@ -33,12 +34,11 @@ export function TicketBeside({
         <h2 className={`selectable ${styles.key}`}>{key}</h2>
         <IconButton icon="open" label="Open in a tab" onPress={onOpenTab} />
         <MoreMenu>
-          {TicketActions({
+          {ticketActions({
             work,
             ticket: summary,
-            onArrange: (properties) =>
-              task.mutate({ id: summary.id, do: "arrange", properties }),
-            onDelete,
+            onArrange: (properties) => task.mutate({ id: summary.id, do: 'arrange', properties }),
+            onDelete
           })}
         </MoreMenu>
         <IconButton icon="close" label="Close" onPress={onClose} />
@@ -55,12 +55,12 @@ export function TicketBeside({
                 items,
                 onOpen,
                 onOpenItem,
-                pulls,
+                pulls
               }}
             />
           </div>
         </TicketBody>
       </div>
     </section>
-  );
+  )
 }

@@ -1,36 +1,33 @@
-import { $, browser, expect } from "@wdio/globals";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { type AddressInfo, createServer } from "node:net";
-import { v7 as newId } from "uuid";
-import { enter } from "./enter";
-import { reload } from "./reload";
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { type AddressInfo, createServer } from 'node:net'
+import { $, browser, expect } from '@wdio/globals'
+import { v7 as newId } from 'uuid'
+
+import { enter } from './enter'
+import { reload } from './reload'
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>;
-  };
+    readonly invoke: (command: string, args: object) => Promise<unknown>
+  }
 }
 
 /** Calls a command as the page of the app does. */
 const call = (command: string, args: object) =>
   browser.execute(
-    (command, args) =>
-      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
     command,
-    args,
-  );
+    args
+  )
 
 /** Where the app of the tests writes the title of a page that runs, as no script can look into one. */
-const SAID = "/tmp/strander-e2e-page";
+const SAID = '/tmp/strander-e2e-page'
 
-const said = () =>
-  existsSync(SAID)
-    ? (JSON.parse(readFileSync(SAID, "utf8")) as Record<string, string>)
-    : undefined;
+const said = () => (existsSync(SAID) ? (JSON.parse(readFileSync(SAID, 'utf8')) as Record<string, string>) : undefined)
 
-const workspaceId = newId();
+const workspaceId = newId()
 
-const projectId = newId();
+const projectId = newId()
 
 /** Tries every way out that code has, at `web`, and says in the title of the page how each one ended. */
 const hostile = (web: string) => `<p id="shown">Before</p><script>
@@ -100,157 +97,145 @@ attempt("links", () => {
 });
 attempt("leave", () => { location.href = web + "/left" });
 setTimeout(() => { ended.seen = document.visibilityState; document.title = JSON.stringify(ended) }, 2500);
-</script>`;
+</script>`
 
 /** The longest that the window waited between two of its own steps, in some seconds. */
 const longestWait = () =>
   browser.execute(async () => {
-    let last = performance.now();
-    let longest = 0;
+    let last = performance.now()
+    let longest = 0
     const steps = setInterval(() => {
-      const now = performance.now();
-      longest = Math.max(longest, now - last);
-      last = now;
-    }, 20);
-    await new Promise((resolve) => setTimeout(resolve, 2500));
-    clearInterval(steps);
-    return longest;
-  });
+      const now = performance.now()
+      longest = Math.max(longest, now - last)
+      last = now
+    }, 20)
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    clearInterval(steps)
+    return longest
+  })
 
-describe("a page of HTML whose code runs", () => {
+describe('a page of HTML whose code runs', () => {
   // Stands for the web: a connection is enough to be heard, without a word.
-  let connections = 0;
+  let connections = 0
   const web = createServer((socket) => {
-    connections++;
-    socket.destroy();
-  });
+    connections++
+    socket.destroy()
+  })
 
   const run = async (name: string, html: string) => {
-    rmSync(SAID, { force: true });
-    const id = newId();
-    await call("create_item", {
+    rmSync(SAID, { force: true })
+    const id = newId()
+    await call('create_item', {
       workspaceId,
       projectId,
       id,
       folderId: null,
-      details: { title: name, content: { kind: "page", html } },
-    });
+      details: { title: name, content: { kind: 'page', html } }
+    })
     // What another file left open is not to be there.
-    await browser.execute(() => localStorage.clear());
-    await reload();
-    await enter(`Running ${workspaceId}`);
-    await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
-    await $(`.//*[@role="row"][contains(., "${name}")]`).click();
-    await $("button=Run").waitForDisplayed();
-    return id;
-  };
+    await browser.execute(() => localStorage.clear())
+    await reload()
+    await enter(`Running ${workspaceId}`)
+    await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click()
+    await $(`.//*[@role="row"][contains(., "${name}")]`).click()
+    await $('button=Run').waitForDisplayed()
+    return id
+  }
 
   before(async () => {
-    await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
-    await browser.switchToWindow("main");
-    await call("create_workspace", {
+    await new Promise<void>((resolve) => web.listen(0, '127.0.0.1', resolve))
+    await browser.switchToWindow('main')
+    await call('create_workspace', {
       id: workspaceId,
-      name: `Running ${workspaceId}`,
-    });
-    await call("create_project", {
+      name: `Running ${workspaceId}`
+    })
+    await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: "Checkout speed", description: "" },
-    });
-  });
+      details: { name: 'Checkout speed', description: '' }
+    })
+  })
 
   after(() => {
-    web.close();
-    rmSync(SAID, { force: true });
-  });
+    web.close()
+    rmSync(SAID, { force: true })
+  })
 
-  it("should reach nothing outside of itself, and run only when the person says so", async () => {
-    const { port } = web.address() as AddressInfo;
-    await run("Hostile", hostile(`http://127.0.0.1:${port}`));
-    await browser.pause(3000);
-    expect(said()).toBeUndefined();
+  it('should reach nothing outside of itself, and run only when the person says so', async () => {
+    const { port } = web.address() as AddressInfo
+    await run('Hostile', hostile(`http://127.0.0.1:${port}`))
+    await browser.pause(3000)
+    expect(said()).toBeUndefined()
 
-    await $("button=Run").click();
-    await browser.waitUntil(() => said() !== undefined, { timeout: 15_000 });
+    await $('button=Run').click()
+    await browser.waitUntil(() => said() !== undefined, { timeout: 15_000 })
 
     // First what matters most, so that nothing before it can end the test.
-    expect(connections).toBe(0);
+    expect(connections).toBe(0)
     // It is on screen when the window is, which it is not on a Mac that is locked. The build of the tests says otherwise in the page.
     const seen = await browser.execute(
-      () =>
-        Object.getOwnPropertyDescriptor(
-          Document.prototype,
-          "visibilityState",
-        )!.get!.call(document) as string,
-    );
-    expect(said()!.seen).toBe(seen);
+      () => Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState')!.get!.call(document) as string
+    )
+    expect(said()!.seen).toBe(seen)
     expect(said()).toMatchObject({
-      origin: "null",
-      tauri: "undefined",
-      ipc: "undefined",
-      handlers: "undefined",
-      isTauri: "undefined",
-      calls: "undefinedundefined",
-      clipboard: "undefined",
-      storage: "refused",
-      eval: "refused",
-      window: "null",
-      fetch: "refused",
-      tauriFetch: "refused",
-      app: "refused",
-      pages: "refused",
-      file: "refused",
-    });
+      origin: 'null',
+      tauri: 'undefined',
+      ipc: 'undefined',
+      handlers: 'undefined',
+      isTauri: 'undefined',
+      calls: 'undefinedundefined',
+      clipboard: 'undefined',
+      storage: 'refused',
+      eval: 'refused',
+      window: 'null',
+      fetch: 'refused',
+      tauriFetch: 'refused',
+      app: 'refused',
+      pages: 'refused',
+      file: 'refused'
+    })
     // Either refused or without effect, as the system has it.
-    expect(said()!.cookie).not.toContain("a=1");
+    expect(said()!.cookie).not.toContain('a=1')
     // A frame without an address would have a new one of everything that was taken from the page.
-    expect(["refused", "undefined"]).toContain(said()!.callsInFrame);
-    expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
-    await $("button=Stop").click();
-    await $("button=Run").waitForDisplayed();
-  });
+    expect(['refused', 'undefined']).toContain(said()!.callsInFrame)
+    expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//)
+    await $('button=Stop').click()
+    await $('button=Run').waitForDisplayed()
+  })
 
-  it("should refuse to run what was written since the person saw it", async () => {
-    const id = await run(
-      "Newer",
-      `<script>document.title = '{"runs": "yes"}'</script>`,
-    );
-    const place = { x: 0, y: 0, width: 200, height: 200 };
-    const page = { workspaceId, projectId, id, place };
+  it('should refuse to run what was written since the person saw it', async () => {
+    const id = await run('Newer', `<script>document.title = '{"runs": "yes"}'</script>`)
+    const place = { x: 0, y: 0, width: 200, height: 200 }
+    const page = { workspaceId, projectId, id, place }
     const ask = (revision: number) =>
       browser.execute(
         (args) =>
-          (window as unknown as Core).__TAURI_INTERNALS__
-            .invoke("run_page", { args })
-            .then(
-              () => "runs",
-              (error: unknown) => (error as { code: string }).code,
-            ),
-        { ...page, revision, isLight: false, project: null },
-      );
-    expect(await ask(2)).toBe("item.changed");
-    await browser.pause(1000);
-    expect(said()).toBeUndefined();
+          (window as unknown as Core).__TAURI_INTERNALS__.invoke('run_page', { args }).then(
+            () => 'runs',
+            (error: unknown) => (error as { code: string }).code
+          ),
+        { ...page, revision, isLight: false, project: null }
+      )
+    expect(await ask(2)).toBe('item.changed')
+    await browser.pause(1000)
+    expect(said()).toBeUndefined()
 
-    expect(await ask(1)).toBe("runs");
-    await browser.waitUntil(() => said()?.runs === "yes", { timeout: 5_000 });
-    await call("stop_page", {});
-  });
+    expect(await ask(1)).toBe('runs')
+    await browser.waitUntil(() => said()?.runs === 'yes', { timeout: 5_000 })
+    await call('stop_page', {})
+  })
 
-  it("should never hold the window, whatever the code does", async () => {
-    await run(
-      "Busy",
-      `<script>document.title = '{"runs": "yes"}'; setTimeout(() => { for (;;); }, 300)</script>`,
-    );
+  it('should never hold the window, whatever the code does', async () => {
+    await run('Busy', `<script>document.title = '{"runs": "yes"}'; setTimeout(() => { for (;;); }, 300)</script>`)
     // Without the code too, because a Mac that is locked slows the steps of a window down.
-    const before = await longestWait();
-    await $("button=Run").click();
-    await browser.waitUntil(() => said()?.runs === "yes", { timeout: 5_000 });
-    await browser.pause(500);
+    const before = await longestWait()
+    await $('button=Run').click()
+    await browser.waitUntil(() => said()?.runs === 'yes', { timeout: 5_000 })
+    await browser.pause(500)
 
-    expect(await longestWait()).toBeLessThan(before + 500);
+    expect(await longestWait()).toBeLessThan(before + 500)
 
-    await $("button=Stop").click();
-    await $("button=Run").waitForDisplayed();
-  });
-});
+    await $('button=Stop').click()
+    await $('button=Run').waitForDisplayed()
+  })
+})

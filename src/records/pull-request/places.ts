@@ -1,40 +1,39 @@
-import type { ReviewSpot } from "../../ipc/types/review-spot";
+import type { ReviewSpot } from '@ipc/types/review-spot'
 
 /** A pull request of a codebase. */
 export interface PullRequestPlace {
-  readonly codebaseId: string;
-  readonly number: number;
+  readonly codebaseId: string
+  readonly number: number
 }
 
-const TAB = /^pull-request:([^:]+):(\d+)$/;
+const TAB = /^pull-request:([^:]+):(\d+)$/
 
 /** The id of the tab of a pull request. No item has it, because theirs are UUIDs. */
-export const pullRequestTabId = ({ codebaseId, number }: PullRequestPlace) =>
-  `pull-request:${codebaseId}:${number}`;
+export const pullRequestTabId = ({ codebaseId, number }: PullRequestPlace) => `pull-request:${codebaseId}:${number}`
 
 /** The pull request whose tab has that id, or nothing for a tab of anything else. */
-export function pullRequestTabAt(id?: string): PullRequestPlace | undefined {
-  const [, codebaseId, number] = (id && TAB.exec(id)) || [];
-  return codebaseId ? { codebaseId, number: Number(number) } : undefined;
+export const pullRequestTabAt = (id?: string): PullRequestPlace | undefined => {
+  const [, codebaseId, number] = (id && TAB.exec(id)) || []
+  return codebaseId ? { codebaseId, number: Number(number) } : undefined
 }
 
 /** A comment that the person writes right now, which nobody keeps yet. */
 export interface OpenComment {
   /** That of the comment, also of one that is there already. */
-  readonly id: string;
-  readonly spot: ReviewSpot;
-  readonly text: string;
+  readonly id: string
+  readonly spot: ReviewSpot
+  readonly text: string
   /** The one that is changed, or nothing for a new one. */
-  readonly revision?: number;
+  readonly revision?: number
 }
 
 /** What a person looks at in a pull request. */
 export interface PullRequestView {
-  readonly part: "overview" | "commits" | "files";
+  readonly part: 'overview' | 'commits' | 'files'
   /** The way of the file that is chosen, or nothing for the first one. */
-  readonly path?: string;
+  readonly path?: string
   /** What they were writing stays while they look at something else. */
-  readonly writing?: readonly OpenComment[];
+  readonly writing?: readonly OpenComment[]
 }
 
-export const firstView: PullRequestView = { part: "overview" };
+export const firstView: PullRequestView = { part: 'overview' }

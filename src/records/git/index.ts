@@ -1,19 +1,6 @@
-export {
-  type ChangeColour,
-  changeWords,
-  colourOf,
-  coloursOf,
-  countsOf,
-  namesColour,
-} from "./changes";
-export { choose, type CommitDraft, emptyDraft, isChosen } from "./drafts";
-export {
-  groupsOf,
-  headWords,
-  type HistoryView,
-  shortHash,
-  wholeHistory,
-} from "./history";
+export { type ChangeColour, changeWords, colourOf, coloursOf, countsOf, namesColour } from './changes'
+export { choose, type CommitDraft, emptyDraft, isChosen } from './drafts'
+export { groupsOf, headWords, type HistoryView, shortHash, wholeHistory } from './history'
 export {
   type GitTask,
   type GitTasks,
@@ -29,6 +16,6 @@ export {
   useGitTasks,
   useWorktree,
   useWorktreeFile,
-  useWorktrees,
-} from "./queries";
-export { useSettled } from "./use-settled";
+  useWorktrees
+} from './queries'
+export { useSettled } from './use-settled'

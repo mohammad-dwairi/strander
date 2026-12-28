@@ -37,11 +37,11 @@
   fill: var(--line-control);
 }
 
-.sketch [data-meaning="doing"] {
+.sketch [data-meaning='doing'] {
   fill: var(--accent);
 }
 
-.sketch [data-meaning="done"] {
+.sketch [data-meaning='done'] {
   fill: var(--canvas-green);
 }
 
@@ -104,7 +104,7 @@
   height: 14px;
   border: 1px solid var(--line-field);
   border-radius: 50%;
-  content: "";
+  content: '';
 }
 
 .choice[data-selected]::before {

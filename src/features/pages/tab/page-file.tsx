@@ -1,32 +1,34 @@
-import { Banner } from "../../../components/controls";
-import type { ItemOfPlace } from "../../../ipc/types/item-of-place";
-import { useWriting, type Writings } from "../../../records/item";
-import { errorWords } from "../../../records/words";
-import { Html } from "./html";
-import styles from "./page-tab.module.css";
+import type { FC } from 'react'
+
+import { Banner } from '@components/controls'
+import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import { useWriting, type Writings } from '@records/item'
+import { errorWords } from '@records/words'
+import { Html } from './html'
+import styles from './page-tab.module.css'
 
 /** The most characters that the core takes, of which it says no more than that something is wrong. */
-const MOST = 300_000;
+const MOST = 300_000
 
 export interface PageFileProps {
-  readonly place: ItemOfPlace;
-  readonly writings: Writings;
+  readonly place: ItemOfPlace
+  readonly writings: Writings
 }
 
 /** What a page is made of, to write in. It saves itself like any other item. */
-export function PageFile({ place, writings }: PageFileProps) {
+export const PageFile: FC<PageFileProps> = ({ place, writings }) => {
   const { writing, failure, onRetry } = useWriting(place, writings, {
-    endsHere: true,
-  });
-  const content = writing?.draft.content;
-  if (content && content.kind !== "page") return null;
-  const isTooLong = content && content.html.trim().length > MOST;
+    endsHere: true
+  })
+  const content = writing?.draft.content
+  if (content && content.kind !== 'page') {
+    return null
+  }
+  const isTooLong = content && content.html.trim().length > MOST
   return (
     <div className={styles.file}>
       {isTooLong ? (
-        <Banner>
-          {errorWords({ kind: "user", code: "page.too-large", message: "" })}
-        </Banner>
+        <Banner>{errorWords({ kind: 'user', code: 'page.too-large', message: '' })}</Banner>
       ) : (
         failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>
       )}
@@ -34,14 +36,14 @@ export function PageFile({ place, writings }: PageFileProps) {
         <Html
           text={content.html}
           onChange={(html) => {
-            const { draft } = writings.all().get(place.id) ?? writing;
+            const { draft } = writings.all().get(place.id) ?? writing
             writings.change(place.id, {
               ...draft,
-              content: { kind: "page", html },
-            });
+              content: { kind: 'page', html }
+            })
           }}
         />
       )}
     </div>
-  );
+  )
 }

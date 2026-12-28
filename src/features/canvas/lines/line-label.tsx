@@ -1,18 +1,22 @@
-import { WritingField } from "../../../components/controls";
-import type { CanvasEdge } from "../../../ipc/types/canvas-edge";
-import type { Point } from "../../../records/canvas";
-import styles from "../board/board.module.css";
+import type { FC } from 'react'
+
+import { WritingField } from '@components/controls'
+import type { CanvasEdge } from '@ipc/types/canvas-edge'
+import type { Point } from '@records/canvas'
+import styles from '../board/board.module.css'
 
 export interface LineLabelProps {
-  readonly edge: CanvasEdge;
-  readonly at: Point;
-  readonly isEditing: boolean;
-  readonly onChange: (label: string) => void;
+  readonly edge: CanvasEdge
+  readonly at: Point
+  readonly isEditing: boolean
+  readonly onChange: (label: string) => void
 }
 
 /** What a line says, on its middle. */
-export function LineLabel({ edge, at, isEditing, onChange }: LineLabelProps) {
-  if (!edge.label && !isEditing) return null;
+export const LineLabel: FC<LineLabelProps> = ({ edge, at, isEditing, onChange }) => {
+  if (!edge.label && !isEditing) {
+    return null
+  }
   return (
     <div
       data-part={edge.id}
@@ -36,5 +40,5 @@ export function LineLabel({ edge, at, isEditing, onChange }: LineLabelProps) {
         edge.label
       )}
     </div>
-  );
+  )
 }

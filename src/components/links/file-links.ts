@@ -1,91 +1,86 @@
-import { createContext } from "react";
+import { createContext } from 'react'
 
-const START = "strander://code/";
+const START = 'strander://code/'
 
 /**
  * What a link to a file of the code leads to: the name of the folder of a codebase, and the way in it, such as
  * `shop/src/Price.java`. Nothing for every other address, and for a name with signs that nobody sees. What follows "?" and
  * "#" says which lines of it: see `linesAt`.
  */
-export function fileOf(href = ""): string | undefined {
-  if (!href.startsWith(START)) return undefined;
+export const fileOf = (href = ''): string | undefined => {
+  if (!href.startsWith(START)) {
+    return undefined
+  }
   try {
-    const [way] = href.split(/[?#]/);
+    const [way] = href.split(/[?#]/)
     const steps = way
       .slice(START.length)
-      .split("/")
-      .map((step) => decodeURIComponent(step));
-    const isWay = steps.every(
-      (step) => !["", ".", ".."].includes(step) && !/[/\p{C}]/u.test(step),
-    );
-    return isWay && steps.length > 1 ? steps.join("/") : undefined;
+      .split('/')
+      .map((step) => decodeURIComponent(step))
+    const isWay = steps.every((step) => !['', '.', '..'].includes(step) && !/[/\p{C}]/u.test(step))
+    return isWay && steps.length > 1 ? steps.join('/') : undefined
   } catch {
-    return undefined;
+    return undefined
   }
 }
 
-const LINES = /#L([1-9]\d{0,6})(?:-L?([1-9]\d{0,6}))?$/;
+const LINES = /#L([1-9]\d{0,6})(?:-L?([1-9]\d{0,6}))?$/
 
-const AT = /([?&])at=([\da-f]{40}|[\da-f]{64})(?=[&#]|$)/;
+const AT = /([?&])at=([\da-f]{40}|[\da-f]{64})(?=[&#]|$)/
 
 /** The lines that a link to a file is about, such as `#L18-L23`, and the commit that they were counted in, `?at=…`. */
 export interface LinesAt {
-  readonly from: number;
-  readonly to: number;
-  readonly commit?: string;
+  readonly from: number
+  readonly to: number
+  readonly commit?: string
 }
 
-export function linesAt(href = ""): LinesAt | undefined {
-  const [, first, last = first] = LINES.exec(href) ?? [];
-  if (!first || Number(last) < Number(first)) return undefined;
-  return { from: Number(first), to: Number(last), commit: AT.exec(href)?.[2] };
+export const linesAt = (href = ''): LinesAt | undefined => {
+  const [, first, last = first] = LINES.exec(href) ?? []
+  if (!first || Number(last) < Number(first)) {
+    return undefined
+  }
+  return { from: Number(first), to: Number(last), commit: AT.exec(href)?.[2] }
 }
 
 /** The address with other lines, and with all else that it says. */
-export function withLines(href: string, { from, to, commit }: LinesAt) {
-  const [way] = href.split("#");
-  const [file, ...asked] = way.split(/[?&]/).filter((part) => part);
-  const says = [
-    ...asked.filter((part) => !part.startsWith("at=")),
-    ...(commit ? [`at=${commit}`] : []),
-  ];
-  const lines = from === to ? `L${from}` : `L${from}-L${to}`;
-  return `${file}${says.length > 0 ? `?${says.join("&")}` : ""}#${lines}`;
+export const withLines = (href: string, { from, to, commit }: LinesAt) => {
+  const [way] = href.split('#')
+  const [file, ...asked] = way.split(/[?&]/).filter((part) => part)
+  const says = [...asked.filter((part) => !part.startsWith('at=')), ...(commit ? [`at=${commit}`] : [])]
+  const lines = from === to ? `L${from}` : `L${from}-L${to}`
+  return `${file}${says.length > 0 ? `?${says.join('&')}` : ''}#${lines}`
 }
 
 /** The address of a link to a file. It is an ordinary link of Markdown, so another program shows it as one. */
-export const fileAddress = (file: string) =>
-  START + file.split("/").map(encodeURIComponent).join("/");
+export const fileAddress = (file: string) => START + file.split('/').map(encodeURIComponent).join('/')
 
-export const nameOfFile = (file: string) =>
-  file.slice(file.lastIndexOf("/") + 1);
+export const nameOfFile = (file: string) => file.slice(file.lastIndexOf('/') + 1)
 
 /** `unlinked` when no codebase of that name is linked to the project. */
-export type FileState = "there" | "gone" | "unlinked";
+export type FileState = 'there' | 'gone' | 'unlinked'
 
 /** What stands after the words of a link to a file: the way to it when they do not say it, and that it is gone. */
-export function noteOf(file: string, words: string, state?: FileState) {
-  const slash = file.indexOf("/");
-  const says = [file, file.slice(slash + 1), nameOfFile(file)].includes(words);
+export const noteOf = (file: string, words: string, state?: FileState) => {
+  const slash = file.indexOf('/')
+  const says = [file, file.slice(slash + 1), nameOfFile(file)].includes(words)
   const notes = [
     ...(says ? [] : [file]),
-    ...(state === "gone" ? ["the file is gone"] : []),
-    ...(state === "unlinked"
-      ? [`${file.slice(0, slash)} is not linked to this project`]
-      : []),
-  ];
-  return notes.length > 0 ? ` (${notes.join(", ")})` : "";
+    ...(state === 'gone' ? ['the file is gone'] : []),
+    ...(state === 'unlinked' ? [`${file.slice(0, slash)} is not linked to this project`] : [])
+  ]
+  return notes.length > 0 ? ` (${notes.join(', ')})` : ''
 }
 
 /** What the links to files in a text can do where it is shown. */
 export interface FileLinks {
   /** What is known of the files that were asked about. */
-  readonly states: ReadonlyMap<string, FileState>;
+  readonly states: ReadonlyMap<string, FileState>
   /** Has these looked for from now on. */
-  readonly ask: (files: readonly string[]) => void;
+  readonly ask: (files: readonly string[]) => void
   /** Shows a file in Strander, with the cursor in a line where one is named. */
-  readonly open: (file: string, line?: number) => void;
+  readonly open: (file: string, line?: number) => void
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */
-export const FileLinksContext = createContext<FileLinks | undefined>(undefined);
+export const FileLinksContext = createContext<FileLinks | undefined>(undefined)

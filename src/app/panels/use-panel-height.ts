@@ -1,10 +1,10 @@
-import { useKeptSize } from "./panel-widths";
+import { useKeptSize } from './panel-widths'
 
 /** The same for the height of a panel at the bottom. */
-const LOWEST = 120;
+const LOWEST = 120
 
-const HIGHEST = 1200;
+const HIGHEST = 1200
 
 /** How high the person made a panel at the bottom on this Mac, or its first height. */
-export const usePanelHeight = (panel: "terminal" | "git", first: number) =>
-  useKeptSize(`height-${panel}`, first, LOWEST, HIGHEST);
+export const usePanelHeight = (panel: 'terminal' | 'git', first: number) =>
+  useKeptSize(`height-${panel}`, first, LOWEST, HIGHEST)

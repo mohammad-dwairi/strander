@@ -1,2 +1,2 @@
-export { ChangePage } from "./change";
-export { ActivityPanel } from "./panel";
+export { ChangePage } from './change'
+export { ActivityPanel } from './panel'

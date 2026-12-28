@@ -1,7 +1,1 @@
-export {
-  documentCopy,
-  usePrint,
-  useSaveCopy,
-  useSavePage,
-  useWhenRead,
-} from "./queries";
+export { documentCopy, usePrint, useSaveCopy, useSavePage, useWhenRead } from './queries'

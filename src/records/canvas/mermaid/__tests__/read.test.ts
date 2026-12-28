@@ -1,82 +1,68 @@
-import { describe, expect, it } from "vitest";
-import { isGraph } from "../../../../components/diagram-text/source";
-import type { ShapeNode } from "../../../../ipc/types/shape-node";
-import { doTouch, isWithin } from "../../geometry/box";
-import type { Parts } from "../../state/parts";
-import { readDiagram } from "../read";
+import { describe, expect, it } from 'vitest'
 
-const shapesOf = ({ nodes }: Parts) =>
-  nodes.filter((node) => node.type === "shape");
+import { isGraph } from '@components/diagram-text/source'
+import type { ShapeNode } from '@ipc/types/shape-node'
+import { doTouch, isWithin } from '../../geometry/box'
+import type { Parts } from '../../state/parts'
+import { readDiagram } from '../read'
 
-const groupsOf = ({ nodes }: Parts) =>
-  nodes.filter((node) => node.type === "group");
+const shapesOf = ({ nodes }: Parts) => nodes.filter((node) => node.type === 'shape')
 
-const named = (canvas: Parts, name: string) =>
-  shapesOf(canvas).find((node) => node.name === name)!;
+const groupsOf = ({ nodes }: Parts) => nodes.filter((node) => node.type === 'group')
+
+const named = (canvas: Parts, name: string) => shapesOf(canvas).find((node) => node.name === name)!
 
 /** Each line as the names that it joins, with what it says. */
-function linesOf(canvas: Parts) {
+const linesOf = (canvas: Parts) => {
   const names = new Map(
     canvas.nodes.map((node) => [
       node.id,
-      node.type === "group"
-        ? node.label
-        : (node as ShapeNode).name || (node as ShapeNode).shape,
-    ]),
-  );
-  return canvas.edges.map(
-    ({ fromNode, toNode, fromEnd, toEnd, style, label }) =>
-      [
-        names.get(fromNode),
-        fromEnd,
-        style,
-        toEnd,
-        names.get(toNode),
-        ...(label ? [label] : []),
-      ].join(" "),
-  );
+      node.type === 'group' ? node.label : (node as ShapeNode).name || (node as ShapeNode).shape
+    ])
+  )
+  return canvas.edges.map(({ fromNode, toNode, fromEnd, toEnd, style, label }) =>
+    [names.get(fromNode), fromEnd, style, toEnd, names.get(toNode), ...(label ? [label] : [])].join(' ')
+  )
 }
 
-describe("a flowchart", () => {
-  it("should have a shape for each kind of bracket", () => {
+describe('a flowchart', () => {
+  it('should have a shape for each kind of bracket', () => {
     const canvas = readDiagram(
       `flowchart LR
         a([Begin]) --> b{Paid?} --> c[(Orders)]
         d[/Print/] & e((1)) --> f["A (long) name<br/>in two lines"]
-        g --> h@{ shape: cyl, label: "Kept" }`,
-    );
+        g --> h@{ shape: cyl, label: "Kept" }`
+    )
 
-    expect(
-      shapesOf(canvas).map(({ shape, name }) => `${shape}: ${name}`),
-    ).toEqual([
-      "terminal: Begin",
-      "decision: Paid?",
-      "database: Orders",
-      "data: Print",
-      "circle: 1",
-      "process: A (long) name\nin two lines",
-      "process: g",
-      "database: Kept",
-    ]);
-  });
+    expect(shapesOf(canvas).map(({ shape, name }) => `${shape}: ${name}`)).toEqual([
+      'terminal: Begin',
+      'decision: Paid?',
+      'database: Orders',
+      'data: Print',
+      'circle: 1',
+      'process: A (long) name\nin two lines',
+      'process: g',
+      'database: Kept'
+    ])
+  })
 
-  it("should have every kind of line, with its words", () => {
+  it('should have every kind of line, with its words', () => {
     const canvas = readDiagram(
-      `graph TD; a-->b; b -->|yes| c; c -- no --> d; d -.-> e; e --- f; f <--> g; g == so ==> h; a ~~~ h`,
-    );
+      `graph TD; a-->b; b -->|yes| c; c -- no --> d; d -.-> e; e --- f; f <--> g; g == so ==> h; a ~~~ h`
+    )
 
     expect(linesOf(canvas)).toEqual([
-      "a none solid arrow b",
-      "b none solid arrow c yes",
-      "c none solid arrow d no",
-      "d none dashed arrow e",
-      "e none solid none f",
-      "f arrow solid arrow g",
-      "g none solid arrow h so",
-    ]);
-  });
+      'a none solid arrow b',
+      'b none solid arrow c yes',
+      'c none solid arrow d no',
+      'd none dashed arrow e',
+      'e none solid none f',
+      'f arrow solid arrow g',
+      'g none solid arrow h so'
+    ])
+  })
 
-  it("should put what is in a subgraph into a group, and groups into each other", () => {
+  it('should put what is in a subgraph into a group, and groups into each other', () => {
     const canvas = readDiagram(
       `flowchart TB
         subgraph api [The service]
@@ -85,19 +71,19 @@ describe("a flowchart", () => {
           end
           orders --> db
         end
-        web --> api`,
-    );
-    const [service, data] = groupsOf(canvas);
+        web --> api`
+    )
+    const [service, data] = groupsOf(canvas)
 
-    expect(service.label).toBe("The service");
-    expect(isWithin(data, service)).toBe(true);
-    expect(isWithin(named(canvas, "DB"), data)).toBe(true);
-    expect(isWithin(named(canvas, "orders"), service)).toBe(true);
-    expect(doTouch(named(canvas, "web"), service)).toBe(false);
-    expect(linesOf(canvas)).toContain("web none solid arrow The service");
-  });
+    expect(service.label).toBe('The service')
+    expect(isWithin(data, service)).toBe(true)
+    expect(isWithin(named(canvas, 'DB'), data)).toBe(true)
+    expect(isWithin(named(canvas, 'orders'), service)).toBe(true)
+    expect(doTouch(named(canvas, 'web'), service)).toBe(false)
+    expect(linesOf(canvas)).toContain('web none solid arrow The service')
+  })
 
-  it("should leave out how something looks, and what a press on it does", () => {
+  it('should leave out how something looks, and what a press on it does', () => {
     const canvas = readDiagram(
       `---
 title: Styles
@@ -109,15 +95,15 @@ flowchart TD
   classDef hot fill:#f00
   style a fill:#f00
   click a "javascript:alert(1)"
-  linkStyle 0 stroke:#f00`,
-    );
+  linkStyle 0 stroke:#f00`
+    )
 
-    expect(linesOf(canvas)).toEqual(["a none solid arrow b"]);
-  });
-});
+    expect(linesOf(canvas)).toEqual(['a none solid arrow b'])
+  })
+})
 
-describe("a class diagram", () => {
-  it("should have classes with their rows, and what each line between them means", () => {
+describe('a class diagram', () => {
+  it('should have classes with their rows, and what each line between them means', () => {
     const canvas = readDiagram(
       `classDiagram
         class Payment { 
@@ -133,33 +119,33 @@ describe("a class diagram", () => {
         Order "1" *-- "1..*" Line : has
         Order o-- Note
         Order --> Payment
-        Order ..> Bank`,
-    );
+        Order ..> Bank`
+    )
 
-    expect(named(canvas, "Payment")).toMatchObject({
-      shape: "class",
-      stereotype: "interface",
+    expect(named(canvas, 'Payment')).toMatchObject({
+      shape: 'class',
+      stereotype: 'interface',
       fields: [],
-      methods: ["+pay(amount: Money) Receipt"],
-    });
-    expect(named(canvas, "Order")).toMatchObject({
-      fields: ["+lines: List<Line>"],
-      methods: ["+place() void"],
-    });
+      methods: ['+pay(amount: Money) Receipt']
+    })
+    expect(named(canvas, 'Order')).toMatchObject({
+      fields: ['+lines: List<Line>'],
+      methods: ['+place() void']
+    })
     expect(linesOf(canvas)).toEqual([
-      "Payment triangle dashed none Card",
-      "Animal triangle solid none Duck",
-      "Order diamond solid none Line has",
-      "Order hollowDiamond solid none Note",
-      "Order none solid open Payment",
-      "Order none dashed open Bank",
-    ]);
-    expect(canvas.edges[2]).toMatchObject({ fromLabel: "1", toLabel: "1..*" });
-  });
-});
+      'Payment triangle dashed none Card',
+      'Animal triangle solid none Duck',
+      'Order diamond solid none Line has',
+      'Order hollowDiamond solid none Note',
+      'Order none solid open Payment',
+      'Order none dashed open Bank'
+    ])
+    expect(canvas.edges[2]).toMatchObject({ fromLabel: '1', toLabel: '1..*' })
+  })
+})
 
-describe("tables", () => {
-  it("should have their columns, and how many rows belong to each other", () => {
+describe('tables', () => {
+  it('should have their columns, and how many rows belong to each other', () => {
     const canvas = readDiagram(
       `erDiagram
         CUSTOMER ||--o{ ORDER : places
@@ -167,22 +153,22 @@ describe("tables", () => {
         CUSTOMER {
           uuid id PK "never changes"
           string name
-        }`,
-    );
+        }`
+    )
 
-    expect(named(canvas, "CUSTOMER")).toMatchObject({
-      shape: "entity",
-      fields: ["id: uuid  PK", "name: string"],
-    });
+    expect(named(canvas, 'CUSTOMER')).toMatchObject({
+      shape: 'entity',
+      fields: ['id: uuid  PK', 'name: string']
+    })
     expect(linesOf(canvas)).toEqual([
-      "CUSTOMER one solid zeroOrMore ORDER places",
-      "ORDER oneOrMore dashed zeroOrOne ADDRESS goes to",
-    ]);
-  });
-});
+      'CUSTOMER one solid zeroOrMore ORDER places',
+      'ORDER oneOrMore dashed zeroOrOne ADDRESS goes to'
+    ])
+  })
+})
 
-describe("a state diagram", () => {
-  it("should begin and end within each state that has states", () => {
+describe('a state diagram', () => {
+  it('should begin and end within each state that has states', () => {
     const canvas = readDiagram(
       `stateDiagram-v2
         [*] --> Open
@@ -197,75 +183,63 @@ describe("a state diagram", () => {
           The money
           goes back
         end note
-        back --> [*]`,
-    );
+        back --> [*]`
+    )
 
     expect(
       shapesOf(canvas)
         .map(({ shape }) => shape)
-        .toSorted(),
-    ).toEqual([
-      "end",
-      "end",
-      "note",
-      "start",
-      "start",
-      "state",
-      "state",
-      "state",
-    ]);
-    expect(linesOf(canvas)).toContain("Open none solid arrow Paid pay");
-    expect(named(canvas, "The money\ngoes back").shape).toBe("note");
-    expect(isWithin(named(canvas, "Packing"), groupsOf(canvas)[0])).toBe(true);
-  });
-});
+        .toSorted()
+    ).toEqual(['end', 'end', 'note', 'start', 'start', 'state', 'state', 'state'])
+    expect(linesOf(canvas)).toContain('Open none solid arrow Paid pay')
+    expect(named(canvas, 'The money\ngoes back').shape).toBe('note')
+    expect(isWithin(named(canvas, 'Packing'), groupsOf(canvas)[0])).toBe(true)
+  })
+})
 
-describe("a text that is no diagram", () => {
-  it("should be told from one that is, also in a block of code", () => {
-    expect(isGraph("```mermaid\nflowchart TD\n  a --> b\n```")).toBe(true);
-    expect(isGraph("erDiagram\n  A ||--|| B : is")).toBe(true);
-    expect(isGraph("Graphs are nice.")).toBe(false);
-    expect(isGraph("pie title Pets")).toBe(false);
-  });
+describe('a text that is no diagram', () => {
+  it('should be told from one that is, also in a block of code', () => {
+    expect(isGraph('```mermaid\nflowchart TD\n  a --> b\n```')).toBe(true)
+    expect(isGraph('erDiagram\n  A ||--|| B : is')).toBe(true)
+    expect(isGraph('Graphs are nice.')).toBe(false)
+    expect(isGraph('pie title Pets')).toBe(false)
+  })
 
   it.each([
-    ["flowchart TD\n  a --> b\n  a --> ", /^Line 3: a line leads to nothing/],
-    ["flowchart TD\n  a[Open --> b", /^Line 2: “\[Open/],
-    ["flowchart TD\n  subgraph one\n  a --> b", /“one” has no “end”/],
-    ["classDiagram\n  class A {\n  +x", /^Line 2: the class “A” has no “}”/],
-    ["classDiagram\n  what is this", /^Line 2: “what is this” is no class/],
-    ["erDiagram\n  A {\n  id\n  }", /^Line 3: “id” is no column/],
-    ["stateDiagram-v2\n  }", /^Line 2: “}” closes no state/],
-    ["flowchart TD", /nothing in this diagram/],
-    ["pie\n  a: 1", /^Line 1: a diagram begins with/],
+    ['flowchart TD\n  a --> b\n  a --> ', /^Line 3: a line leads to nothing/],
+    ['flowchart TD\n  a[Open --> b', /^Line 2: “\[Open/],
+    ['flowchart TD\n  subgraph one\n  a --> b', /“one” has no “end”/],
+    ['classDiagram\n  class A {\n  +x', /^Line 2: the class “A” has no “}”/],
+    ['classDiagram\n  what is this', /^Line 2: “what is this” is no class/],
+    ['erDiagram\n  A {\n  id\n  }', /^Line 3: “id” is no column/],
+    ['stateDiagram-v2\n  }', /^Line 2: “}” closes no state/],
+    ['flowchart TD', /nothing in this diagram/],
+    ['pie\n  a: 1', /^Line 1: a diagram begins with/],
     [
-      `flowchart TD\n${Array.from({ length: 501 }, (_, at) => `n${at}`).join("\n")}`,
-      /^Line 502: a canvas has room for 500 parts/,
-    ],
-  ])("should say which line is wrong: %#", (text, message) => {
-    expect(() => readDiagram(text)).toThrow(message);
-  });
+      `flowchart TD\n${Array.from({ length: 501 }, (_, at) => `n${at}`).join('\n')}`,
+      /^Line 502: a canvas has room for 500 parts/
+    ]
+  ])('should say which line is wrong: %#', (text, message) => {
+    expect(() => readDiagram(text)).toThrow(message)
+  })
 
-  it("should be refused soon when it is made to take long", () => {
-    const start = performance.now();
+  it('should be refused soon when it is made to take long', () => {
+    const start = performance.now()
     for (const line of [
-      `a${" -".repeat(900)}`,
-      `a -- ${"- ".repeat(900)}`,
-      `a[${"[".repeat(1900)}`,
-      `"${'" "'.repeat(400)}`,
-    ])
-      for (const kind of [
-        "flowchart TD",
-        "classDiagram",
-        "erDiagram",
-        "stateDiagram-v2",
-      ])
+      `a${' -'.repeat(900)}`,
+      `a -- ${'- '.repeat(900)}`,
+      `a[${'['.repeat(1900)}`,
+      `"${'" "'.repeat(400)}`
+    ]) {
+      for (const kind of ['flowchart TD', 'classDiagram', 'erDiagram', 'stateDiagram-v2']) {
         try {
-          readDiagram(`${kind}\n${line}`);
+          readDiagram(`${kind}\n${line}`)
         } catch {
           // Whatever it says of it, it has to say it soon.
         }
+      }
+    }
 
-    expect(performance.now() - start).toBeLessThan(1_000);
-  });
-});
+    expect(performance.now() - start).toBeLessThan(1_000)
+  })
+})

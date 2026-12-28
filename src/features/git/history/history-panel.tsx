@@ -1,36 +1,34 @@
-import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
-import { IconButton, MenuItem, MoreMenu } from "../../../components/controls";
-import type { CodebaseOfProject } from "../../../ipc/types/codebase-of-project";
-import type { CodeFiles, PlaceOfWorktree } from "../../../records/codebase";
-import {
-  type HistoryView,
-  useAllowWorktrees,
-  useGitTasks,
-} from "../../../records/git";
-import { GitError } from "../problem";
-import { CommitsView } from "./commits-view";
-import styles from "./history-panel.module.css";
-import { WorktreesView } from "./worktrees-view";
+import type { FC } from 'react'
+import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+
+import { IconButton, MenuItem, MoreMenu } from '@components/controls'
+import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { CodeFiles, PlaceOfWorktree } from '@records/codebase'
+import { type HistoryView, useAllowWorktrees, useGitTasks } from '@records/git'
+import { GitError } from '../problem'
+import { CommitsView } from './commits-view'
+import styles from './history-panel.module.css'
+import { WorktreesView } from './worktrees-view'
 
 export interface HistoryPanelProps {
-  readonly codebase: CodebaseOfProject;
+  readonly codebase: CodebaseOfProject
   /** Whether the person lets Strander read the worktrees of the repository. */
-  readonly readsWorktrees: boolean;
-  readonly files: CodeFiles;
-  readonly view: HistoryView;
-  readonly onView: (view: HistoryView) => void;
-  readonly now: Date;
+  readonly readsWorktrees: boolean
+  readonly files: CodeFiles
+  readonly view: HistoryView
+  readonly onView: (view: HistoryView) => void
+  readonly now: Date
   /** Shows what a commit changed in a file. */
-  readonly onOpen: (commit: string, path: string) => void;
+  readonly onOpen: (commit: string, path: string) => void
   /** Shows what was changed in a file of a worktree. */
-  readonly onOpenInWorktree: (worktree: PlaceOfWorktree, path: string) => void;
+  readonly onOpenInWorktree: (worktree: PlaceOfWorktree, path: string) => void
   /** Asks what a new pull request of the checked-out branch says, where these are turned on. */
-  readonly onCreatePull?: () => void;
-  readonly onHide: () => void;
+  readonly onCreatePull?: () => void
+  readonly onHide: () => void
 }
 
 /** The commits of a codebase, or the worktrees of its repository. */
-export function HistoryPanel({
+export const HistoryPanel: FC<HistoryPanelProps> = ({
   codebase,
   readsWorktrees,
   files,
@@ -40,11 +38,11 @@ export function HistoryPanel({
   onOpen,
   onOpenInWorktree,
   onCreatePull,
-  onHide,
-}: HistoryPanelProps) {
-  const tasks = useGitTasks(codebase, files);
-  const allow = useAllowWorktrees(codebase);
-  const hasWorktrees = view.hasWorktrees ?? false;
+  onHide
+}) => {
+  const tasks = useGitTasks(codebase, files)
+  const allow = useAllowWorktrees(codebase)
+  const hasWorktrees = view.hasWorktrees ?? false
   return (
     <section aria-label="Git" className={styles.panel}>
       <header className={styles.header}>
@@ -53,10 +51,8 @@ export function HistoryPanel({
           aria-label="View"
           selectionMode="single"
           disallowEmptySelection
-          selectedKeys={[hasWorktrees ? "worktrees" : "commits"]}
-          onSelectionChange={(keys) =>
-            onView({ ...view, hasWorktrees: keys.has("worktrees") })
-          }
+          selectedKeys={[hasWorktrees ? 'worktrees' : 'commits']}
+          onSelectionChange={(keys) => onView({ ...view, hasWorktrees: keys.has('worktrees') })}
           className={styles.views}
         >
           <ToggleButton id="commits" className={styles.view}>
@@ -67,14 +63,11 @@ export function HistoryPanel({
           </ToggleButton>
         </ToggleButtonGroup>
         <p role="status" className={styles.doing}>
-          {tasks.current?.do === "fetch" && "Fetching…"}
+          {tasks.current?.do === 'fetch' && 'Fetching…'}
         </p>
         {hasWorktrees && readsWorktrees && (
           <MoreMenu>
-            <MenuItem
-              name="Stop reading worktrees"
-              onAction={() => allow.mutate(false)}
-            />
+            <MenuItem name="Stop reading worktrees" onAction={() => allow.mutate(false)} />
           </MoreMenu>
         )}
         <IconButton icon="minus" label="Hide Git" onPress={onHide} />
@@ -105,5 +98,5 @@ export function HistoryPanel({
         />
       )}
     </section>
-  );
+  )
 }

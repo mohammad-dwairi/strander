@@ -1,1 +1,1 @@
-export { Sequence } from "./sequence";
+export { Sequence } from './sequence'

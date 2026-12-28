@@ -69,12 +69,12 @@
 }
 
 /* The day of what is for today is there for who wants to change it. */
-.row [data-tone="waiting"] {
+.row [data-tone='waiting'] {
   opacity: 0;
 }
 
-.row:hover [data-tone="waiting"],
-.row [data-tone="waiting"]:is([data-focus-visible], [aria-expanded="true"]) {
+.row:hover [data-tone='waiting'],
+.row [data-tone='waiting']:is([data-focus-visible], [aria-expanded='true']) {
   opacity: 1;
 }
 

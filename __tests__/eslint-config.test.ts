@@ -1,51 +1,68 @@
 // @vitest-environment node
-import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { ESLint } from 'eslint'
+import { describe, expect, it } from 'vitest'
 
-const eslint = new ESLint();
+const eslint = new ESLint()
 
-/** The rules that `code` breaks as the file `path`. */
-async function broken(path: string, code: string) {
-  const [result] = await eslint.lintText(code, { filePath: path });
-  return result.messages.map((message) => message.ruleId);
+/** The rules that `code` breaks in the place of the file `path`, which has to be there for the rules that read types. */
+const broken = async (path: string, code: string) => {
+  const [result] = await eslint.lintText(code, { filePath: path })
+  return result.messages.map((message) => message.ruleId)
 }
 
-const imports = "no-restricted-imports";
+const imports = 'no-restricted-imports'
 
-describe("the import rules", () => {
+const COMPONENT = 'src/components/controls/icon/icon.tsx'
+
+const QUERY = 'src/records/project/queries/use-projects.ts'
+
+const RECORD = 'src/records/project/index.ts'
+
+const VIEW = 'src/features/projects/index.ts'
+
+const FRAME = 'src/app/start/app.tsx'
+
+const COMMANDS = 'src/ipc/commands.ts'
+
+describe('the import rules', () => {
   it.each([
-    ["src/components/Icon.tsx", "../features/projects/queries"],
-    ["src/components/Icon.tsx", "../ipc/commands"],
-    ["src/components/Icon.tsx", "@tanstack/react-query"],
-    ["src/features/projects/Today.tsx", "../../ipc/commands"],
-    ["src/features/projects/Today.tsx", "../../app/App"],
-    ["src/features/projects/queries.ts", "@tauri-apps/api/core"],
-    ["src/app/App.tsx", "@tauri-apps/api/core"],
-    ["src/ipc/commands.ts", "@tauri-apps/api/event"],
-    ["src/ipc/commands.ts", "../app/App"],
-  ])("should refuse in %s an import of %s", async (path, source) => {
-    expect(await broken(path, `import "${source}";`)).toContain(imports);
-  });
+    [COMPONENT, '@records/project'],
+    [COMPONENT, '@features/projects'],
+    [COMPONENT, '@ipc/commands'],
+    [COMPONENT, '@tanstack/react-query'],
+    [RECORD, '@features/projects'],
+    [RECORD, '@ipc/commands'],
+    [RECORD, '@tanstack/react-query'],
+    [QUERY, '@tauri-apps/api/core'],
+    [QUERY, '@app/start'],
+    [VIEW, '@ipc/commands'],
+    [VIEW, '@app/start'],
+    [VIEW, '@records/project/queries'],
+    [VIEW, '../../../ipc/commands'],
+    [FRAME, '@tauri-apps/api/core'],
+    [FRAME, '@features/projects/dialogs'],
+    [COMMANDS, '@tauri-apps/api/event'],
+    [COMMANDS, '@app/start']
+  ])('should refuse in %s an import of %s', async (path, source) => {
+    expect(await broken(path, `import '${source}'\n`)).toContain(imports)
+  })
 
   it.each([
-    ["src/features/projects/queries.ts", "../../ipc/commands"],
-    ["src/features/projects/Today.tsx", "../../ipc/types/Project"],
-    ["src/features/projects/Today.tsx", "../../components/Icon"],
-    ["src/ipc/commands.ts", "@tauri-apps/api/core"],
-  ])("should allow in %s an import of %s", async (path, source) => {
-    expect(await broken(path, `import "${source}";`)).toEqual([]);
-  });
+    [QUERY, '@ipc/commands'],
+    [QUERY, '@tanstack/react-query'],
+    [VIEW, '@ipc/types/project'],
+    [VIEW, '@records/project'],
+    [VIEW, '@components/controls'],
+    [FRAME, '@features/projects'],
+    [COMMANDS, '@tauri-apps/api/core']
+  ])('should allow in %s an import of %s', async (path, source) => {
+    expect(await broken(path, `import '${source}'\n`)).toEqual([])
+  })
 
-  it("should refuse a dynamic import and raw HTML", async () => {
-    const path = "src/app/App.tsx";
-    const syntax = "no-restricted-syntax";
+  it('should refuse a dynamic import and raw HTML', async () => {
+    const syntax = 'no-restricted-syntax'
 
-    expect(await broken(path, `import("x");`)).toContain(syntax);
-    expect(
-      await broken(
-        path,
-        `export const a = <p dangerouslySetInnerHTML={{ __html: "" }} />;`,
-      ),
-    ).toContain(syntax);
-  });
-});
+    expect(await broken(FRAME, `void import('x')\n`)).toContain(syntax)
+    expect(await broken(FRAME, `export const a = <p dangerouslySetInnerHTML={{ __html: '' }} />\n`)).toContain(syntax)
+  })
+})

@@ -1,1 +1,1 @@
-export { usePins, useSetPin } from "./queries";
+export { usePins, useSetPin } from './queries'

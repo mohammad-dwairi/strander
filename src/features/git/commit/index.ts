@@ -1,1 +1,1 @@
-export { CommitPanel } from "./commit-panel";
+export { CommitPanel } from './commit-panel'
