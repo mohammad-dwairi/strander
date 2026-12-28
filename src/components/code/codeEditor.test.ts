@@ -124,7 +124,6 @@ describe("the code editor on both sides of the page", () => {
     const rollBack = { code: "KeyZ", metaKey: true, altKey: true };
     for (const [key, held] of [
       ["F7", {}],
-      ["F7", {}],
       ["z", rollBack],
     ] as const)
       second.dispatchEvent(

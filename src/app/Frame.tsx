@@ -24,6 +24,7 @@ import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { ItemLinks } from "./ItemLinks";
 import { FileMenu } from "../features/code/FileMenu";
+import { FilePath } from "../features/code/FilePath";
 import { BlameItem, FilePage, FileState } from "../features/code/FilePage";
 import {
   codebaseName,
@@ -643,6 +644,8 @@ export function Frame({
     if (!isSplit || side === at) return;
     keepSpot();
     places.goToSide(side);
+    const code = codeTabAt(openSides[side]?.itemId);
+    if (code) openCodebase(code.codebaseId);
   };
   const otherSide = at === 0 ? 1 : 0;
   /** Shows something on the other side of the page, which is there from then on. */
@@ -803,21 +806,28 @@ export function Frame({
         title: listWords(what).many,
       };
     const code = codeTabAt(id);
-    if (code)
-      return codebaseOf(id)
+    if (code) {
+      const its = codebaseOf(id);
+      return its
         ? {
             id,
             icon: <FileIcon name={nameOf(code.path)} />,
             title: `${codeTitle(
               code.path,
-              places.tabs.flatMap((id) => codeTabAt(id)?.path ?? []),
+              places.tabs.flatMap((id) => {
+                const other = codeTabAt(id);
+                return other?.codebaseId === code.codebaseId ? other.path : [];
+              }),
             )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : code.worktree ? `, ${code.worktree.name}` : ""}`,
+            // With one codebase there is nothing to tell apart.
+            of: codebases.data!.length > 1 ? codebaseName(its) : undefined,
             change:
               code.codebaseId === codebase?.id && !code.commit && !code.worktree
                 ? namesColour(colours, ignored, code.path)
                 : undefined,
           }
         : undefined;
+    }
     const open = itemList.find((other) => other.id === id);
     return (
       open && {
@@ -1106,6 +1116,12 @@ export function Frame({
               )}
             </span>
           </header>
+        )}
+        {file && itemId && (
+          <FilePath
+            codebase={codebaseName(codebaseOf(itemId)!)}
+            path={file.path}
+          />
         )}
         <div
           ref={contentRefs[side]}
@@ -1628,8 +1644,11 @@ export function Frame({
         }
         list={listed && listWords(listed).many}
         way={
-          file && codebase
-            ? [codebaseName(codebase), ...file.path.split("/")]
+          file
+            ? [
+                codebaseName(codebaseOf(places.itemId!)!),
+                ...file.path.split("/"),
+              ]
             : (tracker.way ?? pull.way)
         }
         writings={writings}
