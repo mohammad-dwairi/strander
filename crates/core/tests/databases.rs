@@ -54,6 +54,8 @@ const HAS_PINS: u32 = 16;
 const HAS_PAGES: u32 = 17;
 /// The first version in which a document can have a look of its own.
 const HAS_LOOKS: u32 = 18;
+/// The first version in which that look says how wide it is.
+const HAS_WIDTHS: u32 = 20;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -88,6 +90,12 @@ fn scratch_with_a_look() -> Value {
     scratch
 }
 
+fn scratch_with_a_width() -> Value {
+    let mut scratch = scratch_with_a_look();
+    scratch["content"]["look"]["width"] = json!("wide");
+    scratch
+}
+
 /// Personal, which every person has.
 async fn personal(records: &Records) -> Id {
     records.list_workspaces().await.unwrap()[0].id
@@ -106,6 +114,22 @@ async fn check_look(records: &Records) {
     has(
         &read.unwrap(),
         &json!({"details": scratch_with_a_look(), "revision": 2}),
+    );
+}
+
+async fn fill_width(records: &Records) {
+    let width = details(scratch_with_a_width());
+    let change = records.change_item(personal(records).await, None, id(SCRATCH), 2, width);
+    change.await.unwrap();
+}
+
+async fn check_width(records: &Records) {
+    let read = records
+        .read_item(personal(records).await, None, id(SCRATCH))
+        .await;
+    has(
+        &read.unwrap(),
+        &json!({"details": scratch_with_a_width(), "revision": 3}),
     );
 }
 
@@ -165,6 +189,7 @@ async fn fill(records: &Records) {
     fill_pins(records).await;
     fill_page(records).await;
     fill_look(records).await;
+    fill_width(records).await;
 }
 
 async fn fill_announcements(records: &Records) {
@@ -480,7 +505,11 @@ async fn check(records: &Records, version: u32) {
         has(&written, &json!({"details": scratch(), "projectId": null}));
         fill_look(records).await;
     }
-    check_look(records).await;
+    if version < HAS_WIDTHS {
+        check_look(records).await;
+        fill_width(records).await;
+    }
+    check_width(records).await;
 
     assert_eq!(records.list_reminders(acme).await, Ok(vec![]));
     let reminders = records.list_reminders(mine).await.unwrap();
@@ -577,7 +606,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_LOOKS).await;
+    check(&records, HAS_WIDTHS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

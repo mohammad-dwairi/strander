@@ -38,6 +38,7 @@ pub(super) const STEPS: &[Step] = &[
     know_pages_of_html,
     know_looks,
     know_personal,
+    know_widths,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -225,6 +226,12 @@ fn know_pages_of_html(_: &Transaction<'_>) -> Result<(), RecordError> {
 
 /// A plan, a document and a scratch can say from now on how they look. One from before looks as the person has it for all.
 fn know_looks(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// The look of a plan, a document and a scratch can say from now on how wide it is. One from before is as wide as the person has
+/// it for all.
+fn know_widths(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 

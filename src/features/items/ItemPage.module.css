@@ -12,6 +12,7 @@
   --heading-font: var(--font-display);
   --heading-size: 25px;
   --subheading-size: 19px;
+  --column: 680px;
 
   position: relative;
   display: flex;
@@ -20,13 +21,22 @@
   gap: 24px;
   box-sizing: border-box;
   min-width: 0;
-  max-width: 760px;
+  max-width: calc(var(--column) + 80px);
   padding: 40px 40px 0;
+}
+
+/* It gets as wide as its place at most, so in a narrow one all of them are the same. */
+.page[data-width="wide"] {
+  --column: 960px;
+}
+
+.page[data-width="full"] {
+  --column: 100cqi;
 }
 
 /* The cable has the side of the text for itself, also before there is a strand in it, so that no text moves for the first one. */
 .page[data-cable] {
-  max-width: 796px;
+  max-width: calc(var(--column) + 116px);
   padding-left: 76px;
 }
 

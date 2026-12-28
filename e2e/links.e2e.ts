@@ -246,6 +246,43 @@ describe("what a document leads to in the built app", () => {
     await expect($("svg[data-cable]")).not.toExist();
   });
 
+  it("should be as wide as the person wants it, and never wider than its place", async () => {
+    const choose = async (name: string) => {
+      await $("main button[aria-label='More']").click();
+      await $(`.//*[@role="menuitem"][contains(., "Look")]`).click();
+      const width = `//*[@role="group"][contains(., "Width")]`;
+      await $(`${width}//*[@role="menuitem"][.="${name}"]`).click();
+    };
+    /** How wide the text is, how wide its place is, and whether something stands out of that. */
+    const measured = () =>
+      browser.execute(() => {
+        const page = document.querySelector("main article")!;
+        const place = page.parentElement!;
+        const { paddingLeft, paddingRight } = getComputedStyle(page);
+        return {
+          text:
+            page.clientWidth -
+            parseFloat(paddingLeft) -
+            parseFloat(paddingRight),
+          room: place.clientWidth - 80,
+          isOver: place.scrollWidth > place.clientWidth,
+        };
+      });
+    for (const [name, most] of [
+      ["Wide", 960],
+      ["Full width", Infinity],
+      ["Normal", 680],
+    ] as const) {
+      await choose(name);
+      await browser.waitUntil(async () => {
+        const { text, room } = await measured();
+        return Math.abs(text - Math.min(room, most)) < 1;
+      });
+      expect((await measured()).isOver).toBe(false);
+    }
+    await choose("Default (normal)");
+  });
+
   it("should open what a card shows", async () => {
     await part("Payments").$("button=Payments").click();
 

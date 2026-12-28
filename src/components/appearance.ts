@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Look } from "../ipc/types/Look";
+import type { Width } from "../ipc/types/Width";
 
 /** What the person can choose for the whole app. */
 export const themes = [
@@ -18,6 +19,13 @@ export const codeThemes = [
   { id: "catppuccin", name: "Catppuccin" },
 ] as const;
 
+/** How wide documents can be. `ItemPage.module.css` says what each one is. */
+export const widths = [
+  { id: "normal", name: "Normal" },
+  { id: "wide", name: "Wide" },
+  { id: "full", name: "Full width" },
+] as const satisfies readonly { id: Width; name: string }[];
+
 export type Theme = (typeof themes)[number]["id"];
 export type CodeTheme = (typeof codeThemes)[number]["id"];
 
@@ -28,6 +36,8 @@ export interface Appearance {
   readonly hasTexture: boolean;
   /** Whether they have a cable at their side, with a strand to each thing that they show. */
   readonly hasCable: boolean;
+  /** How wide they are. */
+  readonly width: Width;
   /** Whether the title bar has the arrows that go back and forward. */
   readonly hasArrows: boolean;
 }
@@ -37,6 +47,7 @@ const THEME = "theme";
 const CODE_THEME = "code-theme";
 const TEXTURE = "document-texture";
 const CABLE = "document-cable";
+const WIDTH = "document-width";
 const ARROWS = "title-bar-arrows";
 
 /** What a person turns on or leaves off, and what is off until they do. */
@@ -61,6 +72,7 @@ const read = (): Appearance => ({
   codeTheme: kept(CODE_THEME, codeThemes),
   hasTexture: kept(TEXTURE, switches) === "on",
   hasCable: kept(CABLE, switches) === "on",
+  width: kept(WIDTH, widths),
   hasArrows: kept(ARROWS, onSwitches) === "on",
 });
 
@@ -129,6 +141,7 @@ function choose(change: Partial<Appearance>) {
     localStorage.setItem(CODE_THEME, appearance.codeTheme);
     localStorage.setItem(TEXTURE, appearance.hasTexture ? "on" : "off");
     localStorage.setItem(CABLE, appearance.hasCable ? "on" : "off");
+    localStorage.setItem(WIDTH, appearance.width);
     localStorage.setItem(ARROWS, appearance.hasArrows ? "on" : "off");
   } catch {
     // Storage that is refused or full changes only what the next launch looks like.
@@ -139,6 +152,7 @@ export const chooseTheme = (theme: Theme) => choose({ theme });
 export const chooseCodeTheme = (codeTheme: CodeTheme) => choose({ codeTheme });
 export const chooseTexture = (hasTexture: boolean) => choose({ hasTexture });
 export const chooseCable = (hasCable: boolean) => choose({ hasCable });
+export const chooseWidth = (width: Width) => choose({ width });
 export const chooseArrows = (hasArrows: boolean) => choose({ hasArrows });
 
 export const useAppearance = () =>
@@ -146,10 +160,11 @@ export const useAppearance = () =>
 
 /** How a document looks: as the person chose for this one, and else as they have it for all. */
 export function useLook(look: Look = {}) {
-  const { hasTexture, hasCable } = useAppearance();
+  const { hasTexture, hasCable, width } = useAppearance();
   return {
     hasTexture: look.texture ?? hasTexture,
     hasCable: look.cable ?? hasCable,
+    width: look.width ?? width,
   };
 }
 

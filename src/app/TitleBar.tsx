@@ -7,9 +7,11 @@ import {
   chooseCodeTheme,
   chooseTexture,
   chooseTheme,
+  chooseWidth,
   codeThemes,
   themes,
   useAppearance,
+  widths,
 } from "../components/appearance";
 import { Icon } from "../components/Icon";
 import {
@@ -273,6 +275,17 @@ export function Toolbar({
               isCurrent={appearance.hasCable}
               onAction={() => chooseCable(!appearance.hasCable)}
             />
+            <MenuSection title="Width">
+              {widths.map(({ id, name }) => (
+                <MenuItem
+                  key={id}
+                  id={id}
+                  name={name}
+                  isCurrent={id === appearance.width}
+                  onAction={() => chooseWidth(id)}
+                />
+              ))}
+            </MenuSection>
           </Submenu>
         </MenuSection>
       </Menu>

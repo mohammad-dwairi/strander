@@ -45,7 +45,7 @@ pub use codebase::{Codebase, CodebaseFolder};
 pub use folder::{Destination, Folder};
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Look, Page, Part,
-    PartState, Plan, RecentItem, Scratch, Screens, Section,
+    PartState, Plan, RecentItem, Scratch, Screens, Section, Width,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use pin::{Pin, PinPage, PinnedKind};

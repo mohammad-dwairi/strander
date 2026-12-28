@@ -8,7 +8,7 @@ import {
   MoreMenu,
   Submenu,
 } from "../../components/Menu";
-import { useAppearance } from "../../components/appearance";
+import { useAppearance, widths } from "../../components/appearance";
 import type { Look } from "../../ipc/types/Look";
 import type { Screens } from "../../ipc/types/Screens";
 import styles from "./ItemActions.module.css";
@@ -41,11 +41,25 @@ const screenWords: Record<Screens, string> = {
   breaks: "Screen breaks only",
 };
 
+const switches = [
+  { value: true, name: "On" },
+  { value: false, name: "Off" },
+] as const;
+
 /** What the person chooses of the look of one document. */
 const looks = [
-  { of: "texture", name: "Paper texture" },
-  { of: "cable", name: "Cable to what it shows" },
-] as const satisfies readonly { of: keyof Look; name: string }[];
+  { of: "texture", name: "Paper texture", choices: switches },
+  { of: "cable", name: "Cable to what it shows", choices: switches },
+  {
+    of: "width",
+    name: "Width",
+    choices: widths.map(({ id, name }) => ({ value: id, name })),
+  },
+] as const satisfies readonly {
+  of: keyof Look;
+  name: string;
+  choices: readonly { value: Look[keyof Look]; name: string }[];
+}[];
 
 /** What can be done with the open item, and whether what is typed in it is saved. */
 export function ItemActions({
@@ -64,13 +78,13 @@ export function ItemActions({
   const writing = all.get(id);
   const draft = writing?.draft;
   const content = draft?.content;
-  const { hasTexture, hasCable } = useAppearance();
-  const defaults = { texture: hasTexture, cable: hasCable };
+  const { hasTexture, hasCable, width } = useAppearance();
+  const defaults = { texture: hasTexture, cable: hasCable, width };
   const look = content && lookOf(content);
-  const chooseLook = (of: keyof Look, isOn?: boolean) =>
+  const chooseLook = (of: keyof Look, value: Look[keyof Look]) =>
     writings.change(id, {
       ...draft!,
-      content: { ...content!, look: { ...look, [of]: isOn } },
+      content: { ...content!, look: { ...look, [of]: value } },
     } as Draft);
   const items = (
     <>
@@ -101,26 +115,28 @@ export function ItemActions({
       )}
       {look && (
         <Submenu icon={<Icon name="palette" />} name="Look">
-          {looks.map(({ of, name }) => (
-            <MenuSection key={of} title={name}>
-              {[
-                {
-                  isOn: undefined,
-                  name: `Default (${defaults[of] ? "on" : "off"})`,
-                },
-                { isOn: true, name: "On" },
-                { isOn: false, name: "Off" },
-              ].map(({ isOn, name }) => (
-                <MenuItem
-                  key={name}
-                  id={`${of} ${String(isOn)}`}
-                  name={name}
-                  isCurrent={isOn === look[of]}
-                  onAction={() => chooseLook(of, isOn)}
-                />
-              ))}
-            </MenuSection>
-          ))}
+          {looks.map(({ of, name, choices }) => {
+            const usual = choices.find(({ value }) => value === defaults[of])!;
+            return (
+              <MenuSection key={of} title={name}>
+                {[
+                  {
+                    value: undefined,
+                    name: `Default (${usual.name.toLowerCase()})`,
+                  },
+                  ...choices,
+                ].map(({ value, name }) => (
+                  <MenuItem
+                    key={name}
+                    id={`${of} ${String(value)}`}
+                    name={name}
+                    isCurrent={value === look[of]}
+                    onAction={() => chooseLook(of, value)}
+                  />
+                ))}
+              </MenuSection>
+            );
+          })}
         </Submenu>
       )}
       {file && (
