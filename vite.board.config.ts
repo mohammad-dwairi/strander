@@ -23,7 +23,7 @@ export default defineConfig({
     target: "es2023",
     minify: false,
     lib: {
-      entry: "src/features/canvas/forCore.ts",
+      entry: "src/records/canvas/for-core.ts",
       formats: ["iife"],
       name: "board",
       fileName: () => "board.js",

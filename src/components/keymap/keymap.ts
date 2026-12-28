@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { type Action, type ActionId, actions, type Place } from "./actions";
 import { type Chord, chordsOf, isChord } from "./chords";
 
@@ -48,7 +47,9 @@ function whole(changed: Changed): Keymap {
 }
 
 let changed = read();
-let keymap = whole(changed);
+
+export let keymap = whole(changed);
+
 const listeners = new Set<() => void>();
 
 function change(next: Changed) {
@@ -76,21 +77,14 @@ window.addEventListener("storage", ({ key }) => {
   if (key === KEYMAP || key === null) readKeymap();
 });
 
-function subscribe(listener: () => void) {
+export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
-/** All chords, for a view that shows many. */
-export const useKeymap = () => useSyncExternalStore(subscribe, () => keymap);
-
 /** The chord that a button or a menu shows for an action, or nothing when it has none. */
 export const shownKeys = (id: ActionId): Chord | undefined =>
   keymap.get(id)?.[0];
-
-/** The same, for a view that goes along with a change. */
-export const useShownKeys = (id?: ActionId) =>
-  useSyncExternalStore(subscribe, () => (id ? shownKeys(id) : undefined));
 
 /** What the pressed keys do in a place, or nothing. */
 export function actionIn(

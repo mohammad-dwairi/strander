@@ -1,6 +1,6 @@
+import { browser, expect } from "@wdio/globals";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { browser, expect } from "@wdio/globals";
 
 describe("the navigation lock of the built app", () => {
   // Stands for the web and answers every request, so that only the lock keeps the window from going there.

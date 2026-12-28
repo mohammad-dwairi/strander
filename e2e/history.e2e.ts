@@ -19,6 +19,7 @@ const call = (command: string, args: object) =>
   );
 
 const row = (name: string) => $(`.//*[@role="row"][contains(., "${name}")]`);
+
 /** How far the page is scrolled. */
 const top = () =>
   browser.execute(() => {

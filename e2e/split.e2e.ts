@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { Key } from "webdriverio";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { v7 as newId } from "uuid";
+import { Key } from "webdriverio";
 import { FOLDER, startEmpty } from "./codebase";
 import { enter } from "./enter";
 import { reload } from "./reload";
@@ -24,9 +24,12 @@ const call = (command: string, args: object) =>
   );
 
 const row = (name: string) => $(`.//*[@role="row"][contains(., "${name}")]`);
+
 const side = (name: "left" | "right") => $(`[aria-label="at the ${name}"]`);
+
 const tab = (name: string) =>
   $(`.//main//nav//*[@data-tab][contains(., "${name}")]`);
+
 const widthOf = async (name: "left" | "right") =>
   (await side(name).getSize()).width;
 
@@ -58,6 +61,7 @@ async function drag(
     .up()
     .perform();
 }
+
 const middleOf = async (selector: string, across: number) => {
   const { x, y } = await $(selector).getLocation();
   const { width, height } = await $(selector).getSize();

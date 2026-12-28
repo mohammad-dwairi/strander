@@ -1,6 +1,6 @@
+import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
-import "@xterm/xterm/css/xterm.css";
 import { onThemeChange } from "../appearance";
 
 export interface ScreenProps {

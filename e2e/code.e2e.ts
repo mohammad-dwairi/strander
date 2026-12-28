@@ -1,3 +1,4 @@
+import { $, $$, browser, expect } from "@wdio/globals";
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -9,10 +10,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename } from "node:path";
-import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
-import { enter } from "./enter";
 import { FOLDER, startEmpty } from "./codebase";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -22,8 +22,11 @@ interface Core {
 }
 
 const FILE = `${FOLDER}/src/shop/Checkout.java`;
+
 const STEPS = `${FOLDER}/src/Steps.java`;
+
 const KOTLIN = `${FOLDER}/src/main/kotlin/com/acme/shop/Price.kt`;
+
 const JAVA = `package shop;
 
 /** Prices a basket. */
@@ -48,8 +51,10 @@ const call = (command: string, args: object) =>
   );
 
 const panel = () => $("section[aria-label=Code]");
+
 const row = (name: string) =>
   panel().$(`.//*[@role="row"][.//*[normalize-space(text())="${name}"]]`);
+
 const editor = () => $("main .cm-content");
 
 /** The colour that a word of the code is drawn in. */
@@ -94,7 +99,9 @@ const pressRight = async (name: string) =>
   );
 
 const workspaceId = newId();
+
 const projectId = newId();
+
 const name = `Workspace ${workspaceId}`;
 
 describe("code in the built app", () => {

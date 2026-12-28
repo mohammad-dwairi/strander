@@ -132,12 +132,6 @@ export default defineConfig({
     server: {
       deps: { inline: [/@codemirror\/(language-data|legacy-modes)/] },
     },
-    include: [
-      "src/**/*.test.{ts,tsx}",
-      "eslint.config.test.ts",
-      "workflows.test.ts",
-      "dependencies.test.ts",
-      "fileNames.test.ts",
-    ],
+    include: ["src/**/*.test.{ts,tsx}", "__tests__/*.test.ts"],
   },
 });

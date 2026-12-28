@@ -1,6 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
-import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { hostileSamples } from "../src/components/markdown/__tests__/hostile.ts";
 import { enter } from "./enter";
 import { reload } from "./reload";
 

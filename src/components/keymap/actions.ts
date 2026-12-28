@@ -31,9 +31,13 @@ interface ActionWords {
 }
 
 const everywhere = ["everywhere"] as const;
+
 const text = ["text"] as const;
+
 const code = ["code"] as const;
+
 const codeOrDiff = ["code", "diff"] as const;
+
 const canvas = ["canvas"] as const;
 
 /** All that the person can give keys to, in the order that it is listed in. */
@@ -401,6 +405,7 @@ export const groups = [
 }[];
 
 type KeysOf<Union> = Union extends unknown ? keyof Union : never;
+
 export type ActionId = KeysOf<(typeof groups)[number]["actions"]>;
 
 export interface Action extends ActionWords {

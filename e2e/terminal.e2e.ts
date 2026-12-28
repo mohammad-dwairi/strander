@@ -19,9 +19,11 @@ const call = (command: string, args: object) =>
   );
 
 const panel = () => $("section[aria-label=Terminal]");
+
 /** What is on the screen. The terminal draws a blank as one that does not break. */
 const shown = async () =>
   (await panel().$(".xterm-rows").getText()).replaceAll("\u00a0", " ");
+
 const showsSoon = (text: string) =>
   browser.waitUntil(async () => (await shown()).includes(text), {
     timeout: 8_000,

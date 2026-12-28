@@ -1,11 +1,12 @@
 import type { Root } from "hast";
-import { ownLinksIn } from "../../components/markdown/Markdown";
+import { ownLinksIn } from "../../components/markdown";
 
 const plain = (text = "") =>
   text
     .replace(/\s+/g, " ")
     .trim()
     .replace(/[\\`*_[\]<]/g, "\\$&");
+
 const words = (element?: Element | null) => plain(element?.textContent ?? "");
 
 /** A block of code with a fence that is longer than any in it. */

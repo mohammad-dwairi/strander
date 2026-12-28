@@ -1,4 +1,4 @@
-import { clearOwnFolder, PROFILE } from "./ownFolder";
+import { clearOwnFolder, PROFILE } from "./own-folder";
 
 export const config: WebdriverIO.Config = {
   runner: "local",

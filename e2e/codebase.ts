@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, renameSync } from "node:fs";
 
 /** The folder that the build of these tests chooses, where the person would in the dialog of the system. */
 export const FOLDER = "/tmp/strander-e2e-codebase";
+
 /** What it is pushed to. */
 export const REMOTE = "/tmp/strander-e2e-remote.git";
 

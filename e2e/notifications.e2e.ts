@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { v7 as newId } from "uuid";
 import { enter } from "./enter";
 import { picture } from "./picture";
@@ -11,6 +11,7 @@ interface Notification {
   readonly title: string;
   readonly body: string;
 }
+
 const shown = (): Notification[] =>
   existsSync(SHOWN)
     ? (JSON.parse(readFileSync(SHOWN, "utf8")) as Notification[])

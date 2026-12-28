@@ -19,7 +19,9 @@ const call = (command: string, args: object) =>
   );
 
 const dialog = () => $("[role=dialog]");
+
 const labelled = (label: string) => $(`button[aria-label="${label}"]`);
+
 const openKeymap = async () => {
   await labelled("Settings").click();
   await $(`.//*[@role="menuitem"][contains(., "Keyboard shortcuts")]`).click();

@@ -1,9 +1,9 @@
+import { $, browser, expect } from "@wdio/globals";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { $, browser, expect } from "@wdio/globals";
-import type { ChainablePromiseElement } from "webdriverio";
 import { v7 as newId } from "uuid";
+import type { ChainablePromiseElement } from "webdriverio";
 import { enter } from "./enter";
 import { reload } from "./reload";
 
@@ -42,6 +42,7 @@ async function colourAt(element: ChainablePromiseElement) {
 }
 
 const workspaceId = newId();
+
 const projectId = newId();
 
 /** Every way that a page could try to reach a server, to run code or to leave its frame, at `web`. */

@@ -19,6 +19,7 @@ const call = (command: string, args: object) =>
   );
 
 const heading = () => $("main h1");
+
 const text = () => $("main [contenteditable=true]");
 
 /** Types at the end of the document in the window on screen. */

@@ -1,5 +1,5 @@
-import { mkdir, readFile, rm } from "node:fs/promises";
 import { $, $$, browser, expect } from "@wdio/globals";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { v7 as newId } from "uuid";
 import { enter } from "./enter";
 import { reload } from "./reload";
@@ -21,9 +21,13 @@ const call = (command: string, args: object) =>
 
 /** Where the build that is tested says that the person wants a copy. */
 const FOLDER = "/tmp/strander-e2e-files/saved";
+
 const workspaceId = newId();
+
 const projectId = newId();
+
 const boardId = newId();
+
 const ids = { flow: newId(), other: newId(), page: newId() };
 
 /** The text of a file once it is there. */

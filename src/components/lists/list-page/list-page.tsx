@@ -1,0 +1,129 @@
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  Autocomplete,
+  Input,
+  ListBox,
+  ListBoxItem,
+  ListLayout,
+  SearchField,
+  useFilter,
+  Virtualizer,
+} from "react-aria-components";
+import styles from "./list-page.module.css";
+
+export interface ListPageRow {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: ReactNode;
+  /** What it is about, in a line under the name. */
+  readonly about?: string;
+  /** What stands at the end of the row, such as a date. */
+  readonly end?: string;
+}
+
+export interface ListPageProps {
+  readonly title: string;
+  readonly rows: readonly ListPageRow[];
+  /** Whether a row has room for what it is about. */
+  readonly isTall?: boolean;
+  /** What the search looks through, such as "Find by name". */
+  readonly find: string;
+  /** What is said when there is no row at all, and when no row has what is typed. */
+  readonly empty: string;
+  readonly noMatch: string;
+  /** Adds a row to the list. */
+  readonly action: ReactNode;
+  readonly onOpen: (id: string) => void;
+}
+
+/**
+ * All of a list, however long it is. The search has the focus, the arrow keys move through what it leaves, and Return
+ * opens the row they are at, or the first one that the search found. Only the rows in sight are drawn.
+ */
+export function ListPage({
+  title,
+  rows,
+  isTall = false,
+  find,
+  empty,
+  noMatch,
+  action,
+  onOpen,
+}: ListPageProps) {
+  const { contains } = useFilter({ sensitivity: "base" });
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  // In the next frame, after a menu that closes, or a press on a row of the contents, has taken the focus.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => search.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  /** Return in the search needs no arrow key before it. A row that the keys have reached is opened by the list. */
+  const openFirst = (event: KeyboardEvent) => {
+    const input = search.current;
+    if (
+      event.key !== "Enter" ||
+      event.nativeEvent.isComposing ||
+      !input?.value ||
+      input.getAttribute("aria-activedescendant")
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    const first = rows.find(({ name }) => contains(name, input.value));
+    if (first) onOpen(first.id);
+  };
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>{title}</h1>
+        {action}
+      </header>
+      {rows.length === 0 ? (
+        <p className={styles.nothing}>{empty}</p>
+      ) : (
+        <Autocomplete
+          filter={contains}
+          onInputChange={() => {
+            if (list.current) list.current.scrollTop = 0;
+          }}
+        >
+          <div className={styles.search} onKeyDownCapture={openFirst}>
+            <SearchField aria-label={find}>
+              <Input ref={search} placeholder={find} className={styles.find} />
+            </SearchField>
+          </div>
+          <Virtualizer
+            layout={ListLayout}
+            layoutOptions={{ rowHeight: isTall ? 56 : 36 }}
+          >
+            <ListBox
+              ref={list}
+              aria-label={title}
+              items={rows}
+              className={styles.list}
+              onAction={(id) => onOpen(String(id))}
+              renderEmptyState={() => (
+                <p className={styles.nothing}>{noMatch}</p>
+              )}
+            >
+              {({ name, icon, about, end }) => (
+                <ListBoxItem textValue={name} className={styles.row}>
+                  {icon}
+                  <span className={styles.words}>
+                    <span className={styles.name}>{name}</span>
+                    {about && <span className={styles.about}>{about}</span>}
+                  </span>
+                  {end && <span className={styles.end}>{end}</span>}
+                </ListBoxItem>
+              )}
+            </ListBox>
+          </Virtualizer>
+        </Autocomplete>
+      )}
+    </div>
+  );
+}

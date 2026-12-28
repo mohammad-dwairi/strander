@@ -1,5 +1,5 @@
 /*
- * Every colour of the app but those of code, which are in `codeThemes.css`. A token is named for what it is used for, and
+ * Every colour of the app but those of code, which are in `code-themes.css`. A token is named for what it is used for, and
  * `contrast.test.ts` checks each pair of text and ground in both themes. The dark theme has all of them, and the light one
  * those that are others in it.
  */

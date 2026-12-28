@@ -1,5 +1,5 @@
-import { mkdirSync } from "node:fs";
 import { browser } from "@wdio/globals";
+import { mkdirSync } from "node:fs";
 
 /** Keeps what the window shows, for a person who looks at the run when `STRANDER_E2E_PICTURES` names a folder. */
 export async function picture(name: string) {

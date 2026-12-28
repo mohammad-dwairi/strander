@@ -12,7 +12,7 @@
     "check:page": "prettier --check . && eslint . && stylelint \"src/**/*.css\" && tsc && tsc -p tsconfig.page.json && tsc -p e2e && vitest run && pnpm build",
     "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --features strander/e2e --locked -- -D warnings && pnpm types && cargo test --workspace --locked && pnpm check:types",
     "check:app": "pnpm install --frozen-lockfile && tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json -- --locked && wdio run e2e/wdio.conf.ts",
-    "types": "rm -rf src/ipc/types && cargo test --workspace --locked export_bindings",
+    "types": "rm -rf target/types && cargo test --workspace --locked export_bindings && node scripts/write-types.js",
     "board": "vite build --config vite.board.config.ts",
     "check:types": "! git status --porcelain -- src/ipc/types | grep ."
   },

@@ -1,8 +1,10 @@
 /** What a control becomes in a copy, where nobody can press it. */
 const CONTROLS = "button, a, [contenteditable], [role=button]";
+
 /** What a copy has no use for: what acts, what is there for the keyboard, and the names that this window gave. */
 const KEPT =
   /^(class|style|role|aria-label|aria-hidden|open|start|colspan|rowspan)$/;
+
 const IN_SVG = "svg, svg *";
 
 /** What the window drew, as HTML that stands by itself, and the rules of style that it needs. */

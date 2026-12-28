@@ -1,5 +1,44 @@
 (function() {
-	// src/components/diagram/source.ts
+	/**
+	* About how wide a text is drawn. It is reckoned and not measured, so that a diagram gets the same layout wherever it is
+	* made.
+	*/
+	function widthOf(text) {
+		let width = 0;
+		for (const sign of text) width += /[iljtfr.,:;'|!()[\] ]/.test(sign) ? 4.3 : /[mwMW@%]/.test(sign) ? 11.5 : /[A-Z]/.test(sign) ? 9.1 : sign > "⺀" ? 13 : 7.5;
+		return Math.ceil(width);
+	}
+	/** The lines of a text that are at most so wide, as it wraps between words. */
+	function linesIn(text, most) {
+		const lines = [];
+		for (const paragraph of text.split("\n")) {
+			let line = "";
+			for (const word of paragraph.split(" ")) {
+				const next = line ? `${line} ${word}` : word;
+				if (line && widthOf(next) > most) {
+					lines.push(line);
+					line = word;
+				} else line = next;
+				while (widthOf(line) > most) {
+					let end = line.length - 1;
+					while (end > 1 && widthOf(line.slice(0, end)) > most) end--;
+					lines.push(line.slice(0, end));
+					line = line.slice(end);
+				}
+			}
+			lines.push(line);
+		}
+		return lines;
+	}
+	/** The size of a text whose lines are at most so wide. */
+	function wrapped(text, most) {
+		const lines = linesIn(text, most);
+		return {
+			width: Math.max(...lines.map(widthOf)),
+			height: lines.length * 19
+		};
+	}
+	// src/components/diagram-text/source.ts
 	/** Why a text is no diagram, and the line of it that says so. */
 	var DiagramError = class extends Error {
 		line;
@@ -47,51 +86,374 @@
 		entities: /^erDiagram$/,
 		states: /^stateDiagram(-v2)?$/
 	};
-	/**
-	* About how wide a text is drawn. It is reckoned and not measured, so that a diagram gets the same layout wherever it is
-	* made.
-	*/
-	function widthOf(text) {
-		let width = 0;
-		for (const sign of text) width += /[iljtfr.,:;'|!()[\] ]/.test(sign) ? 4.3 : /[mwMW@%]/.test(sign) ? 11.5 : /[A-Z]/.test(sign) ? 9.1 : sign > "⺀" ? 13 : 7.5;
-		return Math.ceil(width);
-	}
-	/** The lines of a text that are at most so wide, as it wraps between words. */
-	function linesIn(text, most) {
-		const lines = [];
-		for (const paragraph of text.split("\n")) {
-			let line = "";
-			for (const word of paragraph.split(" ")) {
-				const next = line ? `${line} ${word}` : word;
-				if (line && widthOf(next) > most) {
-					lines.push(line);
-					line = word;
-				} else line = next;
-				while (widthOf(line) > most) {
-					let end = line.length - 1;
-					while (end > 1 && widthOf(line.slice(0, end)) > most) end--;
-					lines.push(line.slice(0, end));
-					line = line.slice(end);
-				}
-			}
-			lines.push(line);
+	// src/components/diagram-text/sequence/read-sequence.ts
+	/** The most messages and other steps that are drawn. */
+	var MOST_STEPS = 500;
+	var MOST_PARTICIPANTS = 50;
+	var arrows = {
+		"->>": {
+			isDashed: false,
+			head: "arrow"
+		},
+		"-->>": {
+			isDashed: true,
+			head: "arrow"
+		},
+		"->": {
+			isDashed: false,
+			head: "none"
+		},
+		"-->": {
+			isDashed: true,
+			head: "none"
+		},
+		"-)": {
+			isDashed: false,
+			head: "open"
+		},
+		"--)": {
+			isDashed: true,
+			head: "open"
+		},
+		"-x": {
+			isDashed: false,
+			head: "cross"
+		},
+		"--x": {
+			isDashed: true,
+			head: "cross"
 		}
-		return lines;
-	}
-	/** The size of a text whose lines are at most so wide. */
-	function wrapped(text, most) {
-		const lines = linesIn(text, most);
+	};
+	var message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/;
+	function read(text) {
+		const [header, ...lines] = linesOf$1(withoutFence(text));
+		if (header?.text !== "sequenceDiagram") throw new DiagramError(1, "a sequence begins with “sequenceDiagram”.");
+		const participants = /* @__PURE__ */ new Map();
+		const steps = [];
+		/** What each `end` closes: a frame, or a box around participants, which is not drawn. */
+		const open = [];
+		let isNumbered = false;
+		let count = 0;
+		const who = (id, line) => {
+			const name = id.trim();
+			if (!participants.has(name)) {
+				if (participants.size >= MOST_PARTICIPANTS) throw new DiagramError(line, `there are more than ${MOST_PARTICIPANTS} participants.`);
+				participants.set(name, {
+					name,
+					isActor: false
+				});
+			}
+			return name;
+		};
+		for (const { number, text } of lines) {
+			if (steps.length > MOST_STEPS) throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`);
+			if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) continue;
+			if (/^autonumber\b/.test(text)) {
+				isNumbered = true;
+				continue;
+			}
+			const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? [];
+			if (kind) {
+				who(id, number);
+				participants.set(id.trim(), {
+					name: wordsOf(name ?? id),
+					isActor: kind === "actor"
+				});
+				continue;
+			}
+			if (/^box\b/.test(text)) {
+				open.push("box");
+				continue;
+			}
+			const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? [];
+			if (frame) {
+				if (frame === "rect") open.push("box");
+				else {
+					open.push("frame");
+					steps.push({
+						is: "open",
+						kind: frame,
+						text: wordsOf(label)
+					});
+				}
+				continue;
+			}
+			const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? [];
+			if (other !== void 0) {
+				steps.push({
+					is: "else",
+					text: wordsOf(other)
+				});
+				continue;
+			}
+			if (text === "end") {
+				const closed = open.pop();
+				if (!closed) throw new DiagramError(number, "“end” closes nothing.");
+				if (closed === "frame") steps.push({ is: "close" });
+				continue;
+			}
+			const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? [];
+			if (change) {
+				steps.push({
+					is: change,
+					who: who(active, number)
+				});
+				continue;
+			}
+			const [, place, about, until, words] = /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? [];
+			if (place) {
+				steps.push({
+					is: "note",
+					place: place.toLowerCase().split(" ")[0],
+					from: who(about, number),
+					to: who(until ?? about, number),
+					text: wordsOf(words)
+				});
+				continue;
+			}
+			const [, from, back, arrow, sign, to, says] = message.exec(text) ?? [];
+			if (!arrow) throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`);
+			count++;
+			const sent = wordsOf(says ?? "");
+			const own = {
+				from: who(from, number),
+				to: who(to, number)
+			};
+			steps.push({
+				is: "message",
+				...own,
+				...arrows[arrow],
+				isTwoWay: back !== void 0,
+				text: isNumbered ? `${count}. ${sent}` : sent
+			});
+			if (sign === "+") steps.push({
+				is: "activate",
+				who: own.to
+			});
+			if (sign === "-") steps.push({
+				is: "deactivate",
+				who: own.from
+			});
+		}
+		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `“end” is missing ${open.length === 1 ? "once" : `${open.length} times`}.`);
+		if (participants.size === 0) throw new DiagramError(1, "there is nothing in this diagram.");
 		return {
-			width: Math.max(...lines.map(widthOf)),
-			height: lines.length * 19
+			participants,
+			steps
 		};
 	}
-	var sides = [
-		"top",
-		"right",
-		"bottom",
-		"left"
-	];
+	// src/components/diagram-text/sequence/draw-sequence.ts
+	/** The widest line of a message or a note. */
+	var MOST_WIDTH = 260;
+	var PAD = 12;
+	/** How far a message to oneself goes out, and down. */
+	var LOOP$1 = {
+		x: 34,
+		y: 22
+	};
+	var widest = (lines) => Math.max(0, ...lines.map(widthOf));
+	/** Reads a sequence and gives everything in it its place: who takes part from left to right, and what happens downwards. */
+	function drawSequence(text) {
+		const { participants, steps } = read(text);
+		const order = [...participants.keys()];
+		const at = new Map(order.map((id, index) => [id, index]));
+		const heads = order.map((id) => {
+			const { name, isActor } = participants.get(id);
+			const lines = linesIn(name, 160);
+			return {
+				lines,
+				isActor,
+				width: Math.max(96, widest(lines) + 32),
+				height: lines.length * 19 + (isActor ? 46 : 18)
+			};
+		});
+		const gaps = heads.slice(1).map(({ width }, index) => (width + heads[index].width) / 2 + 28);
+		let before = heads[0].width / 2;
+		let after = heads.at(-1).width / 2;
+		const need = (from, to, width) => {
+			const missing = (width - gaps.slice(from, to).reduce((sum, gap) => sum + gap, 0)) / (to - from);
+			if (missing > 0) for (let index = from; index < to; index++) gaps[index] += missing;
+		};
+		const beside = (index, side, width) => {
+			if (side === "right" && index < gaps.length) need(index, index + 1, width);
+			else if (side === "left" && index > 0) need(index - 1, index, width);
+			else if (side === "right") after = Math.max(after, width);
+			else before = Math.max(before, width);
+		};
+		const spans = steps.flatMap((step) => {
+			if (step.is !== "message" && step.is !== "note") return [];
+			const [from, to] = [at.get(step.from), at.get(step.to)];
+			const width = widest(linesIn(step.text, MOST_WIDTH));
+			return [{
+				step,
+				from: Math.min(from, to),
+				to: Math.max(from, to),
+				width
+			}];
+		});
+		for (const { step, from, to, width } of spans.toSorted((a, b) => a.to - a.from - (b.to - b.from))) if (step.is === "message") {
+			if (from === to) beside(from, "right", LOOP$1.x + width + 24);
+			else need(from, to, width + 36);
+		} else if (step.place !== "over") beside(from, step.place, width + 24 + 24);
+		else if (from === to) {
+			beside(from, "left", width / 2 + PAD + 16);
+			beside(from, "right", width / 2 + PAD + 16);
+		} else need(from, to, width);
+		const depth = steps.reduce((most, step) => {
+			const now = most.now + Number(step.is === "open") - Number(step.is === "close");
+			return {
+				now,
+				most: Math.max(most.most, now)
+			};
+		}, {
+			now: 0,
+			most: 0
+		}).most;
+		const edge = depth * 10 + (depth > 0 ? 16 : 1);
+		const xs = [edge + before];
+		for (const gap of gaps) xs.push(xs.at(-1) + gap);
+		const right = xs.at(-1) + after;
+		const head = Math.max(...heads.map(({ height }) => height)) + 1;
+		let y = head + 14;
+		const active = [];
+		const busy = /* @__PURE__ */ new Map();
+		const messages = [];
+		const notes = [];
+		const frames = [];
+		const open = [];
+		/** Every frame that is open goes around what is drawn in it. */
+		const reach = (from, to) => {
+			for (const frame of open) {
+				frame.from = Math.min(frame.from, from);
+				frame.to = Math.max(frame.to, to);
+			}
+		};
+		for (const step of steps) switch (step.is) {
+			case "message": {
+				const lines = step.text ? linesIn(step.text, MOST_WIDTH) : [];
+				const from = xs[at.get(step.from)];
+				const to = xs[at.get(step.to)];
+				const isLoop = from === to;
+				y += lines.length * 19 + 6;
+				const { isDashed, head, isTwoWay } = step;
+				messages.push({
+					from,
+					to,
+					y,
+					isLoop,
+					lines,
+					isDashed,
+					head,
+					isTwoWay
+				});
+				if (isLoop) reach(from - 20, from + LOOP$1.x + widest(lines) + 20);
+				else reach(Math.min(from, to) - 20, Math.max(from, to) + 20);
+				y += isLoop ? LOOP$1.y + 12 : 14;
+				break;
+			}
+			case "note": {
+				const lines = linesIn(step.text, MOST_WIDTH);
+				const ends = [xs[at.get(step.from)], xs[at.get(step.to)]];
+				const [from, to] = [Math.min(...ends), Math.max(...ends)];
+				const own = widest(lines) + 24;
+				const width = step.place === "over" && from !== to ? Math.max(own, to - from + 40) : own;
+				const x = step.place === "left" ? from - 14 - width : step.place === "right" ? from + 14 : (from + to - width) / 2;
+				const height = lines.length * 19 + 14;
+				notes.push({
+					x,
+					y: y + 4,
+					width,
+					height,
+					lines
+				});
+				reach(x - 10, x + width + 10);
+				y += height + 16;
+				break;
+			}
+			case "open":
+				open.push({
+					kind: step.kind,
+					text: step.text,
+					y: y + 4,
+					level: open.length,
+					parts: [],
+					from: 1e400,
+					to: -1e400
+				});
+				y += 34;
+				break;
+			case "else":
+				open.at(-1)?.parts.push({
+					y: y + 6,
+					text: step.text
+				});
+				y += 32;
+				break;
+			case "close": {
+				const { kind, text, parts, level, from, to, ...frame } = open.pop();
+				const isEmpty = from > to;
+				const left = (isEmpty ? xs[0] - 20 : from) - 10 * (depth - level - 1);
+				const end = (isEmpty ? xs[0] + 60 : to) + 10 * (depth - level - 1);
+				const words = [widthOf(kind) + widthOf(text) + 50, ...parts.map(({ text }) => widthOf(text) + 40)];
+				const width = Math.max(end - left, ...words);
+				frames.push({
+					kind,
+					text,
+					parts,
+					x: left,
+					y: frame.y,
+					width,
+					height: y + 2 - frame.y
+				});
+				reach(left, left + width);
+				y += 14;
+				break;
+			}
+			case "activate": {
+				const own = busy.get(step.who) ?? [];
+				own.push({
+					x: xs[at.get(step.who)] + own.length * 5,
+					from: y - 14
+				});
+				busy.set(step.who, own);
+				break;
+			}
+			case "deactivate": {
+				const last = busy.get(step.who)?.pop();
+				if (last) active.push({
+					...last,
+					to: Math.max(y - 14, last.from + 8)
+				});
+				break;
+			}
+		}
+		for (const left of busy.values()) for (const one of left) active.push({
+			...one,
+			to: y
+		});
+		const ends = [
+			right + edge,
+			...frames.map(({ x, width }) => x + width + 2),
+			...notes.map(({ x, width }) => x + width + 2),
+			...messages.map(({ from, isLoop, lines }) => isLoop ? from + LOOP$1.x + widest(lines) + 12 : 0)
+		];
+		return {
+			width: Math.ceil(Math.max(...ends)),
+			height: Math.ceil(y + 14),
+			head,
+			participants: heads.map((head, index) => ({
+				...head,
+				x: xs[index]
+			})),
+			active: active.toSorted((a, b) => a.x - b.x),
+			frames: frames.toReversed(),
+			messages,
+			notes
+		};
+	}
+	// src/records/canvas/changes/change-error.ts
+	/** Why a canvas cannot be changed so, in words for whoever asked. */
+	var ChangeError = class extends Error {};
 	var toGrid = (value) => Math.round(value / 20) * 20;
 	var middleOf = ({ x, y, width, height }) => ({
 		x: x + width / 2,
@@ -120,6 +482,13 @@
 	});
 	var isWithin = (inner, outer) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 	var doTouch = (one, other) => one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
+	// src/records/canvas/geometry/sides.ts
+	var sides = [
+		"top",
+		"right",
+		"bottom",
+		"left"
+	];
 	/** Where a line meets the side of a box: in its middle, or so far to the right of it or below it. */
 	function pointOn({ x, y, width, height }, side, shift = 0) {
 		switch (side) {
@@ -149,6 +518,7 @@
 		const [one, other] = pairs.reduce((best, pair) => length(pair) < length(best) ? pair : best);
 		return [one, other];
 	}
+	// src/records/canvas/geometry/curve.ts
 	var away = {
 		top: {
 			x: 0,
@@ -185,7 +555,7 @@
 	});
 	var at$1 = ({ x, y }) => `${x},${y}`;
 	/** How far the two feet of a line are apart that leads back to the side it leaves. */
-	var LOOP$1 = 28;
+	var LOOP = 28;
 	/** The two ends of a line between two boxes. */
 	function endsOf({ fromSide, fromEnd, toSide, toEnd, fromNode, toNode }, fromBox, toBox, shift = {
 		from: 0,
@@ -212,7 +582,7 @@
 			},
 			to: {
 				...to,
-				point: outOf(to, 0, LOOP$1 / 2)
+				point: outOf(to, 0, LOOP / 2)
 			}
 		};
 	}
@@ -261,7 +631,7 @@
 			};
 		}
 		const far = distance(from.point, to.point);
-		const isLoop = from.side === to.side && far <= LOOP$1;
+		const isLoop = from.side === to.side && far <= LOOP;
 		const most = from.side === to.side ? 48 : 160;
 		const reach = isLoop ? 56 : Math.min(most, Math.max(24, far / 2));
 		const b = outOf(from, reach);
@@ -274,7 +644,7 @@
 			}
 		};
 	}
-	// src/features/canvas/shapes.ts
+	// src/records/canvas/shapes/shapes.ts
 	/** The parts of a flowchart, which can take the place of each other. */
 	var flowShapes = [
 		{
@@ -352,6 +722,7 @@
 	].map(({ id, name }) => [id, name]));
 	/** Whether a shape has rows below its name. */
 	var hasRows = (shape) => shape === "class" || shape === "entity";
+	// src/records/canvas/shapes/fitted.ts
 	/** The room that a shape needs around its name: what is left at its sides, and above and below. */
 	var margins = {
 		terminal: [28, 12],
@@ -392,6 +763,25 @@
 	var MOST_EDGES = 1e3;
 	/** How far from the middle of the board anything can be. */
 	var FARTHEST = 1e6;
+	/** How much is written on a node. */
+	function lengthOf(node) {
+		switch (node.type) {
+			case "text":
+			case "page": return node.text.length;
+			case "group": return node.label.length;
+			case "item": return 0;
+			case "shape": return [
+				node.name,
+				node.stereotype,
+				...node.fields,
+				...node.methods
+			].join("").length;
+		}
+	}
+	/** Every text of a canvas, to be counted against the most of it. */
+	var textLength = ({ nodes, edges }) => nodes.reduce((sum, node) => sum + lengthOf(node), edges.reduce((sum, { label, fromLabel, toLabel }) => sum + label.length + fromLabel.length + toLabel.length, 0));
+	var hasRoomFor = (canvas, some) => canvas.nodes.length + some.nodes.length <= 500 && canvas.edges.length + some.edges.length <= 1e3 && textLength(canvas) + textLength(some) <= 2e5;
+	// src/records/canvas/state/new-node.ts
 	var isGroup = (node) => node.type === "group";
 	/** The size that a node has first, and the one that it keeps at least. */
 	var firstSize = {
@@ -432,7 +822,7 @@
 		fields: [],
 		methods: []
 	});
-	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-1e6, value)));
+	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)));
 	var placed = (node, box) => {
 		const whole = {
 			...node,
@@ -446,23 +836,7 @@
 			height: Math.round(whole.height)
 		};
 	};
-	/** How much is written on a node. */
-	function lengthOf(node) {
-		switch (node.type) {
-			case "text":
-			case "page": return node.text.length;
-			case "group": return node.label.length;
-			case "item": return 0;
-			case "shape": return [
-				node.name,
-				node.stereotype,
-				...node.fields,
-				...node.methods
-			].join("").length;
-		}
-	}
-	/** Every text of a canvas, to be counted against the most of it. */
-	var textLength = ({ nodes, edges }) => nodes.reduce((sum, node) => sum + lengthOf(node), edges.reduce((sum, { label, fromLabel, toLabel }) => sum + label.length + fromLabel.length + toLabel.length, 0));
+	// src/records/canvas/state/change-nodes.ts
 	/** The nodes that move together: the chosen ones, and what lies wholly in a chosen group. */
 	function withContents(nodes, ids) {
 		const groups = nodes.filter((node) => isGroup(node) && ids.has(node.id));
@@ -487,6 +861,18 @@
 			height
 		});
 	};
+	/** Puts nodes above all the others, in the order they have. */
+	var toFront = (canvas, ids) => ({
+		...canvas,
+		nodes: [...canvas.nodes.filter(({ id }) => !ids.has(id)), ...canvas.nodes.filter(({ id }) => ids.has(id))]
+	});
+	/** Takes away nodes and lines, with every line that led to one of the nodes. */
+	var remove = (canvas, ids) => ({
+		...canvas,
+		nodes: canvas.nodes.filter(({ id }) => !ids.has(id)),
+		edges: canvas.edges.filter(({ id, fromNode, toNode }) => !ids.has(id) && !ids.has(fromNode) && !ids.has(toNode))
+	});
+	// src/records/canvas/state/move.ts
 	var shifted = (bends, by) => bends.map(({ x, y }) => ({
 		x: place(x + by.x),
 		y: place(y + by.y)
@@ -508,17 +894,7 @@
 			y: node.y + by.y
 		}) : node)
 	});
-	/** Puts nodes above all the others, in the order they have. */
-	var toFront = (canvas, ids) => ({
-		...canvas,
-		nodes: [...canvas.nodes.filter(({ id }) => !ids.has(id)), ...canvas.nodes.filter(({ id }) => ids.has(id))]
-	});
-	/** Takes away nodes and lines, with every line that led to one of the nodes. */
-	var remove = (canvas, ids) => ({
-		...canvas,
-		nodes: canvas.nodes.filter(({ id }) => !ids.has(id)),
-		edges: canvas.edges.filter(({ id, fromNode, toNode }) => !ids.has(id) && !ids.has(fromNode) && !ids.has(toNode))
-	});
+	// src/records/canvas/state/connect.ts
 	var lineBetween = (id, [fromNode, fromSide], [toNode, toSide]) => ({
 		id,
 		fromNode,
@@ -546,24 +922,7 @@
 			toEnd: are("class") ? "open" : "arrow"
 		};
 	}
-	/** Puts some of a canvas into another one, which has none of its ids. */
-	var join = (canvas, some) => ({
-		...canvas,
-		nodes: [...canvas.nodes, ...some.nodes],
-		edges: [...canvas.edges, ...some.edges]
-	});
-	var hasRoomFor = (canvas, some) => canvas.nodes.length + some.nodes.length <= 500 && canvas.edges.length + some.edges.length <= 1e3 && textLength(canvas) + textLength(some) <= 2e5;
-	/** The box of a group around some nodes, with a margin that keeps its name off them. */
-	function around(nodes) {
-		const bounds = boundsOf(nodes);
-		const top = nodes.some((node) => node.type === "item") ? 40 : 20;
-		return bounds && {
-			x: bounds.x - 20,
-			y: bounds.y - top,
-			width: bounds.width + 40,
-			height: bounds.height + top + 20
-		};
-	}
+	// src/records/canvas/state/free-spot.ts
 	/** A free spot for a node near a point: another node that was added there before is never covered whole. */
 	function freeSpot(nodes, { x, y }) {
 		let spot = {
@@ -612,6 +971,24 @@
 			y: toGrid(middle.y)
 		};
 		return isOpen(spot) ? spot : best?.spot ?? freeSpot(nodes, spot);
+	}
+	// src/records/canvas/state/parts.ts
+	/** Puts some of a canvas into another one, which has none of its ids. */
+	var join = (canvas, some) => ({
+		...canvas,
+		nodes: [...canvas.nodes, ...some.nodes],
+		edges: [...canvas.edges, ...some.edges]
+	});
+	/** The box of a group around some nodes, with a margin that keeps its name off them. */
+	function around(nodes) {
+		const bounds = boundsOf(nodes);
+		const top = nodes.some((node) => node.type === "item") ? 40 : 20;
+		return bounds && {
+			x: bounds.x - 20,
+			y: bounds.y - top,
+			width: bounds.width + 40,
+			height: bounds.height + top + 20
+		};
 	}
 	// node_modules/.pnpm/@dagrejs+dagre@3.1.5/node_modules/@dagrejs/dagre/dist/dagre.esm.js
 	var Ce = Object.defineProperty;
@@ -2879,7 +3256,7 @@
 		}), n;
 	}
 	/*! For license information please see dagre.esm.js.LEGAL.txt */
-	// src/features/canvas/layout.ts
+	// src/records/canvas/layout/direction.ts
 	/** The side that a line leaves on its way, and the one it arrives at. */
 	var flow = {
 		TB: ["bottom", "top"],
@@ -2897,10 +3274,7 @@
 			};
 		}).reduce((most, one) => one.count > most.count ? one : most).direction;
 	}
-	/** The most bends that the core takes for one line. */
-	var MOST_BENDS = 20;
-	/** The room in a group around what is in it. */
-	var MARGIN = 28;
+	// src/records/canvas/layout/parts.ts
 	/** The innermost group that each node lies in. */
 	function parentsOf(nodes) {
 		const groups = nodes.filter(isGroup).toSorted((a, b) => a.width * a.height - b.width * b.height);
@@ -2958,6 +3332,11 @@
 		let left = MOST_ROWS_CROSSED;
 		return new Set(edges.toSorted((a, b) => spans.get(a) - spans.get(b)).filter((edge) => (left -= spans.get(edge)) >= 0));
 	}
+	// src/records/canvas/layout/arrange-part.ts
+	/** The most bends that the core takes for one line. */
+	var MOST_BENDS = 20;
+	/** The room in a group around what is in it. */
+	var MARGIN = 28;
 	/** Lays out nodes that hang together, from the corner of the board. */
 	function arrangePart(nodes, edges, parents, direction) {
 		const graph = new C({
@@ -3127,6 +3506,7 @@
 			y: Math.round(y)
 		}));
 	}
+	// src/records/canvas/layout/layout.ts
 	/** Puts parts beside and below each other, in rows of about the form of a screen. */
 	function pack(boxes) {
 		const gap = 80;
@@ -3234,7 +3614,7 @@
 	}
 	// \0uuid
 	var v7 = () => globalThis.newId();
-	// src/features/canvas/mermaid/diagram.ts
+	// src/records/canvas/mermaid/diagram.ts
 	var onCanvas = {
 		parts: 500,
 		lines: MOST_EDGES,
@@ -3360,7 +3740,7 @@
 			"RL"
 		].find((one) => one === word);
 	}
-	// src/features/canvas/mermaid/classes.ts
+	// src/records/canvas/mermaid/classes.ts
 	var NAME$2 = "(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)";
 	var relation$1 = new RegExp(`^${NAME$2}\\s*(?:"([^"]*)"\\s*)?(<\\||[*<]|o(?=[-.])|\\(\\))?(--|\\.\\.)(\\|>|[*>]|o(?=[\\s"])|\\(\\))?\\s*(?:"([^"]*)"\\s*)?${NAME$2}\\s*(?::\\s*(.*))?$`, "u");
 	var declaration = new RegExp(`^class\\s+${NAME$2}\\s*(?:\\[(.*?)\\])?\\s*(?::::[\\w-]+)?\\s*(?:<<([^>]+)>>)?\\s*(\\{)?\\s*(\\})?$`, "u");
@@ -3474,7 +3854,7 @@
 		if (open) throw new DiagramError(open.line, `the class “${open.id}” has no “}”.`);
 		return diagram.build();
 	}
-	// src/features/canvas/mermaid/entities.ts
+	// src/records/canvas/mermaid/entities.ts
 	var NAME$1 = "(\"[^\"]+\"|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var relation = new RegExp(`^${NAME$1}\\s*(\\|o|\\|\\||\\}o|\\}\\|)(--|\\.\\.)(o\\||\\|\\||o\\{|\\|\\{)\\s*${NAME$1}\\s*(?::\\s*(.*))?$`, "u");
 	var table = new RegExp(`^${NAME$1}\\s*(?:\\[(.*?)\\])?\\s*(\\{)?\\s*(\\})?$`, "u");
@@ -3538,7 +3918,7 @@
 		if (open) throw new DiagramError(open.line, `the table “${open.id}” has no “}”.`);
 		return diagram.build();
 	}
-	// src/features/canvas/mermaid/flowchart.ts
+	// src/records/canvas/mermaid/flowchart.ts
 	/** The brackets around the words of a part, the longest first, and the shape that they mean. */
 	var brackets = [
 		[
@@ -3791,7 +4171,7 @@
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the subgraph “${open.at(-1)}” has no “end”.`);
 		return diagram.build();
 	}
-	// src/features/canvas/mermaid/states.ts
+	// src/records/canvas/mermaid/states.ts
 	var NAME = "([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var change = new RegExp(`^(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*-->\\s*(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*(?::\\s*(.*))?$`, "u");
 	var kinds$1 = {
@@ -3922,371 +4302,7 @@
 			text: same
 		}, ...lines] : lines, most);
 	}
-	// src/components/diagram/drawSequence.ts
-	/** The most messages and other steps that are drawn. */
-	var MOST_STEPS = 500;
-	var MOST_PARTICIPANTS = 50;
-	var arrows = {
-		"->>": {
-			isDashed: false,
-			head: "arrow"
-		},
-		"-->>": {
-			isDashed: true,
-			head: "arrow"
-		},
-		"->": {
-			isDashed: false,
-			head: "none"
-		},
-		"-->": {
-			isDashed: true,
-			head: "none"
-		},
-		"-)": {
-			isDashed: false,
-			head: "open"
-		},
-		"--)": {
-			isDashed: true,
-			head: "open"
-		},
-		"-x": {
-			isDashed: false,
-			head: "cross"
-		},
-		"--x": {
-			isDashed: true,
-			head: "cross"
-		}
-	};
-	var message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/;
-	function read(text) {
-		const [header, ...lines] = linesOf$1(withoutFence(text));
-		if (header?.text !== "sequenceDiagram") throw new DiagramError(1, "a sequence begins with “sequenceDiagram”.");
-		const participants = /* @__PURE__ */ new Map();
-		const steps = [];
-		/** What each `end` closes: a frame, or a box around participants, which is not drawn. */
-		const open = [];
-		let isNumbered = false;
-		let count = 0;
-		const who = (id, line) => {
-			const name = id.trim();
-			if (!participants.has(name)) {
-				if (participants.size >= MOST_PARTICIPANTS) throw new DiagramError(line, `there are more than ${MOST_PARTICIPANTS} participants.`);
-				participants.set(name, {
-					name,
-					isActor: false
-				});
-			}
-			return name;
-		};
-		for (const { number, text } of lines) {
-			if (steps.length > MOST_STEPS) throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`);
-			if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) continue;
-			if (/^autonumber\b/.test(text)) {
-				isNumbered = true;
-				continue;
-			}
-			const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? [];
-			if (kind) {
-				who(id, number);
-				participants.set(id.trim(), {
-					name: wordsOf(name ?? id),
-					isActor: kind === "actor"
-				});
-				continue;
-			}
-			if (/^box\b/.test(text)) {
-				open.push("box");
-				continue;
-			}
-			const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? [];
-			if (frame) {
-				if (frame === "rect") open.push("box");
-				else {
-					open.push("frame");
-					steps.push({
-						is: "open",
-						kind: frame,
-						text: wordsOf(label)
-					});
-				}
-				continue;
-			}
-			const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? [];
-			if (other !== void 0) {
-				steps.push({
-					is: "else",
-					text: wordsOf(other)
-				});
-				continue;
-			}
-			if (text === "end") {
-				const closed = open.pop();
-				if (!closed) throw new DiagramError(number, "“end” closes nothing.");
-				if (closed === "frame") steps.push({ is: "close" });
-				continue;
-			}
-			const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? [];
-			if (change) {
-				steps.push({
-					is: change,
-					who: who(active, number)
-				});
-				continue;
-			}
-			const [, place, about, until, words] = /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? [];
-			if (place) {
-				steps.push({
-					is: "note",
-					place: place.toLowerCase().split(" ")[0],
-					from: who(about, number),
-					to: who(until ?? about, number),
-					text: wordsOf(words)
-				});
-				continue;
-			}
-			const [, from, back, arrow, sign, to, says] = message.exec(text) ?? [];
-			if (!arrow) throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`);
-			count++;
-			const sent = wordsOf(says ?? "");
-			const own = {
-				from: who(from, number),
-				to: who(to, number)
-			};
-			steps.push({
-				is: "message",
-				...own,
-				...arrows[arrow],
-				isTwoWay: back !== void 0,
-				text: isNumbered ? `${count}. ${sent}` : sent
-			});
-			if (sign === "+") steps.push({
-				is: "activate",
-				who: own.to
-			});
-			if (sign === "-") steps.push({
-				is: "deactivate",
-				who: own.from
-			});
-		}
-		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `“end” is missing ${open.length === 1 ? "once" : `${open.length} times`}.`);
-		if (participants.size === 0) throw new DiagramError(1, "there is nothing in this diagram.");
-		return {
-			participants,
-			steps
-		};
-	}
-	/** The widest line of a message or a note. */
-	var MOST_WIDTH = 260;
-	var PAD = 12;
-	/** How far a message to oneself goes out, and down. */
-	var LOOP = {
-		x: 34,
-		y: 22
-	};
-	var widest = (lines) => Math.max(0, ...lines.map(widthOf));
-	/** Reads a sequence and gives everything in it its place: who takes part from left to right, and what happens downwards. */
-	function drawSequence(text) {
-		const { participants, steps } = read(text);
-		const order = [...participants.keys()];
-		const at = new Map(order.map((id, index) => [id, index]));
-		const heads = order.map((id) => {
-			const { name, isActor } = participants.get(id);
-			const lines = linesIn(name, 160);
-			return {
-				lines,
-				isActor,
-				width: Math.max(96, widest(lines) + 32),
-				height: lines.length * 19 + (isActor ? 46 : 18)
-			};
-		});
-		const gaps = heads.slice(1).map(({ width }, index) => (width + heads[index].width) / 2 + 28);
-		let before = heads[0].width / 2;
-		let after = heads.at(-1).width / 2;
-		const need = (from, to, width) => {
-			const missing = (width - gaps.slice(from, to).reduce((sum, gap) => sum + gap, 0)) / (to - from);
-			if (missing > 0) for (let index = from; index < to; index++) gaps[index] += missing;
-		};
-		const beside = (index, side, width) => {
-			if (side === "right" && index < gaps.length) need(index, index + 1, width);
-			else if (side === "left" && index > 0) need(index - 1, index, width);
-			else if (side === "right") after = Math.max(after, width);
-			else before = Math.max(before, width);
-		};
-		const spans = steps.flatMap((step) => {
-			if (step.is !== "message" && step.is !== "note") return [];
-			const [from, to] = [at.get(step.from), at.get(step.to)];
-			const width = widest(linesIn(step.text, MOST_WIDTH));
-			return [{
-				step,
-				from: Math.min(from, to),
-				to: Math.max(from, to),
-				width
-			}];
-		});
-		for (const { step, from, to, width } of spans.toSorted((a, b) => a.to - a.from - (b.to - b.from))) if (step.is === "message") {
-			if (from === to) beside(from, "right", LOOP.x + width + 24);
-			else need(from, to, width + 36);
-		} else if (step.place !== "over") beside(from, step.place, width + 24 + 24);
-		else if (from === to) {
-			beside(from, "left", width / 2 + PAD + 16);
-			beside(from, "right", width / 2 + PAD + 16);
-		} else need(from, to, width);
-		const depth = steps.reduce((most, step) => {
-			const now = most.now + Number(step.is === "open") - Number(step.is === "close");
-			return {
-				now,
-				most: Math.max(most.most, now)
-			};
-		}, {
-			now: 0,
-			most: 0
-		}).most;
-		const edge = depth * 10 + (depth > 0 ? 16 : 1);
-		const xs = [edge + before];
-		for (const gap of gaps) xs.push(xs.at(-1) + gap);
-		const right = xs.at(-1) + after;
-		const head = Math.max(...heads.map(({ height }) => height)) + 1;
-		let y = head + 14;
-		const active = [];
-		const busy = /* @__PURE__ */ new Map();
-		const messages = [];
-		const notes = [];
-		const frames = [];
-		const open = [];
-		/** Every frame that is open goes around what is drawn in it. */
-		const reach = (from, to) => {
-			for (const frame of open) {
-				frame.from = Math.min(frame.from, from);
-				frame.to = Math.max(frame.to, to);
-			}
-		};
-		for (const step of steps) switch (step.is) {
-			case "message": {
-				const lines = step.text ? linesIn(step.text, MOST_WIDTH) : [];
-				const from = xs[at.get(step.from)];
-				const to = xs[at.get(step.to)];
-				const isLoop = from === to;
-				y += lines.length * 19 + 6;
-				const { isDashed, head, isTwoWay } = step;
-				messages.push({
-					from,
-					to,
-					y,
-					isLoop,
-					lines,
-					isDashed,
-					head,
-					isTwoWay
-				});
-				if (isLoop) reach(from - 20, from + LOOP.x + widest(lines) + 20);
-				else reach(Math.min(from, to) - 20, Math.max(from, to) + 20);
-				y += isLoop ? LOOP.y + 12 : 14;
-				break;
-			}
-			case "note": {
-				const lines = linesIn(step.text, MOST_WIDTH);
-				const ends = [xs[at.get(step.from)], xs[at.get(step.to)]];
-				const [from, to] = [Math.min(...ends), Math.max(...ends)];
-				const own = widest(lines) + 24;
-				const width = step.place === "over" && from !== to ? Math.max(own, to - from + 40) : own;
-				const x = step.place === "left" ? from - 14 - width : step.place === "right" ? from + 14 : (from + to - width) / 2;
-				const height = lines.length * 19 + 14;
-				notes.push({
-					x,
-					y: y + 4,
-					width,
-					height,
-					lines
-				});
-				reach(x - 10, x + width + 10);
-				y += height + 16;
-				break;
-			}
-			case "open":
-				open.push({
-					kind: step.kind,
-					text: step.text,
-					y: y + 4,
-					level: open.length,
-					parts: [],
-					from: 1e400,
-					to: -1e400
-				});
-				y += 34;
-				break;
-			case "else":
-				open.at(-1)?.parts.push({
-					y: y + 6,
-					text: step.text
-				});
-				y += 32;
-				break;
-			case "close": {
-				const { kind, text, parts, level, from, to, ...frame } = open.pop();
-				const isEmpty = from > to;
-				const left = (isEmpty ? xs[0] - 20 : from) - 10 * (depth - level - 1);
-				const end = (isEmpty ? xs[0] + 60 : to) + 10 * (depth - level - 1);
-				const words = [widthOf(kind) + widthOf(text) + 50, ...parts.map(({ text }) => widthOf(text) + 40)];
-				const width = Math.max(end - left, ...words);
-				frames.push({
-					kind,
-					text,
-					parts,
-					x: left,
-					y: frame.y,
-					width,
-					height: y + 2 - frame.y
-				});
-				reach(left, left + width);
-				y += 14;
-				break;
-			}
-			case "activate": {
-				const own = busy.get(step.who) ?? [];
-				own.push({
-					x: xs[at.get(step.who)] + own.length * 5,
-					from: y - 14
-				});
-				busy.set(step.who, own);
-				break;
-			}
-			case "deactivate": {
-				const last = busy.get(step.who)?.pop();
-				if (last) active.push({
-					...last,
-					to: Math.max(y - 14, last.from + 8)
-				});
-				break;
-			}
-		}
-		for (const left of busy.values()) for (const one of left) active.push({
-			...one,
-			to: y
-		});
-		const ends = [
-			right + edge,
-			...frames.map(({ x, width }) => x + width + 2),
-			...notes.map(({ x, width }) => x + width + 2),
-			...messages.map(({ from, isLoop, lines }) => isLoop ? from + LOOP.x + widest(lines) + 12 : 0)
-		];
-		return {
-			width: Math.ceil(Math.max(...ends)),
-			height: Math.ceil(y + 14),
-			head,
-			participants: heads.map((head, index) => ({
-				...head,
-				x: xs[index]
-			})),
-			active: active.toSorted((a, b) => a.x - b.x),
-			frames: frames.toReversed(),
-			messages,
-			notes
-		};
-	}
-	// src/features/canvas/mermaid/sequenceCard.ts
+	// src/records/canvas/mermaid/sequence-card.ts
 	/** The room that a card has around its text. */
 	var AROUND = {
 		x: 36,
@@ -4302,9 +4318,7 @@
 			height: up(height + AROUND.y)
 		};
 	}
-	// src/features/canvas/changes.ts
-	/** Why a canvas cannot be changed so, in words for whoever asked. */
-	var ChangeError = class extends Error {};
+	// src/records/canvas/changes/nodes.ts
 	var colourOf = (color) => color === "none" ? null : color;
 	var ends = {
 		none: "none",
@@ -4402,15 +4416,6 @@
 				};
 		}
 	}
-	var lineWords = (line) => ({
-		...line.label != null && { label: line.label },
-		...line.from_label != null && { fromLabel: line.from_label },
-		...line.to_label != null && { toLabel: line.to_label },
-		...line.from_end && { fromEnd: ends[line.from_end] },
-		...line.to_end && { toEnd: ends[line.to_end] },
-		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
-		...line.color && { colour: colourOf(line.color) }
-	});
 	function changedNode(node, to) {
 		const { text, color } = to;
 		const next = {
@@ -4471,6 +4476,16 @@
 		}
 		return to.to_front ? toFront(next, ids) : next;
 	}
+	// src/records/canvas/changes/added.ts
+	var lineWords = (line) => ({
+		...line.label != null && { label: line.label },
+		...line.from_label != null && { fromLabel: line.from_label },
+		...line.to_label != null && { toLabel: line.to_label },
+		...line.from_end && { fromEnd: ends[line.from_end] },
+		...line.to_end && { toEnd: ends[line.to_end] },
+		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
+		...line.color && { colour: colourOf(line.color) }
+	});
 	/** Where the lines run, as boxes, one from each point of a line to its next. */
 	function linesOf({ nodes, edges }) {
 		const boxes = new Map(nodes.map((node) => [node.id, node]));
@@ -4674,6 +4689,7 @@
 			edges: []
 		});
 	}
+	// src/records/canvas/changes/changes.ts
 	/**
 	* Makes all of these changes to a canvas, for somebody who does not see it: they say what is on it and what belongs
 	* together, and this gives everything its size and its place. What is there and is not named stays as it is.
@@ -4705,7 +4721,7 @@
 		};
 		return changes.tidy ? tidied(next, /* @__PURE__ */ new Set()) : next;
 	}
-	// src/features/canvas/forCore.ts
+	// src/records/canvas/for-core.ts
 	/**
 	* What the core runs of the page, in an engine that knows the language and nothing else: see `crates/board`. `pnpm board`
 	* writes it there with all that it needs.

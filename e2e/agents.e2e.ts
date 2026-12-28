@@ -1,7 +1,7 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { AiApp } from "./ai-app";
 import { enter } from "./enter";
-import { AiApp } from "./aiApp";
 import { picture } from "./picture";
 import { reload } from "./reload";
 

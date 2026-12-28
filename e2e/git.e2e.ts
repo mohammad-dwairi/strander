@@ -1,10 +1,10 @@
+import { $, browser, expect } from "@wdio/globals";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
-import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
-import { enter } from "./enter";
 import { FOLDER, REMOTE, startEmpty } from "./codebase";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -14,11 +14,16 @@ interface Core {
 }
 
 const FILE = "src/shop/Basket.java";
+
 const OLD = "src/shop/Old.java";
+
 /** What no run before had. */
 const own = newId();
+
 const NEW = `src/shop/New${own}.java`;
+
 const BRANCH = `faster-${own}`;
+
 const BEFORE = `package shop;
 
 /** What a person buys. */
@@ -34,6 +39,7 @@ public final class Basket {
     }
 }
 `;
+
 const AFTER = BEFORE.replace("LIMIT = 400", "LIMIT = 500").replace(
   "        return count > LIMIT;\n",
   "        // <img src=x onerror=alert(1)>\n        return count >= LIMIT;\n",
@@ -53,8 +59,10 @@ const call = (command: string, args: object) =>
   );
 
 const panel = (name: string) => $(`section[aria-label="${name}"]`);
+
 const nameIn = (name: string, text: string) =>
   panel(name).$(`.//span[normalize-space(text())="${text}"]`);
+
 const styleOf = (selector: string, property: string) =>
   browser.execute(
     (selector, property) => {

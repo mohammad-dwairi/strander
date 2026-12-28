@@ -12,7 +12,7 @@ const TOKENS: &str = include_str!("../../../../../src/styles/tokens.css");
 const STYLE: &str = include_str!("page.css");
 
 /// The colours of code, which a copy of a document can have in it.
-pub(super) const CODE: &str = include_str!("../../../../../src/styles/codeThemes.css");
+pub(super) const CODE: &str = include_str!("../../../../../src/styles/code-themes.css");
 
 /// The typefaces of Strander, as they are in the packages that the page of the app has them from.
 const FONTS: [(&str, u16, &[u8]); 3] = [

@@ -19,13 +19,19 @@ const call = (command: string, args: object) =>
   );
 
 const workspaceId = newId();
+
 const projectId = newId();
+
 const boardId = newId();
+
 const flowId = newId();
+
 const id = newId();
+
 const other = newId();
 
 const part = (name: string) => $("main").$(`section[aria-label="${name}"]`);
+
 const textOf = async (id: string) => {
   const item = (await call("read_item", { workspaceId, projectId, id })) as {
     details: { content: { text: string } };

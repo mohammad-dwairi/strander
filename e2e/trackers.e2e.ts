@@ -1,3 +1,4 @@
+import { $, browser, expect } from "@wdio/globals";
 import {
   existsSync,
   mkdirSync,
@@ -5,7 +6,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { enter } from "./enter";
 import { reload } from "./reload";
@@ -27,6 +27,7 @@ const call = <Result>(command: string, args: object) =>
 
 /** The files that the build of these tests chooses, where the person would in the dialogs of the system. */
 const FILES = "/tmp/strander-e2e-files";
+
 const SAVED = `${FILES}/saved/run.command`;
 
 interface Board {
