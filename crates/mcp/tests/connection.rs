@@ -821,7 +821,16 @@ async fn should_bring_its_skills_with_the_actions() {
     let app = start(mac.folder.path(), "claude-code").await;
 
     let skills = app.list_skills(None).await.unwrap().skills;
-    assert_eq!(skills.len(), 6);
+    assert_eq!(skills.len(), 9);
+    // An app that knows no skills reads the same texts, while Strander is closed too.
+    let tools = app.list_all_tools().await.unwrap();
+    let guides = tools.iter().find(|tool| tool.name == "read_guide").unwrap();
+    let names = guides.input_schema["properties"]["guide"]["enum"].clone();
+    assert_eq!(names.as_array().unwrap().len(), skills.len());
+    let (is_done, text) = call(&app, "read_guide", json!({ "guide": "use-trackers" })).await;
+    assert!(is_done && text.starts_with("# Use a tracker"), "{text}");
+    let (is_done, text) = call(&app, "read_guide", json!({ "guide": "../secrets" })).await;
+    assert!(!is_done && text.contains("find-your-way"), "{text}");
     for listed in skills {
         let skill = app
             .get_skill(GetSkillRequestParams::new(&listed.uri))

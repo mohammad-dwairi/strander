@@ -142,7 +142,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   what "Claude Code (Tester)" did is under that name. One takes a ticket before it works on it, and only one gets it, `claims.rs`. Who has what is
   kept nowhere: it ends with the connection, and the column stays. A tracker is read whole, in parts that say what is left, or only what changed.
 - **A skill** is a folder in `crates/mcp/skills` with a `SKILL.md`, which tells an AI app how to do one kind of work with the actions. It is built
-  into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there.
+  into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there. An app that knows
+  no skills gets the same texts from `read_guide`, the one tool that the helper answers by itself: it says nothing of the person, so no approval is needed. These are Strander's own.
+  A feature that an app has to know how to use brings its guide with it, in the skill of its area rather than in a new one.
 - **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
   keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
   it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
