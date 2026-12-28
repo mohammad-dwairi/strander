@@ -4,8 +4,8 @@
 use serde::Deserialize;
 use strander_core::code::Way;
 use strander_core::git::{
-    Branch, BranchName, CommitId, CommitRead, Commits, FileStates, GitError, GitState, Message,
-    PullKind, Repository, Worktree, WorktreeId,
+    Blame, Branch, BranchName, CommitId, CommitRead, Commits, FileStates, GitError, GitState,
+    Message, PullKind, Repository, Worktree, WorktreeId,
 };
 use strander_core::records::Records;
 use strander_core::values::{Line, List};
@@ -55,7 +55,7 @@ pub struct CommitOfCodebase {
     commit: CommitId,
 }
 
-/// A file to read as it was before a commit and after it.
+/// A file as a commit has it.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -229,6 +229,17 @@ pub async fn read_commit_file(
     let Checked(args) = args;
     let repository = args.codebase.repository(&records).await?;
     Ok(repository.file_of_commit(&args.commit, &args.path).await?)
+}
+
+/// Which commit wrote each line of a file, as one commit has the file.
+#[tauri::command]
+pub async fn read_blame(
+    records: State<'_, Records>,
+    args: Checked<FileOfCommit>,
+) -> Result<Blame, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.repository(&records).await?;
+    Ok(repository.blame(&args.commit, &args.path).await?)
 }
 
 /// The worktrees of a codebase, as its repository names them.

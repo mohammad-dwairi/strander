@@ -2,10 +2,12 @@
 //!
 //! The person's own `gh`, GitHub's command-line tool, asks for them, so their key stays with it: Strander never asks for the
 //! key and never sees it. It is asked about the one repository that the person turned this on for, and nothing but
-//! `github.com` is reached. All of it only reads, but [`send`], which sends a review that the person wrote.
+//! `github.com` is reached. All of it only reads, but [`send`], which sends a review that the person wrote, and
+//! [`create`], which creates a pull request that they wrote.
 //!
 //! What GitHub answers was written by anybody. It is read into the types here, and what does not fit is refused.
 
+mod create;
 mod place;
 mod pull;
 mod review;
@@ -21,6 +23,7 @@ use serde_json::{Value, json};
 use crate::code::{CodeError, LARGEST_FILE, Way, plain_text};
 use crate::git::{CommitId, FileStates, GitError};
 use crate::programs::{Done, words};
+pub use create::{CreateError, NewPullRequest, PullRequestStart, create, start};
 pub use place::{GitHubPlace, GitHubRepository, allowed, place, place_of};
 pub use pull::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, PullRequest, PullRequestFiles,

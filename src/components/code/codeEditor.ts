@@ -1,5 +1,11 @@
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { history, indentWithTab, redo, undo } from "@codemirror/commands";
+import {
+  history,
+  indentWithTab,
+  isolateHistory,
+  redo,
+  undo,
+} from "@codemirror/commands";
 import {
   bracketMatching,
   foldGutter,
@@ -14,6 +20,7 @@ import {
   Prec,
   type StateEffect,
   type Text,
+  Transaction,
 } from "@codemirror/state";
 import {
   crosshairCursor,
@@ -23,11 +30,23 @@ import {
   keymap,
   rectangularSelection,
 } from "@codemirror/view";
-import { changeMarks, compareWith } from "./changeMarks";
+import { type Blamed, blaming } from "./blame";
+import {
+  changeBeside,
+  changeMarks,
+  changeOf,
+  compared,
+  compareWith,
+  type LineChange,
+  rollBack,
+  rollBackHere,
+  stepChange,
+} from "./changeMarks";
 import { codeKeys, plainKeys } from "./codeKeys";
 import { shownCode } from "./codeLook";
 import { type CodePlace, placeIn } from "./codePlace";
 import { difference } from "./difference";
+import type { Change } from "./rollback";
 
 export interface CodeEditorProps {
   /** The name of the file, which tells the language. */
@@ -42,6 +61,38 @@ export interface CodeEditorProps {
 
 /** The first and the last line that are selected, from 1. */
 export type ChosenLines = readonly [first: number, last: number];
+
+/** A place in the window. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Lines that are not as in the text that the editor is compared with. */
+export interface ShownChange {
+  readonly kind: LineChange;
+  /** What stood there before. */
+  readonly before: string;
+  /** Puts it back, as one step that can be undone. Nothing in a file that cannot be written. */
+  readonly rollBack?: () => void;
+}
+
+/** What happens when the person presses what stands beside the lines. */
+export interface BesideLines {
+  /** The mark of a change was pressed, and this is the place below it. */
+  readonly onChange: (change: ShownChange, at: Point) => void;
+  /** The right button was pressed there, on a line with a change or without one. */
+  readonly onMenu: (at: Point, change?: ShownChange) => void;
+  /** What is marked is another one by now, so what is shown of a change is over. */
+  readonly onMoved: () => void;
+  /** The commit of a line was pressed. */
+  readonly onCommit: (commit: string) => void;
+  /** The person asked by keys who wrote the lines, or not to see it any more. */
+  readonly onBlame: () => void;
+}
+
+/** Who hears of it now, or nobody. */
+type Hearing = () => BesideLines | undefined;
 
 /** A state of the text, which costs nothing to keep and little to compare. */
 export type CodeText = Text;
@@ -60,15 +111,24 @@ const isEcho = Annotation.define<boolean>();
  * own, and the same text: what is typed in one is in the other at once, and both undo the same steps.
  */
 export interface CodeEditor {
-  /** Draws the editor in an element of the page, until the function that it returns is called. */
-  readonly mount: (host: HTMLElement) => () => void;
+  /**
+   * Draws the editor in an element of the page, until the function that it returns is called. `hearing` says who hears of
+   * what is pressed beside the lines there.
+   */
+  readonly mount: (host: HTMLElement, hearing?: Hearing) => () => void;
   /** The text as it is now. */
   readonly text: () => CodeText;
   /** Puts another text in its place, as one step that can be undone. What is the same stays, and the cursor with it. */
   readonly replace: (text: string) => void;
+  /** The same for what the person asked for elsewhere, such as beside the text before. */
+  readonly rewrite: (text: string) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
   readonly allowWriting: (canWrite: boolean) => void;
   /** Marks the lines that are not as in another text, such as that of the last commit, or none without one. */
   readonly compare: (before?: string) => void;
+  /** Shows who wrote the lines of that other text, or does not any more without them. */
+  readonly blame: (blamed?: Blamed) => void;
   /**
    * Selects a place, brings it to the middle of the page and puts the cursor there, at once or when it is drawn next.
    * Without a place, the person goes on where they were.
@@ -96,6 +156,11 @@ export function createCodeEditor({
   /** Whether the person comes to go on in it, until it is on screen. */
   let isAwaited = false;
   let before: string | undefined;
+  let blamed: Blamed | undefined;
+  /** Who hears of what is pressed beside the lines of each view. */
+  const heard = new Map<EditorView, Hearing>();
+  const besideOf = (view: EditorView) => heard.get(view)?.();
+  const blame = blaming((commit, view) => besideOf(view)?.onCommit(commit));
   const writable = (canWrite: boolean) => EditorState.readOnly.of(!canWrite);
 
   /** A view of the text. `steps` is what can be undone in it. */
@@ -105,7 +170,25 @@ export function createCodeEditor({
       doc,
       extensions: [
         look.extensions,
-        changeMarks,
+        blame.extension,
+        changeMarks((view, line, change) => {
+          const { left, bottom } = view.scrollDOM.getBoundingClientRect();
+          const gutters = view.scrollDOM.querySelector(".cm-gutters");
+          const end = view.lineBlockAt(
+            Math.min(
+              Math.max(change.fromB, change.toB - 1),
+              view.state.doc.length,
+            ),
+          );
+          const below = view.documentTop + end.bottom;
+          // It gets the focus back once what opens is closed.
+          view.focus();
+          besideOf(view)?.onChange(shownChange(view, change), {
+            x: gutters?.getBoundingClientRect().right ?? left,
+            // Under all of it, unless its end is out of sight.
+            y: below <= bottom ? below : view.documentTop + line.bottom,
+          });
+        }),
         foldGutter(),
         highlightActiveLineGutter(),
         highlightActiveLine(),
@@ -117,7 +200,16 @@ export function createCodeEditor({
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
-        codeKeys("code"),
+        codeKeys("code", {
+          rollbackLines: rollBackHere,
+          nextChange: stepChange(1),
+          previousChange: stepChange(-1),
+          blame(view) {
+            const beside = besideOf(view);
+            beside?.onBlame();
+            return beside !== undefined;
+          },
+        }),
         keymap.of([...closeBracketsKeymap, ...plainKeys, indentWithTab]),
         EditorView.contentAttributes.of({
           "aria-label": name,
@@ -127,11 +219,13 @@ export function createCodeEditor({
         }),
         writing.of(writable(canWrite)),
         EditorView.updateListener.of((update) => {
-          const { docChanged, selectionSet, state } = update;
+          const { docChanged, selectionSet, startState, state } = update;
           const isOwn = !update.transactions.some((tr) =>
             tr.annotation(isEcho),
           );
           if (docChanged && isOwn && !isReplacing) onChange();
+          if (startState.field(compared) !== state.field(compared))
+            besideOf(view)?.onMoved();
           if (view === used && (docChanged || selectionSet))
             onSelect?.(linesOf(state));
         }),
@@ -151,11 +245,22 @@ export function createCodeEditor({
           if (tr.docChanged && !tr.annotation(isEcho))
             other.dispatch({
               changes: tr.changes,
-              annotations: isEcho.of(true),
+              annotations: [isEcho.of(true), ...ownStep(tr)],
             });
       },
     });
     void look.colour(view, () => isDisposed || (view !== first && !second));
+    // An editor hears of nothing beside its text by itself.
+    view.scrollDOM.addEventListener("contextmenu", (event) => {
+      const { target, clientX: x, clientY: y } = event;
+      const beside = besideOf(view);
+      if (!beside || !(target as Element).closest(".cm-gutters")) return;
+      event.preventDefault();
+      const line = view.lineBlockAtHeight(y - view.documentTop);
+      const change = changeBeside(view, line);
+      view.focus();
+      beside.onMenu({ x, y }, change && shownChange(view, change));
+    });
     return view;
   }
 
@@ -171,7 +276,8 @@ export function createCodeEditor({
   };
 
   /** Draws the first view, which keeps its place on the page until it is drawn again. */
-  function mountFirst(host: HTMLElement) {
+  function mountFirst(host: HTMLElement, hearing: Hearing) {
+    heard.set(first, hearing);
     host.append(first.dom);
     if (kept) first.dispatch({ effects: kept });
     if (isAwaited) first.focus();
@@ -182,12 +288,13 @@ export function createCodeEditor({
       if (isDisposed) return;
       if (!isAwaited) kept = first.scrollSnapshot();
       first.dom.remove();
+      heard.delete(first);
       used = second ?? first;
     };
   }
 
   /** Draws a second view, which starts where the first one is. The steps to undo are those of the first one. */
-  function mountSecond(host: HTMLElement) {
+  function mountSecond(host: HTMLElement, hearing: Hearing) {
     const step = (command: typeof undo) => () => command(first);
     const view = createView(
       first.state.doc,
@@ -207,6 +314,7 @@ export function createCodeEditor({
       ]),
     );
     second = view;
+    heard.set(view, hearing);
     host.append(view.dom);
     const { main } = first.state.selection;
     view.dispatch({
@@ -214,12 +322,14 @@ export function createCodeEditor({
       effects: [
         writing.reconfigure(writable(!first.state.readOnly)),
         compareWith(before),
+        blame.show(blamed),
         EditorView.scrollIntoView(main.head, { y: "center" }),
       ],
     });
     return () => {
       if (isDisposed) return;
       second = undefined;
+      heard.delete(view);
       used = first;
       // The person was in this one alone, so the file is opened there again.
       if (!first.dom.isConnected) {
@@ -231,10 +341,10 @@ export function createCodeEditor({
   }
 
   return {
-    mount: (host) =>
+    mount: (host, hearing = () => undefined) =>
       first.dom.isConnected && host !== first.dom.parentElement && !second
-        ? mountSecond(host)
-        : mountFirst(host),
+        ? mountSecond(host, hearing)
+        : mountFirst(host, hearing),
     text: () => first.state.doc,
     replace(text) {
       const change = difference(first.state.doc.toString(), text);
@@ -243,6 +353,17 @@ export function createCodeEditor({
       first.dispatch({ changes: change, userEvent: "input.replace" });
       isReplacing = false;
     },
+    rewrite(text) {
+      const change = difference(first.state.doc.toString(), text);
+      if (change)
+        first.dispatch({
+          changes: change,
+          annotations: isolateHistory.of("full"),
+          userEvent: "revert",
+        });
+    },
+    undo: () => void undo(first),
+    redo: () => void redo(first),
     allowWriting: (canWrite) =>
       each((view) =>
         view.dispatch({ effects: writing.reconfigure(writable(canWrite)) }),
@@ -250,6 +371,10 @@ export function createCodeEditor({
     compare(text) {
       before = text;
       each((view) => view.dispatch({ effects: compareWith(text) }));
+    },
+    blame(lines) {
+      blamed = lines;
+      each((view) => view.dispatch({ effects: blame.show(lines) }));
     },
     goTo(place) {
       const { doc } = first.state;
@@ -269,6 +394,27 @@ export function createCodeEditor({
       isDisposed = true;
       each((view) => view.destroy());
     },
+  };
+}
+
+/** What makes a transaction a step of its own to undo, because only the first view keeps the steps. */
+function ownStep(transaction: Transaction) {
+  const how = transaction.annotation(isolateHistory);
+  return how ? [isolateHistory.of(how)] : [];
+}
+
+/** What there is to say of a change, and what puts it back. */
+function shownChange(view: EditorView, change: Change): ShownChange {
+  const { before } = view.state.field(compared)!;
+  return {
+    kind: changeOf(change),
+    before: before.sliceString(
+      change.fromA,
+      Math.max(change.fromA, change.toA - 1),
+    ),
+    rollBack: view.state.readOnly
+      ? undefined
+      : () => void rollBack(view, [change]),
   };
 }
 

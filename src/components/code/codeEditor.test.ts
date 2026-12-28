@@ -117,6 +117,55 @@ describe("the code editor on both sides of the page", () => {
     expect(second.textContent).toBe("xone");
   });
 
+  it("should put a change back from either, as a step of its own", () => {
+    const { editor, content, second } = openTwice("one\nmid\n2\n");
+    editor.compare("one\nmid\ntwo\n");
+    pasteInto(content, { "text/plain": "x" });
+    const rollBack = { code: "KeyZ", metaKey: true, altKey: true };
+    for (const [key, held] of [
+      ["F7", {}],
+      ["F7", {}],
+      ["z", rollBack],
+    ] as const)
+      second.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          code: key,
+          bubbles: true,
+          cancelable: true,
+          ...held,
+        }),
+      );
+    expect(content.textContent).toBe("xonemidtwo");
+    editor.undo();
+    expect(second.textContent).toBe("xonemid2");
+  });
+
+  it("should show who wrote the lines in both, and tell the one that was pressed", () => {
+    const { editor } = open("one");
+    const line = { commit: "abc", author: "Ada", date: "", details: "" };
+    editor.compare("one");
+    editor.blame([line]);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const onCommit = vi.fn();
+    const nothing = () => undefined;
+    editor.mount(host, () => ({
+      onCommit,
+      onChange: nothing,
+      onMenu: nothing,
+      onMoved: nothing,
+      onBlame: nothing,
+    }));
+
+    const authors = document.querySelectorAll(".cm-blameAuthor");
+    expect(authors).toHaveLength(2);
+    (authors[0] as HTMLElement).click();
+    expect(onCommit).not.toHaveBeenCalled();
+    (authors[1] as HTMLElement).click();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("abc");
+  });
+
   it("should be written in neither when the file is locked", () => {
     const { editor, second } = openTwice("one");
     editor.allowWriting(false);
@@ -133,6 +182,95 @@ describe("the code editor on both sides of the page", () => {
     expect(editor.line()).toBe(1);
     pasteInto(content, { "text/plain": "x" });
     expect(editor.text().toString()).toBe("xone\ntwo");
+  });
+});
+
+describe("the changes in the code editor", () => {
+  const before = "one\ntwo\nthree\nfour\nfive\n";
+  const now = "one\n2\nthree\nfour\nfive\nsix\n";
+  const press = (content: HTMLElement, key: string, held: object = {}) =>
+    content.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key,
+        code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+        bubbles: true,
+        cancelable: true,
+        ...held,
+      }),
+    );
+  const rollBack = { metaKey: true, altKey: true };
+
+  it("should go from one to the next, and put the one at the cursor back as a step of its own", () => {
+    const { editor, content, onChange } = open(now);
+    editor.compare(before);
+    expect(press(content, "z", rollBack)).toBe(true);
+    expect(editor.text().toString()).toBe(now);
+
+    press(content, "F7");
+    expect(editor.line()).toBe(2);
+    press(content, "F7");
+    expect(editor.line()).toBe(6);
+    press(content, "F7", { shiftKey: true });
+    expect(editor.line()).toBe(2);
+    press(content, "z", rollBack);
+
+    expect(editor.text().toString()).toBe(now.replace("2", "two"));
+    expect(onChange).toHaveBeenCalledOnce();
+    editor.undo();
+    expect(editor.text().toString()).toBe(now);
+    editor.redo();
+    expect(editor.text().toString()).toBe(now.replace("2", "two"));
+  });
+
+  it("should put nothing back in a file that cannot be written, or without a text from before", () => {
+    const { editor, content } = open(now, false);
+    editor.compare(before);
+    press(content, "F7");
+    press(content, "z", rollBack);
+    expect(editor.text().toString()).toBe(now);
+
+    editor.allowWriting(true);
+    editor.compare();
+    press(content, "z", rollBack);
+    expect(editor.text().toString()).toBe(now);
+  });
+
+  it("should put everything back after any steps that made it", () => {
+    const { editor, content } = open(before);
+    editor.compare(before);
+    const steps = ["", "\n", "one\n\ntwo\nfive\n", `\n${now}`, "a\n\n\nb", now];
+    for (const text of steps) {
+      editor.replace(text);
+      pasteInto(content, { "text/plain": "x\n" });
+      press(content, "a", { ctrlKey: true, metaKey: false });
+      press(content, "a", { metaKey: true });
+      press(content, "z", rollBack);
+      expect(editor.text().toString(), JSON.stringify(text)).toBe(before);
+    }
+  });
+
+  it("should say who wrote each line but those that were changed since", () => {
+    const { editor } = open(now);
+    editor.compare(before);
+    const line = (author: string) => ({
+      commit: author,
+      author,
+      date: "1 Dec 2026",
+      details: "<b>Why</b>",
+    });
+    const [ada, bob] = [line("Ada"), line("<i>Bob</i>")];
+
+    editor.blame([ada, ada, bob, bob, ada]);
+
+    const names = () =>
+      [...document.querySelectorAll(".cm-blameAuthor")].map(
+        ({ textContent }) => textContent,
+      );
+    expect(names()).toEqual(["Ada", "<i>Bob</i>", "<i>Bob</i>", "Ada"]);
+    editor.replace(now.replace("four\n", ""));
+    expect(names()).toEqual(["Ada", "<i>Bob</i>", "Ada"]);
+    editor.blame();
+    expect(names()).toEqual([]);
   });
 });
 
