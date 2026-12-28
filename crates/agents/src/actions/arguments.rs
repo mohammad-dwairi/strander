@@ -15,7 +15,7 @@ pub(crate) struct ListContents {
     /// The id of the project.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// How many items to pass over, when an answer before said that there are more.
@@ -97,7 +97,7 @@ pub(crate) struct CreateCanvas {
     /// The id of the project it goes into.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
@@ -194,7 +194,7 @@ pub(crate) struct CreatePlan {
     /// The id of the project it goes into.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
@@ -252,7 +252,7 @@ pub(crate) struct CreateDocument {
     /// The id of the project it goes into.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
@@ -270,8 +270,6 @@ pub(crate) struct CreateDocument {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CreateScratch {
-    /// The id of the workspace in whose personal space it goes.
-    pub(super) workspace: String,
     /// The text, as Markdown.
     pub(super) text: String,
     /// Its name, in one line of at most 120 characters. Without it, Strander gives it the next free one, such as scratch3.
@@ -316,7 +314,7 @@ pub(crate) struct CreatePage {
     /// The id of the project it goes into.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of a folder there to put it in.
@@ -690,7 +688,7 @@ pub(crate) struct CreateFolder {
     /// The id of the project.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of the folder that it goes into. Without it, it is at the top level.
@@ -706,7 +704,7 @@ pub(crate) struct RenameFolder {
     /// The id of the project.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of the folder.
@@ -723,7 +721,7 @@ pub(crate) struct SortFolder {
     /// The id of the project.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of the folder. Without it, the top level is sorted.
@@ -737,7 +735,7 @@ pub(crate) struct Move {
     /// The id of the project.
     #[serde(default)]
     pub(super) project: Option<String>,
-    /// The id of a workspace instead, for the personal space of the person there.
+    /// The id of a workspace instead, for what is in no project of it.
     #[serde(default)]
     pub(super) workspace: Option<String>,
     /// The id of the item or the folder to move, which is there already.
@@ -753,8 +751,6 @@ pub(crate) struct Move {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CreateReminder {
-    /// The id of the workspace in whose personal space it goes.
-    pub(super) workspace: String,
     /// What to remember, in one line of at most 300 characters.
     pub(super) text: String,
     /// The day it is for, such as 2027-01-11.
@@ -764,8 +760,6 @@ pub(crate) struct CreateReminder {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ChangeReminder {
-    /// The id of the workspace that it is in.
-    pub(super) workspace: String,
     /// The id of the reminder.
     pub(super) reminder: String,
     /// The revision that you read last.

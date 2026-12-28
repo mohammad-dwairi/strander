@@ -503,7 +503,7 @@ async fn should_link_a_ticket_to_a_plan_until_one_of_them_goes() {
     for (place, item, kind) in [
         (project, 31, "document"),
         (project, 32, "document"),
-        (None, 33, "scratch"),
+        (None, 33, "document"),
     ] {
         let details = json!({"title": "Raft", "content": {"kind": kind, "text": ""}});
         let details = from_value(details).unwrap();

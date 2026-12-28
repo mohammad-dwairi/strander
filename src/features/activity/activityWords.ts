@@ -58,11 +58,11 @@ const pageWords: Readonly<Record<PinPage, string>> = {
 const list = new Intl.ListFormat("en-GB");
 
 /** What something was done in is called, for a list of these. */
-export const titleOf = (place: ActivityOfPlace) =>
-  place.in === "personal" ? "Personal" : place.title;
+export const titleOf = (place: ActivityOfPlace, workspaceName = "") =>
+  place.in === "workspace" ? workspaceName : place.title;
 
 const idOf = (place: ActivityOfPlace) =>
-  place.in === "personal"
+  place.in === "workspace"
     ? undefined
     : place.in === "pull-request"
       ? place.title

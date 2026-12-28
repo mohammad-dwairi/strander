@@ -305,7 +305,15 @@ beforeEach(() => {
     if (failures[command]) fail(failures[command]);
     switch (command) {
       case "list_workspaces":
-        return [{ id: workspaceId, revision: 1, name: "Acme", ...dates }];
+        return [
+          {
+            id: workspaceId,
+            revision: 1,
+            name: "Personal",
+            isPersonal: true,
+            ...dates,
+          },
+        ];
       case "list_projects":
         return [
           {

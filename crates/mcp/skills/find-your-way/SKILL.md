@@ -6,7 +6,8 @@ description: Learn what a project in Strander is about and find what was decided
 # Find your way in Strander
 
 A workspace has projects. A project has plans, documents and canvases in folders, trackers with tickets, and the folders of its
-code. What is in no project is in the personal space of the workspace.
+code. What is in no project is in the workspace itself. One workspace is called Personal. It is of the person
+alone and has their scratches and reminders, and you see it only when they let you.
 
 1. Know your project. You are told of it when you start. If not, `list_projects` has the folders of the code of each: yours is the
    one that you work in, or that yours is a part or a worktree of. What `get_context` says is only what the person looks at.

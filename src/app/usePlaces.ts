@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { moved } from "../components/moved";
 import {
   goneTo,
+  type History,
   historyFrom,
   isSamePlace,
   type Stop,
@@ -30,25 +31,59 @@ import {
 const WORKSPACE = "";
 const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
 
+/** What was open in a workspace when the person went to another one. */
+interface Kept {
+  readonly projectId?: string;
+  readonly places: Readonly<Record<string, Place>>;
+  readonly history: History;
+}
+
+/** Keeps what is open in each workspace until Strander quits. */
+export function createKeptPlaces() {
+  const all = new Map<string, Kept>();
+  return {
+    of: (workspaceId: string) => all.get(workspaceId),
+    keep: (workspaceId: string, kept: Kept) => void all.set(workspaceId, kept),
+  };
+}
+
+export type KeptPlaces = ReturnType<typeof createKeptPlaces>;
+
 /**
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
- * workspace itself. The projects are open again at the next launch. The places that the person was at are kept until they
- * leave the workspace.
+ * workspace itself. The projects are open again at the next launch. With `firstId`, the person came for that item of the
+ * workspace itself.
  */
-export function usePlaces(workspaceId: string) {
+export function usePlaces(
+  workspaceId: string,
+  all: KeptPlaces,
+  firstId?: string,
+) {
+  const [before] = useState(() => all.of(workspaceId));
   /** The id of the project on screen, or nothing for the workspace itself. */
-  const [projectId, setProjectId] = useState<string>();
+  const [projectId, setProjectId] = useState(
+    firstId ? undefined : before?.projectId,
+  );
   const [projectIds, setProjectIds] = useState(() =>
     keptIds(keyOf(workspaceId)),
   );
-  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>({});
+  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() => {
+    const { [WORKSPACE]: own = nowhere, ...others } = before?.places ?? {};
+    return { ...others, [WORKSPACE]: firstId ? opened(own, firstId) : own };
+  });
   const placeOf = (project = WORKSPACE) => places[project] ?? nowhere;
-  const [history, setHistory] = useState(() => historyFrom({}));
+  const [history, setHistory] = useState(
+    () => before?.history ?? historyFrom({}),
+  );
   const place = placeOf(projectId);
   const here: Stop = { projectId, itemId: itemIn(place) };
   // Whatever led to another place, it is one more. A step back or forward is at its place already.
   if (!isSamePlace(history.stops[history.at], here))
     setHistory(goneTo(history, here));
+  useEffect(
+    () => all.keep(workspaceId, { projectId, places, history }),
+    [all, workspaceId, projectId, places, history],
+  );
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => {
       const place = by(places[project] ?? nowhere);

@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { call } from "../../ipc/commands";
+import type { AgentDecision } from "../../ipc/types/AgentDecision";
+import type { AgentInPersonal } from "../../ipc/types/AgentInPersonal";
 import type { AgentsState } from "../../ipc/types/AgentsState";
 import type { Answer } from "../../ipc/types/Answer";
 import type { OpenNow } from "../../ipc/types/OpenNow";
@@ -69,8 +71,12 @@ export const useTurnAccess = () =>
 
 export const useDecide = () =>
   useMutation({
-    mutationFn: (decision: { app: string; isAllowed: boolean }) =>
-      call("decide_agent", decision),
+    mutationFn: (decision: AgentDecision) => call("decide_agent", decision),
+  });
+
+export const useAllowPersonal = () =>
+  useMutation({
+    mutationFn: (say: AgentInPersonal) => call("allow_personal", say),
   });
 
 export const useForget = () =>

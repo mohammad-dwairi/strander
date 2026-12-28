@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 use super::changes::{Operation, Record};
 use super::columns::{Json, Moment, Word};
 use super::folders::{check_folder, place_for};
-use super::projects::{check_workspace, find_project, note_saved};
+use super::projects::{check_personal, check_workspace, find_project, note_saved};
 use super::{Store, Writing};
 use crate::records::{
     Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, RecordError,
@@ -113,7 +113,8 @@ impl Store {
                 return Err(RecordError::ItemNotFound);
             }
             let kind = details.content.kind();
-            if !kind.is_in(project) {
+            let is_personal = check_personal(transaction, workspace).is_ok();
+            if !kind.is_in(project, is_personal) {
                 return Err(RecordError::ItemElsewhere);
             }
             if folder.is_some() && kind == ItemKind::Scratch {

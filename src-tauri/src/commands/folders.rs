@@ -1,7 +1,7 @@
 //! The folders that a person makes in a project or in a workspace itself.
 
 use serde::Deserialize;
-use strander_core::records::{Folder, Records};
+use strander_core::records::{Destination, Folder, Records};
 use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
@@ -66,6 +66,21 @@ pub struct FolderMove {
     #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     before_id: Option<Id>,
+}
+
+/// An item or a folder that goes out of its place into another project or workspace.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct MoveElsewhere {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    to: Destination,
 }
 
 /// What is put into the order of its names: what is in a folder, or at the top level when `id` is null.
@@ -161,6 +176,18 @@ pub async fn move_folder(
             args.parent_id,
             args.before_id,
         )
+        .await?)
+}
+
+/// Moves an item, or a folder with all that is in it, into another project or workspace.
+#[tauri::command]
+pub async fn move_elsewhere(
+    records: State<'_, Records>,
+    args: Checked<MoveElsewhere>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    Ok(records
+        .move_elsewhere(args.workspace_id, args.project_id, args.id, args.to)
         .await?)
 }
 

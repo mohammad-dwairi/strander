@@ -1,4 +1,4 @@
-//! The reminders of each workspace.
+//! The reminders, which are in Personal alone.
 
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
@@ -6,7 +6,7 @@ use time::OffsetDateTime;
 use super::Store;
 use super::changes::{Operation, Record};
 use super::columns::Moment;
-use super::projects::{check_workspace, note_saved};
+use super::projects::{check_personal, check_workspace, note_saved};
 use crate::records::{MOST_REMINDERS, RecordError, Reminder, ReminderDetails};
 use crate::values::Id;
 
@@ -32,7 +32,7 @@ impl Store {
         details: ReminderDetails,
     ) -> Result<Reminder, RecordError> {
         self.write(|transaction| {
-            check_workspace(transaction, workspace)?;
+            check_personal(transaction, workspace)?;
             if let Some((owner, reminder)) = find(transaction, id)? {
                 // The reminder of another workspace is never told of.
                 return if owner == workspace {

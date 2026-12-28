@@ -7,6 +7,7 @@ use super::Store;
 use super::changes::{Operation, Record};
 use super::columns::Moment;
 use super::items::Place;
+use super::projects::check_personal;
 use super::tickets::who_writes;
 use crate::records::{Announcement, AnnouncementDetails, MOST_ANNOUNCEMENTS, RecordError};
 use crate::values::Id;
@@ -41,6 +42,10 @@ impl Store {
             if is_anywhere(transaction, id)? {
                 // One of another place is never told of.
                 return find(transaction, at, id);
+            }
+            // Nobody else reads the home page of Personal.
+            if project.is_none() && check_personal(transaction, workspace).is_ok() {
+                return Err(RecordError::AnnouncementElsewhere);
             }
             let count: usize = transaction.query_row(
                 "SELECT count(*) FROM announcements WHERE workspace_id = ?1 AND project_id IS ?2",

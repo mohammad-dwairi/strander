@@ -7,4 +7,8 @@ export type AllowedApp = { name: string, allowedAt: string,
 /**
  * What the approval covers. The first ones did not say it.
  */
-covers: number, };
+covers: number, 
+/**
+ * Whether the person let it use Personal too. Without a word of theirs it is told nothing of it, whatever else it may do.
+ */
+usesPersonal: boolean, };

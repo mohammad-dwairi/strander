@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { $, browser, expect } from "@wdio/globals";
 import type { ChainablePromiseElement } from "webdriverio";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -90,7 +91,7 @@ describe("a page of HTML in the built app", () => {
     // What another file left open is not to be there.
     await browser.execute(() => localStorage.clear());
     await reload();
-    await $("main").$(`button*=Pages ${workspaceId}`).click();
+    await enter(`Pages ${workspaceId}`);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await browser.execute(() => {
       const own = window as unknown as { heard: unknown[] };
@@ -108,7 +109,6 @@ describe("a page of HTML in the built app", () => {
       id: workspaceId,
       name: `Pages ${workspaceId}`,
     });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,

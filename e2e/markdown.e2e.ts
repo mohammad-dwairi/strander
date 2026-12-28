@@ -1,6 +1,7 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -33,8 +34,6 @@ describe("a hostile document in the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -51,7 +50,7 @@ describe("a hostile document in the built app", () => {
       },
     });
     await reload();
-    await $("main").$(`button*=${workspace}`).click();
+    await enter(workspace);
     await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
     await $("main").$("button*=Hostile document").click();
   });

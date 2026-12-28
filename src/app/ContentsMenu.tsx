@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { ContextMenu, MenuItem, MenuLine, Submenu } from "../components/Menu";
 import {
-  canMoveTo,
   folderToMove,
   itemToMove,
   type Movable,
@@ -21,7 +20,7 @@ export type ItemTask = "openBeside" | "present" | "rename" | "copy" | "delete";
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
   readonly onOpen: (id: string) => void;
-  /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in the workspace. */
+  /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in Personal. */
   readonly onCreate: (what: Listed, folder?: Folder) => void;
   /** Does something with folders that asks first. */
   readonly onTask: (task: FolderTask) => void;
@@ -82,7 +81,7 @@ export function newItems(props: CreateItemsProps, isWhole = false): ReactNode {
   );
 }
 
-/** A new scratch goes to the others, whatever is open. */
+/** A new scratch goes to the others in Personal, whatever is open. */
 export const newScratch = (props: CreateItemsProps) =>
   newItem("scratch", "New scratch", { ...props, folder: undefined });
 
@@ -115,10 +114,6 @@ export function ContentsMenu({
     <MenuItem
       icon={<Icon name="move" />}
       name="Move to…"
-      isDisabled={
-        what.from === null &&
-        !folders?.some(({ id }) => canMoveTo(folders, what, id))
-      }
       onAction={() => on.onTask({ do: "move", what })}
     />
   );

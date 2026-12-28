@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { WaitingApp } from "../../ipc/types/WaitingApp";
 import { errorWords } from "../words";
+import { useWorkspaces } from "../workspaces/queries";
 import styles from "./Access.module.css";
+import { PersonalSwitch } from "./PersonalSwitch";
 import { useAgents, useDecide } from "./queries";
 
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
@@ -24,10 +27,27 @@ export function ApprovalDialog() {
   return app === undefined ? null : <Approval key={app.name} {...app} />;
 }
 
-function Approval({ name: app, covered }: WaitingApp) {
+const list = new Intl.ListFormat("en-GB");
+/** How many workspaces are named. */
+const NAMED = 3;
+
+/** "Acme and Family, with everything in them." */
+function othersWords(names: readonly string[]) {
+  if (names.length === 0)
+    return "You have none yet. The ones that you create later are included.";
+  const more = names.length - NAMED;
+  const shown = more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names;
+  return `${list.format(shown)}, with everything in ${names.length > 1 ? "them" : "it"}.`;
+}
+
+function Approval({ name: app, covered, usedPersonal }: WaitingApp) {
   const decide = useDecide();
+  const [usesPersonal, setUsesPersonal] = useState(usedPersonal);
+  const others = (useWorkspaces().data ?? [])
+    .filter(({ isPersonal }) => !isPersonal)
+    .map(({ name }) => name);
   const say = (isAllowed: boolean) => {
-    if (!decide.isPending) decide.mutate({ app, isAllowed });
+    if (!decide.isPending) decide.mutate({ app, isAllowed, usesPersonal });
   };
   return (
     <Dialog
@@ -51,6 +71,30 @@ function Approval({ name: app, covered }: WaitingApp) {
           all.
         </p>
       )}
+      <ul className={styles.choices}>
+        <li className={styles.choice}>
+          <span className={styles.about}>
+            <span className={styles.strong}>Your other workspaces</span>
+            <span className={styles.muted}>{othersWords(others)}</span>
+          </span>
+          <span className={styles.muted}>Always</span>
+        </li>
+        <li className={styles.choice}>
+          <span className={styles.about}>
+            <span className={styles.strong}>Personal</span>
+            <span className={styles.muted}>
+              Your own projects, documents, scratches and reminders. You can
+              change this later.
+            </span>
+          </span>
+          <PersonalSwitch
+            label={`${app} can use Personal`}
+            isOn={usesPersonal}
+            isDisabled={decide.isPending}
+            onChange={setUsesPersonal}
+          />
+        </li>
+      </ul>
       <dl className={styles.terms}>
         {covered !== null && (
           <div>
@@ -63,19 +107,13 @@ function Approval({ name: app, covered }: WaitingApp) {
           </div>
         )}
         <div>
-          <dt>It sees everything you see</dt>
+          <dt>It can read and change what is there</dt>
           <dd>
-            All your workspaces and projects, and your Personal items, scratches
-            and reminders. What it reads goes to the company behind its AI.
-          </dd>
-        </div>
-        <div>
-          <dt>It can create and change</dt>
-          <dd>
-            Projects and folders, plans, documents, canvases and scratches,
-            trackers with their items and sprints, reminders, announcements,
-            links to pull requests, pins, and comments in your reviews of pull
-            requests. Each change is in Activity, where you can undo it.
+            Projects and folders, plans, documents, canvases, pages, trackers
+            with their items and sprints, announcements, links to pull requests,
+            pins, and comments in your reviews of pull requests. Each change is
+            in Activity, where you can undo it. What it reads goes to the
+            company behind its AI.
           </dd>
         </div>
         <div>

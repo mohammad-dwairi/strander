@@ -3,6 +3,7 @@ import { $, $$, browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { v7 as newId } from "uuid";
 import { FOLDER, startEmpty } from "./codebase";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -73,7 +74,6 @@ describe("two sides of the page in the built app", () => {
     const projectId = newId();
     const name = `Split ${workspaceId}`;
     await call("create_workspace", { id: workspaceId, name });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -101,7 +101,7 @@ describe("two sides of the page in the built app", () => {
     await call("link_codebase", { workspaceId, projectId, id: newId() });
     await browser.execute(() => localStorage.clear());
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await row("How prices are made").click();
     await row("Goals").click();

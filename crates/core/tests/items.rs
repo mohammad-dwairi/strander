@@ -203,21 +203,19 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
 }
 
 #[tokio::test]
-async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every_project() {
+async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_project() {
     let (folder, records) = records().await;
-    let other = id(0xa2);
-    (records
-        .create_workspace(other, Line::parse("Personal").unwrap())
-        .await)
-        .unwrap();
+    let other = id(WORKSPACE);
+    let mine = records.list_workspaces().await.unwrap()[0].id;
+    let about = from_value(json!({"name": "House", "description": ""})).unwrap();
+    (records.create_project(mine, id(0xb2), about).await).unwrap();
     let scratch: ItemDetails = from_value(
         json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}}),
     )
     .unwrap();
-    let create = |project, item, details| {
-        records.create_item(id(WORKSPACE), project, id(item), None, details)
-    };
-    let project = Some(id(PROJECT));
+    let create =
+        |project, item, details| records.create_item(mine, project, id(item), None, details);
+    let project = Some(id(0xb2));
 
     let first = create(None, 1, scratch.clone()).await.unwrap();
     create(None, 2, document("Holidays")).await.unwrap();
@@ -226,28 +224,24 @@ async fn should_keep_the_documents_and_scratches_of_a_workspace_apart_from_every
         .await
         .unwrap();
     assert_eq!(
-        create(project, 4, scratch).await,
+        create(project, 4, scratch.clone()).await,
         Err(RecordError::ItemElsewhere)
     );
 
+    let elsewhere = records.create_item(other, None, id(4), None, scratch);
+    assert_eq!(elsewhere.await, Err(RecordError::ItemElsewhere));
+
     let records = Records::new(folder.path());
-    let kinds: Vec<_> = (records
-        .list_items(id(WORKSPACE), None)
-        .await
-        .unwrap()
-        .iter())
-    .map(|item| item.kind)
-    .collect();
+    let kinds: Vec<_> = (records.list_items(mine, None).await.unwrap().iter())
+        .map(|item| item.kind)
+        .collect();
     assert_eq!(
         kinds,
         [ItemKind::Scratch, ItemKind::Document, ItemKind::Plan]
     );
     assert_eq!(first.project_id, None);
-    assert_eq!(
-        records.read_item(id(WORKSPACE), None, id(1)).await,
-        Ok(first)
-    );
-    assert_eq!(list(&records).await.len(), 1);
+    assert_eq!(records.read_item(mine, None, id(1)).await, Ok(first));
+    assert_eq!(records.list_items(mine, project).await.unwrap().len(), 1);
     assert_eq!(records.list_items(other, None).await, Ok(vec![]));
 }
 

@@ -119,6 +119,9 @@ pub(super) fn undo_folder(
     }
     let id = change.id.ok_or(RecordError::ChangeStays)?;
     match (change.action, before, after) {
+        (Action::Move, Some(before), Some(_)) if before.get("workspaceId").is_some() => {
+            Err(RecordError::ChangeStays)
+        }
         (Action::Move, Some(before), Some(after)) => {
             let was = folders::spot(transaction, at, id)?;
             if was.folder_id != read(after["folderId"].clone())? {

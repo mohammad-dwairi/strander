@@ -76,8 +76,8 @@ pub enum ActivityOfPlace {
         /// Where it is, as in `acme/shop #128`.
         title: String,
     },
-    /// What stands at the top of the personal space of a workspace, in no folder.
-    Personal,
+    /// What stands at the top level of the workspace itself, in no folder.
+    Workspace,
     Reminder {
         #[ts(type = "string")]
         id: Id,

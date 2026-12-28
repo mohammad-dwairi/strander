@@ -26,7 +26,7 @@ const at = (hour: number, minute: number) =>
   new Date(2027, 0, 13, hour, minute).toISOString();
 const dates = { createdAt: at(8, 0), updatedAt: at(8, 0) };
 const workspace: Workspace = {
-  ...{ id: id("ea1"), revision: 1, name: "Acme" },
+  ...{ id: id("ea1"), revision: 1, name: "Personal", isPersonal: true },
   ...dates,
 };
 const project: Project = {
@@ -101,7 +101,13 @@ beforeEach(() => {
           await new Promise<void>((resolve) => (wake = resolve));
         return state;
       case "list_workspaces":
-        return [workspace];
+        return [
+          workspace,
+          ...["Acme", "Family"].map((name, at) => ({
+            ...workspace,
+            ...{ id: id(`ea${at + 2}`), name, isPersonal: false },
+          })),
+        ];
       case "list_projects":
         return [project];
       case "read_last_saved":
@@ -175,18 +181,27 @@ describe("an app that asks to use Strander", () => {
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
 
-    await become({ waiting: [{ name: "Claude Code", covered: null }] });
+    await become({
+      waiting: [{ name: "Claude Code", covered: null, usedPersonal: false }],
+    });
     const dialog = within(
       await screen.findByRole("alertdialog", {
         name: "Let “Claude Code” use Strander?",
       }),
     );
-    expect(dialog.getByText("It sees everything you see")).toBeTruthy();
+    expect(
+      dialog.getByText("Acme and Family, with everything in them."),
+    ).toBeTruthy();
+    // Nothing of Personal unless the person says so.
+    const personal = dialog.getByRole<HTMLInputElement>("switch", {
+      name: "Claude Code can use Personal",
+    });
+    expect(personal.checked).toBe(false);
     await expectAccessible();
     await user.click(dialog.getByRole("button", { name: "Allow" }));
 
     expect(askedFor("decide_agent")).toEqual([
-      { app: "Claude Code", isAllowed: true },
+      { app: "Claude Code", isAllowed: true, usesPersonal: false },
     ]);
     await become({ waiting: [] });
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -196,7 +211,9 @@ describe("an app that asks to use Strander", () => {
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
 
-    await become({ waiting: [{ name: "Claude Code", covered: 1 }] });
+    await become({
+      waiting: [{ name: "Claude Code", covered: 1, usedPersonal: true }],
+    });
     const dialog = within(
       await screen.findByRole("alertdialog", {
         name: "Let “Claude Code” do more in Strander?",
@@ -205,18 +222,25 @@ describe("an app that asks to use Strander", () => {
     expect(dialog.getByText("New since you allowed it")).toBeTruthy();
     expect(dialog.getByText(/^Create and change projects/)).toBeTruthy();
     await expectAccessible();
+    // What the person said about Personal before stays, until they say something else.
+    await user.click(dialog.getByRole("button", { name: "Allow" }));
+    expect(askedFor("decide_agent")).toEqual([
+      { app: "Claude Code", isAllowed: true, usesPersonal: true },
+    ]);
   });
 
   it("should be refused by a dialog that is left", async () => {
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
-    await become({ waiting: [{ name: "Codex", covered: null }] });
+    await become({
+      waiting: [{ name: "Codex", covered: null, usedPersonal: false }],
+    });
     await screen.findByRole("alertdialog");
 
     await user.keyboard("{Escape}");
 
     expect(askedFor("decide_agent")).toEqual([
-      { app: "Codex", isAllowed: false },
+      { app: "Codex", isAllowed: false, usesPersonal: false },
     ]);
   });
 });
@@ -235,11 +259,24 @@ describe("AI access", () => {
     expect(askedFor("turn_agent_access")).toEqual([{ isOn: true }]);
     await become({
       isOn: true,
-      allowed: [{ name: "Claude Code", allowedAt: at(10, 28), covers: 3 }],
+      allowed: [
+        {
+          name: "Claude Code",
+          allowedAt: at(10, 28),
+          covers: 3,
+          usesPersonal: false,
+        },
+      ],
     });
     expect(dialog.getByText(/^claude mcp add --scope user/)).toBeTruthy();
     expect(dialog.getByText("Allowed today at 10:28")).toBeTruthy();
     await expectAccessible();
+    await user.click(
+      dialog.getByRole("switch", { name: "Claude Code can use Personal" }),
+    );
+    expect(askedFor("allow_personal")).toEqual([
+      { app: "Claude Code", usesPersonal: true },
+    ]);
     await user.click(
       dialog.getByRole("button", { name: "Remove Claude Code" }),
     );
@@ -375,7 +412,7 @@ describe("an app at work", () => {
       },
       {
         ...{ ...other, id: 7, projectId: null },
-        place: { in: "personal" },
+        place: { in: "workspace" },
         did: { do: "sort" },
       },
       {

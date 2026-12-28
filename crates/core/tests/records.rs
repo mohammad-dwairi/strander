@@ -44,12 +44,20 @@ async fn names(records: &Records, workspace: Id) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn should_have_no_workspace_at_first() {
+async fn should_have_personal_alone_at_first() {
     let folder = tempfile::tempdir().unwrap();
     // The folder of a profile is not there before its first launch.
     let records = Records::new(&folder.path().join("profiles/new"));
 
-    assert_eq!(records.list_workspaces().await, Ok(vec![]));
+    let workspaces = records.list_workspaces().await.unwrap();
+
+    assert_eq!(workspaces.len(), 1);
+    assert!(workspaces[0].is_personal && workspaces[0].name == line("Personal"));
+    let id = workspaces[0].id;
+    let renamed = records.change_workspace(id, 1, line("Mine")).await;
+    assert_eq!(renamed, Err(RecordError::PersonalStays));
+    assert_eq!(records.list_projects(id).await, Ok(vec![]));
+    assert_eq!(records.list_workspaces().await, Ok(workspaces));
 }
 
 #[tokio::test]
@@ -66,7 +74,8 @@ async fn should_create_a_workspace_once_and_rename_it_only_at_its_revision() {
     assert_eq!((renamed.revision, &renamed.name), (2, &line("Acme Labs")));
     assert_eq!(late, Err(RecordError::WorkspaceChanged));
     assert_eq!(missing, Err(RecordError::WorkspaceNotFound));
-    assert_eq!(records.list_workspaces().await, Ok(vec![renamed]));
+    let workspaces = records.list_workspaces().await.unwrap();
+    assert_eq!(workspaces[1..], [renamed]);
 }
 
 #[tokio::test]
@@ -231,7 +240,7 @@ async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that
     assert_eq!(fs::read_to_string(&path).unwrap(), text);
 
     fs::remove_file(&path).unwrap();
-    assert_eq!(records.list_workspaces().await, Ok(vec![]));
+    assert_eq!(records.list_workspaces().await.unwrap().len(), 1);
 }
 
 #[tokio::test]
@@ -330,7 +339,7 @@ async fn should_copy_what_rover_kept_once_and_leave_it_there() {
 async fn should_begin_anew_without_rover_and_make_nothing_when_its_database_is_damaged() {
     let (folder, former) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let nothing = Records::new_or_from(&folder.path().join("a"), &former.path().join("none"));
-    assert_eq!(nothing.list_workspaces().await, Ok(vec![]));
+    assert_eq!(nothing.list_workspaces().await.unwrap().len(), 1);
     fs::write(former.path().join("rover.db"), "no database ".repeat(99)).unwrap();
 
     let data = folder.path().join("b");

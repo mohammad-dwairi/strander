@@ -9,8 +9,11 @@ CREATE TABLE workspaces (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   -- When something in it was last saved, but for its name and its projects' details. Null when nothing ever was.
-  saved_at INTEGER
+  saved_at INTEGER,
+  -- Whether it is Personal, which everybody has once.
+  is_personal INTEGER NOT NULL DEFAULT 0
 ) STRICT;
+CREATE UNIQUE INDEX workspaces_personal ON workspaces (is_personal) WHERE is_personal = 1;
 
 CREATE TABLE projects (
   number INTEGER PRIMARY KEY,
