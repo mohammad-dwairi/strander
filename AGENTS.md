@@ -42,7 +42,8 @@ crates/core/        strander-core: everything Strander does without a window. It
     git/run.rs      the one place that starts Git
   src/github.rs     the pull requests of a codebase, asked of GitHub
     github/run.rs   the one place that starts `gh`
-    github/review.rs  the one thing that is written there: a review that the person sends
+    github/review.rs  a review that the person sends there
+    github/create.rs  a pull request that they create there. Nothing else is written
   src/programs.rs   how both are run: where they are found, how long they may take and how much they may say
   src/config/       the build's configuration and the checked environment
   src/records/      workspaces, their projects and the items of these: what each is
@@ -314,7 +315,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   is in the others is read only once the person allowed it, for each codebase, `reads_worktrees`, and this can be taken back in the menu of the panel.
   Only the rows in sight are read, every ten seconds, and the chosen one every two. A file that was changed there has a tab, named by the folder of the worktree.
 - **Pull requests** are in the fourth panel at the left, `features/github/`, and the open one has a tab, `#128`, with what was said, its
-  commits and its files. Strander reads them, and writes a review alone. It asks GitHub with `gh`, the person's own command-line tool, so it holds no key, and the panel says
+  commits and its files. Strander reads them, and writes a review and a new one alone. It asks GitHub with `gh`, the person's own command-line tool, so it holds no key, and the panel says
   how to install it and to sign in where that is missing. A codebase names where they are by its remotes: the first one on github.com, `upstream` before
   `origin`, because in a fork they are there. It is off until the person turns it on for a codebase, `pull_requests_of`, which keeps the repository and
   not a yes: once the remote leads to another one it is off again.
@@ -323,6 +324,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   all of it as one: a comment, an approval or a request for changes. GitHub takes comments on the lines of a hunk alone, so nothing else offers
   one, and one commit in a review: what was written on an older commit goes before, in a review of its own. What GitHub refuses stays here with
   the reason. When the connection broke off, Strander says that it does not know, and never sends again by itself.
+- **A new pull request** is of the branch that is checked out, `github/create.rs` and `CreatePullRequest.tsx`. "Create pull request…" is offered after a push, in the menu of the branch, in the panel "Git" and
+  in "Pull requests". The core proposes its title and its text out of the commits, with the repository's own template, and the page the item whose key the branch names, such as `pay-12-faster`: it is linked once
+  the pull request is there, and Strander writes nothing of it to GitHub. The person changes all of it and says whether it is a draft. A branch that is not on GitHub is pushed first, by them. What they typed
+  stays until it is created or the app ends. When the connection broke off, Strander says that it does not know, and never creates one again by itself.
 - **An item of a tracker and a pull request** are linked by the person, on the page of the pull request, one to several either way. The link keeps the
   repository and the number, `ticket_pull_requests`, and never what the pull request comes to: that is asked of GitHub while the tracker is on
   screen, `features/github/linked.ts`, for the newest 100 of a codebase. A card shows it on a line of its own, which opens the pull request. What cannot be asked
@@ -331,7 +336,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   codebase of the project. It is told nothing of GitHub by it, not even whether there is such a pull request.
 - **What stands under a line** of a diff, `components/code/lineNotes.ts`, is drawn by the view that has it, and the other side gets the same
   room, so that the same lines stay at the same height.
-- **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, and by "Refresh", because it answers each person only so often. What was
+- **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
@@ -589,12 +594,14 @@ the browser for a page of GitHub.
   to. The core looks this up again at every question. No command takes the name of a server, a repository or an address, and a remote on any other server
   is asked nothing.
 - `gh` is started by `github/run.rs` alone, in no codebase, with a question that the core wrote and `github.com` as its server. What the page names goes in as
-  a checked value: a number, a whole hash or the way of a file. Every question but the one below only reads, and `crates/core/tests/github.rs` proves what `gh` is given. It
+  a checked value: a number, a whole hash, the way of a file or the name of a branch. Every question but the two below only reads, and `crates/core/tests/github.rs` proves what `gh` is given. It
   cannot ask the person anything, looks for no newer version and tells its makers nothing. Its key stays with it: Strander never asks for it and
   never sees it.
-- One thing is written to GitHub: a review, by `github/review.rs`, when the person presses "Send to GitHub" in the window. It goes to the repository that
+- Two things are written to GitHub. One is a review, by `github/review.rs`, when the person presses "Send to GitHub" in the window. It goes to the repository that
   they turned on, about the commit that they saw. The dialog says which comments an AI app drafted. Nothing else sends one: no launch, no text, no action of an AI app and no second try. The page can ask for it, as
   it can type into a terminal, so what stands before the terminal stands before this too.
+- The other is a pull request, by `github/create.rs`, when the person presses "Create pull request" in the window, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
+  one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `web.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
   page of `gh`. No link in a text opens it.

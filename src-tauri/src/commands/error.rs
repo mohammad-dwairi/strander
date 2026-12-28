@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use strander_agents::AccessError;
 use strander_core::code::CodeError;
 use strander_core::git::GitError;
-use strander_core::github::{GitHubError, SendError};
+use strander_core::github::{CreateError, GitHubError, SendError};
 use strander_core::local::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
@@ -274,6 +274,22 @@ impl From<GitHubError> for CommandError {
             GitHubError::System(_) => return Self::internal(message),
         };
         Self::user(code, message)
+    }
+}
+
+impl From<CreateError> for CommandError {
+    fn from(error: CreateError) -> Self {
+        let code = match error {
+            CreateError::OtherBranch => "pull-request.other-branch",
+            CreateError::NotPushed => "pull-request.not-pushed",
+            CreateError::Taken => "pull-request.taken",
+            CreateError::NothingNew => "pull-request.nothing-new",
+            CreateError::NoSuchBase => "pull-request.no-such-base",
+            CreateError::NoDrafts => "pull-request.no-drafts",
+            CreateError::Unsure => "pull-request.unsure",
+            CreateError::GitHub(error) => return error.into(),
+        };
+        Self::user(code, error.to_string())
     }
 }
 

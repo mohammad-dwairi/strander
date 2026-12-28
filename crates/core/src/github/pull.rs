@@ -282,7 +282,7 @@ fn name_of(actor: Option<Actor>) -> String {
 }
 
 /// A text of somebody else in one line, without what nobody sees or what turns its direction.
-fn line(text: &str) -> String {
+pub(super) fn line(text: &str) -> String {
     let signs = text.chars().filter(|sign| !turns_direction(*sign));
     let signs = signs.map(|sign| if sign.is_control() { ' ' } else { sign });
     signs.take(LONGEST_LINE).collect()

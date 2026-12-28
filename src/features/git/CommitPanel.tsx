@@ -23,7 +23,7 @@ import { foldersTo, nameOf } from "../code/places";
 import { changeWords, colourOf } from "./changes";
 import { choose, type CommitDraft, emptyDraft, isChosen } from "./drafts";
 import styles from "./Git.module.css";
-import { GitBar } from "./GitBar";
+import { GitBar, type PullRequestOffer } from "./GitBar";
 import { useGitState, useGitTasks } from "./queries";
 import { Rollback } from "./Rollback";
 
@@ -45,6 +45,7 @@ export interface CommitPanelProps {
   /** The way of the file whose changes are on screen. */
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
+  readonly pulls?: PullRequestOffer;
   readonly onHide: () => void;
 }
 
@@ -57,6 +58,7 @@ export function CommitPanel({
   onDraft,
   openPath,
   onOpen,
+  pulls,
   onHide,
 }: CommitPanelProps) {
   // It asks again and again, also when nothing else on screen does.
@@ -140,7 +142,7 @@ export function CommitPanel({
         <h2 className={styles.title}>Commit</h2>
         <IconButton icon="minus" label="Hide commit" onPress={onHide} />
       </header>
-      <GitBar codebase={codebase} state={state} files={files} />
+      <GitBar codebase={codebase} state={state} files={files} pulls={pulls} />
       <div className={styles.tools}>
         <IconButton
           icon="fetch"
