@@ -1379,6 +1379,9 @@ export function Frame({
                         onShowCommit={(commit) =>
                           showCommit(filePlace.id, commit)
                         }
+                        onOpenIn={(app) =>
+                          inApp.mutate({ id: places.itemId!, app })
+                        }
                       />
                     )}
                   {file && filePlace && file.isChanges && (
