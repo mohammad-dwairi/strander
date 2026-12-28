@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::Duration;
 
-use crate::windows::{BESIDE, Close, Windows};
+use crate::windows::{BESIDE, Close, MAIN, Windows};
 use crate::{pages, running};
 use strander_core::terminals::Terminals;
 use strander_core::values::Id;
@@ -60,6 +60,9 @@ impl Start<'_> {
 /// The page of a window that a launch opens again. Among several each comes back with what was on its screen, and one alone
 /// begins with Home.
 fn address_again(label: &str, is_alone: bool) -> WebviewUrl {
+    if is_alone && label == MAIN {
+        return WebviewUrl::default();
+    }
     let again = if is_alone { "" } else { "&again=yes" };
     WebviewUrl::App(format!("index.html?window={label}{again}").into())
 }
@@ -379,6 +382,16 @@ mod tests {
             short.query(),
             Some(&*format!("window=window-2&workspace={workspace}"))
         );
+    }
+
+    #[test]
+    fn should_say_in_the_address_whether_a_window_comes_back_as_it_was() {
+        let address = |label, is_alone| address_again(label, is_alone).to_string();
+
+        assert_eq!(address("main", true), "index.html");
+        assert_eq!(address("window-2", true), "index.html?window=window-2");
+        let main = address("main", false);
+        assert_eq!(main, "index.html?window=main&again=yes");
     }
 
     #[test]
