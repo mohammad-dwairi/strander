@@ -18,6 +18,8 @@ const code = all.filter((path) => /(?<!\.d)\.tsx?$/.test(path) && !isTest(path))
 
 const files = new Set(all)
 
+const textOf = (path: string) => readFileSync(posix.join('src', path), 'utf8')
+
 const layerOf = (path: string) => path.split('/')[0]
 
 /** The folder that a file belongs to, such as `components/controls`, which is used through its front door. */
@@ -38,7 +40,7 @@ interface Import {
 
 /** What a file imports out of `src`. */
 const importsOf = (from: string): Import[] => {
-  const source = ts.createSourceFile(from, readFileSync(posix.join('src', from), 'utf8'), ts.ScriptTarget.Latest)
+  const source = ts.createSourceFile(from, textOf(from), ts.ScriptTarget.Latest)
   return source.statements.flatMap((statement) => {
     const isImport = ts.isImportDeclaration(statement)
     if (!isImport && !ts.isExportDeclaration(statement)) {
@@ -150,9 +152,22 @@ describe('the imports of the page', () => {
   })
 })
 
+it('should have workers that need no window', () => {
+  const running = imports.filter(({ isOfTypes }) => !isOfTypes)
+  const isOfWindow = (path: string) =>
+    /\.(tsx|css)$/.test(path) || /\b(window|document|localStorage)\./.test(textOf(path))
+  // What a front door gives comes along as a whole, and one line of it that asks for the window stops the worker.
+  const reached = new Set(code.filter((path) => path.endsWith('.worker.ts')))
+  for (const path of reached) {
+    running.filter(({ from }) => from === path).forEach(({ to }) => reached.add(to))
+  }
+
+  expect(reached.size).toBeGreaterThan(1)
+  expect([...reached].filter(isOfWindow)).toEqual([])
+})
+
 it('should have one component in a file', () => {
-  const isCrowded = (path: string) =>
-    (readFileSync(posix.join('src', path), 'utf8').match(/^(export )?const \w+: FC\b/gm)?.length ?? 0) > 1
+  const isCrowded = (path: string) => (textOf(path).match(/^(export )?const \w+: FC\b/gm)?.length ?? 0) > 1
 
   expect(code.filter(isCrowded)).toEqual([])
 })

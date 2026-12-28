@@ -23,7 +23,7 @@ import { openLink } from '../links'
 import { clearSelectedCells } from '../table'
 import { enterSource } from './enter-source'
 
-/** What the person can give other keys to. The link is in `FormatBar.tsx`, which asks for its address. */
+/** What the person can give other keys to. The link is in `format-bar.tsx`, which asks for its address. */
 const actions: { readonly [Id in ActionId]?: Command } = {
   bold: toggle('strong'),
   italic: toggle('emphasis'),

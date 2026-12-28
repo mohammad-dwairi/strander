@@ -143,7 +143,7 @@ fn build<R: Runtime>(
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 600.0)
         // Tauri's own handler takes every drag before the page, also one that starts in it. Without it a drag from
-        // elsewhere reaches the page, which refuses it: see `useRefusedDrops.ts`.
+        // elsewhere reaches the page, which refuses it: see `use-refused-drops.ts`.
         .disable_drag_drop_handler()
         // The window-state plugin places the window first, so that it never jumps.
         .visible(false);
@@ -161,7 +161,7 @@ fn build<R: Runtime>(
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         // In the middle of the page's bar, which is 40 px high. The buttons stand 2 px above the middle of the place that
-        // this gives them. In full screen the page draws its own in the same place, in `WindowControls.tsx`.
+        // this gives them. In full screen the page draws its own in the same place, in `window-controls.tsx`.
         .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0))
         // While the window is closed, the page still takes what the programs in the terminals write. macOS would stop such a
         // page after a while, and a program that nobody reads waits.

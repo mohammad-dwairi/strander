@@ -215,7 +215,7 @@ describe('what a document leads to in the built app', () => {
       await browser.execute(
         () => getComputedStyle(document.querySelector('main article')!.parentElement!).backgroundImage
       )
-    ).toContain('smoothPaper')
+    ).toContain('smooth-paper')
     // The document can be without it, whatever the others have.
     const chooseHere = async (name: string) => {
       await $("main button[aria-label='More']").click()

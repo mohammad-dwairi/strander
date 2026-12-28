@@ -6,13 +6,14 @@ import { Diagram, isDiagram } from '@components/diagram'
 import { fileOf, isOwn, linesAt, recordAt } from '@components/links'
 import { Address } from './address'
 import { type NoteKind, noteKinds } from './boxes'
+import { drawTable } from './drawn-table'
 import { FileLink } from './file-link'
 import { Folded } from './folded'
 import type { MarkdownProps } from './markdown'
 import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
 import { RecordLink } from './record-link'
-import { type DrawnLook, drawTable, type TableWords } from './table'
+import type { DrawnLook, TableWords } from './table'
 
 export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps
 

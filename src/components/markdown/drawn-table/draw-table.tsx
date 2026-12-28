@@ -2,13 +2,7 @@ import type { ReactElement } from 'react'
 
 import { Chart, readChart } from '@components/chart'
 import { Phases, readPhases } from '@components/phases'
-import type { DrawnLook } from './table-looks'
-
-/** What the cells of a table say, and what each row after the first leads to in Strander. */
-export interface TableWords {
-  readonly rows: readonly (readonly string[])[]
-  readonly hrefs: readonly (string | undefined)[]
-}
+import type { DrawnLook, TableWords } from '../table'
 
 /** Draws a table as something else, or gives nothing when what is in it cannot be that. */
 export const drawTable = (look: DrawnLook, { rows, hrefs }: TableWords): ReactElement | undefined => {
