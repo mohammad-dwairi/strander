@@ -1,8 +1,8 @@
 # Strander
 
-A desktop home for a person's knowledge and projects. It starts with the choice of a workspace. A workspace has
-projects, and a project has plans, documents and canvases. A person has plans, documents, canvases, scratches and reminders of their own
-beside them. Everything in Strander can be worked on by the
+A desktop home for a person's knowledge and projects. Everybody has a workspace
+called Personal, which is only theirs and has their scratches and reminders, and can have others beside it. A workspace has documents of its own and
+projects, and a project has plans, documents and canvases. Everything in Strander can be worked on by the
 person or by an AI session.
 
 Strander is built with Tauri 2: a Rust core, and a React and TypeScript page in the system webview. It is built for macOS
