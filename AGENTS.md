@@ -291,7 +291,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   `NewCode` in `CodeDialogs.tsx`. On a file it goes beside that one. A name with slashes makes the folders on its way too. A new file is empty and opens at once, with the cursor in it.
 - **To rename or delete what is in a codebase** is in the menu of its row in the panel "Code", with ⇧F6 and ⌘⌫, and ⌫ or ⌦ alone delete too. To move it to another folder is not there yet. A new name never takes the place
   of anything, `code/rename.rs`, and changes no text that names the old one, which the dialog says. The open tabs go along with it. What is typed is saved before either, and where it cannot be, nothing is done.
-  What is deleted goes to the Trash of the Mac, `trash.rs`, after a question that names it, and its tabs close. So this is the one deletion that does not say "This can’t be undone."
+  What is deleted goes to the Trash of the Mac, `trash.rs`, after a question that names it and that Return answers, and its tabs close. So this is the one deletion that does not say "This can’t be undone."
 - **Several rows of the panel "Code"** are selected with ⌘, ⇧ and the arrows, as in Finder, and are deleted at once. A press alone opens a file or a folder, and with ⌘ or ⇧ it only selects.
   When the file on screen changes, that one is selected. After a deletion the next row has the focus, so the keys go on.
 - **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the

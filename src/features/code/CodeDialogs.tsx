@@ -253,6 +253,7 @@ export function DeleteCode({
       }
       action="Move to Trash"
       kind="danger"
+      startsAtAction
       isPending={remove.isPending}
       problem={error ? errorWords(error) : undefined}
       onSubmit={() =>
