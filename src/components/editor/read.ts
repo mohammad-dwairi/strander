@@ -7,6 +7,7 @@ import type {
   RootContent,
 } from "mdast";
 import type { Mark, Node } from "prosemirror-model";
+import { type Answer, factsIn, type Note, partsOf } from "../markdown/boxes";
 import { isLive } from "../markdown/live";
 import { isScreenBreak } from "../markdown/screens";
 import { marks, nodes, schema, taskAttrs } from "./schema";
@@ -60,7 +61,7 @@ function linkAlone({ children }: Paragraph) {
 /** Reads what the parser of Strander's Markdown made of a text into what the editor shows. */
 export function open(
   text: string,
-  { children }: Root,
+  root: Root,
   { keepsLines, hasLive }: ReadOptions,
 ): Opened {
   const start = (node: Syntax) => node.position!.start.offset!;
@@ -201,23 +202,45 @@ export function open(
     return text.slice(line, start(node)).trim() ? start(node) : line;
   }
 
-  const top = children.map((node) => {
-    const source = text.slice(startOfLines(node), end(node));
+  const noteOf = ({ kind, fold, title, body }: Note) =>
+    nodes.note.create({ kind, fold }, [
+      nodes.note_title.create(null, inline(title, [], true)),
+      ...blocks(body, true),
+    ]);
+
+  function answerOf({ question, body }: Answer) {
+    // The place where the answer is written is there before anybody wrote one.
+    const isOpen = body.length === 1 && factsIn(body[0]) !== undefined;
+    return nodes.answer.create(null, [
+      nodes.question.create(null, inline(question, [], true)),
+      ...(isOpen ? [nodes.paragraph.create()] : []),
+      ...blocks(body, true),
+    ]);
+  }
+
+  const top = partsOf(root, text).map(({ node, comment, note, answer }) => {
+    const first = comment ?? node;
+    const source = text.slice(startOfLines(first), end(node));
     try {
-      return { node, source, read: block(node, false) };
+      const read = note
+        ? noteOf(note)
+        : answer
+          ? answerOf(answer)
+          : block(node, false);
+      return { first, node, source, read };
     } catch (error) {
       if (!(error instanceof NoPlace)) throw error;
-      return { node, source, read: sourceOf(node, source) };
+      return { first, node, source, read: sourceOf(node, source) };
     }
   });
   const origins = new Map(
     top.map(({ node, source, read }, place): [Node, Origin] => {
       const next = top[place + 1];
-      const gap = next ? text.slice(end(node), startOfLines(next.node)) : "";
+      const gap = next ? text.slice(end(node), startOfLines(next.first)) : "";
       return [read, { source, gap, next: next?.read }];
     }),
   );
-  const definitions = children
+  const definitions = root.children
     .filter(({ type }) => type === "definition")
     .map(written)
     .join("\n\n");

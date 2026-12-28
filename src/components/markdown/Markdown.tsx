@@ -13,9 +13,11 @@ import ReactMarkdown, {
   defaultUrlTransform,
   type ExtraProps,
 } from "react-markdown";
+import { Icon } from "../Icon";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
 import { isLive, isOwn, LiveContext, type LivePart } from "./live";
+import { type NoteKind, noteKinds } from "./boxes";
 import { noteOfRecord, recordAt } from "./recordLinks";
 import { FileLinksContext, fileOf, noteOf } from "./fileLinks";
 import styles from "./Markdown.module.css";
@@ -135,6 +137,27 @@ const elements: Components = {
     if (sequence !== undefined) return <Sequence text={sequence} />;
     return <pre>{children}</pre>;
   },
+  aside: ({ node, children }: Props<"aside">) => {
+    const kind = node?.properties.dataNote as NoteKind;
+    const { name, icon } = noteKinds[kind];
+    return (
+      <aside aria-label={name} data-note={kind}>
+        <span className={styles.sign}>
+          <Icon name={icon} />
+        </span>
+        {children}
+      </aside>
+    );
+  },
+  details: Folded,
+  summary: ({ children }: Props<"summary">) => (
+    <summary data-title="">
+      <span className={styles.sign}>
+        <Icon name="chevron-right" />
+      </span>
+      {children}
+    </summary>
+  ),
   // One wider than its place scrolls in it, also by the keyboard.
   table: ({ children }: Props<"table">) => (
     <div role="group" aria-label="Table" tabIndex={0} className={styles.table}>
@@ -142,6 +165,26 @@ const elements: Components = {
     </div>
   ),
 };
+
+/** Whether every note is open, such as on paper, where nobody can open one. */
+const Unfolded = createContext(false);
+
+/** A note that opens and closes. */
+function Folded({ node, children }: Props<"details">) {
+  const isUnfolded = use(Unfolded);
+  const { dataNote, dataFold } = node?.properties ?? {};
+  return (
+    <details
+      // What the person opened or closed since is theirs, until another way to draw it is asked for.
+      key={String(isUnfolded)}
+      open={isUnfolded || dataFold === "+"}
+      data-note={dataNote as string}
+      data-fold={dataFold as string}
+    >
+      {children}
+    </details>
+  );
+}
 
 /** The text of a block of code when it is a sequence diagram, which is drawn and not shown as code. */
 function sequenceIn(node: Props<"pre">["node"]) {
@@ -280,6 +323,8 @@ export interface MarkdownTreeProps {
   readonly level: MarkdownProps["level"];
   /** Whether it is read from afar: every size follows the size of the letters around it. */
   readonly isLarge?: boolean;
+  /** Whether the notes that open and close are all open. */
+  readonly isUnfolded?: boolean;
 }
 
 /** Draws what was read of a text already, or a part of it. */
@@ -287,6 +332,7 @@ export function MarkdownTree({
   tree,
   level,
   isLarge = false,
+  isUnfolded = false,
 }: MarkdownTreeProps) {
   const tops = useMemo(() => new Set<unknown>(tree?.children), [tree]);
   const drawn = useMemo(
@@ -308,7 +354,7 @@ export function MarkdownTree({
           data-large={isLarge || undefined}
           className={`selectable ${styles.text}`}
         >
-          {drawn}
+          <Unfolded value={isUnfolded}>{drawn}</Unfolded>
         </div>
       </Tops>
     </Level>

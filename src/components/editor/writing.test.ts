@@ -124,6 +124,17 @@ describe("signs that are typed", () => {
       "[a](https://raft.github.io) b",
       "[a](https://raft.github.io) b",
     ],
+    [
+      "a note",
+      "[!note] a{Enter}b{Enter}{Enter}c",
+      "> [!NOTE]\n> a\n>\n> b\n\nc",
+    ],
+    [
+      "a note as GitHub has it, in a quote",
+      "> [!WARNING] a",
+      "> [!WARNING]\n> a",
+    ],
+    ["a folded note with its title", "[!tip]- a{Enter}b", "> [!TIP]- a\n> b"],
     ["another line in a paragraph", "a{Shift-Enter}b", "a\\\nb"],
   ])("should become %s", (_, keys, text) => {
     start("");

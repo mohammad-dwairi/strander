@@ -20,12 +20,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../Button";
+import { Icon, type IconName } from "../Icon";
 import { Markdown } from "../markdown/Markdown";
 import { isOwn, LiveContext, type LivePart } from "../markdown/live";
 import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
 import { BlockHandle } from "./BlockHandle";
+import { NoteView } from "./NoteView";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
@@ -208,7 +210,7 @@ function Surface({
   const [state, setState] = useState(first);
   const [isFull, setFull] = useState(false);
   const [drawings, setDrawings] = useState<
-    ReadonlyMap<HTMLElement, string | LivePart>
+    ReadonlyMap<HTMLElement, string | LivePart | { icon: IconName }>
   >(new Map());
   const tell = useRef({ onChange, maxLength, isAwaiting });
   useLayoutEffect(() => {
@@ -243,7 +245,10 @@ function Surface({
           else next.set(place, `${text}\n\n${opened.definitions}`);
           return next;
         });
-      const drawPart = (place: HTMLElement, part?: LivePart) =>
+      const drawPart = (
+        place: HTMLElement,
+        part?: LivePart | { icon: IconName },
+      ) =>
         setDrawings((before) => {
           const next = new Map(before);
           if (part === undefined) next.delete(place);
@@ -259,6 +264,10 @@ function Surface({
             return { dom, contentDOM: dom };
           },
           live: (node) => new LiveView(node, drawPart),
+          note: (node) =>
+            new NoteView(node, (place, icon) =>
+              drawPart(place, icon && { icon }),
+            ),
           source: (node, view, getPos) =>
             new SourceView(node, view, getPos, draw),
         },
@@ -437,6 +446,8 @@ function Surface({
         createPortal(
           typeof drawing === "string" ? (
             <Markdown text={drawing} level={level} />
+          ) : "icon" in drawing ? (
+            <Icon name={drawing.icon} />
           ) : (
             live?.draw(drawing, {
               onChange: (href) =>
