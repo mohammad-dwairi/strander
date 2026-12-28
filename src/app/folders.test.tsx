@@ -333,6 +333,7 @@ describe("the contents", () => {
 
     expect(actions()).toEqual([
       "Open",
+      "Open on the other side⇧↩",
       "New scratch",
       "Rename…⇧F6",
       "Duplicate⌘D",
@@ -583,6 +584,7 @@ describe("the menu of a row", () => {
     await screen.findByRole("menu", { name: "Actions for Under 400 ms" });
     expect(actions()).toEqual([
       "Open",
+      "Open on the other side⇧↩",
       "New",
       "Rename…⇧F6",
       "Duplicate⌘D",

@@ -78,6 +78,39 @@ describe("the editor", () => {
     await waitFor(() => expect(text().textContent).toBe("c"));
   });
 
+  it("should change only what differs from a text from elsewhere, and undo its own words alone", async () => {
+    const { change, set } = show("# One\n\ntwo\n\n* three\n* four");
+    const before = text();
+    const list = screen.getByRole("list");
+    await user.click(before);
+    await user.paste("b ");
+
+    set("# b One\n\ntwo and more\n\n* three\n* four");
+
+    await waitFor(() =>
+      expect(before.textContent).toBe("b Onetwo and morethreefour"),
+    );
+    expect(text()).toBe(before);
+    expect(screen.getByRole("list")).toBe(list);
+    fireEvent.keyDown(before, { key: "z", ctrlKey: true });
+    // The list keeps its own signs, which the editor would write in another way.
+    expect(change).toHaveBeenLastCalledWith(
+      "# One\n\ntwo and more\n\n* three\n* four",
+    );
+  });
+
+  it("should take a text that was there before, and one with other addresses", async () => {
+    const { set } = show("a");
+    await user.click(text());
+    await user.paste("b ");
+    set("a");
+    await waitFor(() => expect(text().textContent).toBe("a"));
+    set("c [d][e]\n\n[e]: https://web.invalid");
+    await waitFor(() => expect(text().textContent).toContain("c "));
+    set("");
+    await waitFor(() => expect(text().textContent).toBe(""));
+  });
+
   it("should take no more than it has room for, and say so", async () => {
     const { change } = show("a", { maxLength: 5 });
     await user.click(text());

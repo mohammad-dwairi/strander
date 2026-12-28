@@ -75,6 +75,115 @@ describe("the code editor", () => {
   });
 });
 
+describe("the code editor on both sides of the page", () => {
+  const press = (target: Element, key: string) =>
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  function openTwice(text: string) {
+    const one = open(text);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const unmount = one.editor.mount(host);
+    const second = host.querySelector<HTMLElement>(".cm-content")!;
+    return { ...one, second, unmount };
+  }
+
+  it("should have the same text, and tell once of what is typed", () => {
+    const { editor, onChange, content, second } = openTwice("one");
+    pasteInto(second, { "text/plain": "2" });
+    pasteInto(content, { "text/plain": "1" });
+
+    expect(content.textContent).toBe(second.textContent);
+    expect(editor.text().toString()).toMatch(/^(12|21)one$/);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    editor.replace("else");
+    expect([content.textContent, second.textContent]).toEqual(["else", "else"]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("should undo the same steps in both", () => {
+    const { editor, content, second } = openTwice("one");
+    pasteInto(content, { "text/plain": "x" });
+
+    press(second, "z");
+    expect(editor.text().toString()).toBe("one");
+    press(second, "y");
+    expect(second.textContent).toBe("xone");
+  });
+
+  it("should put a change back from either, as a step of its own", () => {
+    const { editor, content, second } = openTwice("one\nmid\n2\n");
+    editor.compare("one\nmid\ntwo\n");
+    pasteInto(content, { "text/plain": "x" });
+    const rollBack = { code: "KeyZ", metaKey: true, altKey: true };
+    for (const [key, held] of [
+      ["F7", {}],
+      ["z", rollBack],
+    ] as const)
+      second.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          code: key,
+          bubbles: true,
+          cancelable: true,
+          ...held,
+        }),
+      );
+    expect(content.textContent).toBe("xonemidtwo");
+    editor.undo();
+    expect(second.textContent).toBe("xonemid2");
+  });
+
+  it("should show who wrote the lines in both, and tell the one that was pressed", () => {
+    const { editor } = open("one");
+    const line = { commit: "abc", author: "Ada", date: "", details: "" };
+    editor.compare("one");
+    editor.blame([line]);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const onCommit = vi.fn();
+    const nothing = () => undefined;
+    editor.mount(host, () => ({
+      onCommit,
+      onChange: nothing,
+      onMenu: nothing,
+      onMoved: nothing,
+      onBlame: nothing,
+    }));
+
+    const authors = document.querySelectorAll(".cm-blameAuthor");
+    expect(authors).toHaveLength(2);
+    (authors[0] as HTMLElement).click();
+    expect(onCommit).not.toHaveBeenCalled();
+    (authors[1] as HTMLElement).click();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("abc");
+  });
+
+  it("should be written in neither when the file is locked", () => {
+    const { editor, second } = openTwice("one");
+    editor.allowWriting(false);
+    pasteInto(second, { "text/plain": "x" });
+    expect(second.textContent).toBe("one");
+  });
+
+  it("should go on with one when the other is closed", () => {
+    const { editor, content, second, unmount } = openTwice("one\ntwo");
+    second.focus();
+    editor.goTo({ line: 2, at: [0, 0] });
+    expect(editor.line()).toBe(2);
+    unmount();
+    expect(editor.line()).toBe(1);
+    pasteInto(content, { "text/plain": "x" });
+    expect(editor.text().toString()).toBe("xone\ntwo");
+  });
+});
+
 describe("the changes in the code editor", () => {
   const before = "one\ntwo\nthree\nfour\nfive\n";
   const now = "one\n2\nthree\nfour\nfive\nsix\n";

@@ -78,6 +78,22 @@ export const groups = [
         in: ["everywhere", "terminal"],
         keys: ["⌘W"],
       },
+      splitTab: {
+        name: "Split right, or open the tab on the other side too",
+        in: everywhere,
+        keys: [],
+      },
+      moveTab: {
+        name: "Move the tab to the other side",
+        in: everywhere,
+        keys: [],
+      },
+      otherSide: {
+        name: "Go to the other side",
+        in: everywhere,
+        keys: ["⌥⇥"],
+      },
+      closeSplit: { name: "Close the split", in: everywhere, keys: [] },
       nextProject: {
         name: "Next project",
         in: everywhere,
@@ -147,6 +163,11 @@ export const groups = [
   {
     name: "Contents, tabs and tickets",
     actions: {
+      openBeside: {
+        name: "Open on the other side",
+        in: ["contents"],
+        keys: ["⇧↩"],
+      },
       rename: { name: "Rename…", in: ["contents", "tabs"], keys: ["⇧F6"] },
       duplicate: { name: "Duplicate", in: ["contents"], keys: ["⌘D"] },
       delete: { name: "Delete…", in: ["contents"], keys: ["⌘⌫"] },

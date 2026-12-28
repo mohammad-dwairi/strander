@@ -25,6 +25,17 @@
   content: "";
 }
 
+/* The part of the page that the tab gets by a drop. */
+.area {
+  position: fixed;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  pointer-events: none;
+}
+
 /* What is dragged, beside the pointer. */
 .preview {
   position: fixed;

@@ -77,7 +77,7 @@ export function ClosingWindow({ terminals, ...typed }: ClosingWindowProps) {
   const end = useEndWindow();
   const leave = () => {
     // A scratch without a word goes with the window, as everywhere that a person leaves one.
-    typed.writings.end();
+    typed.writings.leave();
     end.mutate();
   };
   useWatchWindow(async () => {

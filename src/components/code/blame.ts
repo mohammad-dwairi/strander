@@ -61,7 +61,7 @@ const look = EditorView.theme({
 /** The commit of each line, before the numbers of the lines. A line that was changed since has none. */
 function blameGutter(
   blamed: Blamed,
-  onCommit: (commit: string) => void,
+  onCommit: (commit: string, view: EditorView) => void,
 ): Extension {
   const lineAt = (view: EditorView, position: number) => {
     const { before, changes } = view.state.field(compared) ?? {};
@@ -81,7 +81,7 @@ function blameGutter(
         domEventHandlers: {
           click(view, { from }) {
             const line = lineAt(view, from);
-            if (line) onCommit(line.commit);
+            if (line) onCommit(line.commit, view);
             return line !== undefined;
           },
         },
@@ -92,7 +92,7 @@ function blameGutter(
 }
 
 /** Shows who wrote the lines of an editor, or nobody, from now on. */
-export function blaming(onCommit: (commit: string) => void) {
+export function blaming(onCommit: (commit: string, view: EditorView) => void) {
   const place = new Compartment();
   return {
     extension: place.of([]),

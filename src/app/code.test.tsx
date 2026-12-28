@@ -371,6 +371,43 @@ describe("code in a project", () => {
     expect((await row("README.md")).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("should name the file of each side above it, and open the codebase of the side in use", async () => {
+    await open();
+    await link();
+    await user.click(await row("README.md"));
+    await screen.findByRole("textbox", { name: "README.md" });
+    chosen = "/Users/someone/code/api";
+    await user.click(panel().getByRole("button", { name: "shop" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Link a codebase…" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+    await panel().findByRole("button", { name: "api" });
+    await user.click(await row("src"));
+    await user.click(await row("main.rs"));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await tabs().findByRole("button", { name: "main.rs · api" }),
+    });
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Split and move right" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("group", { name: "Path of the file" })
+          .map(({ textContent }) => textContent),
+      ).toEqual(["shop›README.md", "api›src›main.rs"]),
+    );
+    expect(panel().getByRole("button", { name: "api" })).toBeTruthy();
+    await user.click(screen.getByRole("textbox", { name: "README.md" }));
+    await panel().findByRole("button", { name: "shop" });
+    expect(screen.getByRole("contentinfo").textContent).toContain(
+      "shop›README.md",
+    );
+  });
+
   it("should unlink a codebase with its tabs, and leave its files", async () => {
     await open();
     await link();

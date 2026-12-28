@@ -4,6 +4,7 @@ import type { ItemChange } from "../../ipc/types/ItemChange";
 import type { ItemDeletion } from "../../ipc/types/ItemDeletion";
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
+import { countViews } from "../views";
 import { detailsOf, type Draft, draftOf, isUntouchedScratch } from "./draft";
 
 /** How long the person rests until what they typed is saved, in milliseconds. */
@@ -48,6 +49,9 @@ export function createWritings(core: Core) {
   let all: ReadonlyMap<string, Writing> = new Map();
   const listeners = new Set<() => void>();
   const rests = new Map<string, ReturnType<typeof setTimeout>>();
+  const views = countViews();
+  const canEnd = (id: string, { isEnding }: Writing) =>
+    isEnding && !views.has(id);
 
   function put(id: string, writing?: Writing) {
     const next = new Map(all);
@@ -75,12 +79,12 @@ export function createWritings(core: Core) {
     rests.delete(id);
     const writing = all.get(id);
     if (!writing || writing.isSaving) return;
-    if (writing.isEnding && isUntouchedScratch(writing.draft)) {
+    if (canEnd(id, writing) && isUntouchedScratch(writing.draft)) {
       put(id);
       return core.discard({ ...writing.place, revision: writing.revision });
     }
     if (!isUnsaved(writing)) {
-      if (writing.isEnding) put(id);
+      if (canEnd(id, writing)) put(id);
       else if (writing.error) update(id, { error: undefined });
       return;
     }
@@ -138,8 +142,15 @@ export function createWritings(core: Core) {
       });
     },
 
+    /** Says that a view shows an item, until the function that it returns is called. */
+    show: (id: string) =>
+      views.show(id, () => {
+        if (all.get(id)?.isEnding) void save(id);
+      }),
+
     change(id: string, draft: Draft) {
-      update(id, { draft, isChanged: true });
+      // Whoever types has not left it.
+      update(id, { draft, isChanged: true, isEnding: false });
       rest(id);
     },
 
@@ -180,12 +191,18 @@ export function createWritings(core: Core) {
       });
     },
 
-    /** Saves what is typed and ends each writing that is saved. */
+    /** Saves what is typed and ends each writing that is saved, once no view shows it. */
     end(id?: string) {
       for (const each of id ? [id] : [...all.keys()]) {
         update(each, { isEnding: true });
         void save(each);
       }
+    },
+
+    /** The same when the window ends, with whatever it still shows. */
+    leave() {
+      views.leave();
+      this.end();
     },
 
     /** Saves again after a failure. Over a change from elsewhere it saves what is written here. */

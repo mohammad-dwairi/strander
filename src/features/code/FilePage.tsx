@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Banner } from "../../components/Banner";
 import type { Blamed, BlamedLine } from "../../components/code/blame";
 import { ChangePopover } from "../../components/code/ChangePopover";
@@ -67,20 +67,6 @@ export function FilePage({
 
   const [shown, setShown] = useState<{ change: ShownChange; at: Point }>();
   const [menu, setMenu] = useState<CodeMenu>();
-  const showCommit = useEffectEvent(onShowCommit);
-  useEffect(() => {
-    editor?.hear({
-      onChange: (change, at) => setShown({ change, at }),
-      onMenu: setMenu,
-      onMoved() {
-        setShown(undefined);
-        setMenu(undefined);
-      },
-      onCommit: (commit) => showCommit(commit),
-      onBlame: () => files.switchBlame(id),
-    });
-    return () => editor?.hear();
-  }, [editor, files, id]);
   const { data: apps = [] } = useApps();
   const closeMenu = () => setMenu(undefined);
   const { change, text } = menu ?? {};
@@ -101,7 +87,21 @@ export function FilePage({
           lines do not all end the same way.
         </p>
       )}
-      {file?.editor && <CodeView editor={file.editor} />}
+      {file?.editor && (
+        <CodeView
+          editor={file.editor}
+          beside={{
+            onChange: (change, at) => setShown({ change, at }),
+            onMenu: setMenu,
+            onMoved() {
+              setShown(undefined);
+              setMenu(undefined);
+            },
+            onCommit: onShowCommit,
+            onBlame: () => files.switchBlame(id),
+          }}
+        />
+      )}
       {shown && (
         <ChangePopover
           name={nameOf(path)}
