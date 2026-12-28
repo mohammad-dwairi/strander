@@ -46,7 +46,7 @@ import {
   pasteGrid,
   wholeTables,
 } from "./table";
-import { isChart, type TableLook } from "../markdown/tableLooks";
+import { isDrawn, type TableLook } from "../markdown/tableLooks";
 import { findKinds, type Offer, type Offered } from "./kinds";
 import { chooseLink, links, openLink } from "./links";
 import { marked } from "./marked";
@@ -354,7 +354,7 @@ export function clipboardText({ content, openStart, openEnd }: Slice): string {
 }
 
 const isDrawnTable = (node?: Node | null) =>
-  node?.type === nodes.table && isChart(node.attrs.look as TableLook | null);
+  node?.type === nodes.table && isDrawn(node.attrs.look as TableLook | null);
 
 /** Into the Markdown of a block that is drawn, or into the cells of a chart: the arrow keys would pass over it. */
 const enterSource =

@@ -1,13 +1,17 @@
 import type { ChartKind } from "../chart/readChart";
 
 /** What a table is shown as, beside a table. The comment above it says so, and other programs show the table. */
-export type TableLook = "comparison" | ChartKind;
+export type TableLook = "comparison" | DrawnLook;
+
+/** One that is drawn in the place of its cells. */
+export type DrawnLook = "phases" | ChartKind;
 
 const signs: Readonly<Record<TableLook, string>> = {
   comparison: "comparison",
   bars: "chart: bars",
   line: "chart: line",
   numbers: "chart: numbers",
+  phases: "phases",
 };
 
 /** The comment that says it, right above the table. */
@@ -24,7 +28,7 @@ export function lookIn(html: string): TableLook | undefined {
   );
 }
 
-export const isChart = (look?: TableLook | null): look is ChartKind =>
+export const isDrawn = (look?: TableLook | null): look is DrawnLook =>
   !!look && look !== "comparison";
 
 /** What a cell of a comparison begins with when it answers with one word, and how long that is. */

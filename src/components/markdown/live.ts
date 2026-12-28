@@ -1,4 +1,5 @@
 import { createContext, type ReactNode } from "react";
+import type { Progress } from "../phases/readPhases";
 import { fileOf } from "./fileLinks";
 import { recordAt } from "./recordLinks";
 
@@ -25,6 +26,11 @@ export interface Live {
   readonly open: (href: string) => void;
   /** Draws what a link leads to, with what the person can do with it where it is written. */
   readonly draw: (part: LivePart, controls?: LiveControls) => ReactNode;
+  /** Draws something out of how far the work is that some addresses lead to, for those that lead to work. */
+  readonly follow: (
+    hrefs: readonly string[],
+    draw: (progress: ReadonlyMap<string, Progress>) => ReactNode,
+  ) => ReactNode;
   /** Lets the person choose what to link to, or gives nothing. It gets the address that the link has now. */
   readonly choose: (href?: string) => Promise<ChosenLink | undefined>;
 }

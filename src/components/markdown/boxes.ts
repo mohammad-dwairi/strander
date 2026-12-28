@@ -9,7 +9,9 @@ import type {
   Table,
 } from "mdast";
 import type { IconName } from "../Icon";
-import { answerIn, isChart, lookIn, type TableLook } from "./tableLooks";
+import type { TableWords } from "./drawTable";
+import { recordAt } from "./recordLinks";
+import { answerIn, isDrawn, lookIn, type TableLook } from "./tableLooks";
 
 /**
  * The parts of a text that stand out: a note, and the answer to a question. Both are a quote to any other program, with a
@@ -311,14 +313,22 @@ function drawnComparison(table: Table): RootContent {
 }
 
 function drawnTable(table: Table, look: TableLook) {
-  if (!isChart(look)) return drawnComparison(table);
-  const rows = table.children.map(({ children }) =>
-    children.map((cell) => plainWords(cell as { value?: string })),
-  );
-  // Whoever draws it shows the table when these numbers are none for a chart.
+  if (!isDrawn(look)) return drawnComparison(table);
+  const words: TableWords = {
+    rows: table.children.map(({ children }) =>
+      children.map((cell) => plainWords(cell as { value?: string })),
+    ),
+    hrefs: table.children.slice(1).map(({ children }) =>
+      children
+        .flatMap((cell) => cell.children)
+        .map((one) => (one.type === "link" ? one.url : undefined))
+        .find(recordAt),
+    ),
+  };
+  // Whoever draws it shows the table when what is in it cannot be drawn.
   return element(
     "figure",
-    { dataChart: look, dataRows: JSON.stringify(rows) },
+    { dataLook: look, dataWords: JSON.stringify(words) },
     [table],
   );
 }

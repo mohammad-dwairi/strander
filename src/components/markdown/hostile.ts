@@ -77,6 +77,11 @@ export const hostileSamples: readonly HostileSample[] = [
     words: `a;background:url(//web.invalid)1 <img src="x" onerror="${act}">`,
   },
   {
+    name: "phases with a handler and an address",
+    text: `<!-- phases -->\n| Phase | From | To | Work |\n| - | - | - | - |\n| <img src="x" onerror="${act}"> | 2020-01-01 | 2020-01-31 | [a](javascript:window.hostile=true) |`,
+    words: `January<img src="x" onerror="${act}">1 Jan to 31 Jan`,
+  },
+  {
     name: "a class of the app in the language of code",
     text: "```js&#32;foreign\ncode\n```",
     words: "code",

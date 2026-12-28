@@ -143,6 +143,13 @@ const kinds: readonly Kind[] = [
     isOnlyNew: true,
   },
   {
+    id: "phases",
+    name: "Phases",
+    icon: "phases",
+    also: "plan timeline roadmap gantt schedule milestones dates",
+    isOnlyNew: true,
+  },
+  {
     id: "line",
     name: "Divider",
     icon: "minus",

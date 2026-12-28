@@ -2,9 +2,9 @@ import type { Command, EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { useLayoutEffect, useRef } from "react";
 import { IconButton } from "../Button";
-import { readChart } from "../chart/readChart";
 import { Icon, type IconName } from "../Icon";
-import { isChart, type TableLook } from "../markdown/tableLooks";
+import { drawTable } from "../markdown/drawTable";
+import { isDrawn, type TableLook } from "../markdown/tableLooks";
 import { Menu, MenuItem, MenuLine, Submenu } from "../Menu";
 import styles from "./Editor.module.css";
 import { focusText } from "./focusText";
@@ -21,7 +21,7 @@ import {
   removeColumn,
   removeRow,
   showTableAs,
-  textsOf,
+  wordsOf,
 } from "./table";
 
 const looks: readonly {
@@ -34,6 +34,7 @@ const looks: readonly {
   { look: "bars", name: "Bars", icon: "bars" },
   { look: "line", name: "Line", icon: "curve" },
   { look: "numbers", name: "Key numbers", icon: "number" },
+  { look: "phases", name: "Phases", icon: "phases" },
 ];
 
 export interface ShowAsProps {
@@ -43,14 +44,14 @@ export interface ShowAsProps {
 
 /** What a table can be shown as with the numbers that it has. */
 export function ShowAs({ place: { table, at }, run }: ShowAsProps) {
-  const texts = textsOf(table);
+  const words = wordsOf(table);
   const now = table.attrs.look as TableLook | null;
   return (
     <Submenu icon={<Icon name="switch" />} name="Show as">
       {looks
         .filter(
           ({ look }) =>
-            look === now || !isChart(look) || readChart(look, texts),
+            look === now || !isDrawn(look) || drawTable(look, words),
         )
         .map(({ look, name, icon }) => (
           <MenuItem

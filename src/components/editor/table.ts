@@ -11,7 +11,10 @@ import {
   TextSelection,
   type Transaction,
 } from "prosemirror-state";
+import type { TableWords } from "../markdown/drawTable";
+import { recordAt } from "../markdown/recordLinks";
 import type { TableLook } from "../markdown/tableLooks";
+import { dayOfClock, isoDay } from "../phases/readPhases";
 import { marks, nodes, schema } from "./schema";
 
 /** A cell of a table, with where all of it is. */
@@ -38,8 +41,19 @@ export function cellAt($at: ResolvedPos): CellPlace | undefined {
 export const rowsOf = (table: Node) =>
   table.children.map((row) => row.children);
 
-export const textsOf = (table: Node) =>
-  rowsOf(table).map((row) => row.map(({ textContent }) => textContent));
+/** What the cells say, for what is drawn of them. */
+export const wordsOf = (table: Node): TableWords => ({
+  rows: rowsOf(table).map((row) => row.map(({ textContent }) => textContent)),
+  hrefs: rowsOf(table)
+    .slice(1)
+    .map((row) =>
+      row
+        .flatMap((cell) => cell.children)
+        .flatMap(({ marks }) => marks)
+        .map(({ attrs }) => attrs.href as string | undefined)
+        .find(recordAt),
+    ),
+});
 
 /** Where a cell of a table starts. */
 function placeOf(table: Node, at: number, row: number, column: number) {
@@ -363,9 +377,26 @@ const samples = {
   ],
 } as const;
 
+/** Two phases of two weeks each from today on, and one that both are in the way of. */
+function samplePhases() {
+  const today = dayOfClock(new Date());
+  const phase = (name: string, from: number, to: number) => [
+    name,
+    isoDay(today + from),
+    isoDay(today + to),
+    "",
+  ];
+  return [
+    ["Phase", "From", "To", "Work"],
+    phase("First", 0, 13),
+    phase("Second", 14, 27),
+    phase("Third", 28, 34),
+  ];
+}
+
 /** Puts a table in the place of an empty line, or after a block with words, with the cursor in its first cell. */
 export const insertTable =
-  (kind: keyof typeof samples): Command =>
+  (kind: keyof typeof samples | "phases"): Command =>
   (state, dispatch) => {
     const { $from } = state.selection;
     if ($from.depth === 0) return false;
@@ -373,7 +404,8 @@ export const insertTable =
     const isEmpty = top.type === nodes.paragraph && top.content.size === 0;
     const start = isEmpty ? $from.before(1) : $from.after(1);
     const end = $from.after(1);
-    const rows = samples[kind].map((row) =>
+    const sample = kind === "phases" ? samplePhases() : samples[kind];
+    const rows = sample.map((row) =>
       row.map((words) => {
         const [, sign, text] = /^(\**)(.*)$/.exec(words)!;
         const on = sign ? [marks.strong.create()] : [];
@@ -390,7 +422,8 @@ export const insertTable =
       table,
       ...(isLast ? [nodes.paragraph.create()] : []),
     ]);
-    const first = kind === "numbers" || kind === "comparison" ? [1, 0] : [0, 0];
+    // Where the first word goes that only the person knows.
+    const first = kind === "table" || kind === "bars" ? [0, 0] : [1, 0];
     putIn(tr, table, start, first[0], first[1]);
     dispatch?.(tr.scrollIntoView());
     return true;

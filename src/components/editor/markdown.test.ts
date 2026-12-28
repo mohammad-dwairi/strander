@@ -369,7 +369,7 @@ describe("what is written", () => {
           pick([null, "left", "center", "right"]),
         );
         return nodes.table.create(
-          { look: pick([null, "comparison", "bars", "numbers"]) },
+          { look: pick([null, "comparison", "bars", "phases"]) },
           Array.from({ length: 1 + next(3) }, (_, row) =>
             nodes.table_row.create(
               null,

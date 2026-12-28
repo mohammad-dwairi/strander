@@ -12,7 +12,7 @@ explains or records something. A canvas shows how things fit together. A page of
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
    name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
-   and a table can be a comparison or a chart: see below.
+   and a table can be a comparison, a chart or a plan over time: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
@@ -59,7 +59,7 @@ A note is beside the text: something that a reader has to know and that would ho
 - Two or three in a document are read, and ten are not. What the text is about is no note.
 - Both stand at the top of the text, and not in a list or in a quote.
 
-## Show numbers and options out of a table
+## Show numbers, options and phases out of a table
 
 One comment right above a table says what it is shown as. The table stays what it is, and the person writes in its cells.
 
@@ -83,6 +83,16 @@ One comment right above a table says what it is shown as. The table stays what i
   names, and each other one is a row of numbers, four at most. What stands behind a comma in its name is the unit.
 - **chart: numbers** shows a few key numbers in large letters: a row for each, with the columns "Now" and, if you know it, "Before". Three or
   four are enough. Here the unit belongs to the name of the row, such as "Payment, ms".
+- **phases** shows a plan over time, with a row for each phase. Its days are written like 2027-01-12, and the last column links to the work,
+  which is an epic in most cases, or a tracker or a ticket:
+
+      <!-- phases -->
+      | Phase | From | To | Work |
+      | --- | --- | --- | --- |
+      | Measure | 2027-01-12 | 2027-01-22 | [Measure the checkout](strander://ticket/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01) |
+
+  Strander says by itself what is done, under way or late, out of that work. So never write it down, and create the epic first with
+  `create_ticket` if there is none.
 - Write only numbers that you measured or read, and say below the chart where they are from. Different units go into different charts.
 - What a chart cannot show, such as a cell without a number in a line of key numbers, stays a table.
 - All of them stand at the top of the text, and not in a list or in a quote.
@@ -99,7 +109,7 @@ of what it leads to.
   a small card with the name alone.
 - In a list, a table or a quote there are no cards.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
-  The others are ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
+  The others are ?show=progress, with how far each epic is, ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
 
 Use a card where the reader has to see the thing to follow the text, and one for each thing. Never copy tickets, a diagram or code into
 a text when a card can show them: the copy is wrong tomorrow. One good example:

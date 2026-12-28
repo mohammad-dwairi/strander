@@ -70,6 +70,7 @@ export type BlockKind =
   | "comparison"
   | "chart"
   | "key-numbers"
+  | "phases"
   | "line"
   | "screen-break";
 
@@ -382,6 +383,7 @@ export const turnInto: Record<BlockKind, Command> = {
   comparison: insertTable("comparison"),
   chart: insertTable("bars"),
   "key-numbers": insertTable("numbers"),
+  phases: insertTable("phases"),
   line: insert(nodes.rule),
   "screen-break": insert(nodes.screen_break),
 };

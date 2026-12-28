@@ -91,6 +91,19 @@ export function workOf({ tracker, sprints, tickets }: Board) {
   };
 }
 
+/** What has to be done for a ticket: what is in an epic, or itself. Without a ticket it is all that is in a tracker. */
+export function workIn(work: Work, ticket?: TicketSummary) {
+  if (!ticket) return work.work;
+  const parts = ticket.kind === "epic" ? work.partsOf(ticket) : [];
+  return parts.length > 0 ? parts : [ticket];
+}
+
+/** How much of some work is done. */
+export const progressOf = (
+  { isDone }: Work,
+  tickets: readonly TicketSummary[],
+) => ({ done: tickets.filter(isDone).length, count: tickets.length });
+
 /** The ticket whose key stands in one of the texts, such as `pay-12` in the name of a branch. An earlier text goes first. */
 export function namedTicket(works: readonly Work[], texts: readonly string[]) {
   for (const text of texts)
