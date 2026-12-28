@@ -13,6 +13,7 @@ import { KindMark, StateWord, TrackerIcon } from "../trackers/Marks";
 import { useWork } from "../trackers/queries";
 import type { Work } from "../trackers/work";
 import { errorWords } from "../words";
+import { useWorkspaceName } from "../workspaces/queries";
 import styles from "./Live.module.css";
 import { Controls, Nothing, Part, type PartProps, useIsCompact } from "./Part";
 import { useLookedUp } from "./queries";
@@ -51,6 +52,7 @@ export function LiveRecord({
 }: LiveRecordProps) {
   const { data: record, error } = useLookedUp({ workspaceId, id });
   const projects = useProjects(workspaceId);
+  const workspaceName = useWorkspaceName(workspaceId);
   if (error) return <Nothing words={words}>{errorWords(error)}</Nothing>;
   if (record === undefined) return <div aria-busy className={styles.waiting} />;
   if (record === null)
@@ -68,7 +70,7 @@ export function LiveRecord({
         ? record.projectId
           ? projects.data?.find((one) => one.id === record.projectId)?.details
               .name
-          : "Personal"
+          : workspaceName
         : undefined,
   };
   switch (what.type) {

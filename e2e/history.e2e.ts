@@ -1,5 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -34,7 +35,6 @@ describe("the way back and forward in the built app", () => {
     const projectId = newId();
     const name = `History ${workspaceId}`;
     await call("create_workspace", { id: workspaceId, name });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -62,7 +62,7 @@ describe("the way back and forward in the built app", () => {
     // What another file left open is not to be there.
     await browser.execute(() => localStorage.clear());
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await row("Long one").click();
     await $("main").$("p=Line 79.").waitForExist();

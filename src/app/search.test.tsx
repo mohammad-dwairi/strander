@@ -18,7 +18,13 @@ const dates = {
   updatedAt: "2026-12-01T08:00:00Z",
 };
 const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`;
-const workspace = { id: id("ea1"), revision: 1, name: "Acme", ...dates };
+const workspace = {
+  id: id("ea1"),
+  revision: 1,
+  name: "Personal",
+  isPersonal: true,
+  ...dates,
+};
 const project = {
   id: id("e01"),
   workspaceId: workspace.id,
@@ -197,7 +203,7 @@ describe("the search in everything", () => {
       sought: "price",
     });
     expect(dialog().queryByRole("radio", { name: /Files/ })).toBeNull();
-    expect(dialog().getByText("In all projects")).toBeTruthy();
+    expect(dialog().getByText("In Personal")).toBeTruthy();
     const { violations } = await axe.run(baseElement, {
       rules: { "color-contrast": { enabled: false } },
     });

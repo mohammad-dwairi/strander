@@ -1,20 +1,29 @@
 import {
   type QueryClient,
+  queryOptions,
   skipToken,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { call } from "../../ipc/commands";
+import type { CommandError } from "../../ipc/types/CommandError";
 import type { Folder } from "../../ipc/types/Folder";
 import type { FolderChange } from "../../ipc/types/FolderChange";
 import type { FolderDeletion } from "../../ipc/types/FolderDeletion";
 import type { FolderSort } from "../../ipc/types/FolderSort";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
+import type { MoveElsewhere } from "../../ipc/types/MoveElsewhere";
 import type { NewFolder } from "../../ipc/types/NewFolder";
+import type { Project } from "../../ipc/types/Project";
+import type { Workspace } from "../../ipc/types/Workspace";
+import { readRecordsAgain } from "../activity/queries";
 import { itemsKey, readItemsAgain } from "../items/queries";
 import { noteSaved } from "../lastSaved";
+import { projectsOf } from "../projects/queries";
+import { useWorkspaces } from "../workspaces/queries";
 import { type Movable, type Spot, withMove } from "./tree";
 
 const listKey = ({ workspaceId, projectId }: ItemsOfPlace) => [
@@ -31,6 +40,76 @@ export function useFolders(workspaceId: string, projectId?: string | null) {
       projectId === undefined
         ? skipToken
         : () => call("list_folders", { workspaceId, projectId }),
+  });
+}
+
+const foldersOf = (place: ItemsOfPlace) =>
+  queryOptions({
+    queryKey: listKey(place),
+    queryFn: () => call("list_folders", { ...place }),
+  });
+
+/** A workspace with everything in it that something can be moved to. */
+export interface WorkspaceToMoveTo {
+  readonly workspace: Workspace;
+  /** The folders of the workspace itself. */
+  readonly folders: readonly Folder[];
+  readonly projects: readonly {
+    readonly project: Project;
+    readonly folders: readonly Folder[];
+  }[];
+}
+
+/** Every place there is, in all workspaces, as far as each is read. */
+export function useWorkspacesToMoveTo(): {
+  readonly places: readonly WorkspaceToMoveTo[];
+  readonly isReading: boolean;
+  readonly error: CommandError | null;
+} {
+  const workspaces = useWorkspaces();
+  const all = workspaces.data ?? [];
+  const projects = useQueries({ queries: all.map(({ id }) => projectsOf(id)) });
+  const places = all.flatMap(({ id: workspaceId }, at) => [
+    { workspaceId, projectId: null },
+    ...(projects[at].data ?? []).map(({ id }) => ({
+      workspaceId,
+      projectId: id,
+    })),
+  ]);
+  const folders = useQueries({ queries: places.map(foldersOf) });
+  const inPlace = (workspaceId: string, projectId: string | null) =>
+    folders[
+      places.findIndex(
+        (place) =>
+          place.workspaceId === workspaceId && place.projectId === projectId,
+      )
+    ].data ?? [];
+  const reads = [workspaces, ...projects, ...folders];
+  return {
+    places: all.map((workspace, at) => ({
+      workspace,
+      folders: inPlace(workspace.id, null),
+      projects: (projects[at].data ?? []).map((project) => ({
+        project,
+        folders: inPlace(workspace.id, project.id),
+      })),
+    })),
+    isReading: reads.some(({ isPending }) => isPending),
+    error: reads.find(({ error }) => error)?.error ?? null,
+  };
+}
+
+/** Moves an item, or a folder with all in it, to another project or workspace. Much is read of both, so all is read again. */
+export function useMoveElsewhere() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (move: MoveElsewhere) => call("move_elsewhere", move),
+    onSuccess: (_, { workspaceId, to }) => {
+      noteSaved(cache, workspaceId);
+      noteSaved(cache, to.workspaceId);
+    },
+    // Nobody waits for the reads: the question closes once it is moved.
+    onSettled: () => void readRecordsAgain(cache),
   });
 }
 

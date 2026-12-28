@@ -40,8 +40,16 @@ const dates = {
 const workspace: Workspace = {
   id: id("ea1"),
   revision: 1,
-  name: "Acme",
+  name: "Personal",
+  isPersonal: true,
   ...dates,
+};
+/** One that is not the person's alone. */
+const acme: Workspace = {
+  ...workspace,
+  id: id("ea9"),
+  name: "Acme",
+  isPersonal: false,
 };
 const checkout: Project = {
   id: id("e01"),
@@ -142,9 +150,12 @@ beforeEach(() => {
     };
     switch (command) {
       case "list_workspaces":
-        return [workspace];
+        return [workspace, acme];
       case "list_projects":
-        return projects;
+        return projects.map((one) => ({
+          ...one,
+          workspaceId: (args as { workspaceId: string }).workspaceId,
+        }));
       case "read_last_saved":
         return { at: null };
       case "list_folders":
@@ -351,7 +362,7 @@ describe("Home", () => {
       "New page from HTML file…",
       "New folder",
       "New scratch",
-      "New announcement",
+      "New reminder",
     ]);
   });
 
@@ -510,6 +521,8 @@ describe("what comes to mind", () => {
 });
 
 describe("the announcements", () => {
+  beforeEach(() => localStorage.setItem("last-workspace", acme.id));
+
   const all = async () =>
     within(await main().findByRole("region", { name: "Announcements" }));
   const post = async (title: string) => {
@@ -523,7 +536,7 @@ describe("the announcements", () => {
     return dialog;
   };
 
-  it("should be at the top of Home, with who wrote each and when", async () => {
+  it("should be at the top of the home page of a workspace, with who wrote each and when", async () => {
     announcements[""] = [
       announcement("ea2", "Office closed", "Claude Code"),
       announcement("ea3", "Code freeze"),
@@ -539,8 +552,10 @@ describe("the announcements", () => {
       "Code freezeOnly fixes.You · 12 January",
     ]);
     const region = main().getByRole("region", { name: "Announcements" });
+    const projects = main().getByRole("listbox", { name: "Projects" });
     expect(
-      region.compareDocumentPosition(line()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      region.compareDocumentPosition(projects) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     await expectAccessible();
   });

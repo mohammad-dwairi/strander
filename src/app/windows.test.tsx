@@ -38,6 +38,7 @@ const acme: Workspace = {
   id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1",
   revision: 1,
   name: "Acme",
+  isPersonal: true,
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-01T08:00:00Z",
 };
@@ -201,6 +202,22 @@ describe("a window that was opened beside another one", () => {
     await waitFor(() =>
       expect(opened[0]?.tabId).toBe(trackerTabId({ trackerId: payments.id })),
     );
+  });
+
+  it("should offer what a tab shows to yet another one", async () => {
+    beginAt({
+      workspace: acme.id,
+      project: checkout.id,
+      tab: trackerTabId({ trackerId: payments.id }),
+    });
+    render(<App />);
+    fireEvent.contextMenu(
+      await screen.findByRole("button", { name: "Payments" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: /^Open in new window/ }),
+    );
+    await waitFor(() => expect(opened[0]?.projectId).toBe(checkout.id));
   });
 
   it("should read again what another window changed", async () => {

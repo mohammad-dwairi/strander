@@ -6,6 +6,7 @@ import { Dialog } from "../../components/Dialog";
 import type { Activity } from "../../ipc/types/Activity";
 import type { Project } from "../../ipc/types/Project";
 import { dayName, dayOf } from "../home/days";
+import { useWorkspaceName } from "../workspaces/queries";
 import { errorWords, momentWords } from "../words";
 import styles from "./ActivityPanel.module.css";
 import {
@@ -44,6 +45,7 @@ export function ActivityPanel({
   onHide,
 }: ActivityPanelProps) {
   const { data, error, refetch } = useActivity(workspaceId, projectId ?? null);
+  const workspaceName = useWorkspaceName(workspaceId);
   const undoing = useUndoChange();
   const [asked, setAsked] = useState<Activity>();
   const undo = (id: number) => undoing.mutate({ workspaceId, id });
@@ -53,10 +55,10 @@ export function ActivityPanel({
   const days = [...new Set(shown.map(doneOn))];
   /** Where it is, in the activity of the whole workspace. */
   const whereWords = (one: Activity) =>
-    projectId || ["project", "personal"].includes(one.place.in)
+    projectId || ["project", "workspace"].includes(one.place.in)
       ? []
       : one.projectId === null
-        ? ["Personal"]
+        ? [workspaceName ?? ""]
         : projects
             .filter(({ id }) => id === one.projectId)
             .map(({ details }) => details.name);
@@ -83,7 +85,7 @@ export function ActivityPanel({
                 .map((one) => {
                   const { id, app, at, place, undoneBy } = one;
                   const did = didWords(one);
-                  const title = titleOf(place);
+                  const title = titleOf(place, workspaceName);
                   const isUndone = undoneBy !== null;
                   const isForGood = deletedByUndo(one) !== undefined;
                   return (

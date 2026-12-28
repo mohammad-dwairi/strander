@@ -21,6 +21,7 @@ import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemMove } from "../ipc/types/ItemMove";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { MoveElsewhere } from "../ipc/types/MoveElsewhere";
 import type { NewFolder } from "../ipc/types/NewFolder";
 import type { NewItem } from "../ipc/types/NewItem";
 import { App } from "./App";
@@ -30,7 +31,17 @@ const dates = {
   updatedAt: "2026-12-01T08:00:00Z",
 };
 const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`;
-const workspace = { id: id("ea1"), revision: 1, name: "Acme", ...dates };
+const workspace = {
+  id: id("ea1"),
+  revision: 1,
+  name: "Personal",
+  isPersonal: true,
+  ...dates,
+};
+const acme = {
+  ...workspace,
+  ...{ id: id("ea9"), name: "Acme", isPersonal: false },
+};
 const project = {
   id: id("e01"),
   workspaceId: workspace.id,
@@ -72,6 +83,8 @@ let own: ItemSummary[];
 let failures: Record<string, string>;
 /** The folders that were sorted, or null for the top level. */
 let sorted: (string | null)[];
+/** What was moved to another place. */
+let left: MoveElsewhere[];
 
 /** Moves something as the core does it. */
 function moveTo(
@@ -96,16 +109,18 @@ beforeEach(() => {
   own = [item("eb8", "scratch", "scratch1")];
   failures = {};
   sorted = [];
+  left = [];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
     const code = failures[command];
     if (code) throw { kind: "user", code, message: code };
     const isOfProject = (args as { projectId?: string }).projectId;
+    const isOfAcme = (args as { workspaceId?: string }).workspaceId === acme.id;
     switch (command) {
       case "list_workspaces":
-        return [workspace];
+        return [workspace, acme];
       case "list_projects":
-        return [project];
+        return isOfAcme ? [] : [project];
       case "list_recent_items":
       case "list_announcements":
       case "list_pins":
@@ -114,7 +129,11 @@ beforeEach(() => {
       case "read_last_saved":
         return { at: null };
       case "list_folders":
-        return isOfProject ? folders : [];
+        return isOfProject
+          ? folders
+          : isOfAcme
+            ? [folder("ec8", "Handbook")]
+            : [];
       case "list_items":
         return isOfProject ? items : own;
       case "read_item":
@@ -148,6 +167,13 @@ beforeEach(() => {
           format: [],
           ...dates,
         };
+      }
+      case "move_elsewhere": {
+        left.push(args as MoveElsewhere);
+        const { id } = args as MoveElsewhere;
+        items = items.filter((item) => item.id !== id && item.folderId !== id);
+        folders = folders.filter((folder) => folder.id !== id);
+        return null;
       }
       case "move_item": {
         const move = args as ItemMove;
@@ -214,6 +240,10 @@ const actions = () =>
   screen.getAllByRole("menuitem").map(({ textContent }) => textContent);
 const actionsOf = (name: string) =>
   user.click(contents().getByRole("button", { name: `Actions for ${name}` }));
+
+/** Where something can be moved to, in the dialog that asks. */
+const places = () =>
+  screen.getAllByRole("option").map(({ textContent }) => textContent);
 
 async function enter() {
   render(<App />);
@@ -395,7 +425,10 @@ describe("a move", () => {
     await actionsOf("Under 400 ms");
     await choose("Move to…");
     await user.keyboard("api");
-    await waitFor(() => expect(actions()).toEqual(["Payments / API"]));
+    await waitFor(() =>
+      expect(places()).toEqual(["Checkout speed / Payments / API"]),
+    );
+    expect(screen.queryByText(/It leaves/)).toBeNull();
     await user.keyboard("{Enter}");
 
     await waitFor(() =>
@@ -411,7 +444,65 @@ describe("a move", () => {
     await actionsOf("Payments");
     await choose("Move to…");
 
-    expect(actions()).toEqual(["Research"]);
+    await waitFor(() =>
+      expect(places()).toEqual([
+        "Personal",
+        "CSCheckout speedIt is here",
+        "Research",
+        "ACAcme",
+        "Handbook",
+      ]),
+    );
+    const { violations } = await axe.run(document.body, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations.map(({ id }) => id)).toEqual([]);
+  });
+
+  it("should lead to another workspace, say what that means, and take what is open along", async () => {
+    await showProject();
+    await user.click(row("Research"));
+    await user.click(await contents().findByRole("row", { name: /^Raft/ }));
+    await main().findByRole("textbox", { name: "Name" });
+    await actionsOf("Research");
+    await choose("Move to…");
+    await user.click(await screen.findByRole("option", { name: "Handbook" }));
+
+    expect(
+      screen.getByText(
+        /^It leaves Personal and belongs to Acme then\. The AI apps you allowed can see it there\. Its links to what stays behind are removed\.$/,
+      ),
+    ).toBeTruthy();
+    expect(left).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Move to Handbook" }));
+
+    await waitFor(() => expect(rows()).not.toContain("1 Research"));
+    expect(left).toEqual([
+      {
+        ...{ workspaceId: workspace.id, projectId: project.id, id: id("ec3") },
+        to: { workspaceId: acme.id, projectId: null, folderId: id("ec8") },
+      },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      within(screen.getByRole("navigation", { name: "Tabs" })).queryByRole(
+        "button",
+        { name: "Raft in one page" },
+      ),
+    ).toBeNull();
+  });
+
+  it("should stay, with the reason, when it cannot leave", async () => {
+    await showProject();
+    failures.move_elsewhere = "folder.name-taken";
+    await actionsOf("Research");
+    await choose("Move to…");
+    await user.keyboard("handbook{Enter}");
+
+    const dialog = within(screen.getByRole("dialog"));
+    expect((await dialog.findByRole("alert")).textContent).toContain(
+      "There is a folder with that name",
+    );
   });
 
   it("should go back and say why when it is refused", async () => {
@@ -594,8 +685,9 @@ describe("the controls of the contents", () => {
       "New canvas",
       "New page from HTML file…",
       "New folder",
-      "New scratch",
       "New announcement",
+      "New scratch",
+      "New reminder",
     ]);
   });
 });

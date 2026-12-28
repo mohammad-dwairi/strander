@@ -1,14 +1,14 @@
 use serde_json::{Value, json};
 use strander_core::records::{
-    Content, Found, FoundKind, Item, Records, Screens, TrackerSummary, Whereabouts,
+    Content, Found, FoundKind, Item, Records, Screens, TrackerSummary, Whereabouts, Workspace,
 };
 use strander_core::values::{Id, Line};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use super::arguments::{ListContents, ReadItem, ReadItems, Search};
-use super::place::{self, Place};
-use super::{Done, Refusal, canvas, code, organizing};
+use super::place::{self, KEPT_BACK, Place};
+use super::{Around, Done, Refusal, canvas, code, organizing};
 use crate::open::OpenNow;
 
 /// The most items of an answer. An app cuts one that is too long, wherever that is.
@@ -19,8 +19,14 @@ const MOST_FOUND: usize = 30;
 const MOST_READ: usize = 100;
 const LONGEST_READ: usize = 44_000;
 
-pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result<Done, Refusal> {
-    let Some(open) = open else {
+pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Done, Refusal> {
+    if around.is_kept_back {
+        return Ok(Done::read(json!({
+            "open": null,
+            "note": format!("The person is in Personal now. {KEPT_BACK}"),
+        })));
+    }
+    let Some(open) = around.open else {
         return Ok(Done::read(json!({
             "open": null,
             "note": "Nothing is open yet. list_projects has all there is.",
@@ -29,7 +35,7 @@ pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result
     let workspaces = records.list_workspaces().await?;
     let workspace = (workspaces.iter().find(|one| one.id == open.workspace_id))
         .ok_or_else(|| Refusal::new("The workspace that was open is gone."))?;
-    let mut says = json!({ "workspace": { "id": workspace.id, "name": workspace.name } });
+    let mut says = json!({ "workspace": describe_workspace(workspace) });
     if let Some(id) = open.project_id {
         let projects = records.list_projects(open.workspace_id).await?;
         if let Some(project) = projects.iter().find(|project| project.id == id) {
@@ -41,7 +47,7 @@ pub(super) async fn context(records: &Records, open: Option<&OpenNow>) -> Result
             says["codebase"] = open_code(records, open, id).await?;
         }
     } else {
-        says["note"] = "The person is on their Home, in no project.".into();
+        says["note"] = "The person is on the home page of the workspace, in no project.".into();
     }
     if let Some(pull) = &open.pull_request {
         says["pull_request"] = json!({
@@ -97,7 +103,16 @@ async fn on_screen(records: &Records, id: Id) -> Result<Value, Refusal> {
     })
 }
 
-pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
+/// A workspace by its name. Personal is said to be it, because another one can have the same name.
+fn describe_workspace(workspace: &Workspace) -> Value {
+    let mut says = json!({ "id": workspace.id, "name": workspace.name });
+    if workspace.is_personal {
+        says["is_personal"] = true.into();
+    }
+    says
+}
+
+pub(super) async fn projects(records: &Records, uses_personal: bool) -> Result<Done, Refusal> {
     let mut all = Vec::new();
     for workspace in records.list_workspaces().await? {
         let projects = records.list_projects(workspace.id).await?;
@@ -110,13 +125,15 @@ pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
             says["codebases"] = folders.collect();
             described.push(says);
         }
-        all.push(json!({
-            "id": workspace.id,
-            "name": workspace.name,
-            "projects": described,
-        }));
+        let mut says = describe_workspace(&workspace);
+        says["projects"] = described.into();
+        all.push(says);
     }
-    Ok(Done::read(json!({ "workspaces": all })))
+    let mut says = json!({ "workspaces": all });
+    if !uses_personal {
+        says["note"] = KEPT_BACK.into();
+    }
+    Ok(Done::read(says))
 }
 
 pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<Done, Refusal> {
@@ -165,10 +182,13 @@ pub(super) async fn contents(records: &Records, takes: ListContents) -> Result<D
             says["codebases"] = codebases.into();
         }
         None => {
+            // Only Personal has any.
             let reminders = records.list_reminders(workspace).await?;
-            says["reminders"] = (reminders.iter())
-                .map(organizing::describe_reminder)
-                .collect();
+            if !reminders.is_empty() {
+                says["reminders"] = (reminders.iter())
+                    .map(organizing::describe_reminder)
+                    .collect();
+            }
         }
     }
     Ok(Done::read(says))

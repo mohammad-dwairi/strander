@@ -3,23 +3,25 @@ import { Banner } from "../../components/Banner";
 import { Announcements } from "../announcements/Announcements";
 import type { Pin } from "../../ipc/types/Pin";
 import { Pins } from "../pins/Pins";
+import { Mark } from "../Mark";
 import { ProjectList } from "./ProjectList";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { Project } from "../../ipc/types/Project";
 import type { RecentItem } from "../../ipc/types/RecentItem";
+import type { Workspace } from "../../ipc/types/Workspace";
 import { dayWords, errorWords } from "../words";
 import { Capture, type Captured } from "./Capture";
 import { dayOf } from "./days";
 import styles from "./Home.module.css";
-import { placeOf } from "./placeOf";
 import { useRecentItems, useReminders } from "./queries";
 import { Reminders, shownOn } from "./Reminders";
+import { usePlaceOf } from "./usePlaceOf";
 
 /** How many items the person can go on with from here. */
 const MOST = 3;
 
 export interface HomeProps {
-  readonly workspaceId: string;
+  readonly workspace: Workspace;
   readonly now: Date;
   /** The projects, the one that was open last first, or nothing until they are read. */
   readonly projects?: readonly Project[];
@@ -36,11 +38,12 @@ export interface HomeProps {
 }
 
 /**
- * The page that a person starts the day with: the day, a line to write down what comes to mind, what they have to think
- * of today, what they worked on last, and the projects. What has nothing to show is not there.
+ * The home page of a workspace: what is announced and pinned there, what the person worked on last, and the projects.
+ * Personal is the one that a person starts the day with: it has the day in place of its name, a line to write down what
+ * comes to mind, and what they have to think of today. What has nothing to show is not there.
  */
 export function Home({
-  workspaceId,
+  workspace,
   now,
   projects,
   items,
@@ -52,8 +55,10 @@ export function Home({
   onOpenProjectWindow,
   onCreateProject,
 }: HomeProps) {
+  const { id: workspaceId, name, isPersonal } = workspace;
+  const reminders = useReminders(isPersonal ? workspaceId : undefined);
   const recent = useRecentItems(workspaceId);
-  const reminders = useReminders(workspaceId);
+  const placeOf = usePlaceOf(workspaceId, projects);
   const today = dayOf(now);
   const shown = shownOn(today, reminders.data ?? []);
   // The sidebar has the scratches, which are seldom gone on with.
@@ -62,14 +67,27 @@ export function Home({
     .slice(0, MOST);
   const isNew =
     recent.data?.length === 0 &&
-    reminders.data?.length === 0 &&
+    (!isPersonal || reminders.data?.length === 0) &&
     projects?.length === 0;
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>{dayWords(now)}</h1>
-      <div className={styles.announcements}>
-        <Announcements workspaceId={workspaceId} projectId={null} now={now} />
-      </div>
+      {isPersonal ? (
+        <h1 className={styles.title}>{dayWords(now)}</h1>
+      ) : (
+        <>
+          <header className={styles.header}>
+            <Mark name={name} size="large" />
+            <h1 className={`selectable ${styles.title}`}>{name}</h1>
+          </header>
+          <div className={styles.announcements}>
+            <Announcements
+              workspaceId={workspaceId}
+              projectId={null}
+              now={now}
+            />
+          </div>
+        </>
+      )}
       <div className={styles.pins}>
         <Pins
           workspaceId={workspaceId}
@@ -78,16 +96,20 @@ export function Home({
           onOpen={onOpenPin}
         />
       </div>
-      <Capture
-        workspaceId={workspaceId}
-        today={today}
-        items={items}
-        captured={captured}
-        onCapture={onCapture}
-      />
+      {isPersonal && (
+        <Capture
+          workspaceId={workspaceId}
+          today={today}
+          items={items}
+          captured={captured}
+          onCapture={onCapture}
+        />
+      )}
       {isNew && (
         <p className={styles.start}>
-          What you need to do today and what you worked on last will be here.{" "}
+          {isPersonal
+            ? "This is Personal, your own workspace. What you need to do today and what you worked on last will be here."
+            : `Nothing is in ${name} yet. What you worked on last will be here.`}{" "}
           <Button className={styles.link} onPress={onCreateProject}>
             Create your first project
           </Button>
@@ -114,7 +136,7 @@ export function Home({
               <li key={one.item.id}>
                 <Button className={styles.row} onPress={() => onOpen(one)}>
                   <span className={styles.name}>{one.item.title}</span>
-                  <span className={styles.place}>{placeOf(one, projects)}</span>
+                  <span className={styles.place}>{placeOf(one)}</span>
                 </Button>
               </li>
             ))}

@@ -128,6 +128,20 @@ const canBeIn = (
   to: string | null,
 ) => !(type === "folder" && pathTo(folders, to).some((over) => over.id === id));
 
+/** The ids of the items that move with it. */
+export const itemsOf = (
+  folders: readonly Folder[],
+  items: readonly ItemSummary[],
+  { type, id }: Movable,
+) =>
+  type === "item"
+    ? [id]
+    : items
+        .filter(({ folderId }) =>
+          pathTo(folders, folderId).some((over) => over.id === id),
+        )
+        .map((item) => item.id);
+
 /** Whether it can go into the folder `to`, or to the top level, and is not there yet. */
 export const canMoveTo = (
   folders: readonly Folder[],

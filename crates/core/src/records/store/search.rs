@@ -43,22 +43,25 @@ struct Search<'w> {
     words: &'w [String],
     /// How many are kept of each of the two.
     most: usize,
+    /// The workspace in which nothing is found, if any.
+    hidden: Option<Id>,
     by_title: Vec<Found>,
     by_text: Vec<Found>,
 }
 
 impl<'w> Search<'w> {
-    fn new(words: &'w [String], most: usize) -> Self {
+    fn new(words: &'w [String], most: usize, hidden: Option<Id>) -> Self {
         Self {
             words,
             most,
+            hidden,
             by_title: Vec::new(),
             by_text: Vec::new(),
         }
     }
 
     fn look(&mut self, at: Whereabouts, kind: FoundKind, title: String, said: &[&str]) {
-        if self.by_title.len() == self.most {
+        if self.by_title.len() == self.most || self.hidden == Some(at.workspace()) {
             return;
         }
         let named = match &kind {
@@ -118,7 +121,7 @@ impl Store {
     ) -> Result<Vec<Found>, RecordError> {
         let words = words_of(text);
         self.read(|transaction| {
-            let mut search = Search::new(&words, most);
+            let mut search = Search::new(&words, most, self.hidden(transaction)?);
             look_in_projects(transaction, None, &mut search)?;
             look_in_items(transaction, None, None, &mut search)?;
             look_in_trackers(transaction, None, None, &mut search)?;
@@ -143,7 +146,7 @@ impl Store {
             }
             // One more than is given says whether there are more.
             let group = |look: &dyn Fn(&mut Search<'_>) -> Result<(), RecordError>| {
-                let mut search = Search::new(&words, most + 1);
+                let mut search = Search::new(&words, most + 1, None);
                 look(&mut search)?;
                 let mut found = search.end();
                 let is_cut = found.len() > most;
@@ -167,7 +170,10 @@ impl Store {
         &self,
         id: Id,
     ) -> Result<Option<Whereabouts>, RecordError> {
-        self.read(|transaction| whereabouts(transaction, id))
+        self.read(|transaction| {
+            let hidden = self.hidden(transaction)?;
+            Ok(whereabouts(transaction, id)?.filter(|at| Some(at.workspace()) != hidden))
+        })
     }
 
     pub(in crate::records) fn look_up(
@@ -197,14 +203,17 @@ impl Store {
         number: u32,
     ) -> Result<Vec<Whereabouts>, RecordError> {
         self.read(|transaction| {
-            Ok(transaction
+            let hidden = self.hidden(transaction)?;
+            let mut tickets: Vec<_> = transaction
                 .prepare_cached(
                     "SELECT workspace_id, project_id, trackers.id, tickets.id
                      FROM tickets JOIN trackers ON trackers.id = tracker_id
                      WHERE key = ?1 AND ticket_number = ?2 ORDER BY tickets.number",
                 )?
                 .query_map(params![key, number], ticket_at)?
-                .collect::<Result<_, _>>()?)
+                .collect::<Result<_, _>>()?;
+            tickets.retain(|at: &Whereabouts| Some(at.workspace()) != hidden);
+            Ok(tickets)
         })
     }
 }

@@ -8,10 +8,18 @@ describe("the built app", () => {
     await reload();
   });
 
-  it("should start with the choice of a workspace, or with one to create, as its core answers", async () => {
-    // The title is there only once the core has answered the page.
-    await $("main h1").waitForDisplayed();
+  it("should be in Personal at the first start, with nothing to choose, and keep it as it is", async () => {
+    await browser.execute(() => localStorage.removeItem("last-workspace"));
+    await reload();
+    const workspace = $("button[aria-label='Workspace: Personal']");
+    await workspace.waitForDisplayed();
 
+    await expect($("input[aria-label='Write something down']")).toBeDisplayed();
     expect(await $$("[role=alert]").length).toBe(0);
+    await workspace.click();
+    await expect($("[role=menu]")).not.toHaveText(
+      expect.stringContaining("Rename") as unknown as string,
+    );
+    await browser.keys("Escape");
   });
 });

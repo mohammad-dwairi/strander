@@ -2,6 +2,7 @@ import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Markdown } from "../../components/markdown/Markdown";
 import type { Activity } from "../../ipc/types/Activity";
+import { useWorkspaceName } from "../workspaces/queries";
 import { errorWords, sentenceMoment } from "../words";
 import { didWords, titleOf } from "./activityWords";
 import { changedParts, type Row } from "./changedParts";
@@ -26,6 +27,7 @@ export function ChangePage({
   const { id, app, at, place, undoneBy } = activity;
   const change = { workspaceId, id };
   const { data, error, refetch } = useChangedText(change);
+  const workspaceName = useWorkspaceName(workspaceId);
   const undoing = useUndoChange();
   const did = didWords(activity);
   const parts = data && changedParts(data.states);
@@ -33,7 +35,7 @@ export function ChangePage({
     <article className={styles.page}>
       <header className={styles.header}>
         <div className={styles.words}>
-          <h1 className={styles.title}>{titleOf(place)}</h1>
+          <h1 className={styles.title}>{titleOf(place, workspaceName)}</h1>
           <p className={styles.about}>
             {[
               undoneBy === null ? (app ?? "You") : "Undone",

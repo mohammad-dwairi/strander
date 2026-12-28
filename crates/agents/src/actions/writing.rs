@@ -68,7 +68,7 @@ pub(super) async fn create_scratch(
     records: &Records,
     takes: CreateScratch,
 ) -> Result<Done, Refusal> {
-    let place = place::place(records, None, Some(&takes.workspace)).await?;
+    let place = place::personal(records).await?;
     let text = text("text", Some(&takes.text))?;
     let title = match takes.title {
         Some(title) => title,

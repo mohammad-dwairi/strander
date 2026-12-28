@@ -7,4 +7,8 @@ export type WaitingApp = { name: string,
 /**
  * What the person allowed it before, when it can do more by now.
  */
-covered: number | null, };
+covered: number | null, 
+/**
+ * Whether it could use Personal then.
+ */
+usedPersonal: boolean, };

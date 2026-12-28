@@ -16,7 +16,9 @@ use rmcp::{ClientHandler, ServiceExt};
 use serde_json::{Value, json};
 use strander_agents::{AgentStatus, Agents, AgentsState, Answer, Helper, OpenNow};
 use strander_core::github::GitHub;
-use strander_core::records::{AppName, CodebaseFolder, ProjectDetails, Records};
+use strander_core::records::{
+    AppName, CodebaseFolder, ProjectDetails, Records, TicketSpot, TrackerAt, TrackerKey,
+};
 use strander_core::values::{Id, Line, Text};
 use strander_mcp::Server;
 use tempfile::TempDir;
@@ -51,7 +53,7 @@ async fn mac() -> Mac {
 async fn mac_with(workspace: Id, project: Id) -> Mac {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
-    let name = Line::parse("Personal").unwrap();
+    let name = Line::parse("Acme").unwrap();
     records.create_workspace(workspace, name).await.unwrap();
     let details = ProjectDetails {
         name: Line::parse("Payments").unwrap(),
@@ -125,11 +127,20 @@ async fn see(agents: &Agents, is_there: impl Fn(&AgentsState) -> bool) -> Agents
 }
 
 async fn allow(agents: &Agents, name: &str) {
+    allow_with(agents, name, false).await;
+}
+
+async fn allow_with(agents: &Agents, name: &str, uses_personal: bool) {
     see(agents, |state| !state.waiting.is_empty()).await;
     agents
-        .decide(AppName::parse(name).unwrap(), true)
+        .decide(AppName::parse(name).unwrap(), true, uses_personal)
         .await
         .unwrap();
+}
+
+/// Personal, which every person has.
+async fn personal(mac: &Mac) -> Id {
+    mac.records.list_workspaces().await.unwrap()[0].id
 }
 
 #[tokio::test]
@@ -174,7 +185,10 @@ async fn should_ask_once_more_when_the_app_can_do_more_than_was_allowed() {
     let decide = async |is_allowed| {
         let state = see(&mac.agents, |state| !state.waiting.is_empty()).await;
         assert_eq!(state.agents, [], "it did nothing yet");
-        mac.agents.decide(claude.clone(), is_allowed).await.unwrap();
+        mac.agents
+            .decide(claude.clone(), is_allowed, false)
+            .await
+            .unwrap();
         state.waiting[0].covered
     };
 
@@ -201,7 +215,7 @@ async fn should_refuse_an_app_for_as_long_as_it_runs_when_the_person_says_no() {
     let refuse = async {
         see(&mac.agents, |state| !state.waiting.is_empty()).await;
         mac.agents
-            .decide(AppName::parse("Claude Code").unwrap(), false)
+            .decide(AppName::parse("Claude Code").unwrap(), false, false)
             .await
             .unwrap();
     };
@@ -299,10 +313,14 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
 }
 
 async fn link_code(mac: &Mac, project: Id, folder: &Path) {
+    link_code_in(mac, mac.workspace, project, folder).await;
+}
+
+async fn link_code_in(mac: &Mac, workspace: Id, project: Id, folder: &Path) {
     fs::create_dir_all(folder).unwrap();
     let own = mac.folder.path().join("nothing");
     let folder = CodebaseFolder::choose(folder, "/nowhere".as_ref(), &[&own]).unwrap();
-    let linked = (mac.records).link_codebase(mac.workspace, project, Id::new(), folder);
+    let linked = (mac.records).link_codebase(workspace, project, Id::new(), folder);
     linked.await.unwrap();
 }
 
@@ -547,10 +565,6 @@ async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
     // Strander gave the first workspace of an older person the id of their first project.
     let id = Id::new();
     let mac = mac_with(id, id).await;
-    let reminder = json!({ "text": "Call the bank", "day": "2027-01-11" });
-    let reminder = serde_json::from_value(reminder).unwrap();
-    let reminder = mac.records.create_reminder(id, Id::new(), reminder).await;
-    reminder.unwrap();
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
     let in_project = json!({ "project": id, "title": "Story", "text": "A lighthouse." });
@@ -558,14 +572,8 @@ async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
         done(&app, "create_document", in_project),
         allow(&mac.agents, "Claude Code")
     );
-    let personal = json!({ "workspace": id, "title": "Diary", "text": "Mine." });
-    done(&app, "create_document", personal).await;
-    let scratch = json!({ "workspace": id, "text": "Buy milk" });
-    done(&app, "create_scratch", scratch.clone()).await;
-    let second = done(&app, "create_scratch", scratch).await;
-    assert_eq!(second["title"], "scratch2");
-    let more = json!({ "id": second["id"], "revision": 1, "text": "Buy milk and bread" });
-    done(&app, "change_document", more).await;
+    let handbook = json!({ "workspace": id, "title": "Handbook", "text": "Ours." });
+    let handbook = done(&app, "create_document", handbook).await;
 
     let titles = |contents: &Value| -> Vec<String> {
         let items = contents["items"].as_array().unwrap().iter();
@@ -575,17 +583,14 @@ async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
     };
     let project = done(&app, "list_contents", json!({ "project": id })).await;
     assert_eq!(titles(&project), ["Story"]);
-    let personal = done(&app, "list_contents", json!({ "workspace": id })).await;
-    let mut personal_titles = titles(&personal);
-    personal_titles.sort();
-    assert_eq!(personal_titles, ["Diary", "scratch1", "scratch2"]);
-    assert_eq!(personal["reminders"][0]["text"], "Call the bank");
+    let itself = done(&app, "list_contents", json!({ "workspace": id })).await;
+    assert_eq!(titles(&itself), ["Handbook"]);
 
     for unclear in [json!({}), json!({ "project": id, "workspace": id })] {
         let (is_done, text) = call(&app, "list_contents", unclear).await;
         assert!(!is_done && text.contains("either"), "{text}");
     }
-    let wrong = json!({ "project": second["id"] });
+    let wrong = json!({ "project": handbook["id"] });
     let (is_done, text) = call(&app, "list_contents", wrong).await;
     assert!(!is_done && text.contains("no project"), "{text}");
 }
@@ -1086,12 +1091,13 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    let takes = json!({ "workspace": mac.workspace, "text": "Call the bank", "day": "2027-01-11" });
+    let mine = personal(&mac).await;
+    let takes = json!({ "text": "Call the bank", "day": "2027-01-11" });
     let (reminder, ()) = tokio::join!(
         done(&app, "create_reminder", takes),
-        allow(&mac.agents, "Claude Code")
+        allow_with(&mac.agents, "Claude Code", true)
     );
-    let later = json!({ "workspace": mac.workspace, "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12" });
+    let later = json!({ "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12" });
     let later = done(&app, "change_reminder", later).await;
     assert_eq!(
         (&later["day"], &later["text"]),
@@ -1099,7 +1105,7 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     );
 
     let changes = async |app: &Running| {
-        let takes = json!({ "workspace": mac.workspace });
+        let takes = json!({ "workspace": mine });
         done(app, "list_changes", takes).await["changes"].clone()
     };
     let last = changes(&app).await[0].clone();
@@ -1107,7 +1113,7 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     let undo = json!({ "change": last["change"] });
     done(&app, "undo_change", undo).await;
     let listed = async || {
-        let takes = json!({ "workspace": mac.workspace });
+        let takes = json!({ "workspace": mine });
         done(&app, "list_contents", takes).await["reminders"].clone()
     };
     assert_eq!(listed().await[0]["day"], "2027-01-11");
@@ -1121,14 +1127,263 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     let undo = json!({ "change": first });
     let ((is_done, text), ()) = tokio::join!(
         call(&other, "undo_change", undo.clone()),
-        allow(&mac.agents, "other-app")
+        allow_with(&mac.agents, "other-app", true)
     );
     assert!(!is_done && text.contains("not yours"), "{text}");
     done(&app, "undo_change", undo).await;
-    assert_eq!(listed().await, json!([]));
+    assert_eq!(listed().await, Value::Null);
 
-    let person = mac.records.list_reminders(mac.workspace).await.unwrap();
+    let person = mac.records.list_reminders(mine).await.unwrap();
     assert!(person.is_empty());
+}
+
+/// What stands in Personal, each with a word that nothing else has.
+async fn fill_personal(mac: &Mac) -> (Id, Value) {
+    let mine = personal(mac).await;
+    let project = Id::new();
+    let details = ProjectDetails {
+        name: Line::parse("Secret house").unwrap(),
+        description: Text::default(),
+    };
+    (mac.records.create_project(mine, project, details).await).unwrap();
+    link_code_in(mac, mine, project, &mac.folder.path().join("house")).await;
+    let make = async |project: Option<Id>, kind: &str| {
+        let details = json!({ "title": format!("Secret {kind}"), "content": { "kind": kind, "text": "secret" } });
+        let details = serde_json::from_value(details).unwrap();
+        let made = mac
+            .records
+            .create_item(mine, project, Id::new(), None, details);
+        made.await.unwrap().id
+    };
+    let (scratch, document) = (
+        make(None, "scratch").await,
+        make(Some(project), "document").await,
+    );
+    let reminder = json!({ "text": "Secret call", "day": "2027-01-11" });
+    let reminder = serde_json::from_value(reminder).unwrap();
+    let reminder = mac.records.create_reminder(mine, Id::new(), reminder).await;
+    let at = TrackerAt {
+        workspace_id: mine,
+        project_id: project,
+        id: Id::new(),
+    };
+    let about = json!({ "name": "Secret work", "usesSprints": false });
+    let about = serde_json::from_value(about).unwrap();
+    let key = TrackerKey::parse("HOUSE").unwrap();
+    mac.records.create_tracker(at, key, about).await.unwrap();
+    let ticket = json!({ "kind": "task", "title": "Secret roof", "partOf": null });
+    let ticket = serde_json::from_value(ticket).unwrap();
+    let last = TicketSpot { before_id: None };
+    let ticket = mac
+        .records
+        .create_ticket(at, Id::new(), ticket, vec![], last);
+    let ticket = ticket.await.unwrap().summary.id;
+    let change = mac.records.list_activity(mine, None, 1).await.unwrap()[0].id;
+    (
+        mine,
+        json!({ "workspace": mine, "project": project, "scratch": scratch, "document": document,
+            "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
+    )
+}
+
+/// An app remembers the ids of what it could see once, so none of them may open anything after the person took that back.
+#[tokio::test]
+async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
+    let mac = mac().await;
+    let (mine, there) = fill_personal(&mac).await;
+    let open = OpenNow {
+        workspace_id: mine,
+        project_id: serde_json::from_value(there["project"].clone()).unwrap(),
+        record_id: serde_json::from_value(there["document"].clone()).unwrap(),
+        ..open_now(&mac, Value::Null)
+    };
+    mac.agents.note_open(open);
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let (all, ()) = tokio::join!(
+        done(&app, "list_projects", json!({})),
+        allow(&mac.agents, "Claude Code")
+    );
+    assert_eq!(all["workspaces"].as_array().unwrap().len(), 1);
+    assert!(all["note"].as_str().unwrap().contains("not let you"));
+    let context = done(&app, "get_context", json!({})).await;
+    assert_eq!(context["open"], Value::Null);
+
+    let found = done(&app, "search", json!({ "words": "secret" })).await;
+    assert_eq!(found["found"], json!([]));
+    let read = done(
+        &app,
+        "read_items",
+        json!({ "ids": [there["document"], there["scratch"]] }),
+    )
+    .await;
+    assert!(
+        !read.to_string().to_lowercase().contains("secret"),
+        "{read}"
+    );
+
+    // Every action that names something is tried with each id that is there, and with the name of the ticket.
+    let own = done(
+        &app,
+        "create_document",
+        json!({ "project": mac.project, "title": "Own", "text": "" }),
+    );
+    let own = own.await["id"].clone();
+    let before = everything_in(&mac, mine).await;
+    let mut names: Vec<Value> = there.as_object().unwrap().values().cloned().collect();
+    names.push(json!("HOUSE-1"));
+    for (action, takes, with) in [
+        ("list_contents", json!({}), "workspace"),
+        ("list_contents", json!({}), "project"),
+        ("list_changes", json!({}), "workspace"),
+        ("list_changes", json!({}), "project"),
+        ("read_item", json!({}), "id"),
+        ("read_tracker", json!({}), "id"),
+        ("read_ticket", json!({}), "ticket"),
+        ("read_change", json!({}), "change"),
+        ("undo_change", json!({}), "change"),
+        ("create_project", json!({ "name": "New" }), "workspace"),
+        (
+            "change_project",
+            json!({ "revision": 1, "name": "New" }),
+            "id",
+        ),
+        (
+            "create_document",
+            json!({ "title": "New", "text": "" }),
+            "project",
+        ),
+        (
+            "create_document",
+            json!({ "title": "New", "text": "" }),
+            "workspace",
+        ),
+        ("create_plan", json!({ "title": "New" }), "project"),
+        ("create_canvas", json!({ "title": "New" }), "workspace"),
+        (
+            "create_page",
+            json!({ "title": "New", "html": "<p>1</p>" }),
+            "workspace",
+        ),
+        ("create_folder", json!({ "name": "New" }), "workspace"),
+        ("sort_folder", json!({}), "project"),
+        ("move", json!({ "id": there["document"] }), "project"),
+        (
+            "change_document",
+            json!({ "revision": 1, "text": "New" }),
+            "id",
+        ),
+        (
+            "change_reminder",
+            json!({ "revision": 1, "text": "New" }),
+            "reminder",
+        ),
+        ("post_announcement", json!({ "title": "New" }), "project"),
+        ("pin", json!({ "page": "home" }), "id"),
+        (
+            "create_tracker",
+            json!({ "name": "New", "key": "NEW", "uses_sprints": false }),
+            "project",
+        ),
+        (
+            "create_ticket",
+            json!({ "kind": "task", "title": "New" }),
+            "tracker",
+        ),
+        (
+            "change_ticket",
+            json!({ "title": "New", "revision": 1 }),
+            "ticket",
+        ),
+        ("comment_on_ticket", json!({ "text": "New" }), "ticket"),
+        ("claim_ticket", json!({}), "ticket"),
+        ("link", json!({ "one": own }), "other"),
+        (
+            "report_status",
+            json!({ "status": "working", "summary": "New" }),
+            "about",
+        ),
+    ] {
+        let mut is_understood = false;
+        for name in &names {
+            let mut takes = takes.clone();
+            takes[with] = name.clone();
+            let (is_done, text) = call(&app, action, takes.clone()).await;
+            assert!(!is_done, "{action} {takes}: {text}");
+            is_understood |= !text.contains("cannot read what was given");
+            assert!(
+                !text.to_lowercase().contains("secret"),
+                "{action} {takes}: {text}"
+            );
+        }
+        assert!(is_understood, "{action} takes something else by now");
+    }
+    assert_eq!(everything_in(&mac, mine).await, before);
+    let scratch = call(&app, "create_scratch", json!({ "text": "Milk" })).await;
+    let reminder = json!({ "text": "Milk", "day": "2027-01-11" });
+    let reminder = call(&app, "create_reminder", reminder).await;
+    for (is_done, text) in [scratch, reminder] {
+        assert!(!is_done && text.contains("not let you"), "{text}");
+    }
+
+    let claude = AppName::parse("Claude Code").unwrap();
+    mac.agents.allow_personal(&claude, true).await.unwrap();
+    let read = done(&app, "read_item", json!({ "id": there["document"] })).await;
+    assert_eq!(read["title"], "Secret document");
+    let context = done(&app, "get_context", json!({})).await;
+    assert_eq!(context["workspace"]["is_personal"], true);
+    let all = done(&app, "list_projects", json!({})).await;
+    assert_eq!(all["workspaces"][0]["is_personal"], true);
+    assert_eq!(all["note"], Value::Null);
+    let first = done(&app, "create_scratch", json!({ "text": "Milk" })).await;
+    assert_eq!(first["title"], "scratch1");
+
+    mac.agents.allow_personal(&claude, false).await.unwrap();
+    assert!(
+        !call(&app, "read_item", json!({ "id": first["id"] }))
+            .await
+            .0
+    );
+}
+
+/// The person alone says what an app is told at its start too.
+#[tokio::test]
+async fn should_say_nothing_of_a_project_in_personal_at_the_start_of_an_app_without_it() {
+    let mac = mac().await;
+    fill_personal(&mac).await;
+    let house = mac.folder.path().join("house");
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    tokio::join!(
+        done(&app, "list_projects", json!({})),
+        allow(&mac.agents, "Claude Code")
+    );
+
+    let told = told_in(&mac, &house).await;
+    assert!(
+        told.contains("in no project of Strander that you may use"),
+        "{told}"
+    );
+    assert!(!told.contains("Secret"), "{told}");
+
+    let claude = AppName::parse("Claude Code").unwrap();
+    mac.agents.allow_personal(&claude, true).await.unwrap();
+    let told = told_in(&mac, &house).await;
+    assert!(
+        told.contains("Secret house") && told.chars().count() < 4096,
+        "{told}"
+    );
+}
+
+/// What the person sees of a workspace, to compare.
+async fn everything_in(mac: &Mac, workspace: Id) -> Value {
+    let records = &mac.records;
+    json!([
+        records.list_projects(workspace).await.unwrap(),
+        records.list_recent_items(workspace, 100).await.unwrap(),
+        records.list_reminders(workspace).await.unwrap(),
+        records.list_activity(workspace, None, 100).await.unwrap(),
+    ])
 }
 
 #[tokio::test]

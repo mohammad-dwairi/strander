@@ -57,6 +57,7 @@ impl Document {
             id: oldest.id,
             revision: 1,
             name: Line::parse(WORKSPACE_NAME).expect("the name is a line"),
+            is_personal: false,
             created_at: oldest.created_at,
             updated_at: oldest.created_at,
         };

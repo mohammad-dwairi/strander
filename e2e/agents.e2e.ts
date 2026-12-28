@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { AiApp } from "./aiApp";
 import { reload } from "./reload";
 
@@ -41,8 +42,6 @@ describe("an AI app that uses the built app", () => {
     await browser.switchToWindow("main");
     await browser.setWindowSize(1440, 900);
     await call("create_workspace", { id: workspaceId, name });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       ...{ workspaceId, id: projectId },
       details: { name: "Checkout speed", description: "" },
@@ -63,7 +62,7 @@ describe("an AI app that uses the built app", () => {
     await call("turn_agent_access", { isOn: false });
     await call("forget_agent", { app: "Claude Code" });
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $("main")
       .$("//*[@role='option'][contains(., 'Checkout speed')]")
       .click();

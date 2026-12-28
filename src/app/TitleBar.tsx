@@ -21,14 +21,13 @@ import {
 } from "../components/Menu";
 import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
-import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./TitleBar.module.css";
 import { WindowControls } from "./WindowControls";
 
 export interface TitleBarProps {
   /** The colour of the project on screen, which the bar glows in. */
   readonly project?: Project;
-  /** What the bar has in an open workspace. Before one was chosen it is empty. */
+  /** What the bar has in an open workspace. Before one is read it is empty. */
   readonly children?: ReactNode;
   /** The tabs of the open projects, in a row of their own under it. */
   readonly tabs?: ReactNode;
@@ -51,7 +50,6 @@ export function TitleBar({ project, children, tabs }: TitleBarProps) {
 }
 
 export interface ToolbarProps {
-  readonly workspace: Workspace;
   /** The project on screen, or nothing for Home. */
   readonly project?: Project;
   /** The projects that have a tab, in the order of the tabs. */
@@ -75,7 +73,6 @@ export interface ToolbarProps {
   readonly onShowAll: () => void;
   /** Opens the settings of the project on screen. */
   readonly onProjectSettings: () => void;
-  readonly onRenameWorkspace: () => void;
   /** Opens what the person says about AI apps. */
   readonly onAccess: () => void;
   /** Opens the list of all keys. */
@@ -85,13 +82,10 @@ export interface ToolbarProps {
   readonly onSettingsOpen: (isOpen: boolean) => void;
   /** The app that is at work. */
   readonly agents: ReactNode;
-  /** Goes back to the choice of a workspace. */
-  readonly onSwitchWorkspace: () => void;
 }
 
 /** The title bar's controls: where the window is, with the way to other projects, and the settings. */
 export function Toolbar({
-  workspace,
   project,
   open,
   recent,
@@ -104,13 +98,11 @@ export function Toolbar({
   onOpenWindow,
   onShowAll,
   onProjectSettings,
-  onRenameWorkspace,
   onAccess,
   onKeymap,
   isSettingsOpen,
   onSettingsOpen,
   agents,
-  onSwitchWorkspace,
 }: ToolbarProps) {
   const appearance = useAppearance();
   const name = project?.details.name;
@@ -227,18 +219,6 @@ export function Toolbar({
             />
           </MenuSection>
         )}
-        <MenuSection title={`Workspace: ${workspace.name}`}>
-          <MenuItem
-            icon={<Icon name="switch" />}
-            name="Switch workspace"
-            onAction={onSwitchWorkspace}
-          />
-          <MenuItem
-            icon={<Icon name="pencil" />}
-            name="Rename workspace"
-            onAction={onRenameWorkspace}
-          />
-        </MenuSection>
         <MenuSection title="On this Mac">
           <MenuItem
             icon={<Icon name="agent" />}

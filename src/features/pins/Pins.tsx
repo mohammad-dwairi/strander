@@ -6,7 +6,7 @@ import { ContextMenu, MenuItem } from "../../components/Menu";
 import type { Pin } from "../../ipc/types/Pin";
 import type { PinsOfPlace } from "../../ipc/types/PinsOfPlace";
 import type { Project } from "../../ipc/types/Project";
-import { placeOf } from "../home/placeOf";
+import { usePlaceOf } from "../home/usePlaceOf";
 import { KindIcon } from "../items/KindIcon";
 import { TrackerIcon } from "../trackers/Marks";
 import { errorWords } from "../words";
@@ -27,6 +27,7 @@ export function Pins({ workspaceId, projectId, projects, onOpen }: PinsProps) {
     error,
     refetch,
   } = usePins({ workspaceId, projectId });
+  const placeOf = usePlaceOf(workspaceId, projects);
   const set = useSetPin();
   const [menu, setMenu] = useState<{ pin: Pin; x: number; y: number }>();
   const page = projectId ? "project" : "home";
@@ -53,7 +54,7 @@ export function Pins({ workspaceId, projectId, projects, onOpen }: PinsProps) {
               <span className={styles.words}>
                 <span className={styles.title}>{pin.title}</span>
                 {!projectId && (
-                  <span className={styles.place}>{placeOf(pin, projects)}</span>
+                  <span className={styles.place}>{placeOf(pin)}</span>
                 )}
               </span>
             </Button>
