@@ -39,6 +39,8 @@ const AFTER = BEFORE.replace("LIMIT = 400", "LIMIT = 500").replace(
   "        // <img src=x onerror=alert(1)>\n        return count >= LIMIT;\n",
 );
 
+const UNDO = [process.platform === "darwin" ? "Meta" : "Control", "z"];
+
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: FOLDER, encoding: "utf8" });
 
@@ -191,7 +193,7 @@ describe("Git in the built app", () => {
     await expect(popover).not.toExist();
     expect(await count(".cm-change")).toBe(2);
 
-    await browser.keys(["Control", "z"]);
+    await browser.keys(UNDO);
     await becomes(AFTER);
   });
 
@@ -202,7 +204,7 @@ describe("Git in the built app", () => {
     await $(`${arrows}[data-chunk='1']`).click();
     await becomes(WITHOUT_SECOND);
     await browser.waitUntil(async () => (await count(arrows)) === 1);
-    await browser.keys(["Control", "z"]);
+    await browser.keys(UNDO);
     await becomes(AFTER);
     await browser.waitUntil(async () => (await count(arrows)) === 2);
 
