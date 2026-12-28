@@ -80,7 +80,7 @@ export const foldersTo = (path: string) =>
     .slice(0, -1)
     .map((_, depth, steps) => steps.slice(0, depth + 1).join("/"));
 
-/** What the tab of a file says: its name, and the folder too beside another one of that name. */
+/** What the tab of a file says: its name, and the folder too beside another one of that name in its codebase. */
 export function codeTitle(path: string, open: readonly string[]) {
   const name = nameOf(path);
   const isAlone = open.every(

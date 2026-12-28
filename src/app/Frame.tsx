@@ -26,6 +26,7 @@ import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { ItemLinks } from "./ItemLinks";
 import { FileMenu } from "../features/code/FileMenu";
+import { FilePath } from "../features/code/FilePath";
 import { BlameItem, FilePage, FileState } from "../features/code/FilePage";
 import {
   codebaseName,
@@ -334,11 +335,9 @@ export function Frame({
   const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
   const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
-  /** The file with code on screen. */
-  const file =
-    places.itemId && codebaseOf(places.itemId)
-      ? codeTabAt(places.itemId)
-      : undefined;
+  /** The file with code on screen, and its codebase, which need not be the one that is open at the left. */
+  const codebaseOfFile = places.itemId ? codebaseOf(places.itemId) : undefined;
+  const file = codebaseOfFile && codeTabAt(places.itemId);
   const codebasePlace = project &&
     codebase && {
       workspaceId: workspace.id,
@@ -785,21 +784,28 @@ export function Frame({
         title: listWords(what).many,
       };
     const code = codeTabAt(id);
-    if (code)
-      return codebaseOf(id)
+    if (code) {
+      const its = codebaseOf(id);
+      return its
         ? {
             id,
             icon: <FileIcon name={nameOf(code.path)} />,
             title: `${codeTitle(
               code.path,
-              places.tabs.flatMap((id) => codeTabAt(id)?.path ?? []),
+              places.tabs.flatMap((id) => {
+                const other = codeTabAt(id);
+                return other?.codebaseId === code.codebaseId ? other.path : [];
+              }),
             )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : code.worktree ? `, ${code.worktree.name}` : ""}`,
+            // With one codebase there is nothing to tell apart.
+            of: codebases.data!.length > 1 ? codebaseName(its) : undefined,
             change:
               code.codebaseId === codebase?.id && !code.commit && !code.worktree
                 ? namesColour(colours, ignored, code.path)
                 : undefined,
           }
         : [];
+    }
     const open = itemList.find((other) => other.id === id);
     return open
       ? {
@@ -1307,6 +1313,12 @@ export function Frame({
                     </span>
                   </header>
                 )}
+                {file && (
+                  <FilePath
+                    codebase={codebaseName(codebaseOfFile!)}
+                    path={file.path}
+                  />
+                )}
                 <div
                   ref={contentRef}
                   className={styles.content}
@@ -1582,8 +1594,8 @@ export function Frame({
         }
         list={listed && listWords(listed).many}
         way={
-          file && codebase
-            ? [codebaseName(codebase), ...file.path.split("/")]
+          file
+            ? [codebaseName(codebaseOfFile!), ...file.path.split("/")]
             : (trackers.way ?? pulls.way)
         }
         writings={writings}
