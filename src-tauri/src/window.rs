@@ -5,6 +5,8 @@ use std::time::Duration;
 
 use crate::{pages, running};
 use strander_core::terminals::Terminals;
+#[cfg(target_os = "macos")]
+use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
@@ -74,7 +76,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .hidden_title(true)
         // In the middle of the page's bar, which is 40 px high. The buttons stand 2 px above the middle of the place that
         // this gives them. In full screen the page draws its own in the same place, in `WindowControls.tsx`.
-        .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0))
+        // While the window is closed, the page still takes what the programs in the terminals write. macOS would stop such a
+        // page after a while, and a program that nobody reads waits.
+        .background_throttling(BackgroundThrottlingPolicy::Disabled);
 
     // The page of the app needs no network, and what it draws was written by others. Under `tauri dev` it comes from a server.
     #[cfg(not(target_os = "macos"))]
@@ -85,6 +90,8 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
     };
 
     let window = builder.build()?;
+    #[cfg(target_os = "macos")]
+    crate::closing::keep(&window)?;
     #[cfg(target_os = "macos")]
     if !tauri::is_dev() {
         window.with_webview(|webview| {

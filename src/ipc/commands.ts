@@ -499,7 +499,7 @@ export function leaveFullScreen() {
   );
 }
 
-/** Closes the window as its own button does. */
+/** Closes the window as its own button does. On a Mac the app goes on without it. */
 export function closeWindow() {
   invoke("plugin:window|close").catch(() =>
     logError("The window could not be closed"),
