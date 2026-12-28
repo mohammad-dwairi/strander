@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { GitKeys } from '@features/git'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** What the keys do with Git in the codebase that is open, with the dialogs of it. */
 export const KeysOfGit: FC = () => {

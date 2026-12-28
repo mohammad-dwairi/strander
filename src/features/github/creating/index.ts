@@ -1,2 +1,3 @@
 export { AfterPush } from './after-push'
-export { CreatePullRequest, type PullRequestDraft } from './create-pull-request'
+export { CreatePullRequest } from './create-pull-request'
+export type { PullRequestDraft } from './pull-request-form'

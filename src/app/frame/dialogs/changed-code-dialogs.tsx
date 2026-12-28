@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { DeleteCode, RenameCode } from '@features/code'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialogs in which files and folders of a codebase get another name or go to the Trash. */
 export const ChangedCodeDialogs: FC = () => {

@@ -64,6 +64,10 @@ export default defineConfig(
       'prefer-arrow-callback': 'error',
       'arrow-body-style': 'error',
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
+      // The ways through one function. What has more of them does several things.
+      complexity: ['error', 35],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 6],
       'simple-import-sort/imports': [
         'error',
         { groups: [['^\\u0000'], ['^node:', '^@?\\w'], ['^@(app|components|features|ipc|records|styles)/', '^\\.']] }
@@ -149,6 +153,7 @@ export default defineConfig(
     // A test stands for the core and for the system, which answer with whatever it needs.
     files: tests,
     rules: {
+      complexity: 'off',
       'max-lines': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',

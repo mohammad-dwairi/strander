@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { LinkCodebase, UnlinkCodebase } from '@features/code'
 import { codeTabAt } from '@records/codebase'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialogs in which a codebase is linked to the open project, and unlinked. */
 export const CodebaseDialogs: FC = () => {

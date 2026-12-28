@@ -1,4 +1,6 @@
-export { Card, handleOf, nameOf } from './card'
+export { Card } from './card'
+export { handleOf } from './handle-of'
 export { ItemContent } from './item-content'
+export { nameOf } from './name-of'
 export { type ShapePart, written } from './shape-content'
 export { ShapeIcon } from './shape-icon'

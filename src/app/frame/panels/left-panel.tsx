@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 import { LeftCode } from './left-code'
 import { LeftCommit } from './left-commit'
 import { LeftContents } from './left-contents'

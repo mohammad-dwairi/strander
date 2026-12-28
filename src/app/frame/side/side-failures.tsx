@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Failure } from '@app/shell'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 import type { PageSideProps } from './page-side'
 import { usePageSide } from './use-page-side'
 

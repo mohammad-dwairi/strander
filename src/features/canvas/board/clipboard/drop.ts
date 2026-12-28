@@ -1,8 +1,8 @@
 import type { DragEvent } from 'react'
 
 import { itemDragType } from '@records/item'
-import { pointAt } from '../pointer/point-at'
-import type { BoardModel } from '../state/board-model'
+import { pointAt } from '../pointer'
+import type { BoardModel } from '../state'
 
 /** Only an item of the contents can be dropped on a board. */
 const isItem = (event: DragEvent) => event.dataTransfer.types.includes(itemDragType)

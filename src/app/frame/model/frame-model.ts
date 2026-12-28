@@ -1,8 +1,8 @@
 import { createContext, use } from 'react'
 
-import type { OnScreen } from '../shown/use-on-screen'
-import type { FrameState } from '../state/use-frame-state'
-import type { Ways } from '../ways/ways-of'
+import type { OnScreen } from '../shown'
+import type { FrameState } from '../state'
+import type { Ways } from '../ways'
 
 /** All that a part of the window can show and do. */
 export interface FrameModel {

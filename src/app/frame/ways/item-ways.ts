@@ -3,9 +3,9 @@ import type { FoundRecord } from '@ipc/types/found-record'
 import type { Pin } from '@ipc/types/pin'
 import type { RecentItem } from '@ipc/types/recent-item'
 import { trackerTabId } from '@records/tracker'
-import type { OnScreen } from '../shown/use-on-screen'
-import type { Elsewhere } from '../state/use-asks'
-import type { FrameState } from '../state/use-frame-state'
+import type { OnScreen } from '../shown'
+import type { Elsewhere } from '../state'
+import type { FrameState } from '../state'
 import type { Leaving } from './leaving'
 
 /** The ways to whatever has a tab, in the open project and in any other. */

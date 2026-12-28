@@ -1,4 +1,4 @@
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** What a side of the page shows, and whether it is the one in use. Home covers both. */
 export const usePageSide = (side: 0 | 1) => {

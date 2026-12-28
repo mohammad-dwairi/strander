@@ -1,6 +1,6 @@
 import { createContext, use } from 'react'
 
-import type { BoardDoing } from '../doing/doing-of'
+import type { BoardDoing } from '../doing'
 import type { BoardState } from './use-board-state'
 
 /** What a part of the board can show and do. */

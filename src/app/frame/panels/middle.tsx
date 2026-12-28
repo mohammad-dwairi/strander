@@ -1,6 +1,6 @@
 import type { CSSProperties, FC } from 'react'
 
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 import { BottomHandles } from './bottom-handles'
 import { BottomPanel } from './bottom-panel'
 import { LeftPanel } from './left-panel'

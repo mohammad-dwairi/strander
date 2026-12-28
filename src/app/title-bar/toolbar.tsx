@@ -3,7 +3,7 @@ import type { FC, ReactNode } from 'react'
 import { useAppearance } from '@components/appearance'
 import { IconButton } from '@components/controls'
 import { ProjectMenu, type ProjectMenuProps } from './project-menu'
-import { SettingsMenu, type SettingsMenuProps } from './settings/settings-menu'
+import { SettingsMenu, type SettingsMenuProps } from './settings'
 import styles from './title-bar.module.css'
 
 export interface ToolbarProps

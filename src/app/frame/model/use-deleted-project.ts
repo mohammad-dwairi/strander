@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 
 /** Leaves the project on screen once it is gone: another window can delete it, and so can the time since the last launch. */
 export const useDeletedProject = ({ places, records, writings, codeFiles, ticketWritings }: FrameState) => {

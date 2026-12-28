@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { actionIn } from '@components/keymap'
 import { toolOf } from '../../controls'
 import { isWriting } from '../board-elements'
-import type { BoardModel } from '../state/board-model'
+import type { BoardModel } from '../state'
 
 const actOf = (event: KeyboardEvent, { state, doing }: BoardModel): (() => void) | undefined => {
   const { tool, zoom, setShapesOpen, setPicking } = state

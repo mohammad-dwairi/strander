@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { DeleteItem, NewItem, RenameItem } from '@features/items'
 import { projectKinds } from '@records/item'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialogs of an item: a new one, and the one that was chosen in a menu. */
 export const ItemDialogs: FC = () => {

@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import { opposite, pointOn, usualEnds } from '@records/canvas'
 import { Curve } from '../../lines'
 import styles from '../board.module.css'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 
 /** The line that is dragged, from the end that stays to the pointer or to the node that is under it. */
 export const DraggedLine: FC = () => {

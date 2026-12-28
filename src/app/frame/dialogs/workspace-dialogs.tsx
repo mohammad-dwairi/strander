@@ -4,7 +4,7 @@ import { AccessDialog } from '@features/agents'
 import { NewReminder } from '@features/home'
 import { KeymapDialog } from '@features/keymap'
 import { NewWorkspace, RenameWorkspace } from '@features/workspaces'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialogs of what is not in a project: the workspaces, the reminders and the settings of this Mac. */
 export const WorkspaceDialogs: FC = () => {

@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { lengthOf, MOST_TEXT, textLength } from '@records/canvas'
 import { Card } from '../../card'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 
 /** From farther away a text is a grey line, and hundreds of them make every move slow. */
 const READABLE = 0.2

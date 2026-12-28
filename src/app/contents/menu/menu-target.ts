@@ -2,7 +2,7 @@ import { SCRATCHES } from '@app/places'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { pathTo } from '@records/folder'
-import { HOME } from '../tree/fixed-rows'
+import { HOME } from '../tree'
 
 /** What a menu is about: a folder, an item, the group of the scratches, or all that is open. */
 export type MenuTarget = { readonly folder: Folder } | { readonly item: ItemSummary } | 'scratches' | 'all'

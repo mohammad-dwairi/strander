@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react'
 
 import type { IconName } from '@components/controls'
 import type { LivePart } from '@components/links'
+import type { DrawnDiagram } from '../node-views'
 import type { DrawnTable } from '../table'
-import type { DrawnDiagram } from '../views'
 
 /** What the page draws in a place of the text: Markdown, a live part, an icon, a table or a diagram. */
 export type Drawing = string | LivePart | { readonly icon: IconName } | DrawnTable | DrawnDiagram

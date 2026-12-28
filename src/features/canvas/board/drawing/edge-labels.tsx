@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { EndLabels, LineLabel, middleOfLine } from '../../lines'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 
 /** The words on the lines, in their middle and at their ends. */
 export const EdgeLabels: FC = () => {

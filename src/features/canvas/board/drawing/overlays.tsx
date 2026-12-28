@@ -4,8 +4,8 @@ import { PickDialog } from '@components/lists'
 import { KindIcon } from '@records/item'
 import { DiagramDialog } from '../../diagram-dialog'
 import { BoardMenu } from '../../menu'
-import { useBoardModel } from '../state/board-model'
-import { still } from '../state/live'
+import { useBoardModel } from '../state'
+import { still } from '../state'
 
 /** What stands before the board: its menu, and the dialogs in which a diagram is typed and an item is chosen. */
 export const Overlays: FC = () => {

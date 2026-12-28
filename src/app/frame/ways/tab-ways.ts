@@ -1,6 +1,6 @@
 import type { Tab } from '@app/tabs'
-import type { OnScreen } from '../shown/use-on-screen'
-import type { FrameState } from '../state/use-frame-state'
+import type { OnScreen } from '../shown'
+import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
 
 /** The tabs of the two sides, and the way from one to the next. */

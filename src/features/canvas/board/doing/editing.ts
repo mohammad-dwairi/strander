@@ -1,6 +1,6 @@
 import { change, changeEdge, GRID, grown, isBare, type Point } from '@records/canvas'
 import { type ShapePart, written } from '../../card'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 import type { Growing } from './growing'
 
 /** The most that a card grows by its text. */

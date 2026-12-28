@@ -1,7 +1,7 @@
 import type { Canvas } from '@ipc/types/canvas'
 import { hasRoomFor, join, type Parts } from '@records/canvas'
 import { isWriting } from '../board-elements'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 
 export type Growing = ReturnType<typeof growingOf>
 

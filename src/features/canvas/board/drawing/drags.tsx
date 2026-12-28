@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import styles from '../board.module.css'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 
 /** What only a drag shows: the frame that is drawn, and the lines on which the edges of nodes meet. */
 export const Drags: FC = () => {

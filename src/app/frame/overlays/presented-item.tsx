@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { ItemLinks, Presenting } from '@app/document'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The open document or canvas over the whole screen. */
 export const PresentedItem: FC = () => {

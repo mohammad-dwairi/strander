@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Details } from '@features/items'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** What is at the right of the page: the ticket that is open beside its board, and the details or Activity. */
 export const RightPanel: FC = () => {

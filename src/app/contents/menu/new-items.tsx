@@ -4,7 +4,7 @@ import { Icon, MenuItem } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemKind } from '@ipc/types/item-kind'
 import { KindIcon, newWords } from '@records/item'
-import type { Listed } from '../lists/lists'
+import type { Listed } from '../lists'
 import type { ContentsActions } from './contents-actions'
 
 interface CreateItemsProps {

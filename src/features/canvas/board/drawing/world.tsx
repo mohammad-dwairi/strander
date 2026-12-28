@@ -1,7 +1,7 @@
 import type { CSSProperties, FC } from 'react'
 
 import styles from '../board.module.css'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 import { Drags } from './drags'
 import { EdgeLabels } from './edge-labels'
 import { Edges } from './edges'

@@ -3,8 +3,8 @@ import type { EditorProps, EditorView } from 'prosemirror-view'
 
 import type { Level } from '../kinds'
 import { LiveView } from '../links'
+import { DiagramView, NoteView, SourceView } from '../node-views'
 import { TableView } from '../table'
-import { DiagramView, NoteView, SourceView } from '../views'
 import type { Draw } from './use-drawings'
 
 /** Puts the cursor at the start of a block that is drawn, which has what is written in it from then on. */

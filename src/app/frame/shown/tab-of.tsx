@@ -3,8 +3,8 @@ import type { AgentSpace, PullRequestSpace, TrackerSpace } from '@app/spaces'
 import type { Tab } from '@app/tabs'
 import { codebaseName, type CodeTab, codeTabAt, codeTitle, FileIcon, nameOf } from '@records/codebase'
 import { namesColour, shortHash } from '@records/git'
-import type { OpenCode } from '../state/use-open-code'
-import type { OpenRecords } from '../state/use-open-records'
+import type { OpenCode } from '../state'
+import type { OpenRecords } from '../state'
 
 /** What a tab of a file shows of it, beside the file as it is. */
 const partOf = ({ isChanges, commit, worktree }: CodeTab) => {

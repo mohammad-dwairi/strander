@@ -1,35 +1,18 @@
 import type { FC } from 'react'
-import { Label, RadioGroup } from 'react-aria-components'
 
-import { Dialog, TextArea, TextField } from '@components/controls'
+import { Dialog } from '@components/controls'
 import { GitProblem } from '@features/git'
-import { TicketField, type TicketRef, useTicketRows } from '@features/trackers'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CodeFiles } from '@records/codebase'
 import { useGitTasks } from '@records/git'
-import { useCreatePullRequest, usePullRequestStart } from '@records/pull-request'
-import { useLinkPullRequest } from '@records/tracker'
 import { errorWords } from '@records/words'
 import styles from '../github.module.css'
 import { GitHubProblem } from '../problem'
-import { Choice } from './choice'
 import { Into } from './into'
+import { NotLinked } from './not-linked'
+import { type PullRequestDraft, PullRequestForm } from './pull-request-form'
 import { StartWords } from './start-words'
-
-/** The longest title and text that GitHub takes, with some room. */
-const LONGEST_TITLE = 256
-
-const LONGEST_TEXT = 60_000
-
-/** What the person chose or typed for a pull request. What is not here is Strander's proposal. */
-export interface PullRequestDraft {
-  readonly into?: string
-  readonly title?: string
-  readonly text?: string
-  readonly isDraft?: boolean
-  /** Null when they want none. */
-  readonly ticket?: TicketRef | null
-}
+import { useNewPullRequest } from './use-new-pull-request'
 
 export interface CreatePullRequestProps {
   readonly codebase: CodebaseOfProject
@@ -55,51 +38,18 @@ export const CreatePullRequest: FC<CreatePullRequestProps> = ({
   onTerminal,
   onClose
 }) => {
-  const start = usePullRequestStart(codebase, branch, draft.into)
+  const { start, said, title, text, tickets, ticket, create, link, change, submit } = useNewPullRequest(
+    codebase,
+    branch,
+    draft,
+    onDraft
+  )
   const tasks = useGitTasks(codebase, files)
-  const create = useCreatePullRequest(codebase)
-  const { link } = useLinkPullRequest(codebase)
   const is = start.data
-  const said = is?.is === 'ready' ? is : undefined
-  const title = draft.title ?? said?.title ?? ''
-  const text = draft.text ?? said?.text ?? ''
-  const tickets = useTicketRows(codebase, [branch ?? '', title, text])
-  const ticket = draft.ticket === undefined ? tickets.named : (draft.ticket ?? undefined)
   const { number: made } = create.data ?? {}
-  const change = (change: PullRequestDraft) => onDraft({ ...draft, ...change })
-
-  const submit = async () => {
-    if (!said) {
-      return
-    }
-    const { number } = await create.mutateAsync({
-      branch: said.branch,
-      into: said.into,
-      title: title.trim(),
-      text: text.trim(),
-      isDraft: draft.isDraft ?? false
-    })
-    // It is not proposed again.
-    onDraft({})
-    if (ticket) {
-      await link.mutateAsync({ ...ticket, number })
-    }
-    onOpen(number)
-  }
 
   if (made !== undefined && link.error) {
-    return (
-      <Dialog
-        title={`#${made} is on GitHub`}
-        action={`Open #${made}`}
-        leave="Close"
-        problem={`It could not be linked to the item. ${errorWords(link.error)}`}
-        onSubmit={() => onOpen(made)}
-        onClose={onClose}
-      >
-        <p>The pull request was created. You can link it on its page.</p>
-      </Dialog>
-    )
+    return <NotLinked number={made} error={link.error} onOpen={onOpen} onClose={onClose} />
   }
 
   const open = is?.is === 'open' ? is.number : undefined
@@ -117,7 +67,9 @@ export const CreatePullRequest: FC<CreatePullRequestProps> = ({
     }
     // The mutation has the reason of a failure.
     else {
-      void submit().catch(() => {})
+      void submit()
+        .then((number) => number !== undefined && onOpen(number))
+        .catch(() => {})
     }
   }
   return (
@@ -155,35 +107,14 @@ export const CreatePullRequest: FC<CreatePullRequestProps> = ({
       )}
       {is?.is === 'notPushed' && <GitProblem tasks={tasks} />}
       {said && !start.error && (
-        <>
-          <TextField
-            label="Title"
-            value={title}
-            onChange={(title) => change({ title })}
-            validate={(title) => (title.trim() ? null : 'Write a title.')}
-            maxLength={LONGEST_TITLE}
-            autoFocus
-          />
-          <TextArea
-            label="Description"
-            help="It is Markdown, as in a comment on GitHub."
-            value={text}
-            onChange={(text) => change({ text })}
-            maxLength={LONGEST_TEXT}
-            rows={8}
-          />
-          <TicketField tickets={tickets} chosen={ticket} onChange={(ticket) => change({ ticket })} />
-          <RadioGroup
-            value={draft.isDraft ? 'draft' : 'ready'}
-            onChange={(value) => change({ isDraft: value === 'draft' })}
-            className={styles.verdicts}
-          >
-            <Label className={styles.label}>Create it as</Label>
-            <Choice value="ready" name="Ready for review" about="GitHub asks the people who review here." />
-            <Choice value="draft" name="A draft" about="Others see it, and nobody is asked yet." />
-          </RadioGroup>
-          <p className={styles.small}>Everybody who can see the repository can read it there.</p>
-        </>
+        <PullRequestForm
+          title={title}
+          text={text}
+          isDraft={draft.isDraft ?? false}
+          tickets={tickets}
+          ticket={ticket}
+          onChange={change}
+        />
       )}
     </Dialog>
   )

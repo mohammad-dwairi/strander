@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import { HistoryPanel } from '@features/git'
 import { TerminalPanel } from '@features/terminal'
 import { wholeHistory } from '@records/git'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The panel at the bottom, where the terminal and Git take turns. */
 export const BottomPanel: FC = () => {

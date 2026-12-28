@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Contents } from '@app/contents'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The items and folders of what is open. */
 export const LeftContents: FC = () => {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import type { Listed } from '../lists/lists'
+import type { Listed } from '../lists'
 import type { FolderTask } from './folder-dialogs'
 
 /** What is done with an item from its row. */

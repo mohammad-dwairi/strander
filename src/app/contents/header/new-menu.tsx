@@ -3,9 +3,9 @@ import type { FC } from 'react'
 import { Icon, IconButton, Menu, MenuItem, MenuLine, MenuSection } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
 import type { Workspace } from '@ipc/types/workspace'
-import type { Listed } from '../lists/lists'
-import type { ContentsActions } from '../menu/contents-actions'
-import { newItems, newScratch } from '../menu/new-items'
+import type { Listed } from '../lists'
+import type { ContentsActions } from '../menu'
+import { newItems, newScratch } from '../menu'
 
 export interface NewMenuProps {
   readonly workspace: Workspace

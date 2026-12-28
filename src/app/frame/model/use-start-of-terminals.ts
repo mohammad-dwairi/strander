@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { codebaseName } from '@records/codebase'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 
 /** Lets a new terminal start in the codebase that is open. */
 export const useStartOfTerminals = ({ workspace, records, code, terminals }: FrameState) => {

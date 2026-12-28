@@ -1,6 +1,6 @@
 import { arranged, boundsOf, tidied } from '@records/canvas'
 import type { BoardActions } from '../../menu'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 import { describingOf } from './describing'
 import { editingOf } from './editing'
 import { growingOf } from './growing'

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { drawTable, isDrawn, markdownStyles as markdown, type TableLook } from '@components/markdown'
 import styles from '../editor.module.css'
-import { type DrawIn, DrawnBlock } from '../views'
+import { type DrawIn, DrawnBlock } from '../node-views'
 import { wordsOf } from './cells'
 
 /** What is drawn in the place of a table. */

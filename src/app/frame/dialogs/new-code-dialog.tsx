@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { afterFocusReturns } from '@components/controls'
 import { NewCode } from '@features/code'
 import { foldersTo } from '@records/codebase'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** Asks for the name of a new file or folder in the codebase that is open, and goes there. */
 export const NewCodeDialog: FC = () => {

@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Copying, ItemLinks } from '@app/document'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The copy for others that is made of the open document. Its links lead nowhere, as they will for others. */
 export const CopiedItem: FC = () => {

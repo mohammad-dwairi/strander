@@ -1,8 +1,8 @@
 import type { PointerEvent } from 'react'
 
 import { boxBetween, doTouch, isGroup, isWithin } from '@records/canvas'
-import { still } from '../state/live'
-import { type BoardState, NONE } from '../state/use-board-state'
+import { still } from '../state'
+import { type BoardState, NONE } from '../state'
 import { pointAt } from './point-at'
 import { track } from './track'
 

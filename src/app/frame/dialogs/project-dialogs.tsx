@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { NewAnnouncement } from '@features/announcements'
 import { NewProject, ProjectSettings } from '@features/projects'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialogs of a project and of its home page. */
 export const ProjectDialogs: FC = () => {

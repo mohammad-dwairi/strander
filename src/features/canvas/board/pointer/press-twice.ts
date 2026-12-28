@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react'
 
 import { isGroup } from '@records/canvas'
 import { isElsewhere, isWriting, partOf } from '../board-elements'
-import type { BoardModel } from '../state/board-model'
+import type { BoardModel } from '../state'
 import { pointAt } from './point-at'
 
 /** Writes in what is pressed twice, or a new card where there is nothing. */

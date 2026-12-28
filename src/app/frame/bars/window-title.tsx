@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { ProjectTabs } from '@app/tabs'
 import { TitleBar, Toolbar } from '@app/title-bar'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** How many projects the title bar offers. All of them are on a page of their own. */
 const RECENT = 6

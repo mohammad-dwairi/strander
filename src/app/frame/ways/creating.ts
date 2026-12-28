@@ -5,7 +5,7 @@ import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { idsIn } from '@records/folder'
 import { copyName, detailsOf, emptyDetails, nextScratchName } from '@records/item'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
 import type { Leaving } from './leaving'
 

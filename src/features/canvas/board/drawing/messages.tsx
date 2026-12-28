@@ -2,8 +2,8 @@ import type { FC } from 'react'
 
 import { tipOf } from '../../controls'
 import styles from '../board.module.css'
-import { useBoardModel } from '../state/board-model'
-import { still } from '../state/live'
+import { useBoardModel } from '../state'
+import { still } from '../state'
 
 /** What the board says to the person: how to begin, what the tool does, and that it is full. */
 export const Messages: FC = () => {

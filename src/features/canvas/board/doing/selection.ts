@@ -15,7 +15,7 @@ import {
   remove,
   withContents
 } from '@records/canvas'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 import type { Growing } from './growing'
 
 export type SelectionActions = ReturnType<typeof selectionOf>

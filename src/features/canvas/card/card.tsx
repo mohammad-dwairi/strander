@@ -1,17 +1,18 @@
 import { memo } from 'react'
 
-import { WritingField } from '@components/controls'
-import { Editor } from '@components/editor'
-import { Markdown } from '@components/markdown'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Side } from '@ipc/types/side'
-import { type Handle, type Point, shapeName, sides } from '@records/canvas'
-import { KindIcon, kindWords, type Writings } from '@records/item'
+import { KindIcon, type Writings } from '@records/item'
 import styles from '../board/board.module.css'
+import type { CardEditing } from './card-editing'
+import { GroupLabel } from './group-label'
+import { Handles } from './handles'
 import { ItemContent } from './item-content'
 import { ItemWriting } from './item-writing'
-import { ShapeContent, type ShapePart } from './shape-content'
+import { nameOf } from './name-of'
+import { ShapeContent } from './shape-content'
+import { TextContent } from './text-content'
 
 export interface CardProps {
   readonly node: CanvasNode
@@ -33,54 +34,7 @@ export interface CardProps {
   readonly isDrawn: boolean
   /** The side that a line is dragged to. */
   readonly target?: Side
-  /** Takes what is typed in it, while it is written. `most` is how long its text can be. */
-  readonly editing?: {
-    readonly onText: (text: string, part?: ShapePart) => void
-    readonly most: number
-    /** Where on the screen it was pressed for it, if it was. */
-    readonly at?: Point
-  }
-}
-
-const handles: readonly (Handle & { readonly name: string })[] = [
-  { name: 'n', x: 0, y: -1 },
-  { name: 'e', x: 1, y: 0 },
-  { name: 's', x: 0, y: 1 },
-  { name: 'w', x: -1, y: 0 },
-  { name: 'nw', x: -1, y: -1 },
-  { name: 'ne', x: 1, y: -1 },
-  { name: 'se', x: 1, y: 1 },
-  { name: 'sw', x: -1, y: 1 }
-]
-
-export const handleOf = (name: string): Handle => handles.find((handle) => handle.name === name)!
-
-/** What a node is called where it is not seen. */
-export const nameOf = (node: CanvasNode, item?: ItemSummary) => {
-  switch (node.type) {
-    case 'text': {
-      const [line] = node.text.split('\n')
-      return line ? `Card: ${line.slice(0, 80)}` : 'Empty card'
-    }
-    case 'page': {
-      const [line] = node.text.split('\n')
-      const words = line.replace(/^#+\s+/, '')
-      return words ? `Sheet: ${words.slice(0, 80)}` : 'Empty sheet'
-    }
-    case 'item': {
-      if (!item) {
-        return 'Item that is gone'
-      }
-      const { one } = kindWords[item.kind]
-      return `${one[0].toUpperCase()}${one.slice(1)}: ${item.title}`
-    }
-    case 'group':
-      return node.label ? `Group: ${node.label}` : 'Group'
-    case 'shape': {
-      const kind = shapeName(node.shape)
-      return node.name ? `${kind}: ${node.name.slice(0, 80)}` : kind
-    }
-  }
+  readonly editing?: CardEditing
 }
 
 /** A card or a group on the board. The board hears every press on it, and tells it what to show. */
@@ -114,62 +68,16 @@ export const Card = memo(
             <span>{item?.title}</span>
           </div>
         )}
-        {type === 'group' && (node.label || editing) && (
-          <div data-label className={styles.groupLabel}>
-            {editing ? (
-              <WritingField
-                label="Name of the group"
-                isLine
-                value={node.label}
-                onChange={(text) => editing.onText(text)}
-                maxLength={Math.min(200, editing.most)}
-                placeholder="Name"
-                autoFocus
-              />
-            ) : (
-              node.label
-            )}
-          </div>
-        )}
+        {type === 'group' && (node.label || editing) && <GroupLabel label={node.label} editing={editing} />}
         {type === 'shape' && <ShapeContent node={node} isDrawn={isDrawn} editing={editing} />}
         {type === 'page' && (
           <div className={styles.content} data-paper={node.paper} data-scrolls={(isAlone && !isGrowing) || undefined}>
-            {isDrawn &&
-              (editing ? (
-                <Editor
-                  label="Sheet"
-                  text={node.text}
-                  onChange={(text) => editing.onText(text)}
-                  level={2}
-                  placeholder="Write, or press / to add something."
-                  maxLength={Math.min(50_000, editing.most)}
-                  hasScreens
-                  isPage
-                  startsAt={editing.at ?? 'end'}
-                  autoFocus
-                />
-              ) : (
-                node.text && <Markdown text={node.text} level={2} />
-              ))}
+            {isDrawn && <TextContent text={node.text} isSheet editing={editing} />}
           </div>
         )}
         {(type === 'text' || type === 'item') && isDrawn && (
           <div className={styles.content} data-scrolls={(isAlone && !isGrowing) || undefined}>
-            {type === 'text' &&
-              (editing ? (
-                <Editor
-                  label="Card"
-                  text={node.text}
-                  onChange={(text) => editing.onText(text)}
-                  level={2}
-                  placeholder="Write, or press / to add something."
-                  maxLength={Math.min(10_000, editing.most)}
-                  isInCard
-                  autoFocus
-                />
-              ) : (
-                node.text && <Markdown text={node.text} level={2} />
-              ))}
+            {type === 'text' && <TextContent text={node.text} editing={editing} />}
             {type === 'item' &&
               (!item ? (
                 <p className={styles.gone}>What this card showed was deleted.</p>
@@ -180,16 +88,7 @@ export const Card = memo(
               ))}
           </div>
         )}
-        {!editing && (
-          <>
-            {handles.map(({ name }) => (
-              <span key={name} data-handle={name} className={styles.handle} />
-            ))}
-            {sides.map((side) => (
-              <span key={side} data-dot={side} data-target={side === target || undefined} className={styles.dot} />
-            ))}
-          </>
-        )}
+        {!editing && <Handles target={target} />}
       </div>
     )
   }

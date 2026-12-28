@@ -1,5 +1,5 @@
 import type { Point } from '@records/canvas'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 
 /** The place on the board that is under the pointer. */
 export const pointAt = (

@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { StripeSwitch } from '@app/shell'
 import { WorkspaceMenu } from '@app/title-bar'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 import styles from './stripe.module.css'
 
 /** The strip at the right: the details and Activity, which take turns, and the workspace. */

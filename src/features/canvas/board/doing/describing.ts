@@ -2,7 +2,7 @@ import { v7 as newId } from 'uuid'
 
 import { isSequence } from '@components/diagram-text'
 import { boundsOf, hasRoomFor, move, openSpot, type Parts, readDiagram, sequenceCard } from '@records/canvas'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 import type { Growing } from './growing'
 
 /** Puts what a text says on the board, and throws a `DiagramError` when it is no diagram. */

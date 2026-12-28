@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { FolderDialogs } from '@app/contents'
 import { itemsOf } from '@records/folder'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The dialog of what is to be done to a folder, and that in which an item is moved. */
 export const FolderTask: FC = () => {

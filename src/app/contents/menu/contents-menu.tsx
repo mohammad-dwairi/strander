@@ -4,7 +4,7 @@ import { ContextMenu, Icon, MenuItem, MenuLine, Submenu } from '@components/cont
 import type { Folder } from '@ipc/types/folder'
 import { folderToMove, itemToMove, type Movable } from '@records/folder'
 import { KindIcon, kindWords } from '@records/item'
-import type { Listed } from '../lists/lists'
+import type { Listed } from '../lists'
 import type { ContentsActions } from './contents-actions'
 import type { MenuTarget } from './menu-target'
 import { newItems, newScratch } from './new-items'

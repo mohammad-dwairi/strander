@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { StripeSwitch } from '@app/shell'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 import styles from './stripe.module.css'
 
 /** The strip at the left, whose icons change the panel beside them and the one at the bottom, and nothing else. */

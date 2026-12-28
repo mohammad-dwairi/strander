@@ -2,7 +2,7 @@ import { type FC, use } from 'react'
 
 import { LiveContext } from '@components/links'
 import type { Props } from './elements'
-import { linkAlone } from './link-alone'
+import { linkAlone } from './links'
 import { Tops } from './tops'
 
 /** A paragraph, or what it leads to when it is a link alone. */

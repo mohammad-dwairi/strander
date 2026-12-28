@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { OtherProject } from '@features/projects'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** Asks before a link or a pin leads to another project. */
 export const OtherProjectAsked: FC = () => {

@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { CommitPanel } from '@features/git'
 import { emptyDraft } from '@records/git'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** What was changed in the codebase that is open, and the commit that is made of it. */
 export const LeftCommit: FC = () => {

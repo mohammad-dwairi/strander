@@ -1,8 +1,10 @@
-export { EpicDot } from './epic-dot'
-export { KindMark } from './kind-mark'
+export { EpicDot } from './marks'
+export { KindMark } from './marks'
+export { Points } from './marks'
+export { PriorityMark } from './marks'
+export { StateWord } from './marks'
+export { TrackerIcon } from './marks'
 export { trackerTabAt, trackerTabId } from './places'
-export { Points } from './points'
-export { PriorityMark } from './priority-mark'
 export {
   type AttachmentTask,
   type TicketTask,
@@ -24,10 +26,8 @@ export {
   useTrackersAt,
   useWork
 } from './queries'
-export { StateWord } from './state-word'
 export { daysWords, laneWords, leftWords, resultWords, ticketWords, usualPoints, workKinds } from './ticket-words'
 export { isTicketUnsaved, type TicketWritings } from './ticket-writings'
-export { TrackerIcon } from './tracker-icon'
 export { useTicketWriting } from './use-ticket-writing'
 export { firstView, isBoard, type TrackerView } from './view'
 export {

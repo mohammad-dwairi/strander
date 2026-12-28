@@ -4,7 +4,7 @@ import { v7 as newId } from 'uuid'
 import { DiagramError, isGraph, isSequence } from '@components/diagram-text'
 import { boundsOf, copyOf, openSpot, type Parts } from '@records/canvas'
 import { isWriting } from '../board-elements'
-import type { BoardModel } from '../state/board-model'
+import type { BoardModel } from '../state'
 import { lastCopied } from './last-copied'
 
 /** The most letters of a text that become a card. */

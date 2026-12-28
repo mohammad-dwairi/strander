@@ -5,8 +5,8 @@ import { changeTabAt } from '@records/activity'
 import { codeTabAt } from '@records/codebase'
 import { pullRequestTabAt } from '@records/pull-request'
 import { trackerTabAt } from '@records/tracker'
-import type { OpenCode } from '../state/use-open-code'
-import type { OpenRecords } from '../state/use-open-records'
+import type { OpenCode } from '../state'
+import type { OpenRecords } from '../state'
 
 /**
  * Whether what a step leads to is gone. What is in a project is known while it is on screen, where it is deleted too.

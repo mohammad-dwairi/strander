@@ -1,5 +1,5 @@
 import { isWriting } from '../board-elements'
-import type { View } from '../state/view'
+import type { View } from '../state'
 
 /** Where on the screen the cursor of a text of the board is, unless words are selected. */
 export const cursorIn = (board: HTMLElement): DOMRect | undefined => {

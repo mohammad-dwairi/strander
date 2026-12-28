@@ -1,5 +1,5 @@
-import type { OnScreen } from '../shown/use-on-screen'
-import type { FrameState } from '../state/use-frame-state'
+import type { OnScreen } from '../shown'
+import type { FrameState } from '../state'
 
 /** Whether a dialog, the search, a presentation or a copy for others stands before the window. */
 export const isCovered = ({ asks, codeAsks, records, code }: FrameState, { sides, ...spaces }: OnScreen) => {

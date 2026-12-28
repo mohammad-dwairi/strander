@@ -4,15 +4,15 @@ import { type Components, defaultUrlTransform, type ExtraProps } from 'react-mar
 import { Icon } from '@components/controls'
 import { Diagram, isDiagram } from '@components/diagram'
 import { fileOf, isOwn, linesAt, recordAt } from '@components/links'
-import { Address } from './address'
 import { type NoteKind, noteKinds } from './boxes'
 import { drawTable } from './drawn-table'
-import { FileLink } from './file-link'
 import { Folded } from './folded'
+import { Address } from './links'
+import { FileLink } from './links'
+import { RecordLink } from './links'
 import type { MarkdownProps } from './markdown'
 import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
-import { RecordLink } from './record-link'
 import type { DrawnLook, TableWords } from './table'
 
 export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps

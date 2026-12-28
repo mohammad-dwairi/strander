@@ -147,6 +147,25 @@ describe('the imports of the page', () => {
     expect(imports.filter(isWrong).map(words)).toEqual([])
   })
 
+  it('should lead into each inner folder by its front door too, but for styles', () => {
+    const isPast = ({ from, to, isAlias }: Import) => {
+      const inner = posix
+        .relative(posix.dirname(from), to)
+        .replace(/^(\.\.\/)+/, '')
+        .split('/')
+        .slice(1)
+      return (
+        !isAlias &&
+        layerOf(from) !== 'ipc' &&
+        inner.length > 0 &&
+        inner.join('/') !== 'index.ts' &&
+        !to.endsWith('.css')
+      )
+    }
+
+    expect(imports.filter(isPast).map(words)).toEqual([])
+  })
+
   it('should go in no circle', () => {
     expect(circleIn(imports.filter(({ isOfTypes }) => !isOfTypes))).toBeUndefined()
   })

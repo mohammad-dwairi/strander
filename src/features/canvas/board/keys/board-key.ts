@@ -4,8 +4,8 @@ import { actionIn } from '@components/keymap'
 import { GRID } from '@records/canvas'
 import { isMaking } from '../../controls'
 import { isElsewhere, isWriting } from '../board-elements'
-import type { BoardModel } from '../state/board-model'
-import { NONE } from '../state/use-board-state'
+import type { BoardModel } from '../state'
+import { NONE } from '../state'
 
 type Act = (() => void) | undefined
 

@@ -2,8 +2,8 @@ import { listedAt } from '@app/contents'
 import type { Places } from '@app/places'
 import type { PullRequestSpace, TrackerSpace } from '@app/spaces'
 import { changeTabAt } from '@records/activity'
-import type { OpenCode } from '../state/use-open-code'
-import type { OpenRecords } from '../state/use-open-records'
+import type { OpenCode } from '../state'
+import type { OpenRecords } from '../state'
 
 export interface SidesOptions {
   readonly places: Places

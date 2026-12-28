@@ -1,7 +1,7 @@
 import type { FocusEvent } from 'react'
 
 import { type Box, GRID } from '@records/canvas'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 
 /** Scrolls as little as shows a box whole. */
 const reveal = ({ size, setView }: BoardState, box: Box) =>

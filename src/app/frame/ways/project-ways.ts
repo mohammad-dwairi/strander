@@ -1,5 +1,5 @@
 import { codeTabAt } from '@records/codebase'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 import type { Leaving } from './leaving'
 
 /** The ways to a project and to Home, and those back and forward. */

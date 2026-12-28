@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 
 import { isElsewhere, isWriting, partOf } from '../board-elements'
-import { type BoardState, NONE } from '../state/use-board-state'
+import { type BoardState, NONE } from '../state'
 import { pointAt } from './point-at'
 
 /** Opens the menu of what is under the pointer, which is selected by it. */

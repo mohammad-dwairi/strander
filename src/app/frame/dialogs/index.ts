@@ -1,0 +1,8 @@
+export { ChangedCodeDialogs } from './changed-code-dialogs'
+export { CodebaseDialogs } from './codebase-dialogs'
+export { FolderTask } from './folder-task'
+export { ItemDialogs } from './item-dialogs'
+export { KeysOfGit } from './keys-of-git'
+export { NewCodeDialog } from './new-code-dialog'
+export { ProjectDialogs } from './project-dialogs'
+export { WorkspaceDialogs } from './workspace-dialogs'

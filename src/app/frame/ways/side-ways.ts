@@ -1,6 +1,6 @@
 import { changesTabId, type CodeTab, codeTabAt, codeTabId } from '@records/codebase'
-import type { OnScreen } from '../shown/use-on-screen'
-import type { FrameState } from '../state/use-frame-state'
+import type { OnScreen } from '../shown'
+import type { FrameState } from '../state'
 import type { Leaving } from './leaving'
 
 /** What is done with the tabs of a side of the page, and from one side to the other. */

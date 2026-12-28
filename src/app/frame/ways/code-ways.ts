@@ -9,7 +9,7 @@ import {
   type PlaceOfWorktree,
   worktreeTabId
 } from '@records/codebase'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
 import type { Leaving } from './leaving'
 

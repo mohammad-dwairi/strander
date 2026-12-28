@@ -1,5 +1,5 @@
-import type { OnScreen } from '../shown/use-on-screen'
-import type { FrameState } from '../state/use-frame-state'
+import type { OnScreen } from '../shown'
+import type { FrameState } from '../state'
 import { codeWaysOf } from './code-ways'
 import { creatingOf } from './creating'
 import { itemWaysOf } from './item-ways'

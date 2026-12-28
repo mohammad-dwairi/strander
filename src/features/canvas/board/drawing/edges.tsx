@@ -4,7 +4,7 @@ import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import { nameOf } from '../../card'
 import { Line } from '../../lines'
 import styles from '../board.module.css'
-import { useBoardModel } from '../state/board-model'
+import { useBoardModel } from '../state'
 import { DraggedLine } from './dragged-line'
 
 /** The lines between the nodes, and the one that is dragged. */

@@ -1,5 +1,5 @@
 import { isPlainFile } from '@records/codebase'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 
 export type Leaving = ReturnType<typeof leavingOf>
 

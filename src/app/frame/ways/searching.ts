@@ -1,5 +1,5 @@
 import { isOfCode, type SearchKind } from '@features/search'
-import type { FrameState } from '../state/use-frame-state'
+import type { FrameState } from '../state'
 
 /** Looks for something, or shows where code is linked when it is in that and there is none. */
 export const searchingOf =

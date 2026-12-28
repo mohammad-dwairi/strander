@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { isWriting } from '../board-elements'
-import type { BoardState } from '../state/use-board-state'
+import type { BoardState } from '../state'
 import { cursorIn, keepInSight } from './cursor'
 
 /** Knows which keys are held or were pressed last, and keeps the cursor of a text in sight. */

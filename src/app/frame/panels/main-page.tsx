@@ -2,8 +2,8 @@ import type { CSSProperties, FC } from 'react'
 
 import { SHARES, SplitHandle } from '@app/panels'
 import { ResizeHandle } from '@components/controls'
-import { useFrameModel } from '../model/frame-model'
-import { PageSide } from '../side/page-side'
+import { useFrameModel } from '../model'
+import { PageSide } from '../side'
 import styles from './panels.module.css'
 
 /** The page, with one side or two, and what the panels beside it are made wider with. */

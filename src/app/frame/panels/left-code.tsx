@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { CodePanel } from '@features/code'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The files of the codebase that is open in the project on screen. */
 export const LeftCode: FC = () => {

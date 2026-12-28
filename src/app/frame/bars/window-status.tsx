@@ -4,7 +4,7 @@ import { listWords } from '@app/contents'
 import { StatusBar } from '@app/status-bar'
 import { codebaseName } from '@records/codebase'
 import { pathTo } from '@records/folder'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The bar at the bottom: the way to what is on screen, and whether it is saved. */
 export const WindowStatus: FC = () => {

@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { ResizeHandle } from '@components/controls'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** What the panel at the bottom is made higher with. */
 export const BottomHandles: FC = () => {

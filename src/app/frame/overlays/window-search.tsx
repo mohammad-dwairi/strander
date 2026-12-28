@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { SearchDialog } from '@features/search'
 import { codebaseName, codeTabId } from '@records/codebase'
-import { useFrameModel } from '../model/frame-model'
+import { useFrameModel } from '../model'
 
 /** The search, in the open project or on Home in the whole workspace. */
 export const WindowSearch: FC = () => {
