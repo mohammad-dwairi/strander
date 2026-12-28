@@ -16,6 +16,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # A WebDriver server inside the app, for the tests in `e2e/`. Debug builds only; `pnpm check:app` turns it on.
 e2e = ["dep:tauri-plugin-wdio-webdriver"]
 
+[lints.clippy]
+# The entry of a module is `mod.rs` in its folder, so that a folder has all of it.
+self_named_module_files = "deny"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

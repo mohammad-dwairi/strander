@@ -1,6 +1,7 @@
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 
-use super::*;
+use crate::every_command::COMMANDS;
+use crate::support::{app, call, open};
 
 /// Calls a command must refuse, each with the mistake it holds.
 fn bad_calls(valid: &Map<String, Value>) -> Vec<(String, Value)> {

@@ -1,0 +1,172 @@
+//! The pull requests themselves: what each one says and changes, and a new one that the person creates.
+
+use serde::Deserialize;
+use strander_core::code::Way;
+use strander_core::git::{BranchName, CommitId, FileStates};
+use strander_core::github::{
+    self, GitHub, NewPullRequest, PullRequest, PullRequestFiles, PullRequestRead, PullRequestStart,
+    PullRequests,
+};
+use strander_core::records::Records;
+use strander_core::values::List;
+use tauri::State;
+use ts_rs::TS;
+
+use crate::commands::arguments::Checked;
+use crate::commands::code::{CodebaseOfProject, PullRequestOfCodebase};
+use crate::commands::error::CommandError;
+
+/// The most pull requests that are asked for at once.
+const MOST_AT_ONCE: usize = 100;
+
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct NumbersOfPullRequests {
+    codebase: CodebaseOfProject,
+    #[ts(type = "number[]")]
+    numbers: List<u32, MOST_AT_ONCE>,
+}
+
+/// A pull request to look at before it is created.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct StartOfPullRequest {
+    codebase: CodebaseOfProject,
+    /// The branch that it would be merged into, or null for the main one of the repository.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    into: Option<BranchName>,
+}
+
+/// A pull request to create.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestToCreate {
+    codebase: CodebaseOfProject,
+    new: NewPullRequest,
+}
+
+/// The files of a pull request to list, as it was read.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct FilesOfPullRequest {
+    codebase: CodebaseOfProject,
+    number: u32,
+    #[ts(type = "string")]
+    base: CommitId,
+    #[ts(type = "string")]
+    head: CommitId,
+}
+
+/// A file to read at the commit that a pull request is compared with, and at its last one.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct FileStatesOfPullRequest {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    base: CommitId,
+    #[ts(type = "string")]
+    head: CommitId,
+    #[ts(type = "string")]
+    path: Way,
+    /// The name that it had before, when it has another one.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    path_before: Option<Way>,
+}
+
+/// The open pull requests of a codebase.
+#[tauri::command]
+pub async fn list_pull_requests(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<CodebaseOfProject>,
+) -> Result<PullRequests, CommandError> {
+    let Checked(args) = args;
+    let repository = args.on_github(&records).await?;
+    Ok(github.pull_requests(&repository).await?)
+}
+
+/// What the pull requests come to that tickets are linked to.
+#[tauri::command]
+pub async fn list_pull_requests_by_number(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<NumbersOfPullRequests>,
+) -> Result<Vec<PullRequest>, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github
+        .pull_requests_by_number(&repository, args.numbers.as_slice())
+        .await?)
+}
+
+/// A pull request with its checks, its commits and what was said about it.
+#[tauri::command]
+pub async fn read_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<PullRequestRead, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github.pull_request(&repository, args.number).await?)
+}
+
+/// The files that a pull request changes.
+#[tauri::command]
+pub async fn list_pull_request_files(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<FilesOfPullRequest>,
+) -> Result<PullRequestFiles, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github
+        .files(&repository, args.number, &args.base, &args.head)
+        .await?)
+}
+
+/// The text of a file before a pull request and after it.
+#[tauri::command]
+pub async fn read_pull_request_file(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<FileStatesOfPullRequest>,
+) -> Result<FileStates, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    let before = args.path_before.as_ref().unwrap_or(&args.path);
+    Ok(github
+        .file(&repository, (&args.base, before), (&args.head, &args.path))
+        .await?)
+}
+
+/// What a pull request of the branch that is checked out would say, or what stands in its way. Nothing is written for it.
+#[tauri::command]
+pub async fn start_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<StartOfPullRequest>,
+) -> Result<PullRequestStart, CommandError> {
+    let Checked(args) = args;
+    let codebase = args.codebase.find(&records).await?;
+    Ok(github::start(&github, &codebase, args.into.as_ref()).await?)
+}
+
+/// Creates a pull request on GitHub, because the person asked for it, and gives its number.
+#[tauri::command]
+pub async fn create_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<PullRequestToCreate>,
+) -> Result<u32, CommandError> {
+    let Checked(args) = args;
+    let codebase = args.codebase.find(&records).await?;
+    Ok(github::create(&github, &codebase, &args.new).await?)
+}

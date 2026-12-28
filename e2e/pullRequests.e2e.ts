@@ -488,6 +488,8 @@ describe("Pull requests in the built app", () => {
     git("config", `url.${GH}/remote.pushInsteadOf`, REMOTE);
     git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
     git("switch", "-q", "-c", "pay-1-faster");
+    git("config", "user.name", "Someone");
+    git("config", "user.email", "someone@example.com");
     git("config", "commit.gpgsign", "false");
     git("commit", "-q", "--allow-empty", "-m", "Ask once");
     await $("button[aria-label=Code]").click();

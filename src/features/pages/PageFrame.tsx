@@ -13,7 +13,7 @@ export interface PageFrameProps {
 
 /**
  * A page of HTML that an AI app made, in a frame that keeps it from everything else. The window never has what is written in
- * it: the frame asks the core for it, which seals it a second time, `src-tauri/src/pages.rs`.
+ * it: the frame asks the core for it, which seals it a second time, `src-tauri/src/html_pages/show.rs`.
  */
 export function PageFrame({
   place: { workspaceId, projectId, id },

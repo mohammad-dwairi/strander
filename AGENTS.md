@@ -64,26 +64,26 @@ crates/board/       strander-board: changes to a canvas for an AI app, by the sa
   src/board.js      that code of `src/features/canvas`, written by `pnpm board`
 crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks MCP and passes each action on
   skills/           the skills that it offers, one folder each, built into it
-src-tauri/          the app crate: the window and the commands
-  src/pages.rs      the scheme under which the frame of a page gets that file
-  src/nowhere.rs    what keeps the window from the network, below its content policy
-  src/menu.rs       the menu bar of the Mac
-  src/printing.rs   the dialog of the system to print what the window shows
-  src/running.rs    the sealed view in which the code of a page of HTML runs
-  src/window.rs     the one function that creates a window, locked
-  src/windows.rs    the windows beside each other, and what the page of each is told of the others
-  src/trash.rs      the Trash of the Mac, for what is deleted in a codebase
-  src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
-  src/notifications.rs  the notifications: when each is shown, and what a press on one does
-    notifications/mac.rs  those of macOS
-  src/closing.rs    what it means on a Mac to close the window: it is hidden, and the app goes on
-  src/quitting.rs   the question before a quit on a Mac, while a program runs in a terminal
-  src/folder_choice.rs  the one for the folder of a codebase
-  src/files.rs      the ones for attached files and for a page of HTML, and the app that opens a file
-  src/apps.rs       the apps on this Mac in which a file of a codebase opens
-  src/web.rs        the pages of GitHub that open in the person's browser
-  src/commands/     the commands, one file per area
-  src/bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
+src-tauri/          the app crate: the window and the commands, and as little else as can be
+  src/lib.rs        puts the parts together. Each folder beside it uses only the ones below it here
+    commands/       the commands, one folder per area: `workspace`, `home`, `content`, `tracker`, `code` and `app`
+    notifications/  what there is to be told of in `sources/`, what draws it in `center/`, and what a press on one does in `press.rs`
+    system/         what is asked of the Mac for the person
+      dialogs/      the dialogs of the system, in which a person chooses what Strander reaches: files, folders and to print
+      open/         the one place that hands a file or a page of GitHub to another app
+      trash/        the Trash of the Mac, for what is deleted in a codebase
+    window/         the windows. `mod.rs` has the one function that creates one, locked
+      open_windows.rs  the windows beside each other, and what the page of each is told of the others
+      closing/      what it means on a Mac to close the last window, which hides it, and the question before a quit
+      menu/         the menu bar of the Mac
+      position/     the size and the place of each window, from one launch to the next
+    html_pages/     the pages of HTML: `show.rs` has the scheme under which a frame gets one, and `run/` the sealed view in which its code runs
+    no_network/     what keeps a view from the network, below its content policy
+    logging/        the log's file
+    e2e/            what answers for the person and the system while the tests drive the app, in that build alone
+    bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
+  tests/commands/   the tests of the commands, in the same folders. `every_command/` has what holds for all of them
+  tests/structure.rs  that the folders of `src` depend on each other in one direction
   build.rs          every command, by name
   Info.plist        what macOS is told of the app beside what Tauri writes: that it is not to be slowed while its window is hidden
   capabilities/     what the window may call
@@ -101,7 +101,7 @@ src/                the page
 
 `e2e/` holds the tests that drive the built app. That build is another app, `src-tauri/tauri.e2e.conf.json`, which keeps its
 files apart from a person's. Each file there passes alone and in any order. The window of that build stays in front, because a
-Mac draws no other, and `src-tauri/src/unseen.js` gives its page the frames that do not come while another app is in full screen.
+Mac draws no other, and `src-tauri/src/e2e/unseen.js` gives its page the frames that do not come while another app is in full screen.
 
 `eslint.config.js` holds which part of the page may import which. No two files of a folder have names that differ in case
 alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other. `fileNames.test.ts` checks it.
@@ -110,6 +110,14 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 
 ## 3. Conventions
 
+- **A folder is one concept**, of the Rust code: it keeps its own data, and others use it only by what its `mod.rs` gives them. The rest is
+  private. At its root stands only what the concept begins with, and what is a concept of its own within it gets a folder there, also when that has
+  one file. A file is as long as its one task needs. `mod.rs` is the one form, and Clippy refuses a file beside a folder of the same name.
+- **Folders depend in one direction.** `src-tauri/tests/structure.rs` has the order for the app crate, and a new folder gets its place
+  there. What is lower tells of something by a callback, and never by naming what is above it.
+- **What differs on a Mac** is in a `macos.rs` beside what stands for it elsewhere, in the folder of its concept. The tests' answers for the person and the
+  system are in `src-tauri/src/e2e` alone, which no other build has.
+- **A test stands beside** what it proves when that needs no app, and in `tests/` in the same folders as the code when it does.
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. A project has a home page, and the workspace has Home. From one launch to the
   next the page keeps the widths of the panels and whether the contents and Activity are shown, and of records their ids
@@ -145,7 +153,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   of commands and `features/agents/`. Nothing else depends on it but by `AgentWork.tsx`, with which a view shows what an app does to its record. A new
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
   by hand. Left out are deletions, workspaces, the settings, which folders and files Strander reaches, and code, Git and terminals, for which it has its own
-  tools. `src-tauri/tests/commands/agents_in_step.rs` has each command with the action that does the same, or why there is none, and a new command fails
+  tools. `src-tauri/tests/commands/every_command/agents_in_step.rs` has each command with the action that does the same, or why there is none, and a new command fails
   there until somebody says it. An app says whether it means a project or the workspace itself, because the oldest workspaces
   have the id of their first project. It deletes nothing but what it made itself, by undoing
   that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
@@ -179,7 +187,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **macOS asks whether Strander may notify** when there is something for it: once the first reminder is set, an app waits, or the person turns one of the two on in the menu of the gear. Where it refused, that menu, Home
   of Personal and the dialog of a new reminder say so. Only an app that is signed as a whole can notify, so every build is, at least by itself, `signingIdentity` in `tauri.conf.json`. What is started outside of
   a bundle, as by `pnpm tauri dev`, has no notifications, and no control for them.
-- **What a notification leads to** reaches the page with the news of its window, `shows` in `windows.rs`, once. A new kind goes into `Shown` there and into `show` in `Frame.tsx`.
+- **What a notification leads to** reaches the page with the news of its window, `shows` in `window/open_windows.rs`, once. A new kind goes into `Shown` there and into `show` in `Frame.tsx`.
 - **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight in a
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
@@ -198,22 +206,22 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Nothing else names keys.** A view says what it does for an action with `useKeys`, and an element names the place it is with `data-keys`, such as `code` or `canvas`: the innermost
   place comes first, and then what the keys do everywhere. A button, a menu and a tooltip name the action, `keysOf`, so they always show the keys of the person. What no person can change,
   such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
-- **Several windows** can be open, `windows.rs` and `features/windows/`. "Open in new window" is in the menu of a project, a tab, a tracker and a codebase, and ⇧F4 does it
+- **Several windows** can be open, `window/open_windows.rs` and `features/windows/`. "Open in new window" is in the menu of a project, a tab, a tracker and a codebase, and ⇧F4 does it
   for what is on screen. Each is a whole Strander with its own tabs, panels, way back and terminals, over the same records. Where it begins stands in the address of its page,
   `app/windowStart.ts`. New ways to open a record get this entry too.
-- **The next launch opens every window again** that was open at the end, each in its place, and none that the person closed. `windows.rs` keeps which, `windows.json`, and the page of each what is open in it,
+- **The next launch opens every window again** that was open at the end, each in its place, and none that the person closed. `window/open_windows.rs` keeps which, `windows.json`, and the page of each what is open in it,
   `components/windowStorage.ts`: its projects, tabs, sides and panels, under the label of the window. What only one window should remember goes there, and what holds for the Mac, such as the theme, under a plain key. Among several windows each
   comes back with what was on its screen. One alone begins with Home, and has its tabs. What is gone by then is left out. Terminals, the way back and what ran do not come back.
 - **What one window changes, the others read again.** `call` in `src/ipc/commands.ts` tells them after each command that changes a record: a new command whose name does not say
   that it only looks needs nothing for it, and one that changes nothing goes into `quiet` there. What is typed in one is never written over by another: a save names its revision, as everywhere.
 - **To close one of several windows ends it**, once everything in it is saved, `app/ClosingWindow.tsx`. Strander asks first when something would be lost: what could not be saved, a comment that was not
   sent, or a program in one of its terminals. A new thing that a page alone holds is asked for there.
-- **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. With two sides it closes the one in use when that has no tab open. The menu bar has ⇧⌘W for the window, `src-tauri/src/menu.rs`, because the page hears of ⌘W first.
+- **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. With two sides it closes the one in use when that has no tab open. The menu bar has ⇧⌘W for the window, `src-tauri/src/window/menu`, because the page hears of ⌘W first.
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
   is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and each workspace has its own.
-- **To close the last window ends nothing on a Mac**, `closing.rs`: the window is hidden with its page, so the terminals, the agents and what is open go on. A click on
+- **To close the last window ends nothing on a Mac**, `window/closing/last_window`: the window is hidden with its page, so the terminals, the agents and what is open go on. A click on
   the icon in the Dock brings it back as it was, also to full screen, and only Quit ends the app. A page that nobody sees is never put to sleep by the system, because a program whose terminal nobody
   reads waits. Elsewhere there is no Dock, so the app ends with its last window.
 - **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
@@ -279,7 +287,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
   name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
-  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `quitting.rs`, which names what runs. A shell that waits at its prompt ends without a question. To close the last window ends none, and one of several ends its own. No launch opens one, so the page does not keep whether they are shown.
+  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `window/closing/quit`, which names what runs. A shell that waits at its prompt ends without a question. To close the last window ends none, and one of several ends its own. No launch opens one, so the page does not keep whether they are shown.
 - **A codebase** is a folder with code on this Mac that a person linked to a project, `records/codebase.rs`. A project can have
   several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
   unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and
@@ -291,7 +299,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   `NewCode` in `CodeDialogs.tsx`. On a file it goes beside that one. A name with slashes makes the folders on its way too. A new file is empty and opens at once, with the cursor in it.
 - **To rename or delete what is in a codebase** is in the menu of its row in the panel "Code", with ⇧F6 and ⌘⌫, and ⌫ or ⌦ alone delete too. To move it to another folder is not there yet. A new name never takes the place
   of anything, `code/rename.rs`, and changes no text that names the old one, which the dialog says. The open tabs go along with it. What is typed is saved before either, and where it cannot be, nothing is done.
-  What is deleted goes to the Trash of the Mac, `trash.rs`, after a question that names it and that Return answers, and its tabs close. So this is the one deletion that does not say "This can’t be undone."
+  What is deleted goes to the Trash of the Mac, `system/trash`, after a question that names it and that Return answers, and its tabs close. So this is the one deletion that does not say "This can’t be undone."
 - **Several rows of the panel "Code"** are selected with ⌘, ⇧ and the arrows, as in Finder, and are deleted at once. A press alone opens a file or a folder, and with ⌘ or ⇧ it only selects.
   When the file on screen changes, that one is selected. After a deletion the next row has the focus, so the keys go on.
 - **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the
@@ -410,7 +418,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   only read, and so is a locked one. What is no text in UTF-8, or larger than 2 MB, is not opened.
 - **The editor of code** is CodeMirror, in `components/code/`. It has the colours of a language, search, folding and what
   every editor has. It completes nothing, and runs and debugs nothing: that stays with the person's own IDE. "Open with" in the menu
-  of a file leads there: to an app that the person chooses, once the file is saved, and to the line of the cursor in those that `apps.rs` knows how to tell. Its colours
+  of a file leads there: to an app that the person chooses, once the file is saved, and to the line of the cursor in those that `system/open/app` knows how to tell. Its colours
   are `--code-*`. `languages.ts` there says which language a file is in, and `languages.test.ts` proves each one under a
   frozen prototype, as in the app: one that fails there has no colours. What CodeMirror has not, such as Terraform, is
   in `ownLanguages.ts`. The icons of files are those of the Material Icon Theme, which the build puts beside the page.
@@ -457,7 +465,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   change can be undone, and a card in a document or on a canvas, where it is a picture of itself. The core gives it the tokens and the typefaces of Strander, `pages/page.css`, so
   that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app.
 - **The code of a page** runs only in its tab, once the person presses "Run", `features/pages/RunningPage.tsx`, and until they press "Stop" or leave it. Everywhere else, and before, the page is its still
-  picture, which has to say something by itself. It runs in a view of its own that the system draws above the window, `src-tauri/src/running.rs`, so the page of the app hides it while a menu or a dialog is above that place.
+  picture, which has to say something by itself. It runs in a view of its own that the system draws above the window, `src-tauri/src/html_pages/run`, so the page of the app hides it while a menu or a dialog is above that place.
   One page runs at a time in each window, also with two sides, and nothing of it is kept.
 - **A sheet** on a canvas, whose type is still `page`, is one of paper with a text as long as a document's, in the same editor with all that it has: the
   handles, the screen breaks and the presentation too. What the editor learns for a document, a sheet has by that. It gets
@@ -600,7 +608,7 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 they choose for a file of a codebase, and
 the browser for a page of GitHub.
 
-- `src-tauri/src/window.rs` creates every window, with the same locks, and nothing else does. Another one opens only when the person asks for it, by no text or link, and a launch opens those again that were open at the end of the last one.
+- `src-tauri/src/window/mod.rs` creates every window, with the same locks, and nothing else does. Another one opens only when the person asks for it, by no text or link, and a launch opens those again that were open at the end of the last one.
   It begins at ids that its page looks up like any other. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
   denies every new window and every device permission.
 - Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
@@ -614,7 +622,7 @@ the browser for a page of GitHub.
 - `app.security.csp` is always set: no inline script, no `eval`, no remote content, and no network but the core's IPC.
   `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
   `csp-nonce` tag.
-- Below that policy, `src-tauri/src/nowhere.rs` leads whatever the window sends to the network to a server that is not there, because WebKit can connect without a load. It is not there
+- Below that policy, `src-tauri/src/no_network` leads whatever the window sends to the network to a server that is not there, because WebKit can connect without a load. It is not there
   before macOS 14 and under `tauri dev`. Connections to this Mac itself get around it, so nothing relies on it alone.
 - The capability grants permissions one by one, names the first window and those beside it, `window-*`, and never lists a `remote` address. Tauri's events are
   not granted.
@@ -627,13 +635,13 @@ the browser for a page of GitHub.
   refuses a package that would parse the HTML.
 - A page of HTML was written by an AI app or came from a file, so by anybody, and is the one text that is drawn as HTML. It is sealed twice, by a frame with an empty `sandbox` and by the policy that comes with it, `POLICY`
   of `crates/core/src/pages.rs`, which holds by itself too. So it runs no code there, reaches no network, no file and nothing of the app, sends no form, opens nothing, and a link in it leads nowhere. It
-  comes from the scheme `page`, which `src-tauri/src/pages.rs` answers with a page of the workspace that the address names and nothing else, so the page of the app never gets HTML to draw.
+  comes from the scheme `page`, which `src-tauri/src/html_pages/show.rs` answers with a page of the workspace that the address names and nothing else, so the page of the app never gets HTML to draw.
   `frame-src` and the lock on navigation let that scheme through and no other. No policy holds `link`, which can connect to a server ahead of time, so it and `meta` are elements that nobody
   knows when a page is served. A link that is pressed can connect too, also where it leads nowhere, so none but those to a place in the page has an address when it is served. `e2e/pages.e2e.ts` tries every way out in the built app: add each new one there. What seals a page is never loosened for one.
-- The code of a page of HTML runs in a view that Tauri does not know, `running.rs`, so it has no command and no way to the page of the app. It gets its one file, by a scheme that is only its own, and has a process of
+- The code of a page of HTML runs in a view that Tauri does not know, `html_pages/run`, so it has no command and no way to the page of the app. It gets its one file, by a scheme that is only its own, and has a process of
   its own, so it cannot hold the window. The person starts it each time, and no text, link, launch or app does: what is changed while it runs stops it, and the core refuses any
   other revision than the one that they saw. Its policy gives it no origin and no address. Below that is a second lock, because no policy holds a connection
-  that is made ahead of time. On macOS, `running/rules.rs`, WebKit gets rules that refuse every load but the page, is told to connect to nothing ahead of time, and is led to a server that is not there. When one of the three cannot be set, nothing runs. Calls between browsers are turned off, no device is given, nothing is
+  that is made ahead of time. On macOS, `html_pages/run/lock/macos.rs`, WebKit gets rules that refuse every load but the page, is told to connect to nothing ahead of time, and is led to a server that is not there. When one of the three cannot be set, nothing runs. Calls between browsers are turned off, no device is given, nothing is
   opened, saved or put into the clipboard. `e2e/runningPages.e2e.ts` tries every way out: add each new one there. On Linux the second lock is another one, so what it proves of this one a Mac has to show.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
   because it is a page that somebody else wrote. Nothing can be dropped into a text. A canvas takes the
@@ -647,7 +655,7 @@ the browser for a page of GitHub.
   way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder
   cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
 - What is new in a codebase is made by `code/create.rs` alone, under the same rules for its way. It is empty, it never takes the place of anything, also not of a link that leads nowhere, and a failure leaves no folder behind.
-- What is in a codebase gets another name by `code/rename.rs` alone, and is deleted by `src-tauri/src/trash.rs` alone, when the person asks for it. Both are found by the same rules for their way, the codebase itself is neither, and of a link it is
+- What is in a codebase gets another name by `code/rename.rs` alone, and is deleted by `src-tauri/src/system/trash` alone, when the person asks for it. Both are found by the same rules for their way, the codebase itself is neither, and of a link it is
   the link and never what it leads to. A name never leads to another folder. Strander deletes nothing in a codebase for good: what the Trash does not take stays where it is. No program is started for it.
 - A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
   No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
@@ -656,7 +664,7 @@ the browser for a page of GitHub.
   page. Only a file is read, and its name and what is in it never get into the log.
 - A copy for others leaves Strander the same way: the person says where it goes in the dialog of the system, and nothing is sent. A web page has its own policy in it, so that no code runs in it
   and it loads nothing in any browser, and neither an address of Strander nor an id. `e2e/copies.e2e.ts` looks for them.
-- An attached file is opened when the person asks for it, and by no text, link or launch. `files.rs` hands it to the system, without a shell.
+- An attached file is opened when the person asks for it, and by no text, link or launch. `system/open/file.rs` hands it to the system, without a shell.
   Only the kinds in `OPENED` of `records/attachment.rs` are opened, which are the ones that an app shows: never a program, a script, an
   installer, a page or a drawing that a browser would run, or a document with macros. A kind that is not listed can only be saved. The app gets a
   copy of its own that cannot be written, which the next launch removes.
@@ -690,9 +698,9 @@ the browser for a page of GitHub.
 - The other is a pull request, by `github/create.rs`, when the person presses "Create pull request" in the window, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
   one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
-- The browser opens only when the person asks for it, by `web.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
+- The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
   page of `gh`. No link in a text opens it.
-- A file of a codebase is opened in another app only when the person asks for it, by `apps.rs`, and by no text, link or launch. The page names the file by its
+- A file of a codebase is opened in another app only when the person asks for it, by `system/open/app`, and by no text, link or launch. The page names the file by its
   way and the app by its identifier, and the core looks both up: the file as it does to read one, and the app among those that the system says open plain text,
   and a few known editors. So no app is there because it runs a kind of file. Terminals and browsers, which can run what they get, are left out. The app is never
   given a folder, because an IDE can run what a project says. The options are Strander's own, and no shell reads them.

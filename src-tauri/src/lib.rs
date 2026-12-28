@@ -1,19 +1,24 @@
+#[cfg(not(feature = "e2e"))]
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use strander_agents::{Agents, Helper};
 use strander_core::config::Config;
-use strander_core::github::GitHub;
 use strander_core::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
 
-use apps::Apps;
-use files::Files;
-use folder_choice::FolderChoice;
-use notifications::Notifications;
-use trash::Trash;
-use web::Browser;
+#[cfg(feature = "e2e")]
+use e2e::{github, stand_in as manage_system};
+#[cfg(not(feature = "e2e"))]
+use {
+    notifications::Notifications,
+    strander_core::github::GitHub,
+    system::dialogs::{Files, FolderChoice},
+    system::open::{Apps, Browser, FileOpener},
+    system::trash::Trash,
+};
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
 compile_error!(
@@ -24,28 +29,15 @@ compile_error!(
 const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
-pub mod apps;
-#[cfg(any(target_os = "macos", test))]
-mod closing;
 pub mod commands;
-pub mod dialog;
-pub mod files;
-pub mod folder_choice;
+#[cfg(feature = "e2e")]
+mod e2e;
+mod html_pages;
 pub mod logging;
-#[cfg(target_os = "macos")]
-mod menu;
+mod no_network;
 pub mod notifications;
-mod nowhere;
-pub mod pages;
-mod printing;
-#[cfg(any(target_os = "macos", test))]
-mod quitting;
-mod running;
-pub mod trash;
-pub mod web;
+pub mod system;
 pub mod window;
-mod window_state;
-pub mod windows;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -56,19 +48,19 @@ pub fn run() {
 
     let builder = tauri::Builder::default()
         .manage(PageLimit::default())
-        .plugin(window_state::plugin(&config));
+        .plugin(window::position::plugin(&config));
 
     #[cfg(target_os = "macos")]
     let builder = builder
-        .menu(menu::of_mac)
-        .on_menu_event(|app, event| menu::on_event(app, &event));
+        .menu(window::menu::of_mac)
+        .on_menu_event(|app, event| window::menu::on_event(app, &event));
 
     // Starts a WebDriver server on 127.0.0.1 only when the app is launched with `TAURI_WEBDRIVER_PORT`, as the tests
     // in `e2e/` do.
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
 
-    let app = pages::serve(builder)
+    let app = html_pages::serve(builder)
         .invoke_handler(commands::handler())
         .setup(move |app| {
             let masker = Masker::new(app.path().home_dir().ok().as_deref(), Secrets::default());
@@ -96,17 +88,9 @@ pub fn run() {
                 &app.path().home_dir()?,
                 config.environment.has_locale,
             )));
-            app.manage(FolderChoice::of_system(
-                app.path().home_dir()?,
-                vec![app_data, former, app.path().app_log_dir()?],
-                app.handle(),
-            ));
-            app.manage(Files::of_system(app.handle()));
             app.manage(github());
-            app.manage(Browser::of_system());
-            app.manage(Apps::of_system());
-            app.manage(Trash::of_system());
-            app.manage(Notifications::of_system(&data_folder, app.handle()));
+            let own = vec![app_data, former, app.path().app_log_dir()?];
+            manage_system(app.handle(), app.path().home_dir()?, own, &data_folder);
             window::open_all(app.handle(), &data_folder)?;
             notifications::start(app.handle());
             Ok(())
@@ -114,23 +98,37 @@ pub fn run() {
         .build(context())
         .expect("error while running tauri application");
     #[cfg(target_os = "macos")]
-    quitting::ask_before(app.handle());
+    window::closing::quit::ask_before(app.handle());
     app.run(|_app, _event| {
         // A click on the icon in the Dock, or another start of an app that runs.
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Reopen { .. } = _event {
-            closing::bring_back(_app);
+            window::closing::last_window::bring_back(_app);
         }
     });
 }
 
-/// The person's own `gh`. The build that the tests drive asks one of theirs, so that none of them reaches GitHub.
+/// Hands the app what it asks of the system. `own` has the folders of Strander's own files, which no codebase can be in.
+#[cfg(not(feature = "e2e"))]
+fn manage_system<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    home: PathBuf,
+    own: Vec<PathBuf>,
+    data_folder: &Path,
+) {
+    app.manage(FolderChoice::of_system(home, own, app));
+    app.manage(Files::of_system(app));
+    app.manage(FileOpener::of_system());
+    app.manage(Browser::of_system());
+    app.manage(Apps::of_system());
+    app.manage(Trash::of_system());
+    app.manage(Notifications::of_system(data_folder, app));
+}
+
+/// The person's own `gh`.
+#[cfg(not(feature = "e2e"))]
 fn github() -> GitHub {
-    if cfg!(feature = "e2e") {
-        GitHub::with("/tmp/strander-e2e-gh/gh".into())
-    } else {
-        GitHub::default()
-    }
+    GitHub::default()
 }
 
 /// The program `strander-mcp` beside this one.

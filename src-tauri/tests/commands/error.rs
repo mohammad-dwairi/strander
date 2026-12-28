@@ -1,6 +1,6 @@
 use strander_lib::commands::error::CommandError;
 
-use super::*;
+use crate::support::{HOME, SECRETS, log_folder, logged};
 
 #[test]
 fn should_log_the_cause_of_an_internal_error_masked_under_its_id() {
