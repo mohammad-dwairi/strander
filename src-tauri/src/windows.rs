@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use strander_core::local;
+use strander_core::values::Id;
 use tokio::sync::watch;
 use tokio::time::timeout;
 use ts_rs::TS;
@@ -37,6 +38,22 @@ pub struct WindowNews {
     closings: u32,
     /// Whether there is no other window.
     is_alone: bool,
+    /// What the person pressed a notification about, which this window is to show. It is told once.
+    shows: Option<Shown>,
+}
+
+/// What a notification leads to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "is", rename_all = "lowercase")]
+#[ts(export)]
+pub enum Shown {
+    /// The reminders, and which one when it is about one alone.
+    Reminders {
+        #[ts(type = "string | null")]
+        id: Option<Id>,
+    },
+    /// The AI apps that wait for the person.
+    Agents,
 }
 
 impl WindowNews {
@@ -45,6 +62,7 @@ impl WindowNews {
         changes: 0,
         closings: 0,
         is_alone: true,
+        shows: None,
     };
 }
 
@@ -204,10 +222,21 @@ impl Windows {
         };
         // Either way what is there now is right.
         let _ = timeout(LONGEST_WATCH, news.wait_for(|news| news.version != since)).await;
-        if let Some(window) = self.lock().get_mut(label) {
+        let mut open = self.lock();
+        let told = *news.borrow_and_update();
+        if let Some(window) = open.get_mut(label) {
             window.heard = Some(Instant::now());
+            // A page that is loaded again does not go there once more. It is no news for the page that it is gone.
+            window.news.send_modify(|news| news.shows = None);
         }
-        *news.borrow_and_update()
+        told
+    }
+
+    /// Has the page of a window show something.
+    pub(crate) fn show(&self, label: &str, shown: Shown) {
+        if let Some(window) = self.lock().get(label) {
+            tell(window, |news| news.shows = Some(shown));
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Open>> {
@@ -281,6 +310,17 @@ mod tests {
 
         assert!(after.is_alone);
         assert_ne!(after.version, before.version);
+    }
+
+    #[test]
+    fn should_have_one_window_show_something_once() {
+        let windows = windows(&["main", "window-2"]);
+
+        windows.show("window-2", Shown::Agents);
+
+        assert_eq!(news(&windows, "main").shows, None);
+        assert_eq!(news(&windows, "window-2").shows, Some(Shown::Agents));
+        assert_eq!(news(&windows, "window-2").shows, None);
     }
 
     #[test]

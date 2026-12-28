@@ -357,6 +357,7 @@ beforeEach(() => {
       case "open_on_github":
       case "open_gh_page":
         return null;
+      case "read_notifications":
       case "watch_agents":
         return new Promise(() => {});
       default:

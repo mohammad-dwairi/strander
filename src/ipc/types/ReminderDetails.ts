@@ -7,4 +7,8 @@ export type ReminderDetails = { text: string,
 /**
  * The day it is for, such as `2027-01-11`.
  */
-day: string, };
+day: string, 
+/**
+ * The time of that day, such as `09:30`, or nothing when any will do. One from before there were times has none.
+ */
+time: string | null, };

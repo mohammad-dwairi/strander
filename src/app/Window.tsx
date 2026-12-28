@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApprovalDialog } from "../features/agents/ApprovalDialog";
 import { useWatchAgents } from "../features/agents/queries";
 import { useCreateCodeFiles } from "../features/code/queries";
@@ -6,6 +6,7 @@ import { useCreateWritings } from "../features/items/queries";
 import { useCreateTicketWritings } from "../features/trackers/queries";
 import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
+import type { Shown } from "../ipc/types/Shown";
 import { ClosingWindow } from "./ClosingWindow";
 import { Entry } from "./Entry";
 import { Frame } from "./Frame";
@@ -38,6 +39,9 @@ export function Window() {
   const [terminals] = useState(createTerminals);
   // And so does what is open in each, for when the person comes back.
   const [places] = useState(() => createKeptPlaces(comesBack));
+  /** What a notification leads to, until it is in sight. */
+  const [shown, setShown] = useState<Shown>();
+  const endShown = useCallback(() => setShown(undefined), []);
   const { data } = workspaces;
   // One that was open last can be gone.
   const workspace =
@@ -59,7 +63,7 @@ export function Window() {
     };
   }, [writings, codeFiles, ticketWritings]);
 
-  const shown = workspace ? (
+  const frame = workspace ? (
     <Frame
       key={workspace.id}
       workspace={workspace}
@@ -70,6 +74,8 @@ export function Window() {
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
       terminals={terminals}
+      shown={shown}
+      onShown={endShown}
       onWorkspace={(id, itemId) => {
         if (id === workspace.id) return;
         writings.end();
@@ -90,13 +96,14 @@ export function Window() {
   );
   return (
     <>
-      {shown}
+      {frame}
       <ApprovalDialog />
       <ClosingWindow
         writings={writings}
         codeFiles={codeFiles}
         ticketWritings={ticketWritings}
         terminals={terminals}
+        onShow={setShown}
       />
     </>
   );

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use crate::values::{Day, Id, Line};
+use crate::values::{Day, DayTime, Id, Line};
 
 /// Something the person does not want to forget, as it is kept and as the page gets it. It belongs to the workspace
 /// itself and to no project.
@@ -37,4 +37,8 @@ pub struct ReminderDetails {
     /// The day it is for, such as `2027-01-11`.
     #[ts(type = "string")]
     pub day: Day,
+    /// The time of that day, such as `09:30`, or nothing when any will do. One from before there were times has none.
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub time: Option<DayTime>,
 }

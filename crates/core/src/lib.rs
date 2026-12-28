@@ -7,6 +7,7 @@ pub mod git;
 pub mod github;
 pub mod local;
 pub mod logging;
+pub mod notices;
 pub mod pages;
 mod programs;
 pub mod records;
