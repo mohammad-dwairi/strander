@@ -4,12 +4,13 @@ import {
   goToPreviousChunk,
   MergeView,
 } from "@codemirror/merge";
-import { EditorState, type Range } from "@codemirror/state";
+import { ChangeSet, EditorState, type Range } from "@codemirror/state";
 import { Decoration, EditorView, keymap } from "@codemirror/view";
 import { changeOf, COMPARING } from "./changeMarks";
 import { codeKeys, plainKeys } from "./codeKeys";
 import { shownCode } from "./codeLook";
 import { difference } from "./difference";
+import { type Change, changesAt, exactly, rollbackOf } from "./rollback";
 import {
   type DiffSide,
   LineNotes,
@@ -29,6 +30,14 @@ export interface CodeDiffProps {
   readonly hasNotes?: boolean;
 }
 
+/** Who puts changes back in the text of now, and takes that back. The diff itself changes nothing. */
+export interface DiffRollback {
+  /** `next` is the text of now without a change, and `now` the one that the person saw. */
+  readonly onRollback: (next: string, now: string) => void;
+  readonly onUndo: () => void;
+  readonly onRedo: () => void;
+}
+
 /** Two states of a text beside each other, with the same lines at the same height. Nothing can be written in either. */
 export interface CodeDiff {
   readonly mount: (host: HTMLElement) => () => void;
@@ -44,6 +53,8 @@ export interface CodeDiff {
   ) => () => void;
   /** Says who writes beside the lines from now on. */
   readonly letWrite: (writing?: LineWriting) => void;
+  /** Offers to put each change back from now on, or not any more. */
+  readonly letRollBack: (rollback?: DiffRollback) => void;
   /** Writes beside the lines that are selected on the side that had the focus last. */
   readonly write: () => void;
   readonly dispose: () => void;
@@ -108,7 +119,42 @@ export function createCodeDiff({
 }: CodeDiffProps): CodeDiff {
   let isDisposed = false;
   let writing: LineWriting | undefined;
+  let rollback: DiffRollback | undefined;
   let focused: DiffSide = "after";
+  const changesNow = () =>
+    exactly(view.chunks, view.a.state.doc, view.b.state.doc);
+  const rollBack = (wanted: readonly Change[]) => {
+    if (!rollback || wanted.length === 0) return false;
+    const [before, now] = [view.a.state.doc, view.b.state.doc];
+    const changes = wanted.map((change) => rollbackOf(change, before, now));
+    const next = ChangeSet.of(changes, now.length).apply(now);
+    rollback.onRollback(next.toString(), now.toString());
+    return true;
+  };
+  /** The button between the two sides, at the height of a change. */
+  const rollbackButton = () => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "»";
+    button.title = "Rollback";
+    button.setAttribute("aria-label", "Rollback");
+    button.addEventListener("mousedown", (event) => {
+      // The view would write into the side itself, and past the file.
+      event.stopPropagation();
+      event.preventDefault();
+    });
+    button.addEventListener("click", () => {
+      const change = changesNow()[Number(button.dataset.chunk)];
+      if (change) rollBack([change]);
+      // The button goes with the change, and ⌘Z is heard here.
+      view.b.focus();
+    });
+    return button;
+  };
+  const take = (what: "onUndo" | "onRedo") => () => {
+    rollback?.[what]();
+    return rollback !== undefined;
+  };
   const side = (which: DiffSide, doc: string, label: string) => {
     const code = shownCode(name);
     const extensions = [
@@ -130,15 +176,28 @@ export function createCodeDiff({
           writeToSelection(view, which, () => writing);
           return true;
         },
+        rollbackLines: ({ state: { doc, selection } }) =>
+          rollBack(
+            changesAt(
+              changesNow(),
+              which === "before" ? "a" : "b",
+              doc,
+              selection.ranges,
+            ),
+          ),
       }),
-      keymap.of(plainKeys),
+      keymap.of([
+        { key: "Mod-z", run: take("onUndo") },
+        { key: "Mod-Shift-z", run: take("onRedo") },
+        ...plainKeys,
+      ]),
       EditorView.contentAttributes.of({ "aria-label": label }),
     ];
     return { doc, extensions, colour: code.colour };
   };
   const a = side("before", before, labels.before);
   const b = side("after", now, labels.now);
-  const view = new MergeView({
+  const view: MergeView = new MergeView({
     a,
     b,
     gutter: false,
@@ -172,6 +231,15 @@ export function createCodeDiff({
       };
     },
     letWrite: (now) => void (writing = now),
+    letRollBack(now) {
+      const isOther = !now !== !rollback;
+      rollback = now;
+      if (isOther)
+        view.reconfigure({
+          revertControls: now && "a-to-b",
+          renderRevertControl: rollbackButton,
+        });
+    },
     write: () =>
       writeToSelection(
         focused === "after" ? view.b : view.a,

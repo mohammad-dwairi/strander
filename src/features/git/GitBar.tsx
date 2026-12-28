@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "react-aria-components";
 import { IconButton } from "../../components/Button";
 import { Icon } from "../../components/Icon";
@@ -17,16 +17,31 @@ import { useBranches, useGitTasks } from "./queries";
 /** How many branches the menu offers. All of them are found by typing. */
 const RECENT = 6;
 
+/** What the bar offers of the pull requests of a codebase, where these are turned on. */
+export interface PullRequestOffer {
+  /** Asks what a new one of the checked-out branch says. */
+  readonly onCreate: () => void;
+  /** What comes after a push. */
+  readonly afterPush: (pushedAt: number, onDismiss: () => void) => ReactNode;
+}
+
 export interface GitBarProps {
   readonly codebase: CodebaseOfProject;
   readonly state: GitState;
   readonly files: CodeFiles;
   /** Shows what was changed, to commit it. Without it, that is on screen already. */
   readonly onCommit?: () => void;
+  readonly pulls?: PullRequestOffer;
 }
 
 /** The branch of a codebase, what goes to and comes from its remote, and how much was changed since the last commit. */
-export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
+export function GitBar({
+  codebase,
+  state,
+  files,
+  onCommit,
+  pulls,
+}: GitBarProps) {
   const tasks = useGitTasks(codebase, files);
   const [dialog, setDialog] = useState<"new" | "all">();
   const isBusy = tasks.current !== undefined;
@@ -65,6 +80,14 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
             isDisabled={isBusy}
             onAction={() => void tasks.run({ do: "fetch" })}
           />
+          {pulls && branch && (
+            <MenuItem
+              icon={<Icon name="pull-request" />}
+              name="Create pull request…"
+              isDisabled={isBusy}
+              onAction={pulls.onCreate}
+            />
+          )}
         </Menu>
         <IconButton
           icon="pull"
@@ -96,6 +119,8 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
         {tasks.current && doing[tasks.current.do]}
       </p>
       <GitProblem tasks={tasks} />
+      {tasks.pushedAt !== undefined &&
+        pulls?.afterPush(tasks.pushedAt, tasks.dismiss)}
       {dialog === "new" && (
         <NewBranch
           from={name}

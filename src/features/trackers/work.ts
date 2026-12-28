@@ -91,6 +91,21 @@ export function workOf({ tracker, sprints, tickets }: Board) {
   };
 }
 
+/** The ticket whose key stands in one of the texts, such as `pay-12` in the name of a branch. An earlier text goes first. */
+export function namedTicket(works: readonly Work[], texts: readonly string[]) {
+  for (const text of texts)
+    for (const [, key, number] of text.matchAll(
+      /(?<![a-z0-9])([a-z][a-z0-9]*)-(\d+)(?![a-z0-9])/gi,
+    )) {
+      const work = works.find(
+        ({ tracker }) => tracker.key === key.toUpperCase(),
+      );
+      const ticket = work?.tickets.find((one) => one.number === Number(number));
+      if (work && ticket)
+        return { trackerId: work.tracker.id, ticketId: ticket.id };
+    }
+}
+
 /** The tickets with every word in their key or their title. */
 export function found(
   { keyOf }: Work,

@@ -26,11 +26,12 @@ import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
 import { ItemLinks } from "./ItemLinks";
 import { FileMenu } from "../features/code/FileMenu";
-import { FilePage, FileState } from "../features/code/FilePage";
+import { BlameItem, FilePage, FileState } from "../features/code/FilePage";
 import {
   codebaseName,
   changesTabId,
   codeTabAt,
+  type CodePlace,
   type PlaceOfWorktree,
   worktreeTabId,
   codeTabId,
@@ -385,8 +386,23 @@ export function Frame({
     if (!isGitShown) terminals.hide();
     setGitOpen(!isGitShown);
   };
+  /** Shows what a commit says and did, in the panel of Git. */
+  const showCommit = (codebaseId: string, commit: string) => {
+    openCodebase(codebaseId);
+    setHistories((all) => ({
+      ...all,
+      [codebaseId]: { ...wholeHistory, commit },
+    }));
+    terminals.hide();
+    setGitOpen(true);
+  };
   const colours = coloursOf(git.data?.changes);
   const ignored = new Set(git.data?.ignored);
+  /** Whether the last commit has a file, as far as is known of the codebase that is open. */
+  const isInHead = ({ codebaseId, path }: CodePlace) =>
+    codebaseId === codebase?.id &&
+    git.data?.head != null &&
+    !["added", "ignored"].includes(namesColour(colours, ignored, path) ?? "");
   const openFile = (path: string) =>
     codebase &&
     openItem(codeTabId({ codebaseId: codebase.id, path }), project?.id);
@@ -425,6 +441,8 @@ export function Frame({
     projectId: project?.id,
     codebases: codebases.data,
     codebase: git.data ? codebase : undefined,
+    branch: git.data?.branch,
+    files: codeFiles,
     now,
     tabs: places.tabs,
     openId: places.itemId,
@@ -621,8 +639,13 @@ export function Frame({
   const closeItem = (id: string) => {
     keepSpot();
     // Only this one: another can be on screen, where the person goes on.
-    if (codeTabAt(id)) codeFiles.end(id);
-    else writings.end(id);
+    const code = codeTabAt(id);
+    if (code && !code.commit && !code.worktree) {
+      // The file and what was changed in it are one text, which ends with the last of the two tabs.
+      const file = codeTabId(code);
+      const other = code.isChanges ? file : changesTabId(code);
+      if (!places.tabs.includes(other)) codeFiles.end(file);
+    } else if (!code) writings.end(id);
     places.closeItems([id]);
   };
   const createScratch = () => {
@@ -715,6 +738,7 @@ export function Frame({
     unlinked !== undefined ||
     other !== undefined ||
     trackers.isCovered ||
+    pulls.isCovered ||
     agents.isCovered ||
     isPresenting;
   const changeFolders = (
@@ -1092,6 +1116,7 @@ export function Frame({
                 files={codeFiles}
                 onCommit={() => showLeft("commit")}
                 onFind={() => search("lines")}
+                pulls={pulls.offer}
                 onHide={() => showLeft()}
               />
             )}
@@ -1111,6 +1136,7 @@ export function Frame({
                     : undefined
                 }
                 onOpen={openChanges}
+                pulls={pulls.offer}
                 onHide={() => showLeft()}
               />
             )}
@@ -1229,7 +1255,11 @@ export function Frame({
                             onOpenIn={(app) =>
                               inApp.mutate({ id: places.itemId!, app })
                             }
-                          />
+                          >
+                            {isInHead(file) && (
+                              <BlameItem id={places.itemId} files={codeFiles} />
+                            )}
+                          </FileMenu>
                         )}
                       {place && (
                         <ItemActions
@@ -1393,6 +1423,12 @@ export function Frame({
                         codebase={filePlace}
                         path={file.path}
                         files={codeFiles}
+                        onShowDiff={() =>
+                          openItem(changesTabId(file), filePlace.projectId)
+                        }
+                        onShowCommit={(commit) =>
+                          showCommit(filePlace.id, commit)
+                        }
                       />
                     )}
                   {file && filePlace && file.isChanges && (
@@ -1400,6 +1436,7 @@ export function Frame({
                       key={places.itemId}
                       codebase={filePlace}
                       path={file.path}
+                      files={codeFiles}
                       onOpen={() =>
                         openItem(codeTabId(file), filePlace.projectId)
                       }
@@ -1509,6 +1546,7 @@ export function Frame({
               now={now}
               onOpen={openCommitFile}
               onOpenInWorktree={openWorktreeFile}
+              onCreatePull={pulls.offer?.onCreate}
               onHide={() => setGitOpen(false)}
             />
           )}
@@ -1717,6 +1755,7 @@ export function Frame({
         />
       )}
       {trackers.dialogs}
+      {pulls.dialogs}
       {codebasePlace && git.data && (
         <GitKeys
           key={codebasePlace.id}

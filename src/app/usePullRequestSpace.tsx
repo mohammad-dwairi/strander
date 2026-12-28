@@ -1,6 +1,13 @@
 import { type ReactNode, useState } from "react";
 import { Icon, LargeIcon } from "../components/Icon";
+import type { CodeFiles } from "../features/code/codeFiles";
 import { codebaseName } from "../features/code/places";
+import type { PullRequestOffer } from "../features/git/GitBar";
+import { AfterPush } from "../features/github/AfterPush";
+import {
+  CreatePullRequest,
+  type PullRequestDraft,
+} from "../features/github/CreatePullRequest";
 import {
   firstView,
   pullRequestTabAt,
@@ -19,6 +26,9 @@ export interface PullRequestSpaceProps {
   readonly codebases?: readonly Codebase[];
   /** The one that is open in the project, when it has Git. */
   readonly codebase?: Codebase;
+  /** The branch that is checked out there. */
+  readonly branch?: string | null;
+  readonly files: CodeFiles;
   readonly now: Date;
   readonly tabs: readonly string[];
   /** The id of the tab on screen. */
@@ -36,6 +46,8 @@ export function usePullRequestSpace({
   projectId,
   codebases,
   codebase,
+  branch = null,
+  files,
   now,
   tabs,
   openId,
@@ -48,6 +60,12 @@ export function usePullRequestSpace({
   const [views, setViews] = useState<Readonly<Record<string, PullRequestView>>>(
     {},
   );
+  /** What the person wrote for each branch and did not create yet, also when they looked at something else meanwhile. */
+  const [drafts, setDrafts] = useState<
+    Readonly<Record<string, PullRequestDraft>>
+  >({});
+  /** The codebase whose branch they create one of. */
+  const [creating, setCreating] = useState<string>();
   const placeOf = (id?: string) => {
     const place = pullRequestTabAt(id);
     const linked = codebases?.find((one) => one.id === place?.codebaseId);
@@ -59,7 +77,49 @@ export function usePullRequestSpace({
       tabs.filter((id) => pullRequestTabAt(id)?.codebaseId === codebaseId),
     );
 
+  const at = projectId &&
+    codebase && { workspaceId, projectId, id: codebase.id };
+  const isOn = at && codebase.pullRequestsOf !== null;
+  const isCreating = isOn && creating === codebase.id;
+  const draftId = `${codebase?.id} ${branch}`;
+  const openNumber = (codebaseId: string, number: number) =>
+    onOpen(pullRequestTabId({ codebaseId, number }));
+
   return {
+    /** What the bar of Git offers, where the person turned pull requests on. */
+    offer: isOn
+      ? ({
+          onCreate: () => setCreating(at.id),
+          afterPush: (pushedAt, onDismiss) =>
+            !isCreating && (
+              <AfterPush
+                codebase={at}
+                branch={branch}
+                pushedAt={pushedAt}
+                onCreate={() => setCreating(at.id)}
+                onOpen={(number) => openNumber(at.id, number)}
+                onDismiss={onDismiss}
+              />
+            ),
+        } satisfies PullRequestOffer)
+      : undefined,
+    isCovered: isCreating,
+    dialogs: isCreating && (
+      <CreatePullRequest
+        codebase={at}
+        branch={branch}
+        files={files}
+        draft={drafts[draftId] ?? {}}
+        onDraft={(draft) => setDrafts((all) => ({ ...all, [draftId]: draft }))}
+        onOpen={(number) => {
+          setCreating(undefined);
+          openNumber(at.id, number);
+        }}
+        onTerminal={onTerminal}
+        onClose={() => setCreating(undefined)}
+      />
+    ),
+
     /** The switch of the panel, for the strip at the left. */
     button: (isShown: boolean, onPress: () => void) =>
       codebase && (
@@ -75,20 +135,18 @@ export function usePullRequestSpace({
       ),
 
     panel: (onHide: () => void) =>
-      projectId &&
-      codebase && (
+      at && (
         <PullRequestPanel
           key={codebase.id}
-          codebase={{ workspaceId, projectId, id: codebase.id }}
+          codebase={at}
           name={codebaseName(codebase)}
           allowed={codebase.pullRequestsOf}
           openNumber={
             open?.codebaseId === codebase.id ? open.number : undefined
           }
-          onOpen={(number) =>
-            onOpen(pullRequestTabId({ codebaseId: codebase.id, number }))
-          }
+          onOpen={(number) => openNumber(codebase.id, number)}
           onTurnedOff={() => closeOf(codebase.id)}
+          onCreate={() => setCreating(codebase.id)}
           onTerminal={onTerminal}
           now={now}
           onHide={onHide}

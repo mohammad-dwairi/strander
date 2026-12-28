@@ -10,6 +10,7 @@ import { call } from "../../ipc/commands";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { FileOfPullRequest } from "../../ipc/types/FileOfPullRequest";
+import type { NewPullRequest } from "../../ipc/types/NewPullRequest";
 import type { PullRequest } from "../../ipc/types/PullRequest";
 import type { PullRequestRead } from "../../ipc/types/PullRequestRead";
 import type { Review } from "../../ipc/types/Review";
@@ -125,6 +126,54 @@ export function usePullRequestFile(
         }
       : skipToken,
     staleTime: Infinity,
+  });
+}
+
+const startKey = (codebaseId: string) => [...ofCodebase(codebaseId), "start"];
+
+/** What a pull request of the checked-out branch would say, or what stands in its way. It is asked anew each time. */
+export function usePullRequestStart(
+  codebase: CodebaseOfProject,
+  branch: string | null,
+  into: string | null = null,
+) {
+  return useQuery({
+    queryKey: [...startKey(codebase.id), branch, into],
+    queryFn: () => call("start_pull_request", { codebase, into }),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    // Another branch to merge into leaves the fields where they are.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The same once after a push, for what is offered then. */
+export function useStartAfterPush(
+  codebase: CodebaseOfProject,
+  branch: string | null,
+  pushedAt: number,
+) {
+  return useQuery({
+    queryKey: [...startKey(codebase.id), branch, "pushed", pushedAt],
+    queryFn: () => call("start_pull_request", { codebase, into: null }),
+    staleTime: Infinity,
+  });
+}
+
+/** Creates a pull request on GitHub, and gives its number. */
+export function useCreatePullRequest(codebase: CodebaseOfProject) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (pull: NewPullRequest) => ({
+      number: await call("create_pull_request", { codebase, new: pull }),
+    }),
+    // It can be there also when the answer was lost.
+    onSettled() {
+      void cache.invalidateQueries({ queryKey: startKey(codebase.id) });
+      void cache.invalidateQueries({
+        queryKey: [...ofCodebase(codebase.id), "list"],
+      });
+    },
   });
 }
 

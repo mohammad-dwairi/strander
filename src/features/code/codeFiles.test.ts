@@ -208,4 +208,39 @@ describe("the open files", () => {
     expect(all.all().size).toBe(0);
     expect(saves).toEqual([]);
   });
+
+  it("should save at once what is put back elsewhere, and take that back", async () => {
+    const { all, file, text } = await open();
+
+    all.rewrite(id, "one", "two");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(disk).toBe("two");
+    expect(file()).toMatchObject({ isUnsaved: false, isChanged: true });
+
+    all.undo(id);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(disk).toBe("one");
+    all.redo(id);
+    await vi.advanceTimersByTimeAsync(0);
+    expect([disk, text()]).toEqual(["two", "two"]);
+  });
+
+  it("should put nothing back in a text that the person did not see, or a file that cannot be written", async () => {
+    const { all, text } = await open();
+    all.rewrite(id, "older", "two");
+    expect(text()).toBe("one");
+
+    // Another program wrote it meanwhile, so the person chooses.
+    disk = "newer";
+    all.rewrite(id, "one", "two");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(disk).toBe("newer");
+    expect(all.all().get(id)!.error?.code).toBe("code.changed");
+    await all.takeTheirs(id);
+    canWrite = false;
+    disk = "locked";
+    await all.check(id);
+    all.rewrite(id, "locked", "two");
+    expect(text()).toBe("locked");
+  });
 });

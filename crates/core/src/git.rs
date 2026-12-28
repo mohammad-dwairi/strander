@@ -8,6 +8,7 @@
 //! What is read again and again, without the person asking for it, starts no other program: see [`run`]. What the person asks
 //! for, such as a commit, runs the hooks of the repository as it does everywhere.
 
+mod blame;
 mod branch;
 mod log;
 mod run;
@@ -24,6 +25,7 @@ use ts_rs::TS;
 use crate::code::{Code, CodeError, LARGEST_FILE, Way, plain_text};
 use crate::programs::{Done, words};
 use crate::values::{Line, Text};
+pub use blame::{Blame, BlamedCommit, BlamedLines};
 pub use branch::{Branch, BranchName};
 pub use log::{Commit, CommitId, CommitLabel, CommitRead, Commits, FileStates, LabelKind};
 use run::Git as Program;
@@ -139,6 +141,31 @@ impl Repository {
             before: text_at(&git, &format!("{}^1", id.as_str()), way).await?,
             after: text_at(&git, id.as_str(), way).await?,
         })
+    }
+
+    /// Which commit wrote each line of the file at `way`, as the commit `id` has it. Lines are followed to the names that the file
+    /// had before.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file is not in the commit, and when there is too much to say of it.
+    pub async fn blame(&self, id: &CommitId, way: &Way) -> Result<Blame, GitError> {
+        let git = Program::reading(&self.0).await?.limit(LONGEST_LIST);
+        let args = [
+            "blame",
+            "--incremental",
+            // Else the settings of a repository could have it start a program for each state of the file.
+            "--no-textconv",
+            "--encoding=UTF-8",
+            id.as_str(),
+            "--",
+            way.as_str(),
+        ];
+        let done = git.run(&args).await?;
+        if done.is_cut {
+            return Err(CodeError::TooLarge.into());
+        }
+        Ok(Blame::parse(&done.well()?.output))
     }
 
     /// The worktrees of the repository, the main one first, with the last commit of each. It is read in the folder of this
@@ -529,7 +556,7 @@ impl Repository {
     }
 
     /// The remote that a new branch goes to.
-    async fn remote(&self) -> Result<String, GitError> {
+    pub(crate) async fn remote(&self) -> Result<String, GitError> {
         let done = Program::reading(&self.0).await?.run(&["remote"]).await?;
         let output = String::from_utf8_lossy(&done.well()?.output).into_owned();
         let mut names = output.lines().filter(|name| !name.starts_with('-'));

@@ -136,3 +136,6 @@ export function draftedWords(apps: readonly string[]): string {
   const some = apps.length === 1 ? "1 comment" : `${apps.length} comments`;
   return `${names} drafted ${some}. On GitHub, everything is sent in your name.`;
 }
+
+export const commitWords = (count: number) =>
+  count === 1 ? "1 commit" : `${count} commits`;
