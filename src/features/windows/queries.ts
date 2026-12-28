@@ -9,8 +9,13 @@ import type { WindowNews } from "../../ipc/types/WindowNews";
 import type { WindowStart } from "../../ipc/types/WindowStart";
 import { readRecordsAgain } from "../activity/queries";
 
-/** How long it takes until the core is asked again after a failure, in milliseconds. */
+/** How long it takes until the core is asked again, in milliseconds. */
+const PAUSE = 50;
+/** The same after a failure. */
 const LONG_PAUSE = 5000;
+
+const pause = (time: number) =>
+  new Promise((resolve) => setTimeout(resolve, time));
 
 /** Reads again what another window can have changed. */
 const readAgain = (cache: QueryClient) =>
@@ -41,8 +46,9 @@ export function useWatchWindow(onClose: () => void) {
           if (news.changes !== (last?.changes ?? 0)) void readAgain(cache);
           if (last && news.closings !== last.closings) close();
           last = news;
+          await pause(PAUSE);
         } catch {
-          await new Promise((resolve) => setTimeout(resolve, LONG_PAUSE));
+          await pause(LONG_PAUSE);
         }
       }
     };
