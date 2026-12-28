@@ -3379,6 +3379,7 @@ dependencies = [
  "atomic-write-file",
  "base64 0.22.1",
  "ignore",
+ "libc",
  "log",
  "nix 0.28.0",
  "portable-pty",

@@ -4,6 +4,8 @@
 //! that they linked. Nobody who asks for a terminal can name a program or a variable. What a person types and what a program answers is never logged.
 
 mod output;
+#[cfg(unix)]
+mod program;
 mod shell;
 
 use std::collections::HashMap;
@@ -152,6 +154,16 @@ impl Terminals {
             return Ok(false);
         };
         blocking(move || Ok(shell.is_busy())).await
+    }
+
+    /// The programs that run in the shells of the terminals, by their names, and would end with them. One whose name the system
+    /// does not tell is nothing.
+    pub fn running(&self) -> Vec<Option<String>> {
+        let open = self.lock();
+        let running = open.values().filter(|shell| shell.is_busy());
+        let mut names: Vec<_> = running.map(|shell| shell.program()).collect();
+        names.sort();
+        names
     }
 
     /// Ends the terminal's shell, and what runs in it. A terminal that is not open is closed already.
