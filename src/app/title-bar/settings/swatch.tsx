@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import styles from './title-bar.module.css'
+import styles from '../title-bar.module.css'
 
 interface SwatchProps {
   readonly codeTheme: string

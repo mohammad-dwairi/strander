@@ -7,7 +7,7 @@ import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { canMoveTo, canMoveToSpot, folderToMove, idsIn, itemToMove, type Movable, type Spot } from '@records/folder'
 import { itemDragType } from '@records/item'
-import styles from './contents.module.css'
+import styles from '../contents.module.css'
 
 export interface RowDrag {
   readonly folders: readonly Folder[]

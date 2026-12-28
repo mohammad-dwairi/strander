@@ -2,72 +2,12 @@ import type { FC, ReactNode } from 'react'
 
 import { ContextMenu, Icon, MenuItem, MenuLine, Submenu } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemKind } from '@ipc/types/item-kind'
-import type { ItemSummary } from '@ipc/types/item-summary'
 import { folderToMove, itemToMove, type Movable } from '@records/folder'
-import { KindIcon, kindWords, newWords } from '@records/item'
-import type { FolderTask } from './folder-dialogs'
-import type { Listed } from './lists'
-
-/** What is done with an item from its row. */
-export type ItemTask = 'openBeside' | 'present' | 'rename' | 'copy' | 'delete'
-
-/** What can be done with the contents, wherever it is asked for. */
-export interface ContentsActions {
-  readonly onOpen: (id: string) => void
-  /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in Personal. */
-  readonly onCreate: (what: Listed, folder?: Folder) => void
-  /** Does something with folders that asks first. */
-  readonly onTask: (task: FolderTask) => void
-  readonly onItem: (task: ItemTask, item: ItemSummary) => void
-  /** Sorts what is in a folder by name, or at the top level when it is null. */
-  readonly onSort: (id: string | null) => void
-  /** What the menu of an item offers to pin it to a home page. */
-  readonly pinsOf: (id: string) => ReactNode
-}
-
-/** What a menu is about: a folder, an item, the group of the scratches, or all that is open. */
-export type MenuTarget = { readonly folder: Folder } | { readonly item: ItemSummary } | 'scratches' | 'all'
-
-interface CreateItemsProps {
-  readonly folder?: Folder
-  readonly folders?: readonly Folder[]
-  readonly blocked: readonly Listed[]
-  readonly on: ContentsActions
-}
-
-const newItem = (kind: ItemKind, name: string, { blocked, on, folder }: CreateItemsProps) => (
-  <MenuItem
-    icon={<KindIcon kind={kind} />}
-    name={name}
-    isDisabled={blocked.includes(kind)}
-    onAction={() => on.onCreate(kind, folder)}
-  />
-)
-
-/** What can be created there, as items of a menu. `isWhole` gives each its whole name: "New document", and not "Document". */
-export const newItems = (props: CreateItemsProps, isWhole = false): ReactNode => {
-  const { folder, folders, on } = props
-  const name = (one: string) => (isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1))
-  return (
-    <>
-      {newItem('plan', name(newWords('plan')), props)}
-      {newItem('document', name(newWords('document')), props)}
-      {newItem('canvas', name(newWords('canvas')), props)}
-      {newItem('page', name(newWords('page')), props)}
-      <MenuItem
-        icon={<Icon name="folder-plus" />}
-        name={name('folder')}
-        isDisabled={!folders}
-        onAction={() => on.onTask({ do: 'create', parentId: folder?.id })}
-      />
-    </>
-  )
-}
-
-/** A new scratch goes to the others in Personal, whatever is open. */
-export const newScratch = (props: CreateItemsProps) =>
-  newItem('scratch', 'New scratch', { ...props, folder: undefined })
+import { KindIcon, kindWords } from '@records/item'
+import type { Listed } from '../lists/lists'
+import type { ContentsActions } from './contents-actions'
+import type { MenuTarget } from './menu-target'
+import { newItems, newScratch } from './new-items'
 
 export interface ContentsMenuProps {
   readonly target: MenuTarget
