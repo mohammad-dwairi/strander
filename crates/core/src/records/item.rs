@@ -120,6 +120,9 @@ pub struct Plan {
     pub steps: List<Line<300>, 100>,
     #[ts(type = "string")]
     pub open_questions: Text<10_000>,
+    #[serde(default, skip_serializing_if = "Look::is_default")]
+    #[ts(optional, as = "Option<Look>")]
+    pub look: Look,
 }
 
 /// Something that was decided in a plan.
@@ -147,6 +150,31 @@ pub struct Document {
     /// A document that was written before it could be presented says nothing of it.
     #[serde(default)]
     pub screens: Screens,
+    #[serde(default, skip_serializing_if = "Look::is_default")]
+    #[ts(optional, as = "Option<Look>")]
+    pub look: Look,
+}
+
+/// How a plan, a document or a scratch looks, for as much of it as the person chose for this one. What is not there is as
+/// they have it on their Mac for all of them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Look {
+    /// Whether it has the grain of smooth paper.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub texture: Option<bool>,
+    /// Whether it has a cable at its side, with a strand to each thing that it shows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cable: Option<bool>,
+}
+
+impl Look {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// Where a new screen starts when a document is presented. One also starts at each `<!-- pagebreak -->` in the text.
@@ -185,6 +213,9 @@ impl Page {
 pub struct Scratch {
     #[ts(type = "string")]
     pub text: Text<50_000>,
+    #[serde(default, skip_serializing_if = "Look::is_default")]
+    #[ts(optional, as = "Option<Look>")]
+    pub look: Look,
 }
 
 /// A section of an item's format.
@@ -267,7 +298,7 @@ impl Content {
                     written(!plan.open_questions.as_str().is_empty()),
                 ),
             ],
-            Self::Document(Document { text, .. }) | Self::Scratch(Scratch { text }) => {
+            Self::Document(Document { text, .. }) | Self::Scratch(Scratch { text, .. }) => {
                 vec![part(Section::Text, written(!text.as_str().is_empty()))]
             }
             Self::Page(Page { html }) => {
@@ -337,6 +368,32 @@ mod tests {
         for screens in [Screens::Headings, Screens::AllHeadings, Screens::Breaks] {
             let content = json!({"kind": "document", "text": "", "screens": screens});
             assert_eq!(read(content), screens);
+        }
+    }
+
+    #[test]
+    fn should_keep_how_it_looks_only_where_the_person_chose_it() {
+        for mut content in [
+            plan(json!([])),
+            json!({"kind": "document", "text": "", "screens": "headings"}),
+            json!({"kind": "scratch", "text": ""}),
+        ] {
+            let same = |content: &Value| {
+                let read: Content = from_value(content.clone()).unwrap();
+                serde_json::to_value(read).unwrap()
+            };
+            assert_eq!(same(&content), content, "one that was saved before");
+            for look in [
+                json!({"texture": true}),
+                json!({"texture": false, "cable": true}),
+            ] {
+                content["look"] = look;
+                assert_eq!(same(&content), content);
+            }
+            content["look"] = json!({});
+            assert!(same(&content).get("look").is_none());
+            content["look"] = json!({"font": "Inter"});
+            assert!(from_value::<Content>(content).is_err());
         }
     }
 

@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use strander_core::records::{
-    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Page, Plan, Records, Scratch,
-    Screens,
+    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Look, Page, Plan, Records,
+    Scratch, Screens,
 };
 use strander_core::values::{Id, Line, List, Text};
 
@@ -20,6 +20,7 @@ pub(super) async fn create_plan(records: &Records, takes: CreatePlan) -> Result<
         decisions: decisions(takes.decisions.unwrap_or_default())?,
         steps: steps(&takes.steps.unwrap_or_default())?,
         open_questions: text("open_questions", takes.open_questions.as_deref())?,
+        look: Look::default(),
     });
     let place = place::place(
         records,
@@ -44,6 +45,7 @@ pub(super) async fn create_document(
     let content = Content::Document(Document {
         text: text("text", Some(&takes.text))?,
         screens: takes.screens.map_or_else(Screens::default, Screens::from),
+        look: Look::default(),
     });
     let place = place::place(
         records,
@@ -83,7 +85,10 @@ pub(super) async fn create_scratch(
         place,
         None,
         &title,
-        Content::Scratch(Scratch { text }),
+        Content::Scratch(Scratch {
+            text,
+            look: Look::default(),
+        }),
     )
     .await
 }

@@ -256,7 +256,7 @@ export function Toolbar({
               />
             ))}
           </Submenu>
-          <Submenu icon={<Icon name="document" />} name="Documents">
+          <Submenu icon={<Icon name="document" />} name="Document defaults">
             <MenuItem
               id="texture"
               name="Paper texture"

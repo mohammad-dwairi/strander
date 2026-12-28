@@ -3,6 +3,7 @@ import type { Screens } from "../../ipc/types/Screens";
 import type { ItemDetails } from "../../ipc/types/ItemDetails";
 import type { ItemKind } from "../../ipc/types/ItemKind";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
+import type { Look } from "../../ipc/types/Look";
 
 export interface DecisionDraft {
   readonly title: string;
@@ -18,12 +19,14 @@ export interface PlanDraft {
   readonly decisions: readonly DecisionDraft[];
   readonly steps: readonly string[];
   readonly openQuestions: string;
+  readonly look?: Look;
 }
 
 export interface DocumentDraft {
   readonly kind: "document";
   readonly text: string;
   readonly screens: Screens;
+  readonly look?: Look;
 }
 
 export interface CanvasDraft extends Canvas {
@@ -39,6 +42,7 @@ export interface PageDraft {
 export interface ScratchDraft {
   readonly kind: "scratch";
   readonly text: string;
+  readonly look?: Look;
 }
 
 export interface Draft {
@@ -46,6 +50,12 @@ export interface Draft {
   readonly content:
     PlanDraft | DocumentDraft | CanvasDraft | PageDraft | ScratchDraft;
 }
+
+/** What the person chose of the look of this one, or nothing for a kind that has none. */
+export const lookOf = (content: Draft["content"]): Look | undefined =>
+  content.kind === "canvas" || content.kind === "page"
+    ? undefined
+    : (content.look ?? {});
 
 /** Whether nothing is written in it but its title. */
 export function isBlank(content: Draft["content"]) {
@@ -96,7 +106,7 @@ export function detailsOf(
   return {
     title: named,
     content: {
-      kind: "plan",
+      ...content,
       goal: content.goal.trim(),
       approach: content.approach.trim(),
       decisions: content.decisions

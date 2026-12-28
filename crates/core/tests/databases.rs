@@ -52,6 +52,8 @@ const HAS_ANNOUNCEMENTS: u32 = 15;
 const HAS_PINS: u32 = 16;
 /// The first version with pages of HTML.
 const HAS_PAGES: u32 = 17;
+/// The first version in which a document can have a look of its own.
+const HAS_LOOKS: u32 = 18;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -78,6 +80,26 @@ fn document(text: &str) -> Value {
 
 fn scratch() -> Value {
     json!({"title": "scratch1", "content": {"kind": "scratch", "text": "Milk 🥛"}})
+}
+
+fn scratch_with_a_look() -> Value {
+    let mut scratch = scratch();
+    scratch["content"]["look"] = json!({"texture": true, "cable": false});
+    scratch
+}
+
+async fn fill_look(records: &Records) {
+    let look = details(scratch_with_a_look());
+    let change = records.change_item(id(ACME), None, id(SCRATCH), 1, look);
+    change.await.unwrap();
+}
+
+async fn check_look(records: &Records) {
+    let read = records.read_item(id(ACME), None, id(SCRATCH)).await;
+    has(
+        &read.unwrap(),
+        &json!({"details": scratch_with_a_look(), "revision": 2}),
+    );
 }
 
 /// One thing of every kind, and a change of most kinds.
@@ -134,6 +156,7 @@ async fn fill(records: &Records) {
     fill_announcements(records).await;
     fill_pins(records).await;
     fill_page(records).await;
+    fill_look(records).await;
 }
 
 async fn fill_announcements(records: &Records) {
@@ -286,7 +309,7 @@ async fn check_by_app(records: &Records) {
         .map(|comment| comment.author_app.as_ref().map(AppName::as_str))
         .collect();
     assert_eq!(authors, [None, Some("Claude Code")]);
-    let done = records.list_activity(id(ACME), None, 2).await.unwrap();
+    let done = records.list_activity(id(ACME), None, 3).await.unwrap();
     let app = AppName::parse("Claude Code").ok();
     assert!(done.iter().any(|one| one.app == app));
 }
@@ -438,7 +461,11 @@ async fn check(records: &Records, version: u32) {
         to_value(&written).unwrap()["place"].as_i64()
             < to_value(folder(OUTER)).unwrap()["place"].as_i64()
     );
-    has(&read(None, SCRATCH).await, &json!({"details": scratch()}));
+    if version < HAS_LOOKS {
+        has(&read(None, SCRATCH).await, &json!({"details": scratch()}));
+        fill_look(records).await;
+    }
+    check_look(records).await;
 
     let reminders = records.list_reminders(acme).await.unwrap();
     assert_eq!(reminders.len(), 2);
@@ -534,7 +561,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_PAGES).await;
+    check(&records, HAS_LOOKS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());
