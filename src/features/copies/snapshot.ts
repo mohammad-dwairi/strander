@@ -8,6 +8,7 @@ const IN_SVG = "svg, svg *";
 /** What the window drew, as HTML that stands by itself, and the rules of style that it needs. */
 export function snapshotOf(drawn: Element) {
   const copy = drawn.cloneNode(true) as Element;
+  for (const own of copy.querySelectorAll("[data-only-here]")) own.remove();
   for (const control of copy.querySelectorAll(CONTROLS)) {
     const text = document.createElement(
       control.matches("div, pre") ? "div" : "span",

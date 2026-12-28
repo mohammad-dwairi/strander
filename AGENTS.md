@@ -247,7 +247,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the way of each one. It is decoration: it says nothing that the text does not, no screen reader reads it, and it is not there where the page is narrow.
 - **A copy for others**, `features/copies/`, is made of a document with "Save a copy…" in its menu: a web page in one file, Markdown, or what the dialog of the system to print makes a PDF
   of. The view shows the copy as others get it, on light ground in either theme, `showOnPaper`. What it shows of Strander is in it as it is now, with the day, and never changes after that.
-  The person sees a list of these first and takes out what others should not see. Code is out until they say so. A web page is what the window drew, `snapshot.ts`, with the rules of
+  The person sees a list of these first and takes out what others should not see. Code is out until they say so. How high a page of HTML is there, they say too: it is sealed, so Strander cannot see where it ends. A web page is what the window drew, `snapshot.ts`, with the rules of
   style that it needs, so a new live part is in it by itself. In Markdown it is written out, `markdown.ts`: a new one needs its words there. A page of HTML has one kind of copy, the page itself.
 - **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.

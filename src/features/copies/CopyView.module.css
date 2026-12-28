@@ -162,10 +162,24 @@
   overflow-wrap: anywhere;
 }
 
-.date {
+.below {
+  display: flex;
+  justify-content: space-between;
   margin: -1.3em 0 2em;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+/* Only a page of HTML has it: whatever else is shown says itself how high it is. */
+.height {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  accent-color: var(--accent);
+}
+
+.sheet [data-copied]:has(div[data-kind="page"]) .height {
+  display: flex;
 }
 
 /* What is a control here is a word there. */
@@ -181,7 +195,14 @@
 }
 
 .sheet section div[data-kind="page"] {
-  height: 40em;
+  height: var(--page-height);
+}
+
+/* As large as others get it, and not the smaller picture of a document, so that the height is the same for both. */
+.sheet section [data-picture] > iframe[src] {
+  width: 100%;
+  height: 100%;
+  transform: none;
 }
 
 @media print {
@@ -208,6 +229,10 @@
     max-width: none;
     padding: 0;
     print-color-adjust: exact;
+  }
+
+  .sheet [data-copied]:has(div[data-kind="page"]) .height {
+    display: none;
   }
 
   .sheet section {

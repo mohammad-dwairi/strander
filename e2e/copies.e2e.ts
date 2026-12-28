@@ -1,5 +1,5 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
-import { $, browser, expect } from "@wdio/globals";
+import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { reload } from "./reload";
 
@@ -113,6 +113,22 @@ describe("a copy for others in the built app", () => {
 
   it("should be one web page with all that it shows, and nothing that leads back", async () => {
     await openCopy();
+    // Nobody can see where a sealed page ends but the person, who says how high it is.
+    const heights = await $$("input[type=range]").filter((one) =>
+      one.isDisplayed(),
+    );
+    expect(heights).toHaveLength(1);
+    // The keys of the driver do nothing to a slider, so it is moved as the browser would tell of it.
+    await browser.execute((slider) => {
+      const { set } = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!;
+      set!.call(slider, "6000");
+      (slider as unknown as HTMLElement).dispatchEvent(
+        new Event("input", { bubbles: true }),
+      );
+    }, heights[0]);
     await $("button=Save web page…").click();
     const page = await saved("How it works.html");
 
@@ -122,11 +138,15 @@ describe("a copy for others in the built app", () => {
       "It held for an hour.",
       "&lt;h1&gt;Under &quot;400&quot; ms&lt;/h1&gt;",
       "As of ",
+      "--page-height: 6000px",
+      ":where(body){margin:0 auto}",
       "The end.",
     ])
       expect(page).toContain(shown);
     // What it is made with stays here: an id would say something about the records, and an address leads nowhere.
-    expect(page).not.toMatch(/strander:|page:\/\/|<script|<button|<link/);
+    expect(page).not.toMatch(
+      /strander:|page:\/\/|<script|<button|<input|<link/,
+    );
     for (const id of [workspaceId, projectId, boardId, ...Object.values(ids)])
       expect(page).not.toContain(id);
     expect(page).toContain("default-src 'none'");

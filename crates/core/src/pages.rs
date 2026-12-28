@@ -128,7 +128,7 @@ pub fn document(
 
 fn saved_with(title: &str, html: &str, project: Option<&str>, style: &str) -> String {
     let head = format!(
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"{SAVED_POLICY}\">\n<title>{}</title>\n<style>\n{style}</style>\n",
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"{SAVED_POLICY}\">\n<title>{}</title>\n<style>\n:where(body){{margin:0 auto}}\n{style}</style>\n",
         escaped(title)
     );
     let look = Look {
