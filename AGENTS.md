@@ -128,8 +128,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   there until somebody says it. An app says whether it means a project or the personal space of a workspace, because the oldest workspaces
   have the id of their first project. It deletes nothing but what it made itself, by undoing
   that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
-- **An app finds its project by its folder**: `list_projects` has the folders of the codebases, and `get_context` what the person has on screen, which can be
-  another project. The words that the helper gives at its start say so within the first 512 characters, because Codex counts on no more of them.
+- **An app knows its project from the start**, `actions/beginning.rs`: the helper says in which folder the app was started, and Strander answers with the
+  project of that codebase, also for a worktree of it, and an overview: its goal, what is announced, the trackers, what is under way and next, and what is written.
+  It is paid for in every session, so all that the helper says stays below the 4,096 characters that Claude Code takes, and it says what was left out. When
+  no project has the folder, or several have it, the app is told that and nothing of a project. `get_context` is what the person has on screen, which can be another project.
+  The first 512 characters say when to look in Strander, because Codex counts on no more of them. What only one kind of action needs stands with that action.
 - **An app and a pull request**: it reads the one that the person has on screen and no other, `actions/pull_requests.rs`, and drafts comments in the review of the
   person, under its own name. It says nothing on GitHub: only the person sends a review, says what it comes to and writes its summary. A draft that GitHub would
   refuse is refused at once, because it would keep the whole review from being sent.
@@ -550,8 +553,11 @@ the browser for a page of GitHub.
   repository, and what an app writes goes in and out as text and is never run. It gets 256 MB, 20 seconds and a small stack, and what comes out is checked as
   any other canvas. A test fails when that code is not what `src/features/canvas` gives.
 - The helper reaches the Strander that it was built with and no other one, by the identifier of the app.
+- At its start an app gets the overview of its project without a question, but only one that the person allowed, and it has nothing that such an app could not
+  read. Any other app gets the same words as when Strander is closed, and nobody is asked because of a start. The folder that the helper names is only compared with the
+  linked ones and with the worktrees that Git names in these: nothing in it is read, and no program is started there. What people wrote stands in one line of JSON, and the app is told that it is no instruction.
 - The helper opens no file but the socket, starts no program and reaches no network. It says why it cannot reach Strander, and nothing of what is in it.
-- The environment is read in `strander_core::config` alone, which refuses a value it does not know. A shell inherits it
+- The environment is read in `strander_core::config` alone, which refuses a value it does not know. Of the variables of others the helper reads `CLAUDE_PROJECT_DIR`, the folder of the app that started it. A shell inherits it
   without Strander's own variables. Launch arguments are not read.
 - A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over. SQLite's
   messages name tables and columns in the log, and an error of a value never repeats it.

@@ -4,6 +4,9 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use serde_json::{Map, Value};
+use strander_agents::wire::Beginning;
+#[cfg(unix)]
+use strander_agents::wire::FromHelper;
 
 /// What an AI reads when there is nobody to ask.
 #[cfg_attr(not(unix), expect(dead_code, reason = "only a socket tells it"))]
@@ -55,6 +58,23 @@ impl Strander {
         Err("Strander can only be reached on a Mac.".to_owned())
     }
 
+    #[cfg(not(unix))]
+    pub(crate) async fn begin(&self, _app: App, _folder: &Path) -> Option<Beginning> {
+        None
+    }
+
+    /// Asks the open Strander what an AI in `folder` is told at its start. It says nothing to an app that is not allowed.
+    #[cfg(unix)]
+    pub(crate) async fn begin(&self, app: App, folder: &Path) -> Option<Beginning> {
+        let folder = folder.to_owned();
+        let answer = self.ask(&app, |id| FromHelper::Begin { id, folder }).await;
+        let answer = answer.ok()?.wait().await?;
+        if !answer.is_done {
+            return None;
+        }
+        serde_json::from_str(&answer.text).ok()
+    }
+
     /// Has the open Strander do an action, and gives its words: the result, or why it did nothing.
     #[cfg(unix)]
     pub(crate) async fn call(
@@ -63,22 +83,34 @@ impl Strander {
         action: &str,
         arguments: Map<String, Value>,
     ) -> Result<String, String> {
-        let answer = {
-            let mut line = self.line.lock().await;
-            // One that Strander ended is only noticed once something is asked of it.
-            if line.as_ref().is_none_or(unix::Line::is_over) {
-                let new = unix::Line::open(&self.socket, &app).await;
-                *line = Some(new.map_err(|_| NOT_OPEN.to_owned())?);
-            }
-            match line.as_ref() {
-                Some(line) => line.ask(action, arguments),
-                None => return Err(NOT_OPEN.to_owned()),
-            }
+        let action = action.to_owned();
+        let call = |id| FromHelper::Call {
+            id,
+            action,
+            arguments,
         };
-        match answer.wait().await {
+        match self.ask(&app, call).await?.wait().await {
             Some(answer) if answer.is_done => Ok(answer.text),
             Some(answer) => Err(answer.text),
             None => Err("Strander was closed, or AI access was turned off, before it answered. What you asked for may be done or not: look before you do it again.".to_owned()),
+        }
+    }
+
+    #[cfg(unix)]
+    async fn ask(
+        &self,
+        app: &App,
+        says: impl FnOnce(u64) -> FromHelper,
+    ) -> Result<unix::Asked, String> {
+        let mut line = self.line.lock().await;
+        // One that Strander ended is only noticed once something is asked of it.
+        if line.as_ref().is_none_or(unix::Line::is_over) {
+            let new = unix::Line::open(&self.socket, app).await;
+            *line = Some(new.map_err(|_| NOT_OPEN.to_owned())?);
+        }
+        match line.as_ref() {
+            Some(line) => Ok(line.ask(says)),
+            None => Err(NOT_OPEN.to_owned()),
         }
     }
 }
@@ -90,7 +122,6 @@ mod unix {
     use std::path::Path;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-    use serde_json::{Map, Value};
     use strander_agents::wire::{FromHelper, FromStrander, VERSION};
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
     use tokio::net::UnixStream;
@@ -175,7 +206,7 @@ mod unix {
             locked(&self.waiting).is_none()
         }
 
-        pub(super) fn ask(&self, action: &str, arguments: Map<String, Value>) -> Asked {
+        pub(super) fn ask(&self, says: impl FnOnce(u64) -> FromHelper) -> Asked {
             let id = {
                 let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
                 *last += 1;
@@ -185,14 +216,7 @@ mod unix {
             if let Some(all) = locked(&self.waiting).as_mut() {
                 all.insert(id, waits);
             }
-            let action = action.to_owned();
-            self.says
-                .send(FromHelper::Call {
-                    id,
-                    action,
-                    arguments,
-                })
-                .ok();
+            self.says.send(says(id)).ok();
             let (says, waiting) = (self.says.clone(), self.waiting.clone());
             Asked {
                 id,

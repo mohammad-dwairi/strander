@@ -163,6 +163,18 @@ impl Repository {
         Ok(worktrees)
     }
 
+    /// Whether `folder` is in one of the worktrees that this repository names. Nothing is read there, so a repository can name one
+    /// that is not its own: this is for what loses nothing by it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Git is not there or refuses the repository.
+    pub async fn names_worktree_of(&self, folder: &Path) -> Result<bool, GitError> {
+        let git = Program::reading(&self.0).await?;
+        let worktrees = self.named_worktrees(&git).await?;
+        Ok((worktrees.iter()).any(|worktree| folder.starts_with(&worktree.folder)))
+    }
+
     /// The folder of the worktree `id`, once it is sure that it belongs to this repository: that it is named here does not
     /// say so. Whether the person lets Strander read it is for the caller to know.
     ///

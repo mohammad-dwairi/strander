@@ -155,7 +155,7 @@ const HAS: &[(&str, Has)] = &[
     ("read_commit_file", Nothing(HasItsOwnTools)),
     ("read_committed_file", Nothing(HasItsOwnTools)),
     ("read_git_state", Nothing(HasItsOwnTools)),
-    ("read_item", Actions(&["read_item"])),
+    ("read_item", Actions(&["read_item", "read_items"])),
     ("read_last_saved", Actions(&["read_item"])),
     ("read_pull_request", Actions(&["read_pull_request"])),
     (
