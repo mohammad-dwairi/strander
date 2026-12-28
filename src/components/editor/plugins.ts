@@ -8,7 +8,6 @@ import {
   Plugin,
   PluginKey,
   Selection,
-  TextSelection,
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { baseKeymap, chainCommands } from "prosemirror-commands";
@@ -39,6 +38,15 @@ import {
 } from "./commands";
 import styles from "./Editor.module.css";
 import { boxLooks } from "./looks";
+import {
+  cellAt,
+  clearCells,
+  clearSelectedCells,
+  gridIn,
+  pasteGrid,
+  wholeTables,
+} from "./table";
+import { isChart, type TableLook } from "../markdown/tableLooks";
 import { findKinds, type Offer, type Offered } from "./kinds";
 import { chooseLink, links, openLink } from "./links";
 import { marked } from "./marked";
@@ -212,6 +220,8 @@ const hints = (placeholder: string) =>
         const { parent } = $from;
         if (parent.type === nodes.source)
           return around($from.before(), parent, { class: styles.open });
+        const cell = cellAt($from);
+        if (cell) return around(cell.at, cell.table, { class: styles.open });
         const isLine =
           empty &&
           $from.depth === 1 &&
@@ -283,6 +293,16 @@ function paste(
   // Or on a block that is selected as a whole, which it takes the place of.
   const isOnFreeLine =
     $from.depth === 0 || ($from.depth === 1 && $from.parent.content.size === 0);
+  const grid = gridIn(text);
+  const cells = grid && pasteGrid(view.state, grid);
+  if (cells) return view.dispatch(cells);
+  if (cellAt(view.state.selection.$from))
+    // A cell holds one line.
+    return view.dispatch(
+      (clearCells(view.state) ?? view.state.tr)
+        .insertText(text.trim().replace(/\s+/g, " "))
+        .scrollIntoView(),
+    );
   // A link alone goes on in the words around it, and is shown as what it leads to on a line of its own, as `putLink` has it.
   const hasLive =
     options.hasLive && (isOnFreeLine || text.trim().includes("\n"));
@@ -319,6 +339,12 @@ export function clipboardText({ content, openStart, openEnd }: Slice): string {
   }
   const [first] = inner.content;
   if (!first) return "";
+  if (first.type === nodes.table_row)
+    return inner.content
+      .map((row) => row.children.map((cell) => cell.textContent).join("\t"))
+      .join("\n");
+  if (first.type === nodes.table_cell)
+    return inner.content.map((cell) => cell.textContent).join("\t");
   if (first.isInline) return inner.textBetween(0, inner.size, "\n", "\n");
   return writeBlocks(
     first.type === nodes.list_item
@@ -327,7 +353,10 @@ export function clipboardText({ content, openStart, openEnd }: Slice): string {
   );
 }
 
-/** Into the Markdown of a block that is drawn, such as a table: the arrow keys would pass over it. */
+const isDrawnTable = (node?: Node | null) =>
+  node?.type === nodes.table && isChart(node.attrs.look as TableLook | null);
+
+/** Into the Markdown of a block that is drawn, or into the cells of a chart: the arrow keys would pass over it. */
 const enterSource =
   (by: -1 | 1): Command =>
   (state, dispatch, view) => {
@@ -341,11 +370,12 @@ const enterSource =
     }
     const edge = by < 0 ? $head.before(1) : $head.after(1);
     const { nodeBefore, nodeAfter } = state.doc.resolve(edge);
-    if ((by < 0 ? nodeBefore : nodeAfter)?.type !== nodes.source) return false;
+    const node = by < 0 ? nodeBefore : nodeAfter;
+    if (node?.type !== nodes.source && !isDrawnTable(node)) return false;
     const at = by < 0 ? edge - 1 : edge + 1;
     dispatch?.(
       state.tr
-        .setSelection(TextSelection.create(state.doc, at))
+        .setSelection(Selection.near(state.doc.resolve(at), by))
         .scrollIntoView(),
     );
     return true;
@@ -392,6 +422,7 @@ const keys: Record<string, Command> = {
   Backspace: chainCommands(undoInputRule, backspace, baseKeymap.Backspace),
   Tab: indent,
   "Shift-Tab": outdent,
+  Delete: chainCommands(clearSelectedCells, baseKeymap.Delete),
   Escape: selectBlock,
   ArrowDown: chainCommands(walk(1), enterSource(1), (state, dispatch, view) =>
     // Down from the last line of the last block.
@@ -404,7 +435,13 @@ const keys: Record<string, Command> = {
 const presses = new Plugin({
   props: {
     // Typing over a block that is selected whole would take it away.
-    handleTextInput: ({ state }) => state.selection instanceof NodeSelection,
+    handleTextInput(view, _from, _to, text) {
+      const cells = clearCells(view.state);
+      if (cells) view.dispatch(cells.insertText(text));
+      return (
+        cells !== undefined || view.state.selection instanceof NodeSelection
+      );
+    },
     handleDOMEvents: {
       mousedown(view, event) {
         const box = (event.target as Element).closest("[role=checkbox]");
@@ -467,6 +504,7 @@ export const pluginsFor = ({
   focus,
   marked,
   boxLooks,
+  wholeTables,
   hints(placeholder),
   presses,
 ];

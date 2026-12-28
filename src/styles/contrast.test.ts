@@ -11,7 +11,7 @@ function tokensOf(css: string, selector: string): Tokens {
   if (start < 0) throw new Error(`There is no rule for ${selector}.`);
   const rule = css.slice(start, css.indexOf("\n}", start));
   return Object.fromEntries(
-    [...rule.matchAll(/--([a-z-]+): (#[0-9a-f]{6,8});/g)].map((m) => [
+    [...rule.matchAll(/--([a-z\d-]+): (#[0-9a-f]{6,8});/g)].map((m) => [
       m[1],
       m[2],
     ]),
@@ -198,6 +198,11 @@ const pairs: readonly Pair[] = [
     ];
   }),
   ["tip", 3, ["bg-raised"]],
+  ...[1, 2, 3, 4].flatMap((place): Pair[] => [
+    [`chart-${place}`, 3, ["bg-panel"]],
+    [`paper-light-chart-${place}`, 3, ["paper-light"]],
+    [`paper-dark-chart-${place}`, 3, ["paper-dark"]],
+  ]),
   ["paper-light-tip", 3, ["paper-light-raised"]],
   ["paper-dark-tip", 3, ["paper-dark-raised"]],
   // The sign of a warning on the ground of one.

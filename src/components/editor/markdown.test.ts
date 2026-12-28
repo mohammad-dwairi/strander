@@ -95,6 +95,16 @@ and one right after.
   |---|
   | 1 |
 
+<!-- comparison -->
+|   | **Keep \`it\` open** | Pool |
+|:--|:-:|--:|
+| Faster | Yes, a \\| b |
+
+<!--chart:bars-->
+| a | b, ms
+| - | -
+| c | 1 | 2 |
+
 [raft]: https://raft.github.io
 [^1]: A note
     of two lines`;
@@ -192,6 +202,29 @@ describe("a link that stands alone", () => {
     });
 
     expect(doc.child(1).type.name).toBe("paragraph");
+  });
+});
+
+describe("a table", () => {
+  it("should keep what it is shown as, and the side that each column is on", () => {
+    const { doc } = read(
+      "<!--Chart : Bars-->\n| a | b, ms |\n|:--|--:|\n| c | 1 \\| 2 |\n| d |",
+    );
+    doc.check();
+
+    expect(write(doc)).toBe(
+      "<!-- chart: bars -->\n| a | b, ms |\n| :- | -: |\n| c | 1 \\| 2 |\n| d | |",
+    );
+  });
+
+  it.each([
+    ["a comment that says something else", "<!-- chart: pie -->\n| a |\n| - |"],
+    ["a comment on its own", "<!-- comparison -->\n\na"],
+    ["a row with more cells than names", "| a |\n| - |\n| 1 | 2 |"],
+  ])("should be kept as it was written with %s", (_, text) => {
+    const { doc, origins } = read(text);
+    expect(doc.firstChild!.type.name).toBe("source");
+    expect(createWriter(origins)(doc)).toBe(text);
   });
 });
 
@@ -308,7 +341,7 @@ describe("what is written", () => {
       });
     const block = (depth: number): Node => {
       // Only at the top of a text does a new screen start.
-      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 12);
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 13);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -330,6 +363,26 @@ describe("what is written", () => {
         return nodes.live.create({ href, words });
       }
       const body = () => [p(line()), ...(next(2) ? [block(depth + 1)] : [])];
+      if (kind === 12) {
+        const width = 1 + next(3);
+        const aligns = Array.from({ length: width }, () =>
+          pick([null, "left", "center", "right"]),
+        );
+        return nodes.table.create(
+          { look: pick([null, "comparison", "bars", "numbers"]) },
+          Array.from({ length: 1 + next(3) }, (_, row) =>
+            nodes.table_row.create(
+              null,
+              aligns.map((align) =>
+                nodes.table_cell.create(
+                  { isHead: row === 0, align },
+                  next(4) ? line() : [],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
       if (kind === 10)
         return nodes.note.create(
           { kind: pick(["note", "warning"]), fold: pick(["", "-", "+"]) },
@@ -413,6 +466,6 @@ function plain(node: Node): unknown {
           (child[2] as []).length === 0
         ),
     );
-  const { isDone, kind, fold } = node.attrs;
-  return [node.type.name, isDone, kind, fold, children];
+  const { isDone, kind, fold, look } = node.attrs;
+  return [node.type.name, isDone, kind, fold, look, children];
 }

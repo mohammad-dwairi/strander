@@ -20,6 +20,7 @@ import {
 import { Fragment, type Mark, type Node } from "prosemirror-model";
 import { ANSWER } from "../markdown/boxes";
 import { shownAs } from "../markdown/live";
+import { commentOf, lookIn, type TableLook } from "../markdown/tableLooks";
 import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
 import { isList, marks, nodes } from "./schema";
@@ -72,13 +73,17 @@ const options: Options = {
   // The comment that says what a quote is stands right above it.
   join: [
     (one, other) =>
-      one.type === "html" && one.value === ANSWER && other.type === "blockquote"
+      one.type === "html" &&
+      (other.type === "blockquote"
+        ? one.value === ANSWER
+        : other.type === "table" && lookIn(one.value))
         ? 0
         : undefined,
   ],
   extensions: [
     gfmStrikethroughToMarkdown(),
-    gfmTableToMarkdown(),
+    // Another word in one row changes no other row.
+    gfmTableToMarkdown({ tablePipeAlign: false }),
     gfmTaskListItemToMarkdown(),
   ],
   handlers: { text },
@@ -306,6 +311,18 @@ function block(node: Node): RootContent {
         meta: attrs.meta as string | null,
         value: node.textContent,
       };
+    case nodes.table:
+      return {
+        type: "table",
+        align: node.child(0).children.map(({ attrs }) => attrs.align as null),
+        children: node.children.map((row) => ({
+          type: "tableRow",
+          children: row.children.map((cell) => ({
+            type: "tableCell",
+            children: inline(cell),
+          })),
+        })),
+      };
     case nodes.rule:
       return { type: "thematicBreak" };
     case nodes.live: {
@@ -383,6 +400,14 @@ export function createWriter(origins: ReadonlyMap<Node, Origin>) {
       children: [
         ...(node.type === nodes.answer
           ? [{ type: "html", value: ANSWER } as const]
+          : []),
+        ...(node.attrs.look
+          ? [
+              {
+                type: "html",
+                value: commentOf(node.attrs.look as TableLook),
+              } as const,
+            ]
           : []),
         block(node),
       ],

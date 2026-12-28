@@ -48,6 +48,7 @@ import {
 } from "../markdown/live";
 import { type Fold, type NoteKind } from "../markdown/boxes";
 import { hasFacts } from "./looks";
+import { cellBelow, clearSelectedCells, insertTable, nextCell } from "./table";
 import { isBox, isList, marks, nodes, taskAttrs } from "./schema";
 
 /** What a block can be turned into, and what can be put in with "/". */
@@ -65,6 +66,10 @@ export type BlockKind =
   | "warning"
   | "folded-note"
   | "answer"
+  | "table"
+  | "comparison"
+  | "chart"
+  | "key-numbers"
   | "line"
   | "screen-break";
 
@@ -373,6 +378,10 @@ export const turnInto: Record<BlockKind, Command> = {
   warning: note("warning"),
   "folded-note": note("note", "-"),
   answer: box(nodes.answer),
+  table: insertTable("table"),
+  comparison: insertTable("comparison"),
+  chart: insertTable("bars"),
+  "key-numbers": insertTable("numbers"),
   line: insert(nodes.rule),
   "screen-break": insert(nodes.screen_break),
 };
@@ -726,6 +735,7 @@ const splitLine: Command = (state, dispatch) => {
 /** What Return does: another item, task or paragraph, and out of a list or a quote from an empty line. */
 export const enter = chainCommands(
   writeInBlock,
+  cellBelow,
   leaveHead,
   readSigns,
   endCode,
@@ -746,6 +756,7 @@ export const enter = chainCommands(
 
 /** What Backspace does at the start of a line that is more than text: it is text again. */
 export const backspace: Command = (state, dispatch) => {
+  if (clearSelectedCells(state, dispatch)) return true;
   const { $from, empty } = state.selection;
   if (!empty || $from.parentOffset > 0) return false;
   const { parent } = $from;
@@ -771,12 +782,14 @@ export const backspace: Command = (state, dispatch) => {
 
 /** Tab in a list never leaves the text, also when the item cannot go deeper. Elsewhere it goes on to the next field. */
 export const indent: Command = (state, dispatch) => {
+  if (nextCell(1)(state, dispatch)) return true;
   if (!itemAround(state.selection.$from)) return false;
   sinkListItem(nodes.list_item)(state, dispatch);
   return true;
 };
 
 export const outdent: Command = (state, dispatch) => {
+  if (nextCell(-1)(state, dispatch)) return true;
   const around = itemAround(state.selection.$from);
   if (!around) return false;
   // One that is not in another item stays in its list.
@@ -785,6 +798,7 @@ export const outdent: Command = (state, dispatch) => {
 };
 
 export const breakLine: Command = chainCommands(
+  cellBelow,
   newlineInCode,
   (state, dispatch) =>
     state.selection.$from.parent.type === nodes.note_title &&

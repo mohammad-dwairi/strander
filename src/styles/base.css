@@ -118,6 +118,10 @@ body {
   --line-field: var(--paper-light-field);
   --accent: var(--paper-light-accent);
   --tip: var(--paper-light-tip);
+  --chart-1: var(--paper-light-chart-1);
+  --chart-2: var(--paper-light-chart-2);
+  --chart-3: var(--paper-light-chart-3);
+  --chart-4: var(--paper-light-chart-4);
   --canvas-yellow: var(--paper-light-note-line);
   --canvas-yellow-ground: var(--paper-light-note);
 }
@@ -139,6 +143,10 @@ body {
   --line-field: var(--paper-dark-field);
   --accent: var(--paper-dark-accent);
   --tip: var(--paper-dark-tip);
+  --chart-1: var(--paper-dark-chart-1);
+  --chart-2: var(--paper-dark-chart-2);
+  --chart-3: var(--paper-dark-chart-3);
+  --chart-4: var(--paper-dark-chart-4);
   --canvas-yellow: var(--paper-dark-note-line);
   --canvas-yellow-ground: var(--paper-dark-note);
 }
