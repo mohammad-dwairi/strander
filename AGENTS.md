@@ -252,6 +252,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
   every two seconds, and follows the disk while nothing is typed in it. Otherwise the person chooses which text stays, and
   neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
+- **Which codebase a file belongs to** stands on its tab, `index.ts · api`, once the project has several, and never where there is only one. Above every
+  file, also above what was changed in one, is the way to it from its codebase, `features/code/FilePath.tsx`. Both name the codebase of that file, which need not be the open one.
 - **A link to a file of the code** is an ordinary link of Markdown in a plan, a document or a scratch, `strander://code/shop/src/Price.java`: the name of the folder
   of a codebase of the project, and the way in it, percent-encoded, `components/markdown/fileLinks.ts`. So other programs show it as a link, it says what it leads to, and it
   holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. A press on it, or ⌥⏎ in it, opens the

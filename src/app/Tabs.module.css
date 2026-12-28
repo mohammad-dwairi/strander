@@ -25,6 +25,11 @@
   min-width: 108px;
 }
 
+/* Room for a part of both, the name and what it belongs to. */
+.tab[data-long][data-of]:not([data-open]) {
+  min-width: 180px;
+}
+
 .tab:hover {
   background: var(--bg-row-hover);
 }
@@ -69,6 +74,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* It is cut only when it is long itself, because a letter or two of it say nothing. */
+.of {
+  flex: none;
+  max-width: 72px;
+  margin-left: -3px;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.tab[data-open] .of {
+  max-width: 96px;
 }
 
 .close {

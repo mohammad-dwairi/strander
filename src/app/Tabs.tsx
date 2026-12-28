@@ -10,6 +10,8 @@ export interface Tab {
   readonly id: string;
   readonly icon: ReactNode;
   readonly title: string;
+  /** What it belongs to, such as the codebase of a file, where the name alone does not say it. */
+  readonly of?: string;
   readonly isDocument?: boolean;
   /** What was done to the file since the last commit, which colours its name. */
   readonly change?: string;
@@ -17,6 +19,10 @@ export interface Tab {
 
 /** A name with more letters than this is still known when its end is cut off. */
 const LONG = 10;
+/** The same with what it belongs to, which needs room too. */
+const LONG_WITH_OF = 18;
+
+const nameOf = ({ title, of }: Tab) => (of ? `${title} · ${of}` : title);
 
 export interface TabsProps {
   readonly tabs: readonly Tab[];
@@ -42,7 +48,7 @@ export function Tabs({
   onPresent,
 }: TabsProps) {
   const order = useTabOrder({
-    tabs: tabs.map(({ id, title }) => ({ id, name: title })),
+    tabs: tabs.map((tab) => ({ id: tab.id, name: nameOf(tab) })),
     onMove,
     menuStart: (id) =>
       tabs.some((tab) => tab.id === id && tab.isDocument) && (
@@ -77,32 +83,39 @@ export function Tabs({
           Home
         </Button>
       </span>
-      {tabs.map(({ id, icon, title, change }) => (
-        <span
-          key={id}
-          {...order.tab(id, styles.tab)}
-          data-open={id === openId || undefined}
-          data-long={title.length > LONG || undefined}
-        >
-          <Button
-            aria-current={id === openId ? "page" : undefined}
-            className={styles.name}
-            onPress={() => onOpen(id)}
+      {tabs.map((tab) => {
+        const { id, icon, title, of, change } = tab;
+        return (
+          <span
+            key={id}
+            {...order.tab(id, styles.tab)}
+            data-open={id === openId || undefined}
+            data-long={
+              nameOf(tab).length > (of ? LONG_WITH_OF : LONG) || undefined
+            }
+            data-of={of && true}
           >
-            {icon}
-            <span className={styles.title} data-change={change}>
-              {title}
-            </span>
-          </Button>
-          <Button
-            aria-label={`Close ${title}`}
-            className={styles.close}
-            onPress={() => onClose(id)}
-          >
-            <Icon name="close" />
-          </Button>
-        </span>
-      ))}
+            <Button
+              aria-current={id === openId ? "page" : undefined}
+              className={styles.name}
+              onPress={() => onOpen(id)}
+            >
+              {icon}
+              <span className={styles.title} data-change={change}>
+                {title}
+              </span>
+              {of && <span className={styles.of}> · {of}</span>}
+            </Button>
+            <Button
+              aria-label={`Close ${nameOf(tab)}`}
+              className={styles.close}
+              onPress={() => onClose(id)}
+            >
+              <Icon name="close" />
+            </Button>
+          </span>
+        );
+      })}
       {order.over}
     </nav>
   );
