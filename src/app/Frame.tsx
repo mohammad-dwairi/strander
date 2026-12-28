@@ -1755,7 +1755,7 @@ export function Frame({
           onMoved={(what) => {
             const ids = itemsOf(folderList, itemList, what);
             ids.forEach(writings.drop);
-            places.closeItems(ids);
+            closeItems(ids);
           }}
           onClose={() => setTask(undefined)}
         />
