@@ -6,7 +6,7 @@ import {
 } from "prosemirror-inputrules";
 import type { MarkType } from "prosemirror-model";
 import type { Command, EditorState, Transaction } from "prosemirror-state";
-import { fileOf } from "../markdown/fileLinks";
+import { isOwn } from "../markdown/live";
 import { webAddress } from "../markdown/webAddress";
 import { turnInto } from "./commands";
 import type { Level } from "./kinds";
@@ -44,7 +44,7 @@ class RegExpRule extends InputRule {
 const link = new InputRule(
   /\[([^[\]]+)\]\(([^\s()]+)\)$/,
   (state, [, words, href], start, end) =>
-    webAddress(href) || fileOf(href)
+    webAddress(href) || isOwn(href)
       ? state.tr.replaceWith(
           start,
           end,

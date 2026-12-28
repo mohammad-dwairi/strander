@@ -1,7 +1,7 @@
 //! What was written in Strander, found by its words.
 
 use serde::Deserialize;
-use strander_core::records::{FoundRecords, Records};
+use strander_core::records::{FoundRecord, FoundRecords, Records};
 use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
@@ -36,4 +36,26 @@ pub async fn find_records(
     Ok(records
         .search_in(args.workspace_id, args.project_id, args.sought, MOST)
         .await?)
+}
+
+/// What a link in a text names: a project, an item, a tracker or a ticket.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct RecordOfWorkspace {
+    /// The workspace of the text. What another one has is not found.
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[ts(type = "string")]
+    id: Id,
+}
+
+/// Where a record is and what it is called by now, or nothing when there is none.
+#[tauri::command]
+pub async fn look_up_record(
+    records: State<'_, Records>,
+    args: Checked<RecordOfWorkspace>,
+) -> Result<Option<FoundRecord>, CommandError> {
+    let Checked(args) = args;
+    Ok(records.look_up(args.workspace_id, args.id).await?)
 }

@@ -1,11 +1,13 @@
 import type {
   ListItem,
   Node as Syntax,
+  Paragraph,
   PhrasingContent,
   Root,
   RootContent,
 } from "mdast";
 import type { Mark, Node } from "prosemirror-model";
+import { isLive } from "../markdown/live";
 import { isScreenBreak } from "../markdown/screens";
 import { marks, nodes, schema, taskAttrs } from "./schema";
 
@@ -28,6 +30,8 @@ export interface Opened {
 export interface ReadOptions {
   /** Whether each line of a paragraph stays one, as it does in a text that was never written as Markdown. */
   readonly keepsLines: boolean;
+  /** Whether a link that stands alone is drawn as what it leads to, when Strander has that. */
+  readonly hasLive: boolean;
 }
 
 /** A block that has more in it than the editor can hold. It is kept whole as it was written. */
@@ -35,11 +39,29 @@ class NoPlace extends Error {}
 
 const drawsNothing = ["definition", "footnoteDefinition", "html"];
 
+/** The words of a link without the signs of their marks. */
+const wordsOf = (node: PhrasingContent): string =>
+  "children" in node
+    ? node.children.map(wordsOf).join("")
+    : "value" in node
+      ? node.value
+      : ("alt" in node && node.alt) || " ";
+
+/** A paragraph that is nothing but a link to something of Strander. */
+function linkAlone({ children }: Paragraph) {
+  const [link, ...others] = children;
+  if (link?.type !== "link" || others.length > 0 || !isLive(link.url))
+    return undefined;
+  const { url: href, title = null } = link;
+  const words = wordsOf(link).replace(/\s+/g, " ").trim();
+  return nodes.live.create({ href, words, title });
+}
+
 /** Reads what the parser of Strander's Markdown made of a text into what the editor shows. */
 export function open(
   text: string,
   { children }: Root,
-  { keepsLines }: ReadOptions,
+  { keepsLines, hasLive }: ReadOptions,
 ): Opened {
   const start = (node: Syntax) => node.position!.start.offset!;
   const end = (node: Syntax) => node.position!.end.offset!;
@@ -119,11 +141,14 @@ export function open(
 
   function block(node: RootContent, isInside: boolean): Node {
     switch (node.type) {
-      case "paragraph":
+      case "paragraph": {
+        const alone = hasLive && !isInside ? linkAlone(node) : undefined;
+        if (alone) return alone;
         return nodes.paragraph.create(
           null,
           inline(node.children, [], isInside),
         );
+      }
       case "heading":
         return nodes.heading.create(
           { level: node.depth },

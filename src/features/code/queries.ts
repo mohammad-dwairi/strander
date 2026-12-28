@@ -93,8 +93,12 @@ export function useCodeFolders(
   });
 }
 
-/** The text of a file as the disk has it, to look at alone. */
-export function useCodeText(codebase: CodebaseOfProject, path?: string) {
+/** The text of a file as the disk has it, to look at alone, and once more every few seconds where it stays in sight. */
+export function useCodeText(
+  codebase: CodebaseOfProject,
+  path?: string,
+  { isWatched = false }: { readonly isWatched?: boolean } = {},
+) {
   return useQuery({
     queryKey: ["code-text", codebase.id, path],
     queryFn:
@@ -108,6 +112,7 @@ export function useCodeText(codebase: CodebaseOfProject, path?: string) {
             });
             return { path, text: file!.text };
           },
+    refetchInterval: isWatched && LINKS_AGAIN,
     // The text of the file before stays until that of this one is there.
     placeholderData: keepPreviousData,
     gcTime: 0,

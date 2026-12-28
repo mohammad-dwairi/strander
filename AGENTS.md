@@ -227,9 +227,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   neither is written over before. A save names the state that it was typed on, and the core refuses it on any other.
 - **A link to a file of the code** is an ordinary link of Markdown in a plan, a document or a scratch, `strander://code/shop/src/Price.java`: the name of the folder
   of a codebase of the project, and the way in it, percent-encoded, `components/markdown/fileLinks.ts`. So other programs show it as a link, it says what it leads to, and it
-  holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. It is chosen under "/" or with ⌘K. A press on it, or ⌥⏎ in it, opens the
+  holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. A press on it, or ⌥⏎ in it, opens the
   tab of the file. When the file is gone, or no such codebase is linked, the link says so: it is looked for every five seconds while the item is on screen. What follows "?" or "#" is
-  left for later. An app writes one itself, and `get_context` says what it starts with.
+  left for later, but `as=link` below. An app writes one itself, and `get_context` says what it starts with.
+- **A link to what is in Strander** is one too: `strander://item/`, `tracker/`, `ticket/` or `project/` and the id, `components/markdown/recordLinks.ts`. Its words are the name
+  that it had when it was linked, and stay. When it has another one by now, or is gone, the link says so. It is looked up in the workspace of the text alone, `look_up_record`.
+- **A live part** is a link to what is in Strander or to a file that stands alone in its paragraph, at the top of a text, `components/markdown/live.ts`: it is drawn as what it leads
+  to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. The person makes one of the other with "Show as link" and "Show as card", and `?as=link` in
+  the address says that one alone stays a link. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
+  of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `recordLinks.ts`, `LiveRecord.tsx` and `rowOf` in `LinkPicker.tsx`.
+- **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
+  the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
   whole workspace with what is Personal, and it says so at its foot. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.
@@ -474,8 +482,8 @@ the browser for a page of GitHub.
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
 - Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
-  followed, and no image is loaded. One link can be: to a file of a codebase of the project, when the person presses it, and only in an item and once the core said that the file is
-  there. It opens the tab of the file in Strander and nothing else: no app, no browser and no command. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
+  followed, and no image is loaded. Two kinds of link can be: to a file of a codebase of the project, and to an item, a tracker, a ticket or a project of the same workspace, when the person presses it, and only in an item and once the core said that it is
+  there. It opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.

@@ -56,8 +56,6 @@ export interface FileLinks {
   readonly ask: (files: readonly string[]) => void;
   /** Shows a file in Strander. */
   readonly open: (file: string) => void;
-  /** Lets the person choose a file, or gives nothing. Without a codebase there is none to choose. */
-  readonly choose?: () => Promise<string | undefined>;
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */

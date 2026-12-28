@@ -13,7 +13,6 @@ import {
 } from "../components/markdown/fileLinks";
 import { type CodePlace, codebaseName } from "../features/code/places";
 import { useLinkedFiles } from "../features/code/queries";
-import { FilePicker } from "../features/search/FilePicker";
 import type { Codebase } from "../ipc/types/Codebase";
 import type { ItemsOfPlace } from "../ipc/types/ItemsOfPlace";
 
@@ -33,7 +32,6 @@ export function FileLinks({
   children,
 }: FileLinksProps) {
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
-  const [choice, setChoice] = useState<{ end: (file?: string) => void }>();
   const known = useLinkedFiles(workspaceId, projectId, codebases, asked);
   const openNow = useRef<Links["open"]>(undefined);
   useLayoutEffect(() => {
@@ -56,7 +54,6 @@ export function FileLinks({
       ),
     [],
   );
-  const canChoose = projectId !== null && !!codebases?.length;
   const links = useMemo<Links>(() => {
     const states = new Map<string, FileState>();
     // Outside a project no codebase is linked.
@@ -76,30 +73,7 @@ export function FileLinks({
       states,
       ask,
       open: (file) => openNow.current?.(file),
-      ...(canChoose && {
-        choose: () =>
-          new Promise<string | undefined>((resolve) =>
-            setChoice({
-              end: (file) => {
-                setChoice(undefined);
-                resolve(file);
-              },
-            }),
-          ),
-      }),
     };
-  }, [asked, ask, canChoose, codebases, known, projectId]);
-  return (
-    <FileLinksContext value={links}>
-      {children}
-      {choice && projectId && codebases && (
-        <FilePicker
-          place={{ workspaceId, projectId }}
-          codebases={codebases}
-          onPick={choice.end}
-          onClose={() => choice.end()}
-        />
-      )}
-    </FileLinksContext>
-  );
+  }, [asked, ask, codebases, known, projectId]);
+  return <FileLinksContext value={links}>{children}</FileLinksContext>;
 }

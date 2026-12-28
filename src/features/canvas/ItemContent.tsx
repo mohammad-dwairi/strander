@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { Markdown } from "../../components/markdown/Markdown";
 import type { Canvas } from "../../ipc/types/Canvas";
+import type { CanvasNode } from "../../ipc/types/CanvasNode";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
+import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { PlanDraft } from "../items/draft";
 import { draftOf } from "../items/draft";
 import { ContentForm } from "../items/ItemForm";
 import { sectionWords } from "../items/kindWords";
-import { useItem } from "../items/queries";
+import { useItem, useItems } from "../items/queries";
 import { useWriting } from "../items/useWriting";
 import type { Writings } from "../items/writings";
 import { errorWords } from "../words";
@@ -16,10 +18,16 @@ import { boundsOf, curveBetween, endsOf } from "./geometry";
 export interface ItemContentProps {
   readonly place: ItemOfPlace;
   readonly writings: Writings;
+  /** Whether a canvas has its words, where it is large enough for some of them to be read. */
+  readonly hasWords?: boolean;
 }
 
 /** What an item says, as it is now, also when it is being written elsewhere in the window. */
-export function ItemContent({ place, writings }: ItemContentProps) {
+export function ItemContent({
+  place,
+  writings,
+  hasWords = false,
+}: ItemContentProps) {
   const { data: item, error } = useItem(place);
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(
     place.id,
@@ -28,7 +36,8 @@ export function ItemContent({ place, writings }: ItemContentProps) {
   if (!draft)
     return error && <p className={styles.nothing}>{errorWords(error)}</p>;
   const { content } = draft;
-  if (content.kind === "canvas") return <SmallBoard canvas={content} />;
+  if (content.kind === "canvas")
+    return <SmallBoard canvas={content} place={place} hasWords={hasWords} />;
   if (content.kind === "plan") return <PlanText plan={content} />;
   return content.text ? (
     <Markdown text={content.text} level={2} />
@@ -103,8 +112,38 @@ function PlanText({ plan }: { readonly plan: PlanDraft }) {
   );
 }
 
-/** Another canvas, small and whole. Nothing on it can be read, but where things are is seen. */
-function SmallBoard({ canvas: { nodes, edges } }: { readonly canvas: Canvas }) {
+/** The words of a node without the signs of Markdown at the start of its lines and around its words. */
+function wordsOf(node: CanvasNode, items?: readonly ItemSummary[]) {
+  switch (node.type) {
+    case "text":
+    case "page":
+      return node.text
+        .replace(/^[ \t]*(#{1,6}|[-*+>]|\d+\.)[ \t]+/gm, "")
+        .replace(/\*\*|~~|`/g, "")
+        .slice(0, 400);
+    case "group":
+      return node.label;
+    case "shape":
+      return node.name;
+    case "item":
+      return items?.find(({ id }) => id === node.itemId)?.title ?? "";
+  }
+}
+
+/** Another canvas, small and whole: where things are is seen, and their words where these are asked for. */
+function SmallBoard({
+  canvas: { nodes, edges },
+  place,
+  hasWords,
+}: {
+  readonly canvas: Canvas;
+  readonly place: ItemOfPlace;
+  readonly hasWords: boolean;
+}) {
+  const items = useItems(
+    place.workspaceId,
+    hasWords ? place.projectId : undefined,
+  );
   const all = boundsOf(nodes);
   if (!all) return <p className={styles.nothing}>Nothing is on it yet.</p>;
   const boxes = new Map(nodes.map((node) => [node.id, node]));
@@ -125,16 +164,27 @@ function SmallBoard({ canvas: { nodes, edges } }: { readonly canvas: Canvas }) {
         .toSorted(
           (a, b) => Number(b.type === "group") - Number(a.type === "group"),
         )
-        .map(({ id, type, colour, x, y, width, height }) => (
-          <rect
-            key={id}
-            data-type={type}
-            data-colour={colour ?? undefined}
-            className={styles.box}
-            {...{ x, y, width, height }}
-            rx="8"
-          />
-        ))}
+        .map((node) => {
+          const { id, type, colour, x, y, width, height } = node;
+          const words = hasWords && wordsOf(node, items.data);
+          return (
+            <g key={id} data-colour={colour ?? undefined}>
+              <rect
+                data-type={type}
+                className={styles.box}
+                {...{ x, y, width, height }}
+                rx="8"
+              />
+              {words && (
+                <foreignObject {...{ x, y, width, height }}>
+                  <p data-type={type} className={styles.words}>
+                    {words}
+                  </p>
+                </foreignObject>
+              )}
+            </g>
+          );
+        })}
       {edges.map((edge) => {
         const ends = endsOf(
           edge,

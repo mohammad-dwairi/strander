@@ -6,21 +6,19 @@ import {
   PluginKey,
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
-import {
-  fileAddress,
-  type FileLinks,
-  fileOf,
-  nameOfFile,
-  noteOf,
-} from "../markdown/fileLinks";
+import { type FileLinks, fileOf, noteOf } from "../markdown/fileLinks";
+import type { Live } from "../markdown/live";
+import { noteOfRecord, recordAt } from "../markdown/recordLinks";
 import { webAddress } from "../markdown/webAddress";
-import { linkAt, setLink } from "./commands";
+import { linkAt, putLink } from "./commands";
 import styles from "./Editor.module.css";
 import { marks } from "./schema";
 
 interface Links {
   /** What the links to files can do, where they can do something. */
   readonly files?: FileLinks;
+  /** The same for the links to records. */
+  readonly live?: Live;
   readonly shown: DecorationSet;
 }
 
@@ -52,7 +50,7 @@ export const linkedFiles = (doc: Node) =>
   linksIn(doc).flatMap(({ href }) => fileOf(href) ?? []);
 
 /** Where links lead to, after their words, as in a text that is only read. */
-function draw(doc: Node, files?: FileLinks) {
+function draw(doc: Node, files?: FileLinks, live?: Live) {
   const shown: Decoration[] = [];
   for (const { from, to, href, words } of linksIn(doc)) {
     const file = fileOf(href);
@@ -67,6 +65,17 @@ function draw(doc: Node, files?: FileLinks) {
             class: styles.file,
             "data-file": file,
             title: `Open ${file} (⌥⏎)`,
+          }),
+        );
+    } else if (recordAt(href)) {
+      const name = live?.names.get(href);
+      text = noteOfRecord(words, name);
+      if (name)
+        shown.push(
+          Decoration.inline(from, to, {
+            class: styles.file,
+            "data-record": href,
+            title: `Open ${name} (⌥⏎)`,
           }),
         );
     } else if (address && address !== words && address !== `${words}/`)
@@ -88,64 +97,69 @@ function draw(doc: Node, files?: FileLinks) {
   return DecorationSet.create(doc, shown);
 }
 
-/** Shows the file of the link that the cursor is in. */
-export const openFile: Command = (state, dispatch) => {
-  const file = fileOf(linkAt(state)?.href);
+/** The addresses of the records that the links of a text lead to. */
+export const linkedRecords = (doc: Node) =>
+  linksIn(doc).flatMap(({ href }) => (recordAt(href) ? [href] : []));
+
+/** Shows the file or the record of the link that the cursor is in. */
+export const openLink: Command = (state, dispatch) => {
+  const href = linkAt(state)?.href;
+  const live = liveIn(state);
+  if (href && live?.names.get(href)) {
+    if (dispatch) live.open(href);
+    return true;
+  }
+  const file = fileOf(href);
   const files = filesOf(state);
   if (!file || files?.states.get(file) !== "there") return false;
   if (dispatch) files.open(file);
   return true;
 };
 
-/** Says where links lead. One to a file of the code opens it when it is pressed, and no other leads anywhere. */
+/** Says where links lead. One to a file of the code or to a record opens it when it is pressed, and no other leads anywhere. */
 export const links = new Plugin<Links>({
   key: linksKey,
   state: {
     init: (_, { doc }) => ({ shown: draw(doc) }),
     apply(tr, before) {
-      const change = tr.getMeta(linksKey) as Pick<Links, "files"> | undefined;
+      const change = tr.getMeta(linksKey) as
+        Pick<Links, "files" | "live"> | undefined;
       if (!change && !tr.docChanged) return before;
-      const { files } = change ?? before;
-      return { files, shown: draw(tr.doc, files) };
+      const { files, live } = change ?? before;
+      return { files, live, shown: draw(tr.doc, files, live) };
     },
   },
   props: {
     decorations: (state) => linksKey.getState(state)?.shown,
     handleClick(view, _, event) {
       const isPlain = event.button === 0 && !event.shiftKey;
-      const file = (event.target as Element).closest<HTMLElement>("[data-file]")
-        ?.dataset.file;
-      if (!isPlain || !file) return false;
-      filesOf(view.state)?.open(file);
+      const { file, record } =
+        (event.target as Element).closest<HTMLElement>(
+          "[data-file], [data-record]",
+        )?.dataset ?? {};
+      if (!isPlain || !(file || record)) return false;
+      if (file) filesOf(view.state)?.open(file);
+      else liveIn(view.state)?.open(record!);
       return true;
     },
   },
 });
 
-/** Says what the links to files can do from now on. */
-export function setFiles(view: EditorView, files?: FileLinks) {
-  if (filesOf(view.state) !== files)
-    view.dispatch(view.state.tr.setMeta(linksKey, { files }));
+/** Says what the links can do from now on. */
+export function setLinks(view: EditorView, files?: FileLinks, live?: Live) {
+  const before = linksKey.getState(view.state);
+  if (before?.files !== files || before?.live !== live)
+    view.dispatch(view.state.tr.setMeta(linksKey, { files, live }));
 }
 
-/** Whether there is a file to choose. */
-export const hasFiles = (state: EditorState) =>
-  filesOf(state)?.choose !== undefined;
+/** What the links to what is in Strander can do in a text. */
+export const liveIn = (state: EditorState) => linksKey.getState(state)?.live;
 
-/** Lets the person choose a file, and links the selected words to it, or its name. */
-export async function chooseFile(view: EditorView) {
-  const file = await filesOf(view.state)?.choose?.();
+/** Lets the person choose what to link to, and links the selected words to it, or its name. */
+export async function chooseLink(view: EditorView) {
+  const link = await liveIn(view.state)?.choose(linkAt(view.state)?.href);
+  // The person can be elsewhere by then.
   if (view.isDestroyed) return;
-  if (file) {
-    const href = fileAddress(file);
-    if (!setLink(href)(view.state, view.dispatch)) {
-      const words = view.state.schema.text(nameOfFile(file), [
-        marks.link.create({ href }),
-      ]);
-      view.dispatch(
-        view.state.tr.replaceSelectionWith(words, false).scrollIntoView(),
-      );
-    }
-  }
+  if (link) putLink(link)(view.state, view.dispatch);
   view.focus();
 }

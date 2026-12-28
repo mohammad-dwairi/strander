@@ -179,6 +179,24 @@
   cursor: text;
 }
 
+.live {
+  user-select: none;
+  white-space: normal;
+}
+
+/* In sight once the part is what the person is at, beside it, so that nothing moves for it. */
+.asLink {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  padding-left: 6px;
+  opacity: 0;
+}
+
+.live:is(:hover, :focus-within, :global(.ProseMirror-selectednode)) .asLink {
+  opacity: 1;
+}
+
 .handle {
   position: absolute;
   left: 4px;

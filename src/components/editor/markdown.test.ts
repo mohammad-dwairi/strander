@@ -7,7 +7,7 @@ import { marks, nodes, schema, taskAttrs } from "./schema";
 import { createWriter } from "./write";
 
 const read = (text: string, keepsLines = false) =>
-  open(text, readSyntax(text), { keepsLines });
+  open(text, readSyntax(text), { keepsLines, hasLive: true });
 const write = (doc: Node) => createWriter(new Map())(doc);
 
 const everything = `# A title
@@ -126,6 +126,45 @@ describe("a text that is opened", () => {
   });
 });
 
+const href = "strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+
+describe("a link that stands alone", () => {
+  const live = `Before\n\n[Load *test*](<${href}>  "Why")\n\nAfter`;
+
+  it("should be a live part, and stay as it was written", () => {
+    const { doc, origins } = read(live);
+
+    const { type, attrs } = doc.child(1);
+    expect(type.name).toBe("live");
+    expect(attrs).toEqual({ href, words: "Load test", title: "Why" });
+    expect(createWriter(origins)(doc)).toBe(live);
+  });
+
+  it.each([
+    `See [it](${href})`,
+    `[it](${href}) and [that](${href})`,
+    `- [it](${href})`,
+    `> [it](${href})`,
+    "[it](https://web.invalid/)",
+    "[it](strander://nothing/of/that)",
+  ])("should be a link in %s", (text) => {
+    const { doc } = read(text);
+
+    doc.descendants(({ type }) => {
+      expect(type.name).not.toBe("live");
+    });
+  });
+
+  it("should be a link in a text that shows none", () => {
+    const { doc } = open(live, readSyntax(live), {
+      keepsLines: false,
+      hasLive: false,
+    });
+
+    expect(doc.child(1).type.name).toBe("paragraph");
+  });
+});
+
 describe("what is written", () => {
   const p = (...content: (Node | Node[])[]) =>
     nodes.paragraph.create(null, content.flat());
@@ -200,7 +239,7 @@ describe("what is written", () => {
       });
     const block = (depth: number): Node => {
       // Only at the top of a text does a new screen start.
-      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 9);
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 10);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -217,6 +256,10 @@ describe("what is written", () => {
       if (kind === 5) return nodes.code_block.create(null, t("``` a\n  b\n"));
       if (kind === 6) return nodes.rule.create();
       if (kind === 8) return nodes.screen_break.create();
+      if (kind === 9) {
+        const words = pick(["Checkout", "a [b] *c* `d`", "<x> & 1. y", href]);
+        return nodes.live.create({ href, words });
+      }
       return p(line());
     };
     const failures: string[] = [];
@@ -270,6 +313,8 @@ function plain(node: Node): unknown {
     }
     return [node.type.name, node.attrs.level, pieces.filter(([text]) => text)];
   }
+  if (node.type === nodes.live)
+    return [node.type.name, node.attrs.href, node.attrs.words];
   const children = node.content.content
     .map(plain)
     .filter(

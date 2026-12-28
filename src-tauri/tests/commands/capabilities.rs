@@ -102,6 +102,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-list-trackers",
         "allow-list-workspaces",
         "allow-list-worktrees",
+        "allow-look-up-record",
         "allow-move-folder",
         "allow-move-item",
         "allow-note-open",

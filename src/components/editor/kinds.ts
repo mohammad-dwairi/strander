@@ -14,14 +14,15 @@ export interface Kind {
   readonly also: string;
 }
 
-/** A link to a file of the code, which is no block and is chosen first. */
-export type FileKind = Omit<Kind, "id"> & { readonly id: "file" };
+/** A link, which is no block. What it leads to is chosen first. */
+export type LinkKind = Omit<Kind, "id"> & { readonly id: "link" };
 
-const file: FileKind = {
-  id: "file",
-  name: "Link to a file",
+const link: LinkKind = {
+  id: "link",
+  name: "Link",
   icon: "link",
-  also: "code source",
+  typed: "⌘K",
+  also: "tracker ticket canvas plan document project file web address live card",
 };
 
 const kinds: readonly Kind[] = [
@@ -103,24 +104,27 @@ const inSection = kinds
 
 export const kindsFor = (level: Level) => (level === 2 ? kinds : inSection);
 
+/** What "/" lists. */
+export type Offered = Kind | LinkKind;
+
 /** What "/" looks through. */
 export interface Offer {
   readonly level: Level;
   readonly hasScreens: boolean;
-  /** Whether there is code to link to. */
-  readonly hasFiles?: boolean;
+  /** Whether its links can lead to what is in Strander. */
+  readonly hasLive: boolean;
 }
 
 /** The kinds whose name, or another word for it, has a word that starts with what is typed. */
 export function findKinds(
-  { level, hasScreens, hasFiles }: Offer,
+  { level, hasScreens, hasLive }: Offer,
   query: string,
-): readonly (Kind | FileKind)[] {
+): readonly Offered[] {
   const wanted = query.trim().toLowerCase();
-  const all = [
+  const all: readonly Offered[] = [
     ...kindsFor(level),
     ...(hasScreens ? [screenBreak] : []),
-    ...(hasFiles ? [file] : []),
+    ...(hasLive ? [link] : []),
   ];
   return all.filter(({ name, also }) =>
     ` ${name} ${also}`.toLowerCase().includes(` ${wanted}`),

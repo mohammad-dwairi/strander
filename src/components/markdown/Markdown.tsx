@@ -1,4 +1,4 @@
-import type { Root } from "hast";
+import type { ElementContent, Root } from "hast";
 import {
   Component,
   type ComponentProps,
@@ -15,6 +15,8 @@ import ReactMarkdown, {
 } from "react-markdown";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
+import { isLive, LiveContext, type LivePart } from "./live";
+import { noteOfRecord, recordAt } from "./recordLinks";
 import { FileLinksContext, fileOf, noteOf } from "./fileLinks";
 import styles from "./Markdown.module.css";
 import { useTree } from "./useTree";
@@ -74,9 +76,36 @@ function FileLink({ file, children }: { file: string; children: ReactNode }) {
   );
 }
 
-/** Keeps the addresses of files of the code too, which `Address` would not show and nothing else follows. */
+/** The words of a link to a record, which open it where the text may do so and the record is there. */
+function RecordLink({ href, children }: { href: string; children: ReactNode }) {
+  const live = use(LiveContext);
+  const ask = live?.ask;
+  useEffect(() => ask?.([href]), [ask, href]);
+  const state = live?.names.get(href);
+  const words = typeof children === "string" ? children : "";
+  return (
+    <>
+      {live && state ? (
+        <button
+          type="button"
+          title={`Open ${state}`}
+          className={styles.file}
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={() => live.open(href)}
+        >
+          {children}
+        </button>
+      ) : (
+        children
+      )}
+      <span className={styles.address}>{noteOfRecord(words, state)}</span>
+    </>
+  );
+}
+
+/** Keeps the addresses of Strander's own too, which `Address` would not show and nothing else follows. */
 const urlTransform = (url: string) =>
-  fileOf(url) ? url : defaultUrlTransform(url);
+  isLive(url) ? url : defaultUrlTransform(url);
 
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
 const elements: Components = {
@@ -86,6 +115,8 @@ const elements: Components = {
     if (dataFootnoteRef) return children;
     const file = fileOf(href);
     if (file) return <FileLink file={file}>{children}</FileLink>;
+    if (href && recordAt(href))
+      return <RecordLink href={href}>{children}</RecordLink>;
     return <Address to={href}>{children}</Address>;
   },
   img: ({ src, alt }: Props<"img">) => (
@@ -135,8 +166,38 @@ function headingOf(depth: number) {
   };
 }
 
+/** The paragraphs that stand in no other block. */
+const Tops = createContext<ReadonlySet<unknown>>(new Set());
+
+/** A paragraph, or what it leads to when it is a link alone. */
+function Paragraph({ node, children }: Props<"p">) {
+  const live = use(LiveContext);
+  const isTop = use(Tops).has(node);
+  const part = live && isTop ? linkAlone(node) : undefined;
+  return (part && live?.draw(part)) ?? <p>{children}</p>;
+}
+
+/** The link that a paragraph is, when nothing else is in it. */
+function linkAlone(node: Props<"p">["node"]): LivePart | undefined {
+  const [link, ...others] = node?.children ?? [];
+  if (link?.type !== "element" || link.tagName !== "a" || others.length > 0)
+    return undefined;
+  const { href } = link.properties;
+  return typeof href === "string" && isLive(href)
+    ? { href, words: wordsOf(link).trim() }
+    : undefined;
+}
+
+const wordsOf = (node: ElementContent): string =>
+  node.type === "element"
+    ? node.children.map(wordsOf).join("")
+    : node.type === "text"
+      ? node.value
+      : "";
+
 const components: Components = {
   ...elements,
+  p: Paragraph,
   h1: headingOf(1),
   h2: headingOf(2),
   h3: headingOf(3),
@@ -196,6 +257,7 @@ export function MarkdownTree({
   level,
   isLarge = false,
 }: MarkdownTreeProps) {
+  const tops = useMemo(() => new Set<unknown>(tree?.children), [tree]);
   const drawn = useMemo(
     () =>
       tree && (
@@ -209,13 +271,15 @@ export function MarkdownTree({
   );
   return (
     <Level value={level}>
-      <div
-        aria-busy={!drawn}
-        data-large={isLarge || undefined}
-        className={`selectable ${styles.text}`}
-      >
-        {drawn}
-      </div>
+      <Tops value={tops}>
+        <div
+          aria-busy={!drawn}
+          data-large={isLarge || undefined}
+          className={`selectable ${styles.text}`}
+        >
+          {drawn}
+        </div>
+      </Tops>
     </Level>
   );
 }

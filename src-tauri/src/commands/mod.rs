@@ -121,6 +121,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         reminders::delete_reminder,
         reminders::list_reminders,
         search::find_records,
+        search::look_up_record,
         terminals::close_terminal,
         terminals::is_terminal_busy,
         terminals::open_terminal,

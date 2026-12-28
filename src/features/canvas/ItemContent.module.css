@@ -53,6 +53,30 @@
   fill: transparent;
 }
 
+/* The size of the words on a board, in the numbers of its places. */
+.words {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--text-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.words[data-type="shape"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.words[data-type="group"] {
+  color: var(--text-muted);
+}
+
 .edge {
   fill: none;
   stroke: var(--ink, var(--line-field));
