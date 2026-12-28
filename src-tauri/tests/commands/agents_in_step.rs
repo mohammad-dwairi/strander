@@ -138,6 +138,10 @@ const HAS: &[(&str, Has)] = &[
     ("list_trackers", Actions(&["list_contents"])),
     ("list_workspaces", Actions(&["list_projects"])),
     ("list_worktrees", Nothing(HasItsOwnTools)),
+    (
+        "look_up_record",
+        Actions(&["read_item", "read_tracker", "read_ticket"]),
+    ),
     ("move_folder", Actions(&["move"])),
     ("move_item", Actions(&["move"])),
     ("note_open", Nothing(IsOfThePage)),

@@ -3,16 +3,17 @@ import { EditorState, Selection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
   type MouseEvent,
-  useCallback,
   use,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "../Button";
+import { Button, IconButton } from "../Button";
 import { Markdown } from "../markdown/Markdown";
+import { LiveContext, type LivePart } from "../markdown/live";
 import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
@@ -20,8 +21,10 @@ import { BlockHandle } from "./BlockHandle";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
+import { showAsLink } from "./commands";
 import type { Level } from "./kinds";
-import { linkedFiles, setFiles } from "./links";
+import { LiveView } from "./LiveView";
+import { linkedFiles, linkedRecords, setLinks } from "./links";
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open } from "./read";
@@ -89,6 +92,14 @@ export function Editor({ text, onChange, ...props }: EditorProps) {
   );
 }
 
+/** Makes a link of the live part that is drawn in a place. */
+function showAsLinkIn(view: EditorView, place: HTMLElement) {
+  view.state.doc.forEach((_, at) => {
+    if (view.nodeDOM(at) === place) showAsLink(at)(view.state, view.dispatch);
+  });
+  view.focus();
+}
+
 /** A text that would hold the window as an editor: to read, or to write with its signs. */
 function Plain({ label, text, onChange, level, maxLength }: EditorProps) {
   const [isWriting, setWriting] = useState(false);
@@ -130,13 +141,15 @@ function Surface({
   autoFocus = false,
   marked,
 }: SurfaceProps) {
+  const live = use(LiveContext);
   const [{ opened, state: first }] = useState(() => {
-    const opened = open(text, syntax, { keepsLines });
+    const read = { keepsLines, hasLive: live !== undefined };
+    const opened = open(text, syntax, read);
     const plugins = pluginsFor({
+      ...read,
       level,
       hasScreens,
       placeholder,
-      keepsLines,
     });
     return { opened, state: EditorState.create({ doc: opened.doc, plugins }) };
   });
@@ -145,9 +158,9 @@ function Surface({
   const [view, setView] = useState<EditorView>();
   const [state, setState] = useState(first);
   const [isFull, setFull] = useState(false);
-  const [drawings, setDrawings] = useState<ReadonlyMap<HTMLElement, string>>(
-    new Map(),
-  );
+  const [drawings, setDrawings] = useState<
+    ReadonlyMap<HTMLElement, string | LivePart>
+  >(new Map());
   const tell = useRef({ onChange, maxLength });
   useLayoutEffect(() => {
     tell.current = { onChange, maxLength };
@@ -164,6 +177,13 @@ function Surface({
           else next.set(place, `${text}\n\n${opened.definitions}`);
           return next;
         });
+      const drawPart = (place: HTMLElement, part?: LivePart) =>
+        setDrawings((before) => {
+          const next = new Map(before);
+          if (part === undefined) next.delete(place);
+          else next.set(place, part);
+          return next;
+        });
       const view = new EditorView(host, {
         state: first,
         nodeViews: {
@@ -172,6 +192,7 @@ function Surface({
             const dom = document.createElement(isLarge ? "h2" : "h3");
             return { dom, contentDOM: dom };
           },
+          live: (node) => new LiveView(node, drawPart),
           source: (node, view, getPos) =>
             new SourceView(node, view, getPos, draw),
         },
@@ -239,9 +260,11 @@ function Surface({
   const files = use(FileLinksContext);
   const ask = files?.ask;
   useEffect(() => ask?.(linkedFiles(state.doc)), [ask, state.doc]);
+  const askNames = live?.ask;
+  useEffect(() => askNames?.(linkedRecords(state.doc)), [askNames, state.doc]);
   useEffect(() => {
-    if (view) setFiles(view, files);
-  }, [view, files]);
+    if (view) setLinks(view, files, live);
+  }, [view, files, live]);
 
   function onMouseDown(event: MouseEvent) {
     if (!view || event.button !== 0) return;
@@ -264,7 +287,11 @@ function Surface({
       {view && (
         <>
           {!isInCard && <BlockHandle view={view} state={state} level={level} />}
-          <SlashMenu view={view} state={state} offer={{ level, hasScreens }} />
+          <SlashMenu
+            view={view}
+            state={state}
+            offer={{ level, hasScreens, hasLive: live !== undefined }}
+          />
           <FormatBar view={view} state={state} />
         </>
       )}
@@ -274,8 +301,27 @@ function Surface({
           {maxLength.toLocaleString("en")} characters at most.
         </p>
       )}
-      {[...drawings].map(([place, text], key) =>
-        createPortal(<Markdown text={text} level={level} />, place, `${key}`),
+      {[...drawings].map(([place, drawing], key) =>
+        createPortal(
+          typeof drawing === "string" ? (
+            <Markdown text={drawing} level={level} />
+          ) : (
+            live?.draw(
+              drawing,
+              <div className={styles.asLink}>
+                <IconButton
+                  icon="link"
+                  label="Show as link"
+                  onPress={() => {
+                    if (view) showAsLinkIn(view, place);
+                  }}
+                />
+              </div>,
+            )
+          ),
+          place,
+          `${key}`,
+        ),
       )}
     </div>
   );

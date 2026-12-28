@@ -4,7 +4,6 @@ import { keymap } from "prosemirror-keymap";
 import { Fragment, type Node, Slice } from "prosemirror-model";
 import {
   type Command,
-  type EditorState,
   NodeSelection,
   Plugin,
   PluginKey,
@@ -19,6 +18,7 @@ import { SHORT } from "../markdown/useTree";
 import { isTextLine } from "./blocks";
 import {
   backspace,
+  isBlockKind,
   breakLine,
   duplicateBlock,
   enter,
@@ -36,8 +36,8 @@ import {
   walk,
 } from "./commands";
 import styles from "./Editor.module.css";
-import { type FileKind, findKinds, type Kind, type Offer } from "./kinds";
-import { chooseFile, hasFiles, links, openFile } from "./links";
+import { findKinds, type Offer, type Offered } from "./kinds";
+import { chooseLink, links, openLink } from "./links";
 import { marked } from "./marked";
 import { open, type ReadOptions } from "./read";
 import { markdownRules } from "./rules";
@@ -60,26 +60,23 @@ export const slashKey = new PluginKey<Slash | undefined>("slash");
 type SlashChange = { from: number } | { chosen: number } | "close";
 
 /** Puts a kind of block in the place of "/" and what was typed after it. */
-export function pickKind(view: EditorView, kind: Kind | FileKind) {
+export function pickKind(view: EditorView, kind: Offered) {
   const slash = slashKey.getState(view.state);
   if (!slash) return;
   const { head } = view.state.selection;
-  inTurn(
-    (state, step) => {
-      step?.(state.tr.delete(slash.from, head));
-      return true;
-    },
-    kind.id === "file" ? () => true : turnInto[kind.id],
-  )(view.state, view.dispatch);
+  const clear: Command = (state, step) => {
+    step?.(state.tr.delete(slash.from, head));
+    return true;
+  };
+  if (isBlockKind(kind.id)) {
+    inTurn(clear, turnInto[kind.id])(view.state, view.dispatch);
+    view.focus();
+    return;
+  }
+  clear(view.state, view.dispatch);
   view.focus();
-  if (kind.id === "file") void chooseFile(view);
+  void chooseLink(view);
 }
-
-/** What is offered in a text by now. */
-export const offerIn = (state: EditorState, offer: Offer): Offer => ({
-  ...offer,
-  hasFiles: hasFiles(state),
-});
 
 function slashMenu(offer: Offer) {
   return new Plugin<Slash | undefined>({
@@ -98,8 +95,7 @@ function slashMenu(offer: Offer) {
         const typed = isIn ? state.doc.textBetween(from, head) : "";
         if (!/^\/[^\s/][^/]*$|^\/$/.test(typed)) return undefined;
         const query = typed.slice(1);
-        if (findKinds(offerIn(state, offer), query).length === 0)
-          return undefined;
+        if (findKinds(offer, query).length === 0) return undefined;
         if (change) return { from, query, chosen: change.chosen };
         return {
           from,
@@ -131,7 +127,7 @@ function slashMenu(offer: Offer) {
         const slash = slashKey.getState(view.state);
         // An input method that composes a word takes these keys itself.
         if (!slash || event.isComposing) return false;
-        const kinds = findKinds(offerIn(view.state, offer), slash.query);
+        const kinds = findKinds(offer, slash.query);
         const go = (change: SlashChange) => {
           view.dispatch(view.state.tr.setMeta(slashKey, change));
           return true;
@@ -352,7 +348,7 @@ const keys: Record<string, Command> = {
   "Mod-d": onBlock(duplicateBlock),
   "Mod-Alt-ArrowUp": moveBlock(-1),
   "Mod-Alt-ArrowDown": moveBlock(1),
-  "Alt-Enter": openFile,
+  "Alt-Enter": openLink,
   "Mod-Enter": chainCommands(
     toggleTaskAround,
     goBelow,
@@ -410,19 +406,20 @@ export interface PluginOptions extends ReadOptions, Offer {
 export const pluginsFor = ({
   level,
   hasScreens,
+  hasLive,
+  keepsLines,
   placeholder,
-  ...read
 }: PluginOptions) => [
-  // Before the menu, which asks it whether there are files to link.
   links,
-  slashMenu({ level, hasScreens }),
+  slashMenu({ level, hasScreens, hasLive }),
   new Plugin({
     props: {
       handleDOMEvents: {
         // Before ProseMirror hears of it, which would parse the HTML of the clipboard.
         paste(view, event) {
           event.preventDefault();
-          if (event.clipboardData) paste(view, event.clipboardData, read);
+          if (event.clipboardData)
+            paste(view, event.clipboardData, { keepsLines, hasLive });
           return true;
         },
       },

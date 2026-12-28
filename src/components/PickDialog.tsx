@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   Autocomplete,
   Dialog,
@@ -29,6 +36,10 @@ export interface PickDialogProps {
   readonly noMatch: string;
   /** Hears what is typed, when it is looked for elsewhere: then every row fits. */
   readonly onType?: (text: string) => void;
+  /** What is typed already. */
+  readonly typed?: string;
+  /** Whether what was typed last is still looked for, so that Return waits for it. */
+  readonly isLooking?: boolean;
   readonly onPick: (id: string) => void;
   /** Called when the person leaves with Escape or a press beside it. */
   readonly onClose: () => void;
@@ -41,16 +52,28 @@ export function PickDialog({
   rows,
   noMatch,
   onType,
+  typed,
+  isLooking = false,
   onPick,
   onClose,
 }: PickDialogProps) {
   const { contains } = useFilter({ sensitivity: "base" });
   const menu = useRef<HTMLDivElement>(null);
+  /** Whether the person pressed Return before what they typed was found. */
+  const [isAwaited, setAwaited] = useState(false);
+  const pickFirst = useEffectEvent(() => {
+    if (rows.length > 0) onPick(rows[0].id);
+  });
+  useEffect(() => {
+    if (isAwaited && !isLooking) pickFirst();
+  }, [isAwaited, isLooking]);
   /** Rows that come after the last letter have none that is chosen. Return takes the first one, which looks chosen then. */
   const takeFirst = (event: KeyboardEvent) => {
     const isWord = event.key === "Enter" && !event.nativeEvent.isComposing;
-    if (!onType || !isWord || rows.length === 0) return;
-    if (!menu.current?.querySelector("[data-focused]")) onPick(rows[0].id);
+    if (!onType || !isWord) return;
+    if (menu.current?.querySelector("[data-focused]")) return;
+    if (isLooking) setAwaited(true);
+    else if (rows.length > 0) onPick(rows[0].id);
   };
   return (
     <ModalOverlay
@@ -68,7 +91,11 @@ export function PickDialog({
           </Heading>
           <Autocomplete
             filter={onType ? undefined : contains}
-            onInputChange={onType}
+            defaultInputValue={typed}
+            onInputChange={(text) => {
+              setAwaited(false);
+              onType?.(text);
+            }}
           >
             <SearchField aria-label={find} autoFocus>
               <Input

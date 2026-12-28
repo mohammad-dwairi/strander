@@ -16,3 +16,14 @@ export function webAddress(written = ""): string | undefined {
     return undefined;
   }
 }
+
+/** The address that a person typed, who rarely types its scheme, or nothing for other words. */
+export function typedAddress(typed: string): string | undefined {
+  const isWhole = /^https?:\/\//i.test(typed);
+  // Another scheme is not one of the web, and a port follows a name with a dot.
+  if (!isWhole && /^[a-z][a-z\d+-]*:/i.test(typed)) return undefined;
+  if (/\s/.test(typed) || !(isWhole || /[^.]\.[^.]/.test(typed)))
+    return undefined;
+  const address = isWhole ? typed : `https://${typed}`;
+  return webAddress(address) && address;
+}

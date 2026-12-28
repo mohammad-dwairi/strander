@@ -88,7 +88,7 @@ export const recordResults = (
     };
   });
 
-function iconOf(what: FoundRecord["what"]) {
+export function iconOf(what: FoundRecord["what"]) {
   switch (what.type) {
     case "project":
       return <Icon name="folder" />;

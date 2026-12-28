@@ -96,6 +96,13 @@ export const schema = new Schema({
         },
       ],
     },
+    /** A link that stands alone in its paragraph, and is drawn as what it leads to. */
+    live: {
+      attrs: { href: {}, words: { default: "" }, title: { default: null } },
+      group: "block",
+      atom: true,
+      toDOM: () => ["div"],
+    },
     text: { group: "inline" },
     line_end: {
       /** A line that ends without a sign for it. Other places draw it as a space. */

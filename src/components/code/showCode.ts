@@ -7,7 +7,8 @@ export interface ShownCodeProps {
   /** The name of the file, which tells the language. */
   readonly name: string;
   readonly text: string;
-  readonly place: CodePlace;
+  /** What is marked and in the middle, or nothing for a text that is shown from its start. */
+  readonly place?: CodePlace;
 }
 
 const line = Decoration.line({ class: "cm-foundLine" });
@@ -35,6 +36,7 @@ export function showCode(
       EditorView.editable.of(false),
       EditorView.contentAttributes.of({ "aria-label": name }),
       EditorView.decorations.of((view) => {
+        if (!place) return Decoration.none;
         const { from, to } = placeIn(view.state.doc, place);
         const start = view.state.doc.lineAt(from).from;
         return Decoration.set([
@@ -45,11 +47,12 @@ export function showCode(
     ],
   });
   const view = new EditorView({ state, parent: host });
-  view.dispatch({
-    effects: EditorView.scrollIntoView(placeIn(state.doc, place).from, {
-      y: "center",
-    }),
-  });
+  if (place)
+    view.dispatch({
+      effects: EditorView.scrollIntoView(placeIn(state.doc, place).from, {
+        y: "center",
+      }),
+    });
   void code.colour(view, () => isDisposed);
   return () => {
     isDisposed = true;

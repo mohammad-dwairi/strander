@@ -18,14 +18,20 @@ function start(
   { level = 2 as Level, keepsLines = false, hasScreens = false } = {},
 ) {
   const text = marked.replace("^", "");
-  const opened = open(text, readSyntax(text), { keepsLines });
+  const opened = open(text, readSyntax(text), { keepsLines, hasLive: true });
   write = createWriter(opened.origins);
   view = new EditorView(
     document.body.appendChild(document.createElement("div")),
     {
       state: EditorState.create({
         doc: opened.doc,
-        plugins: pluginsFor({ level, hasScreens, placeholder: "", keepsLines }),
+        plugins: pluginsFor({
+          level,
+          hasScreens,
+          placeholder: "",
+          keepsLines,
+          hasLive: true,
+        }),
       }),
     },
   );

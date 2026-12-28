@@ -172,30 +172,4 @@ describe("a link to a file of the code", () => {
 
     await screen.findByRole("textbox", { name: "Price.java" });
   });
-
-  it("should be made by choosing a file in the menu of what can be added", async () => {
-    const area = await open();
-    await user.click(area);
-    await user.keyboard("/link");
-    await user.click(
-      await screen.findByRole("option", { name: "Link to a file" }),
-    );
-    const dialog = await screen.findByRole("dialog", {
-      name: "Link to a file",
-    });
-    await user.keyboard("price");
-    await user.click(
-      await within(dialog).findByRole("menuitem", { name: /Price/ }),
-    );
-
-    await waitFor(() =>
-      expect(saved.at(-1)?.details.content).toMatchObject({
-        text: "[Price.java](strander://code/shop/src/my%20shop/Price.java)",
-      }),
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() =>
-      expect(pressable(area)?.textContent).toBe("Price.java"),
-    );
-  });
 });

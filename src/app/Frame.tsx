@@ -22,7 +22,7 @@ import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
-import { FileLinks } from "./FileLinks";
+import { ItemLinks } from "./ItemLinks";
 import { FileMenu } from "../features/code/FileMenu";
 import { FilePage, FileState } from "../features/code/FilePage";
 import {
@@ -1037,14 +1037,18 @@ export function Frame({
                     />
                   )}
                   {place && item.kind !== "canvas" && (
-                    <FileLinks
+                    <ItemLinks
                       key={place.id}
-                      place={here}
+                      place={place}
                       codebases={project ? codebases.data : undefined}
-                      onOpen={(file) => openItem(codeTabId(file), project?.id)}
+                      writings={writings}
+                      onOpenFile={(file) =>
+                        openItem(codeTabId(file), project?.id)
+                      }
+                      onOpenRecord={openFound}
                     >
                       <ItemPage place={place} writings={writings} />
-                    </FileLinks>
+                    </ItemLinks>
                   )}
                   {file?.commit && filePlace && (
                     <CommitFilePage
@@ -1230,12 +1234,26 @@ export function Frame({
         now={now}
       />
       {isPresenting && (
-        <Presenting
+        <ItemLinks
           place={place}
-          pageId={presentedPage}
+          codebases={project ? codebases.data : undefined}
           writings={writings}
-          onEnd={endPresenting}
-        />
+          onOpenFile={(file) => {
+            endPresenting();
+            openItem(codeTabId(file), project?.id);
+          }}
+          onOpenRecord={(record) => {
+            endPresenting();
+            openFound(record);
+          }}
+        >
+          <Presenting
+            place={place}
+            pageId={presentedPage}
+            writings={writings}
+            onEnd={endPresenting}
+          />
+        </ItemLinks>
       )}
       {dialog === "rename-workspace" && (
         <RenameWorkspace workspace={workspace} onClose={close} />

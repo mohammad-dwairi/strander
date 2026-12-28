@@ -165,40 +165,27 @@ impl Store {
         &self,
         id: Id,
     ) -> Result<Option<Whereabouts>, RecordError> {
+        self.read(|transaction| whereabouts(transaction, id))
+    }
+
+    pub(in crate::records) fn look_up(
+        &self,
+        workspace: Id,
+        id: Id,
+    ) -> Result<Option<FoundRecord>, RecordError> {
         self.read(|transaction| {
-            let item = transaction
-                .prepare_cached("SELECT workspace_id, project_id, id FROM items WHERE id = ?1")?
-                .query_row([id], item_at)
-                .optional()?;
-            if item.is_some() {
-                return Ok(item);
-            }
-            let ticket = transaction
-                .prepare_cached(
-                    "SELECT workspace_id, project_id, trackers.id, tickets.id
-                     FROM tickets JOIN trackers ON trackers.id = tracker_id WHERE tickets.id = ?1",
-                )?
-                .query_row([id], ticket_at)
-                .optional()?;
-            if ticket.is_some() {
-                return Ok(ticket);
-            }
-            let tracker = transaction
-                .prepare_cached("SELECT workspace_id, project_id, id FROM trackers WHERE id = ?1")?
-                .query_row([id], |row| Ok(Whereabouts::Tracker(tracker_at(row)?)))
-                .optional()?;
-            if tracker.is_some() {
-                return Ok(tracker);
-            }
-            Ok(transaction
-                .prepare_cached("SELECT workspace_id, id FROM projects WHERE id = ?1")?
-                .query_row([id], |row| {
-                    Ok(Whereabouts::Project {
-                        workspace: row.get(0)?,
-                        id: row.get(1)?,
-                    })
-                })
-                .optional()?)
+            check_workspace(transaction, workspace)?;
+            let Some(at) = whereabouts(transaction, id)?.filter(|at| at.workspace() == workspace)
+            else {
+                return Ok(None);
+            };
+            let (title, kind) = named(transaction, at)?;
+            Ok(Some(FoundRecord::from(Found {
+                at,
+                kind,
+                title,
+                excerpt: None,
+            })))
         })
     }
 
@@ -218,6 +205,77 @@ impl Store {
                 .collect::<Result<_, _>>()?)
         })
     }
+}
+
+fn whereabouts(transaction: &Transaction<'_>, id: Id) -> Result<Option<Whereabouts>, RecordError> {
+    let item = transaction
+        .prepare_cached("SELECT workspace_id, project_id, id FROM items WHERE id = ?1")?
+        .query_row([id], item_at)
+        .optional()?;
+    if item.is_some() {
+        return Ok(item);
+    }
+    let ticket = transaction
+        .prepare_cached(
+            "SELECT workspace_id, project_id, trackers.id, tickets.id
+             FROM tickets JOIN trackers ON trackers.id = tracker_id WHERE tickets.id = ?1",
+        )?
+        .query_row([id], ticket_at)
+        .optional()?;
+    if ticket.is_some() {
+        return Ok(ticket);
+    }
+    let tracker = transaction
+        .prepare_cached("SELECT workspace_id, project_id, id FROM trackers WHERE id = ?1")?
+        .query_row([id], |row| Ok(Whereabouts::Tracker(tracker_at(row)?)))
+        .optional()?;
+    if tracker.is_some() {
+        return Ok(tracker);
+    }
+    Ok(transaction
+        .prepare_cached("SELECT workspace_id, id FROM projects WHERE id = ?1")?
+        .query_row([id], |row| {
+            Ok(Whereabouts::Project {
+                workspace: row.get(0)?,
+                id: row.get(1)?,
+            })
+        })
+        .optional()?)
+}
+
+/// What the record that is there is called, and what it is.
+fn named(
+    transaction: &Transaction<'_>,
+    at: Whereabouts,
+) -> Result<(String, FoundKind), RecordError> {
+    let named = match at {
+        Whereabouts::Project { id, .. } => transaction
+            .prepare_cached("SELECT name FROM projects WHERE id = ?1")?
+            .query_row([id], |row| Ok((row.get(0)?, FoundKind::Project))),
+        Whereabouts::Item { id, .. } => transaction
+            .prepare_cached("SELECT title, kind FROM items WHERE id = ?1")?
+            .query_row([id], |row| {
+                let Word(kind) = row.get(1)?;
+                Ok((row.get(0)?, FoundKind::Item(kind)))
+            }),
+        Whereabouts::Tracker(TrackerAt { id, .. }) => transaction
+            .prepare_cached("SELECT name, key FROM trackers WHERE id = ?1")?
+            .query_row([id], |row| {
+                Ok((row.get(0)?, FoundKind::Tracker(row.get(1)?)))
+            }),
+        Whereabouts::Ticket { id, .. } => transaction
+            .prepare_cached(
+                "SELECT title, kind, key, ticket_number
+                 FROM tickets JOIN trackers ON trackers.id = tracker_id WHERE tickets.id = ?1",
+            )?
+            .query_row([id], |row| {
+                let (Word(kind), key): (_, TrackerKey) = (row.get(1)?, row.get(2)?);
+                let number: u32 = row.get(3)?;
+                let name = format!("{}-{number}", key.as_str());
+                Ok((row.get(0)?, FoundKind::Ticket(kind, name)))
+            }),
+    };
+    Ok(named?)
 }
 
 fn look_in_projects(

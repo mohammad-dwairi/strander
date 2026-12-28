@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-look-up-record"
+description = "Enables the look_up_record command without any pre-configured scope."
+commands.allow = ["look_up_record"]
+
+[[permission]]
+identifier = "deny-look-up-record"
+description = "Denies the look_up_record command without any pre-configured scope."
+commands.deny = ["look_up_record"]

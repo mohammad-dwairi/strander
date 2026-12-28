@@ -5,6 +5,7 @@ interface HostileSample {
   readonly words: string;
 }
 
+const someId = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
 const act = "window.hostile = true";
 const html = (name: string, text: string) => ({ name, text, words: text });
 const link = (name: string, address: string) => ({
@@ -46,6 +47,9 @@ export const hostileSamples: readonly HostileSample[] = [
   link("a link to a folder of code alone", "strander://code/shop"),
   link("a link to a file with an unseen sign", "strander://code/a/%E2%80%AEb"),
   link("a link to another part of the app", "strander://settings/shop/a"),
+  link("a link to a record by a name", "strander://item/settings"),
+  link("a link to a record and up", `strander://item/${someId}/../settings`),
+  link("a link to a kind of record there is not", `strander://app/${someId}`),
   link("a link without a scheme", "//web.invalid/"),
   link("a link to a part of the page", "#root"),
   {

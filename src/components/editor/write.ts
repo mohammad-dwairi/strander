@@ -1,7 +1,9 @@
 import type {
   BlockContent,
+  Link,
   List,
   ListItem,
+  Paragraph,
   PhrasingContent,
   Root,
   RootContent,
@@ -15,6 +17,7 @@ import {
   toMarkdown,
 } from "mdast-util-to-markdown";
 import { Fragment, type Mark, type Node } from "prosemirror-model";
+import { asLink } from "../markdown/live";
 import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
 import { isList, marks, nodes } from "./schema";
@@ -175,6 +178,14 @@ function nest(pieces: readonly Piece[]): PhrasingContent[] {
   return out;
 }
 
+/** A paragraph. A link that is all of it says that it stays one, because it would be read as a live part. */
+function paragraph(node: Node): Paragraph {
+  const children = inline(node);
+  const [link, ...others] = children;
+  if (link?.type === "link" && others.length === 0) link.url = asLink(link.url);
+  return { type: "paragraph", children };
+}
+
 const inline = (node: Node) => nest(piecesOf(node.content));
 
 /** Whether a block says nothing, so that Markdown has no way to write it. */
@@ -212,7 +223,7 @@ function block(node: Node): RootContent {
   const { type, attrs } = node;
   switch (type) {
     case nodes.paragraph:
-      return { type: "paragraph", children: inline(node) };
+      return paragraph(node);
     case nodes.heading: {
       const depth = attrs.level as 1 | 2 | 3 | 4 | 5 | 6;
       return { type: "heading", depth, children: inline(node) };
@@ -239,6 +250,12 @@ function block(node: Node): RootContent {
       };
     case nodes.rule:
       return { type: "thematicBreak" };
+    case nodes.live: {
+      const { href, words, title } = attrs as Record<string, string>;
+      const text: PhrasingContent = { type: "text", value: words };
+      const link: Link = { type: "link", url: href, title, children: [text] };
+      return { type: "paragraph", children: [link] };
+    }
     case nodes.screen_break:
       return { type: "html", value: SCREEN_BREAK };
     default:

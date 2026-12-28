@@ -24,6 +24,8 @@ the person, who reads it once and decides.
    - **Open questions**: only what the person has to answer.
 
    Where it is about a file of the code, link the name of the file with an address such as
-   strander://code/shop/src/Price.java, whose start `get_context` gives.
+   strander://code/shop/src/Price.java, whose start `get_context` gives. A link such as
+   strander://tracker/ID, strander://item/ID or strander://ticket/ID, with an id that you read, leads to what is in Strander.
+   Alone in its paragraph it shows the tracker, the canvas or the document as it is by then, so never copy one into the plan.
 6. Link it with `link` to the documents it came from.
 7. Say with `report_status` that you finished, and which question matters most.

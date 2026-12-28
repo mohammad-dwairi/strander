@@ -33,6 +33,7 @@ import {
   unitOf,
   unitsOf,
 } from "./blocks";
+import { asCard, asLink, isLive, isOwn, type LivePart } from "../markdown/live";
 import { isList, marks, nodes, taskAttrs } from "./schema";
 
 /** What a block can be turned into, and what can be put in with "/". */
@@ -194,6 +195,34 @@ export const turnInto: Record<BlockKind, Command> = {
   "screen-break": insert(nodes.screen_break),
 };
 
+/** Shows something of Strander where the cursor is, or below that block, and goes on writing under it. */
+export const insertLive =
+  ({ href, words }: LivePart): Command =>
+  ({ selection, doc, tr }, dispatch) => {
+    const { $from, to } = selection;
+    const isTop = $from.depth === 1;
+    const isEmpty =
+      isTop &&
+      $from.parent.type === nodes.paragraph &&
+      $from.parent.content.size === 0;
+    const end = $from.depth > 0 ? $from.after(1) : to;
+    const start = isEmpty ? $from.before(1) : end;
+    const live = nodes.live.create({ href, words });
+    const next = doc.nodeAt(end);
+    const goesOn = next !== null && isTextLine(next.type);
+    tr.replaceWith(
+      start,
+      end,
+      goesOn ? live : [live, nodes.paragraph.create()],
+    );
+    const below = tr.doc.resolve(start + live.nodeSize + 1);
+    dispatch?.(tr.setSelection(Selection.near(below)).scrollIntoView());
+    return true;
+  };
+
+export const isBlockKind = (id: string): id is BlockKind =>
+  Object.hasOwn(turnInto, id);
+
 export const toggle = (name: Exclude<keyof typeof marks, "link" | "literal">) =>
   toggleMark(marks[name]);
 
@@ -215,6 +244,69 @@ export function linkAt(state: EditorState) {
   });
   return found;
 }
+
+/** The same when nothing but the link is in its block, which stands in no other one. */
+export function linkAlone(state: EditorState) {
+  const { $from } = state.selection;
+  const link = linkAt(state);
+  const isAlone =
+    link?.from === $from.start() &&
+    link.to === $from.end() &&
+    $from.depth === 1 &&
+    $from.parent.type === nodes.paragraph;
+  return isAlone ? link : undefined;
+}
+
+/** Shows what the link at the cursor leads to: in its place when it stands alone, and else below its block. */
+export const showAsCard: Command = (state, dispatch) => {
+  const link = linkAt(state);
+  if (!link || !isOwn(link.href)) return false;
+  const words = state.doc.textBetween(link.from, link.to).trim();
+  const part = { href: asCard(link.href), words };
+  if (!linkAlone(state)) return insertLive(part)(state, dispatch);
+  const { $from } = state.selection;
+  const live = nodes.live.create(part);
+  const { tr } = state;
+  tr.replaceWith($from.before(), $from.after(), live);
+  tr.setSelection(NodeSelection.create(tr.doc, $from.before()));
+  dispatch?.(tr.scrollIntoView());
+  return true;
+};
+
+/** Makes the live part at a place a link again, with the cursor after it. */
+export const showAsLink =
+  (at: number): Command =>
+  (state, dispatch) => {
+    const node = state.doc.nodeAt(at);
+    if (node?.type !== nodes.live) return false;
+    const { href, words, title } = node.attrs as Record<string, string>;
+    const mark = marks.link.create({ href: asLink(href), title });
+    const text = state.schema.text(words || "Link", [mark]);
+    const { tr } = state;
+    tr.replaceWith(at, at + node.nodeSize, nodes.paragraph.create(null, text));
+    tr.setSelection(TextSelection.create(tr.doc, at + 1 + text.nodeSize));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+
+/** Puts a link where the cursor is: around the selected words, as a live part on an empty line, and else with its words. */
+export const putLink =
+  ({ href, words }: LivePart): Command =>
+  (state, dispatch) => {
+    if (linkAt(state) || !state.selection.empty)
+      return setLink(href)(state, dispatch);
+    if (!href) return false;
+    const { $from } = state.selection;
+    const isFree =
+      $from.depth === 1 &&
+      $from.parent.type === nodes.paragraph &&
+      $from.parent.content.size === 0;
+    if (isFree && isLive(href))
+      return insertLive({ href, words })(state, dispatch);
+    const text = state.schema.text(words, [marks.link.create({ href })]);
+    dispatch?.(state.tr.replaceSelectionWith(text, false).scrollIntoView());
+    return true;
+  };
 
 /** Gives the selected words an address, or takes it away when there is none. */
 export const setLink =

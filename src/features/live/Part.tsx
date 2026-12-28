@@ -1,0 +1,57 @@
+import { createContext, type ReactNode, use } from "react";
+import { Button } from "react-aria-components";
+import { Icon } from "../../components/Icon";
+import styles from "./Live.module.css";
+
+/** What whoever draws a part puts at the end of its first line. */
+export const Control = createContext<ReactNode>(undefined);
+
+export interface PartProps {
+  readonly icon: ReactNode;
+  /** The name of a ticket, before its title. */
+  readonly name?: string;
+  readonly title: string;
+  readonly fact?: ReactNode;
+  readonly onOpen: () => void;
+  readonly children?: ReactNode;
+}
+
+/** One live part: what it is, with its name that opens it, and what it shows. */
+export function Part({ icon, name, title, fact, onOpen, children }: PartProps) {
+  return (
+    <section aria-label={title} className={styles.part}>
+      <div className={styles.head}>
+        {icon}
+        <Button className={styles.name} onPress={onOpen}>
+          {name && <span className={styles.key}>{name}</span>}
+          {title}
+        </Button>
+        <span className={styles.fact}>{fact}</span>
+        {use(Control)}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A link that leads to nothing, with the words that it was written with. */
+export function Nothing({
+  words,
+  children,
+}: {
+  readonly words: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section aria-label={words} className={styles.part}>
+      <div className={styles.head}>
+        <span className={styles.gone}>
+          <Icon name="link" />
+        </span>
+        <span className={styles.lost}>{words}</span>
+        <span className={styles.fact}>{children}</span>
+        {use(Control)}
+      </div>
+    </section>
+  );
+}

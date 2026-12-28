@@ -6,7 +6,7 @@ import { Icon } from "../Icon";
 import styles from "./Editor.module.css";
 import { findKinds, type Offer } from "./kinds";
 import { scaleOf } from "./scaleOf";
-import { offerIn, pickKind, slashKey } from "./plugins";
+import { pickKind, slashKey } from "./plugins";
 
 export interface SlashMenuProps {
   readonly view: EditorView;
@@ -24,12 +24,7 @@ const HEIGHT = 318;
 export function SlashMenu({ view, state, offer }: SlashMenuProps) {
   const slash = slashKey.getState(state);
   return slash ? (
-    <Kinds
-      key={slash.from}
-      view={view}
-      offer={offerIn(state, offer)}
-      {...slash}
-    />
+    <Kinds key={slash.from} view={view} offer={offer} {...slash} />
   ) : null;
 }
 

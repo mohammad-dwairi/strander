@@ -1368,6 +1368,17 @@ impl Records {
             .await
     }
 
+    /// The project, the item, the tracker or the ticket `id` of a workspace, or nothing when it has none, also when another
+    /// workspace has it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, and when the records cannot be read.
+    pub async fn look_up(&self, workspace: Id, id: Id) -> Result<Option<FoundRecord>, RecordError> {
+        self.on_disk(move |store| store.look_up(workspace, id))
+            .await
+    }
+
     /// Where the project, the item, the tracker or the ticket `id` is, or nothing when there is none.
     ///
     /// # Errors

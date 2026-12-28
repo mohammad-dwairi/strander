@@ -11,11 +11,11 @@ import {
 import { Input, TextField, ToggleButton, Toolbar } from "react-aria-components";
 import { Icon, type IconName } from "../Icon";
 import { Button } from "../Button";
-import { fileOf } from "../markdown/fileLinks";
-import { webAddress } from "../markdown/webAddress";
-import { linkAt, setLink, toggle } from "./commands";
+import { isOwn } from "../markdown/live";
+import { typedAddress } from "../markdown/webAddress";
+import { linkAt, setLink, showAsCard, toggle } from "./commands";
 import styles from "./Editor.module.css";
-import { chooseFile, hasFiles } from "./links";
+import { chooseLink, liveIn } from "./links";
 import { hasFocus } from "./plugins";
 import { scaleOf } from "./scaleOf";
 import { marks } from "./schema";
@@ -56,7 +56,8 @@ export function FormatBar({ view, state }: FormatBarProps) {
       const isMod = event.metaKey || event.ctrlKey;
       if (!isMod || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
-      setLinking(true);
+      if (liveIn(view.state)) void chooseLink(view);
+      else setLinking(true);
     };
     window.addEventListener("mousedown", down);
     window.addEventListener("mouseup", up);
@@ -84,15 +85,32 @@ export function FormatBar({ view, state }: FormatBarProps) {
             if (href !== undefined) run(setLink(href));
             else view.focus();
           }}
-          onFile={
-            hasFiles(state)
-              ? () => {
-                  setLinking(false);
-                  void chooseFile(view);
-                }
-              : undefined
-          }
         />
+      </Bar>
+    );
+  if (
+    selection.empty &&
+    link &&
+    isOwn(link.href) &&
+    liveIn(state) &&
+    hasFocus(state)
+  )
+    return (
+      <Bar key={from} view={view} from={from} label="Link">
+        <Button
+          kind="quiet"
+          preventFocusOnPress
+          onPress={() => run(showAsCard)}
+        >
+          Show as card
+        </Button>
+        <Button
+          kind="quiet"
+          preventFocusOnPress
+          onPress={() => void chooseLink(view)}
+        >
+          Change…
+        </Button>
       </Bar>
     );
   // While the pointer still selects, a bar would be in its way.
@@ -122,7 +140,9 @@ export function FormatBar({ view, state }: FormatBarProps) {
         aria-label="Link"
         preventFocusOnPress
         isSelected={link !== undefined}
-        onChange={() => setLinking(true)}
+        onChange={() =>
+          liveIn(state) ? void chooseLink(view) : setLinking(true)
+        }
         className={styles.format}
       >
         <Icon name="link" />
@@ -183,13 +203,10 @@ function topOfSight(element: Element) {
 function Address({
   href,
   onDone,
-  onFile,
 }: {
   readonly href: string;
   /** Gets nothing when the link stays as it was. */
   readonly onDone: (href?: string) => void;
-  /** Chooses a file of the code instead, where there is one. */
-  readonly onFile?: () => void;
 }) {
   const [typed, setTyped] = useState(href);
   const [isWrong, setWrong] = useState(false);
@@ -197,12 +214,8 @@ function Address({
     event.preventDefault();
     const address = typed.trim();
     if (!address) return onDone("");
-    // Nobody types the scheme of an address.
-    const whole = /^[a-z][a-z\d+.-]*:/i.test(address)
-      ? address
-      : `https://${address}`;
-    if (!/\s/.test(whole) && (webAddress(whole) || fileOf(whole)))
-      onDone(whole);
+    const whole = typedAddress(address);
+    if (whole) onDone(whole);
     else setWrong(true);
   }
   return (
@@ -232,11 +245,6 @@ function Address({
         <span role="alert" className={styles.wrong}>
           This is no web address.
         </span>
-      )}
-      {onFile && (
-        <Button kind="quiet" onPress={onFile}>
-          Choose a file
-        </Button>
       )}
     </form>
   );

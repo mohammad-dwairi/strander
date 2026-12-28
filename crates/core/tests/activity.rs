@@ -487,6 +487,48 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
 }
 
 #[tokio::test]
+async fn should_look_up_what_a_link_names_in_its_own_workspace_alone() {
+    let (_folder, person, _) = records().await;
+    let at = tracker(&person).await;
+    let content = json!({"kind": "document", "text": ""});
+    let details = from_value(json!({"title": "Notes", "content": content})).unwrap();
+    let project = Some(id(PROJECT));
+    let made = person.create_item(id(WORKSPACE), project, id(4), None, details);
+    made.await.unwrap();
+    let other = Line::parse("Other").unwrap();
+    person.create_workspace(id(0xa2), other).await.unwrap();
+    let look_up = async |workspace: usize, one: Id| {
+        let found = person.look_up(id(workspace), one).await.unwrap();
+        to_value(found.map(|found| (found.what, found.title, found.project_id))).unwrap()
+    };
+
+    let project = json!(id(PROJECT));
+    let item = json!([{"type": "item", "kind": "document"}, "Notes", project]);
+    assert_eq!(look_up(WORKSPACE, id(4)).await, item);
+    let found = look_up(WORKSPACE, at.id).await;
+    assert_eq!(found[0], json!({"type": "tracker", "key": "CHK"}));
+    assert_eq!(found[2], project);
+    let named = look_up(WORKSPACE, id(PROJECT)).await;
+    assert_eq!(named, json!([{"type": "project"}, "Checkout", null]));
+
+    let board = person.read_board(at).await.unwrap();
+    let ticket = &board.tickets[0];
+    let found = look_up(WORKSPACE, ticket.id).await;
+    assert_eq!(
+        found[0]["name"],
+        json!(format!("CHK-{}", ticket.ticket_number))
+    );
+    assert_eq!(found[0]["trackerId"], json!(at.id));
+
+    for one in [id(4), at.id, id(PROJECT), ticket.id] {
+        assert_eq!(look_up(0xa2, one).await, json!(null));
+    }
+    assert_eq!(look_up(WORKSPACE, id(0xff)).await, json!(null));
+    let nowhere = person.look_up(id(0xa3), id(4)).await;
+    assert_eq!(nowhere, Err(RecordError::WorkspaceNotFound));
+}
+
+#[tokio::test]
 async fn should_find_what_a_canvas_says_and_not_how_it_is_drawn() {
     let (_folder, person, _) = records().await;
     let side = json!({"x": 0, "y": 0, "width": 200, "height": 100, "colour": "green"});

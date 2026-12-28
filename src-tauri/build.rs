@@ -78,6 +78,7 @@ const COMMANDS: &[&str] = &[
     "list_trackers",
     "list_workspaces",
     "list_worktrees",
+    "look_up_record",
     "move_folder",
     "move_item",
     "note_open",

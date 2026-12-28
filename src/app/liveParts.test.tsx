@@ -1,0 +1,407 @@
+import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
+import type { CodeFileRead } from "../ipc/types/CodeFileRead";
+import type { FoundRecord } from "../ipc/types/FoundRecord";
+import type { ItemChange } from "../ipc/types/ItemChange";
+import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
+import type { RecordOfWorkspace } from "../ipc/types/RecordOfWorkspace";
+import type { CodeSearch } from "../ipc/types/CodeSearch";
+import type { RecordSearch } from "../ipc/types/RecordSearch";
+import { App } from "./App";
+
+// Nothing is laid out here, so nothing is at the pointer. The editor asks for it.
+document.elementFromPoint = () => null;
+
+const dates = {
+  createdAt: "2026-12-01T08:00:00Z",
+  updatedAt: "2026-12-01T08:00:00Z",
+};
+const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`;
+const workspace = { id: id("ea1"), revision: 1, name: "Acme", ...dates };
+const project = {
+  id: id("e01"),
+  workspaceId: workspace.id,
+  revision: 1,
+  colour: "teal",
+  details: { name: "Checkout speed", description: "" },
+  ...dates,
+};
+const codebase = {
+  id: id("ee0"),
+  folder: "/Users/someone/code/shop",
+  createdAt: dates.createdAt,
+  readsWorktrees: false,
+  pullRequestsOf: null,
+};
+const item = {
+  id: id("e11"),
+  projectId: project.id,
+  folderId: null,
+  place: 1,
+  revision: 1,
+  ...dates,
+};
+const PRICE = "src/Price.java";
+const columns = [
+  { id: "todo", name: "To do", meaning: "to-do" },
+  { id: "doing", name: "In progress", meaning: "doing" },
+  { id: "done", name: "Done", meaning: "done" },
+] as const;
+const tracker = {
+  id: id("ec1"),
+  revision: 1,
+  key: "PAY",
+  details: { name: "Payments", description: "", usesSprints: false },
+  columns: columns.map((column) => ({ ...column, limit: null })),
+  ...dates,
+};
+const ticket = (number: number, title: string, columnId: string) => ({
+  id: id(`f0${number}`),
+  number,
+  kind: "task",
+  title,
+  columnId,
+  sprintId: null,
+  parentId: null,
+  priority: "medium",
+  points: null,
+  labels: [],
+  place: number,
+  criteria: { met: 0, all: 0 },
+  comments: 0,
+  attachments: 0,
+  pullRequests: [],
+  revision: 1,
+  ...dates,
+});
+const other = { ...item, id: id("e12"), place: 2 };
+const found = (
+  id: string,
+  title: string,
+  what: FoundRecord["what"],
+  projectId: string | null = project.id,
+): FoundRecord => ({ id, title, what, projectId, excerpt: null });
+/** What a link can lead to, by its name. */
+const records = [
+  found(tracker.id, "Payments", { type: "tracker", key: "PAY" }),
+  found(other.id, "Load test", { type: "item", kind: "document" }),
+  found(project.id, "Checkout speed", { type: "project" }, null),
+  found(id("f01"), "Retry a payment", {
+    type: "ticket",
+    kind: "task",
+    name: "PAY-1",
+    trackerId: tracker.id,
+  }),
+];
+const TRACKER = `strander://tracker/${tracker.id}`;
+const OTHER = `strander://item/${other.id}`;
+
+/** What the document says, the files that are there, and what was saved. */
+let text: string;
+let files: string[];
+let linked: unknown[];
+let saved: ItemChange[];
+
+beforeEach(() => {
+  localStorage.clear();
+  text = "";
+  files = [PRICE, "src/PriceList.java"];
+  saved = [];
+  linked = [codebase];
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown };
+    switch (command) {
+      case "list_workspaces":
+        return [workspace];
+      case "list_projects":
+        return [project];
+      case "read_last_saved":
+        return { at: null };
+      case "list_items":
+        return [
+          { ...item, kind: "document", title: "Prices", linked: [] },
+          { ...other, kind: "document", title: "Load test", linked: [] },
+        ];
+      case "list_trackers":
+        return [{ tracker, open: 2 }];
+      case "read_board":
+        return {
+          tracker,
+          sprints: [],
+          tickets: [
+            ticket(1, "Retry a payment", "todo"),
+            ticket(2, "Show the fee", "doing"),
+            ticket(3, "Take cards", "done"),
+          ],
+        };
+      case "look_up_record":
+        return (
+          records.find(
+            (record) => record.id === (args as RecordOfWorkspace).id,
+          ) ?? null
+        );
+      case "find_records": {
+        const { sought } = args as RecordSearch;
+        const of = (...types: string[]) => ({
+          records: records.filter(
+            ({ title, what }) =>
+              types.includes(what.type) &&
+              title.toLowerCase().includes(sought.toLowerCase()),
+          ),
+          isCut: false,
+        });
+        return {
+          projects: of("project"),
+          items: of("item"),
+          tickets: of("tracker", "ticket"),
+        };
+      }
+      case "list_folders":
+      case "list_recent_items":
+      case "list_announcements":
+      case "list_pins":
+      case "list_reminders":
+      case "list_apps":
+        return [];
+      case "read_git_state":
+        return null;
+      case "list_codebases":
+        return linked;
+      case "read_item":
+        if ((args as ItemOfPlace).id === other.id)
+          return {
+            ...other,
+            format: [],
+            details: {
+              title: "Load test",
+              content: {
+                kind: "document",
+                text: `It held.\n\n[Prices](strander://item/${item.id})`,
+                screens: "headings",
+              },
+            },
+          };
+        return {
+          ...item,
+          format: [],
+          details: {
+            title: "Prices",
+            content: { kind: "document", text, screens: "headings" },
+          },
+        };
+      case "change_item": {
+        const change = args as ItemChange;
+        saved.push(change);
+        return { ...item, format: [], revision: 2, details: change.details };
+      }
+      case "check_code_files":
+        return (args as CodeFilePlaces).paths.map((path) =>
+          files.includes(path),
+        );
+      case "find_code_files":
+        return {
+          files: files
+            .filter((path) =>
+              path.toLowerCase().includes((args as CodeSearch).sought),
+            )
+            .map((path) => ({ path, marks: [] })),
+          isCut: false,
+        };
+      case "read_code_file": {
+        const { path } = args as CodeFileRead;
+        return { text: `// ${path}\n`, stamp: "1", canWrite: true };
+      }
+    }
+  });
+});
+
+const user = userEvent.setup();
+
+async function open() {
+  render(<App />);
+  await user.click(await screen.findByRole("option", { name: /Checkout/ }));
+  await user.click(
+    (await screen.findAllByText("Prices")).find((one) =>
+      one.closest("[role=row]"),
+    )!,
+  );
+  return screen.findByRole("textbox", { name: "Text" });
+}
+/** A press as the editor hears it. */
+function press(element: HTMLElement) {
+  fireEvent.mouseDown(element);
+  fireEvent.mouseUp(element);
+  fireEvent.click(element);
+}
+const written = () => saved.at(-1)?.details.content;
+const saves = (text: string) =>
+  waitFor(() => expect(written()).toMatchObject({ text }));
+
+/** Opens the picker from "/" and types what is looked for. */
+async function lookFor(name: string) {
+  await user.keyboard("/link");
+  await user.click(await screen.findByRole("option", { name: /^Link/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Link to" });
+  // Not key by key: with an effect that moves the chosen row, `user` sends a change of its own in the middle of a drawing.
+  if (name)
+    fireEvent.change(within(dialog).getByRole("searchbox"), {
+      target: { value: name },
+    });
+  return dialog;
+}
+
+describe("a link that stands alone", () => {
+  it("should show a tracker as it is now, and open it", async () => {
+    text = `Before\n\n[Pay](${TRACKER})\n\nAfter`;
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Payments" });
+    await within(part).findByText("Show the fee");
+    expect(
+      within(part)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["PAY-2Show the feeIn progress", "PAY-1Retry a paymentTo do"]);
+    within(part).getByRole("img", { name: "1 of 3 are done" });
+
+    await user.click(within(part).getByRole("button", { name: "Payments" }));
+    await screen.findByRole("button", { name: "Close Payments" });
+    expect(saved).toEqual([]);
+  });
+
+  it("should show what an item says, whose own links are only links", async () => {
+    text = `[Load test](${OTHER})`;
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Load test" });
+    await within(part).findByText("It held.");
+    expect(within(part).queryByRole("region")).toBeNull();
+    expect(within(part).queryByRole("button", { name: "Prices" })).toBeNull();
+  });
+
+  it("should show the start of a file of the code", async () => {
+    text = "[Price.java](strander://code/shop/src/Price.java)";
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Price.java" });
+    await waitFor(() => expect(part.textContent).toContain(`// ${PRICE}`));
+  });
+
+  it("should say that what it leads to is gone", async () => {
+    text = `[Old plan](strander://item/${id("eee")})`;
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Old plan" });
+    expect(part.textContent).toContain("not in the workspace any more");
+    expect(within(part).queryByRole("button", { name: "Old plan" })).toBeNull();
+  });
+
+  it("should be a link when the person says so, and a card again", async () => {
+    text = `[Load test](${OTHER})`;
+    await open();
+    const part = await screen.findByRole("region", { name: "Load test" });
+
+    await user.click(
+      within(part).getByRole("button", { name: "Show as link" }),
+    );
+    await saves(`[Load test](${OTHER}?as=link)`);
+    expect(screen.queryByRole("region", { name: "Load test" })).toBeNull();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Show as card" }),
+    );
+    await screen.findByRole("region", { name: "Load test" });
+    await saves(`[Load test](${OTHER})`);
+  });
+});
+
+describe("a link in a sentence", () => {
+  it("should open what it leads to, and say its name when that is another one", async () => {
+    text = `See [the test](${OTHER}).`;
+    const area = await open();
+
+    await waitFor(() =>
+      expect(area.textContent).toBe("See the test (Load test)."),
+    );
+    press(area.querySelector<HTMLElement>("[data-record]")!);
+
+    await screen.findByRole("button", { name: "Close Load test" });
+    expect(saved).toEqual([]);
+  });
+});
+
+describe("the choice of what to link to", () => {
+  it("should offer everything, and make a card on an empty line", async () => {
+    await user.click(await open());
+    const dialog = await lookFor("pay");
+
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByRole("menuitem")
+          .map((row) => row.textContent),
+      ).toEqual(["Payments", "PAY-1 Retry a payment"]),
+    );
+    await user.keyboard("{Enter}");
+
+    await screen.findByRole("region", { name: "Payments" });
+    await saves(`[Payments](${TRACKER})`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should make a link within a line, also to a file", async () => {
+    text = "See";
+    await user.click(await open());
+    const dialog = await lookFor("pricelist");
+    await user.click(
+      await within(dialog).findByRole("menuitem", { name: /PriceList/ }),
+    );
+
+    await saves("[PriceList.java](strander://code/shop/src/PriceList.java)See");
+  });
+
+  it("should take an address of the web", async () => {
+    await user.click(await open());
+    await lookFor("shop.example/prices");
+    await user.keyboard("{Enter}");
+
+    await saves("<https://shop.example/prices>");
+  });
+
+  it("should be there without a codebase, with what is near", async () => {
+    linked = [];
+    await user.click(await open());
+    const dialog = await lookFor("");
+
+    within(dialog).getByRole("menuitem", { name: "Payments" });
+    within(dialog).getByRole("menuitem", { name: "Load test" });
+    expect(
+      within(dialog).queryByRole("menuitem", { name: "Prices" }),
+    ).toBeNull();
+  });
+
+  it("should take a link away", async () => {
+    text = `[Load test](${OTHER})`;
+    await open();
+    const part = await screen.findByRole("region", { name: "Load test" });
+    await user.click(
+      within(part).getByRole("button", { name: "Show as link" }),
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Change…" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove the link" }),
+    );
+
+    await saves("Load test");
+  });
+});

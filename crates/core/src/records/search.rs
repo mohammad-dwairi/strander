@@ -44,6 +44,15 @@ pub enum Whereabouts {
     },
 }
 
+impl Whereabouts {
+    pub fn workspace(self) -> Id {
+        match self {
+            Self::Project { workspace, .. } | Self::Item { workspace, .. } => workspace,
+            Self::Tracker(at) | Self::Ticket { at, .. } => at.workspace_id,
+        }
+    }
+}
+
 /// What was found in a workspace or in one of its projects, the ones with the words in their names first.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

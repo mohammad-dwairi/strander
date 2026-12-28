@@ -54,7 +54,9 @@ import type { FolderSort } from "./types/FolderSort";
 import type { GitHubPlace } from "./types/GitHubPlace";
 import type { FoundFiles } from "./types/FoundFiles";
 import type { FoundLines } from "./types/FoundLines";
+import type { FoundRecord } from "./types/FoundRecord";
 import type { FoundRecords } from "./types/FoundRecords";
+import type { RecordOfWorkspace } from "./types/RecordOfWorkspace";
 import type { RecordSearch } from "./types/RecordSearch";
 import type { GitState } from "./types/GitState";
 import type { Item } from "./types/Item";
@@ -223,6 +225,8 @@ export interface Commands {
   list_recent_items: { args: RecentItems; result: RecentItem[] };
   list_reminders: { args: RemindersOfWorkspace; result: Reminder[] };
   list_workspaces: { args: Record<string, never>; result: Workspace[] };
+  /** What a link in a text names, or nothing when the workspace has no such record. */
+  look_up_record: { args: RecordOfWorkspace; result: FoundRecord | null };
   move_folder: { args: FolderMove; result: null };
   open_attachment: { args: OneAttachment; result: null };
   /** In one of these apps. */
@@ -371,6 +375,7 @@ export const commandNames = Object.keys({
   list_recent_items: true,
   list_reminders: true,
   list_workspaces: true,
+  look_up_record: true,
   move_folder: true,
   move_item: true,
   open_attachment: true,
