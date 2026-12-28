@@ -1,0 +1,33 @@
+.path {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* In little room the folders are cut first, and the codebase and the name of the file stay. */
+.step {
+  flex-shrink: 100;
+  min-width: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step:last-child,
+.codebase {
+  flex-shrink: 1;
+}
+
+.codebase {
+  min-width: 14px;
+  overflow: hidden;
+  color: var(--text-default);
+  text-overflow: ellipsis;
+}

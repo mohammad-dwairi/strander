@@ -25,6 +25,11 @@
   min-width: 108px;
 }
 
+/* Room for a part of both, the name and what it belongs to. */
+.tab[data-long][data-of]:not([data-open]) {
+  min-width: 156px;
+}
+
 .tab:hover {
   background: var(--bg-row-hover);
 }
@@ -69,6 +74,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A long one leaves most of the room to the name. */
+.of {
+  max-width: 96px;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: pre;
 }
 
 .close {
