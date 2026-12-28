@@ -64,6 +64,34 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe("an item that two views show", () => {
+  it("should end with the last of them", async () => {
+    const leaveOne = writings.show(id);
+    const leaveOther = writings.show(id);
+    type("b");
+    writings.end(id);
+    saves[0].answer(version("b", 2));
+    await settle();
+    leaveOne();
+    expect(writings.all().has(id)).toBe(true);
+
+    leaveOther();
+    expect(writings.all().has(id)).toBe(false);
+  });
+
+  it("should go on when somebody types in the one that is left", async () => {
+    const leave = writings.show(id);
+    writings.end(id);
+    type("b");
+    await rest();
+    expect(sent()).toEqual([[1, "b"]]);
+    saves[0].answer(version("b", 2));
+    await settle();
+    leave();
+    expect(writings.all().has(id)).toBe(true);
+  });
+});
+
 describe("an item that is open", () => {
   const workspaceId = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1";
   const draft = () => writings.all().get(id)!.draft.content;
@@ -206,10 +234,12 @@ it("should discard a scratch without a word once it is left, after the save unde
       content: { kind: "scratch", text },
     });
   writings.open("0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1", scratch("Ask", 1));
+  // The window ends with what it shows, whichever views there are.
+  const leaveView = writings.show(scratchId);
   write("Ask Lina");
   await rest();
   write(" ");
-  writings.end(scratchId);
+  writings.leave();
   expect(discarded).toEqual([]);
 
   saves[0].answer(scratch("Ask Lina", 2));
@@ -220,6 +250,8 @@ it("should discard a scratch without a word once it is left, after the save unde
     { projectId: null, id: scratchId, revision: 2 },
   ]);
   expect(writings.all().has(scratchId)).toBe(false);
+  leaveView();
+  expect(discarded).toHaveLength(1);
 });
 
 it("should keep the name of a scratch whatever is written in it, also when it is cleared", () => {

@@ -13,6 +13,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -29,6 +30,7 @@ import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
 import { changePart, linkAlone, linkAt, replacePart, showAs } from "./commands";
+import { changeTo, isFromElsewhere, originsIn } from "./elsewhere";
 import type { Level } from "./kinds";
 import { LinkMenu } from "./LinkMenu";
 import { LiveView } from "./LiveView";
@@ -41,7 +43,7 @@ import {
 } from "./links";
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
-import { open } from "./read";
+import { open, type Opened } from "./read";
 import { SlashMenu } from "./SlashMenu";
 import { SourceView } from "./SourceView";
 import { createWriter } from "./write";
@@ -75,35 +77,52 @@ export interface EditorProps {
 
 /**
  * A text that looks finished while it is written. It is Markdown before and after: what nobody changes stays sign for
- * sign, and the text says what is a heading or a list and never how one looks. Nothing in it acts but a link to a file of
+ * sign, and the text says what is a heading or a list and never how one looks. A text that changes elsewhere, such as on the
+ * other side of the page, changes here too, around the cursor. Nothing in it acts but a link to a file of
  * the code, as in `Markdown`.
  */
 export function Editor({ text, onChange, ...props }: EditorProps) {
   const [opened, setOpened] = useState({ text, turn: 0 });
   const written = useRef(text);
-  // Any other text than the one that was written here last comes from elsewhere, and is opened anew.
+  // Any other text than the one that was written here last comes from elsewhere, such as the other side of the page.
   useLayoutEffect(() => {
     if (text === written.current) return;
     written.current = text;
     setOpened(({ turn }) => ({ text, turn: turn + 1 }));
   }, [text]);
   const syntax = useSyntax(opened.text);
+  /** The last one that was read, which stays while a long one is read beside the page. */
+  const [ready, setReady] = useState<Ready>();
+  if (syntax !== "waiting" && ready?.turn !== opened.turn)
+    setReady({ ...opened, syntax });
+  /** How often it had to begin anew, because what came could not be put into what is there. */
+  const [anew, setAnew] = useState(0);
   const write = (text: string) => {
     written.current = text;
     onChange(text);
   };
-  if (syntax === "waiting") return <div aria-busy className={styles.waiting} />;
-  if (syntax === "refused")
-    return <Plain key={opened.turn} {...props} text={text} onChange={write} />;
+  if (!ready) return <div aria-busy className={styles.waiting} />;
+  if (ready.syntax === "refused")
+    return <Plain key={ready.turn} {...props} text={text} onChange={write} />;
   return (
     <Surface
-      key={opened.turn}
+      key={anew}
       {...props}
-      text={opened.text}
-      syntax={syntax}
+      text={ready.text}
+      syntax={ready.syntax}
+      turn={ready.turn}
+      isAwaiting={ready.turn !== opened.turn}
       onChange={write}
+      onAnew={() => setAnew(anew + 1)}
     />
   );
+}
+
+/** A text that was read. */
+interface Ready {
+  readonly text: string;
+  readonly turn: number;
+  readonly syntax: Root | "refused";
 }
 
 /** Does something with the live part that is drawn in a place, if it is still there. */
@@ -142,14 +161,24 @@ function Plain({ label, text, onChange, level, maxLength }: EditorProps) {
 }
 
 interface SurfaceProps extends EditorProps {
+  /** What the text says. Another one is put into what is there, and the cursor stays where it was. */
   readonly syntax: Root;
+  /** Counts the texts that came from elsewhere, because the same one can come again. */
+  readonly turn: number;
+  /** Whether another text is about to come, over which nothing is written meanwhile. */
+  readonly isAwaiting: boolean;
+  /** Asks for a new surface, for a text that cannot be put into this one. */
+  readonly onAnew: () => void;
 }
 
 function Surface({
   label,
   text,
   syntax,
+  turn,
+  isAwaiting,
   onChange,
+  onAnew,
   level,
   placeholder,
   maxLength,
@@ -181,14 +210,31 @@ function Surface({
   const [drawings, setDrawings] = useState<
     ReadonlyMap<HTMLElement, string | LivePart>
   >(new Map());
-  const tell = useRef({ onChange, maxLength });
+  const tell = useRef({ onChange, maxLength, isAwaiting });
   useLayoutEffect(() => {
-    tell.current = { onChange, maxLength };
+    tell.current = { onChange, maxLength, isAwaiting };
   });
+  /** Puts what was read of another text into the view. */
+  const take = useRef<(next: Opened) => void>(undefined);
+  const taken = useRef(turn);
+  const come = useEffectEvent(() => {
+    const next = open(text, syntax, {
+      keepsLines,
+      hasLive: live !== undefined,
+    });
+    // What is drawn of the other blocks can name these addresses.
+    if (next.definitions !== opened.definitions) onAnew();
+    else take.current?.(next);
+  });
+  useLayoutEffect(() => {
+    if (taken.current === turn) return;
+    taken.current = turn;
+    come();
+  }, [turn]);
 
   const mount = useCallback(
     (host: HTMLDivElement) => {
-      const write = createWriter(opened.origins);
+      let write = createWriter(opened.origins);
       let now = write(first.doc);
       const draw = (place: HTMLElement, text?: string) =>
         setDrawings((before) => {
@@ -230,8 +276,12 @@ function Surface({
           };
         },
         dispatchTransaction(tr) {
+          if (tr.docChanged && tell.current.isAwaiting) return;
           const next = view.state.apply(tr);
-          if (tr.docChanged) {
+          if (isFromElsewhere(tr)) {
+            view.updateState(next);
+            setFull(false);
+          } else if (tr.docChanged) {
             const text = write(next.doc);
             const { onChange, maxLength } = tell.current;
             const isOver = text.length > maxLength && text.length > now.length;
@@ -244,6 +294,11 @@ function Surface({
           setState(view.state);
         },
       });
+      take.current = (next) => {
+        view.dispatch(changeTo(view.state, next.doc));
+        write = createWriter(originsIn(view.state.doc, next));
+        now = write(view.state.doc);
+      };
       setView(view);
       // In the next frame, after a dialog that closes has given the focus back to what opened it.
       const frame = requestAnimationFrame(() => {
@@ -266,6 +321,7 @@ function Surface({
       });
       return () => {
         cancelAnimationFrame(frame);
+        take.current = undefined;
         setView(undefined);
         view.destroy();
       };

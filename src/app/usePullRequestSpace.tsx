@@ -31,7 +31,7 @@ export interface PullRequestSpaceProps {
   readonly files: CodeFiles;
   readonly now: Date;
   readonly tabs: readonly string[];
-  /** The id of the tab on screen. */
+  /** The id of the tab on screen, in the side in use. */
   readonly openId?: string;
   readonly onOpen: (id: string) => void;
   readonly onClose: (ids: string[]) => void;
@@ -167,24 +167,30 @@ export function usePullRequestSpace({
 
     closeOf,
 
-    /** The one on screen. */
-    open: open && { codebaseId: open.codebaseId, number: open.number },
+    /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
+    viewOf(id?: string) {
+      const open = projectId ? placeOf(id) : undefined;
+      return {
+        /** The one that it is. */
+        open: open && { codebaseId: open.codebaseId, number: open.number },
 
-    /** Whether a pull request has the page. */
-    isOpen: open !== undefined,
-    /** The way to what is on screen, from the codebase. */
-    way: open && [codebaseName(open.codebase), `#${open.number}`],
-    page: open && projectId && openId && (
-      <PullRequestPage
-        key={openId}
-        codebase={{ workspaceId, projectId, id: open.codebaseId }}
-        number={open.number}
-        view={views[openId] ?? firstView}
-        onView={(view) => setViews((all) => ({ ...all, [openId]: view }))}
-        onTerminal={onTerminal}
-        linked={linkedTo(open.codebaseId, open.number)}
-        now={now}
-      />
-    ),
+        /** Whether a pull request has the page. */
+        isOpen: open !== undefined,
+        /** The way to what is on screen, from the codebase. */
+        way: open && [codebaseName(open.codebase), `#${open.number}`],
+        page: open && projectId && id && (
+          <PullRequestPage
+            key={id}
+            codebase={{ workspaceId, projectId, id: open.codebaseId }}
+            number={open.number}
+            view={views[id] ?? firstView}
+            onView={(view) => setViews((all) => ({ ...all, [id]: view }))}
+            onTerminal={onTerminal}
+            linked={linkedTo(open.codebaseId, open.number)}
+            now={now}
+          />
+        ),
+      };
+    },
   };
 }

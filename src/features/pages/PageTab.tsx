@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
@@ -15,6 +15,18 @@ export interface PageTabProps {
   /** Whether the person asked for the file that the page is made of. */
   readonly isFileShown: boolean;
   readonly writings: Writings;
+}
+
+/** The tab whose page runs. There is one at most, and the same page can be on both sides. */
+let runner: string | undefined;
+const listeners = new Set<() => void>();
+const letRun = (id: string) => {
+  runner = id;
+  for (const listener of listeners) listener();
+};
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
 /** Whether there is code in a page, which decides alone whether it can be asked for: what runs is the core's to say. */
@@ -35,7 +47,9 @@ function FinishedPage({ place }: Pick<PageTabProps, "place">) {
   const html = content?.kind === "page" ? content.html : undefined;
   // What the person saw when they pressed "Run". Whoever changes it, such as an AI app, starts nothing by that.
   const [started, setStarted] = useState<string>();
-  const isRunning = started !== undefined && started === html;
+  const id = useId();
+  const isTurn = useSyncExternalStore(subscribe, () => runner === id);
+  const isRunning = started !== undefined && started === html && isTurn;
   // Also when it is changed back.
   if (started !== undefined && !isRunning) setStarted(undefined);
   const Shown = isRunning ? RunningPage : PageFrame;
@@ -55,7 +69,10 @@ function FinishedPage({ place }: Pick<PageTabProps, "place">) {
               </p>
               <Button
                 kind={isRunning ? "secondary" : "primary"}
-                onPress={() => setStarted(isRunning ? undefined : html)}
+                onPress={() => {
+                  if (!isRunning) letRun(id);
+                  setStarted(isRunning ? undefined : html);
+                }}
               >
                 {isRunning ? "Stop" : "Run"}
               </Button>

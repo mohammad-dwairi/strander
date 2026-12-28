@@ -45,8 +45,6 @@ export interface AgentSpaceProps {
   readonly projectId?: string;
   readonly projects?: readonly Project[];
   readonly now: Date;
-  /** The id of the tab on screen. */
-  readonly tabId?: string;
   /** What the person has open, for the apps that ask. */
   readonly open: Pick<
     OpenNow,
@@ -64,7 +62,6 @@ export function useAgentSpace({
   projectId,
   projects,
   now,
-  tabId,
   open,
   isShown,
   onShow,
@@ -81,7 +78,6 @@ export function useAgentSpace({
     const change = changeTabAt(id);
     return activity.find((one) => one.id === change);
   };
-  const shown = changeOf(tabId);
 
   return {
     /** Whether an app waits in front of the window for the person to decide. */
@@ -164,18 +160,24 @@ export function useAgentSpace({
       );
     },
 
-    /** Whether a change has the page. */
-    isOpen: shown !== undefined,
-    page: shown && (
-      <ChangePage
-        key={shown.id}
-        workspaceId={workspaceId}
-        activity={shown}
-        now={now}
-        onOpen={() =>
-          onOpen(tabIdOf(shown.place), shown.projectId ?? undefined)
-        }
-      />
-    ),
+    /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
+    viewOf(id?: string) {
+      const shown = changeOf(id);
+      return {
+        /** Whether a change has the page. */
+        isOpen: shown !== undefined,
+        page: shown && (
+          <ChangePage
+            key={shown.id}
+            workspaceId={workspaceId}
+            activity={shown}
+            now={now}
+            onOpen={() =>
+              onOpen(tabIdOf(shown.place), shown.projectId ?? undefined)
+            }
+          />
+        ),
+      };
+    },
   };
 }

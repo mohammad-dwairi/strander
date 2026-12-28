@@ -250,7 +250,7 @@ export function Contents({
       setMenu({ id: row.id, at: { x: left + 24, y: bottom } });
     } else if (typeof target === "string") return;
     else if ("item" in target) onItem(task, target.item);
-    else if (task !== "copy" && task !== "present")
+    else if (task === "rename" || task === "delete")
       onTask({ do: task, id: target.folder.id });
     event.preventDefault();
     event.stopPropagation();
@@ -503,7 +503,12 @@ function taskOf(event: KeyboardEvent) {
   if (key === "ContextMenu" || (key === "F10" && shiftKey)) return "menu";
   const action = actionIn("contents", event);
   if (action === "duplicate") return "copy";
-  if (action === "present" || action === "rename" || action === "delete")
+  if (
+    action === "openBeside" ||
+    action === "present" ||
+    action === "rename" ||
+    action === "delete"
+  )
     return action;
 }
 

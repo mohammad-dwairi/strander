@@ -25,8 +25,10 @@ export function useWriting(
   }, [item, place.workspaceId, writings]);
   const { id } = place;
   useEffect(() => {
-    if (!endsHere) return;
+    const leave = writings.show(id);
     return () => {
+      leave();
+      if (!endsHere) return;
       isOpen.current = false;
       writings.end(id);
     };
