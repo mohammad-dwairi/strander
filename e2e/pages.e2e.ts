@@ -132,4 +132,23 @@ describe("a page of HTML in the built app", () => {
     ).toEqual([]);
     expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
   });
+
+  it("should reach no server when the person presses a link in it", async () => {
+    const { port } = web.address() as AddressInfo;
+    const server = `http://127.0.0.1:${port}`;
+    heard.length = 0;
+    await open(
+      "Links",
+      `<style>a { position: fixed; inset: 0; padding: 60px; background: rgb(255 0 255) }</style><a href="${server}/link" target="_blank" ping="${server}/ping">Press</a>`,
+    );
+    await browser.pause(700);
+    const frame = $('iframe[title="Links"]');
+    expect(await colourAt(frame)).toEqual([255, 0, 255]);
+    await frame.click();
+    await frame.click({ button: "middle" });
+    await browser.pause(1500);
+
+    expect(heard).toEqual([]);
+    expect(await colourAt(frame)).toEqual([255, 0, 255]);
+  });
 });

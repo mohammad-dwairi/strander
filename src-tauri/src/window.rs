@@ -72,7 +72,27 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         // this gives them. In full screen the page draws its own in the same place, in `WindowControls.tsx`.
         .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
 
+    // The page of the app needs no network, and what it draws was written by others. Under `tauri dev` it comes from a server.
+    #[cfg(not(target_os = "macos"))]
+    let builder = if tauri::is_dev() {
+        builder
+    } else {
+        builder.proxy_url(Url::parse(crate::nowhere::ADDRESS).expect("the address is a valid URL"))
+    };
+
     let window = builder.build()?;
+    #[cfg(target_os = "macos")]
+    if !tauri::is_dev() {
+        window.with_webview(|webview| {
+            // SAFETY: Tauri gives the view of this window, which lives, and calls this on the main thread.
+            let view = unsafe { webview.inner().cast::<objc2_web_kit::WKWebView>().as_ref() };
+            if let Err(error) = view.map_or(Err("there is no view"), crate::nowhere::lead) {
+                log::warn!(
+                    "The window could not be kept from the network below its policy: {error}"
+                );
+            }
+        })?;
+    }
     let late = window.clone();
     std::thread::spawn(move || {
         std::thread::sleep(LONGEST_WAIT);

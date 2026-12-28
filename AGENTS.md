@@ -64,6 +64,7 @@ crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks
   skills/           the skills that it offers, one folder each, built into it
 src-tauri/          the app crate: the window and the commands
   src/pages.rs      the scheme under which the frame of a page gets that file
+  src/nowhere.rs    what keeps the window from the network, below its content policy
   src/printing.rs   the dialog of the system to print what the window shows
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
@@ -496,6 +497,8 @@ the browser for a page of GitHub.
 - `app.security.csp` is always set: no inline script, no `eval`, no remote content, and no network but the core's IPC.
   `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
   `csp-nonce` tag.
+- Below that policy, `src-tauri/src/nowhere.rs` leads whatever the window sends to the network to a server that is not there, because WebKit can connect without a load. It is not there
+  before macOS 14 and under `tauri dev`. Connections to this Mac itself get around it, so nothing relies on it alone.
 - The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
@@ -509,7 +512,7 @@ the browser for a page of GitHub.
   of `crates/core/src/pages.rs`, which holds by itself too. So it runs no code, reaches no network, no file and nothing of the app, sends no form, opens nothing, and a link in it leads nowhere. It
   comes from the scheme `page`, which `src-tauri/src/pages.rs` answers with a page of the workspace that the address names and nothing else, so the page of the app never gets HTML to draw.
   `frame-src` and the lock on navigation let that scheme through and no other. No policy holds `link`, which can connect to a server ahead of time, so it and `meta` are elements that nobody
-  knows when a page is served. `e2e/pages.e2e.ts` tries every way out in the built app: add each new one there. What seals a page is never loosened for one.
+  knows when a page is served. A link that is pressed can connect too, also where it leads nowhere, so none but those to a place in the page has an address when it is served. `e2e/pages.e2e.ts` tries every way out in the built app: add each new one there. What seals a page is never loosened for one.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
   because it is a page that somebody else wrote. Nothing can be dropped into a text. A canvas takes the
   plain text alone too.
