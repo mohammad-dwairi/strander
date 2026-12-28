@@ -114,6 +114,7 @@ const HAS: &[(&str, Has)] = &[
     ("find_records", Actions(&["search"])),
     ("finish_sprint", Actions(&["finish_sprint"])),
     ("forget_agent", Nothing(DecidesOnApps)),
+    ("import_page", Nothing(ReachesTheMac)),
     ("is_terminal_busy", Nothing(HasItsOwnTools)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),

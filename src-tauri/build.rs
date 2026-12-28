@@ -55,6 +55,7 @@ const COMMANDS: &[&str] = &[
     "find_records",
     "finish_sprint",
     "forget_agent",
+    "import_page",
     "is_terminal_busy",
     "link_codebase",
     "link_items",

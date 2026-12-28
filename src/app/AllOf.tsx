@@ -2,6 +2,7 @@ import { Button } from "../components/Button";
 import { ListPage } from "../components/ListPage";
 import { pathWords } from "../features/folders/tree";
 import { KindIcon } from "../features/items/KindIcon";
+import { newWords } from "../features/items/kindWords";
 import { latest } from "../features/items/latest";
 import { Mark } from "../features/Mark";
 import { momentWords } from "../features/words";
@@ -68,7 +69,7 @@ export function AllOf({
       noMatch={`No ${one} has that name.`}
       action={
         <Button icon="plus" onPress={() => onCreate(what)}>
-          {`New ${one}`}
+          {`New ${isOfProjects ? one : newWords(what)}`}
         </Button>
       }
       onOpen={isOfProjects ? onOpenProject : onOpenItem}

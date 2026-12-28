@@ -140,3 +140,51 @@ fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
     }
     assert_eq!(call(&window, "list_items", at(json!({}))), Ok(json!([])));
 }
+
+#[test]
+fn should_make_a_page_of_the_file_that_the_person_chooses() {
+    let disk = tempfile::tempdir().unwrap();
+    let file = disk.path().join("private-prices.html");
+    let new = json!({"id": PLAN, "folderId": null});
+    let import = |file: &std::path::Path| {
+        let data = tempfile::tempdir().unwrap();
+        let app = app_with(data.path(), None, files_chosen(vec![file.into()], None));
+        let window = open(&app);
+        with_project(&window);
+        let answer = call(&window, "import_page", at(new.clone()));
+        let kept = call(&window, "list_items", at(json!({}))).unwrap();
+        (answer, kept.as_array().unwrap().len())
+    };
+
+    fs::write(&file, "<p>private-four</p>\r\n").unwrap();
+    let (page, kept) = import(&file);
+    let details = json!({"title": "private-prices",
+        "content": {"kind": "page", "html": "<p>private-four</p>"}});
+    assert_eq!((&page.unwrap()["details"], kept), (&details, 1));
+
+    fs::write(&file, b"caf\xe9").unwrap();
+    let (refused, kept) = import(&file);
+    assert_eq!(
+        (&refused.unwrap_err()["code"], kept),
+        (&json!("page.no-text"), 0)
+    );
+    let (refused, _) = import(disk.path());
+    assert_eq!(refused.unwrap_err()["code"], "page.unreadable");
+    // Neither its name nor what is in it.
+    let log = serde_json::to_string(&logged()).unwrap();
+    assert!(!log.contains("private-"), "{log}");
+}
+
+#[test]
+fn should_make_no_page_without_a_file_and_take_no_path_from_the_page() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app(folder.path());
+    let window = open(&app);
+    with_project(&window);
+
+    let new = json!({"id": PLAN, "folderId": null});
+    assert_eq!(call(&window, "import_page", at(new)), Ok(Value::Null));
+    let named = json!({"id": PLAN, "folderId": null, "path": "/etc/hosts"});
+    let refused = call(&window, "import_page", at(named)).unwrap_err();
+    assert_eq!(refused["code"], "arguments.invalid");
+}

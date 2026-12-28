@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 use super::arguments::Checked;
 use super::error::CommandError;
-use crate::files::Files;
+use crate::files::{Files, Wanted};
 
 /// The ticket that files are attached to.
 #[derive(Debug, Deserialize, TS)]
@@ -63,7 +63,7 @@ pub async fn attach_files(
     // Refused before the person chooses in vain.
     let mut ticket = records.read_ticket(args.tracker, args.ticket_id).await?;
     let mut refused = vec![];
-    let chosen = files.choose().await;
+    let chosen = files.choose(Wanted::Attachments).await;
     if chosen.is_empty() {
         return Ok(None);
     }

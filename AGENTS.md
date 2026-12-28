@@ -69,7 +69,7 @@ src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
-  src/files.rs      the ones for attached files, and the app that opens one
+  src/files.rs      the ones for attached files and for a page of HTML, and the app that opens a file
   src/apps.rs       the apps on this Mac in which a file of a codebase opens
   src/web.rs        the pages of GitHub that open in the person's browser
   src/commands/     the commands, one file per area
@@ -356,7 +356,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
   no web pages and no images. A shape, a sheet and the background have no place in JSON Canvas. `background` says whether the
   board has its dots, for each canvas, and everything falls onto the same places without them.
-- **A page of HTML**, `features/pages/`, is made and changed by AI apps alone, so no menu offers to create one. The person sees one finished thing and never its
+- **A page of HTML**, `features/pages/`, is made and changed by AI apps, and the person can bring one in that was made elsewhere, with "New page from HTML file…": it is one text of UTF-8 under the name
+  of its file, which Strander reads once and knows nothing of afterwards. What such a page loads from the web is not shown. The person sees one finished thing and never its
   code, until they choose "Show file" in the menu of the page, which only shows it. It is an item like any other: with a folder, a pin, a place in the search, a line in Activity where a
   change can be undone, and a card in a document or on a canvas, where it is a picture of itself. The core gives it the tokens and the typefaces of Strander, `pages/page.css`, so
   that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app. It has no code yet.
@@ -480,7 +481,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 The core is trusted. The page is not: it will draw text that AI sessions and other people wrote. It asks the core for
 everything through commands, holds no secret and never reaches the network. The core reaches it for two things alone: Git's pull and push, and the pull requests that
 the person turned on. The page never reads a file itself: the core reads
-and writes for it what is in the codebases that a person linked and the files that they attached, reads the worktrees that they allowed, and nothing else. The processes
+and writes for it what is in the codebases that a person linked and the files that they attached or made a page of, reads the worktrees that they allowed, and nothing else. The processes
 that it can ask for are the person's shell in a terminal, Git in a codebase that they linked, `gh` for the pull requests of one, the app for an attached file, the app that
 they choose for a file of a codebase, and
 the browser for a page of GitHub.
@@ -509,7 +510,7 @@ the browser for a page of GitHub.
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.
-- A page of HTML was written by an AI app, and is the one text that is drawn as HTML. It is sealed twice, by a frame with an empty `sandbox` and by the policy that comes with it, `POLICY`
+- A page of HTML was written by an AI app or came from a file, so by anybody, and is the one text that is drawn as HTML. It is sealed twice, by a frame with an empty `sandbox` and by the policy that comes with it, `POLICY`
   of `crates/core/src/pages.rs`, which holds by itself too. So it runs no code, reaches no network, no file and nothing of the app, sends no form, opens nothing, and a link in it leads nowhere. It
   comes from the scheme `page`, which `src-tauri/src/pages.rs` answers with a page of the workspace that the address names and nothing else, so the page of the app never gets HTML to draw.
   `frame-src` and the lock on navigation let that scheme through and no other. No policy holds `link`, which can connect to a server ahead of time, so it and `meta` are elements that nobody
@@ -528,6 +529,8 @@ the browser for a page of GitHub.
 - A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
   No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
   100 MB, and never a folder, a pipe or a device. A copy is never saved over Strander's own files.
+- A file of HTML becomes a page the same way, `import_page`: the person chooses it in the dialog of the system, no command takes its path, and it is sealed like any other
+  page. Only a file is read, and its name and what is in it never get into the log.
 - A copy for others leaves Strander the same way: the person says where it goes in the dialog of the system, and nothing is sent. A web page has its own policy in it, so that no code runs in it
   and it loads nothing in any browser, and neither an address of Strander nor an id. `e2e/copies.e2e.ts` looks for them.
 - An attached file is opened when the person asks for it, and by no text, link or launch. `files.rs` hands it to the system, without a shell.

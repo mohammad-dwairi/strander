@@ -16,6 +16,7 @@ mod codebase;
 mod folder;
 mod item;
 mod model;
+mod page_file;
 mod pin;
 mod reminder;
 mod review;
@@ -1203,6 +1204,15 @@ impl Records {
             .await
     }
 
+    /// What the file of HTML at `from` is as a page, to create it with [`Records::create_item`]. Nothing is kept of it yet.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `from` is no file that can be read, no text in UTF-8, or longer than [`Page::MOST`].
+    pub async fn read_page_file(&self, from: PathBuf) -> Result<ItemDetails, RecordError> {
+        self.on_disk(move |_| page_file::page_in(&from)).await
+    }
+
     /// Makes a file of an attachment for another app to open, and gives its path. It is there until the next launch.
     ///
     /// # Errors
@@ -1543,6 +1553,12 @@ pub enum RecordError {
     CommentChanged,
     #[error("The ticket has {MOST_COMMENTS} comments already.")]
     TooManyComments,
+    #[error("The file of the page is none that can be read.")]
+    PageUnreadable,
+    #[error("The file of the page has more than {} signs.", Page::MOST)]
+    PageTooLarge,
+    #[error("The file of the page has no text in UTF-8.")]
+    PageNoText,
     #[error("The attachment does not exist in this ticket.")]
     AttachmentNotFound,
     #[error("The file is none that can be read.")]

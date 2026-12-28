@@ -348,6 +348,7 @@ describe("Home", () => {
       "New plan",
       "New document",
       "New canvas",
+      "New page from HTML file…",
       "New folder",
       "New scratch",
       "New announcement",

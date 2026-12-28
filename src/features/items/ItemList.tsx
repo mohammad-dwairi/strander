@@ -8,7 +8,7 @@ import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import { errorWords, momentWords } from "../words";
 import styles from "./ItemList.module.css";
 import { KindIcon } from "./KindIcon";
-import { kindWords } from "./kindWords";
+import { kindWords, newWords } from "./kindWords";
 import { latest } from "./latest";
 
 /** The most of a kind on a home page. */
@@ -42,19 +42,18 @@ export function ItemList({
   if (error) return <Banner onRetry={onRetry}>{errorWords(error)}</Banner>;
   if (!items) return null;
   return kinds.map((kind) => {
-    const { one, many } = kindWords[kind];
+    const { many } = kindWords[kind];
     const some = items.filter((item) => item.kind === kind);
-    // AI apps alone make one, so there is nothing to say or to press until they did.
-    const isOfApps = kind === "page";
-    if (isOfApps && some.length === 0) return null;
+    // Most people never bring one in, so there is nothing to say of pages until there is one.
+    if (kind === "page" && some.length === 0) return null;
     return (
       <section key={kind}>
         <header className={styles.header}>
           <h2 className={styles.label}>{many}</h2>
-          {onCreate && !isOfApps && (
+          {onCreate && (
             <IconButton
               icon="plus"
-              label={`New ${one}`}
+              label={`New ${newWords(kind)}`}
               onPress={() => onCreate(kind)}
             />
           )}
