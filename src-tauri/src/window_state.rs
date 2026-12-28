@@ -1,4 +1,4 @@
-//! The size and the place of the main window, which Tauri's window-state plugin keeps from one launch to the next.
+//! The size and the place of each window, which Tauri's window-state plugin keeps from one launch to the next.
 
 use std::path::{Path, PathBuf};
 

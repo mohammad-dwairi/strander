@@ -1,5 +1,4 @@
 use serde_json::json;
-use tauri::Manager;
 
 use super::*;
 
@@ -99,4 +98,27 @@ fn should_give_each_window_terminals_of_its_own() {
     terminals.close_all_of("window-2");
 
     assert_eq!(resize().unwrap_err()["code"], "terminal.not-found");
+}
+
+#[test]
+fn should_open_the_windows_again_that_were_open_at_the_end() {
+    let folder = tempfile::tempdir().unwrap();
+    {
+        let app = app(folder.path());
+        let first = open(&app);
+        open_beside(&app, &first, "window-2");
+        let third = open_beside(&app, &first, "window-3");
+        // The person closes this one, and then the app ends.
+        assert_eq!(
+            call(&third, "end_window", json!({ "args": {} })),
+            Ok(Value::Null)
+        );
+    }
+
+    let app = app(folder.path());
+    open(&app);
+
+    let mut labels: Vec<_> = app.webview_windows().into_keys().collect();
+    labels.sort();
+    assert_eq!(labels, ["main", "window-2"]);
 }

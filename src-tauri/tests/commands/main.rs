@@ -42,7 +42,7 @@ use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
 use tauri::webview::InvokeRequest;
-use tauri::{App, WebviewWindow};
+use tauri::{App, Manager, WebviewWindow};
 
 /// A command, and arguments it accepts.
 struct Command {
@@ -870,6 +870,7 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
     );
     mock_builder()
         .manage(PageLimit::default())
+        .manage(DataFolder(folder.into()))
         .manage(Agents::new(
             records.clone(),
             GitHub::with(folder.join("gh")),
@@ -892,8 +893,12 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
         .expect("the app builds")
 }
 
+struct DataFolder(PathBuf);
+
 fn open(app: &App<MockRuntime>) -> WebviewWindow<MockRuntime> {
-    window::create(app.handle()).expect("the window opens")
+    window::open_all(app.handle(), &app.state::<DataFolder>().0).expect("the window opens");
+    app.get_webview_window("main")
+        .expect("it is the first window")
 }
 
 /// Calls `command` with `body` as the bundled page in `window` does.

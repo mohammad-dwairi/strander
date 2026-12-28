@@ -1,4 +1,8 @@
 import { useState } from "react";
+import {
+  keepOfWindow,
+  readOfWindowOrFirst,
+} from "../components/windowStorage";
 
 /** The narrowest and the widest a panel at a side can be made. In a narrow window it is drawn narrower than it was made. */
 const NARROWEST = 220;
@@ -12,7 +16,7 @@ const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
 
 /**
- * Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. In a window that
+ * Whether the person has a panel open in this window. Until they show or hide it, it is as in the first window, or as `first` says. In a window that
  * begins with it open or hidden, `start` says which.
  */
 export function usePanelShown(
@@ -29,22 +33,14 @@ export function usePanelShown(
 ) {
   const [isShown, setShown] = useState(() => {
     if (start !== undefined) return start;
-    try {
-      const kept = localStorage.getItem(shownKeyOf(panel));
-      return kept ? kept !== HIDDEN : first;
-    } catch {
-      return first;
-    }
+    const kept = readOfWindowOrFirst(shownKeyOf(panel));
+    return kept ? kept !== HIDDEN : first;
   });
   return [
     isShown,
     (isShown: boolean) => {
       setShown(isShown);
-      try {
-        localStorage.setItem(shownKeyOf(panel), isShown ? "shown" : HIDDEN);
-      } catch {
-        // Storage that is refused or full changes only whether the next launch shows it.
-      }
+      keepOfWindow(shownKeyOf(panel), isShown ? "shown" : HIDDEN);
     },
   ] as const;
 }

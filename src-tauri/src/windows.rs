@@ -3,12 +3,17 @@
 //! Each one has a page of its own, which asks here for its news: whether another window changed something, and whether the
 //! person wants to close it. A window that is not the last one ends when it is closed, so its page saves what is typed and
 //! asks the person first when something would be lost. The last one is closed as `closing.rs` says.
+//!
+//! Which ones are open is kept in a file, so that the next launch opens them again. What was open in each of them its page
+//! keeps by itself, and its size and its place `window_state.rs`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use strander_core::local;
 use tokio::sync::watch;
 use tokio::time::timeout;
 use ts_rs::TS;
@@ -60,11 +65,78 @@ struct Open {
     heard: Option<Instant>,
 }
 
+/// The label of the first window. The capability names it, and the others by [`BESIDE`].
+pub(crate) const MAIN: &str = "main";
+
+/// What the labels of the other windows start with, before a number from 2 on. The place of each is kept by its label.
+pub(crate) const BESIDE: &str = "window-";
+
+/// How many windows a launch opens again.
+const MOST: usize = 50;
+
+const FILE: &str = "windows.json";
+const VERSION: u64 = 1;
+
+/// What the file says: the labels of the windows that were open last.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Kept {
+    version: u64,
+    windows: BTreeSet<String>,
+}
+
 /// Every open window, by its label.
 #[derive(Default)]
-pub struct Windows(Mutex<BTreeMap<String, Open>>);
+pub struct Windows {
+    open: Mutex<BTreeMap<String, Open>>,
+    /// Where the labels are kept, or nothing where no launch opens them again.
+    file: Option<PathBuf>,
+}
 
 impl Windows {
+    /// The windows of an app, and the labels of those that were open when it ended, or that of the first one.
+    ///
+    /// A file that cannot be read is left as it is, and nothing is kept then.
+    pub(crate) fn kept_in(folder: &Path) -> (Self, Vec<String>) {
+        let path = folder.join(FILE);
+        let (kept, file) = match local::read::<Kept>(&path, VERSION) {
+            Ok(kept) => (kept.map(|kept| kept.windows), Some(path)),
+            Err(error) => {
+                log::error!("Which windows were open could not be read: {error}");
+                (None, None)
+            }
+        };
+        let mut labels: Vec<_> = (kept.into_iter().flatten())
+            .filter(|label| is_label(label))
+            .take(MOST)
+            .collect();
+        if labels.is_empty() {
+            labels.push(MAIN.to_owned());
+        }
+        let windows = Self {
+            open: Mutex::default(),
+            file,
+        };
+        (windows, labels)
+    }
+
+    /// Keeps which windows are open now.
+    pub(crate) fn keep(&self) {
+        self.write(&self.lock());
+    }
+
+    /// It is written before anything goes on, because the app can end right after. It is one short line for each window.
+    fn write(&self, open: &BTreeMap<String, Open>) {
+        let Some(path) = &self.file else { return };
+        let kept = Kept {
+            version: VERSION,
+            windows: open.keys().cloned().collect(),
+        };
+        if let Err(error) = local::write(path, &kept) {
+            log::error!("Which windows are open could not be kept: {error}");
+        }
+    }
+
     pub(crate) fn add(&self, label: &str) {
         let mut open = self.lock();
         let window = Open {
@@ -75,7 +147,7 @@ impl Windows {
         count(&open);
     }
 
-    /// Forgets a window that is gone.
+    /// Forgets a window that is gone. It is not taken out of the file, because the end of the app ends every window.
     pub(crate) fn remove(&self, label: &str) {
         let mut open = self.lock();
         if open.remove(label).is_some() {
@@ -90,13 +162,14 @@ impl Windows {
         if !is_last {
             open.remove(label);
             count(&open);
+            self.write(&open);
         }
         !is_last
     }
 
     /// The person closes a window.
     pub(crate) fn close(&self, label: &str) -> Close {
-        let open = self.lock();
+        let mut open = self.lock();
         if open.len() < 2 {
             return Close::Last;
         }
@@ -106,6 +179,9 @@ impl Windows {
         let is_heard = window.news.receiver_count() > 0
             || window.heard.is_some_and(|heard| heard.elapsed() < PATIENCE);
         if !is_heard {
+            open.remove(label);
+            count(&open);
+            self.write(&open);
             return Close::Now;
         }
         tell(window, |news| news.closings = news.closings.wrapping_add(1));
@@ -135,8 +211,17 @@ impl Windows {
     }
 
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Open>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Whether Strander gives a window that label.
+fn is_label(label: &str) -> bool {
+    label == MAIN
+        || label
+            .strip_prefix(BESIDE)
+            .and_then(|number| number.parse::<u32>().ok())
+            .is_some_and(|number| number > 1 && label == format!("{BESIDE}{number}"))
 }
 
 fn tell(window: &Open, change: impl FnOnce(&mut WindowNews)) {
@@ -202,12 +287,52 @@ mod tests {
     fn should_ask_the_page_of_a_window_that_is_not_the_last() {
         let windows = windows(&["main", "window-2"]);
         assert_eq!(windows.close("window-2"), Close::Now, "no page is there");
+        windows.add("window-2");
 
         news(&windows, "window-2");
 
         assert_eq!(windows.close("window-2"), Close::Asked);
         assert_eq!(news(&windows, "window-2").closings, 1);
         assert_eq!(news(&windows, "main").closings, 0);
+    }
+
+    #[test]
+    fn should_open_the_windows_again_that_nobody_closed() {
+        let folder = tempfile::tempdir().unwrap();
+        let labels = || Windows::kept_in(folder.path()).1;
+        let (windows, first) = Windows::kept_in(folder.path());
+        assert_eq!(first, ["main"]);
+        for label in ["main", "window-2", "window-3", "window-4"] {
+            windows.add(label);
+        }
+        windows.keep();
+        assert_eq!(labels(), ["main", "window-2", "window-3", "window-4"]);
+
+        // The person closes these two, and then the app ends with the others.
+        assert!(windows.leave("main"));
+        assert_eq!(windows.close("window-3"), Close::Now);
+        windows.remove("window-2");
+        windows.remove("window-4");
+
+        assert_eq!(labels(), ["window-2", "window-4"]);
+    }
+
+    #[test]
+    fn should_open_no_window_that_it_never_had_and_write_over_no_newer_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join(FILE);
+        let strange =
+            r#"{"version": 1, "windows": ["window-1", "window-02", "window-2", "../main", ""]}"#;
+        std::fs::write(&path, strange).unwrap();
+        assert_eq!(Windows::kept_in(folder.path()).1, ["window-2"]);
+
+        let newer = r#"{"version": 2, "windows": {}}"#;
+        std::fs::write(&path, newer).unwrap();
+        let (windows, labels) = Windows::kept_in(folder.path());
+        assert_eq!(labels, ["main"]);
+        windows.add("main");
+        windows.keep();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), newer);
     }
 
     #[test]
