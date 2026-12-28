@@ -78,10 +78,11 @@ pub enum ItemKind {
     Plan,
     Document,
     Canvas,
+    Page,
     Scratch,
 }
 
-/// What is written in an item. Its texts are Markdown.
+/// What is written in an item. Its texts are Markdown, but for a page, which is HTML.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -99,6 +100,7 @@ pub enum Content {
     Plan(Plan),
     Document(Document),
     Canvas(Canvas),
+    Page(Page),
     Scratch(Scratch),
 }
 
@@ -161,6 +163,16 @@ pub enum Screens {
     Breaks,
 }
 
+/// A page that an AI app made of HTML, for what Markdown cannot say. It is one file with its styles, and what runs in it is
+/// nothing: see [`crate::pages`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Page {
+    #[ts(type = "string")]
+    pub html: Text<300_000>,
+}
+
 /// A text that is written down in a hurry, and thrown away as easily.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -205,7 +217,7 @@ impl ItemKind {
     /// Whether a project has items of this kind, or else a workspace itself.
     pub(super) fn is_in(self, project: Option<Id>) -> bool {
         match self {
-            Self::Plan | Self::Document | Self::Canvas => true,
+            Self::Plan | Self::Document | Self::Canvas | Self::Page => true,
             Self::Scratch => project.is_none(),
         }
     }
@@ -217,6 +229,7 @@ impl Content {
             Self::Plan(_) => ItemKind::Plan,
             Self::Document(_) => ItemKind::Document,
             Self::Canvas(_) => ItemKind::Canvas,
+            Self::Page(_) => ItemKind::Page,
             Self::Scratch(_) => ItemKind::Scratch,
         }
     }
@@ -251,6 +264,9 @@ impl Content {
             ],
             Self::Document(Document { text, .. }) | Self::Scratch(Scratch { text }) => {
                 vec![part(Section::Text, written(!text.as_str().is_empty()))]
+            }
+            Self::Page(Page { html }) => {
+                vec![part(Section::Text, written(!html.as_str().is_empty()))]
             }
             Self::Canvas(canvas) => {
                 vec![part(

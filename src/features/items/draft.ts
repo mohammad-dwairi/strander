@@ -30,6 +30,12 @@ export interface CanvasDraft extends Canvas {
   readonly kind: "canvas";
 }
 
+/** A page of HTML, which an AI app makes and changes. */
+export interface PageDraft {
+  readonly kind: "page";
+  readonly html: string;
+}
+
 export interface ScratchDraft {
   readonly kind: "scratch";
   readonly text: string;
@@ -37,7 +43,8 @@ export interface ScratchDraft {
 
 export interface Draft {
   readonly title: string;
-  readonly content: PlanDraft | DocumentDraft | CanvasDraft | ScratchDraft;
+  readonly content:
+    PlanDraft | DocumentDraft | CanvasDraft | PageDraft | ScratchDraft;
 }
 
 /** Whether nothing is written in it but its title. */
@@ -52,6 +59,8 @@ export function isBlank(content: Draft["content"]) {
       );
     case "canvas":
       return content.nodes.length === 0;
+    case "page":
+      return !content.html;
     default:
       return !content.text;
   }
@@ -74,6 +83,7 @@ export function detailsOf(
   const named = title.trim() || lastTitle;
   if (content.kind === "canvas")
     return { title: named, content: trimmedCanvas(content) };
+  if (content.kind === "page") return { title: named, content };
   if (content.kind !== "plan")
     return {
       title: named,
@@ -175,6 +185,8 @@ export function emptyDetails(title: string, kind: ItemKind): ItemDetails {
       };
     case "document":
       return { title, content: { kind, text: "", screens: "headings" } };
+    case "page":
+      return { title, content: { kind, html: "" } };
     default:
       return { title, content: { kind, text: "" } };
   }

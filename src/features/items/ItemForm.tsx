@@ -68,7 +68,7 @@ export interface ContentFormProps extends ItemFormProps {
   readonly isInCard?: boolean;
 }
 
-/** What an item says without its name. A canvas has a page of its own. */
+/** What an item says without its name. A canvas and a page of HTML have views of their own. */
 export function ContentForm({
   draft,
   fresh,
@@ -78,7 +78,7 @@ export function ContentForm({
   const { content } = draft;
   // One that has nothing written in it is there to be written.
   const [wasBlank] = useState(() => isBlank(content));
-  if (content.kind === "canvas") return null;
+  if (content.kind === "canvas" || content.kind === "page") return null;
   if (content.kind === "plan")
     return (
       <PlanForm

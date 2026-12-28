@@ -1,19 +1,19 @@
 ---
 name: write-documents
-description: Write or change a document, a plan or a scratch in Strander so that it looks right there, with what its Markdown can and cannot do. Use before you write a longer text into Strander, or one that is to be presented.
+description: Write or change a document, a plan, a scratch or a page of HTML in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, or a report with a layout of its own.
 ---
 
 # Write in Strander
 
 Choose what it is. A plan says what is to be done, always in the same sections: the skill plan-the-work has more on it. A document
-explains or records something. A canvas shows how things fit together. A scratch is a quick note of the person alone.
+explains or records something. A canvas shows how things fit together. A page of HTML is a finished thing to look at: see below. A scratch is a quick note of the person alone.
 
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
    name of its language, a line with ---, bold, italic, struck out and code in a line.
 4. Leave these out, because they do not work:
-   - HTML is shown as text, and an image is not loaded.
+   - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
    - Mermaid is drawn in a text only as a sequence diagram, in a block of code with the language mermaid. Put any other diagram on a
      canvas with `create_canvas`, and join the two with `link`.
@@ -50,3 +50,48 @@ a text when a card can show them: the copy is wrong tomorrow. One good example:
     [The flow](strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e12)
 
     The time is lost in [Price.java](strander://code/shop/src/Price.java).
+
+## Make a page of HTML
+
+The person sees a page as one finished thing and never its code. Take one with `create_page` when the layout itself says something: a
+comparison side by side, a chart, a report of one screen. For a text that the person goes on writing, take a document, and show the
+page in it with a link that stands alone: they cannot write in a page, only you can change it.
+
+1. Write what stands in the body, and one <style> at its start. It begins well by itself: Strander's typefaces, its sizes and its
+   colors, in the light and the dark theme. Style only what is special about this page.
+2. Take the colors by their names, never as numbers, so that the page follows the theme and the color of its project:
+   - words: var(--text-strong), var(--text-default), var(--text-muted)
+   - grounds: var(--bg-panel) is that of the page, var(--bg-raised) and var(--bg-card) lie on it. Lines: var(--line-soft)
+   - what matters: var(--accent). Several things in a chart: var(--graph-blue), and -yellow, -purple, -green, -orange, -cyan
+   - better and worse: var(--text-added) and var(--text-removed), with a word beside them and not by the color alone
+   - typefaces: var(--font-display) for a large number or a title, var(--font-code) for code
+3. A page is sealed. There is no code, so what opens is a <details>. Nothing is loaded, so a picture is SVG in the page or a data:
+   address, and there is no <link>, no @import and no <iframe>. A link in it leads nowhere: put links into the document around it.
+4. Let it fit a narrow window and a wide one: flex-wrap or repeat(auto-fit, minmax(240px, 1fr)), a viewBox for each SVG, no fixed
+   width. Give each SVG role="img" and an aria-label that says what it shows.
+5. Begin with what the reader should take away, and leave out what decorates: no gradients, no row of equal cards, no emoji.
+6. Change a part with `replace` in `change_page`. When numbers change often, show the tracker or the canvas in a document instead.
+
+One good example:
+
+    <style>
+      .now { display: flex; flex-wrap: wrap; gap: 8px 48px; margin: 28px 0 }
+      .now b { display: block; font: 700 44px/1.1 var(--font-display); color: var(--text-strong) }
+      .now span { color: var(--text-muted) }
+    </style>
+    <h1>Checkout answers in 380 ms</h1>
+    <p>It took 910 ms before the prices came in one request. Everybody who pays with a card notices it.</p>
+    <div class="now">
+      <div><b>380 ms</b><span>half of all payments, before 910</span></div>
+      <div><b>1.2 s</b><span>the slowest of a hundred, before 3.4</span></div>
+    </div>
+    <figure>
+      <svg viewBox="0 0 640 96" role="img" aria-label="910 ms in April, 380 ms in June">
+        <rect y="8" width="640" height="32" rx="3" fill="var(--line-control)"/>
+        <rect y="56" width="267" height="32" rx="3" fill="var(--accent)"/>
+        <text x="12" y="30" font-size="15" fill="var(--text-strong)">April 910 ms</text>
+        <text x="279" y="78" font-size="15" fill="var(--text-strong)">June 380 ms</text>
+      </svg>
+      <figcaption>Half of all payments took no longer than this.</figcaption>
+    </figure>
+    <details><summary>How it was measured</summary><p>Every payment of one week, on the server.</p></details>

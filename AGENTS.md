@@ -51,6 +51,7 @@ crates/core/        strander-core: everything Strander does without a window. It
     store/update.rs the steps from one version of the database to the next
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
+  src/pages.rs      what a page of HTML becomes when it is drawn: one sealed file, with the look in `pages/`
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
 crates/agents/      strander-agents: what AI apps on this Mac may do here, without a window
@@ -62,6 +63,7 @@ crates/board/       strander-board: changes to a canvas for an AI app, by the sa
 crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks MCP and passes each action on
   skills/           the skills that it offers, one folder each, built into it
 src-tauri/          the app crate: the window and the commands
+  src/pages.rs      the scheme under which the frame of a page gets that file
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
@@ -333,21 +335,25 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. Its keys
   are in `rowKeys` there, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
   button opens a `ContextMenu` of `components/Menu.tsx`, for any other view too.
-- **An item** is a plan, a document, a canvas or a scratch. It is in one project, or in the workspace itself, where the id of the
+- **An item** is a plan, a document, a canvas, a page of HTML or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
   `records/item.rs`, so that all of a kind look the same: a plan has the same sections in the same order, also the empty
-  ones, and a document is one text. A canvas has its cards and lines. The core says of each section whether it is written, so that whoever reads an item is
+  ones, and a document is one text. A canvas has its cards and lines, and a page is one text of HTML. The core says of each section whether it is written, so that whoever reads an item is
   told the same. A new kind is a variant there, with its words in `features/items/kindWords.ts`.
 - **A canvas** is a board without edges, `features/canvas/`, and looks and works as one of Obsidian does. Its nodes are cards
-  with a text, pages, cards that show another item as it is now, groups, and shapes of a diagram; its edges are lines between two of them. The last
+  with a text, sheets, cards that show another item as it is now, groups, and shapes of a diagram; its edges are lines between two of them. The last
   node is drawn above the others. What lies wholly in a group moves with it, and nothing else says that it is in one.
   `records/canvas.rs` has the format and its limits. It says everything that JSON Canvas 1.0 can say of these, so that one
   can be written as the other: the six colours are "1" to "6" in their order, and an `item` node is a `file` node. It has
-  no web pages and no images. A shape, a page and the background have no place in JSON Canvas. `background` says whether the
+  no web pages and no images. A shape, a sheet and the background have no place in JSON Canvas. `background` says whether the
   board has its dots, for each canvas, and everything falls onto the same places without them.
-- **A page** on a canvas is a sheet of paper with a text as long as a document's, in the same editor with all that it has: the
-  handles, the screen breaks and the presentation too. What the editor learns for a document, a page has by that. It gets
-  higher with its text, and the board goes along with the cursor. A page is on light or on dark paper, `data-paper`,
+- **A page of HTML**, `features/pages/`, is made and changed by AI apps alone, so no menu offers to create one. The person sees one finished thing and never its
+  code, until they choose "Show file" in the menu of the page, which only shows it. It is an item like any other: with a folder, a pin, a place in the search, a line in Activity where a
+  change can be undone, and a card in a document or on a canvas, where it is a picture of itself. The core gives it the tokens and the typefaces of Strander, `pages/page.css`, so
+  that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app. It has no code yet.
+- **A sheet** on a canvas, whose type is still `page`, is one of paper with a text as long as a document's, in the same editor with all that it has: the
+  handles, the screen breaks and the presentation too. What the editor learns for a document, a sheet has by that. It gets
+  higher with its text, and the board goes along with the cursor. A sheet is on light or on dark paper, `data-paper`,
   which gives the tokens other colours in `base.css`, so nothing that is drawn on one knows it. It stays so in either theme of the app.
   `paper.png` is the grain, light and dark specks that show the ground through, and joins itself on every side.
 - **A diagram** on a canvas is shapes and lines, so that a person can go on with it. A shape says what it is, such as a
@@ -362,7 +368,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   line. A new kind of diagram is a file there.
 - **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
   wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
-- **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a page, a shape, a group or a line, with
+- **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a sheet, a shape, a group or a line, with
   the key that most whiteboards have for each. Its button and its tooltip follow from there. A tool that makes something
   gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is
   on the board or in one of its bars, and never in a text.
@@ -470,7 +476,7 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 they choose for a file of a codebase, and
 the browser for a page of GitHub.
 
-- `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin only, and
+- `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
   denies every new window and every device permission.
 - Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
   fills the screen. macOS hides the window's three buttons in full screen, so `src/app/WindowControls.tsx` draws them
@@ -492,6 +498,11 @@ the browser for a page of GitHub.
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
   refuses a package that would parse the HTML.
+- A page of HTML was written by an AI app, and is the one text that is drawn as HTML. It is sealed twice, by a frame with an empty `sandbox` and by the policy that comes with it, `POLICY`
+  of `crates/core/src/pages.rs`, which holds by itself too. So it runs no code, reaches no network, no file and nothing of the app, sends no form, opens nothing, and a link in it leads nowhere. It
+  comes from the scheme `page`, which `src-tauri/src/pages.rs` answers with a page of the workspace that the address names and nothing else, so the page of the app never gets HTML to draw.
+  `frame-src` and the lock on navigation let that scheme through and no other. No policy holds `link`, which can connect to a server ahead of time, so it and `meta` are elements that nobody
+  knows when a page is served. `e2e/pages.e2e.ts` tries every way out in the built app: add each new one there. What seals a page is never loosened for one.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
   because it is a page that somebody else wrote. Nothing can be dropped into a text. A canvas takes the
   plain text alone too.

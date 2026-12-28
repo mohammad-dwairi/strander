@@ -63,7 +63,7 @@ function nodeRow(node: CanvasNode) {
   switch (node.type) {
     case "text":
     case "page":
-      return node.text || (node.type === "page" ? "Empty page" : "Empty card");
+      return node.text || (node.type === "page" ? "Empty sheet" : "Empty card");
     case "item":
       return "Card that shows an item";
     case "group":
@@ -158,6 +158,15 @@ function partsOf(states: TextStates, which: "before" | "after"): Part[] {
       ];
     case "canvas":
       return [name, ...canvasParts(content, nodesOf(states))];
+    case "page":
+      return [
+        name,
+        {
+          name: "HTML",
+          isNumbered: false,
+          rows: content.html.split("\n").filter((line) => line.trim()),
+        },
+      ];
     default:
       return [name, text(sectionWords.text, content.text)];
   }

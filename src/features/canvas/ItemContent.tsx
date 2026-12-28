@@ -11,6 +11,7 @@ import { sectionWords } from "../items/kindWords";
 import { useItem, useItems } from "../items/queries";
 import { useWriting } from "../items/useWriting";
 import type { Writings } from "../items/writings";
+import { PageFrame } from "../pages/PageFrame";
 import { errorWords } from "../words";
 import styles from "./ItemContent.module.css";
 import { boundsOf, curveBetween, endsOf } from "./geometry";
@@ -38,6 +39,17 @@ export function ItemContent({
   const { content } = draft;
   if (content.kind === "canvas")
     return <SmallBoard canvas={content} place={place} hasWords={hasWords} />;
+  if (content.kind === "page")
+    return (
+      item && (
+        <PageFrame
+          place={place}
+          title={item.details.title}
+          revision={item.revision}
+          isPicture
+        />
+      )
+    );
   if (content.kind === "plan") return <PlanText plan={content} />;
   return content.text ? (
     <Markdown text={content.text} level={2} />

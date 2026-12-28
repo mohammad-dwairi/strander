@@ -757,6 +757,43 @@ async fn should_plan_and_follow_work_on_a_board() {
 }
 
 #[tokio::test]
+async fn should_make_a_page_and_change_a_part_of_it() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let page = |html: &str| json!({ "project": mac.project, "title": "Load times", "html": html });
+    let (made, ()) = tokio::join!(
+        done(
+            &app,
+            "create_page",
+            page("<h1>Under 400 ms</h1><p>In May.</p>")
+        ),
+        allow(&mac.agents, "Claude Code")
+    );
+
+    let change = |html: Value| {
+        let mut takes = json!({ "id": made["id"], "revision": 1 });
+        takes
+            .as_object_mut()
+            .unwrap()
+            .extend(html.as_object().unwrap().clone());
+        takes
+    };
+    let part = json!({ "replace": [{ "find": "In May.", "with": "In June." }] });
+    done(&app, "change_page", change(part)).await;
+    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    assert_eq!(read["html"], "<h1>Under 400 ms</h1><p>In June.</p>");
+    let found = done(&app, "search", json!({ "words": "june 400" })).await;
+    assert_eq!(found["found"][0]["id"], made["id"]);
+
+    // What would not work is refused with the reason, so that the app does not take it for done.
+    for html in ["<script>go()</script>", "<IFRAME src=x>", "<link href=x>"] {
+        let (is_done, text) = call(&app, "create_page", page(html)).await;
+        assert!(!is_done && text.contains("A page"), "{text}");
+    }
+}
+
+#[tokio::test]
 async fn should_draw_on_a_canvas_and_change_what_is_there() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();

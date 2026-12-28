@@ -32,6 +32,7 @@ pub(super) const STEPS: &[Step] = &[
     know_pull_requests_of_tickets,
     know_announcements,
     know_pins,
+    know_pages_of_html,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -209,6 +210,11 @@ fn know_pins(transaction: &Transaction<'_>) -> Result<(), RecordError> {
            CHECK ((item_id IS NULL) <> (tracker_id IS NULL))
          ) STRICT;",
     )?;
+    Ok(())
+}
+
+/// A page of HTML is a kind of item from now on. No table changes, but an older Strander cannot read one.
+fn know_pages_of_html(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 

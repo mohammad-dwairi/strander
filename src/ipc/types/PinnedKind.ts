@@ -3,4 +3,4 @@
 /**
  * What can be pinned.
  */
-export type PinnedKind = "plan" | "document" | "canvas" | "scratch" | "tracker";
+export type PinnedKind = "plan" | "document" | "canvas" | "page" | "scratch" | "tracker";

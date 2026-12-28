@@ -26,7 +26,7 @@ export const tools: readonly (readonly ToolWords[])[] = [
   ],
   [
     { id: "card", icon: "card", label: "Add a card", key: "N" },
-    { id: "page", icon: "page", label: "Add a page", key: "P" },
+    { id: "page", icon: "sheet", label: "Add a sheet", key: "P" },
     { id: "process", icon: "step", label: "Add a step", key: "R" },
     { id: "decision", icon: "decision", label: "Add a decision", key: "D" },
     { id: "terminal", icon: "pill", label: "Add a start or end", key: "O" },
@@ -52,7 +52,7 @@ export const letterOf = ({
 }) =>
   (/^[^\p{ASCII}]$/u.test(key) ? code.replace(/^Key/, "") : key).toLowerCase();
 
-const names = { card: "Card", page: "Page", group: "Group" };
+const names = { card: "Card", page: "Sheet", group: "Group" };
 
 /** What the pointer does now, for a tool whose use is not seen. */
 export function tipOf(tool: Tool) {

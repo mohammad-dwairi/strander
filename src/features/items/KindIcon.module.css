@@ -18,3 +18,7 @@
 .icon[data-kind="scratch"] svg {
   color: var(--kind-scratch);
 }
+
+.icon[data-kind="page"] svg {
+  color: var(--kind-page);
+}

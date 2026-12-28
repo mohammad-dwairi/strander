@@ -310,6 +310,42 @@ pub(crate) struct ChangeDocument {
     pub(super) text: Option<String>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CreatePage {
+    /// The id of the project it goes into.
+    #[serde(default)]
+    pub(super) project: Option<String>,
+    /// The id of a workspace instead, for the personal space of the person there.
+    #[serde(default)]
+    pub(super) workspace: Option<String>,
+    /// The id of a folder there to put it in.
+    #[serde(default)]
+    pub(super) folder: Option<String>,
+    /// Its name, in one line of at most 120 characters. It stands in a tab and not on the page.
+    pub(super) title: String,
+    /// All of it as HTML, with its styles in a `<style>`. What stands in the body is enough.
+    pub(super) html: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChangePage {
+    /// The id of the page.
+    pub(super) id: String,
+    /// The revision that you read last.
+    pub(super) revision: u32,
+    /// Its new name.
+    #[serde(default)]
+    pub(super) title: Option<String>,
+    /// Parts of the HTML to replace, one after another.
+    #[serde(default)]
+    pub(super) replace: Option<Vec<Replacement>>,
+    /// The whole new HTML, instead of `replace`.
+    #[serde(default)]
+    pub(super) html: Option<String>,
+}
+
 /// What a ticket is.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]

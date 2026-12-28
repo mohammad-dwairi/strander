@@ -44,11 +44,14 @@ export function ItemList({
   return kinds.map((kind) => {
     const { one, many } = kindWords[kind];
     const some = items.filter((item) => item.kind === kind);
+    // AI apps alone make one, so there is nothing to say or to press until they did.
+    const isOfApps = kind === "page";
+    if (isOfApps && some.length === 0) return null;
     return (
       <section key={kind}>
         <header className={styles.header}>
           <h2 className={styles.label}>{many}</h2>
-          {onCreate && (
+          {onCreate && !isOfApps && (
             <IconButton
               icon="plus"
               label={`New ${one}`}

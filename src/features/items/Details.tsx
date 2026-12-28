@@ -52,14 +52,17 @@ export function Details({
         <IconButton icon="minus" label="Hide details" onPress={onHide} />
       </header>
       <div className={styles.content}>
-        <section>
-          <h3 className={styles.label}>{kindWords[item.kind].format}</h3>
-          <ul className={styles.list}>
-            {whole.data?.format.map((part) => (
-              <FormatRow key={part.section} {...part} />
-            ))}
-          </ul>
-        </section>
+        {/* A page of HTML has no format for the person to fill in. */}
+        {item.kind !== "page" && (
+          <section>
+            <h3 className={styles.label}>{kindWords[item.kind].format}</h3>
+            <ul className={styles.list}>
+              {whole.data?.format.map((part) => (
+                <FormatRow key={part.section} {...part} />
+              ))}
+            </ul>
+          </section>
+        )}
         <section>
           <h3 className={styles.label}>Linked here</h3>
           {linked.length > 0 && (

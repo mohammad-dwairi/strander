@@ -122,6 +122,25 @@
   mask-image: none;
 }
 
+/* A page is a picture of itself, whose lower edge fades like that of a document. */
+.item[data-kind="page"] {
+  position: relative;
+  height: 24em;
+  max-height: none;
+  border-radius: 10px;
+  mask-size: 100% 24em;
+}
+
+/* Over the frame, which covers whatever lies below it. */
+.item[data-kind="page"]::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
 .progress {
   height: 6px;
   margin: 0.6em 0 0.5em;

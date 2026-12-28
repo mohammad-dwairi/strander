@@ -70,6 +70,7 @@ import {
   nextScratchName,
 } from "../features/items/draft";
 import { projectKinds } from "../features/items/kindWords";
+import { PageTab } from "../features/pages/PageTab";
 import {
   useCopyItem,
   useCreateItem,
@@ -179,6 +180,8 @@ export function Frame({
   /** The page of a canvas that is presented, or nothing for a document. */
   const [presentedPage, setPresentedPage] = useState<string>();
   /** Where the page of an item was pressed with the right button. */
+  /** The page whose file is shown in place of what it looks like. */
+  const [fileOf, setFileOf] = useState<string>();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
   const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
@@ -984,6 +987,17 @@ export function Frame({
                               ? () => present(item.id)
                               : undefined
                           }
+                          file={
+                            item.kind === "page"
+                              ? {
+                                  isShown: fileOf === item.id,
+                                  onToggle: () =>
+                                    setFileOf(
+                                      fileOf === item.id ? undefined : item.id,
+                                    ),
+                                }
+                              : undefined
+                          }
                           menuAt={menuAt}
                           onMenuClose={() => setMenuAt(undefined)}
                         />
@@ -1036,7 +1050,14 @@ export function Frame({
                       onPresent={(pageId) => present(place.id, pageId)}
                     />
                   )}
-                  {place && item.kind !== "canvas" && (
+                  {place && item.kind === "page" && (
+                    <PageTab
+                      key={place.id}
+                      place={place}
+                      isFileShown={fileOf === place.id}
+                    />
+                  )}
+                  {place && item.kind !== "canvas" && item.kind !== "page" && (
                     <ItemLinks
                       key={place.id}
                       place={place}

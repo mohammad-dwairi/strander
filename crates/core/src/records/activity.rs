@@ -175,6 +175,7 @@ pub enum TakenBack {
     Plan,
     Document,
     Canvas,
+    Page,
     Scratch,
     /// One of these, when nobody noted which.
     Item,

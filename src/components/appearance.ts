@@ -119,5 +119,9 @@ export const chooseCable = (hasCable: boolean) => choose({ hasCable });
 export const useAppearance = () =>
   useSyncExternalStore(onThemeChange, () => appearance);
 
+/** The colour of the project on screen, or nothing where Strander has its own. */
+export const useProjectColour = () =>
+  useSyncExternalStore(onThemeChange, () => root.dataset.project);
+
 /** Whether the app is light now. */
 export const useIsLight = () => useSyncExternalStore(onThemeChange, isLight);
