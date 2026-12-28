@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { $, browser, expect } from "@wdio/globals";
@@ -130,6 +131,28 @@ describe("a page of HTML in the built app", () => {
         () => (window as unknown as { heard: unknown[] }).heard,
       ),
     ).toEqual([]);
+    expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
+  });
+
+  it("should be made of a file that the person chooses, and as sealed", async () => {
+    const { port } = web.address() as AddressInfo;
+    heard.length = 0;
+    // The build of these tests chooses it, where the person would in the dialog of the system.
+    mkdirSync("/tmp/strander-e2e-files", { recursive: true });
+    writeFileSync(
+      "/tmp/strander-e2e-files/Price list.html",
+      hostile(`http://127.0.0.1:${port}`),
+    );
+    await $('button[aria-label="New"]').click();
+    await $(
+      './/*[@role="menuitem"][contains(., "New page from HTML file")]',
+    ).click();
+
+    const frame = $('iframe[title="Price list"]');
+    await frame.waitForDisplayed();
+    await browser.pause(2500);
+    expect(await colourAt(frame)).toEqual([255, 0, 255]);
+    expect(heard).toEqual([]);
     expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
   });
 

@@ -57,6 +57,7 @@ import type { FoundFiles } from "./types/FoundFiles";
 import type { FoundLines } from "./types/FoundLines";
 import type { FoundRecord } from "./types/FoundRecord";
 import type { FoundRecords } from "./types/FoundRecords";
+import type { PageToImport } from "./types/PageToImport";
 import type { RecordOfWorkspace } from "./types/RecordOfWorkspace";
 import type { RecordSearch } from "./types/RecordSearch";
 import type { GitState } from "./types/GitState";
@@ -201,6 +202,8 @@ export interface Commands {
   find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null };
   /** What was written in the workspace or in one project of it. */
   find_records: { args: RecordSearch; result: FoundRecords };
+  /** Asks the person for a file of HTML, and gives nothing when they choose none. */
+  import_page: { args: PageToImport; result: Item | null };
   is_terminal_busy: { args: OpenTerminal; result: boolean };
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null };
@@ -362,6 +365,7 @@ export const commandNames = Object.keys({
   check_code_files: true,
   find_code_files: true,
   find_code_lines: true,
+  import_page: true,
   is_terminal_busy: true,
   link_codebase: true,
   link_items: true,

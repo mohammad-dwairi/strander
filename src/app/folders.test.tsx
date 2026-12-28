@@ -592,6 +592,7 @@ describe("the controls of the contents", () => {
       "New plan",
       "New document",
       "New canvas",
+      "New page from HTML file…",
       "New folder",
       "New scratch",
       "New announcement",

@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use super::arguments::Checked;
 use super::error::CommandError;
+use crate::files::{Files, Wanted};
 
 /// The place whose items are read: a project, or the workspace itself when `projectId` is null. The field is never left
 /// out, here and below, so that a project that was forgotten is not taken for the workspace.
@@ -63,6 +64,24 @@ pub struct NewItem {
     #[ts(type = "string | null")]
     folder_id: Option<Id>,
     details: ItemDetails,
+}
+
+/// Where a page goes that is made of a file. The person says which one, in a dialog of the system.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct PageToImport {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
+    #[ts(type = "string")]
+    id: Id,
+    /// Null for the top level.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    folder_id: Option<Id>,
 }
 
 /// What an item says from now on, and the revision it was written on.
@@ -185,6 +204,28 @@ pub async fn create_item(
             args.details,
         )
         .await?)
+}
+
+/// Lets the person choose a file of HTML and creates a page of it, or gives nothing when they choose none.
+#[tauri::command]
+pub async fn import_page(
+    records: State<'_, Records>,
+    files: State<'_, Files>,
+    args: Checked<PageToImport>,
+) -> Result<Option<Item>, CommandError> {
+    let Checked(args) = args;
+    let (workspace, project) = (args.workspace_id, args.project_id);
+    // Refused before the person chooses in vain.
+    records.list_items(workspace, project).await?;
+    let Some(file) = files.choose(Wanted::Page).await.into_iter().next() else {
+        return Ok(None);
+    };
+    let details = records.read_page_file(file).await?;
+    Ok(Some(
+        records
+            .create_item(workspace, project, args.id, args.folder_id, details)
+            .await?,
+    ))
 }
 
 /// Replaces what an item says.

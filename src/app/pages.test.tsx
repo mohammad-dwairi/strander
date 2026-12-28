@@ -3,6 +3,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { chooseTheme } from "../components/appearance";
+import type { Item } from "../ipc/types/Item";
+import type { ItemDetails } from "../ipc/types/ItemDetails";
 import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
 import { App } from "./App";
 
@@ -36,14 +38,22 @@ const HTML = '<h1>Under 400 ms</h1>\n<p class="lead">Measured.</p>';
 const address = (theme: string) =>
   `page://localhost/${workspace.id}/${project.id}/${page.id}?theme=${theme}&project=teal&revision=3`;
 
+/** What the core does when the person makes a page of a file. */
+let onImport: (args: unknown) => unknown;
+/** The page that was made of one. */
+let imported: Item | undefined;
+
 beforeEach(() => {
   localStorage.clear();
+  imported = undefined;
   act(() => chooseTheme("dark"));
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
     switch (command) {
       case "list_workspaces":
         return [workspace];
+      case "import_page":
+        return onImport(args);
       case "list_projects":
         return [project];
       case "read_last_saved":
@@ -62,6 +72,7 @@ beforeEach(() => {
           what: { type: "item", kind: "page" },
         };
       case "read_item":
+        if (imported?.id === (args as ItemOfPlace).id) return imported;
         return (args as ItemOfPlace).id === page.id
           ? {
               ...page,
@@ -137,6 +148,56 @@ describe("a page of HTML", () => {
 
     await choose("Hide file");
     await screen.findByTitle("Load times");
+  });
+
+  it("should be made of a file that the person chooses, in the folder of the menu, and open", async () => {
+    let answer: "nothing" | "refused" | "page" = "nothing";
+    const asked: unknown[] = [];
+    const made = { ...page, id: id("e13"), place: 3, revision: 1 };
+    const details: ItemDetails = {
+      title: "Price list",
+      content: { kind: "page", html: "<p>4</p>" },
+    };
+    onImport = (args) => {
+      asked.push(args);
+      if (answer === "refused")
+        throw { kind: "user", code: "page.no-text", message: "" };
+      if (answer === "nothing") return null;
+      imported = { ...made, format: [], details };
+      return imported;
+    };
+    const press = async () => {
+      await user.click(screen.getByRole("button", { name: "New" }));
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: "New page from HTML file…",
+        }),
+      );
+    };
+    await open("Notes");
+
+    // Whoever closes the dialog stays where they are.
+    await press();
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toEqual({
+      workspaceId: workspace.id,
+      projectId: project.id,
+      id: expect.any(String),
+      folderId: null,
+    });
+    expect(
+      screen.queryByRole("button", { name: "Close Price list" }),
+    ).toBeNull();
+
+    answer = "refused";
+    await press();
+    await screen.findByText(/no text that Strander can read/);
+
+    answer = "page";
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByTitle("Price list");
+    expect(asked).toHaveLength(3);
+    expect(screen.queryByText(/no text that Strander can read/)).toBeNull();
   });
 
   it("should be a picture in a document, which opens it", async () => {

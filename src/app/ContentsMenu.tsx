@@ -9,7 +9,7 @@ import {
 } from "../features/folders/tree";
 import { PRESENT_KEYS } from "../features/items/ItemActions";
 import { KindIcon } from "../features/items/KindIcon";
-import { kindWords } from "../features/items/kindWords";
+import { kindWords, newWords } from "../features/items/kindWords";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
@@ -77,9 +77,10 @@ export function newItems(props: CreateItemsProps, isWhole = false): ReactNode {
     isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1);
   return (
     <>
-      {newItem("plan", name(kindWords.plan.one), props)}
-      {newItem("document", name(kindWords.document.one), props)}
-      {newItem("canvas", name(kindWords.canvas.one), props)}
+      {newItem("plan", name(newWords("plan")), props)}
+      {newItem("document", name(newWords("document")), props)}
+      {newItem("canvas", name(newWords("canvas")), props)}
+      {newItem("page", name(newWords("page")), props)}
       <MenuItem
         icon={<Icon name="folder-plus" />}
         name={name("folder")}

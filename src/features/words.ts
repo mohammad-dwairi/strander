@@ -106,6 +106,11 @@ const reasons: Record<string, string> = {
   "comment.changed":
     "This comment changed after you opened it. Try again to keep what you wrote here.",
   "comment.too-many": "An item has 1000 comments at most.",
+  "page.unreadable": "Strander could not read this file. Choose another one.",
+  "page.too-large":
+    "A page can have 300,000 characters at most. Pictures inside the file count too.",
+  "page.no-text":
+    "This file has no text that Strander can read. Save it as HTML in UTF-8, then try again.",
   "attachment.not-found": "This file is not attached any more.",
   "attachment.unreadable":
     "Strander attaches only files that it can read, and no folders or apps.",
