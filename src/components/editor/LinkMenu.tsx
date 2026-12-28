@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "../Icon";
 import { ContextMenu, MenuItem, MenuLine, MenuSection } from "../Menu";
-import { copyText } from "../copyText";
+import { copyLink } from "../copyLink";
 import { type Form, formOf, shownAs } from "../markdown/live";
 import { recordAt } from "../markdown/recordLinks";
 
@@ -30,17 +30,6 @@ const forms = [
   { form: "card", name: "Compact card", icon: "card" },
   { form: "link", name: "Link", icon: "text" },
 ] as const;
-
-/** Copies a link as it stands in a text, so that it is one again wherever it is pasted. */
-function copyLink(words: string, href: string) {
-  const link = document.createElement("span");
-  link.className = "selectable";
-  const said = words.replace(/[\\[\]*_`<~]/g, "\\$&");
-  link.textContent = `[${said}](${shownAs(href, "whole")})`;
-  document.body.append(link);
-  copyText(link.textContent, link);
-  link.remove();
-}
 
 /** What can be done with a link to something of Strander: to open it, and how it is shown in the text. */
 export function LinkMenu({
@@ -78,7 +67,7 @@ export function LinkMenu({
       <MenuItem
         icon={<Icon name="copy" />}
         name="Copy link"
-        onAction={() => copyLink(words, href)}
+        onAction={() => copyLink(words, shownAs(href, "whole"))}
       />
       {onShow && (
         <>

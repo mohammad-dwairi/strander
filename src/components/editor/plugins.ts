@@ -53,6 +53,7 @@ import { marked } from "./marked";
 import { open, type ReadOptions } from "./read";
 import { markdownRules } from "./rules";
 import { marks, nodes, schema } from "./schema";
+import { isOnEmptyLine } from "./steps";
 import { writeBlocks } from "./write";
 
 /** What a text cannot hold, and a paste can bring: control characters but line ends and tabs. */
@@ -222,11 +223,7 @@ const hints = (placeholder: string) =>
           return around($from.before(), parent, { class: styles.open });
         const cell = cellAt($from);
         if (cell) return around(cell.at, cell.table, { class: styles.open });
-        const isLine =
-          empty &&
-          $from.depth === 1 &&
-          parent.type === nodes.paragraph &&
-          parent.content.size === 0;
+        const isLine = empty && isOnEmptyLine($from);
         return isLine
           ? around($from.before(), parent, {
               class: styles.empty,
@@ -291,8 +288,7 @@ function paste(
   }
   const { $from } = state.selection;
   // Or on a block that is selected as a whole, which it takes the place of.
-  const isOnFreeLine =
-    $from.depth === 0 || ($from.depth === 1 && $from.parent.content.size === 0);
+  const isOnFreeLine = $from.depth === 0 || isOnEmptyLine($from);
   const grid = gridIn(text);
   const cells = grid && pasteGrid(view.state, grid);
   if (cells) return view.dispatch(cells);
@@ -345,6 +341,8 @@ export function clipboardText({ content, openStart, openEnd }: Slice): string {
       .join("\n");
   if (first.type === nodes.table_cell)
     return inner.content.map((cell) => cell.textContent).join("\t");
+  if (first.type === nodes.step)
+    return writeBlocks(Fragment.from(nodes.walkthrough.create(null, inner)));
   if (first.isInline) return inner.textBetween(0, inner.size, "\n", "\n");
   return writeBlocks(
     first.type === nodes.list_item

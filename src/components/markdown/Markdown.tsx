@@ -1,4 +1,4 @@
-import type { ElementContent, Root } from "hast";
+import type { ElementContent, Root, RootContent } from "hast";
 import {
   Component,
   type ComponentProps,
@@ -21,7 +21,7 @@ import { isSequence } from "../diagram/source";
 import { isLive, isOwn, LiveContext, type LivePart } from "./live";
 import { type NoteKind, noteKinds } from "./boxes";
 import { noteOfRecord, recordAt } from "./recordLinks";
-import { FileLinksContext, fileOf, noteOf } from "./fileLinks";
+import { FileLinksContext, fileOf, linesAt, noteOf } from "./fileLinks";
 import styles from "./Markdown.module.css";
 import { useTree } from "./useTree";
 import { webAddress } from "./webAddress";
@@ -53,7 +53,15 @@ function Address({ to, children }: { to?: string; children: ReactNode }) {
 }
 
 /** The words of a link to a file of the code, which open it where the text may do so and the file is there. */
-function FileLink({ file, children }: { file: string; children: ReactNode }) {
+function FileLink({
+  file,
+  line,
+  children,
+}: {
+  file: string;
+  line?: number;
+  children: ReactNode;
+}) {
   const links = use(FileLinksContext);
   const ask = links?.ask;
   useEffect(() => ask?.([file]), [ask, file]);
@@ -68,7 +76,7 @@ function FileLink({ file, children }: { file: string; children: ReactNode }) {
           className={styles.file}
           // Around it can be a block that is there to be written in.
           onMouseDown={(event) => event.stopPropagation()}
-          onClick={() => links.open(file)}
+          onClick={() => links.open(file, line)}
         >
           {children}
         </button>
@@ -118,7 +126,12 @@ const elements: Components = {
     if (dataFootnoteBackref !== undefined) return null;
     if (dataFootnoteRef) return children;
     const file = fileOf(href);
-    if (file) return <FileLink file={file}>{children}</FileLink>;
+    if (file)
+      return (
+        <FileLink file={file} line={linesAt(href)?.from}>
+          {children}
+        </FileLink>
+      );
     if (href && recordAt(href))
       return <RecordLink href={href}>{children}</RecordLink>;
     return <Address to={href}>{children}</Address>;
@@ -149,6 +162,16 @@ const elements: Components = {
         </span>
         {children}
       </aside>
+    );
+  },
+  ol: ({ node, children, start }: Props<"ol">) => {
+    const isSteps = node?.properties.dataSteps !== undefined;
+    return isSteps ? (
+      <ol data-steps="" aria-label="Walkthrough">
+        {children}
+      </ol>
+    ) : (
+      <ol start={start}>{children}</ol>
     );
   },
   details: Folded,
@@ -225,15 +248,26 @@ function headingOf(depth: number) {
   };
 }
 
-/** The paragraphs that stand in no other block. */
+/** The paragraphs that stand in no other block but a step of a walkthrough. */
 const Tops = createContext<ReadonlySet<unknown>>(new Set());
+
+/** The blocks of a text where a link alone is drawn as what it leads to: those at its top, and those of a step. */
+const topsOf = ({ children }: Root): readonly RootContent[] =>
+  children.flatMap((node) =>
+    node.type === "element" && node.properties.dataSteps !== undefined
+      ? node.children.flatMap((step) =>
+          step.type === "element" ? step.children : [],
+        )
+      : [node],
+  );
 
 /** A paragraph, or what it leads to when it is a link alone. */
 function Paragraph({ node, children }: Props<"p">) {
   const live = use(LiveContext);
   const isTop = use(Tops).has(node);
   const part = live && isTop ? linkAlone(node) : undefined;
-  return (part && live?.draw(part)) ?? <p>{children}</p>;
+  const drawn = part && live?.draw(part);
+  return drawn ? <div data-part="">{drawn}</div> : <p>{children}</p>;
 }
 
 /** The link that a paragraph is, when nothing else is in it. */
@@ -269,7 +303,7 @@ export function ownLinksIn(tree: Root) {
       add(others, node, { href, words: wordsOf(node).trim() });
     else node.children.forEach(visit);
   };
-  for (const node of tree.children) {
+  for (const node of topsOf(tree)) {
     if (node.type !== "element") continue;
     const link = node.tagName === "p" ? linkAlone(node) : undefined;
     if (link) add(alone, node, link);
@@ -350,7 +384,7 @@ export function MarkdownTree({
   isLarge = false,
   isUnfolded = false,
 }: MarkdownTreeProps) {
-  const tops = useMemo(() => new Set<unknown>(tree?.children), [tree]);
+  const tops = useMemo(() => new Set<unknown>(tree && topsOf(tree)), [tree]);
   const drawn = useMemo(
     () =>
       tree && (

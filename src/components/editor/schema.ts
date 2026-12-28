@@ -157,6 +157,26 @@ export const schema = new Schema({
       selectable: false,
       toDOM: () => ["div", { "data-title": "" }, 0],
     },
+    /** Steps that are read one after another, each with a title and what is shown there. It is in no other block. */
+    walkthrough: {
+      content: "step+",
+      group: "box",
+      defining: true,
+      toDOM: () => ["ol", { "data-steps": "", "aria-label": "Walkthrough" }, 0],
+    },
+    step: {
+      content: "step_title block*",
+      defining: true,
+      toDOM: () => ["li", 0],
+    },
+    step_title: {
+      content: "inline*",
+      // It is bold as a whole.
+      marks: "link emphasis strike code literal",
+      defining: true,
+      selectable: false,
+      toDOM: () => ["div", { "data-title": "" }, 0],
+    },
     text: { group: "inline" },
     line_end: {
       /** A line that ends without a sign for it. Other places draw it as a space. */
@@ -199,10 +219,15 @@ export const schema = new Schema({
 
 export const { nodes, marks } = schema;
 
+/** Whether it is a note or an answer. */
 export const isBox = (node?: Node | null) =>
   node?.type === nodes.note || node?.type === nodes.answer;
 
 export const isList = (node?: { type: { name: string } } | null) =>
   node?.type.name === "bullet_list" || node?.type.name === "ordered_list";
+
+/** What has units in it that are moved by themselves: a list, and a walkthrough. */
+export const isHolder = (node?: Node | null) =>
+  isList(node) || node?.type === nodes.walkthrough;
 
 export const taskAttrs = (isDone: unknown): Attrs => ({ isDone });

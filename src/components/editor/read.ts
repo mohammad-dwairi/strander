@@ -8,7 +8,13 @@ import type {
   Table,
 } from "mdast";
 import type { Mark, Node } from "prosemirror-model";
-import { type Answer, factsIn, type Note, partsOf } from "../markdown/boxes";
+import {
+  type Answer,
+  factsIn,
+  type Note,
+  partsOf,
+  type Step,
+} from "../markdown/boxes";
 import { isLive } from "../markdown/live";
 import type { TableLook } from "../markdown/tableLooks";
 import { isScreenBreak } from "../markdown/screens";
@@ -161,10 +167,11 @@ export function open(
     );
   }
 
-  function block(node: RootContent, isInside: boolean): Node {
+  function block(node: RootContent, isInside: boolean, isInStep = false): Node {
     switch (node.type) {
       case "paragraph": {
-        const alone = hasLive && !isInside ? linkAlone(node) : undefined;
+        const isTop = !isInside || isInStep;
+        const alone = hasLive && isTop ? linkAlone(node) : undefined;
         if (alone) return alone;
         return nodes.paragraph.create(
           null,
@@ -231,6 +238,17 @@ export function open(
       ...blocks(body, true),
     ]);
 
+  const walkthroughOf = (steps: readonly Step[]) =>
+    nodes.walkthrough.create(
+      null,
+      steps.map(({ title, body }) =>
+        nodes.step.create(null, [
+          nodes.step_title.create(null, inline(title, [], true)),
+          ...body.map((node) => block(node, true, true)),
+        ]),
+      ),
+    );
+
   function answerOf({ question, body }: Answer) {
     // The place where the answer is written is there before anybody wrote one.
     const isOpen = body.length === 1 && factsIn(body[0]) !== undefined;
@@ -242,7 +260,7 @@ export function open(
   }
 
   const top = partsOf(root, text).map(
-    ({ node, comment, note, answer, look }) => {
+    ({ node, comment, note, answer, steps, look }) => {
       const first = comment ?? node;
       const source = text.slice(startOfLines(first), end(node));
       try {
@@ -250,9 +268,11 @@ export function open(
           ? noteOf(note)
           : answer
             ? answerOf(answer)
-            : look
-              ? table(node as Table, look)
-              : block(node, false);
+            : steps
+              ? walkthroughOf(steps)
+              : look
+                ? table(node as Table, look)
+                : block(node, false);
         return { first, node, source, read };
       } catch (error) {
         if (!(error instanceof NoPlace)) throw error;

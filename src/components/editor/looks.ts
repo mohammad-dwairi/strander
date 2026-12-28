@@ -110,6 +110,23 @@ function answerLooks(answer: Node, at: number): Decoration[] {
   return looks;
 }
 
+/** What the title of a step without words asks for. */
+function stepLooks(walkthrough: Node, at: number): Decoration[] {
+  const looks: Decoration[] = [];
+  walkthrough.forEach((step, offset) => {
+    const title = step.firstChild!;
+    const titleAt = at + 1 + offset + 1;
+    if (title.content.size === 0)
+      looks.push(
+        Decoration.node(titleAt, titleAt + title.nodeSize, {
+          class: styles.empty,
+          "data-placeholder": "What is this step about?",
+        }),
+      );
+  });
+  return looks;
+}
+
 /** The chosen option of a comparison, and the cells that answer with one word. */
 function comparisonLooks(table: Node, at: number): Decoration[] {
   const looks: Decoration[] = [];
@@ -149,6 +166,7 @@ export const boxLooks = new Plugin({
         if (node.type === nodes.note)
           looks.push(...noteLooks(node, at, selection.from));
         if (node.type === nodes.answer) looks.push(...answerLooks(node, at));
+        if (node.type === nodes.walkthrough) looks.push(...stepLooks(node, at));
         if (node.attrs.look === "comparison")
           looks.push(...comparisonLooks(node, at));
       });

@@ -113,6 +113,30 @@ describe("a document that is written in the built app", () => {
     );
   });
 
+  it("should have a walkthrough that is written with Return alone", async () => {
+    const main = $("main");
+    await main.$("p=One leader takes every write.").click();
+    await browser.keys("End");
+    const press = async (keys: readonly string[]) => {
+      for (const key of keys) await browser.keys(key);
+    };
+    await press(["Enter", ..."/walk", "Enter", ..."Ask", "Enter"]);
+    await press([..."The shop asks.", "Enter", "Enter", ..."Answer"]);
+
+    const steps = main.$("ol[aria-label=Walkthrough]");
+    await expect(steps.$$("li")).toBeElementsArrayOfSize(2);
+    await expect(steps.$("div*=Answer")).toBeDisplayed();
+    await main.$("span=Saved").waitForDisplayed();
+    const { details } = (await call("read_item", {
+      workspaceId,
+      projectId,
+      id,
+    })) as { details: { content: { text: string } } };
+    expect(details.content.text).toContain(
+      "takes every write.\n\n<!-- walkthrough -->\n1. **Ask**\n\n   The shop asks.\n\n2. **Answer**\n\n",
+    );
+  });
+
   it("should have a table that is written in its cells, and shown as a chart", async () => {
     const main = $("main");
     const choose = async (name: string) => {

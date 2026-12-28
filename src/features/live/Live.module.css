@@ -250,12 +250,46 @@
   border-top: 1px solid var(--line-soft);
 }
 
+/* What was written may not be right any more. */
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  margin-top: 0.4em;
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+.changed > svg {
+  color: var(--canvas-yellow);
+}
+
+.changed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.changed button:hover {
+  text-decoration: underline;
+}
+
+.later {
+  color: var(--text-muted);
+}
+
 .code {
   display: flex;
   margin-top: 0.4em;
   padding: 0.5em 0;
   border-radius: 10px;
   background: var(--code-ground);
-  font-size: 13px;
+  font-size: 0.87em;
   overflow: hidden;
+
+  --code-size: 1em;
 }

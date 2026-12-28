@@ -14,8 +14,8 @@ import { recordAt } from "./recordLinks";
 import { answerIn, isDrawn, lookIn, type TableLook } from "./tableLooks";
 
 /**
- * The parts of a text that stand out: a note, and the answer to a question. Both are a quote to any other program, with a
- * sign in its first line or a comment above it that says what it is, so a text loses nothing there.
+ * The parts of a text that stand out: a note, the answer to a question, and a walkthrough. Any other program shows a quote or
+ * a numbered list, with a sign in its first line or a comment above it that says what it is, so a text loses nothing there.
  */
 export type NoteKind = "note" | "tip" | "important" | "warning" | "caution";
 
@@ -45,21 +45,32 @@ export interface Answer {
   readonly body: readonly RootContent[];
 }
 
+/** One step of a walkthrough. What it says can show code and all else that a line of its own can. */
+export interface Step {
+  readonly title: readonly PhrasingContent[];
+  readonly body: readonly RootContent[];
+}
+
 /** A block at the top of a text, with the comment above it when that belongs to it. */
 export interface Part {
   readonly node: RootContent;
   readonly comment?: RootContent;
   readonly note?: Note;
   readonly answer?: Answer;
+  readonly steps?: readonly Step[];
   /** What a table is shown as. */
   readonly look?: TableLook;
 }
 
 export const ANSWER = "<!-- answer -->";
+export const WALKTHROUGH = "<!-- walkthrough -->";
 /** What an answer without one says. */
 export const UNANSWERED = "Not answered yet";
 
 const isAnswerSign = (html: string) => /^<!--\s*answer\s*-->$/i.test(html);
+
+const isWalkthroughSign = (html: string) =>
+  /^<!--\s*walkthrough\s*-->$/i.test(html);
 
 const NOTE =
   /^\[!(note|tip|important|warning|caution)\]([-+]?)(?:[ \t]+|(?=\n)|$)/i;
@@ -118,6 +129,38 @@ function answerOf({ children }: Blockquote): Answer {
     : { question: [], body: children };
 }
 
+/** The title of a step is the bold start of its first line, when that ends there or is a sentence. */
+function stepOf({ children }: ListItem): Step {
+  const [first, ...rest] = children;
+  const none = { title: [], body: children };
+  if (first?.type !== "paragraph") return none;
+  const [title, next, ...others] = first.children;
+  if (title?.type !== "strong") return none;
+  if (!next) return { title: title.children, body: rest };
+  const isBreak = next.type === "break";
+  const [blank] = (next.type === "text" && /^\s+/.exec(next.value)) || [""];
+  const isSentence = /[.:!?]$/.test(plainWords(title)) && blank !== "";
+  if (!isBreak && !blank.includes("\n") && !isSentence) return none;
+  const start =
+    next.type === "text" ? words(next.value.slice(blank.length)) : [];
+  const line: Paragraph = {
+    type: "paragraph",
+    children: [...start, ...others],
+  };
+  return {
+    title: title.children,
+    body: line.children.length > 0 ? [line, ...rest] : rest,
+  };
+}
+
+/** The steps of a numbered list. One that begins elsewhere, or has tasks, stays a list. */
+function stepsIn({ ordered, start, children }: List) {
+  const isPlain = children.every(({ checked }) => typeof checked !== "boolean");
+  return ordered && (start ?? 1) === 1 && isPlain
+    ? children.map(stepOf)
+    : undefined;
+}
+
 /** The blocks at the top of a text. Only there is something a note or an answer. */
 export function partsOf({ children }: Root, text: string): readonly Part[] {
   const parts: Part[] = [];
@@ -137,6 +180,14 @@ export function partsOf({ children }: Root, text: string): readonly Part[] {
       lookIn(node.value)
     ) {
       parts.push({ node: next, comment: node, look: lookIn(node.value) });
+      at += 1;
+    } else if (
+      node.type === "html" &&
+      isWalkthroughSign(node.value.trim()) &&
+      next?.type === "list" &&
+      stepsIn(next)
+    ) {
+      parts.push({ node: next, comment: node, steps: stepsIn(next) });
       at += 1;
     } else
       parts.push({
@@ -333,11 +384,26 @@ function drawnTable(table: Table, look: TableLook) {
   );
 }
 
-/** Puts the notes, the answers and the looks of the tables of a text into its tree as what they are drawn with. */
+const drawnSteps = (steps: readonly Step[]) =>
+  element(
+    "ol",
+    { dataSteps: "" },
+    steps.map(({ title, body }) =>
+      element("li", {}, [
+        ...(title.length > 0 ? [element("div", { dataTitle: "" }, title)] : []),
+        ...body,
+      ]),
+    ),
+  );
+
+/** Puts the notes, the answers, the walkthroughs and the looks of the tables of a text into its tree as what they are drawn with. */
 export function drawBoxes(tree: Root, text: string) {
-  tree.children = partsOf(tree, text).map(({ node, note, answer, look }) => {
-    if (note) return drawnNote(note);
-    if (answer) return drawnAnswer(answer);
-    return look ? drawnTable(node as Table, look) : node;
-  }) as RootContent[];
+  tree.children = partsOf(tree, text).map(
+    ({ node, note, answer, steps, look }) => {
+      if (note) return drawnNote(note);
+      if (answer) return drawnAnswer(answer);
+      if (steps) return drawnSteps(steps);
+      return look ? drawnTable(node as Table, look) : node;
+    },
+  ) as RootContent[];
 }

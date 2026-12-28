@@ -16,6 +16,7 @@ import {
 } from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
+import type { GitState } from "../ipc/types/GitState";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { CopyToSave } from "../ipc/types/CopyToSave";
 import type { ItemChange } from "../ipc/types/ItemChange";
@@ -133,6 +134,10 @@ let linked: unknown[];
 let saved: ItemChange[];
 let copied: CopyToSave | undefined;
 let inEpic: unknown[];
+/** What a file says on the disk, where it is not made up, and what it said in a commit. */
+let onDisk: string | undefined;
+let inCommit: string | null;
+let gitState: Partial<GitState> | null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -141,6 +146,9 @@ beforeEach(() => {
   saved = [];
   copied = undefined;
   inEpic = [];
+  onDisk = undefined;
+  inCommit = null;
+  gitState = null;
   linked = [codebase];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
@@ -201,7 +209,9 @@ beforeEach(() => {
       case "list_apps":
         return [];
       case "read_git_state":
-        return null;
+        return gitState;
+      case "read_commit_file":
+        return { before: null, after: inCommit };
       case "list_codebases":
         return linked;
       case "read_item":
@@ -249,7 +259,7 @@ beforeEach(() => {
         };
       case "read_code_file": {
         const { path } = args as CodeFileRead;
-        return { text: `// ${path}\n`, stamp: "1", canWrite: true };
+        return { text: onDisk ?? `// ${path}\n`, stamp: "1", canWrite: true };
       }
     }
   });
@@ -514,6 +524,91 @@ describe("a link that stands alone", () => {
   });
 });
 
+describe("a link to some lines of a file", () => {
+  const was = "a".repeat(40);
+  const head = "b".repeat(40);
+  const link = (at: string, lines: string) =>
+    `[Price.java](strander://code/shop/src/Price.java?at=${at}#${lines})`;
+  const step = (link: string) =>
+    `<!-- walkthrough -->\n1. **It asks**\n\n   ${link}`;
+  const shown = async (words: string) => {
+    const part = await screen.findByRole("region", { name: "Price.java" });
+    await waitFor(() => expect(part.textContent).toContain(words));
+    return {
+      part,
+      lines: [...part.querySelectorAll(".cm-line")].map(
+        (line) => line.textContent,
+      ),
+    };
+  };
+  const clean = { head, changes: [], isCut: false };
+
+  it("should show them where they are by now, in a step of a walkthrough", async () => {
+    inCommit = "one\ntwo\nthree\nfour\n";
+    onDisk = "new\nmore\none\ntwo\nthree\nfour\n";
+    text = step(link(was, "L2-L3"));
+    await open();
+
+    const { part, lines } = await shown("three");
+    expect(lines).toEqual(["two", "three"]);
+    expect(part.closest("li")!.textContent).toContain("It asks");
+    expect(part.textContent).not.toContain("Changed since");
+    expect(saved).toEqual([]);
+  });
+
+  it("should say that they changed, show how, and take it that the text is still right", async () => {
+    inCommit = "one\ntwo\nthree\n";
+    onDisk = "new\none\n2\nthree\n";
+    gitState = clean;
+    text = step(link(was, "L2-L3"));
+    await open();
+
+    const { part, lines } = await shown("Changed since this was written");
+    expect(lines).toEqual(["2", "three"]);
+    await user.click(
+      within(part).getByRole("button", { name: "Show changes" }),
+    );
+    expect((await shown("two")).lines).toEqual(["two", "2", "three"]);
+    await user.click(
+      await within(part).findByRole("button", {
+        name: "The text is still right",
+      }),
+    );
+    await saves(
+      `<!-- walkthrough -->\n1. **It asks**\n\n   ${link(head, "L3-L4")}`,
+    );
+  });
+
+  it("should wait with that until the file is committed", async () => {
+    inCommit = "one\n";
+    onDisk = "1\n";
+    gitState = { ...clean, changes: [{ path: PRICE, kind: "modified" }] };
+    text = link(was, "L1");
+    await open();
+
+    const { part } = await shown("Not committed yet");
+    expect(
+      within(part).queryByRole("button", { name: "The text is still right" }),
+    ).toBeNull();
+  });
+
+  it("should say that the lines are gone, or that nobody knows the commit", async () => {
+    inCommit = "one\ntwo\nthree\n";
+    onDisk = "one\nthree\n";
+    text = link(was, "L2");
+    await open();
+    await shown("These lines are gone since this was written");
+  });
+
+  it("should show the lines with these numbers when the commit is not there", async () => {
+    onDisk = "one\ntwo\n";
+    text = link(was, "L2");
+    await open();
+    const { lines } = await shown("is not in this repository");
+    expect(lines).toEqual(["two"]);
+  });
+});
+
 describe("a link in a sentence", () => {
   it("should open what it leads to, and say its name when that is another one", async () => {
     text = `See [the test](${OTHER}).`;
@@ -683,6 +778,27 @@ describe("the choice of what to link to", () => {
 });
 
 describe("a copy for others", () => {
+  it("should keep what a step shows in that step", async () => {
+    text = `<!-- walkthrough -->\n1. **A**\n\n   [Pay](${TRACKER})\n\n   b\n2. **C**\n\n   [Price.java](strander://code/shop/src/Price.java#L1)`;
+    await open();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Save a copy…" }),
+    );
+    const view = await screen.findByRole("dialog", { name: "Save a copy" });
+    await within(view).findByRole("checkbox", { name: "Price.java" });
+    await user.click(within(view).getByRole("radio", { name: /^Markdown/ }));
+    await user.click(
+      within(view).getByRole("button", { name: "Save Markdown…" }),
+    );
+
+    await waitFor(() => expect(copied).toBeDefined());
+    const lines = (copied!.copy as { text: string }).text.split("\n");
+    expect(lines).toContain("   > - PAY-2 Show the fee (In progress)");
+    expect(lines).toContain("   b");
+    expect(lines.slice(-2)).toEqual(["2. **C**", ""]);
+  });
+
   it("should have what the document shows but code, until the person says so", async () => {
     text = `See [it](${OTHER}).\n\n[Pay](${TRACKER})\n\n[Price.java](strander://code/shop/src/Price.java)\n\nAfter`;
     await open();

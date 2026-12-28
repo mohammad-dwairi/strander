@@ -49,6 +49,14 @@ import {
 import { type Fold, type NoteKind } from "../markdown/boxes";
 import { hasFacts } from "./looks";
 import { cellBelow, clearSelectedCells, insertTable, nextCell } from "./table";
+import {
+  backspaceInStep,
+  enterInStep,
+  freeDepth,
+  isOnEmptyLine,
+  stepAt,
+  toWalkthrough,
+} from "./steps";
 import { isBox, isList, marks, nodes, taskAttrs } from "./schema";
 
 /** What a block can be turned into, and what can be put in with "/". */
@@ -66,6 +74,7 @@ export type BlockKind =
   | "warning"
   | "folded-note"
   | "answer"
+  | "walkthrough"
   | "table"
   | "comparison"
   | "chart"
@@ -379,6 +388,7 @@ export const turnInto: Record<BlockKind, Command> = {
   warning: note("warning"),
   "folded-note": note("note", "-"),
   answer: box(nodes.answer),
+  walkthrough: toWalkthrough,
   table: insertTable("table"),
   comparison: insertTable("comparison"),
   chart: insertTable("bars"),
@@ -393,16 +403,14 @@ export const insertLive =
   ({ href, words }: LivePart): Command =>
   ({ selection, doc, tr }, dispatch) => {
     const { $from, to } = selection;
-    const isTop = $from.depth === 1;
-    const isEmpty =
-      isTop &&
-      $from.parent.type === nodes.paragraph &&
-      $from.parent.content.size === 0;
-    const end = $from.depth > 0 ? $from.after(1) : to;
-    const start = isEmpty ? $from.before(1) : end;
+    const step = stepAt($from);
+    // From its title it goes to the start of what the step says.
+    const depth = step ? 3 : 1;
+    const end = $from.depth > 0 ? $from.after(depth) : to;
+    const start = isOnEmptyLine($from) ? $from.before(depth) : end;
     const live = nodes.live.create({ href, words });
-    const next = doc.nodeAt(end);
-    const goesOn = next !== null && isTextLine(next.type);
+    const next = doc.resolve(end).nodeAfter;
+    const goesOn = !!next && isTextLine(next.type);
     tr.replaceWith(
       start,
       end,
@@ -445,7 +453,7 @@ export function linkAlone(state: EditorState) {
   const isAlone =
     link?.from === $from.start() &&
     link.to === $from.end() &&
-    $from.depth === 1 &&
+    $from.depth === freeDepth($from) &&
     $from.parent.type === nodes.paragraph;
   return isAlone ? link : undefined;
 }
@@ -520,11 +528,7 @@ export const putLink =
       return setLink(href)(state, dispatch);
     if (!href) return false;
     const { $from } = state.selection;
-    const isFree =
-      $from.depth === 1 &&
-      $from.parent.type === nodes.paragraph &&
-      $from.parent.content.size === 0;
-    if (isFree && isLive(href))
+    if (isOnEmptyLine($from) && isLive(href))
       return insertLive({ href, words })(state, dispatch);
     const text = state.schema.text(words, [marks.link.create({ href })]);
     dispatch?.(state.tr.replaceSelectionWith(text, false).scrollIntoView());
@@ -739,6 +743,7 @@ export const enter = chainCommands(
   writeInBlock,
   cellBelow,
   leaveHead,
+  enterInStep,
   readSigns,
   endCode,
   newlineInCode,
@@ -759,6 +764,7 @@ export const enter = chainCommands(
 /** What Backspace does at the start of a line that is more than text: it is text again. */
 export const backspace: Command = (state, dispatch) => {
   if (clearSelectedCells(state, dispatch)) return true;
+  if (backspaceInStep(state, dispatch)) return true;
   const { $from, empty } = state.selection;
   if (!empty || $from.parentOffset > 0) return false;
   const { parent } = $from;
@@ -805,6 +811,9 @@ export const breakLine: Command = chainCommands(
   (state, dispatch) =>
     state.selection.$from.parent.type === nodes.note_title &&
     leaveHead(state, dispatch),
+  (state, dispatch) =>
+    state.selection.$from.parent.type === nodes.step_title &&
+    enterInStep(state, dispatch),
   (state, dispatch) => {
     if (!state.selection.$from.parent.inlineContent) return false;
     dispatch?.(
