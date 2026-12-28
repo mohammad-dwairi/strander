@@ -15,6 +15,7 @@ import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import type { ItemsOfPlace } from "../../ipc/types/ItemsOfPlace";
 import type { ItemSummary } from "../../ipc/types/ItemSummary";
 import type { NewItem } from "../../ipc/types/NewItem";
+import type { PageToImport } from "../../ipc/types/PageToImport";
 import { noteSaved } from "../lastSaved";
 import { createWritings } from "./writings";
 
@@ -86,6 +87,19 @@ export function useCreateItem() {
     onSuccess: (created, { workspaceId }) => {
       noteSaved(cache, workspaceId);
       return write(cache, workspaceId, created);
+    },
+  });
+}
+
+/** Creates a page of a file of HTML that the person chooses, or gives nothing when they choose none. */
+export function useImportPage() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (page: PageToImport) => call("import_page", page),
+    onSuccess: async (created, { workspaceId }) => {
+      if (!created) return;
+      noteSaved(cache, workspaceId);
+      await write(cache, workspaceId, created);
     },
   });
 }

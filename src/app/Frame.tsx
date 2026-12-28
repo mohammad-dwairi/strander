@@ -77,6 +77,7 @@ import { PageTab } from "../features/pages/PageTab";
 import {
   useCopyItem,
   useCreateItem,
+  useImportPage,
   useItems,
 } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
@@ -450,6 +451,7 @@ export function Frame({
     ...(canCreate ? [] : (["project"] as const)),
   ];
   const newScratch = useCreateItem();
+  const importing = useImportPage();
   const inApp = useOpenInApp(codeFiles);
   const close = () => setDialog(undefined);
   const newKind = projectKinds.find((kind) => dialog === `new-${kind}`);
@@ -469,6 +471,7 @@ export function Frame({
     forgetMove();
     pinning.reset();
     copying.reset();
+    importing.reset();
     keepSpot();
   };
   const goTo = (id?: string) => {
@@ -566,8 +569,17 @@ export function Frame({
       { onSuccess: ({ id }) => openItem(id) },
     );
   };
+  /** Asks for a file of HTML, makes a page of it and goes there. */
+  const importPage = (folderId: string | null) => {
+    if (importing.isPending) return;
+    importing.mutate(
+      { ...here, id: newId(), folderId },
+      { onSuccess: (page) => page && openItem(page.id, project?.id) },
+    );
+  };
   const create = (what: Listed, folder?: Folder) => {
     if (what === "scratch") return createScratch();
+    if (what === "page") return importPage(folder?.id ?? null);
     setNewIn(folder);
     setDialog(`new-${what}`);
   };
@@ -1133,6 +1145,15 @@ export function Frame({
                       <Banner>{errorWords(inApp.error)}</Banner>
                     </div>
                   )}
+                  {importing.error && (
+                    <div className={styles.failure}>
+                      <Banner
+                        onRetry={() => importPage(importing.variables.folderId)}
+                      >
+                        {errorWords(importing.error)}
+                      </Banner>
+                    </div>
+                  )}
                   {newScratch.error && (
                     <div className={styles.failure}>
                       <Banner onRetry={createScratch}>
@@ -1155,6 +1176,7 @@ export function Frame({
                       key={place.id}
                       place={place}
                       isFileShown={fileOf === place.id}
+                      writings={writings}
                     />
                   )}
                   {place && item.kind !== "canvas" && item.kind !== "page" && (

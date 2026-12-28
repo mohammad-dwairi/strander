@@ -10,10 +10,8 @@ import {
 } from "react";
 import { Input, TextField, ToggleButton, Toolbar } from "react-aria-components";
 import { Icon, type IconName } from "../Icon";
-import { Button } from "../Button";
-import { isOwn } from "../markdown/live";
 import { typedAddress } from "../markdown/webAddress";
-import { linkAt, setLink, showAsCard, toggle } from "./commands";
+import { linkAt, setLink, toggle } from "./commands";
 import styles from "./Editor.module.css";
 import { chooseLink, liveIn } from "./links";
 import { hasFocus } from "./plugins";
@@ -86,31 +84,6 @@ export function FormatBar({ view, state }: FormatBarProps) {
             else view.focus();
           }}
         />
-      </Bar>
-    );
-  if (
-    selection.empty &&
-    link &&
-    isOwn(link.href) &&
-    liveIn(state) &&
-    hasFocus(state)
-  )
-    return (
-      <Bar key={from} view={view} from={from} label="Link">
-        <Button
-          kind="quiet"
-          preventFocusOnPress
-          onPress={() => run(showAsCard)}
-        >
-          Show as card
-        </Button>
-        <Button
-          kind="quiet"
-          preventFocusOnPress
-          onPress={() => void chooseLink(view)}
-        >
-          Change…
-        </Button>
       </Bar>
     );
   // While the pointer still selects, a bar would be in its way.

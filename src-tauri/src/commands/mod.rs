@@ -106,6 +106,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         items::change_item,
         items::create_item,
         items::delete_item,
+        items::import_page,
         items::link_items,
         items::list_items,
         items::list_recent_items,

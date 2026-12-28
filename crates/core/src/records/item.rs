@@ -163,14 +163,19 @@ pub enum Screens {
     Breaks,
 }
 
-/// A page that an AI app made of HTML, for what Markdown cannot say. It is one file with its styles, and what runs in it is
+/// A page of HTML, for what Markdown cannot say, which an AI app made or the person brought in. It is one file with its styles, and what runs in it is
 /// nothing: see [`crate::pages`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct Page {
     #[ts(type = "string")]
-    pub html: Text<300_000>,
+    pub html: Text<{ Page::MOST }>,
+}
+
+impl Page {
+    /// The most that one can have, in UTF-16 code units.
+    pub const MOST: usize = 300_000;
 }
 
 /// A text that is written down in a hurry, and thrown away as easily.

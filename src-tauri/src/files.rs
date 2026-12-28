@@ -1,4 +1,4 @@
-//! What Strander asks of the system for attached files: which ones the person chooses, where a copy goes, and the app that
+//! What Strander asks of the system for files: which ones the person chooses to attach or to make a page of, where a copy goes, and the app that
 //! shows one. The page can ask for each, and never names a path.
 
 use std::io;
@@ -12,9 +12,18 @@ use crate::dialog::{self, Choice};
 /// Where the build that the tests drive has its files.
 const E2E: &str = "/tmp/strander-e2e-files";
 
+/// What the person chooses a file for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wanted {
+    /// To attach them, as many as they like.
+    Attachments,
+    /// To make a page of it: one file of HTML.
+    Page,
+}
+
 /// The dialogs for files, one at a time, and the app for one.
 pub struct Files {
-    ask: Box<dyn Fn() -> Choice<Vec<PathBuf>> + Send + Sync>,
+    ask: Box<dyn Fn(Wanted) -> Choice<Vec<PathBuf>> + Send + Sync>,
     ask_where: Box<dyn Fn(String) -> Choice<Option<PathBuf>> + Send + Sync>,
     open: fn(&Path) -> io::Result<bool>,
     /// Held while a dialog is open.
@@ -22,9 +31,9 @@ pub struct Files {
 }
 
 impl Files {
-    /// Asks with `ask` and `ask_where`, which is given a name, and opens a file with `open`, which says whether an app took it.
+    /// Asks with `ask`, which is told what for, and `ask_where`, which is given a name, and opens a file with `open`, which says whether an app took it.
     pub fn new(
-        ask: impl Fn() -> Choice<Vec<PathBuf>> + Send + Sync + 'static,
+        ask: impl Fn(Wanted) -> Choice<Vec<PathBuf>> + Send + Sync + 'static,
         ask_where: impl Fn(String) -> Choice<Option<PathBuf>> + Send + Sync + 'static,
         open: fn(&Path) -> io::Result<bool>,
     ) -> Self {
@@ -43,15 +52,29 @@ impl Files {
         if cfg!(feature = "e2e") {
             let at = |name: &str| Path::new(E2E).join(name);
             return Self::new(
-                move || Box::pin(async move { vec![at("Offer.pdf"), at("run.command")] }),
+                move |wanted| {
+                    let files = match wanted {
+                        Wanted::Attachments => vec![at("Offer.pdf"), at("run.command")],
+                        Wanted::Page => vec![at("Price list.html")],
+                    };
+                    Box::pin(async move { files })
+                },
                 move |name| Box::pin(async move { Some(at("saved").join(name)) }),
                 |file| Ok(file.is_file()),
             );
         }
         let (first, second) = (app.clone(), app.clone());
         Self::new(
-            move || {
-                let chosen = dialog::ask(first.clone(), |dialog| dialog.pick_files());
+            move |wanted| {
+                let chosen = dialog::ask(first.clone(), move |dialog| async move {
+                    match wanted {
+                        Wanted::Attachments => dialog.pick_files().await,
+                        Wanted::Page => {
+                            let dialog = dialog.add_filter("HTML", &["html", "htm"]);
+                            dialog.pick_file().await.map(|file| vec![file])
+                        }
+                    }
+                });
                 Box::pin(async {
                     let files = chosen.await.unwrap_or_default();
                     files.iter().map(dialog::path_of).collect()
@@ -66,10 +89,10 @@ impl Files {
         )
     }
 
-    /// The files that the person chooses, or none. While one dialog is open there is no other.
-    pub async fn choose(&self) -> Vec<PathBuf> {
+    /// The files that the person chooses for that, or none. While one dialog is open there is no other.
+    pub async fn choose(&self, wanted: Wanted) -> Vec<PathBuf> {
         match self.is_open.try_lock() {
-            Ok(_open) => (self.ask)().await,
+            Ok(_open) => (self.ask)(wanted).await,
             Err(_) => vec![],
         }
     }

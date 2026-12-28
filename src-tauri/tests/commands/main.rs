@@ -332,6 +332,11 @@ const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "import_page",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "folderId": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "is_terminal_busy",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0"}"#,
         fails_with: None,
@@ -762,7 +767,7 @@ fn app_choosing(folder: &Path, chosen: Option<PathBuf>) -> App<MockRuntime> {
 /// has the word "opens" in it.
 fn files_chosen(files: Vec<PathBuf>, place: Option<PathBuf>) -> Files {
     Files::new(
-        move || Box::pin(std::future::ready(files.clone())),
+        move |_| Box::pin(std::future::ready(files.clone())),
         move |name| Box::pin(std::future::ready(place.as_ref().map(|at| at.join(name)))),
         |file| Ok(fs::read_to_string(file)?.contains("opens")),
     )
