@@ -42,7 +42,7 @@ pub use canvas::{
     LineStyle, PageNode, Paper, Shape, ShapeNode, Side, TextNode,
 };
 pub use codebase::{Codebase, CodebaseFolder};
-pub use folder::Folder;
+pub use folder::{Destination, Folder};
 pub use item::{
     Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Look, Page, Part,
     PartState, Plan, RecentItem, Scratch, Screens, Section,
@@ -111,13 +111,20 @@ impl Records {
         Self(self.0.by(Actor::App(app)))
     }
 
+    /// The same records without Personal, for an app that the person did not let use it. Nothing here lists, finds or names what
+    /// is in it. An id of something there still opens it, so whoever takes ids from an app looks each one up first, with
+    /// [`Records::whereabouts`] or [`Records::list_workspaces`].
+    pub fn without_personal(&self) -> Self {
+        Self(self.0.without_personal())
+    }
+
     /// The same, but when there are none yet the first call copies those that Strander kept in `former_folder` while it was
     /// called Rover.
     pub fn new_or_from(data_folder: &Path, former_folder: &Path) -> Self {
         Self(Store::new(data_folder, Some(former_folder)))
     }
 
-    /// Every workspace, the oldest first.
+    /// Every workspace, Personal first and then the oldest. Everybody has Personal, also at the first start.
     ///
     /// # Errors
     ///
@@ -131,7 +138,7 @@ impl Records {
     ///
     /// # Errors
     ///
-    /// Fails when there are [`MOST_WORKSPACES`] already, and when the records cannot be read or written.
+    /// Fails when there are [`MOST_WORKSPACES`] beside Personal already, and when the records cannot be read or written.
     pub async fn create_workspace(&self, id: Id, name: Line<80>) -> Result<Workspace, RecordError> {
         self.on_disk(move |store| store.create_workspace(id, name))
             .await
@@ -141,7 +148,7 @@ impl Records {
     ///
     /// # Errors
     ///
-    /// Fails when the workspace is gone or was changed since, and when the records cannot be read or written.
+    /// Fails when it is Personal, when the workspace is gone or was changed since, and when the records cannot be read or written.
     pub async fn change_workspace(
         &self,
         id: Id,
@@ -266,8 +273,8 @@ impl Records {
             .await
     }
 
-    /// Creates the item `id` in `folder`, or at the top level without one. A project has plans and documents, and a
-    /// workspace itself has scratches too. A second call with the same ids gives the item that is there. One that is in
+    /// Creates the item `id` in `folder`, or at the top level without one. Every place has all kinds but
+    /// scratches, which are in Personal itself. A second call with the same ids gives the item that is there. One that is in
     /// another place is not found.
     ///
     /// # Errors
@@ -372,6 +379,26 @@ impl Records {
         before: Option<Id>,
     ) -> Result<(), RecordError> {
         self.on_disk(move |store| store.move_item(workspace, project, id, folder, before))
+            .await
+    }
+
+    /// Moves the item or the folder `id` out of its place into another project or workspace, behind everything there. A folder
+    /// takes all that is in it along. The links to what stays behind and the pins there are gone by it, and what the changes
+    /// say of what was moved goes along. No revision changes.
+    ///
+    /// # Errors
+    ///
+    /// Fails when one of the two places or the folder in the new one does not exist, when the item or the folder is not in the
+    /// old one, when it is a scratch, when the new place is full or is the old one, when a folder there has the same name,
+    /// and when the records cannot be read or written.
+    pub async fn move_elsewhere(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        id: Id,
+        to: Destination,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.move_elsewhere(workspace, project, id, to))
             .await
     }
 
@@ -1441,6 +1468,8 @@ pub enum RecordError {
     WorkspaceNotFound,
     #[error("The workspace was changed since it was read.")]
     WorkspaceChanged,
+    #[error("Personal keeps its name.")]
+    PersonalStays,
     #[error("There are {MOST_WORKSPACES} workspaces already.")]
     TooManyWorkspaces,
     #[error("The project does not exist in this workspace.")]
@@ -1455,7 +1484,7 @@ pub enum RecordError {
     ItemChanged,
     #[error("An item keeps its kind.")]
     ItemOfOtherKind,
-    #[error("A project has no scratches.")]
+    #[error("Scratches and reminders are in Personal alone, and in none of its projects.")]
     ItemElsewhere,
     #[error("A scratch is in no folder.")]
     ScratchInFolder,
@@ -1471,6 +1500,8 @@ pub enum RecordError {
     TooManyFolders,
     #[error("An item cannot be linked to itself.")]
     LinkToItself,
+    #[error("It is in this place already.")]
+    AlreadyThere,
     #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
     #[error("A file of items that an older Strander wrote is damaged: {0}")]
@@ -1487,6 +1518,8 @@ pub enum RecordError {
     AnnouncementNotFound,
     #[error("The announcement was changed since it was read.")]
     AnnouncementChanged,
+    #[error("Personal itself has no announcements.")]
+    AnnouncementElsewhere,
     #[error("There are {MOST_ANNOUNCEMENTS} announcements there already.")]
     TooManyAnnouncements,
     #[error("There are {MOST_PINS} things pinned there already.")]

@@ -95,16 +95,17 @@ fn should_reach_the_workspace_itself_only_when_the_page_says_so() {
     let window = open(&app);
     with_project(&window);
     let scratch = json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}});
-    let args = json!({"workspaceId": WORKSPACE, "projectId": null, "id": DOCUMENT, "folderId": null, "details": scratch});
+    let personal = personal(&window);
+    let args = json!({"workspaceId": personal, "projectId": null, "id": DOCUMENT, "folderId": null, "details": scratch});
 
     let created = call(&window, "create_item", json!({ "args": args })).unwrap();
 
     assert_eq!(created["projectId"], Value::Null);
     let list = |args: Value| call(&window, "list_items", json!({ "args": args }));
-    let of_workspace = list(json!({"workspaceId": WORKSPACE, "projectId": null})).unwrap();
+    let of_workspace = list(json!({"workspaceId": personal, "projectId": null})).unwrap();
     assert_eq!(of_workspace[0]["kind"], "scratch");
     assert_eq!(
-        list(json!({"workspaceId": WORKSPACE})).unwrap_err()["code"],
+        list(json!({"workspaceId": personal})).unwrap_err()["code"],
         "arguments.invalid"
     );
 }

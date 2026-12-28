@@ -1,5 +1,6 @@
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -22,7 +23,6 @@ describe("the home pages of the built app", () => {
   const workspace = `Workspace ${workspaceId}`;
   const projectId = newId();
   const name = `Checkout ${newId()}`;
-  const enter = () => $("main").$(`button*=${workspace}`).click();
   const project = () =>
     $("main").$(`//*[@role='option'][contains(., '${name}')]`);
   const notes = () => $("main section[aria-label=Announcements]");
@@ -39,15 +39,13 @@ describe("the home pages of the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
       details: { name, description: "" },
     });
     await reload();
-    await enter();
+    await enter(workspace);
   });
 
   it("should keep an announcement at the top of its project after a new start, until it is deleted", async () => {
@@ -61,7 +59,7 @@ describe("the home pages of the built app", () => {
     await expect(notes().$("h2")).toHaveText("Code freeze");
 
     await reload();
-    await enter();
+    await enter(workspace);
     await project().waitForDisplayed();
     // That of a project is not on Home.
     await expect(notes()).not.toExist();
@@ -85,14 +83,14 @@ describe("the home pages of the built app", () => {
       },
     });
     await reload();
-    await enter();
+    await enter(workspace);
     await project().click();
     await showContents();
     await $("//*[@role='row'][contains(., 'Release notes')]").click();
     await $("main button[aria-label=More]").click();
     await choose("Pin to Home");
     await reload();
-    await enter();
+    await enter(workspace);
 
     await $("main section[aria-label=Pinned]").$("button*=Release").click();
 

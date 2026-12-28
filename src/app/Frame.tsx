@@ -42,7 +42,7 @@ import {
 import { useCodebases, useOpenInApp } from "../features/code/queries";
 import { useOpenCodebase } from "../features/code/useOpenCodebase";
 import { useFolders } from "../features/folders/queries";
-import { idsIn, itemToMove, pathTo } from "../features/folders/tree";
+import { idsIn, itemsOf, itemToMove, pathTo } from "../features/folders/tree";
 import { useMove } from "../features/folders/useMove";
 import { coloursOf, namesColour } from "../features/git/changes";
 import { ChangesPage } from "../features/git/ChangesPage";
@@ -61,6 +61,7 @@ import { useGitState } from "../features/git/queries";
 import { pullRequestTabAt } from "../features/github/places";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
+import { NewReminder } from "../features/home/NewReminder";
 import { KeymapDialog } from "../features/keymap/KeymapDialog";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
@@ -97,7 +98,10 @@ import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { type Terminals, useTerminals } from "../features/terminal/terminals";
 import type { TicketWritings } from "../features/trackers/ticketWritings";
 import { errorWords } from "../features/words";
-import { RenameWorkspace } from "../features/workspaces/WorkspaceForm";
+import {
+  NewWorkspace,
+  RenameWorkspace,
+} from "../features/workspaces/WorkspaceForm";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
@@ -127,12 +131,15 @@ import { useAgentSpace } from "./useAgentSpace";
 import { hasOwnMenu } from "./useContextMenu";
 import { useKeptScroll } from "./useKeptScroll";
 import { useNow } from "./useNow";
-import { usePlaces } from "./usePlaces";
+import { type KeptPlaces, usePlaces } from "./usePlaces";
 import { usePullRequestSpace } from "./usePullRequestSpace";
 import { useTrackerSpace } from "./useTrackerSpace";
+import { WorkspaceMenu } from "./WorkspaceMenu";
 
 type OpenDialog =
   | "rename-workspace"
+  | "new-workspace"
+  | "new-reminder"
   | "new-project"
   | "new-announcement"
   | "project-settings"
@@ -145,12 +152,18 @@ type OpenDialog =
 
 export interface FrameProps {
   readonly workspace: Workspace;
+  /** All of them. */
+  readonly workspaces: readonly Workspace[];
+  /** What was open in each of them. */
+  readonly kept: KeptPlaces;
+  /** The item of the workspace itself that the person came for. */
+  readonly firstId?: string;
   readonly writings: Writings;
   readonly codeFiles: CodeFiles;
   readonly ticketWritings: TicketWritings;
   readonly terminals: Terminals;
-  /** Goes back to the choice of a workspace. */
-  readonly onLeave: () => void;
+  /** Goes to another workspace, and there to an item of the workspace itself. */
+  readonly onWorkspace: (id: string, itemId?: string) => void;
 }
 
 /** Something in a project, or the home page of that. */
@@ -187,15 +200,18 @@ const RECENT = 6;
  */
 export function Frame({
   workspace,
+  workspaces,
+  kept,
+  firstId,
   writings,
   codeFiles,
   ticketWritings,
   terminals,
-  onLeave,
+  onWorkspace,
 }: FrameProps) {
   const projects = useProjects(workspace.id);
   const now = useNow();
-  const places = usePlaces(workspace.id);
+  const places = usePlaces(workspace.id, kept, firstId);
   const { contentRef, keepScroll, comeBackTo } = useKeptScroll(places);
   const [dialog, setDialog] = useState<OpenDialog>();
   /** The folder that a new item goes into, and the item that is to be renamed or deleted. */
@@ -267,6 +283,9 @@ export function Frame({
   const other = asked && list.find(({ id }) => id === asked.projectId);
   const ofProject = useItems(workspace.id, project?.id);
   const own = useItems(workspace.id, null);
+  /** Where scratches and reminders are, whatever is open. */
+  const personalId = workspaces.find(({ isPersonal }) => isPersonal)?.id;
+  const ofPersonal = useItems(personalId ?? "", personalId ? null : undefined);
   const items = project ? ofProject : own;
   const here = {
     workspaceId: workspace.id,
@@ -484,7 +503,7 @@ export function Frame({
   const canCreate = projects.data !== undefined;
   const blocked: readonly Listed[] = [
     ...(items.data ? [] : projectKinds),
-    ...(own.data ? [] : (["scratch"] as const)),
+    ...(ofPersonal.data ? [] : (["scratch"] as const)),
     ...(canCreate ? [] : (["project"] as const)),
   ];
   const newScratch = useCreateItem();
@@ -599,16 +618,25 @@ export function Frame({
     closeItems([id]);
   };
   const createScratch = () => {
-    if (newScratch.isPending) return;
+    if (newScratch.isPending || !personalId) return;
     newScratch.mutate(
       {
-        workspaceId: workspace.id,
+        workspaceId: personalId,
         projectId: null,
         id: newId(),
         folderId: null,
-        details: emptyDetails(nextScratchName(own.data ?? []), "scratch"),
+        details: emptyDetails(
+          nextScratchName(ofPersonal.data ?? []),
+          "scratch",
+        ),
       },
-      { onSuccess: ({ id }) => openItem(id) },
+      {
+        onSuccess: ({ id }) => {
+          if (workspace.isPersonal) return openItem(id);
+          leave();
+          onWorkspace(personalId, id);
+        },
+      },
     );
   };
   /** Asks for a file of HTML, makes a page of it and goes there. */
@@ -901,7 +929,6 @@ export function Frame({
         }
       >
         <Toolbar
-          workspace={workspace}
           project={project}
           open={openProjects}
           recent={byRecent
@@ -915,13 +942,11 @@ export function Frame({
           onCloseProject={() => project && closeProject(project.id)}
           onShowAll={() => showAll("project")}
           onProjectSettings={() => setDialog("project-settings")}
-          onRenameWorkspace={() => setDialog("rename-workspace")}
           onAccess={() => setDialog("ai-access")}
           onKeymap={() => setDialog("keymap")}
           isSettingsOpen={isSettingsOpen}
           onSettingsOpen={setSettingsOpen}
           agents={agents.pill}
-          onSwitchWorkspace={onLeave}
         />
       </TitleBar>
       <div className={styles.middle}>
@@ -1066,7 +1091,8 @@ export function Frame({
             {left === "pull requests" && pulls.panel(() => showLeft())}
             {left === "contents" && (
               <Contents
-                isOfProject={project !== undefined}
+                workspace={workspace}
+                projectName={project?.details.name}
                 key={here.projectId}
                 items={items.data}
                 folders={folders.data}
@@ -1092,6 +1118,7 @@ export function Frame({
                 isNewOpen={isNewOpen}
                 onNewOpen={setNewOpen}
                 onAnnounce={() => setDialog("new-announcement")}
+                onRemind={() => setDialog("new-reminder")}
               />
             )}
             <main className={styles.main}>
@@ -1189,7 +1216,7 @@ export function Frame({
                           id={place.id}
                           writings={writings}
                           onMove={
-                            item.kind !== "scratch" && folderList.length > 0
+                            item.kind !== "scratch"
                               ? () =>
                                   setTask({
                                     do: "move",
@@ -1403,7 +1430,7 @@ export function Frame({
                   )}
                   {isOwnHome && (
                     <Home
-                      workspaceId={workspace.id}
+                      workspace={workspace}
                       now={now}
                       projects={projects.data && byRecent}
                       items={own.data}
@@ -1487,6 +1514,17 @@ export function Frame({
             </button>
           )}
           {agents.button}
+          <WorkspaceMenu
+            workspace={workspace}
+            workspaces={workspaces}
+            onOpen={(id) => {
+              if (id === workspace.id) return;
+              leave();
+              onWorkspace(id);
+            }}
+            onRename={() => setDialog("rename-workspace")}
+            onCreate={() => setDialog("new-workspace")}
+          />
         </div>
       </div>
       <StatusBar
@@ -1548,6 +1586,23 @@ export function Frame({
       {dialog === "rename-workspace" && (
         <RenameWorkspace workspace={workspace} onClose={close} />
       )}
+      {dialog === "new-workspace" && (
+        <NewWorkspace
+          onCreated={({ id }) => {
+            leave();
+            onWorkspace(id);
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog === "new-reminder" && personalId && (
+        <NewReminder
+          personalId={personalId}
+          now={now}
+          isThere={workspace.isPersonal}
+          onClose={close}
+        />
+      )}
       {dialog === "new-project" && (
         <NewProject
           workspaceId={workspace.id}
@@ -1561,7 +1616,7 @@ export function Frame({
       {dialog === "new-announcement" && (
         <NewAnnouncement
           place={here}
-          page={project ? `the home page of ${project.details.name}` : "Home"}
+          page={`the home page of ${project?.details.name ?? workspace.name}`}
           onPosted={() => {
             goHome();
             close();
@@ -1585,7 +1640,7 @@ export function Frame({
       {searchFor && (
         <SearchDialog
           place={here}
-          placeName={project?.details.name ?? "all projects"}
+          placeName={project?.details.name ?? workspace.name}
           projectNames={
             project
               ? undefined
@@ -1694,6 +1749,14 @@ export function Frame({
             rows.reveal(parentId ? [parentId, id] : [id])
           }
           onMove={move}
+          onLeave={(what) =>
+            writings.settle(itemsOf(folderList, itemList, what))
+          }
+          onMoved={(what) => {
+            const ids = itemsOf(folderList, itemList, what);
+            ids.forEach(writings.drop);
+            places.closeItems(ids);
+          }}
           onClose={() => setTask(undefined)}
         />
       )}

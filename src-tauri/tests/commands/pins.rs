@@ -2,7 +2,6 @@ use serde_json::json;
 
 use super::*;
 
-const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const SCRATCH: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed1";
 
 #[test]
@@ -10,10 +9,9 @@ fn should_pin_something_to_home_and_take_it_from_there() {
     let folder = tempfile::tempdir().unwrap();
     let app = app(folder.path());
     let window = open(&app);
-    let workspace = json!({"id": WORKSPACE, "name": "Acme"});
-    call(&window, "create_workspace", json!({ "args": workspace })).unwrap();
+    let personal = personal(&window);
     let call = |command: &str, more: Value| {
-        let mut args = json!({"workspaceId": WORKSPACE, "projectId": null});
+        let mut args = json!({"workspaceId": personal, "projectId": null});
         let fields = args.as_object_mut().unwrap();
         fields.extend(more.as_object().unwrap().clone());
         call(&window, command, json!({ "args": args }))

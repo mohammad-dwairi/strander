@@ -16,6 +16,7 @@ use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavio
 
 use self::update::Step;
 use super::{Actor, RecordError};
+use crate::values::Id;
 
 mod activity;
 mod announcements;
@@ -26,6 +27,7 @@ mod columns;
 mod folders;
 mod import;
 mod items;
+mod moves;
 mod pins;
 mod places;
 mod projects;
@@ -55,6 +57,8 @@ pub(super) struct Store {
     former_folder: Option<PathBuf>,
     connection: Arc<Mutex<Option<Connection>>>,
     actor: Actor,
+    /// Whether nothing is said of Personal.
+    is_without_personal: bool,
 }
 
 /// A transaction that changes something, and who asked for it.
@@ -78,6 +82,7 @@ impl Store {
             former_folder: former_folder.map(Path::to_owned),
             connection: Arc::new(Mutex::new(None)),
             actor: Actor::Person,
+            is_without_personal: false,
         }
     }
 
@@ -87,6 +92,22 @@ impl Store {
             actor,
             ..self.clone()
         }
+    }
+
+    /// The same database for somebody who is told nothing of Personal.
+    pub(super) fn without_personal(&self) -> Self {
+        Self {
+            is_without_personal: true,
+            ..self.clone()
+        }
+    }
+
+    /// The workspace of which nothing is said, if any.
+    fn hidden(&self, transaction: &Transaction<'_>) -> rusqlite::Result<Option<Id>> {
+        if !self.is_without_personal {
+            return Ok(None);
+        }
+        projects::personal(transaction).map(Some)
     }
 
     /// Gives `work` the records as they are at one moment.
@@ -222,6 +243,7 @@ fn prepare(
     if found == 0 {
         transaction.execute_batch(TABLES)?;
         import::import(&transaction, data_folder)?;
+        update::begin_personal(&transaction)?;
         return finish(transaction, steps);
     }
     if left.is_empty() {

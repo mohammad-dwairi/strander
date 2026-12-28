@@ -19,7 +19,17 @@ fn should_create_rename_and_list_a_workspace() {
     let change = json!({"id": ID, "revision": 1, "name": "Acme Labs"});
     let changed = call("change_workspace", change.clone()).unwrap();
     assert_eq!(changed["revision"], 2);
-    assert_eq!(call("list_workspaces", json!({})), Ok(json!([changed])));
+    // Personal is there without anybody creating it, before all others.
+    let all = call("list_workspaces", json!({})).unwrap();
+    assert_eq!(all[0]["isPersonal"], true);
+    assert_eq!(all[0]["name"], "Personal");
+    assert_eq!(all[1], changed);
+    assert_eq!(all.as_array().unwrap().len(), 2);
+    let other = json!({"id": all[0]["id"], "revision": 1, "name": "Mine"});
+    assert_eq!(
+        call("change_workspace", other).unwrap_err()["code"],
+        "workspace.personal"
+    );
     assert_eq!(
         call("read_last_saved", json!({"workspaceId": ID})),
         Ok(json!({"at": null}))

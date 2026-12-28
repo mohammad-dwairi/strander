@@ -47,6 +47,11 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     (folder, person, app)
 }
 
+/// Personal, which every person has.
+async fn personal(records: &Records) -> Id {
+    records.list_workspaces().await.unwrap()[0].id
+}
+
 async fn change(records: &Records, revision: u32, details: ItemDetails) {
     let project = Some(id(PROJECT));
     let changed = records.change_item(id(WORKSPACE), project, id(PLAN), revision, details);
@@ -437,7 +442,7 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
     let (_folder, person, _) = records().await;
     let at = tracker(&person).await;
     let own = |title: &str, text: &str| {
-        let content = json!({"kind": "scratch", "text": text});
+        let content = json!({"kind": "document", "text": text});
         from_value::<ItemDetails>(json!({"title": title, "content": content})).unwrap()
     };
     let of_workspace = person.create_item(
@@ -459,7 +464,7 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
     };
 
     let all = find(None, "price", 10).await;
-    let mine = json!({"id": id(2), "projectId": null, "what": {"type": "item", "kind": "scratch"},
+    let mine = json!({"id": id(2), "projectId": null, "what": {"type": "item", "kind": "document"},
         "title": "Mine", "excerpt": "Ask about the PRICE"});
     assert_eq!(all["items"], json!({"records": [mine], "isCut": false}));
     let ticket = &all["tickets"]["records"][0];
@@ -569,7 +574,7 @@ async fn should_find_what_a_canvas_says_and_not_how_it_is_drawn() {
 /// All that there is, without what counts or dates a change. What has a place stands in its order.
 async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     let project = Some(id(PROJECT));
-    let mut rows = json!([null, null, null]);
+    let mut rows = json!([null, null]);
     let folders = records.list_folders(id(WORKSPACE), project).await.unwrap();
     let items = records.list_items(id(WORKSPACE), project).await.unwrap();
     let mut beside: Vec<_> = (folders.iter())
@@ -587,7 +592,6 @@ async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     beside.sort_by_key(|(place, row)| (row[1].to_string(), *place));
     rows[0] = beside.into_iter().map(|(_, row)| row).collect();
     rows[1] = json!(records.list_projects(id(WORKSPACE)).await.unwrap());
-    rows[2] = json!(records.list_reminders(id(WORKSPACE)).await.unwrap());
     let announcements = records.list_announcements(id(WORKSPACE), project).await;
     rows.as_array_mut()
         .unwrap()
@@ -640,9 +644,6 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             .await)
             .unwrap();
     }
-    let reminder = from_value(json!({"text": "Call", "day": "2027-01-11"})).unwrap();
-    (person.create_reminder(workspace, id(0xd1), reminder).await).unwrap();
-
     let freeze = |text: &str| from_value(json!({"title": "Freeze", "text": text})).unwrap();
     let posted = person.create_announcement(workspace, project, id(0xd2), freeze("Friday"));
     posted.await.unwrap();
@@ -664,10 +665,6 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     step!(app.sort_folder(workspace, project, Some(id(0xe1))));
     step!(app.change_folder(workspace, project, id(0xe1), 1, line("Old notes")));
     step!(app.move_folder(workspace, project, id(0xe1), None, Some(id(PLAN))));
-    let reminder = from_value(json!({"text": "Call again", "day": "2027-01-12"})).unwrap();
-    step!(app.change_reminder(workspace, id(0xd1), 1, reminder, false));
-    let reminder = from_value(json!({"text": "Call again", "day": "2027-01-12"})).unwrap();
-    step!(app.change_reminder(workspace, id(0xd1), 2, reminder, true));
     step!(app.change_announcement(workspace, project, id(0xd2), 1, freeze("Monday")));
     step!(app.create_announcement(workspace, project, id(0xd3), freeze("")));
     step!(app.set_pin(workspace, project, id(2), PinPage::Home, true));
@@ -697,8 +694,6 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             "sort",
             "change",
             "reorder",
-            "change",
-            "finish",
             "change",
             "create",
             "pin",
@@ -735,11 +730,6 @@ async fn activity_of_workspace(records: &Records) -> Vec<Activity> {
 async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
     let (_folder, person, app) = records().await;
     let workspace = id(WORKSPACE);
-    let created = |all: Vec<Activity>| {
-        (all.into_iter())
-            .filter(|one| one.app.is_some() && one.undone_by.is_none())
-            .find(|one| to_value(&one.did).unwrap()["do"] == "create")
-    };
 
     // A tracker of the app with its own tickets goes, and one with a ticket of the person stays.
     let at = tracker(&app).await;
@@ -779,12 +769,99 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
         .unwrap();
     person.undo_change(workspace, made).await.unwrap();
     assert_eq!(person.list_projects(workspace).await.unwrap().len(), 1);
+}
 
-    let reminder = from_value(json!({"text": "Call", "day": "2027-01-11"})).unwrap();
-    app.create_reminder(workspace, id(0xd1), reminder)
+#[tokio::test]
+async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
+    let (_folder, person, app) = records().await;
+    let mine = personal(&person).await;
+    let says = |text: &str| from_value(json!({"text": text, "day": "2027-01-11"})).unwrap();
+    app.create_reminder(mine, id(1), says("Call"))
         .await
         .unwrap();
-    let made = created(activity_of_workspace(&person).await).unwrap().id;
-    person.undo_change(workspace, made).await.unwrap();
-    assert!(person.list_reminders(workspace).await.unwrap().is_empty());
+    app.change_reminder(mine, id(1), 1, says("Call again"), false)
+        .await
+        .unwrap();
+    app.change_reminder(mine, id(1), 2, says("Call again"), true)
+        .await
+        .unwrap();
+    let done = person.list_activity(mine, None, 100).await.unwrap();
+    assert_eq!(
+        told(&done)
+            .into_iter()
+            .map(|(_, did)| did["do"].clone())
+            .collect::<Vec<_>>(),
+        ["finish", "change", "create"]
+    );
+    let now = async || {
+        let all = person.list_reminders(mine).await.unwrap();
+        all.first()
+            .map(|one| (one.details.text.as_str().to_owned(), one.done_at.is_some()))
+    };
+
+    person.undo_change(mine, done[0].id).await.unwrap();
+    assert_eq!(now().await, Some(("Call again".into(), false)));
+    let again = person.list_activity(mine, None, 100).await.unwrap()[0].undone_by;
+    person.undo_change(mine, again.unwrap()).await.unwrap();
+    assert_eq!(now().await, Some(("Call again".into(), true)));
+    person.undo_change(mine, done[0].id).await.unwrap();
+    person.undo_change(mine, done[1].id).await.unwrap();
+    assert_eq!(now().await, Some(("Call".into(), false)));
+    person.undo_change(mine, done[2].id).await.unwrap();
+    assert_eq!(now().await, None);
+}
+
+/// An app that may not use Personal is told of nothing in it, wherever it asks.
+#[tokio::test]
+async fn should_keep_personal_from_whoever_may_not_use_it() {
+    let (_folder, person, app) = records().await;
+    let mine = personal(&person).await;
+    let details = from_value(json!({"name": "House", "description": "Under the hill"})).unwrap();
+    (person.create_project(mine, id(0xb2), details).await).unwrap();
+    let of_house = Some(id(0xb2));
+    (person
+        .create_item(mine, of_house, id(2), None, plan("Under", &[]))
+        .await)
+        .unwrap();
+    let at = TrackerAt {
+        workspace_id: mine,
+        project_id: id(0xb2),
+        id: id(0xc2),
+    };
+    let key = TrackerKey::parse("HOUSE").unwrap();
+    let about = from_value(json!({"name": "Under the roof", "usesSprints": false})).unwrap();
+    person.create_tracker(at, key.clone(), about).await.unwrap();
+    create_ticket(&person, at, 11).await;
+
+    let without = app.without_personal();
+
+    let names = async |records: &Records| {
+        let all = records.list_workspaces().await.unwrap();
+        all.iter()
+            .map(|one| one.name.as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&app).await, ["Personal", "Acme"]);
+    assert_eq!(names(&without).await, ["Acme"]);
+    for hidden in [0xb2, 2, 0xc2, 11] {
+        assert!(app.whereabouts(id(hidden)).await.unwrap().is_some());
+        assert_eq!(without.whereabouts(id(hidden)).await, Ok(None));
+    }
+    assert_eq!(app.tickets_named(key.clone(), 1).await.unwrap().len(), 1);
+    assert_eq!(without.tickets_named(key, 1).await, Ok(vec![]));
+    let found = async |records: &Records, most: usize| {
+        let found = records.search(Line::parse("under").unwrap(), most).await;
+        found
+            .unwrap()
+            .iter()
+            .map(|one| one.at.workspace())
+            .collect::<Vec<_>>()
+    };
+    assert!(found(&app, 10).await.contains(&mine));
+    assert_eq!(found(&without, 10).await, [id(WORKSPACE)]);
+    assert_eq!(
+        found(&without, 1).await,
+        [id(WORKSPACE)],
+        "it takes no room"
+    );
 }

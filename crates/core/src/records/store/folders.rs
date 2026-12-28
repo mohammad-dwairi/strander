@@ -474,7 +474,7 @@ fn folder_at(folders: &[Folder], id: Id, revision: u32) -> Result<&Folder, Recor
 }
 
 /// Refuses `name` for the folder `id` in `parent` when another one there has it, in capitals or not.
-fn check_name(
+pub(super) fn check_name(
     folders: &[Folder],
     id: Id,
     parent: Option<Id>,

@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -24,11 +25,13 @@ export function useRecentItems(workspaceId: string) {
 
 const remindersKey = (workspaceId: string) => ["reminders", workspaceId];
 
-/** Every reminder of the workspace, the oldest first, with the ones that are done. */
-export function useReminders(workspaceId: string) {
+/** Every reminder of Personal, the oldest first, with the ones that are done. No other workspace has any. */
+export function useReminders(personalId?: string) {
   return useQuery({
-    queryKey: remindersKey(workspaceId),
-    queryFn: () => call("list_reminders", { workspaceId }),
+    queryKey: remindersKey(personalId ?? ""),
+    queryFn: personalId
+      ? () => call("list_reminders", { workspaceId: personalId })
+      : skipToken,
   });
 }
 

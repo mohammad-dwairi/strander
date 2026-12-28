@@ -2,10 +2,15 @@
 
 /**
  * A workspace as it is kept, and as the page gets it. Every project is in exactly one, and nothing is shared between
- * two.
+ * two. Everybody has the one that is called Personal, which is theirs alone, and any number of others.
  */
 export type Workspace = { id: string, 
 /**
  * Counts the changes, from 1. A change names the revision it was made on.
  */
-revision: number, name: string, createdAt: string, updatedAt: string, };
+revision: number, name: string, 
+/**
+ * Whether it is Personal. It keeps its name, and scratches and reminders are in it alone. The files of an older Strander
+ * do not say it, because there was none.
+ */
+isPersonal: boolean, createdAt: string, updatedAt: string, };

@@ -162,6 +162,24 @@ export function createWritings(core: Core) {
     /** Saves at once what is typed anywhere. */
     saveAll: () => [...all.keys()].forEach((id) => void save(id)),
 
+    /** Saves at once what is typed in these items, and says whether all of it is saved then. */
+    async settle(ids: readonly string[]) {
+      for (const id of ids) {
+        for (;;) {
+          const writing = all.get(id);
+          if (!writing || writing.error || !isUnsaved(writing)) break;
+          // Only one save of an item is under way at a time.
+          if (writing.isSaving)
+            await new Promise((next) => setTimeout(next, 20));
+          else await save(id);
+        }
+      }
+      return ids.every((id) => {
+        const writing = all.get(id);
+        return !writing || !isUnsaved(writing);
+      });
+    },
+
     /** Saves what is typed and ends each writing that is saved. */
     end(id?: string) {
       for (const each of id ? [id] : [...all.keys()]) {

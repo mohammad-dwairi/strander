@@ -267,7 +267,8 @@ async fn should_keep_nothing_of_what_was_deleted_for_good() {
     let (folder, records, database) = records().await;
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     let remember = from_value(json!({"text": "a secret", "day": "2027-01-11"})).unwrap();
-    (records.create_reminder(workspace, id(9), remember).await).unwrap();
+    let mine = records.list_workspaces().await.unwrap()[0].id;
+    (records.create_reminder(mine, id(9), remember).await).unwrap();
     for (project, item) in [(None, 1), (project, 2)] {
         (records
             .create_item(workspace, project, id(item), None, document("a secret"))
@@ -281,7 +282,7 @@ async fn should_keep_nothing_of_what_was_deleted_for_good() {
 
     (records.delete_item(workspace, None, id(1), 2).await).unwrap();
     (records.delete_project(workspace, id(PROJECT), 1).await).unwrap();
-    (records.delete_reminder(workspace, id(9), 1).await).unwrap();
+    (records.delete_reminder(mine, id(9), 1).await).unwrap();
 
     assert_eq!(changes(&database).len(), 8);
     for change in changes(&database) {

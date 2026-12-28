@@ -174,7 +174,7 @@ it("should say what was done around the items", () => {
   expect([
     says(project, { do: "change", parts: ["description", "colour"] }),
     says(project, { do: "change", parts: ["title"] }),
-    says({ in: "personal" }, { do: "sort" }),
+    says({ in: "workspace" }, { do: "sort" }),
     says(tracker, { do: "use-sprints", isOn: true }),
     says(tracker, { do: "start-sprint", sprint: 3 }),
     says(reminder, { do: "change", parts: ["day"] }),

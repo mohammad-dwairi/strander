@@ -172,7 +172,7 @@ fn activity_of(
         }
         let place = match kept.project {
             Some(project) => named_place(transaction, Record::Project, project)?,
-            None => Some(ActivityOfPlace::Personal),
+            None => Some(ActivityOfPlace::Workspace),
         };
         return place
             .map(|place| activity(transaction, kept, place, did))
@@ -182,7 +182,7 @@ fn activity_of(
         // Only the top level, whose order can change, has no id.
         let place = match kept.project {
             Some(project) => named_place(transaction, Record::Project, project)?,
-            None => Some(ActivityOfPlace::Personal),
+            None => Some(ActivityOfPlace::Workspace),
         };
         return told(transaction, kept, place);
     };

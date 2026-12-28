@@ -1,15 +1,10 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { v7 as newId } from "uuid";
-import { Banner } from "../../components/Banner";
-import { Button } from "../../components/Button";
-import { Buttons } from "../../components/Buttons";
 import { Dialog } from "../../components/Dialog";
 import { TextField } from "../../components/Fields";
-import { Logo } from "../../components/Logo";
 import type { Workspace } from "../../ipc/types/Workspace";
 import { errorWords } from "../words";
 import { useChangeWorkspace, useCreateWorkspace } from "./queries";
-import styles from "./WorkspaceForm.module.css";
 
 interface NameProps {
   readonly value: string;
@@ -28,65 +23,28 @@ function Name(props: NameProps) {
   );
 }
 
-/** What a new workspace needs, wherever it is asked for. */
-function useNewWorkspace(onCreated: (workspace: Workspace) => void) {
-  const [id] = useState(() => newId());
-  const [name, setName] = useState("");
-  const { mutate, isPending, error } = useCreateWorkspace();
-  return {
-    field: <Name value={name} onChange={setName} />,
-    isPending,
-    problem: error ? errorWords(error) : undefined,
-    submit: () => mutate({ id, name: name.trim() }, { onSuccess: onCreated }),
-  };
-}
-
-export interface FirstWorkspaceProps {
+export interface NewWorkspaceProps {
   readonly onCreated: (workspace: Workspace) => void;
-}
-
-/** Where Strander starts when there is no workspace: nothing else can be done before there is one. */
-export function FirstWorkspace({ onCreated }: FirstWorkspaceProps) {
-  const { field, isPending, problem, submit } = useNewWorkspace(onCreated);
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!isPending) submit();
-  };
-  return (
-    <form onSubmit={onSubmit} className={styles.first}>
-      <Logo />
-      <h1 className={styles.title}>Create your workspace</h1>
-      <p className={styles.intro}>
-        A workspace holds your projects. You can add others later.
-      </p>
-      {field}
-      {problem && <Banner>{problem}</Banner>}
-      <Buttons fills>
-        <Button kind="primary" type="submit" isPending={isPending}>
-          Create workspace
-        </Button>
-      </Buttons>
-    </form>
-  );
-}
-
-export interface NewWorkspaceProps extends FirstWorkspaceProps {
   readonly onClose: () => void;
 }
 
-/** Asks for another workspace. */
+/** Asks for another workspace, beside Personal. */
 export function NewWorkspace({ onCreated, onClose }: NewWorkspaceProps) {
-  const { field, isPending, problem, submit } = useNewWorkspace(onCreated);
+  const [id] = useState(() => newId());
+  const [name, setName] = useState("");
+  const { mutate, isPending, error } = useCreateWorkspace();
   return (
     <Dialog
       title="New workspace"
       action="Create workspace"
       isPending={isPending}
-      problem={problem}
-      onSubmit={submit}
+      problem={error ? errorWords(error) : undefined}
+      onSubmit={() =>
+        mutate({ id, name: name.trim() }, { onSuccess: onCreated })
+      }
       onClose={onClose}
     >
-      {field}
+      <Name value={name} onChange={setName} />
     </Dialog>
   );
 }

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -135,7 +136,7 @@ describe("a page of HTML whose code runs", () => {
     // What another file left open is not to be there.
     await browser.execute(() => localStorage.clear());
     await reload();
-    await $("main").$(`button*=Running ${workspaceId}`).click();
+    await enter(`Running ${workspaceId}`);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await $(`.//*[@role="row"][contains(., "${name}")]`).click();
     await $("button=Run").waitForDisplayed();
@@ -149,7 +150,6 @@ describe("a page of HTML whose code runs", () => {
       id: workspaceId,
       name: `Running ${workspaceId}`,
     });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,

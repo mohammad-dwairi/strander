@@ -52,7 +52,7 @@
   content: "";
 }
 
-.switch > svg {
+.switch > * {
   position: relative;
 }
 
@@ -70,11 +70,13 @@
   background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }
 
-.switch[aria-pressed="true"] {
+.switch[aria-pressed="true"],
+.switch[aria-expanded="true"] {
   color: var(--text-strong);
 }
 
-.switch[aria-pressed="true"]::before {
+.switch[aria-pressed="true"]::before,
+.switch[aria-expanded="true"]::before {
   background: color-mix(in srgb, var(--text-strong) 11%, transparent);
 }
 
