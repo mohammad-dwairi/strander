@@ -18,7 +18,7 @@ export default defineConfig({
     },
   ],
   build: {
-    outDir: "crates/board/src",
+    outDir: "crates/board/src/engine",
     emptyOutDir: false,
     target: "es2023",
     minify: false,

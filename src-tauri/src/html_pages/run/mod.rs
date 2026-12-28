@@ -3,7 +3,7 @@
 //! An AI app wrote that code, so the view is no part of the app: Tauri does not know it, so it has no command, and it gets one
 //! file and nothing after that. It cannot hold the window, because WebKit gives it a process of its own. What seals it:
 //!
-//! - [`RUNNING_POLICY`](strander_core::pages::RUNNING_POLICY), which comes with the file.
+//! - [`RUNNING_POLICY`](strander_core::html_pages::RUNNING_POLICY), which comes with the file.
 //! - A lock below that, which refuses every load whatever the policy says: [`lock`]. Without it nothing is run.
 //! - The view stays at its one address, opens nothing, saves nothing and is granted no device.
 //! - It keeps nothing. All of it is gone once it stops.

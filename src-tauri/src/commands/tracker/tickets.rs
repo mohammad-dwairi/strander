@@ -1,11 +1,11 @@
 //! The tickets of a tracker, with their criteria, their comments and their links to items.
 
 use serde::Deserialize;
+use strander_core::foundation::values::{Id, Line, List};
 use strander_core::records::{
     CommentText, LinkedTicket, Records, Ticket, TicketProperty, TicketSpot, TicketStart,
     TicketText, TrackerAt,
 };
-use strander_core::values::{Id, Line, List};
 use tauri::State;
 use ts_rs::TS;
 

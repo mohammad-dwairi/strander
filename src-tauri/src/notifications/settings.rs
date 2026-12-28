@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use strander_core::local::LocalError;
-use strander_core::notices::NoticeChoices;
+use strander_core::foundation::local_files::LocalError;
+use strander_core::notifications::NoticeChoices;
 use ts_rs::TS;
 
 use super::{NotificationStanding, Notifications, blocking};

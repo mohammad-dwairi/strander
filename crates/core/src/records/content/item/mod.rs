@@ -1,0 +1,116 @@
+//! The items of each project and of each workspace itself: plans, documents, canvases, pages and scratches.
+
+mod formats;
+mod operations;
+mod store;
+
+use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
+use ts_rs::TS;
+
+use crate::foundation::values::{Id, Line};
+pub use formats::{
+    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Decision, Document,
+    GroupNode, ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Part, PartState, Plan,
+    Scratch, Screens, Section, Shape, ShapeNode, Side, TextNode, Width,
+};
+pub(in crate::records) use store::{
+    find, ids_of, insert, item_at, kept, kind_of, put_item, remove, save,
+};
+
+/// The most items a project has, and a workspace of its own, so that its contents stay quick to read and to draw.
+pub const MOST_ITEMS: usize = 500;
+
+/// An item as the page gets it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Item {
+    #[ts(type = "string")]
+    pub id: Id,
+    /// The project it is in, or nothing for one of the workspace itself.
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+    /// The folder it is in, or nothing at the top level.
+    #[ts(type = "string | null")]
+    pub folder_id: Option<Id>,
+    /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+    pub place: u32,
+    /// Counts the changes, from 1. A change names the revision it was made on.
+    pub revision: u32,
+    pub details: ItemDetails,
+    /// Each section of the format of its kind, in order, and whether it is there.
+    pub format: Vec<Part>,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    pub updated_at: OffsetDateTime,
+}
+
+/// What a list of items says of one.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ItemSummary {
+    #[ts(type = "string")]
+    pub id: Id,
+    /// The folder it is in, or nothing at the top level.
+    #[ts(type = "string | null")]
+    pub folder_id: Option<Id>,
+    /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
+    pub place: u32,
+    pub kind: ItemKind,
+    #[ts(type = "string")]
+    pub title: Line<120>,
+    pub revision: u32,
+    /// The items it is linked to, each of which names it too.
+    #[ts(type = "Array<string>")]
+    pub linked: Vec<Id>,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    pub updated_at: OffsetDateTime,
+}
+
+/// An item in a list of those of a whole workspace, which says where each is.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RecentItem {
+    /// The project it is in, or nothing for one of the workspace itself.
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+    pub item: ItemSummary,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum ItemKind {
+    Plan,
+    Document,
+    Canvas,
+    Page,
+    Scratch,
+}
+
+/// What is written in an item. Its texts are Markdown, but for a page, which is HTML.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct ItemDetails {
+    #[ts(type = "string")]
+    pub title: Line<120>,
+    pub content: Content,
+}
+
+impl ItemKind {
+    /// Whether a project has items of this kind, or else a workspace itself, which is Personal or another one.
+    pub(in crate::records) fn is_in(self, project: Option<Id>, is_personal: bool) -> bool {
+        match self {
+            Self::Plan | Self::Document | Self::Canvas | Self::Page => true,
+            Self::Scratch => is_personal && project.is_none(),
+        }
+    }
+}

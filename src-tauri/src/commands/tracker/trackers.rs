@@ -1,11 +1,11 @@
 //! The trackers of a project, with their columns and their sprints.
 
 use serde::Deserialize;
+use strander_core::foundation::values::{Id, Line};
 use strander_core::records::{
     Board, Records, Sprint, SprintDetails, Tracker, TrackerAt, TrackerDetails, TrackerKey,
     TrackerSummary,
 };
-use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
 

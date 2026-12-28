@@ -2,13 +2,12 @@
 //! name, and never what Git runs.
 
 use serde::Deserialize;
-use strander_core::code::Way;
-use strander_core::git::{
-    Blame, Branch, BranchName, CommitId, CommitRead, Commits, FileStates, GitError, GitState,
-    Message, PullKind, Repository, Worktree, WorktreeId,
+use strander_core::code::git::{
+    Blame, Branch, BranchName, CommitRead, Commits, FileStates, GitError, GitState, Message,
+    PullKind, Repository, Worktree, WorktreeId,
 };
+use strander_core::foundation::values::{CommitId, Line, List, Way};
 use strander_core::records::Records;
-use strander_core::values::{Line, List};
 use tauri::State;
 use ts_rs::TS;
 

@@ -1,9 +1,8 @@
 //! The apps on this Mac in which a person goes on with a file of a codebase.
 
 use serde::Deserialize;
-use strander_core::code::Way;
+use strander_core::foundation::values::{Line, Way};
 use strander_core::records::Records;
-use strander_core::values::Line;
 use tauri::State;
 use ts_rs::TS;
 

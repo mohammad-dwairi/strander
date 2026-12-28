@@ -1,9 +1,9 @@
 //! The files and folders of a codebase.
 
 use serde::Deserialize;
-use strander_core::code::{CodeFile, CodeFolder, FileText, Stamp, Way};
+use strander_core::code::files::{CodeFile, CodeFolder, FileText, Stamp};
+use strander_core::foundation::values::{List, Way};
 use strander_core::records::Records;
-use strander_core::values::List;
 use tauri::State;
 use ts_rs::TS;
 

@@ -1,0 +1,22 @@
+//! Values that hold a rule of their own. Each refuses what breaks its rule while it is read, whether the page sent it or
+//! a file holds it, so no other code checks it again.
+
+mod commit_id;
+mod day;
+mod github_repository;
+mod id;
+mod list;
+mod text;
+mod way;
+mod whole;
+
+pub use commit_id::CommitId;
+pub use day::{Day, DayTime};
+pub use github_repository::GitHubRepository;
+pub use id::Id;
+pub use list::List;
+pub(crate) use text::turns_direction;
+pub use text::{Line, Text};
+pub use way::Way;
+pub(crate) use way::is_of_git;
+pub use whole::Whole;

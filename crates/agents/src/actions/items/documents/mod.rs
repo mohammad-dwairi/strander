@@ -1,0 +1,174 @@
+//! Documents, and the scratches of the person, which are one text too.
+
+use schemars::JsonSchema;
+use serde::Deserialize;
+use strander_core::records::{Content, Document, Look, Records, Scratch, Screens};
+
+use super::replacing::{Replacement, rewrite};
+use super::saving;
+use crate::actions::done::Done;
+use crate::actions::given::{line, text};
+use crate::actions::places;
+use crate::actions::refusal::Refusal;
+
+/// Where a new screen starts when a document is presented. One also starts at each line `<!-- pagebreak -->` in its text.
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum GivenScreens {
+    LargeHeadings,
+    AllHeadings,
+    BreaksOnly,
+}
+
+impl From<GivenScreens> for Screens {
+    fn from(screens: GivenScreens) -> Self {
+        match screens {
+            GivenScreens::LargeHeadings => Self::Headings,
+            GivenScreens::AllHeadings => Self::AllHeadings,
+            GivenScreens::BreaksOnly => Self::Breaks,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CreateDocument {
+    /// The id of the project it goes into.
+    #[serde(default)]
+    pub(in crate::actions) project: Option<String>,
+    /// The id of a workspace instead, for what is in no project of it.
+    #[serde(default)]
+    pub(in crate::actions) workspace: Option<String>,
+    /// The id of a folder there to put it in.
+    #[serde(default)]
+    pub(in crate::actions) folder: Option<String>,
+    /// Its name, in one line of at most 120 characters. Do not repeat it at the top of the text.
+    pub(in crate::actions) title: String,
+    /// The text, as Markdown.
+    pub(in crate::actions) text: String,
+    /// Where a new screen starts when it is presented. Without it, that is at the large headings.
+    #[serde(default)]
+    pub(in crate::actions) screens: Option<GivenScreens>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CreateScratch {
+    /// The text, as Markdown.
+    pub(in crate::actions) text: String,
+    /// Its name, in one line of at most 120 characters. Without it, Strander gives it the next free one, such as scratch3.
+    #[serde(default)]
+    pub(in crate::actions) title: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChangeDocument {
+    /// The id of the document or the scratch.
+    pub(in crate::actions) id: String,
+    /// The revision that you read last.
+    pub(in crate::actions) revision: u32,
+    /// Its new name.
+    #[serde(default)]
+    pub(in crate::actions) title: Option<String>,
+    /// Parts to replace, one after another.
+    #[serde(default)]
+    pub(in crate::actions) replace: Option<Vec<Replacement>>,
+    /// Of a document alone: where a new screen starts when it is presented.
+    #[serde(default)]
+    pub(in crate::actions) screens: Option<GivenScreens>,
+    /// The whole new text, as Markdown, instead of `replace`.
+    #[serde(default)]
+    pub(in crate::actions) text: Option<String>,
+}
+
+pub(in crate::actions) async fn create(
+    records: &Records,
+    takes: CreateDocument,
+) -> Result<Done, Refusal> {
+    let content = Content::Document(Document {
+        text: text("text", Some(&takes.text))?,
+        screens: takes.screens.map_or_else(Screens::default, Screens::from),
+        look: Look::default(),
+    });
+    let place = places::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
+    saving::create(
+        records,
+        place,
+        takes.folder.as_deref(),
+        &takes.title,
+        content,
+    )
+    .await
+}
+
+pub(in crate::actions) async fn create_scratch(
+    records: &Records,
+    takes: CreateScratch,
+) -> Result<Done, Refusal> {
+    let place = places::personal(records).await?;
+    let text = text("text", Some(&takes.text))?;
+    let title = match takes.title {
+        Some(title) => title,
+        None => {
+            let items = records.list_items(place.workspace, None).await?;
+            let is_free = |name: &String| items.iter().all(|item| item.title.as_str() != name);
+            (1..)
+                .map(|number| format!("scratch{number}"))
+                .find(is_free)
+                .unwrap_or_default()
+        }
+    };
+    saving::create(
+        records,
+        place,
+        None,
+        &title,
+        Content::Scratch(Scratch {
+            text,
+            look: Look::default(),
+        }),
+    )
+    .await
+}
+
+pub(in crate::actions) async fn change(
+    records: &Records,
+    takes: ChangeDocument,
+) -> Result<Done, Refusal> {
+    let at = places::item(records, &takes.id).await?;
+    let item = records.read_item(at.workspace, at.project, at.id).await?;
+    let mut details = item.details;
+    let written = match &mut details.content {
+        Content::Document(document) => {
+            if let Some(screens) = takes.screens {
+                document.screens = screens.into();
+            }
+            &mut document.text
+        }
+        Content::Scratch(_) if takes.screens.is_some() => {
+            return Err(Refusal::new("Only a document has `screens`."));
+        }
+        Content::Scratch(scratch) => &mut scratch.text,
+        _ => {
+            return Err(Refusal::new(
+                "This is no document and no scratch. change_plan changes a plan, change_page a page and change_canvas a canvas.",
+            ));
+        }
+    };
+    rewrite(
+        written,
+        ("text", takes.text.as_deref()),
+        takes.replace.as_deref(),
+        item.revision == takes.revision,
+    )?;
+    if let Some(title) = &takes.title {
+        details.title = line("title", title)?;
+    }
+    saving::save(records, at, takes.revision, details).await
+}

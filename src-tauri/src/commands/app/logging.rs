@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use log::Level;
 use serde::Deserialize;
-use strander_core::logging::{Admission, PAGE, PageLimit};
+use strander_core::foundation::logging::{Admission, PAGE, PageLimit};
 use tauri::{State, async_runtime};
 use ts_rs::TS;
 

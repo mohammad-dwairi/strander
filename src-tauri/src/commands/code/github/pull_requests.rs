@@ -1,14 +1,13 @@
 //! The pull requests themselves: what each one says and changes, and a new one that the person creates.
 
 use serde::Deserialize;
-use strander_core::code::Way;
-use strander_core::git::{BranchName, CommitId, FileStates};
-use strander_core::github::{
+use strander_core::code::git::{BranchName, FileStates};
+use strander_core::code::github::{
     self, GitHub, NewPullRequest, PullRequest, PullRequestFiles, PullRequestRead, PullRequestStart,
     PullRequests,
 };
+use strander_core::foundation::values::{CommitId, List, Way};
 use strander_core::records::Records;
-use strander_core::values::List;
 use tauri::State;
 use ts_rs::TS;
 

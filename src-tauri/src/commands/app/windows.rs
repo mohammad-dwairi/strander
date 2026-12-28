@@ -1,7 +1,7 @@
 //! The windows beside each other: another one to open, and what the page of each is told of the others.
 
 use serde::Deserialize;
-use strander_core::values::{Id, Line};
+use strander_core::foundation::values::{Id, Line};
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 

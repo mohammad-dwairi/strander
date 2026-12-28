@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use rmcp::ServiceExt;
 use rmcp::transport::stdio;
-use strander_core::config::Config;
+use strander_core::foundation::config::Config;
 
 pub use server::Server;
 

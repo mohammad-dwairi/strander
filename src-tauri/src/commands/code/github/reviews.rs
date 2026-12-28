@@ -1,10 +1,9 @@
 //! The review of a pull request, which stays here until the person sends it.
 
 use serde::Deserialize;
-use strander_core::git::CommitId;
-use strander_core::github::{self, GitHub, Verdict};
+use strander_core::code::github::{self, GitHub, Verdict};
+use strander_core::foundation::values::{CommitId, Id, Text};
 use strander_core::records::{CommentText, Records, Review, ReviewSpot};
-use strander_core::values::{Id, Text};
 use tauri::State;
 use ts_rs::TS;
 

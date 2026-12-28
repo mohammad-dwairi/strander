@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use strander_core::config::LogLevel;
-use strander_core::logging::{LimitedLog, Masker, line};
+use strander_core::foundation::config::LogLevel;
+use strander_core::foundation::logging::{LimitedLog, Masker, line};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_log::{Builder, RotationStrategy, Target, TargetKind};
 

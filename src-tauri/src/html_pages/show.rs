@@ -1,7 +1,7 @@
 //! Serves the pages of HTML under a scheme of their own, each as one sealed file, for the frame that draws it. The page of the
 //! app never gets the file, and the file never gets anything of the app.
 
-use strander_core::pages::{self, Look, POLICY};
+use strander_core::html_pages::{self, Look, POLICY};
 use strander_core::records::Records;
 use tauri::http::{Request, Uri};
 use tauri::{Builder, Manager, Runtime, UriSchemeContext, UriSchemeResponder, Url};
@@ -52,13 +52,13 @@ async fn page(records: &Records, address: &Uri) -> Option<String> {
         is_light: asked("theme") == Some("light"),
         project: asked("project"),
     };
-    Some(pages::whole(&page.html, look))
+    Some(html_pages::whole(&page.html, look))
 }
 
 #[cfg(test)]
 mod tests {
     use serde_json::{from_value, json};
-    use strander_core::values::Id;
+    use strander_core::foundation::values::Id;
 
     use super::*;
 

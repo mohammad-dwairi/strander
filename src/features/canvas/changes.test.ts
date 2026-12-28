@@ -335,7 +335,7 @@ describe("what the core runs of the page", () => {
       { readonly output: readonly { readonly code: string }[] },
     ];
 
-    expect(readFileSync("crates/board/src/board.js", "utf8")).toBe(
+    expect(readFileSync("crates/board/src/engine/board.js", "utf8")).toBe(
       output[0].code,
     );
   });

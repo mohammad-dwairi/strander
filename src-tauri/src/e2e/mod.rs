@@ -4,7 +4,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use strander_core::github::GitHub;
+use strander_core::code::github::GitHub;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
 use wry::WebViewBuilder;
 

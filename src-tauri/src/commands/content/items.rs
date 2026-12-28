@@ -1,8 +1,8 @@
 //! The items of a project or of a workspace itself, and the links between them.
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::{Item, ItemDetails, ItemSummary, RecentItem, Records};
-use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

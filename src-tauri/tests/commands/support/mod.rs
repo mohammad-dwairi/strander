@@ -6,9 +6,9 @@ use std::sync::{Arc, LazyLock, OnceLock};
 
 use serde_json::Value;
 use strander_agents::{Agents, Helper};
-use strander_core::config::LogLevel;
-use strander_core::github::GitHub;
-use strander_core::logging::{Masker, PageLimit, Secrets};
+use strander_core::code::github::GitHub;
+use strander_core::foundation::config::LogLevel;
+use strander_core::foundation::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};

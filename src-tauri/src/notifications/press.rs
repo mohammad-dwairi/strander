@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use strander_core::notices;
+use strander_core::foundation::values::Id;
+use strander_core::notifications;
 use strander_core::records::{RecordError, Records};
-use strander_core::values::Id;
 use tauri::{AppHandle, Manager, Runtime};
 use time::OffsetDateTime;
 
@@ -54,7 +54,8 @@ pub(super) async fn act<R: Runtime>(
     };
     let mut details = reminder.details;
     if !is_done {
-        let (day, time) = notices::later(notices::here(OffsetDateTime::now_utc()), HOUR);
+        let (day, time) =
+            notifications::later(notifications::here(OffsetDateTime::now_utc()), HOUR);
         details.day = day;
         details.time = Some(time);
     }

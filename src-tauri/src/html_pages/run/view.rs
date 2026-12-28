@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use strander_core::pages::RUNNING_POLICY;
+use strander_core::html_pages::RUNNING_POLICY;
 use tauri::http::{Request, Response};
 use tauri::{Runtime, WebviewWindow};
 use wry::{NewWindowResponse, PermissionResponse, WebView, WebViewBuilder};

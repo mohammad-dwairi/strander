@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 
 use serde::Deserialize;
-use strander_core::pages;
+use strander_core::foundation::values::{Id, Line, Text};
+use strander_core::html_pages;
 use strander_core::records::Records;
-use strander_core::values::{Id, Line, Text};
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
@@ -82,7 +82,7 @@ pub async fn save_copy(
             project,
         } => {
             let mut inside = HashMap::new();
-            for [workspace, project, id] in pages::pages_in(html.as_str()) {
+            for [workspace, project, id] in html_pages::pages_in(html.as_str()) {
                 let Some(at) = PageAt::parse(&workspace, &project, &id) else {
                     continue;
                 };
@@ -91,7 +91,7 @@ pub async fn save_copy(
                     inside.insert(id, page.html);
                 }
             }
-            let file = pages::document(
+            let file = html_pages::document(
                 title,
                 html.as_str(),
                 style.as_str(),
@@ -112,12 +112,15 @@ pub async fn save_copy(
                 id,
             };
             let page = at.read(&records).await?;
-            let file = pages::saved(title, &page.html, project.as_deref());
+            let file = html_pages::saved(title, &page.html, project.as_deref());
             ("html", file)
         }
         Copied::Markdown { text } => ("md", format!("{}\n", text.as_str())),
     };
-    let Some(to) = files.choose_place(pages::file_name(title, ending)).await else {
+    let Some(to) = files
+        .choose_place(html_pages::file_name(title, ending))
+        .await
+    else {
         return Ok(false);
     };
     records.save_file(file.into_bytes(), to).await?;

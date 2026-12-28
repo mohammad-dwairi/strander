@@ -1,6 +1,6 @@
 //! What the person wants to be notified of on this Mac.
 
-use strander_core::notices::NoticeChoices;
+use strander_core::notifications::NoticeChoices;
 use tauri::{AppHandle, Runtime, State};
 
 use crate::commands::arguments::{Checked, NoArguments};

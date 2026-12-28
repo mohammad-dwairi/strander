@@ -2,6 +2,6 @@
 
 /**
  * A page of HTML, for what Markdown cannot say, which an AI app made or the person brought in. It is one file with its styles, and what runs in it is
- * nothing: see [`crate::pages`].
+ * nothing: see [`crate::html_pages`].
  */
 export type Page = { html: string, };

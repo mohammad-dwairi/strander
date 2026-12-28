@@ -1,7 +1,7 @@
 //! What is found in a codebase, by the name of a file or by a text in one.
 
 use serde::Deserialize;
-use strander_core::code::{FoundFiles, FoundLines, Sought};
+use strander_core::code::files::{FoundFiles, FoundLines, Sought};
 use strander_core::records::Records;
 use tauri::State;
 use ts_rs::TS;
