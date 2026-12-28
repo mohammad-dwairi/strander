@@ -1,0 +1,35 @@
+import type { FC } from 'react'
+
+import { listWords } from '@app/contents'
+import { StatusBar } from '@app/status-bar'
+import { codebaseName } from '@records/codebase'
+import { pathTo } from '@records/folder'
+import { useFrameModel } from '../model/frame-model'
+
+/** The bar at the bottom: the way to what is on screen, and whether it is saved. */
+export const WindowStatus: FC = () => {
+  const { state, onScreen } = useFrameModel()
+  const { workspace, places, records, code, now, writings, codeFiles, ticketWritings } = state
+  const { list, project, own, ofProject, folderList } = records
+  const { item, listed, file, tracker, pull } = onScreen.sides.used
+  return (
+    <StatusBar
+      workspace={workspace}
+      projects={list}
+      project={project}
+      items={[...(own.data ?? []), ...(ofProject.data ?? [])]}
+      item={item}
+      within={
+        item?.kind === 'scratch'
+          ? [listWords('scratch').many]
+          : pathTo(folderList, item?.folderId).map(({ name }) => name)
+      }
+      list={listed && listWords(listed).many}
+      way={file ? [codebaseName(code.codebaseOf(places.itemId!)!), ...file.path.split('/')] : (tracker.way ?? pull.way)}
+      writings={writings}
+      codeFiles={codeFiles}
+      ticketWritings={ticketWritings}
+      now={now}
+    />
+  )
+}

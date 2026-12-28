@@ -1,1 +1,1 @@
-export { useAgentSpace } from './use-agent-space'
+export { type AgentSpace, useAgentSpace } from './use-agent-space'

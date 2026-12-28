@@ -4,6 +4,7 @@ export {
   changesTabId,
   codebaseName,
   type CodePlace,
+  type CodeTab,
   codeTabAt,
   codeTabId,
   codeTitle,

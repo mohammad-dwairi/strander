@@ -168,3 +168,5 @@ export const usePullRequestSpace = ({
     }
   }
 }
+
+export type PullRequestSpace = ReturnType<typeof usePullRequestSpace>

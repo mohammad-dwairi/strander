@@ -1,1 +1,1 @@
-export { usePullRequestSpace } from './use-pull-request-space'
+export { type PullRequestSpace, usePullRequestSpace } from './use-pull-request-space'

@@ -147,3 +147,5 @@ export const useAgentSpace = ({
     }
   }
 }
+
+export type AgentSpace = ReturnType<typeof useAgentSpace>

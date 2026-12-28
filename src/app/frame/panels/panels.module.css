@@ -1,0 +1,22 @@
+.panels {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.upper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}

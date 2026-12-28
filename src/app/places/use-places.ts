@@ -22,6 +22,8 @@ import {
 
 export type KeptPlaces = ReturnType<typeof createKeptPlaces>
 
+export type Places = ReturnType<typeof usePlaces>
+
 /**
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
  * workspace itself. All of it is open again at the next launch. With `firstId`, the person came for that item of the

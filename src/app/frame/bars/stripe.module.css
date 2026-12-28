@@ -1,0 +1,13 @@
+/* The switches fill the way from the edge of the window to the panels, so the gaps around it are taken back. */
+.stripe {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 40px;
+  margin-right: -5px;
+}
+
+.stripe[data-side='right'] {
+  margin-right: -6px;
+  margin-left: -5px;
+}

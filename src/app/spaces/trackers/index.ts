@@ -1,1 +1,1 @@
-export { useTrackerSpace } from './use-tracker-space'
+export { type TrackerSpace, useTrackerSpace } from './use-tracker-space'

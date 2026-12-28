@@ -368,3 +368,5 @@ export const useTrackerSpace = ({
     )
   }
 }
+
+export type TrackerSpace = ReturnType<typeof useTrackerSpace>
