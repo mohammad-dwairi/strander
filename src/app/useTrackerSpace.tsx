@@ -171,6 +171,19 @@ export function useTrackerSpace({
           ]
         : undefined,
 
+    /** Whether the tab with that id is of a tracker or a ticket that is gone, as far as it was read. */
+    isGone(id: string) {
+      const place = trackerTabAt(id);
+      if (!place || !list) return false;
+      const work = works.get(place.trackerId);
+      return (
+        !known.has(place.trackerId) ||
+        (place.ticketId !== undefined &&
+          work?.ticket(place.ticketId) === undefined &&
+          work !== undefined)
+      );
+    },
+
     /** The tab with that id, or nothing for a tab of anything else, or of what is gone. */
     tab(id: string): Tab | undefined {
       const place = trackerTabAt(id);

@@ -20,11 +20,12 @@ export function useOpenCodebase(
   const id = projectId && (chosen[projectId] ?? read(projectId));
   return {
     codebase: codebases?.find((one) => one.id === id) ?? codebases?.[0],
-    open(id: string) {
-      if (!projectId) return;
-      setChosen((chosen) => ({ ...chosen, [projectId]: id }));
+    /** Opens one, of the project on screen or of the one that the person goes to. */
+    open(id: string, of = projectId) {
+      if (!of) return;
+      setChosen((chosen) => ({ ...chosen, [of]: id }));
       try {
-        localStorage.setItem(keyOf(projectId), id);
+        localStorage.setItem(keyOf(of), id);
       } catch {
         // Storage that is refused or full changes only which one the next launch opens.
       }

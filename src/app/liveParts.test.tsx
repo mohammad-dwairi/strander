@@ -15,6 +15,7 @@ import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { CopyToSave } from "../ipc/types/CopyToSave";
 import type { ItemChange } from "../ipc/types/ItemChange";
+import type { ItemsOfPlace } from "../ipc/types/ItemsOfPlace";
 import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
 import type { RecordOfWorkspace } from "../ipc/types/RecordOfWorkspace";
 import type { CodeSearch } from "../ipc/types/CodeSearch";
@@ -37,6 +38,11 @@ const project = {
   colour: "teal",
   details: { name: "Checkout speed", description: "" },
   ...dates,
+};
+const teach = {
+  ...project,
+  id: id("e02"),
+  details: { name: "Teach consensus", description: "" },
 };
 const codebase = {
   id: id("ee0"),
@@ -97,6 +103,7 @@ const found = (
 const records = [
   found(tracker.id, "Payments", { type: "tracker", key: "PAY" }),
   found(other.id, "Load test", { type: "item", kind: "document" }),
+  found(id("e13"), "Raft", { type: "item", kind: "document" }, teach.id),
   found(project.id, "Checkout speed", { type: "project" }, null),
   found(id("f01"), "Retry a payment", {
     type: "ticket",
@@ -105,6 +112,7 @@ const records = [
     trackerId: tracker.id,
   }),
 ];
+const raft = { ...item, id: id("e13"), projectId: teach.id };
 const TRACKER = `strander://tracker/${tracker.id}`;
 const OTHER = `strander://item/${other.id}`;
 
@@ -128,10 +136,12 @@ beforeEach(() => {
       case "list_workspaces":
         return [workspace];
       case "list_projects":
-        return [project];
+        return [project, teach];
       case "read_last_saved":
         return { at: null };
       case "list_items":
+        if ((args as ItemsOfPlace).projectId === teach.id)
+          return [{ ...raft, kind: "document", title: "Raft", linked: [] }];
         return [
           { ...item, kind: "document", title: "Prices", linked: [] },
           { ...other, kind: "document", title: "Load test", linked: [] },
@@ -406,6 +416,52 @@ describe("a link in a sentence", () => {
 
     await screen.findByRole("button", { name: "Close Load test" });
     expect(saved).toEqual([]);
+  });
+});
+
+describe("a link to another project", () => {
+  const ask = () =>
+    screen.findByRole("dialog", { name: "Go to another project?" });
+  const isIn = (name: string) =>
+    screen.queryByRole("button", { name: `${name}, go to another project` });
+
+  it("should ask before it leaves the one on screen, which the way back does not", async () => {
+    text = `See [Raft](strander://item/${raft.id}).`;
+    const area = await open();
+    const link = () => area.querySelector<HTMLElement>("[data-record]")!;
+    await waitFor(() => expect(link()).toBeTruthy());
+
+    press(link());
+    expect((await ask()).textContent).toContain("“Teach consensus”");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(isIn("Checkout speed")).toBeTruthy();
+
+    press(link());
+    await ask();
+    await user.click(screen.getByRole("button", { name: "Open project" }));
+    await screen.findByRole("button", { name: "Close Raft" });
+    expect(isIn("Teach consensus")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+    await screen.findByRole("button", { name: "Close Prices" });
+    expect(isIn("Checkout speed")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should ask from the name of a box and from its menu too", async () => {
+    text = `[Raft](strander://item/${raft.id})`;
+    await open();
+    const box = within(await screen.findByRole("region", { name: "Raft" }));
+    await user.click(box.getByRole("button", { name: "Raft" }));
+    await ask();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await user.click(box.getByRole("button", { name: "Link options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Open" }));
+    await ask();
+    expect(isIn("Teach consensus")).toBeNull();
   });
 });
 

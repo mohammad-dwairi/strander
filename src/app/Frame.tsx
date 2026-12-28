@@ -33,6 +33,7 @@ import {
   worktreeTabId,
   codeTabId,
   commitTabId,
+  isPlainFile,
   codeTitle,
   nameOf,
 } from "../features/code/places";
@@ -54,6 +55,7 @@ import {
 import { HistoryPanel } from "../features/git/HistoryPanel";
 import { WorktreeFilePage } from "../features/git/WorktreeFilePage";
 import { useGitState } from "../features/git/queries";
+import { pullRequestTabAt } from "../features/github/places";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
 import { DeleteItem } from "../features/items/DeleteItem";
@@ -80,8 +82,9 @@ import {
 } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
 import { usePinning } from "../features/pins/usePinning";
-import { trackerTabId } from "../features/trackers/places";
+import { trackerTabAt, trackerTabId } from "../features/trackers/places";
 import { NewProject, ProjectSettings } from "../features/projects/ProjectForm";
+import { OtherProject } from "../features/projects/OtherProject";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
 import {
@@ -124,6 +127,8 @@ import { TitleBar, Toolbar } from "./TitleBar";
 import { useAgentSpace } from "./useAgentSpace";
 import { useCommandKey } from "./useCommandKey";
 import { hasOwnMenu } from "./useContextMenu";
+import { useHistoryKeys } from "./useHistoryKeys";
+import { useKeptScroll } from "./useKeptScroll";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
 import { usePresentKey } from "./usePresentKey";
@@ -153,6 +158,13 @@ export interface FrameProps {
   readonly onLeave: () => void;
 }
 
+/** Something in a project, or the home page of that. */
+interface Elsewhere {
+  readonly id?: string;
+  /** Nothing for the workspace itself. */
+  readonly projectId?: string;
+}
+
 const NONE: readonly Project[] = [];
 
 /** How many projects the title bar offers. All of them are on a page of their own. */
@@ -173,6 +185,7 @@ export function Frame({
   const projects = useProjects(workspace.id);
   const now = useNow();
   const places = usePlaces(workspace.id);
+  const { contentRef, keepScroll, comeBackTo } = useKeptScroll(places);
   const [dialog, setDialog] = useState<OpenDialog>();
   /** The folder that a new item goes into, and the item that is to be renamed or deleted. */
   const [newIn, setNewIn] = useState<Folder>();
@@ -180,6 +193,9 @@ export function Frame({
   const [task, setTask] = useState<FolderTask>();
   /** The document that is presented. */
   const [presentedId, setPresentedId] = useState<string>();
+  const endPresenting = useCallback(() => setPresentedId(undefined), []);
+  /** What is in another project and waits for the person to say that they want to go there. */
+  const [asked, setAsked] = useState<Elsewhere>();
   /** The page of a canvas that is presented, or nothing for a document. */
   const [presentedPage, setPresentedPage] = useState<string>();
   /** Where the page of an item was pressed with the right button. */
@@ -231,6 +247,7 @@ export function Frame({
     (id) => list.find((other) => other.id === id) ?? [],
   );
   const project = list.find(({ id }) => id === places.projectId);
+  const other = asked && list.find(({ id }) => id === asked.projectId);
   const ofProject = useItems(workspace.id, project?.id);
   const own = useItems(workspace.id, null);
   const items = project ? ofProject : own;
@@ -363,6 +380,26 @@ export function Frame({
     onTerminal: () => terminals.show(),
     linkedTo: trackers.linkedToPull,
   });
+  // A step leads to nothing that is gone. What is in a project is known while it is on screen, where it is deleted too.
+  places.forget(({ projectId, itemId }) => {
+    if (projectId && projects.data && !list.some(({ id }) => id === projectId))
+      return true;
+    if (!itemId || listedAt(itemId) || changeTabAt(itemId) !== undefined)
+      return false;
+    if (projectId && projectId !== project?.id) return false;
+    if (trackerTabAt(itemId)) return trackers.isGone(itemId);
+    const pull = pullRequestTabAt(itemId);
+    const codebaseId = pull?.codebaseId ?? codeTabAt(itemId)?.codebaseId;
+    if (codebaseId) {
+      const linked = codebases.data?.find(({ id }) => id === codebaseId);
+      return (
+        codebases.data !== undefined &&
+        (!linked || (pull !== undefined && !linked.pullRequestsOf))
+      );
+    }
+    const { data } = projectId ? ofProject : own;
+    return data !== undefined && !data.some(({ id }) => id === itemId);
+  });
   const item = itemList.find(({ id }) => id === places.itemId);
   const isHome =
     !listed &&
@@ -418,30 +455,61 @@ export function Frame({
   const inApp = useOpenInApp(codeFiles);
   const close = () => setDialog(undefined);
   const newKind = projectKinds.find((kind) => dialog === `new-${kind}`);
-  // What is written is saved, and ends, wherever the person goes.
-  const goTo = (id?: string) => {
-    // Its own tab leads nowhere else, so what is written in it goes on.
-    if (id === places.projectId) return;
+  /** The line of the cursor in the file on screen. */
+  const lineHere = () =>
+    places.itemId && file && isPlainFile(file)
+      ? codeFiles.all().get(places.itemId)?.editor?.line()
+      : undefined;
+  /** Keeps where the person is in what is on screen, for when they come back. */
+  const keepSpot = () => {
+    places.keepLine(lineHere());
+    keepScroll();
+  };
+  /** What is written is saved, and ends, wherever the person goes. */
+  const leave = () => {
     writings.end();
     forgetMove();
     pinning.reset();
     copying.reset();
     importing.reset();
+    keepSpot();
+  };
+  const goTo = (id?: string) => {
+    // Its own tab leads nowhere else, so what is written in it goes on.
+    if (id === places.projectId) return;
+    leave();
     if (id) setRecent(keepRecentProject(workspace.id, recent, id));
     places.goTo(id);
   };
   const goHome = () => {
-    writings.end();
-    forgetMove();
-    pinning.reset();
+    leave();
     places.goHome();
+  };
+  /** Goes back or forward to where the person was. */
+  const step = (by: -1 | 1) => {
+    const to = by < 0 ? places.back : places.forward;
+    if (!to) return;
+    const { projectId, itemId, line } = to;
+    leave();
+    if (projectId && projectId !== places.projectId)
+      setRecent(keepRecentProject(workspace.id, recent, projectId));
+    comeBackTo(to);
+    places.step(by);
+    const code = codeTabAt(itemId);
+    if (!code || !itemId || !projectId) return;
+    openCodebase(code.codebaseId, projectId);
+    // The cursor is where it was, unless the person went on to another line or closed the file.
+    if (line && codeFiles.all().get(itemId)?.editor?.line() !== line)
+      void codeFiles.goTo(
+        { workspaceId: workspace.id, projectId, id: code.codebaseId },
+        code.path,
+        { line, at: [0, 0] },
+      );
   };
   const closeProject = (id: string) => {
     // What is written in the one on screen goes on when another is closed.
     if (id !== project?.id) return void places.closeProject(id);
-    writings.end();
-    forgetMove();
-    pinning.reset();
+    leave();
     const next = places.closeProject(id);
     if (next) setRecent(keepRecentProject(workspace.id, recent, next));
   };
@@ -449,26 +517,30 @@ export function Frame({
   const openItem = (id: string, projectId?: string) => {
     // Its own tab leads nowhere else, so what is written in it goes on.
     if (id === openId) return;
-    writings.end();
-    forgetMove();
-    pinning.reset();
-    copying.reset();
-    importing.reset();
+    leave();
     places.openItem(id, projectId);
     const code = codeTabAt(id);
     if (code) openCodebase(code.codebaseId);
   };
   /** Goes to what is in any project of the workspace, there, or to the home page of that. */
-  const openElsewhere = (id?: string, projectId?: string) => {
+  const goElsewhere = ({ id, projectId }: Elsewhere) => {
+    setAsked(undefined);
+    endPresenting();
     if (projectId)
       setRecent(keepRecentProject(workspace.id, recent, projectId));
     if (id) return openItem(id, projectId);
-    writings.end();
-    forgetMove();
-    pinning.reset();
-    copying.reset();
-    importing.reset();
+    leave();
     places.goHomeOf(projectId);
+  };
+  /**
+   * The same for what was pressed, which does not say where it leads: it asks before that is another project. Home is the
+   * page of all projects, so nobody is asked there.
+   */
+  const openElsewhere = (id?: string, projectId?: string) => {
+    const isOther = projectId !== undefined && projectId !== project?.id;
+    if (isOther && !isOwnHome && list.some(({ id }) => id === projectId))
+      setAsked({ id, projectId });
+    else goElsewhere({ id, projectId });
   };
   const openRecent = ({ projectId, item }: RecentItem) =>
     openElsewhere(item.id, projectId ?? undefined);
@@ -478,6 +550,7 @@ export function Frame({
       projectId ?? undefined,
     );
   const closeItem = (id: string) => {
+    keepSpot();
     // Only this one: another can be on screen, where the person goes on.
     if (codeTabAt(id)) codeFiles.end(id);
     else writings.end(id);
@@ -571,6 +644,7 @@ export function Frame({
     searchFor !== undefined ||
     task !== undefined ||
     unlinked !== undefined ||
+    other !== undefined ||
     trackers.isCovered ||
     agents.isCovered ||
     isPresenting;
@@ -583,8 +657,8 @@ export function Frame({
       const open = change(before);
       return open === before ? all : { ...all, [codebaseId]: open };
     });
-  const endPresenting = useCallback(() => setPresentedId(undefined), []);
   useTerminalKey(terminals, isCovered);
+  useHistoryKeys(step, isCovered || isCopying);
   useProjectKeys(isPresenting ? NONE : openProjects, project?.id, goTo);
   usePresentKey(
     item?.kind === "document" && !isCovered
@@ -682,6 +756,8 @@ export function Frame({
             .slice(0, RECENT)}
           isCovered={isCovered}
           onGoTo={goTo}
+          onBack={places.back && (() => step(-1))}
+          onForward={places.forward && (() => step(1))}
           onHome={() => (project ? goTo() : goHome())}
           onSearch={() => search("all")}
           onCloseProject={() => project && closeProject(project.id)}
@@ -1032,7 +1108,11 @@ export function Frame({
                     </span>
                   </header>
                 )}
-                <div className={styles.content} onContextMenu={openMenu}>
+                <div
+                  ref={contentRef}
+                  className={styles.content}
+                  onContextMenu={openMenu}
+                >
                   {projects.error && (
                     <div className={styles.failure}>
                       <Banner onRetry={() => void projects.refetch()}>
@@ -1305,10 +1385,7 @@ export function Frame({
             endPresenting();
             openItem(codeTabId(file), project?.id);
           }}
-          onOpenRecord={(record) => {
-            endPresenting();
-            openFound(record);
-          }}
+          onOpenRecord={openFound}
         >
           <Presenting
             place={place}
@@ -1394,6 +1471,17 @@ export function Frame({
             if (!codebasePlace) return;
             setSearchFor(undefined);
             openFile(path);
+            const line = lineHere();
+            // Within the file on screen it is another place too.
+            if (
+              place &&
+              place.line !== line &&
+              places.itemId ===
+                codeTabId({ codebaseId: codebasePlace.id, path })
+            ) {
+              places.keepLine(line);
+              places.goToLine();
+            }
             void codeFiles.goTo(codebasePlace, path, place);
           }}
           onOpenRecord={openFound}
@@ -1425,6 +1513,13 @@ export function Frame({
             setUnlinkedId(undefined);
           }}
           onClose={() => setUnlinkedId(undefined)}
+        />
+      )}
+      {asked && other && (
+        <OtherProject
+          project={other}
+          onOpen={() => goElsewhere(asked)}
+          onClose={() => setAsked(undefined)}
         />
       )}
       {newKind && (

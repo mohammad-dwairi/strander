@@ -156,6 +156,12 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
+- **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
+  do it everywhere, also in code, where Tab and ⇧Tab indent, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
+  place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
+  is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and at the choice of a workspace.
+- **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
+  bar, its tab or a list of projects, is not asked, nor is whoever goes back or forward, or is on Home, which is the page of all projects.
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
   several, each with its key, such as `PAY`, which no other of the workspace has and which never changes. It is a simple
   board, or Scrum with a backlog and sprints: `usesSprints`, which a person turns on and off without losing anything.

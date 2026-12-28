@@ -1,5 +1,14 @@
 import { useState } from "react";
 import { moved } from "../components/moved";
+import {
+  goneTo,
+  historyFrom,
+  isSamePlace,
+  type Stop,
+  stepped,
+  withLine,
+  without,
+} from "./history";
 import { keepIds, keptIds } from "./keptIds";
 
 /** What a project, or the workspace itself, has open. It stays while the person is in another project. */
@@ -17,7 +26,8 @@ const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
 
 /**
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
- * workspace itself. The projects are open again at the next launch.
+ * workspace itself. The projects are open again at the next launch. The places that the person was at are kept until they
+ * leave the workspace.
  */
 export function usePlaces(workspaceId: string) {
   /** The id of the project on screen, or nothing for the workspace itself. */
@@ -27,6 +37,11 @@ export function usePlaces(workspaceId: string) {
   );
   const [places, setPlaces] = useState<Readonly<Record<string, Place>>>({});
   const placeOf = (project = WORKSPACE) => places[project] ?? nowhere;
+  const [history, setHistory] = useState(() => historyFrom({}));
+  const here: Stop = { projectId, itemId: placeOf(projectId).itemId };
+  // Whatever led to another place, it is one more. A step back or forward is at its place already.
+  if (!isSamePlace(history.stops[history.at], here))
+    setHistory(goneTo(history, here));
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => ({
       ...places,
@@ -43,6 +58,16 @@ export function usePlaces(workspaceId: string) {
     setProjectId(project);
   };
 
+  /** Shows an item, in a tab at the end when it has none yet, or the home page. */
+  const showItem = (itemId?: string, project?: string) => {
+    change(project, ({ tabs }) =>
+      itemId === undefined
+        ? { tabs }
+        : { tabs: tabs.includes(itemId) ? tabs : [...tabs, itemId], itemId },
+    );
+    show(project);
+  };
+
   return {
     projectId,
     /** The projects that have a tab, in the order of the tabs. */
@@ -56,18 +81,34 @@ export function usePlaces(workspaceId: string) {
     goHome: () => change(projectId, ({ tabs }) => ({ tabs })),
 
     /** Goes to the home page of a project, or to that of the workspace itself. */
-    goHomeOf(project?: string) {
-      change(project, ({ tabs }) => ({ tabs }));
-      show(project);
-    },
+    goHomeOf: (project?: string) => showItem(undefined, project),
 
     /** Goes to an item of a project, or to one of the workspace itself, in a tab of its own. */
-    openItem(itemId: string, project?: string) {
-      change(project, ({ tabs }) => ({
-        tabs: tabs.includes(itemId) ? tabs : [...tabs, itemId],
-        itemId,
-      }));
-      show(project);
+    openItem: (itemId: string, project?: string) => showItem(itemId, project),
+
+    /** The place that the person was at before this one, and the one that they came back from. */
+    back: history.stops[history.at - 1] as Stop | undefined,
+    forward: history.stops[history.at + 1] as Stop | undefined,
+
+    /** Goes back or forward. A tab that was closed meanwhile is open again. */
+    step(by: -1 | 1) {
+      const to = history.stops[history.at + by];
+      if (!to) return;
+      setHistory((history) => stepped(history, by));
+      showItem(to.itemId, to.projectId);
+    },
+
+    /** Keeps the line of a file that the person is on, before they leave it. */
+    keepLine: (line?: number) =>
+      setHistory((history) => withLine(history, line)),
+
+    /** Goes to another line of the file on screen, which is a place of its own. */
+    goToLine: () => setHistory((history) => goneTo(history, here)),
+
+    /** Forgets the places that are gone, so that no step leads to one. */
+    forget(isGone: (stop: Stop) => boolean) {
+      if (history.stops.some((stop, at) => at !== history.at && isGone(stop)))
+        setHistory(without(history, isGone));
     },
 
     /**

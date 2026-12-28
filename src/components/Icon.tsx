@@ -123,6 +123,8 @@ export type IconName = keyof typeof paths;
 
 /** The icons of the bars around the panels, drawn for a square of 20, because a scaled one would be blurred and thin. */
 const largePaths = {
+  left: "M16.5 10h-13M8.75 4.75L3.5 10l5.25 5.25",
+  right: "M3.5 10h13M11.25 4.75L16.5 10l-5.25 5.25",
   find: "M9 3.25a5.75 5.75 0 1 0 0 11.5a5.75 5.75 0 1 0 0-11.5M13.25 13.25l4 4",
   home: "M2.75 9.25L10 2.75l7.25 6.5v8h-5V12h-4.5v5.25h-5z",
   folder:

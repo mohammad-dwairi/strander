@@ -232,6 +232,25 @@ async function pickSetting(name: string) {
 }
 const title = () => main().getByRole("heading", { level: 1 }).textContent;
 
+describe("the arrows in the title bar", () => {
+  it("should be there until the person takes them out, also at the next launch", async () => {
+    const arrows = () =>
+      screen.queryAllByRole("button", { name: /^(Back|Forward)$/ });
+    await show("Checkout speed");
+    expect(arrows()).toHaveLength(2);
+
+    await pickSetting("Back and forward arrows");
+    expect(arrows()).toEqual([]);
+    expect(localStorage.getItem("title-bar-arrows")).toBe("off");
+    // The keys go on without them.
+    await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+    await atHome();
+
+    await pickSetting("Back and forward arrows");
+    expect(arrows()).toHaveLength(2);
+  });
+});
+
 describe("the first launch", () => {
   beforeEach(() => {
     workspaces = [];
@@ -520,6 +539,7 @@ describe("a project", () => {
       "Switch workspace",
       "Rename workspace",
       "AI access…",
+      "Back and forward arrows",
       "Appearance",
       "Code theme",
       "Documents",

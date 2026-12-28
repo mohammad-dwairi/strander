@@ -43,6 +43,10 @@ export interface CodeTab extends CodePlace {
   readonly worktree?: PlaceOfWorktree;
 }
 
+/** Whether a tab has the file itself, which is written there, and not what was changed in it. */
+export const isPlainFile = ({ isChanges, commit, worktree }: CodeTab) =>
+  !isChanges && !commit && !worktree;
+
 /** The file whose tab has that id, or nothing for a tab of anything else. */
 export function codeTabAt(id?: string): CodeTab | undefined {
   const isChanges = id?.startsWith(CHANGES) ?? false;

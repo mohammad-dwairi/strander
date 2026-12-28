@@ -27,6 +27,8 @@ export interface Appearance {
   readonly hasTexture: boolean;
   /** Whether documents have a cable at their side, with a strand to each thing that they show. */
   readonly hasCable: boolean;
+  /** Whether the title bar has the arrows that go back and forward. */
+  readonly hasArrows: boolean;
 }
 
 /** `public/firstTheme.js` reads it too, before the page is there. */
@@ -34,9 +36,12 @@ const THEME = "theme";
 const CODE_THEME = "code-theme";
 const TEXTURE = "document-texture";
 const CABLE = "document-cable";
+const ARROWS = "title-bar-arrows";
 
 /** What a person turns on or leaves off, and what is off until they do. */
 const switches = [{ id: "off" }, { id: "on" }] as const;
+/** The same for what is on until they turn it off. */
+const onSwitches = [{ id: "on" }, { id: "off" }] as const;
 
 function kept<Id extends string>(
   key: string,
@@ -55,6 +60,7 @@ const read = (): Appearance => ({
   codeTheme: kept(CODE_THEME, codeThemes),
   hasTexture: kept(TEXTURE, switches) === "on",
   hasCable: kept(CABLE, switches) === "on",
+  hasArrows: kept(ARROWS, onSwitches) === "on",
 });
 
 let appearance = read();
@@ -119,6 +125,7 @@ function choose(change: Partial<Appearance>) {
     localStorage.setItem(CODE_THEME, appearance.codeTheme);
     localStorage.setItem(TEXTURE, appearance.hasTexture ? "on" : "off");
     localStorage.setItem(CABLE, appearance.hasCable ? "on" : "off");
+    localStorage.setItem(ARROWS, appearance.hasArrows ? "on" : "off");
   } catch {
     // Storage that is refused or full changes only what the next launch looks like.
   }
@@ -128,6 +135,7 @@ export const chooseTheme = (theme: Theme) => choose({ theme });
 export const chooseCodeTheme = (codeTheme: CodeTheme) => choose({ codeTheme });
 export const chooseTexture = (hasTexture: boolean) => choose({ hasTexture });
 export const chooseCable = (hasCable: boolean) => choose({ hasCable });
+export const chooseArrows = (hasArrows: boolean) => choose({ hasArrows });
 
 export const useAppearance = () =>
   useSyncExternalStore(onThemeChange, () => appearance);

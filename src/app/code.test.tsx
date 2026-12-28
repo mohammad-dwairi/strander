@@ -446,6 +446,42 @@ describe("the search in code", () => {
     expect(selected(await editor("main.rs"))).toEqual([2, "total"]);
   });
 
+  it("should be left with ⌘[ for the line before, and come back with ⌘], without indenting anything", async () => {
+    const text = "// one\nfn total() {}\n// a total\n";
+    files["src/main.rs"] = text;
+    await open();
+    await link();
+    await row("README.md");
+    const find = async (index: number) => {
+      await user.keyboard("{Shift>}{Meta>}f{/Meta}{/Shift}");
+      await user.clear(field());
+      await user.keyboard("total");
+      await waitFor(() =>
+        expect(dialog().getAllByRole("option")).toHaveLength(2),
+      );
+      await user.click(dialog().getAllByRole("option")[index]);
+    };
+    const line = async () => selected(await editor("main.rs"))[0];
+    await find(1);
+    expect(await line()).toBe(3);
+    await find(0);
+    expect(await line()).toBe(2);
+
+    await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+    expect(await line()).toBe(3);
+    await user.keyboard("{Meta>}[BracketRight]{/Meta}");
+    expect(await line()).toBe(2);
+    // A file that was closed opens where the cursor was.
+    await user.click(tabs().getByRole("button", { name: "Close main.rs" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "main.rs" })).toBeNull(),
+    );
+    await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+    await waitFor(async () => expect(await line()).toBe(2));
+    expect(saved).toEqual([]);
+    expect(files["src/main.rs"]).toBe(text);
+  });
+
   it("should look only for the last of what is typed, and open it even when Return comes first", async () => {
     await open();
     await link();
