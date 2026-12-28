@@ -1,9 +1,11 @@
+import { EditorView } from "@codemirror/view";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { chooseTheme } from "../components/appearance";
 import type { Item } from "../ipc/types/Item";
+import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemDetails } from "../ipc/types/ItemDetails";
 import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
 import { App } from "./App";
@@ -40,7 +42,9 @@ const address = (theme: string) =>
 
 /** What the core does when the person makes a page of a file. */
 let onImport: (args: unknown) => unknown;
-/** The page that was made of one. */
+/** What the core does when a page is saved. */
+let onSave: (change: ItemChange) => unknown;
+/** What was made or saved, which is read from then on. */
 let imported: Item | undefined;
 
 beforeEach(() => {
@@ -54,6 +58,8 @@ beforeEach(() => {
         return [workspace];
       case "import_page":
         return onImport(args);
+      case "change_item":
+        return onSave(args as ItemChange);
       case "list_projects":
         return [project];
       case "read_last_saved":
@@ -148,6 +154,66 @@ describe("a page of HTML", () => {
 
     await choose("Hide file");
     await screen.findByTitle("Load times");
+  });
+
+  it("should be written as its file, which saves itself and is drawn anew", async () => {
+    const changes: ItemChange[] = [];
+    onSave = (change) => {
+      changes.push(change);
+      if (change.revision === 4)
+        throw { kind: "user", code: "arguments.invalid", message: "" };
+      const { id, details, revision } = change;
+      return (imported = {
+        ...page,
+        id,
+        details,
+        format: [],
+        revision: revision + 1,
+      });
+    };
+    const choose = async (name: string) => {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      await user.click(await screen.findByRole("menuitem", { name }));
+    };
+    const write = async (insert: string) => {
+      const view = EditorView.findFromDOM(
+        await screen.findByRole("textbox", { name: "page.html" }),
+      )!;
+      act(() =>
+        view.dispatch({ changes: { from: view.state.doc.length, insert } }),
+      );
+      return view;
+    };
+    await open("Load times");
+    await screen.findByTitle("Load times");
+
+    await choose("Show file");
+    expect((await write("")).state.doc.toString()).toBe(HTML);
+    expect((await write("\n<p>Twice</p>\n")).state.readOnly).toBe(false);
+    // What is typed last is saved when the person leaves it, and need not wait.
+    await choose("Hide file");
+    const frame = await screen.findByTitle("Load times");
+    await waitFor(() =>
+      expect(frame.getAttribute("src")).toContain("revision=4"),
+    );
+    expect(changes).toEqual([
+      {
+        workspaceId: workspace.id,
+        projectId: project.id,
+        id: page.id,
+        revision: 3,
+        details: {
+          title: "Load times",
+          content: { kind: "page", html: `${HTML}\n<p>Twice</p>` },
+        },
+      },
+    ]);
+
+    // One that is too long is named as such, and stays to be made shorter.
+    await choose("Show file");
+    const view = await write("a".repeat(300_000));
+    await screen.findByText(/300,000 characters at most/);
+    expect(view.state.doc.length).toBeGreaterThan(300_000);
   });
 
   it("should be made of a file that the person chooses, in the folder of the menu, and open", async () => {

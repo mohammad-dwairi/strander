@@ -1096,6 +1096,7 @@ export function Frame({
                       key={place.id}
                       place={place}
                       isFileShown={fileOf === place.id}
+                      writings={writings}
                     />
                   )}
                   {place && item.kind !== "canvas" && item.kind !== "page" && (
