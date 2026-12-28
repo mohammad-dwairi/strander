@@ -300,6 +300,7 @@ describe("a page of HTML", () => {
         workspaceId: workspace.id,
         projectId: project.id,
         id: page.id,
+        revision: 3,
         isLight: false,
         project: "teal",
         place: { x: 0, y: 0, width: 0, height: 0 },

@@ -23,6 +23,8 @@ pub struct PageToRun {
     project_id: Option<Id>,
     #[ts(type = "string")]
     id: Id,
+    /// The one that the person saw when they pressed "Run". What was written since never runs by that.
+    revision: u32,
     is_light: bool,
     /// The colour of the project that it is in.
     #[serde(deserialize_with = "Option::deserialize")]
@@ -79,6 +81,9 @@ pub async fn run_page<R: Runtime>(
     let Content::Page(page) = item.details.content else {
         return Err(RecordError::ItemNotFound.into());
     };
+    if item.revision != asked.revision {
+        return Err(RecordError::ItemChanged.into());
+    }
     let look = Look {
         is_light: asked.is_light,
         project: asked.project.as_ref().map(Line::as_str),

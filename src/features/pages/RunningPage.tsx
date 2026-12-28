@@ -49,7 +49,7 @@ export function RunningPage({ place, title, revision }: RunningPageProps) {
   const at = useRef<HTMLDivElement>(null);
   const { mutateAsync: run, error } = useRunPage();
   const start = useEffectEvent((element: Element) =>
-    run({ ...place, isLight, project, place: placeOf(element) }),
+    run({ ...place, revision, isLight, project, place: placeOf(element) }),
   );
 
   useEffect(() => {

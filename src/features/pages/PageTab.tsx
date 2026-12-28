@@ -31,8 +31,13 @@ export const PageTab = ({ place, isFileShown, writings }: PageTabProps) =>
 /** Code in the page runs only when the person says so, until they leave the page, also for its file. */
 function FinishedPage({ place }: Pick<PageTabProps, "place">) {
   const { data: item, error, refetch } = useItem(place);
-  const [isRunning, setRunning] = useState(false);
   const content = item?.details.content;
+  const html = content?.kind === "page" ? content.html : undefined;
+  // What the person saw when they pressed "Run". Whoever changes it, such as an AI app, starts nothing by that.
+  const [started, setStarted] = useState<string>();
+  const isRunning = started !== undefined && started === html;
+  // Also when it is changed back.
+  if (started !== undefined && !isRunning) setStarted(undefined);
   const Shown = isRunning ? RunningPage : PageFrame;
   return (
     <article className={styles.page}>
@@ -50,7 +55,7 @@ function FinishedPage({ place }: Pick<PageTabProps, "place">) {
               </p>
               <Button
                 kind={isRunning ? "secondary" : "primary"}
-                onPress={() => setRunning(!isRunning)}
+                onPress={() => setStarted(isRunning ? undefined : html)}
               >
                 {isRunning ? "Stop" : "Run"}
               </Button>

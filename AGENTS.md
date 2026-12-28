@@ -527,7 +527,8 @@ the browser for a page of GitHub.
   `frame-src` and the lock on navigation let that scheme through and no other. No policy holds `link`, which can connect to a server ahead of time, so it and `meta` are elements that nobody
   knows when a page is served. A link that is pressed can connect too, also where it leads nowhere, so none but those to a place in the page has an address when it is served. `e2e/pages.e2e.ts` tries every way out in the built app: add each new one there. What seals a page is never loosened for one.
 - The code of a page of HTML runs in a view that Tauri does not know, `running.rs`, so it has no command and no way to the page of the app. It gets its one file, by a scheme that is only its own, and has a process of
-  its own, so it cannot hold the window. The person starts it each time, and no text, link, launch or app does. Its policy gives it no origin and no address. Below that is a second lock, because no policy holds a connection
+  its own, so it cannot hold the window. The person starts it each time, and no text, link, launch or app does: what is changed while it runs stops it, and the core refuses any
+  other revision than the one that they saw. Its policy gives it no origin and no address. Below that is a second lock, because no policy holds a connection
   that is made ahead of time. On macOS, `running/rules.rs`, WebKit gets rules that refuse every load but the page, is told to connect to nothing ahead of time, and is led to a server that is not there. When one of the three cannot be set, nothing runs. Calls between browsers are turned off, no device is given, nothing is
   opened, saved or put into the clipboard. `e2e/runningPages.e2e.ts` tries every way out: add each new one there. On Linux the second lock is another one, so what it proves of this one a Mac has to show.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,

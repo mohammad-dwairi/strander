@@ -4,7 +4,11 @@ import type { PagePlace } from "./PagePlace";
 /**
  * The page to run, how it looks and where it is.
  */
-export type PageToRun = { workspaceId: string, projectId: string | null, id: string, isLight: boolean, 
+export type PageToRun = { workspaceId: string, projectId: string | null, id: string, 
+/**
+ * The one that the person saw when they pressed "Run". What was written since never runs by that.
+ */
+revision: number, isLight: boolean, 
 /**
  * The colour of the project that it is in.
  */

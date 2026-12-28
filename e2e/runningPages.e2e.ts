@@ -124,10 +124,11 @@ describe("a page of HTML whose code runs", () => {
 
   const run = async (name: string, html: string) => {
     rmSync(SAID, { force: true });
+    const id = newId();
     await call("create_item", {
       workspaceId,
       projectId,
-      id: newId(),
+      id,
       folderId: null,
       details: { title: name, content: { kind: "page", html } },
     });
@@ -138,6 +139,7 @@ describe("a page of HTML whose code runs", () => {
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await $(`.//*[@role="row"][contains(., "${name}")]`).click();
     await $("button=Run").waitForDisplayed();
+    return id;
   };
 
   before(async () => {
@@ -204,6 +206,33 @@ describe("a page of HTML whose code runs", () => {
     expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
     await $("button=Stop").click();
     await $("button=Run").waitForDisplayed();
+  });
+
+  it("should refuse to run what was written since the person saw it", async () => {
+    const id = await run(
+      "Newer",
+      `<script>document.title = '{"runs": "yes"}'</script>`,
+    );
+    const place = { x: 0, y: 0, width: 200, height: 200 };
+    const page = { workspaceId, projectId, id, place };
+    const ask = (revision: number) =>
+      browser.execute(
+        (args) =>
+          (window as unknown as Core).__TAURI_INTERNALS__
+            .invoke("run_page", { args })
+            .then(
+              () => "runs",
+              (error: unknown) => (error as { code: string }).code,
+            ),
+        { ...page, revision, isLight: false, project: null },
+      );
+    expect(await ask(2)).toBe("item.changed");
+    await browser.pause(1000);
+    expect(said()).toBeUndefined();
+
+    expect(await ask(1)).toBe("runs");
+    await browser.waitUntil(() => said()?.runs === "yes", { timeout: 5_000 });
+    await call("stop_page", {});
   });
 
   it("should never hold the window, whatever the code does", async () => {

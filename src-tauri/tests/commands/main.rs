@@ -639,7 +639,7 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "run_page",
-        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "isLight": true, "project": null, "place": {"x": 0, "y": 40, "width": 600, "height": 400}}"#,
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "isLight": true, "project": null, "place": {"x": 0, "y": 40, "width": 600, "height": 400}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
