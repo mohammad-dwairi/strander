@@ -147,12 +147,10 @@ describe("two sides of the page in the built app", () => {
         (scroller) => document.querySelector(scroller)!.scrollTop,
         scroller,
       );
-    // The page still goes to where it was at the left, until a person turns the wheel.
-    await browser.execute((scroller) => {
-      const page = document.querySelector(scroller)!;
-      page.dispatchEvent(new WheelEvent("wheel"));
-      page.scrollTop = 900;
-    }, scroller);
+    await browser.execute(
+      (scroller) => (document.querySelector(scroller)!.scrollTop = 900),
+      scroller,
+    );
     await side("left").$("p=Line 0.").click();
     await browser.keys("Typed here. ");
 
