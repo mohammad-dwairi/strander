@@ -83,7 +83,9 @@ CREATE TABLE reminders (
   day TEXT NOT NULL,
   done_at INTEGER,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  -- Such as `09:30`, or null when any time of the day will do.
+  time TEXT
 ) STRICT;
 CREATE INDEX reminders_by_workspace ON reminders (workspace_id);
 

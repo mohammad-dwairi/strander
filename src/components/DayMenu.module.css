@@ -82,3 +82,10 @@
 .day[data-outside-month] {
   visibility: hidden;
 }
+
+.time {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 180px;
+}

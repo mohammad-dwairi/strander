@@ -10,6 +10,12 @@ export const dayOf = (moment: Date) =>
     String(moment.getDate()).padStart(2, "0"),
   ].join("-");
 
+/** The time of a moment where the person is, such as "09:30", which is how a reminder has it. */
+export const clockOf = (moment: Date) =>
+  [moment.getHours(), moment.getMinutes()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+
 /** The middle of a day, so that no change of the clocks moves it to another. */
 const middleOf = (day: string) => {
   const [year, month, date] = day.split("-").map(Number);
@@ -39,6 +45,12 @@ export function dayName(day: string, today: string) {
     ? words
     : `${words} ${moment.getFullYear()}`;
 }
+
+/** The day with its time, when it has one: "Today, 09:30". */
+export const dueName = (
+  { day, time }: { readonly day: string; readonly time?: string | null },
+  today: string,
+) => [dayName(day, today), ...(time ? [time] : [])].join(", ");
 
 /** The days that a reminder is mostly for: today, tomorrow, and the next Monday when it is neither. */
 export function nearDays(today: string) {

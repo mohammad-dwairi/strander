@@ -13,7 +13,7 @@ use crate::git::CommitId;
 use crate::github::GitHubRepository;
 use crate::local::LocalError;
 use crate::records::{Actor, CodebaseFolder, CommentText, TrackerKey};
-use crate::values::{Day, Id, Line, Text, Whole};
+use crate::values::{Day, DayTime, Id, Line, Text, Whole};
 
 fn refused(reason: impl Into<String>) -> FromSqlError {
     FromSqlError::Other(reason.into().into())
@@ -40,6 +40,18 @@ impl ToSql for Day {
 impl FromSql for Day {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         Self::parse(value.as_str()?).ok_or_else(|| refused("it is no day"))
+    }
+}
+
+impl ToSql for DayTime {
+    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
+        self.to_string().to_sql(column)
+    }
+}
+
+impl FromSql for DayTime {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Self::parse(value.as_str()?).ok_or_else(|| refused("it is no time of a day"))
     }
 }
 

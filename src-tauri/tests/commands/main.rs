@@ -15,6 +15,7 @@ mod git;
 mod github;
 mod items;
 mod logging;
+mod notifications;
 mod pins;
 mod projects;
 mod reminders;
@@ -37,6 +38,7 @@ use strander_core::terminals::Terminals;
 use strander_lib::apps::{Apps, InstalledApp};
 use strander_lib::files::Files;
 use strander_lib::folder_choice::FolderChoice;
+use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
 use strander_lib::web::Browser;
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -167,6 +169,11 @@ const COMMANDS: &[Command] = &[
         name: "check_code_files",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "paths": ["main.rs"]}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "choose_notifications",
+        valid_args: r#"{"reminders": true, "agents": false}"#,
+        fails_with: None,
     },
     Command {
         name: "close_terminal",
@@ -578,6 +585,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "read_notifications",
+        valid_args: "{}",
+        fails_with: None,
+    },
+    Command {
         name: "read_pull_request",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
         fails_with: Some("workspace.not-found"),
@@ -863,6 +875,7 @@ fn apps_in(folder: &Path) -> Apps {
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
+    let drawn = Drawn::new(NotificationStanding::Undecided);
     let helper = Helper::new(
         "/Applications/Strander.app/Contents/MacOS/strander-mcp".into(),
         None,
@@ -878,6 +891,8 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
             helper,
         ))
         .manage(records)
+        .manage(Notifications::new(folder, drawn.clone()))
+        .manage(drawn)
         .manage(Arc::new(Terminals::new(folder, false)))
         .manage(FolderChoice::new(
             HOME.into(),

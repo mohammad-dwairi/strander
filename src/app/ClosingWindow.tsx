@@ -10,6 +10,7 @@ import {
   type TicketWritings,
 } from "../features/trackers/ticketWritings";
 import { useEndWindow, useWatchWindow } from "../features/windows/queries";
+import type { Shown } from "../ipc/types/Shown";
 import { errorWords } from "../features/words";
 
 /** How long a save can take until the person is asked whether to wait for it, in milliseconds. */
@@ -23,6 +24,8 @@ interface Typed {
 
 export interface ClosingWindowProps extends Typed {
   readonly terminals: Terminals;
+  /** Shows what the person pressed a notification about. */
+  readonly onShow: (shown: Shown) => void;
 }
 
 /** What ends with the window. */
@@ -72,7 +75,11 @@ async function saveAll(typed: Typed) {
  * What happens when the person closes this window while there are others: everything is saved, and the window ends. They are
  * asked first when something would be lost by it.
  */
-export function ClosingWindow({ terminals, ...typed }: ClosingWindowProps) {
+export function ClosingWindow({
+  terminals,
+  onShow,
+  ...typed
+}: ClosingWindowProps) {
   const [lost, setLost] = useState<Lost>();
   const end = useEndWindow();
   const leave = () => {
@@ -89,7 +96,7 @@ export function ClosingWindow({ terminals, ...typed }: ClosingWindowProps) {
     if (unsaved.length + busy.length > 0 || hasComment)
       setLost({ unsaved, busy, hasComment });
     else leave();
-  });
+  }, onShow);
   if (!lost && !end.error) return null;
   const { unsaved = [], busy = [], hasComment = false } = lost ?? {};
   return (

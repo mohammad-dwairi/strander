@@ -1097,11 +1097,15 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
         done(&app, "create_reminder", takes),
         allow_with(&mac.agents, "Claude Code", true)
     );
-    let later = json!({ "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12" });
+    let later = json!({ "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12", "time": "09:30" });
     let later = done(&app, "change_reminder", later).await;
     assert_eq!(
-        (&later["day"], &later["text"]),
-        (&json!("2027-01-12"), &json!("Call the bank"))
+        (&later["day"], &later["time"], &later["text"]),
+        (
+            &json!("2027-01-12"),
+            &json!("09:30"),
+            &json!("Call the bank")
+        )
     );
 
     let changes = async |app: &Running| {
@@ -1117,6 +1121,7 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
         done(&app, "list_contents", takes).await["reminders"].clone()
     };
     assert_eq!(listed().await[0]["day"], "2027-01-11");
+    assert_eq!(listed().await[0]["time"], Value::Null);
 
     let other = start(mac.folder.path(), "other-app").await;
     let first = changes(&app).await;

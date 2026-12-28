@@ -14,7 +14,7 @@ import { Capture, type Captured } from "./Capture";
 import { dayOf } from "./days";
 import styles from "./Home.module.css";
 import { useRecentItems, useReminders } from "./queries";
-import { Reminders, shownOn } from "./Reminders";
+import { Reminders, shownOn, type Sought } from "./Reminders";
 import { usePlaceOf } from "./usePlaceOf";
 
 /** How many items the person can go on with from here. */
@@ -29,6 +29,9 @@ export interface HomeProps {
   readonly items?: readonly ItemSummary[];
   readonly captured: Captured;
   readonly onCapture: (captured: Captured) => void;
+  /** The reminder that the person came for. */
+  readonly sought?: Sought;
+  readonly onFound: () => void;
   readonly onOpen: (item: RecentItem) => void;
   readonly onOpenPin: (pin: Pin) => void;
   readonly onOpenProject: (id: string) => void;
@@ -49,6 +52,8 @@ export function Home({
   items,
   captured,
   onCapture,
+  sought,
+  onFound,
   onOpen,
   onOpenPin,
   onOpenProject,
@@ -121,7 +126,13 @@ export function Home({
         </Banner>
       )}
       {shown.length > 0 && (
-        <Reminders workspaceId={workspaceId} reminders={shown} today={today} />
+        <Reminders
+          workspaceId={workspaceId}
+          reminders={shown}
+          today={today}
+          sought={sought}
+          onFound={onFound}
+        />
       )}
       {recent.error && (
         <Banner onRetry={() => void recent.refetch()}>

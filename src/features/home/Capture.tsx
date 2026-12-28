@@ -9,7 +9,7 @@ import { nextScratchName } from "../items/draft";
 import { useCreateItem } from "../items/queries";
 import { errorWords } from "../words";
 import styles from "./Capture.module.css";
-import { dayName, nearDays } from "./days";
+import { dueName, nearDays } from "./days";
 import { useCreateReminder } from "./queries";
 
 /** What is typed and not kept yet. */
@@ -17,6 +17,8 @@ export interface Captured {
   readonly text: string;
   /** The day to be reminded on, or nothing for a scratch. */
   readonly day?: string;
+  /** The time of that day, or none. */
+  readonly time?: string | null;
 }
 export const nothingCaptured: Captured = { text: "" };
 
@@ -48,7 +50,7 @@ export function Capture({
   const input = useRef<HTMLInputElement>(null);
   /** One for all tries of what is typed, and another once it was kept. */
   const id = useRef<string>(undefined);
-  const { text } = captured;
+  const { text, time = null } = captured;
   // A day that was chosen before midnight can be over.
   const day = captured.day && (captured.day < today ? today : captured.day);
   // A line of text has no signs that control something, such as the tab in what is pasted.
@@ -80,13 +82,15 @@ export function Capture({
     createItem.reset();
     createReminder.reset();
     if (day) {
-      const name = dayName(day, today);
-      const words = /^To/.test(name) ? name.toLowerCase() : name;
+      const name = dueName({ day, time }, today);
+      const words = /^To/.test(name)
+        ? name[0].toLowerCase() + name.slice(1)
+        : name;
       createReminder
         .mutateAsync({
           workspaceId,
           id: id.current,
-          details: { text: line, day },
+          details: { text: line, day, time },
         })
         // The error is shown from the mutation.
         .then(done(`Reminder set for ${words}`), () => {});
@@ -131,7 +135,7 @@ export function Capture({
             <DayMenu
               label={
                 day
-                  ? `Remind me: ${dayName(day, today)}, change the day`
+                  ? `Remind me: ${dueName({ day, time }, today)}, change the day`
                   : "Remind me"
               }
               tone={day ? "set" : undefined}
@@ -143,16 +147,21 @@ export function Capture({
                 // After the menu gave the focus back to its button.
                 requestAnimationFrame(() => input.current?.focus());
               }}
+              time={time}
+              onChooseTime={(time) => {
+                type({ day: day ?? today, time });
+                requestAnimationFrame(() => input.current?.focus());
+              }}
               more={
                 day && (
                   <MenuItem
                     name="No reminder"
-                    onAction={() => type({ day: undefined })}
+                    onAction={() => type({ day: undefined, time: null })}
                   />
                 )
               }
             >
-              {day ? dayName(day, today) : "Remind me"}
+              {day ? dueName({ day, time }, today) : "Remind me"}
             </DayMenu>
             <Button type="submit" isDisabled={!canKeep} className={styles.keep}>
               {day ? "Reminder" : "Scratch"} <span aria-hidden>↵</span>

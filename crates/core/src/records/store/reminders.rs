@@ -142,14 +142,15 @@ pub(super) fn delete(
 /// Writes a reminder, which has its new revision already.
 pub(super) fn save(transaction: &Transaction<'_>, reminder: &Reminder) -> rusqlite::Result<()> {
     transaction.execute(
-        "UPDATE reminders SET revision = ?2, text = ?3, day = ?4, done_at = ?5, updated_at = ?6 WHERE id = ?1",
+        "UPDATE reminders SET revision = ?2, text = ?3, day = ?4, done_at = ?5, updated_at = ?6, time = ?7 WHERE id = ?1",
         params![
             reminder.id,
             reminder.revision,
             reminder.details.text,
             reminder.details.day,
             reminder.done_at.map(Moment),
-            Moment(reminder.updated_at)
+            Moment(reminder.updated_at),
+            reminder.details.time
         ],
     )?;
     Ok(())
@@ -193,8 +194,8 @@ pub(super) fn insert(
 ) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO reminders
-         (id, workspace_id, revision, text, day, done_at, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+         (id, workspace_id, revision, text, day, done_at, created_at, updated_at, time)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             reminder.id,
             workspace,
@@ -203,7 +204,8 @@ pub(super) fn insert(
             reminder.details.day,
             reminder.done_at.map(Moment),
             Moment(reminder.created_at),
-            Moment(reminder.updated_at)
+            Moment(reminder.updated_at),
+            reminder.details.time
         ],
     )?;
     Ok(())
@@ -218,6 +220,7 @@ fn reminder_of(row: &Row<'_>) -> rusqlite::Result<Reminder> {
         details: ReminderDetails {
             text: row.get("text")?,
             day: row.get("day")?,
+            time: row.get("time")?,
         },
         done_at: done_at.map(|Moment(at)| at),
         created_at,
