@@ -522,6 +522,7 @@ describe("a project", () => {
       "AI access…",
       "Appearance",
       "Code theme",
+      "Documents",
     ]);
   });
 
@@ -540,6 +541,24 @@ describe("a project", () => {
     await choose("Appearance", "Dark");
     await choose("Code theme", "Strander");
     expect([dataset.theme, dataset.code]).toEqual(["dark", "strander"]);
+  });
+
+  it("should give documents a texture and a cable only when the person turns them on", async () => {
+    const press = async (name: string) => {
+      await user.click(screen.getByRole("button", { name: "Settings" }));
+      await user.click(screen.getByRole("menuitem", { name: "Documents" }));
+      await user.click(await screen.findByRole("menuitem", { name }));
+    };
+    await show();
+    const { dataset } = document.documentElement;
+    expect([dataset.texture, dataset.cable]).toEqual([undefined, undefined]);
+    await press("Paper texture");
+    expect([dataset.texture, dataset.cable]).toEqual(["", undefined]);
+    await press("Cable to what it shows");
+    expect([dataset.texture, dataset.cable]).toEqual(["", ""]);
+    await press("Paper texture");
+    await press("Cable to what it shows");
+    expect([dataset.texture, dataset.cable]).toEqual([undefined, undefined]);
   });
 
   it("should have a home with its name and what it is about", async () => {

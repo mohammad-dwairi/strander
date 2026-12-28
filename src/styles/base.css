@@ -1,11 +1,22 @@
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
+@import "@fontsource/bricolage-grotesque/600.css";
+@import "@fontsource/bricolage-grotesque/700.css";
 @import "./tokens.css";
 @import "./codeThemes.css";
 
 :root {
   color-scheme: dark;
+  /* The names and the headings of what a person writes. Everything else is in Inter. */
+  --font-display: "Bricolage Grotesque", Inter, -apple-system, sans-serif;
+  /* What a document is written on. */
+  --ground-document: var(--bg-panel);
+}
+
+/* Smooth paper: a fine tooth and a few soft fibers, which show the ground through, so they are for either theme. */
+:root[data-texture] {
+  --ground-document: url("./smoothPaper.png") 0 0 / 256px var(--bg-panel);
 }
 
 :root[data-theme="light"] {

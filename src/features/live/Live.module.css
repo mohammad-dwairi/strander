@@ -1,5 +1,9 @@
 /* Sizes are in letters, so that a part grows with the text around it when that is presented. */
 .part {
+  /* The headings of what is shown are smaller than those of the document around it. */
+  --heading-size: 17px;
+  --subheading-size: 15px;
+
   position: relative;
   margin: 1.4em 0 1.6em;
   cursor: default;

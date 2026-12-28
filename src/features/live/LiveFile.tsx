@@ -40,6 +40,7 @@ export function LiveFile({ file, words, codebases }: LiveFileProps) {
   return (
     <Part
       icon={<FileIcon name={nameOf(path)} />}
+      knot="kind-code"
       title={nameOf(path)}
       fact={folder}
       onOpen={() => links?.open(file)}

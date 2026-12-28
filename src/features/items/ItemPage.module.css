@@ -1,11 +1,43 @@
-.page {
+/* The sheet that an item is written on, as wide as its place. */
+.ground {
   display: flex;
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--ground-document);
+  container-type: inline-size;
+}
+
+/* What is written on it has the headings of a document, which `Markdown.module.css` takes. */
+.page {
+  --heading-font: var(--font-display);
+  --heading-size: 25px;
+  --subheading-size: 19px;
+
+  position: relative;
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 24px;
   box-sizing: border-box;
+  min-width: 0;
   max-width: 760px;
-  min-height: 100%;
-  padding: 28px 40px 0;
+  padding: 40px 40px 0;
+}
+
+/* The cable has the side of the text for itself, also before there is a strand in it, so that no text moves for the first one. */
+:global([data-cable]) .page {
+  max-width: 796px;
+  padding-left: 76px;
+}
+
+@container (width < 520px) {
+  :global([data-cable]) .page {
+    padding-left: 40px;
+  }
+
+  .page > :global([data-cable]) {
+    display: none;
+  }
 }
 
 .form {
@@ -22,19 +54,28 @@
 
 .title {
   color: var(--text-strong);
-  font-size: 27px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(29px, 6cqi, 42px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
   overflow-wrap: anywhere;
+}
+
+/* A scratch asks for nothing, and its name is seldom one that somebody gave it. */
+.page[data-kind="scratch"] .title {
+  font-size: 27px;
+  line-height: 1.2;
 }
 
 .heading {
   margin-bottom: 6px;
   color: var(--text-strong);
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 25px;
   font-weight: 600;
-  line-height: 1.35;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 /* A heading, with who has just written under it. */

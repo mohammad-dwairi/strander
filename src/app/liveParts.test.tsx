@@ -1,5 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { chooseCable } from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
@@ -294,6 +296,31 @@ describe("a link that stands alone", () => {
 
     const part = await screen.findByRole("region", { name: "Price.java" });
     await waitFor(() => expect(part.textContent).toContain(`// ${PRICE}`));
+  });
+
+  it("should have a strand to each card only when the person wants a cable", async () => {
+    text = `[Load test](${OTHER})\n\n[Pay](${TRACKER})`;
+    await open();
+    await screen.findByRole("region", { name: "Payments" });
+    const strands = () =>
+      new Set(
+        [...document.querySelectorAll("svg[data-cable] path[style]")].map(
+          (path) => path.getAttribute("style"),
+        ),
+      );
+    expect(document.querySelector("svg[data-cable]")).toBeNull();
+
+    act(() => chooseCable(true));
+    await waitFor(() =>
+      expect(strands()).toEqual(
+        new Set([
+          "stroke: var(--kind-document);",
+          "stroke: var(--kind-tracker);",
+        ]),
+      ),
+    );
+    act(() => chooseCable(false));
+    expect(document.querySelector("svg[data-cable]")).toBeNull();
   });
 
   it("should say that what it leads to is gone", async () => {

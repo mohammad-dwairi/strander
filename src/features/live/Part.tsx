@@ -8,6 +8,8 @@ export const Control = createContext<ReactNode>(undefined);
 
 export interface PartProps {
   readonly icon: ReactNode;
+  /** The name of the colour that its strand has in the cable. */
+  readonly knot: string;
   /** The name of a ticket, before its title. */
   readonly name?: string;
   readonly title: string;
@@ -17,9 +19,17 @@ export interface PartProps {
 }
 
 /** One live part: what it is, with its name that opens it, and what it shows. */
-export function Part({ icon, name, title, fact, onOpen, children }: PartProps) {
+export function Part({
+  icon,
+  knot,
+  name,
+  title,
+  fact,
+  onOpen,
+  children,
+}: PartProps) {
   return (
-    <section aria-label={title} className={styles.part}>
+    <section aria-label={title} data-knot={knot} className={styles.part}>
       <div className={styles.head}>
         {icon}
         <Button className={styles.name} onPress={onOpen}>

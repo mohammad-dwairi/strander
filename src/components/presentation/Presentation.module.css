@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: var(--bg-panel);
+  background: var(--ground-document);
 }
 
 .modal,
@@ -49,6 +49,8 @@
 }
 
 .content {
+  --heading-font: var(--font-display);
+
   width: 100%;
   max-width: 40em;
   margin: 0 auto;
@@ -56,9 +58,10 @@
 
 .title {
   color: var(--text-strong);
-  font-size: 2.2em;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-size: 2.3em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   overflow-wrap: anywhere;
   text-wrap: balance;

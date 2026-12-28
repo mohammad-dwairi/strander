@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { IconButton } from "../components/Button";
 import {
+  chooseCable,
   chooseCodeTheme,
+  chooseTexture,
   chooseTheme,
   codeThemes,
   themes,
@@ -220,6 +222,20 @@ export function Toolbar({
                 onAction={() => chooseCodeTheme(id)}
               />
             ))}
+          </Submenu>
+          <Submenu icon={<Icon name="document" />} name="Documents">
+            <MenuItem
+              id="texture"
+              name="Paper texture"
+              isCurrent={appearance.hasTexture}
+              onAction={() => chooseTexture(!appearance.hasTexture)}
+            />
+            <MenuItem
+              id="cable"
+              name="Cable to what it shows"
+              isCurrent={appearance.hasCable}
+              onAction={() => chooseCable(!appearance.hasCable)}
+            />
           </Submenu>
         </MenuSection>
       </Menu>
