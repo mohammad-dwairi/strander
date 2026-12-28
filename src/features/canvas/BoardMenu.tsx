@@ -370,14 +370,14 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         <MenuItem
           icon={<Icon name="undo" />}
           name="Undo"
-          shortcut="⌘Z"
+          fixedKeys="⌘Z"
           isDisabled={!on.onUndo}
           onAction={() => on.onUndo?.()}
         />
         <MenuItem
           icon={<Icon name="redo" />}
           name="Redo"
-          shortcut="⇧⌘Z"
+          fixedKeys="⇧⌘Z"
           isDisabled={!on.onRedo}
           onAction={() => on.onRedo?.()}
         />
@@ -391,13 +391,13 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         <MenuItem
           icon={<Icon name="fit" />}
           name="Zoom to fit"
-          shortcut="⇧1"
+          keysOf="zoomToFit"
           onAction={on.onShowAll}
         />
         <MenuItem
           icon={<Icon name="dots" />}
           name="Dots in the background"
-          shortcut="⌘’"
+          keysOf="dots"
           isCurrent={canvas.background === "dots"}
           onAction={on.onDots}
         />
@@ -429,7 +429,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
                 ? "Rename"
                 : "Edit"
           }
-          shortcut="↩"
+          fixedKeys="↩"
           onAction={() => on.onEdit(only)}
         />
       )}
@@ -506,7 +506,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         <MenuItem
           icon={<Icon name="group" />}
           name="Group"
-          shortcut="⌘G"
+          keysOf="groupCards"
           onAction={on.onGroup}
         />
       )}
@@ -514,14 +514,14 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
       <MenuItem
         icon={<Icon name="fit" />}
         name="Zoom to selection"
-        shortcut="⇧2"
+        keysOf="zoomToSelection"
         onAction={on.onShowSelected}
       />
       {nodes.length > 0 && (
         <MenuItem
           icon={<Icon name="copy" />}
           name="Duplicate"
-          shortcut="⌘D"
+          keysOf="duplicateCards"
           onAction={on.onDuplicate}
         />
       )}
@@ -529,7 +529,7 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
       <MenuItem
         icon={<Icon name="trash" />}
         name="Remove"
-        shortcut="⌫"
+        fixedKeys="⌫"
         onAction={on.onRemove}
       />
     </ContextMenu>

@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ActionId } from "../../components/keymap/actions";
+import { actionIn } from "../../components/keymap/keymap";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
 import type { TicketTask } from "./queries";
 import { TicketMenu } from "./TicketMenu";
@@ -16,7 +18,7 @@ export interface MoveTicketsOptions {
   readonly work: Work;
   /** The lists on screen, from the top to the bottom. */
   readonly targets: readonly Target[];
-  /** The target beside another one that ⌥⌘← and ⌥⌘→ lead to, where there is any. */
+  /** The target beside another one that the keys lead to at the left and the right, where there is any. */
   readonly beside?: (targetId: string, by: 1 | -1) => string | undefined;
   readonly onTask: (id: string, task: TicketTask) => void;
   readonly onOpen: (id: string) => void;
@@ -29,7 +31,7 @@ export type TicketHandlers = ReturnType<
   ReturnType<typeof useMoveTickets>["handlers"]
 >;
 
-/** Moves the tickets of a view between its lists: with the pointer, with ⌥⌘ and the arrow keys, and from their menu. */
+/** Moves the tickets of a view between its lists: with the pointer, with the keys, and from their menu. */
 export function useMoveTickets({
   work,
   targets,
@@ -65,13 +67,13 @@ export function useMoveTickets({
     moving.current = undefined;
   }, [work]);
 
-  const step = (id: string, target: Target, key: string) => {
+  const step = (id: string, target: Target, action: ActionId) => {
     const at = target.tickets.findIndex((ticket) => ticket.id === id);
-    if (key === "ArrowUp" || key === "ArrowDown") {
-      const to = at + (key === "ArrowUp" ? -1 : 1);
+    if (action === "moveUp" || action === "moveDown") {
+      const to = at + (action === "moveUp" ? -1 : 1);
       return to >= 0 && to < target.tickets.length && put(id, target.id, to);
     }
-    const next = beside?.(target.id, key === "ArrowLeft" ? -1 : 1);
+    const next = beside?.(target.id, action === "moveLeft" ? -1 : 1);
     if (!next) return false;
     return put(id, next, byId.get(next)?.tickets.length ?? 0);
   };
@@ -84,6 +86,7 @@ export function useMoveTickets({
       const { id, title } = ticket;
       return {
         "data-ticket-id": id,
+        "data-keys": "tickets",
         onPointerDown: (event: PointerEvent<HTMLElement>) =>
           drag.onPointerDown(event, id, title),
         onClick: () => {
@@ -94,17 +97,17 @@ export function useMoveTickets({
           openMenu(id, event.clientX, event.clientY);
         },
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-          const { key, shiftKey, altKey, metaKey, ctrlKey } = event;
+          const { key, shiftKey } = event;
           if (key === "ContextMenu" || (key === "F10" && shiftKey)) {
             event.preventDefault();
             const { left, bottom } =
               event.currentTarget.getBoundingClientRect();
             return openMenu(id, left, bottom);
           }
-          if (!altKey || !(metaKey || ctrlKey) || !key.startsWith("Arrow"))
-            return;
+          const action = actionIn("tickets", event);
+          if (!action) return;
           event.preventDefault();
-          if (step(id, target, key)) moving.current = id;
+          if (step(id, target, action)) moving.current = id;
         },
       };
     },

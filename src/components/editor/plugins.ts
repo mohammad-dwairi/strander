@@ -12,6 +12,8 @@ import {
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { baseKeymap, chainCommands } from "prosemirror-commands";
+import type { ActionId } from "../keymap/actions";
+import { actionIn } from "../keymap/keymap";
 import { readSyntaxAside } from "../markdown/readAside";
 import { readSyntax } from "../markdown/tree";
 import { SHORT } from "../markdown/useTree";
@@ -348,23 +350,42 @@ const enterSource =
     return true;
   };
 
+/** What the person can give other keys to. The link is in `FormatBar.tsx`, which asks for its address. */
+const actions: { readonly [Id in ActionId]?: Command } = {
+  bold: toggle("strong"),
+  italic: toggle("emphasis"),
+  inlineCode: toggle("code"),
+  strikethrough: toggle("strike"),
+  duplicateBlock: onBlock(duplicateBlock),
+  moveBlockUp: moveBlock(-1),
+  moveBlockDown: moveBlock(1),
+  openLink,
+  tickTask: chainCommands(toggleTaskAround, goBelow, baseKeymap["Mod-Enter"]),
+};
+
+/** Without what `actions` has, which would stay on its first keys too. */
+const plainKeymap = Object.fromEntries(
+  Object.entries(baseKeymap).filter(
+    ([key]) => key !== "Mod-Enter" && key !== "Ctrl-Enter",
+  ),
+);
+
+const actionKeys = new Plugin({
+  props: {
+    attributes: { "data-keys": "text" },
+    handleKeyDown(view, event) {
+      const id = actionIn("text", event);
+      const command = id && actions[id];
+      return command?.(view.state, view.dispatch, view) ?? false;
+    },
+  },
+});
+
+/** The keys of every text, which stay as they are. */
 const keys: Record<string, Command> = {
   "Mod-z": undo,
   "Shift-Mod-z": redo,
   "Mod-y": redo,
-  "Mod-b": toggle("strong"),
-  "Mod-i": toggle("emphasis"),
-  "Mod-e": toggle("code"),
-  "Shift-Mod-x": toggle("strike"),
-  "Mod-d": onBlock(duplicateBlock),
-  "Mod-Alt-ArrowUp": moveBlock(-1),
-  "Mod-Alt-ArrowDown": moveBlock(1),
-  "Alt-Enter": openLink,
-  "Mod-Enter": chainCommands(
-    toggleTaskAround,
-    goBelow,
-    baseKeymap["Mod-Enter"],
-  ),
   "Shift-Enter": breakLine,
   Enter: enter,
   Backspace: chainCommands(undoInputRule, backspace, baseKeymap.Backspace),
@@ -438,8 +459,9 @@ export const pluginsFor = ({
     },
   }),
   markdownRules(level),
+  actionKeys,
   keymap(keys),
-  keymap(baseKeymap),
+  keymap(plainKeymap),
   history(),
   focus,
   marked,

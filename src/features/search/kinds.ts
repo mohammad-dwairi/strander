@@ -1,8 +1,10 @@
+import type { ActionId } from "../../components/keymap/actions";
+
 /** What can be looked for, in the order of the tabs. */
 export const searchKinds = {
   all: {
     name: "All",
-    keys: "⇧⇧",
+    action: "searchAll",
     ask: "Search everything",
     nothing: "Nothing has that.",
   },
@@ -20,16 +22,14 @@ export const searchKinds = {
   },
   files: {
     name: "Files",
-    keys: "⇧⌘O",
-    key: "o",
+    action: "findFile",
     ask: "Name of a file",
     nothing: "No file has that name.",
     one: "file",
   },
   lines: {
     name: "Text in the code",
-    keys: "⇧⌘F",
-    key: "f",
+    action: "findInCode",
     ask: "Text in the code",
     nothing: "No file has that text.",
     one: "line",
@@ -39,10 +39,8 @@ export type SearchKind = keyof typeof searchKinds;
 
 interface KindWords {
   readonly name: string;
-  /** The keys that lead to it. */
-  readonly keys?: string;
-  /** The one of them that is pressed with ⇧⌘. */
-  readonly key?: string;
+  /** What leads to it by keys. */
+  readonly action?: ActionId;
   readonly ask: string;
   readonly nothing: string;
   /** The word for one of what is found. */

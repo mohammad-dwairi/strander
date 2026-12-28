@@ -1,18 +1,11 @@
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
+import { history, indentWithTab } from "@codemirror/commands";
 import {
   bracketMatching,
   foldGutter,
-  foldKeymap,
   indentOnInput,
   indentUnit,
 } from "@codemirror/language";
-import { searchKeymap } from "@codemirror/search";
 import {
   Compartment,
   EditorState,
@@ -28,6 +21,7 @@ import {
   rectangularSelection,
 } from "@codemirror/view";
 import { changeMarks, compareWith } from "./changeMarks";
+import { codeKeys, plainKeys } from "./codeKeys";
 import { shownCode } from "./codeLook";
 import { type CodePlace, placeIn } from "./codePlace";
 import { difference } from "./difference";
@@ -111,14 +105,8 @@ export function createCodeEditor({
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
-      keymap.of([
-        ...closeBracketsKeymap,
-        ...searchKeymap,
-        ...historyKeymap,
-        ...foldKeymap,
-        ...defaultKeymap,
-        indentWithTab,
-      ]),
+      codeKeys("code"),
+      keymap.of([...closeBracketsKeymap, ...plainKeys, indentWithTab]),
       EditorView.contentAttributes.of({
         "aria-label": name,
         spellcheck: "false",

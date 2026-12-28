@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addChord, removeChord, resetAll } from "../keymap/keymap";
 import { type CodeEditor, createCodeEditor, indentOf } from "./codeEditor";
 import { difference } from "./difference";
 
@@ -120,5 +121,49 @@ describe("the indent of a text", () => {
     ["four blanks when nothing tells", "a\nb\n", "    "],
   ])("should be %s", (_, text, unit) => {
     expect(indentOf(text)).toBe(unit);
+  });
+});
+
+describe("the keys of code", () => {
+  const press = (target: Element, init: KeyboardEventInit) =>
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
+    );
+  const D = { key: "d", code: "KeyD", metaKey: true };
+
+  it("should be those of IntelliJ", () => {
+    const { editor, content } = open("one\ntwo\nthree");
+    editor.goTo({ line: 2, at: [0, 0] });
+    press(content, D);
+    expect(`${editor.text()}`).toBe("one\ntwo\ntwo\nthree");
+    press(content, { key: "ArrowUp", altKey: true, shiftKey: true });
+    press(content, { key: "Backspace", metaKey: true });
+    expect(`${editor.text()}`).toBe("one\ntwo\nthree");
+    editor.goTo({ line: 1, at: [0, 3] });
+    press(content, D);
+    expect(`${editor.text()}`).toBe("oneone\ntwo\nthree");
+  });
+
+  it("should follow the person, without the ones of before", () => {
+    addChord("duplicateLine", "⌘J");
+    removeChord("duplicateLine", "⌘D");
+    const { editor, content } = open("one");
+    press(content, D);
+    expect(`${editor.text()}`).toBe("one");
+    press(content, { key: "j", metaKey: true });
+    expect(`${editor.text()}`).toBe("one\none");
+    resetAll();
+  });
+
+  it("should change nothing in a file that is only read", () => {
+    const { editor, content } = open("one", false);
+    editor.goTo({ line: 1, at: [0, 3] });
+    press(content, D);
+    press(content, { key: "Backspace", metaKey: true });
+    expect(`${editor.text()}`).toBe("one");
   });
 });

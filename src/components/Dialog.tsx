@@ -19,6 +19,8 @@ export interface DialogProps {
   readonly leave?: string;
   /** Whether it comes without being asked for, so that it is read out at once. */
   readonly isAlert?: boolean;
+  /** For a long list, which needs the room. */
+  readonly isWide?: boolean;
   readonly kind?: "primary" | "danger";
   /** While the action is under way, it cannot be started again. */
   readonly isPending?: boolean;
@@ -39,6 +41,7 @@ export function Dialog({
   action,
   leave = "Cancel",
   isAlert = false,
+  isWide = false,
   kind = "primary",
   isPending,
   problem,
@@ -58,7 +61,7 @@ export function Dialog({
       }}
       className={styles.overlay}
     >
-      <Modal className={styles.modal}>
+      <Modal data-wide={isWide || undefined} className={styles.modal}>
         <AriaDialog
           role={isAlert ? "alertdialog" : "dialog"}
           className={styles.dialog}

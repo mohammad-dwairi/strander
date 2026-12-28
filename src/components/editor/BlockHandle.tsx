@@ -79,7 +79,7 @@ function scrollerOf(element: Element): Element | undefined {
 
 /**
  * The handle beside the block that the pointer is on: a drag moves the block, and a press opens what else can be done
- * with it. By the keyboard Escape selects a block, and ⌥⌘↑ and ⌥⌘↓ move it.
+ * with it. By the keyboard Escape selects a block, and the keys for it move it.
  */
 export function BlockHandle({ view, state, level }: BlockHandleProps) {
   const handle = useRef<HTMLButtonElement>(null);
@@ -271,7 +271,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
           <MenuItem
             icon={<Icon name="up" />}
             name="Move up"
-            shortcut="⌥⌘↑"
+            keysOf="moveBlockUp"
             onAction={() => {
               moveBlock(-1)(view.state, view.dispatch);
               close();
@@ -280,7 +280,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
           <MenuItem
             icon={<Icon name="down" />}
             name="Move down"
-            shortcut="⌥⌘↓"
+            keysOf="moveBlockDown"
             onAction={() => {
               moveBlock(1)(view.state, view.dispatch);
               close();
@@ -289,7 +289,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
           <MenuItem
             icon={<Icon name="copy" />}
             name="Duplicate"
-            shortcut="⌘D"
+            keysOf="duplicateBlock"
             onAction={() => {
               view.dispatch(duplicateBlock(view.state, unit));
               close();

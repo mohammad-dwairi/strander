@@ -13,6 +13,7 @@ import { Button, IconButton } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
 import { TextArea } from "../../components/Fields";
 import { Icon } from "../../components/Icon";
+import { actionIn } from "../../components/keymap/keymap";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { GitChange } from "../../ipc/types/GitChange";
 import type { GitState } from "../../ipc/types/GitState";
@@ -114,11 +115,11 @@ export function CommitPanel({
       onOpen(key);
   };
   const onListKey = (event: KeyboardEvent) => {
-    const isCommand = event.metaKey || event.ctrlKey;
+    const action = actionIn("changes", event);
     const row = event.target as HTMLElement;
-    if (isCommand && !event.altKey && event.code === "KeyD") {
+    if (action === "showDiff") {
       if (toShow) onOpen(toShow.path);
-    } else if (isCommand && event.altKey && event.code === "KeyZ") {
+    } else if (action === "rollback") {
       if (canRollBack) setAsked(toRollBack);
     } else if (event.key === " " && row.role === "row") {
       // The space bar says whether files go into the commit: those of the row, or of all that are selected with it.
@@ -149,14 +150,14 @@ export function CommitPanel({
         <IconButton
           icon="rollback"
           label="Rollback…"
-          shortcut="⌥⌘Z"
+          keysOf="rollback"
           isDisabled={!canRollBack}
           onPress={() => setAsked(toRollBack)}
         />
         <IconButton
           icon="diff"
           label="Show diff"
-          shortcut="⌘D"
+          keysOf="showDiff"
           isDisabled={!toShow}
           onPress={() => toShow && onOpen(toShow.path)}
         />
@@ -181,7 +182,11 @@ export function CommitPanel({
       {changes.length === 0 ? (
         <p className={styles.note}>No uncommitted changes.</p>
       ) : (
-        <div className={styles.rows} onKeyDownCapture={onListKey}>
+        <div
+          className={styles.rows}
+          data-keys="changes"
+          onKeyDownCapture={onListKey}
+        >
           <Virtualizer
             layout={ListLayout}
             layoutOptions={{ rowSize: ROW_HEIGHT }}

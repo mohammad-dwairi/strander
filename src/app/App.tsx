@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
+import { useKeys } from "../components/keymap/useKeys";
+import { closeWindow } from "../ipc/commands";
 import { useContextMenu } from "./useContextMenu";
 import { usePressAfterDrag } from "./usePressAfterDrag";
 import { useRefusedDrops } from "./useRefusedDrops";
@@ -22,6 +24,8 @@ export function App() {
   useContextMenu();
   useRefusedDrops();
   usePressAfterDrag();
+  // Where no tab is open to be closed.
+  useKeys({ closeTab: closeWindow }, { isLast: true });
   return (
     <WindowError>
       <I18nProvider locale="en-GB">

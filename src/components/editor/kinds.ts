@@ -21,7 +21,6 @@ const link: LinkKind = {
   id: "link",
   name: "Link",
   icon: "link",
-  typed: "⌘K",
   also: "tracker ticket canvas plan document project file web address live card",
 };
 

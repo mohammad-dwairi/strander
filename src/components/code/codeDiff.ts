@@ -1,14 +1,13 @@
-import { defaultKeymap } from "@codemirror/commands";
 import {
   getChunks,
   goToNextChunk,
   goToPreviousChunk,
   MergeView,
 } from "@codemirror/merge";
-import { searchKeymap } from "@codemirror/search";
 import { EditorState, type Range } from "@codemirror/state";
 import { Decoration, EditorView, keymap } from "@codemirror/view";
 import { changeOf, COMPARING } from "./changeMarks";
+import { codeKeys, plainKeys } from "./codeKeys";
 import { shownCode } from "./codeLook";
 import { difference } from "./difference";
 import {
@@ -125,11 +124,14 @@ export function createCodeDiff({
       changes,
       look,
       EditorState.readOnly.of(true),
-      keymap.of([
-        { key: "F7", run: goToNextChunk, shift: goToPreviousChunk },
-        ...searchKeymap,
-        ...defaultKeymap,
-      ]),
+      codeKeys("diff", {
+        comment(view) {
+          if (!hasNotes || !writing) return false;
+          writeToSelection(view, which, () => writing);
+          return true;
+        },
+      }),
+      keymap.of(plainKeys),
       EditorView.contentAttributes.of({ "aria-label": label }),
     ];
     return { doc, extensions, colour: code.colour };
