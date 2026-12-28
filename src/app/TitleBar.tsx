@@ -23,7 +23,6 @@ import { Mark } from "../features/Mark";
 import type { Project } from "../ipc/types/Project";
 import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./TitleBar.module.css";
-import { useCommandKey } from "./useCommandKey";
 import { WindowControls } from "./WindowControls";
 
 export interface TitleBarProps {
@@ -59,8 +58,6 @@ export interface ToolbarProps {
   readonly open: readonly Project[];
   /** The others that the person opened last. */
   readonly recent: readonly Project[];
-  /** Whether something is in front of the window, so that a key does nothing behind it. */
-  readonly isCovered: boolean;
   readonly onGoTo: (id: string) => void;
   /** Goes to where the person was before, or nothing when they were nowhere else. */
   readonly onBack?: () => void;
@@ -79,6 +76,11 @@ export interface ToolbarProps {
   readonly onRenameWorkspace: () => void;
   /** Opens what the person says about AI apps. */
   readonly onAccess: () => void;
+  /** Opens the list of all keys. */
+  readonly onKeymap: () => void;
+  /** Whether the menu of the gear is open, which a key opens too. */
+  readonly isSettingsOpen: boolean;
+  readonly onSettingsOpen: (isOpen: boolean) => void;
   /** The app that is at work. */
   readonly agents: ReactNode;
   /** Goes back to the choice of a workspace. */
@@ -91,7 +93,6 @@ export function Toolbar({
   project,
   open,
   recent,
-  isCovered,
   onGoTo,
   onBack,
   onForward,
@@ -102,12 +103,14 @@ export function Toolbar({
   onProjectSettings,
   onRenameWorkspace,
   onAccess,
+  onKeymap,
+  isSettingsOpen,
+  onSettingsOpen,
   agents,
   onSwitchWorkspace,
 }: ToolbarProps) {
   const appearance = useAppearance();
   const name = project?.details.name;
-  useCommandKey("h", { isShift: true, isCovered }, onHome);
   const row = ({ id, colour, details }: Project) => (
     <MenuItem
       key={id}
@@ -126,7 +129,7 @@ export function Toolbar({
             icon="left"
             isLarge
             label="Back"
-            shortcut="⌘["
+            keysOf="back"
             isDisabled={!onBack}
             onPress={onBack}
           />
@@ -134,7 +137,7 @@ export function Toolbar({
             icon="right"
             isLarge
             label="Forward"
-            shortcut="⌘]"
+            keysOf="forward"
             isDisabled={!onForward}
             onPress={onForward}
           />
@@ -144,7 +147,7 @@ export function Toolbar({
         icon="home"
         isLarge
         label="Home"
-        shortcut="⇧⌘H"
+        keysOf="home"
         aria-current={project ? undefined : "page"}
         onPress={onHome}
       />
@@ -183,6 +186,7 @@ export function Toolbar({
           <MenuItem
             icon={<Icon name="close" />}
             name="Close project"
+            keysOf="closeProject"
             onAction={onCloseProject}
           />
         )}
@@ -193,12 +197,16 @@ export function Toolbar({
         icon="find"
         isLarge
         label="Search"
-        shortcut="⇧⇧"
+        keysOf="searchAll"
         onPress={onSearch}
       />
       <Menu
         label="Settings"
-        trigger={<IconButton icon="gear" isLarge label="Settings" />}
+        isOpen={isSettingsOpen}
+        onOpenChange={onSettingsOpen}
+        trigger={
+          <IconButton icon="gear" isLarge label="Settings" keysOf="settings" />
+        }
       >
         {project && (
           <MenuSection title={`Project: ${project.details.name}`}>
@@ -226,6 +234,12 @@ export function Toolbar({
             icon={<Icon name="agent" />}
             name="AI access…"
             onAction={onAccess}
+          />
+          <MenuItem
+            icon={<Icon name="keyboard" />}
+            name="Keyboard shortcuts…"
+            keysOf="keymap"
+            onAction={onKeymap}
           />
           <MenuItem
             icon={<Icon name="left" />}

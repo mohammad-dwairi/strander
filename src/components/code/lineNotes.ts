@@ -12,7 +12,6 @@ import {
   EditorView,
   gutter,
   GutterMarker,
-  keymap,
   WidgetType,
 } from "@codemirror/view";
 
@@ -182,16 +181,6 @@ export function lineWriting(
         pointAt(view, view.posAtCoords({ x, y }, false)),
       mouseleave: (_, view) => pointAt(view, null),
     }),
-    keymap.of([
-      {
-        key: "Mod-Alt-m",
-        run(view) {
-          if (!writing()) return false;
-          writeToSelection(view, side, writing);
-          return true;
-        },
-      },
-    ]),
   ];
 }
 

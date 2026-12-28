@@ -17,8 +17,9 @@ import { Banner } from "../../components/Banner";
 import type { CodePlace } from "../../components/code/codePlace";
 import { CodePreview } from "../../components/code/CodePreview";
 import { Icon } from "../../components/Icon";
+import { shownKeys } from "../../components/keymap/keymap";
+import { useKeys } from "../../components/keymap/useKeys";
 import { Marked } from "../../components/Marked";
-import { useDoubleShift } from "../../components/useDoubleShift";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { FoundFiles } from "../../ipc/types/FoundFiles";
 import type { FoundGroup } from "../../ipc/types/FoundGroup";
@@ -152,7 +153,17 @@ export function SearchDialog({
   useEffect(() => {
     if (isAwaited && isRowSettled) openAwaited();
   }, [isAwaited, isRowSettled]);
-  useDoubleShift(() => change("all"));
+  const changeTo = (kind: SearchKind) => {
+    if (kinds.includes(kind)) change(kind);
+  };
+  useKeys(
+    {
+      searchAll: () => changeTo("all"),
+      findFile: () => changeTo("files"),
+      findInCode: () => changeTo("lines"),
+    },
+    { isInDialog: true },
+  );
 
   useEffect(() => field.current?.select(), []);
   useEffect(() => {
@@ -177,12 +188,6 @@ export function SearchDialog({
       event.preventDefault();
       if (row && isRowSettled) open(row);
       else if (!isSettled) setAwaited(true);
-    } else if (event.shiftKey && (event.metaKey || event.ctrlKey)) {
-      const other = kinds.find((kind) => {
-        const words = searchKinds[kind];
-        return "key" in words && words.key === event.key.toLowerCase();
-      });
-      if (other) change(other);
     }
   };
 
@@ -209,10 +214,11 @@ export function SearchDialog({
           >
             {kinds.map((kind) => {
               const words = searchKinds[kind];
+              const keys = "action" in words && shownKeys(words.action);
               return (
                 <ToggleButton key={kind} id={kind} className={styles.kind}>
                   {words.name}
-                  {"keys" in words && <kbd>{words.keys}</kbd>}
+                  {keys && <kbd>{keys}</kbd>}
                 </ToggleButton>
               );
             })}

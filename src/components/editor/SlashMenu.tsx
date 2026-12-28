@@ -3,6 +3,7 @@ import type { EditorView } from "prosemirror-view";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Popover, type PopoverProps } from "react-aria-components";
 import { Icon } from "../Icon";
+import { shownKeys } from "../keymap/keymap";
 import styles from "./Editor.module.css";
 import { findKinds, type Offer } from "./kinds";
 import { scaleOf } from "./scaleOf";
@@ -96,7 +97,7 @@ function Kinds({ view, offer, from, query, chosen }: KindsProps) {
             >
               <Icon name={kind.icon} />
               <span>{kind.name}</span>
-              {kind.typed && <kbd>{kind.typed}</kbd>}
+              {typed(kind) && <kbd>{typed(kind)}</kbd>}
             </li>
           ))}
         </ul>
@@ -104,3 +105,7 @@ function Kinds({ view, offer, from, query, chosen }: KindsProps) {
     </>
   );
 }
+
+/** What makes the same without the menu. */
+const typed = (kind: ReturnType<typeof findKinds>[number]) =>
+  kind.id === "link" ? shownKeys("link") : kind.typed;

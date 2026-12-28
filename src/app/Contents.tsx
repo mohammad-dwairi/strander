@@ -29,6 +29,7 @@ import {
 import { AgentHere } from "../features/agents/AgentWork";
 import { KindIcon } from "../features/items/KindIcon";
 import { kindWords, projectKinds } from "../features/items/kindWords";
+import { actionIn } from "../components/keymap/keymap";
 import { errorWords } from "../features/words";
 import type { CommandError } from "../ipc/types/CommandError";
 import type { Folder } from "../ipc/types/Folder";
@@ -45,7 +46,6 @@ import {
 import type { Listed } from "./lists";
 import { SCRATCHES } from "./openRows";
 import { ROW_HEIGHT, RowLayout } from "./RowLayout";
-import { isPresentKey } from "./usePresentKey";
 import { useRowDrag } from "./useRowDrag";
 
 const HOME = "home";
@@ -259,7 +259,7 @@ export function Contents({
           label="New"
           isOpen={isNewOpen}
           onOpenChange={onNewOpen}
-          trigger={<IconButton icon="plus" label="New" shortcut="⌘N" />}
+          trigger={<IconButton icon="plus" label="New" keysOf="new" />}
         >
           {newItems(place, true)}
           <MenuLine />
@@ -316,6 +316,7 @@ export function Contents({
       )}
       <div
         className={styles.rows}
+        data-keys="contents"
         onContextMenu={onContextMenu}
         onKeyDownCapture={onKeyDown}
         // On a Mac, a press with the Control key asks for the menu, and opens nothing.
@@ -467,13 +468,12 @@ function rowOf(target: EventTarget) {
 
 /** What a key does with the row that has the focus. */
 function taskOf(event: KeyboardEvent) {
-  const { key, shiftKey, metaKey, ctrlKey, altKey } = event;
-  if (isPresentKey(event)) return "present";
-  const isCommand = (metaKey || ctrlKey) && !shiftKey && !altKey;
+  const { key, shiftKey } = event;
   if (key === "ContextMenu" || (key === "F10" && shiftKey)) return "menu";
-  if (key === "F6" && shiftKey) return "rename";
-  if (isCommand && key === "Backspace") return "delete";
-  if (isCommand && key.toLowerCase() === "d") return "copy";
+  const action = actionIn("contents", event);
+  if (action === "duplicate") return "copy";
+  if (action === "present" || action === "rename" || action === "delete")
+    return action;
 }
 
 function Chevron({ isOpen }: { readonly isOpen: boolean }) {

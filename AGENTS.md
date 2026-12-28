@@ -82,7 +82,8 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal, `code/` writes code, `diagram/` draws a sequence
+                    terminal, `code/` writes code, `diagram/` draws a sequence, `keymap/` has the keys of
+                    everything
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
 ```
@@ -156,8 +157,15 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
+- **The keymap** is the person's own, `components/keymap/`. `actions.ts` lists everything that keys do, with the keys of IntelliJ on a Mac wherever it has the
+  same action: a new action takes those too. What Strander had before stays as the second keys where nothing else needs them. The person sees and changes them under
+  "Keyboard shortcuts…" in the menu of the gear, `features/keymap/`. Only what they changed is kept, on this Mac. Keys that another action has in the same place are never taken in
+  silence: Strander names it and asks. What sends something away or loses it, such as Push, gets no keys by itself unless a question comes first.
+- **Nothing else names keys.** A view says what it does for an action with `useKeys`, and an element names the place it is with `data-keys`, such as `code` or `canvas`: the innermost
+  place comes first, and then what the keys do everywhere. A button, a menu and a tooltip name the action, `keysOf`, so they always show the keys of the person. What no person can change,
+  such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
-  do it everywhere, also in code, where Tab and ⇧Tab indent, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
+  do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
   is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and at the choice of a workspace.
 - **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
@@ -259,7 +267,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   of. The view shows the copy as others get it, on light ground in either theme, `showOnPaper`. What it shows of Strander is in it as it is now, with the day, and never changes after that.
   The person sees a list of these first and takes out what others should not see. Code is out until they say so. How high a page of HTML is there, they say too: it is sealed, so Strander cannot see where it ends. A web page is what the window drew, `snapshot.ts`, with the rules of
   style that it needs, so a new live part is in it by itself. In Markdown it is written out, `markdown.ts`: a new one needs its words there. A page of HTML has one kind of copy, the page itself.
-- **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
+- **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K in a text: it finds what was written in the whole workspace, what is in the same project first, then
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. A link that is pasted alone does the same. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
@@ -348,8 +356,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A row of the contents is dragged** with the pointer or the keys, by `app/useRowDrag.tsx`: into a folder, or between two
   rows, where a line shows the spot. `RowLayout.ts` says which part of a row is which. What a drop would not change is not
   offered.
-- **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. Its keys
-  are in `rowKeys` there, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
+- **One menu for a row**, `app/ContentsMenu.tsx`, opens with the right button, with ⇧F10 and from the row's button. It shows
+  the keys of each action, and `Contents.tsx` acts on them. An action that is new for a row goes into both. The right
   button opens a `ContextMenu` of `components/Menu.tsx`, for any other view too.
 - **An item** is a plan, a document, a canvas, a page of HTML or a scratch. It is in one project, or in the workspace itself, where the id of the
   project is null: `ItemKind::is_in` says which kinds each of the two has. Each kind has one format, `Content` in
@@ -386,7 +394,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
   wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
 - **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a sheet, a shape, a group or a line, with
-  the key that most whiteboards have for each. Its button and its tooltip follow from there. A tool that makes something
+  the action that takes each, whose key is that of most whiteboards. Its button and its tooltip follow from there. A tool that makes something
   gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is
   on the board or in one of its bars, and never in a text.
 - **What the board does** is in three layers: `geometry.ts` knows boxes and curves, `boardState.ts` makes one canvas out of

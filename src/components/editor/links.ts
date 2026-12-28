@@ -11,6 +11,7 @@ import { isOwn, type Live } from "../markdown/live";
 import { noteOfRecord, recordAt } from "../markdown/recordLinks";
 import { webAddress } from "../markdown/webAddress";
 import { linkAt, putLink } from "./commands";
+import { shownKeys } from "../keymap/keymap";
 import styles from "./Editor.module.css";
 import { marks } from "./schema";
 
@@ -64,6 +65,11 @@ function optionsButton() {
   return button;
 }
 
+const openWords = (name: string) => {
+  const keys = shownKeys("openLink");
+  return `Open ${name}${keys ? ` (${keys})` : ""}`;
+};
+
 /** Where links lead to, after their words, as in a text that is only read. */
 function draw(doc: Node, files?: FileLinks, live?: Live) {
   const shown: Decoration[] = [];
@@ -79,7 +85,7 @@ function draw(doc: Node, files?: FileLinks, live?: Live) {
           Decoration.inline(from, to, {
             class: styles.file,
             "data-file": file,
-            title: `Open ${file} (⌥⏎)`,
+            title: openWords(file),
           }),
         );
     } else if (recordAt(href)) {
@@ -90,7 +96,7 @@ function draw(doc: Node, files?: FileLinks, live?: Live) {
           Decoration.inline(from, to, {
             class: styles.file,
             "data-record": href,
-            title: `Open ${name} (⌥⏎)`,
+            title: openWords(name),
           }),
         );
     } else if (address && address !== words && address !== `${words}/`)

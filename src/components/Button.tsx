@@ -5,6 +5,8 @@ import {
   TooltipTrigger,
 } from "react-aria-components";
 import styles from "./Button.module.css";
+import type { ActionId } from "./keymap/actions";
+import { useShownKeys } from "./keymap/keymap";
 import { Icon, type IconName, LargeIcon, type LargeIconName } from "./Icon";
 
 type OwnProps = Omit<AriaButtonProps, "children" | "className" | "style">;
@@ -35,8 +37,10 @@ export function Button({
 interface CommonProps extends OwnProps {
   /** Names the action, for the tooltip and for assistive technology. */
   readonly label: string;
-  /** The keys that do the same, such as "⌘N". */
-  readonly shortcut?: string;
+  /** What does the same by keys, which the person can change. */
+  readonly keysOf?: ActionId;
+  /** Keys that do the same and stay as they are, such as "⌘Z". */
+  readonly fixedKeys?: string;
   /** How many there are, beside the icon. The label says it too. */
   readonly count?: number;
 }
@@ -51,12 +55,14 @@ export type IconButtonProps = CommonProps &
 /** An action drawn as an icon alone, which a tooltip names. */
 export function IconButton({
   label,
-  shortcut,
+  keysOf,
+  fixedKeys,
   count,
   icon,
   isLarge,
   ...props
 }: IconButtonProps) {
+  const keys = useShownKeys(keysOf) ?? fixedKeys;
   return (
     <TooltipTrigger>
       <AriaButton
@@ -70,7 +76,7 @@ export function IconButton({
       </AriaButton>
       <Tooltip className={styles.tooltip}>
         {label}
-        {shortcut && <kbd className={styles.keys}>{shortcut}</kbd>}
+        {keys && <kbd className={styles.keys}>{keys}</kbd>}
       </Tooltip>
     </TooltipTrigger>
   );

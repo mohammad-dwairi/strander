@@ -15,6 +15,8 @@ import {
 } from "react-aria-components";
 import { IconButton } from "./Button";
 import { Icon } from "./Icon";
+import type { ActionId } from "./keymap/actions";
+import { useShownKeys } from "./keymap/keymap";
 import styles from "./Menu.module.css";
 
 export interface MenuProps {
@@ -115,8 +117,10 @@ export interface MenuItemProps extends Pick<
   readonly name: string;
   /** Whether it is the one that is open. */
   readonly isCurrent?: boolean;
-  /** The keys that do the same, such as "⌘N". */
-  readonly shortcut?: string;
+  /** What does the same by keys, which the person can change. */
+  readonly keysOf?: ActionId;
+  /** Keys that do the same and stay as they are, such as "⌘Z". */
+  readonly fixedKeys?: string;
   /** What else tells it from the others, such as the date of a day. */
   readonly detail?: string;
 }
@@ -125,10 +129,12 @@ export function MenuItem({
   icon,
   name,
   isCurrent,
-  shortcut,
+  keysOf,
+  fixedKeys,
   detail,
   ...props
 }: MenuItemProps) {
+  const keys = useShownKeys(keysOf) ?? fixedKeys;
   return (
     <AriaMenuItem {...props} textValue={name} className={styles.item}>
       {icon}
@@ -145,7 +151,7 @@ export function MenuItem({
           {detail}
         </Text>
       )}
-      {shortcut && <Keyboard className={styles.end}>{shortcut}</Keyboard>}
+      {keys && <Keyboard className={styles.end}>{keys}</Keyboard>}
     </AriaMenuItem>
   );
 }

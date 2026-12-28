@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { v7 as newId } from "uuid";
+import { actionIn } from "../../components/keymap/keymap";
 import { PickDialog } from "../../components/PickDialog";
 import type { Canvas } from "../../ipc/types/Canvas";
 import type { CanvasNode } from "../../ipc/types/CanvasNode";
@@ -78,14 +79,7 @@ import {
   toGrid,
 } from "./geometry";
 import { Curve, EndLabels, Line, LineLabel, middleOfLine } from "./Lines";
-import {
-  isMaking,
-  letterOf,
-  type Made,
-  tipOf,
-  type Tool,
-  toolOfKey,
-} from "./tools";
+import { isMaking, type Made, tipOf, type Tool, toolOf } from "./tools";
 import { track } from "./track";
 import { lastCopied, rememberCopied } from "./clipboard";
 import { useHistory } from "./useHistory";
@@ -830,7 +824,7 @@ export function Board({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const { key, code, shiftKey } = event;
+    const { key, shiftKey } = event;
     if (isElsewhere(event)) return;
     if (isWriting(event.target)) {
       const isLine = event.target instanceof HTMLTextAreaElement;
@@ -844,13 +838,17 @@ export function Board({
     const isCommand = event.metaKey || event.ctrlKey;
     const step = shiftKey ? 5 * GRID : GRID;
     const [only] = selected.size === 1 ? selected : [];
+    const action = actionIn("canvas", event);
     const act = (): (() => void) | undefined => {
+      if (action === "duplicateCards") return duplicate;
+      if (action === "zoomToFit") return actions.onShowAll;
+      if (action === "zoomToSelection") return actions.onShowSelected;
+      // The bars around the board know the others too.
+      if (action) return undefined;
       if (isCommand)
         switch (key.toLowerCase()) {
           case "a":
             return () => setChosen(new Set(nodes.map(({ id }) => id)));
-          case "d":
-            return duplicate;
           case "z":
             return () => (shiftKey ? redo : undo)?.();
           case "y":
@@ -858,8 +856,6 @@ export function Board({
           default:
             return undefined;
         }
-      if (shiftKey && code === "Digit1") return actions.onShowAll;
-      if (shiftKey && code === "Digit2") return actions.onShowSelected;
       if (key === "ContextMenu" || (key === "F10" && shiftKey))
         return () => {
           const at = (event.target as Element).getBoundingClientRect();
@@ -899,41 +895,36 @@ export function Board({
           return () => nudge(0, step);
       }
     };
-    const action = act();
-    if (!action) return;
+    const run = act();
+    if (!run) return;
     event.preventDefault();
-    action();
+    run();
   };
 
   /** The keys that work beside the board too, such as after a press in one of its bars. */
   const onToolKey = (event: KeyboardEvent) => {
-    const { target, currentTarget, key, shiftKey, altKey, repeat } = event;
+    const { target, currentTarget, key, repeat } = event;
     // A menu and a dialog are no part of the board, but tell it of their keys.
     const isHere = currentTarget.contains(target as Node);
-    if (!isHere || event.defaultPrevented || altKey || isWriting(target))
-      return;
-    const letter = letterOf(event);
+    if (!isHere || event.defaultPrevented || isWriting(target)) return;
+    const id = actionIn("canvas", event);
     const act = (): (() => void) | undefined => {
-      if (event.metaKey || event.ctrlKey)
-        switch (letter) {
-          case "=":
-          case "+":
-            return () => zoom((scale) => scale * 1.25);
-          case "-":
-            return () => zoom((scale) => scale / 1.25);
-          case "0":
-            return () => zoom(() => 1);
-          case "'":
-            return shiftKey ? undefined : showDots;
-          case "g":
-            return shiftKey ? undefined : group;
-          default:
-            return undefined;
-        }
-      if (shiftKey || repeat) return undefined;
-      if (letter === "s") return () => setShapesOpen(true);
-      if (letter === "i") return () => setPicking({});
-      const next = key === "Escape" ? "select" : toolOfKey(letter);
+      switch (id) {
+        case "zoomIn":
+          return () => zoom((scale) => scale * 1.25);
+        case "zoomOut":
+          return () => zoom((scale) => scale / 1.25);
+        case "zoomReset":
+          return () => zoom(() => 1);
+        case "dots":
+          return showDots;
+        case "groupCards":
+          return group;
+      }
+      if (repeat) return undefined;
+      if (id === "canvasShape") return () => setShapesOpen(true);
+      if (id === "canvasItem") return () => setPicking({});
+      const next = key === "Escape" ? "select" : id && toolOf(id);
       return next && next !== tool ? () => choose(next) : undefined;
     };
     const action = act();
@@ -1106,7 +1097,7 @@ export function Board({
   const tip = isStill && !menu ? tipOf(tool) : undefined;
 
   return (
-    <div className={styles.around} onKeyDown={onToolKey}>
+    <div className={styles.around} data-keys="canvas" onKeyDown={onToolKey}>
       <div
         ref={board}
         role="group"

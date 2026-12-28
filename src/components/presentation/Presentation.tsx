@@ -240,7 +240,7 @@ export function Presentation({
               <IconButton
                 icon="chevron-left"
                 label="Previous"
-                shortcut="←"
+                fixedKeys="←"
                 preventFocusOnPress
                 isDisabled={at === 0}
                 onPress={() => goTo(at - 1)}
@@ -255,7 +255,7 @@ export function Presentation({
               <IconButton
                 icon="chevron-right"
                 label="Next"
-                shortcut="→"
+                fixedKeys="→"
                 preventFocusOnPress
                 isDisabled={at === count - 1}
                 onPress={() => goTo(at + 1)}
@@ -264,7 +264,7 @@ export function Presentation({
               <IconButton
                 icon="pointer"
                 label="Pointer"
-                shortcut="P"
+                fixedKeys="P"
                 preventFocusOnPress
                 aria-pressed={tool === "point"}
                 onPress={() => toggle("point")}
@@ -272,7 +272,7 @@ export function Presentation({
               <IconButton
                 icon="pen"
                 label="Draw"
-                shortcut="D"
+                fixedKeys="D"
                 preventFocusOnPress
                 aria-pressed={tool === "draw"}
                 onPress={() => toggle("draw")}
@@ -281,7 +281,7 @@ export function Presentation({
                 <IconButton
                   icon="eraser"
                   label="Clear drawing"
-                  shortcut="C"
+                  fixedKeys="C"
                   preventFocusOnPress
                   onPress={clear}
                 />
@@ -290,7 +290,7 @@ export function Presentation({
               <IconButton
                 icon="close"
                 label="End presentation"
-                shortcut="Esc"
+                fixedKeys="Esc"
                 preventFocusOnPress
                 onPress={onEnd}
               />

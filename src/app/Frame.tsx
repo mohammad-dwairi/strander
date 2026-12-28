@@ -12,8 +12,8 @@ import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { showProjectColour } from "../components/appearance";
 import { IconButton } from "../components/Button";
 import { LargeIcon } from "../components/Icon";
+import { type KeyActions, useKeys } from "../components/keymap/useKeys";
 import { ResizeHandle } from "../components/ResizeHandle";
-import { useDoubleShift } from "../components/useDoubleShift";
 import { AccessDialog } from "../features/agents/AccessDialog";
 import { changeTabAt } from "../features/activity/places";
 import { NewAnnouncement } from "../features/announcements/AnnouncementForm";
@@ -52,12 +52,14 @@ import {
   wholeHistory,
   type HistoryView,
 } from "../features/git/history";
+import { GitKeys } from "../features/git/GitKeys";
 import { HistoryPanel } from "../features/git/HistoryPanel";
 import { WorktreeFilePage } from "../features/git/WorktreeFilePage";
 import { useGitState } from "../features/git/queries";
 import { pullRequestTabAt } from "../features/github/places";
 import { nothingCaptured } from "../features/home/Capture";
 import { Home } from "../features/home/Home";
+import { KeymapDialog } from "../features/keymap/KeymapDialog";
 import { DeleteItem } from "../features/items/DeleteItem";
 import { Details } from "../features/items/Details";
 import { ItemActions } from "../features/items/ItemActions";
@@ -87,11 +89,7 @@ import { NewProject, ProjectSettings } from "../features/projects/ProjectForm";
 import { OtherProject } from "../features/projects/OtherProject";
 import { ProjectHome } from "../features/projects/ProjectHome";
 import { useProjects } from "../features/projects/queries";
-import {
-  isOfCode,
-  type SearchKind,
-  searchKinds,
-} from "../features/search/kinds";
+import { isOfCode, type SearchKind } from "../features/search/kinds";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { type Terminals, useTerminals } from "../features/terminal/terminals";
@@ -102,7 +100,6 @@ import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Pin } from "../ipc/types/Pin";
-import type { Project } from "../ipc/types/Project";
 import type { RecentItem } from "../ipc/types/RecentItem";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
@@ -125,16 +122,11 @@ import { StatusBar } from "./StatusBar";
 import { Tabs } from "./Tabs";
 import { TitleBar, Toolbar } from "./TitleBar";
 import { useAgentSpace } from "./useAgentSpace";
-import { useCommandKey } from "./useCommandKey";
 import { hasOwnMenu } from "./useContextMenu";
-import { useHistoryKeys } from "./useHistoryKeys";
 import { useKeptScroll } from "./useKeptScroll";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
-import { usePresentKey } from "./usePresentKey";
-import { useProjectKeys } from "./useProjectKeys";
 import { usePullRequestSpace } from "./usePullRequestSpace";
-import { useTerminalKey } from "./useTerminalKey";
 import { useTrackerSpace } from "./useTrackerSpace";
 
 type OpenDialog =
@@ -146,7 +138,8 @@ type OpenDialog =
   | "rename-item"
   | "delete-item"
   | "link-codebase"
-  | "ai-access";
+  | "ai-access"
+  | "keymap";
 
 export interface FrameProps {
   readonly workspace: Workspace;
@@ -165,7 +158,23 @@ interface Elsewhere {
   readonly projectId?: string;
 }
 
-const NONE: readonly Project[] = [];
+type Left = "contents" | "trackers" | "code" | "commit" | "pull requests";
+
+/** Which panels are shown around the page. */
+interface Panels {
+  readonly left?: Left;
+  readonly isDetails: boolean;
+  readonly isActivity: boolean;
+  readonly isTerminal: boolean;
+  readonly isGit: boolean;
+}
+
+const noPanels: Panels = {
+  isDetails: false,
+  isActivity: false,
+  isTerminal: false,
+  isGit: false,
+};
 
 /** How many projects the title bar offers. All of them are on a page of their own. */
 const RECENT = 6;
@@ -221,6 +230,12 @@ export function Frame({
   const [isGitOpen, setGitOpen] = useState(false);
   const [captured, setCaptured] = useState(nothingCaptured);
   const [isNewOpen, setNewOpen] = useState(false);
+  const [isSettingsOpen, setSettingsOpen] = useState(false);
+  /** The panels that were there before all of them were hidden. */
+  const [hidden, setHidden] = useState<Panels>({
+    ...noPanels,
+    left: "contents",
+  });
   // Beside the contents, a narrow window would leave little of the page.
   const [hasRoom] = useState(() => window.innerWidth >= 1180);
   const [isDetailsShown, setDetailsShown] = useState(hasRoom);
@@ -304,7 +319,7 @@ export function Frame({
    * What is at the left, where these take turns: the contents, and of the open project its trackers, its code, what was
    * changed in that and its pull requests. Only the person changes it, and what is open stays open meanwhile.
    */
-  const left =
+  const left: Left | undefined =
     project && isCommitOpen && git.data
       ? "commit"
       : project && isPullsOpen && git.data
@@ -316,7 +331,7 @@ export function Frame({
             : isContentsShown
               ? "contents"
               : undefined;
-  const showLeft = (panel?: typeof left) => {
+  const showLeft = (panel?: Left) => {
     setCommitOpen(panel === "commit");
     setPullsOpen(panel === "pull requests");
     setCodeOpen(panel === "code");
@@ -325,7 +340,7 @@ export function Frame({
     if (!panel || panel === "contents") setContentsShown(panel === "contents");
   };
   /** Shows a panel at the left, or hides it when it is there. */
-  const switchLeft = (panel: typeof left) =>
+  const switchLeft = (panel: Left) =>
     showLeft(left === panel ? undefined : panel);
   const isGitShown =
     isGitOpen && !terminal.isShown && codebasePlace && git.data != null;
@@ -657,26 +672,6 @@ export function Frame({
       const open = change(before);
       return open === before ? all : { ...all, [codebaseId]: open };
     });
-  useTerminalKey(terminals, isCovered);
-  useHistoryKeys(step, isCovered || isCopying);
-  useProjectKeys(isPresenting ? NONE : openProjects, project?.id, goTo);
-  usePresentKey(
-    item?.kind === "document" && !isCovered
-      ? () => present(item.id)
-      : undefined,
-  );
-  // Nothing has to be saved by hand, but whoever writes code presses it all the same.
-  useCommandKey("s", { isCovered: false }, () => {
-    writings.saveAll();
-    codeFiles.saveAll();
-    ticketWritings.saveAll();
-  });
-  useCommandKey("n", { isCovered }, () => {
-    if (trackers.onNew) return trackers.onNew();
-    showLeft("contents");
-    setNewOpen(true);
-  });
-
   /** Looks for something, or shows where code is linked when it is in that and there is none. */
   const search = (kind: SearchKind) => {
     if (isOfCode(kind)) {
@@ -700,12 +695,135 @@ export function Frame({
         : { trackerId: id };
     openElsewhere(trackerTabId(tracker), at);
   };
-  useDoubleShift(() => search("all"), isCovered);
-  useCommandKey(searchKinds.files.key, { isShift: true, isCovered }, () =>
-    search("files"),
+  /** What has a tab, as far as it is known by now. */
+  const tabs = places.tabs.flatMap((id) => {
+    const known = trackers.tab(id) ?? pulls.tab(id) ?? agents.tab(id);
+    if (known) return known;
+    const what = listedAt(id);
+    if (what)
+      return {
+        id,
+        icon: <ListedIcon what={what} />,
+        title: listWords(what).many,
+      };
+    const code = codeTabAt(id);
+    if (code)
+      return codebaseOf(id)
+        ? {
+            id,
+            icon: <FileIcon name={nameOf(code.path)} />,
+            title: `${codeTitle(
+              code.path,
+              places.tabs.flatMap((id) => codeTabAt(id)?.path ?? []),
+            )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : code.worktree ? `, ${code.worktree.name}` : ""}`,
+            change:
+              code.codebaseId === codebase?.id && !code.commit && !code.worktree
+                ? namesColour(colours, ignored, code.path)
+                : undefined,
+          }
+        : [];
+    const open = itemList.find((other) => other.id === id);
+    return open
+      ? {
+          id,
+          icon: <ListedIcon what={open.kind} />,
+          title: open.title,
+          isDocument: open.kind === "document",
+        }
+      : [];
+  });
+  /** Goes to the tab beside the one on screen, around the ends. The home page is the first. */
+  const stepTab = (by: -1 | 1) => {
+    const ids = [undefined, ...tabs.map(({ id }) => id)];
+    const next = ids.at((ids.indexOf(openId) + by) % ids.length);
+    if (next) openItem(next, project?.id);
+    else goHome();
+  };
+  /** The same for the projects. Home has no tab, and is before the first. */
+  const stepProject = (by: -1 | 1) => {
+    if (openProjects.length === 0) return;
+    const at = openProjects.findIndex(({ id }) => id === project?.id);
+    const next = at < 0 && by < 0 ? -1 : (at + by) % openProjects.length;
+    goTo(openProjects.at(next)!.id);
+  };
+  /** Hides every panel, or shows the ones again that were there before. */
+  const switchPanels = () => {
+    const now = {
+      left,
+      isDetails: areDetailsShown,
+      isActivity: Boolean(agents.panel),
+      isTerminal: terminal.isShown,
+      isGit: Boolean(isGitShown),
+    };
+    const isAny = Object.values(now).some(Boolean);
+    const next = isAny ? noPanels : hidden;
+    if (isAny) setHidden(now);
+    showLeft(next.left);
+    if (hasDetails) setDetailsShown(next.isDetails);
+    (isOwnHome ? setActivityShown : setWorkShown)(next.isActivity);
+    if (next.isTerminal) terminals.show();
+    else terminals.hide();
+    setGitOpen(next.isGit);
+  };
+  const keys: KeyActions = {
+    searchAll: () => search("all"),
+    findFile: () => search("files"),
+    findInCode: () => search("lines"),
+    back: () => step(-1),
+    forward: () => step(1),
+    home: () => (project ? goTo() : goHome()),
+    new: () => {
+      if (trackers.onNew) return void trackers.onNew();
+      showLeft("contents");
+      setNewOpen(true);
+    },
+    newScratch: () => {
+      if (!blocked.includes("scratch")) createScratch();
+    },
+    settings: () => setSettingsOpen(true),
+    keymap: () => setDialog("keymap"),
+    nextProject: () => stepProject(1),
+    previousProject: () => stepProject(-1),
+    showContents: () => switchLeft("contents"),
+    showTerminal: () =>
+      terminals.hasFocus() ? terminals.hide() : terminals.show(),
+    hidePanels: switchPanels,
+    // Home has no tabs, and where none is open the key is for the window.
+    ...(!isOwnHome && {
+      nextTab: () => stepTab(1),
+      previousTab: () => stepTab(-1),
+    }),
+    ...(openId && { closeTab: () => closeItem(openId) }),
+    ...(item?.kind === "document" && { present: () => present(item.id) }),
+    ...(project && {
+      closeProject: () => closeProject(project.id),
+      showTrackers: () => switchLeft("trackers"),
+      showCode: () => switchLeft("code"),
+    }),
+    ...(project &&
+      git.data && {
+        showCommit: () => switchLeft("commit"),
+        commit: () => showLeft("commit"),
+        showPullRequests: () => switchLeft("pull requests"),
+        showGit: switchGit,
+      }),
+  };
+  const isBehind = isCovered || isCopying;
+  useKeys(
+    isBehind
+      ? Object.fromEntries(Object.keys(keys).map((id) => [id, undefined]))
+      : keys,
   );
-  useCommandKey(searchKinds.lines.key, { isShift: true, isCovered }, () =>
-    search("lines"),
+  // Nothing has to be saved by hand, but whoever writes code presses it all the same, also in a dialog.
+  useKeys(
+    {
+      save: () => {
+        writings.saveAll();
+        codeFiles.saveAll();
+        ticketWritings.saveAll();
+      },
+    },
+    { isInDialog: true },
   );
 
   const colour = project?.colour;
@@ -754,7 +872,6 @@ export function Frame({
           recent={byRecent
             .filter((other) => !openProjects.includes(other))
             .slice(0, RECENT)}
-          isCovered={isCovered}
           onGoTo={goTo}
           onBack={places.back && (() => step(-1))}
           onForward={places.forward && (() => step(1))}
@@ -765,6 +882,9 @@ export function Frame({
           onProjectSettings={() => setDialog("project-settings")}
           onRenameWorkspace={() => setDialog("rename-workspace")}
           onAccess={() => setDialog("ai-access")}
+          onKeymap={() => setDialog("keymap")}
+          isSettingsOpen={isSettingsOpen}
+          onSettingsOpen={setSettingsOpen}
           agents={agents.pill}
           onSwitchWorkspace={onLeave}
         />
@@ -974,47 +1094,7 @@ export function Frame({
                 {!isOwnHome && (
                   <header className={styles.tabs}>
                     <Tabs
-                      tabs={places.tabs.flatMap((id) => {
-                        const known =
-                          trackers.tab(id) ?? pulls.tab(id) ?? agents.tab(id);
-                        if (known) return known;
-                        const what = listedAt(id);
-                        if (what)
-                          return {
-                            id,
-                            icon: <ListedIcon what={what} />,
-                            title: listWords(what).many,
-                          };
-                        const code = codeTabAt(id);
-                        if (code)
-                          return codebaseOf(id)
-                            ? {
-                                id,
-                                icon: <FileIcon name={nameOf(code.path)} />,
-                                title: `${codeTitle(
-                                  code.path,
-                                  places.tabs.flatMap(
-                                    (id) => codeTabAt(id)?.path ?? [],
-                                  ),
-                                )}${code.isChanges ? ", changes" : code.commit ? `, ${shortHash(code.commit)}` : code.worktree ? `, ${code.worktree.name}` : ""}`,
-                                change:
-                                  code.codebaseId === codebase?.id &&
-                                  !code.commit &&
-                                  !code.worktree
-                                    ? namesColour(colours, ignored, code.path)
-                                    : undefined,
-                              }
-                            : [];
-                        const open = itemList.find((other) => other.id === id);
-                        return open
-                          ? {
-                              id,
-                              icon: <ListedIcon what={open.kind} />,
-                              title: open.title,
-                              isDocument: open.kind === "document",
-                            }
-                          : [];
-                      })}
+                      tabs={tabs}
                       openId={openId}
                       onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
@@ -1536,6 +1616,18 @@ export function Frame({
         />
       )}
       {trackers.dialogs}
+      {codebasePlace && git.data && (
+        <GitKeys
+          key={codebasePlace.id}
+          codebase={codebasePlace}
+          files={codeFiles}
+          isCovered={isBehind}
+          onStart={() => {
+            if (left !== "code" && left !== "commit") showLeft("commit");
+          }}
+        />
+      )}
+      {dialog === "keymap" && <KeymapDialog onClose={close} />}
       {dialog === "ai-access" && <AccessDialog now={now} onClose={close} />}
       {task && (
         <FolderDialogs

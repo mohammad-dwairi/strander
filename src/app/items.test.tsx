@@ -1,5 +1,12 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -544,6 +551,36 @@ describe("a project that the person comes back to", () => {
 
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     expect(tab("Raft in one page")).toBeTruthy();
+  });
+});
+
+describe("the keys of the tabs", () => {
+  const heading = (name: string) =>
+    main().findByRole("heading", { level: 1, name });
+
+  it("should go to the next one and the one before, and close the one on screen", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("row", { name: "Raft in one page" }));
+    await heading("Raft in one page");
+    const next = () =>
+      user.keyboard("{Meta>}{Shift>}[BracketRight]{/Shift}{/Meta}");
+
+    await next();
+    await heading("Checkout speed");
+    // The home page stays, so the key is for the window.
+    expect(fireEvent.keyDown(document.body, { key: "w", metaKey: true })).toBe(
+      true,
+    );
+    await next();
+    await heading("Under 400 ms");
+    await user.keyboard("{Meta>}{Shift>}[BracketLeft]{/Shift}{/Meta}");
+    await heading("Checkout speed");
+    await next();
+    await heading("Under 400 ms");
+
+    await user.keyboard("{Meta>}w{/Meta}");
+    await heading("Raft in one page");
+    expect(tab("Under 400 ms")).toBeNull();
   });
 });
 

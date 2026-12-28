@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readKeymap, resetAll } from "../components/keymap/keymap";
 import type { NewProject } from "../ipc/types/NewProject";
 import type { NewWorkspace } from "../ipc/types/NewWorkspace";
 import type { Project } from "../ipc/types/Project";
@@ -248,6 +249,136 @@ describe("the arrows in the title bar", () => {
 
     await pickSetting("Back and forward arrows");
     expect(arrows()).toHaveLength(2);
+  });
+});
+
+describe("the keyboard shortcuts", () => {
+  const dialog = () =>
+    within(screen.getByRole("dialog", { name: "Keyboard shortcuts" }));
+  const add = (name: string) =>
+    user.click(dialog().getByRole("button", { name: `Add keys for ${name}` }));
+  const has = (keys: string, name: string) =>
+    dialog().queryByRole("button", { name: `Remove ${keys} from ${name}` }) !==
+    null;
+  const recorded = () => dialog().queryAllByText("Press the keys…");
+
+  beforeEach(resetAll);
+  afterEach(resetAll);
+
+  it("should list all, and be found by names and by keys", async () => {
+    await show();
+    await pickSetting("Keyboard shortcuts…");
+    await expectAccessible();
+    expect(dialog().getAllByRole("listitem").length).toBeGreaterThan(90);
+
+    await user.keyboard("closing");
+    expect(dialog().queryAllByRole("listitem")).toEqual([]);
+    await user.clear(dialog().getByRole("searchbox"));
+    await user.keyboard("terminal");
+    expect(has("⌥F12", "Terminal")).toBe(true);
+    expect(has("⌘[", "Back")).toBe(false);
+
+    await user.click(
+      dialog().getByRole("button", { name: "Find by pressing keys" }),
+    );
+    await user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+    expect(dialog().getAllByRole("listitem")).toHaveLength(1);
+    expect(has("⌘[", "Back")).toBe(true);
+  });
+
+  it("should give an action other keys at once, also at the next launch", async () => {
+    await show("Checkout speed");
+    await pickSetting("Keyboard shortcuts…");
+    await add("Home");
+    expect(recorded()).toHaveLength(1);
+    await user.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
+    expect(has("⇧⌘J", "Home")).toBe(true);
+    expect(recorded()).toEqual([]);
+    expect(document.activeElement).toBe(
+      dialog().getByRole("button", { name: "Add keys for Home" }),
+    );
+    await user.click(
+      dialog().getByRole("button", { name: "Remove ⇧⌘H from Home" }),
+    );
+    await user.click(dialog().getByRole("button", { name: "Done" }));
+
+    await user.keyboard("{Meta>}{Shift>}h{/Shift}{/Meta}");
+    expect(title()).toBe("Checkout speed");
+    await user.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
+    await atHome();
+    cleanup();
+    readKeymap();
+
+    await show("Checkout speed");
+    await user.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
+    await atHome();
+  });
+
+  it("should ask before keys are taken from something else, and give them back", async () => {
+    await show();
+    await pickSetting("Keyboard shortcuts…");
+    await add("Home");
+    await user.keyboard("{Meta>}n{/Meta}");
+    expect(
+      dialog().getByText("⌘N is used for “New” (Everywhere)."),
+    ).toBeTruthy();
+    expect(has("⌘N", "Home")).toBe(false);
+    await user.click(
+      dialog().getByRole("button", { name: "Use it here instead" }),
+    );
+    expect(has("⌘N", "Home")).toBe(true);
+    expect(has("⌘N", "New")).toBe(false);
+
+    await user.click(dialog().getByRole("button", { name: "Reset New" }));
+    expect(has("⌘N", "Home")).toBe(false);
+    expect(has("⌘N", "New")).toBe(true);
+  });
+
+  it("should refuse what macOS and writing need, and end with Escape alone", async () => {
+    await show();
+    await pickSetting("Keyboard shortcuts…");
+    await add("Home");
+    await user.keyboard("{Meta>}q{/Meta}");
+    expect(dialog().getByText("macOS uses ⌘Q itself.")).toBeTruthy();
+    await user.keyboard("k");
+    expect(dialog().getByText("K types a sign. Add ⌘ or ⌃.")).toBeTruthy();
+    expect(recorded()).toHaveLength(1);
+
+    await user.keyboard("{Escape}");
+    expect(recorded()).toEqual([]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should say where the keys still do something else, and reset all after a question", async () => {
+    await show();
+    await pickSetting("Keyboard shortcuts…");
+    await add("Push");
+    await user.keyboard("{Meta>}b{/Meta}");
+    expect(dialog().getByText("In a text, ⌘B still does “Bold”.")).toBeTruthy();
+
+    await user.click(dialog().getByRole("button", { name: "Reset all…" }));
+    expect(has("⌘B", "Push")).toBe(true);
+    await user.click(dialog().getByRole("button", { name: "Reset 1 action" }));
+    expect(has("⌘B", "Push")).toBe(false);
+  });
+
+  it("should hide the panels, and show them again", async () => {
+    await show("Checkout speed");
+    const contents = () => screen.queryByRole("region", { name: "Contents" });
+    expect(contents()).toBeTruthy();
+    await user.keyboard("{Meta>}{Shift>}{F12}{/Shift}{/Meta}");
+    expect(contents()).toBeNull();
+    await user.keyboard("{Meta>}{Shift>}{F12}{/Shift}{/Meta}");
+    expect(contents()).toBeTruthy();
+    await user.keyboard("{Meta>}[Digit1]{/Meta}");
+    expect(contents()).toBeNull();
+  });
+
+  it("should open the settings with ⌘,", async () => {
+    await show();
+    await user.keyboard("{Meta>},{/Meta}");
+    expect(screen.getByRole("menu", { name: "Settings" })).toBeTruthy();
   });
 });
 
@@ -539,6 +670,7 @@ describe("a project", () => {
       "Switch workspace",
       "Rename workspace",
       "AI access…",
+      "Keyboard shortcuts…",
       "Back and forward arrows",
       "Appearance",
       "Code theme",
