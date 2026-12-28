@@ -349,6 +349,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   room, so that the same lines stay at the same height.
 - **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
+- **The menu of code**, `components/code/codeMenu.ts`, opens with the right button and with ⇧F10, in a file and on both sides of a diff, in the place of the Mac's own. It has what the editor does
+  by keys already, and what is about the line only where it applies: a new action goes into `FilePage.tsx` or `DiffView.tsx`. The press puts the cursor there, unless it is on what is selected. "Paste" is the
+  web view's own command, so macOS asks once more, with a "Paste" of its own, before the page gets what another app copied. That stays: no command gives the page the clipboard.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
 - **One change is put back** where it is seen: from the mark beside its lines in the editor, which shows what stood there, with the arrow between the
