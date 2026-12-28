@@ -1,41 +1,60 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { createRef, useLayoutEffect, useRef, useState } from "react";
 import type { Stop } from "./history";
 
 /** How long a page may take until it is as high as it was, in milliseconds. */
 const PATIENCE = 1500;
 const keyOf = ({ projectId, itemId }: Stop) => `${projectId} ${itemId}`;
 
+/**
+ * Scrolls to where a person was in what was just drawn: at once, so that they never see it move, and again while it is too
+ * low for that. Whoever scrolls it meanwhile goes before. Gives what ends it early, and nothing once it is there.
+ */
+function scrollBack(box: HTMLElement, top: number, onEnd: () => void) {
+  const end = performance.now() + PATIENCE;
+  let reached = 0;
+  /** Whether it is there, or was tried for long enough. */
+  const scroll = () => {
+    box.scrollTop = top;
+    reached = box.scrollTop;
+    return Math.abs(reached - top) < 2 || performance.now() > end;
+  };
+  if (scroll()) return;
+
+  const listening = new AbortController();
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    listening.abort();
+    onEnd();
+  };
+  // What is in the page is read first, so it can be too low yet, and lower than it was.
+  let frame = requestAnimationFrame(function goOn() {
+    const lowest = Math.min(reached, box.scrollHeight - box.clientHeight);
+    const isMoved = box.scrollTop > reached + 1 || box.scrollTop < lowest - 1;
+    if (isMoved || scroll()) stop();
+    else frame = requestAnimationFrame(goOn);
+  });
+  const options = { capture: true, passive: true, signal: listening.signal };
+  for (const act of ["wheel", "pointerdown", "keydown"])
+    box.addEventListener(act, stop, options);
+  return stop;
+}
+
 /** How far each place was scrolled, for a person who comes back to it. `here` is what each side has, and `at` the side in use. */
 export function useKeptScroll(here: readonly Stop[], at: 0 | 1) {
   const tops = useRef(new Map<string, number>());
-  const first = useRef<HTMLDivElement>(null);
-  const second = useRef<HTMLDivElement>(null);
-  const [contentRefs] = useState([first, second] as const);
+  const [contentRefs] = useState(
+    () => [createRef<HTMLDivElement>(), createRef<HTMLDivElement>()] as const,
+  );
   const stop = useRef<() => void>(undefined);
+  /** Where the person goes back to with the next change of what is on screen. */
+  const asked = useRef<readonly [Stop, 0 | 1]>(undefined);
 
-  /** Scrolls to where the person was in a place, once it is drawn. What they do in it meanwhile goes before. */
-  const comeBackTo = (place: Stop, side: 0 | 1) => {
+  const comeTo = (place: Stop, side: 0 | 1) => {
     stop.current?.();
-    const box = contentRefs[side].current ?? first.current;
-    if (!box) return;
+    const box = contentRefs[side].current ?? contentRefs[0].current;
     const top = tops.current.get(keyOf(place)) ?? 0;
-    const end = performance.now() + PATIENCE;
-    let frame = requestAnimationFrame(function scroll() {
-      box.scrollTop = top;
-      // What is in the page is read first, so it can be too low yet.
-      if (Math.abs(box.scrollTop - top) < 2 || performance.now() > end)
-        return cancel();
-      frame = requestAnimationFrame(scroll);
-    });
-    const acts = ["wheel", "pointerdown", "keydown"] as const;
-    function cancel() {
-      cancelAnimationFrame(frame);
-      stop.current = undefined;
-      for (const act of acts) box!.removeEventListener(act, cancel, true);
-    }
-    stop.current = cancel;
-    for (const act of acts)
-      box.addEventListener(act, cancel, { capture: true, passive: true });
+    if (box)
+      stop.current = scrollBack(box, top, () => (stop.current = undefined));
   };
 
   // What goes from one side to the other, or is on both, is at the same place there.
@@ -48,7 +67,10 @@ export function useKeptScroll(here: readonly Stop[], at: 0 | 1) {
       (key, side) =>
         key !== last[side] && here[side].itemId && last.includes(key),
     );
-    if (side >= 0) comeBackTo(here[side], side as 0 | 1);
+    const back = asked.current;
+    asked.current = undefined;
+    if (side >= 0) comeTo(here[side], side as 0 | 1);
+    else if (back) comeTo(...back);
   });
 
   return {
@@ -67,6 +89,9 @@ export function useKeptScroll(here: readonly Stop[], at: 0 | 1) {
       });
     },
 
-    comeBackTo,
+    /** Scrolls to where the person was in a place, once the change that follows leads there. */
+    comeBackTo(place: Stop, side: 0 | 1) {
+      asked.current = [place, side];
+    },
   };
 }
