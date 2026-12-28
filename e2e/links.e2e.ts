@@ -151,6 +151,49 @@ describe("what a document leads to in the built app", () => {
     );
   });
 
+  it("should lead a strand of the cable to each card once the person wants one", async () => {
+    const choose = async (name: string) => {
+      await $("button[aria-label='Settings']").click();
+      await $(`.//*[@role="menuitem"][contains(., "Documents")]`).click();
+      await $(`.//*[@role="menuitem"][contains(., "${name}")]`).click();
+    };
+    await choose("Paper texture");
+    await choose("Cable to what it shows");
+    await $("svg[data-cable] path").waitForExist();
+
+    // Each strand ends beside the first line of its card, also while the cards are still reading.
+    await browser.waitUntil(() =>
+      browser.execute(() => {
+        const cable = document.querySelector("svg[data-cable]")!;
+        const { top } = cable.getBoundingClientRect();
+        const ends = [...cable.querySelectorAll("path[style]")]
+          .map((path) => / 66 (\S+)$/.exec(path.getAttribute("d")!)?.[1])
+          .flatMap((y) => (y === undefined ? [] : [Number(y)]))
+          .sort((one, other) => one - other);
+        const cards = [...document.querySelectorAll("main [data-knot]")];
+        return (
+          cards.length > 2 &&
+          ends.length === cards.length &&
+          cards.every((card, at) => {
+            const line = card.firstElementChild!.getBoundingClientRect();
+            return Math.abs(line.top + line.height / 2 - top - ends[at]) < 1.5;
+          })
+        );
+      }),
+    );
+    expect(
+      await browser.execute(
+        () =>
+          getComputedStyle(
+            document.querySelector("main article")!.parentElement!,
+          ).backgroundImage,
+      ),
+    ).toContain("smoothPaper");
+    await choose("Paper texture");
+    await choose("Cable to what it shows");
+    await expect($("svg[data-cable]")).not.toExist();
+  });
+
   it("should open what a card shows", async () => {
     await part("Payments").$("button=Payments").click();
 

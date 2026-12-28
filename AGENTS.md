@@ -236,6 +236,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. The person makes one of the other with "Show as link" and "Show as card", and `?as=link` in
   the address says that one alone stays a link. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
   of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `recordLinks.ts`, `LiveRecord.tsx` and `rowOf` in `LinkPicker.tsx`.
+- **The look of a document**: its name and its headings are in Bricolage Grotesque, `--font-display`, and everything else in the window is in Inter. Whoever draws a text gives it
+  the size of its headings, `--heading-size`, so a panel, a comment and a card keep small ones. Two things are off until the person turns them on in the menu of the gear, for
+  all documents on this Mac: the texture of smooth paper, `--ground-document`, and the cable.
+- **The cable** down the side of a document has a strand for each live part, in the colour of its kind, which leaves it where that part stands, `features/live/Cable.tsx`. `strands.ts` works out
+  the way of each one. It is decoration: it says nothing that the text does not, no screen reader reads it, and it is not there where the page is narrow.
 - **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
@@ -441,7 +446,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **The buttons of a form, a dialog or an empty panel** stand in `components/Buttons.tsx`: at both ends, the main one last, at the
   right, and "Cancel" or what does more at the left. In a narrow place they fill the width, one alone too. A `Banner` does the same with its own.
 - **The app is dark or light**, or as the Mac is. The person chooses it in the menu of the gear, and it is dark until then.
-  `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`. `public/firstTheme.js` does the same
+  `components/appearance.ts` keeps the choice on this Mac and writes it on the page as `data-theme`, beside what the person chose for documents. `public/firstTheme.js` does the same
   before the first drawing, so that no launch flashes in the other theme. No component asks for the
   theme but the terminal, which takes its colours as values, and the icons of files, some of which have a light picture.
 - **A theme of code** is chosen beside it, `data-code`: Strander's own, or one that many know, each for a dark and for a light app.

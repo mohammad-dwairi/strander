@@ -12,20 +12,22 @@
   margin: 0 0 12px;
 }
 
+/* Whoever draws a text says how its headings look, where they have more room than in a panel. */
 .text :is(h2, h3) {
   color: var(--text-strong);
+  font-family: var(--heading-font, inherit);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .text h2 {
   margin-bottom: 6px;
-  font-size: 17px;
+  font-size: var(--heading-size, 17px);
 }
 
 .text h3 {
   margin-bottom: 4px;
-  font-size: 15px;
+  font-size: var(--subheading-size, 15px);
 }
 
 .text h2:not(:first-child) {

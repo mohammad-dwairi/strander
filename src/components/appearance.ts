@@ -23,11 +23,20 @@ export type CodeTheme = (typeof codeThemes)[number]["id"];
 export interface Appearance {
   readonly theme: Theme;
   readonly codeTheme: CodeTheme;
+  /** Whether documents have the grain of smooth paper. */
+  readonly hasTexture: boolean;
+  /** Whether documents have a cable at their side, with a strand to each thing that they show. */
+  readonly hasCable: boolean;
 }
 
 /** `public/firstTheme.js` reads it too, before the page is there. */
 const THEME = "theme";
 const CODE_THEME = "code-theme";
+const TEXTURE = "document-texture";
+const CABLE = "document-cable";
+
+/** What a person turns on or leaves off, and what is off until they do. */
+const switches = [{ id: "off" }, { id: "on" }] as const;
 
 function kept<Id extends string>(
   key: string,
@@ -44,6 +53,8 @@ function kept<Id extends string>(
 const read = (): Appearance => ({
   theme: kept(THEME, themes),
   codeTheme: kept(CODE_THEME, codeThemes),
+  hasTexture: kept(TEXTURE, switches) === "on",
+  hasCable: kept(CABLE, switches) === "on",
 });
 
 let appearance = read();
@@ -67,12 +78,14 @@ export function showProjectColour(colour?: string) {
 const isLight = () => root.dataset.theme === "light";
 
 function show() {
-  const { theme, codeTheme } = appearance;
+  const { theme, codeTheme, hasTexture, hasCable } = appearance;
   const isMacLight = () =>
     window.matchMedia("(prefers-color-scheme: light)").matches;
   root.dataset.theme =
     theme === "system" ? (isMacLight() ? "light" : "dark") : theme;
   root.dataset.code = codeTheme;
+  root.toggleAttribute("data-texture", hasTexture);
+  root.toggleAttribute("data-cable", hasCable);
   for (const listener of listeners) listener();
 }
 
@@ -91,6 +104,8 @@ function choose(change: Partial<Appearance>) {
   try {
     localStorage.setItem(THEME, appearance.theme);
     localStorage.setItem(CODE_THEME, appearance.codeTheme);
+    localStorage.setItem(TEXTURE, appearance.hasTexture ? "on" : "off");
+    localStorage.setItem(CABLE, appearance.hasCable ? "on" : "off");
   } catch {
     // Storage that is refused or full changes only what the next launch looks like.
   }
@@ -98,6 +113,8 @@ function choose(change: Partial<Appearance>) {
 
 export const chooseTheme = (theme: Theme) => choose({ theme });
 export const chooseCodeTheme = (codeTheme: CodeTheme) => choose({ codeTheme });
+export const chooseTexture = (hasTexture: boolean) => choose({ hasTexture });
+export const chooseCable = (hasCable: boolean) => choose({ hasCable });
 
 export const useAppearance = () =>
   useSyncExternalStore(onThemeChange, () => appearance);

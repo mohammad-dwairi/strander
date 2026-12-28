@@ -65,6 +65,7 @@ export function LiveRecord({
       return (
         <Part
           {...at}
+          knot={`mark-${project?.colour ?? "workspace"}`}
           icon={
             <Mark
               name={project?.details.name ?? title}
@@ -101,7 +102,11 @@ export function LiveRecord({
       );
     case "item":
       return (
-        <Part {...at} icon={<KindIcon kind={what.kind} />}>
+        <Part
+          {...at}
+          knot={`kind-${what.kind}`}
+          icon={<KindIcon kind={what.kind} />}
+        >
           <div data-kind={what.kind} className={styles.item}>
             {/* What it shows can lead back to this document, and its files can be those of another project. */}
             <LiveContext value={undefined}>
@@ -119,7 +124,7 @@ export function LiveRecord({
   }
 }
 
-type OfTracker = Omit<PartProps, "icon" | "children"> & {
+type OfTracker = Omit<PartProps, "icon" | "knot" | "children"> & {
   readonly tracker: TrackerAt;
 };
 
@@ -135,6 +140,7 @@ function LiveTicket({
   return (
     <Part
       {...part}
+      knot="kind-tracker"
       fact={
         <>
           {fact}
@@ -152,6 +158,7 @@ function LiveTracker({ tracker, fact, ...part }: OfTracker) {
   return (
     <Part
       {...part}
+      knot="kind-tracker"
       icon={<TrackerIcon />}
       fact={
         <>

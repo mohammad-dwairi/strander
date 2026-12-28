@@ -1,4 +1,5 @@
 import { Banner } from "../../components/Banner";
+import { Cable } from "../live/Cable";
 import { useFreshParts } from "../agents/AgentWork";
 import type { ItemOfPlace } from "../../ipc/types/ItemOfPlace";
 import { errorWords } from "../words";
@@ -17,15 +18,18 @@ export function ItemPage({ place, writings }: ItemPageProps) {
   const fresh = useFreshParts(place.id);
   const { writing, failure, onRetry } = useWriting(place, writings);
   return (
-    <article className={styles.page}>
-      {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}
-      {writing && (
-        <ItemForm
-          draft={writing.draft}
-          fresh={fresh}
-          onChange={(draft) => writings.change(place.id, draft)}
-        />
-      )}
-    </article>
+    <div className={styles.ground}>
+      <article data-kind={writing?.draft.content.kind} className={styles.page}>
+        <Cable />
+        {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}
+        {writing && (
+          <ItemForm
+            draft={writing.draft}
+            fresh={fresh}
+            onChange={(draft) => writings.change(place.id, draft)}
+          />
+        )}
+      </article>
+    </div>
   );
 }
