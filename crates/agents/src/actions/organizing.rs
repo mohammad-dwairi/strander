@@ -6,7 +6,7 @@ use strander_core::records::{
     MOST_REMINDERS, Project, ProjectDetails, RecordError, Records, Reminder, ReminderDetails,
     Whereabouts,
 };
-use strander_core::values::{Day, Id};
+use strander_core::values::{Day, DayTime, Id};
 
 use crate::access::is_of;
 
@@ -197,6 +197,7 @@ pub(super) async fn create_reminder(
     let details = ReminderDetails {
         text: line("text", &takes.text)?,
         day: day("day", &takes.day)?,
+        time: time(takes.time.as_deref().unwrap_or_default())?,
     };
     let reminder = records
         .create_reminder(workspace, Id::new(), details)
@@ -219,6 +220,9 @@ pub(super) async fn change_reminder(
     }
     if let Some(given) = &takes.day {
         details.day = day("day", given)?;
+    }
+    if let Some(given) = &takes.time {
+        details.time = time(given)?;
     }
     let is_done = takes.is_done.unwrap_or(reminder.done_at.is_some());
     let reminder = records
@@ -247,6 +251,7 @@ pub(super) fn describe_reminder(reminder: &Reminder) -> Value {
         "id": reminder.id,
         "text": reminder.details.text,
         "day": reminder.details.day,
+        "time": reminder.details.time,
         "is_done": reminder.done_at.is_some(),
         "revision": reminder.revision,
     })
@@ -475,6 +480,18 @@ async fn top_of(records: &Records, at: Place) -> Result<WorkPlace, Refusal> {
 
 fn optional(field: &str, given: Option<&str>) -> Result<Option<Id>, Refusal> {
     given.map(|given| place::id(field, given)).transpose()
+}
+
+/// The time that an app gave, or none for an empty text.
+fn time(given: &str) -> Result<Option<DayTime>, Refusal> {
+    if given.is_empty() {
+        return Ok(None);
+    }
+    Refusal::of(
+        "time",
+        DayTime::parse(given).ok_or("it is no time such as 09:30, from 00:00 to 23:59"),
+    )
+    .map(Some)
 }
 
 pub(super) fn day(field: &str, given: &str) -> Result<Day, Refusal> {

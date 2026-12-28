@@ -32,6 +32,8 @@ tauri-plugin-log = "2"
 tauri-plugin-wdio-webdriver = { version = "2.0.0", optional = true }
 tauri-plugin-window-state = "2.5.1"
 tokio = { version = "1", features = ["macros", "sync", "time"] }
+thiserror = "2"
+time = "0.3"
 ts-rs = { version = "12", features = ["serde-json-impl"] }
 # The view that runs the code of a page of HTML. Tauri has the same one, and knows nothing of this view.
 wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }
@@ -47,6 +49,7 @@ block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSApplication", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation", "objc2-uniform-type-identifiers"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSError", "NSNotification", "NSObject", "NSOperation", "NSString", "NSURL"] }
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "bitflags", "block2", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationSound", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-app-kit", "WKContentRuleList", "WKContentRuleListStore", "WKPreferences", "WKUserContentController", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
 

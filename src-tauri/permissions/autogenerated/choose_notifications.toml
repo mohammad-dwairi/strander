@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-choose-notifications"
+description = "Enables the choose_notifications command without any pre-configured scope."
+commands.allow = ["choose_notifications"]
+
+[[permission]]
+identifier = "deny-choose-notifications"
+description = "Denies the choose_notifications command without any pre-configured scope."
+commands.deny = ["choose_notifications"]

@@ -53,6 +53,7 @@ crates/core/        strander-core: everything Strander does without a window. It
   src/local/        files, written atomically
   src/terminals/    the terminals, each with the person's shell
   src/pages.rs      what a page of HTML becomes when it is drawn or saved, and a copy of a document: one sealed file, with the look in `pages/`
+  src/notices.rs    which reminders are due by the clock of the Mac, which were told, and what the person wants to be told of
   src/logging/      the log's lines, their masking and their limits
   src/values.rs     values that hold their own rule, such as an id or a line of text
 crates/agents/      strander-agents: what AI apps on this Mac may do here, without a window
@@ -72,6 +73,8 @@ src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates a window, locked
   src/windows.rs    the windows beside each other, and what the page of each is told of the others
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
+  src/notifications.rs  the notifications: when each is shown, and what a press on one does
+    notifications/mac.rs  those of macOS
   src/closing.rs    what it means on a Mac to close the window: it is hidden, and the app goes on
   src/quitting.rs   the question before a quit on a Mac, while a program runs in a terminal
   src/folder_choice.rs  the one for the folder of a codebase
@@ -81,6 +84,7 @@ src-tauri/          the app crate: the window and the commands
   src/commands/     the commands, one file per area
   src/bin/strander-mcp.rs  the helper as a program beside the app, one line around `crates/mcp`
   build.rs          every command, by name
+  Info.plist        what macOS is told of the app beside what Tauri writes: that it is not to be slowed while its window is hidden
   capabilities/     what the window may call
   icons/            the icon of the app: `icon.svg`, and what `pnpm tauri icon` makes of it for each size
 src/                the page
@@ -164,9 +168,17 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there. An app that knows
   no skills gets the same texts from `read_guide`, the one tool that the helper answers by itself: it says nothing of the person, so no approval is needed. These are Strander's own.
   A feature that an app has to know how to use brings its guide with it, in the skill of its area rather than in a new one.
-- **A reminder** is one line of text with a day, for the person alone, so it is in Personal. The "+" of the contents makes one from anywhere. It has no time, and nothing notifies. The core
+- **A reminder** is one line of text with a day, for the person alone, so it is in Personal. The "+" of the contents makes one from anywhere. It can have a time. The core
   keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
   it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
+- **A reminder notifies** at its time, and at 9:00 when it has none, `crates/core/src/notices.rs`. Strander has to be open for it, which it is on a Mac after its window was closed. What came due while it was not, or while
+  the Mac slept, is told once at the next look, and several at once are one notification. A time that was over already when it was set is told by nobody. What was told is kept on this Mac,
+  `notifications.json`, and not in the records. The core notifies and never a page, so several windows say it once. "Done" and "In 1 hour" are on it.
+- **An AI app that waits** for the person, because it asks to be allowed or asks something, notifies when no window of Strander is in front. When macOS does not let Strander notify, the icon in the Dock bounces once.
+- **macOS asks whether Strander may notify** when there is something for it: once the first reminder is set, an app waits, or the person turns one of the two on in the menu of the gear. Where it refused, that menu, Home
+  of Personal and the dialog of a new reminder say so. Only an app that is signed as a whole can notify, so every build is, at least by itself, `signingIdentity` in `tauri.conf.json`. What is started outside of
+  a bundle, as by `pnpm tauri dev`, has no notifications, and no control for them.
+- **What a notification leads to** reaches the page with the news of its window, `shows` in `windows.rs`, once. A new kind goes into `Shown` there and into `show` in `Frame.tsx`.
 - **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight in a
   project, from the second one on.
   Home has no tab but a button in the title bar. `app/usePlaces.ts` holds what is open in each, so that a person comes back to where they left it. The
@@ -674,6 +686,8 @@ the browser for a page of GitHub.
 - Personal is closed to every app until the person opens it to that one, and an approval from before there was Personal does not open it. An app without it is told
   nothing of what is in it, neither a name nor that an id is there: not in a list, a search, an overview, Activity or what is on screen. It is told only that there is Personal, and how the person can open it.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
+- A notification of an AI app names the app and never what it asks, and one can be on a locked screen. One of a reminder has its text, because it is the person's own. The text of neither gets into the log. A press on
+  one opens Strander, and "Done" and "In 1 hour" change that reminder alone. Nothing is allowed, answered or started from one.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
 - What an app says of a canvas is worked out by the page's own code, in `crates/board`, so that both put things in the same places. It runs in
   QuickJS, an engine compiled into the core that knows the language alone: no file, network, process or command. The code is that of this

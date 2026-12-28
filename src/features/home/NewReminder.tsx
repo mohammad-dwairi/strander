@@ -2,9 +2,12 @@ import { useState } from "react";
 import { v7 as newId } from "uuid";
 import { DayMenu } from "../../components/DayMenu";
 import { Dialog } from "../../components/Dialog";
-import { TextField } from "../../components/Fields";
+import { TextField, TimeField } from "../../components/Fields";
+import { typedTime } from "../../components/time";
+import { useNotifications } from "../notifications/queries";
+import { silenceWords, whenWords } from "../notifications/words";
 import { errorWords } from "../words";
-import { dayName, dayOf, nearDays } from "./days";
+import { clockOf, dayName, dayOf, nearDays } from "./days";
 import styles from "./NewReminder.module.css";
 import { useCreateReminder } from "./queries";
 
@@ -28,6 +31,13 @@ export function NewReminder({
   const [text, setText] = useState("");
   const today = dayOf(now);
   const [day, setDay] = useState(today);
+  const [typed, setTyped] = useState(() => typedTime());
+  const notifications = useNotifications();
+  const help =
+    notifications?.standing === "unavailable"
+      ? undefined
+      : (silenceWords(notifications) ??
+        whenWords({ day, time: typed.time }, { today, clock: clockOf(now) }));
   const { mutate, isPending, error } = useCreateReminder();
   return (
     <Dialog
@@ -40,7 +50,11 @@ export function NewReminder({
           {
             workspaceId: personalId,
             id,
-            details: { text: text.trim(), day: day < today ? today : day },
+            details: {
+              text: text.trim(),
+              day: day < today ? today : day,
+              time: typed.time ?? null,
+            },
           },
           { onSuccess: onClose },
         )
@@ -68,6 +82,7 @@ export function NewReminder({
           {dayName(day, today)}
         </DayMenu>
       </div>
+      <TimeField typed={typed} onType={setTyped} help={help} />
       {!isThere && (
         <p className={styles.where}>It will be on Home of Personal.</p>
       )}

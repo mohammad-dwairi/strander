@@ -19,7 +19,7 @@ fn should_create_finish_list_and_delete_a_reminder() {
     let window = open(&app);
     let personal = personal(&window);
     let call = |command: &str, args: Value| call(&window, command, at(&personal, args));
-    let details = json!({"text": "Ask Lena", "day": "2027-01-11"});
+    let details = json!({"text": "Ask Lena", "day": "2027-01-11", "time": "09:30"});
 
     let created = call(
         "create_reminder",
@@ -50,6 +50,7 @@ fn should_refuse_a_day_that_is_not_there_and_a_text_of_two_lines() {
         json!({"text": "Ask Lena", "day": "tomorrow"}),
         json!({"text": "Ask Lena\nand Omar", "day": "2027-01-11"}),
         json!({"text": " ", "day": "2027-01-11"}),
+        json!({"text": "Ask Lena", "day": "2027-01-11", "time": "24:00"}),
     ] {
         let args = at(&personal, json!({"id": REMINDER, "details": details}));
 

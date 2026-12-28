@@ -7,6 +7,8 @@ edition.workspace = true
 [dependencies]
 atomic-write-file = "0.3"
 base64 = "0.22"
+# The zone of the Mac, which `time` does not read while other threads run.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 ignore = "0.4.35"
 log = "0.4"
 portable-pty = "0.9.0"

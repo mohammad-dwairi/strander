@@ -11,6 +11,7 @@ use tauri::{Manager, Runtime};
 use apps::Apps;
 use files::Files;
 use folder_choice::FolderChoice;
+use notifications::Notifications;
 use web::Browser;
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -32,6 +33,7 @@ pub mod folder_choice;
 pub mod logging;
 #[cfg(target_os = "macos")]
 mod menu;
+pub mod notifications;
 mod nowhere;
 pub mod pages;
 mod printing;
@@ -101,7 +103,9 @@ pub fn run() {
             app.manage(github());
             app.manage(Browser::of_system());
             app.manage(Apps::of_system());
+            app.manage(Notifications::of_system(&data_folder, app.handle()));
             window::open_all(app.handle(), &data_folder)?;
+            notifications::start(app.handle());
             Ok(())
         })
         .build(context())

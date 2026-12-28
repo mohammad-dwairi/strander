@@ -56,6 +56,8 @@ const HAS_PAGES: u32 = 17;
 const HAS_LOOKS: u32 = 18;
 /// The first version in which that look says how wide it is.
 const HAS_WIDTHS: u32 = 20;
+/// The first version in which a reminder can have a time.
+const HAS_TIMES: u32 = 21;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -133,6 +135,12 @@ async fn check_width(records: &Records) {
     );
 }
 
+async fn fill_time(records: &Records) {
+    let what = details(json!({"text": "Ask Lina", "day": "2027-01-11", "time": "15:30"}));
+    let change = records.change_reminder(personal(records).await, id(TO_DO), 1, what, false);
+    change.await.unwrap();
+}
+
 /// One thing of every kind, and a change of most kinds.
 async fn fill(records: &Records) {
     let (acme, project) = (id(ACME), Some(id(PROJECT)));
@@ -190,6 +198,7 @@ async fn fill(records: &Records) {
     fill_page(records).await;
     fill_look(records).await;
     fill_width(records).await;
+    fill_time(records).await;
 }
 
 async fn fill_announcements(records: &Records) {
@@ -517,10 +526,22 @@ async fn check(records: &Records, version: u32) {
     let reminder =
         |of: usize| to_value(reminders.iter().find(|r| r.id == id(of)).unwrap()).unwrap();
     let (to_do, done) = (reminder(TO_DO), reminder(DONE));
-    assert_eq!(
-        to_do["details"],
-        json!({"text": "Ask Lina", "day": "2027-01-11"})
+    let (revision, time) = if version < HAS_TIMES {
+        (1, Value::Null)
+    } else {
+        (2, json!("15:30"))
+    };
+    has(
+        &to_do,
+        &json!({"revision": revision, "details": {"text": "Ask Lina", "day": "2027-01-11", "time": time}}),
     );
+    has(
+        &done,
+        &json!({"revision": 2, "details": {"text": "Pay the rent", "day": "2027-01-11", "time": null}}),
+    );
+    if version < HAS_TIMES {
+        fill_time(records).await;
+    }
     assert!(to_do["doneAt"].is_null() && done["doneAt"].is_string());
 
     if version >= HAS_TRACKERS {
@@ -606,7 +627,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_WIDTHS).await;
+    check(&records, HAS_TIMES).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

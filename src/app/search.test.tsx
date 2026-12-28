@@ -101,6 +101,7 @@ beforeEach(() => {
         return null;
       case "list_codebases":
         return codebases;
+      case "read_notifications":
       case "watch_agents":
         return new Promise(() => {});
       case "list_items":

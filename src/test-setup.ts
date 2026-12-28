@@ -8,6 +8,12 @@ if (typeof Range === "function") {
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 }
 
+// Nor does it scroll or move anything.
+if (typeof Element === "function") {
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.animate = () => ({}) as Animation;
+}
+
 afterEach(() => {
   cleanup();
   // Without it, the commands one test mocks would answer the next. A test that runs in Node has no window to clear.

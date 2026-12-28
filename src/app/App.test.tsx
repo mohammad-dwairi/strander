@@ -529,6 +529,7 @@ describe("the menu of the workspaces", () => {
     await user.click(screen.getByRole("button", { name: "New" }));
     await user.click(screen.getByRole("menuitem", { name: "New reminder" }));
     expect(screen.getByText("It will be on Home of Personal.")).toBeTruthy();
+    expect(field("Time")).toBeTruthy();
     await expectAccessible();
     await user.type(field("What to think of"), " Call the bank {Enter}");
 
@@ -536,7 +537,7 @@ describe("the menu of the workspaces", () => {
     expect(created).toEqual([
       expect.objectContaining({
         workspaceId: personal.id,
-        details: expect.objectContaining({ text: "Call the bank" }),
+        details: expect.objectContaining({ text: "Call the bank", time: null }),
       }),
     ]);
     expect(title()).toBe("Acme");
