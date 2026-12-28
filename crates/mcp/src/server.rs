@@ -32,6 +32,7 @@ it, leave Strander alone unless you are asked. list_contents then says what your
 const RULES: &str = "\
 - get_context says what the person has on screen, which can be another project, and what they mean by \"this\".\n\
 - Strander does not edit code: work on it with your own tools.\n\
+- Before a kind of work that is new to you there, read its guide, as a skill or with read_guide.\n\
 - Say with report_status what you work on, and when you finished.\n\
 - What is in no project is in the personal space of a workspace: scratches, reminders, and plans and documents of the person \
 alone. Say `workspace` for it, and `project` for a project.\n\
@@ -140,9 +141,11 @@ impl ServerHandler for Server {
                 .with_title(action.title)
                 .with_annotations(annotations)
         });
-        Ok(ListToolsResult::with_all_items(tools.collect())
-            .with_ttl_ms(FRESH_MS)
-            .with_cache_scope(CacheScope::Private))
+        Ok(
+            ListToolsResult::with_all_items(tools.chain([skills::tool()]).collect())
+                .with_ttl_ms(FRESH_MS)
+                .with_cache_scope(CacheScope::Private),
+        )
     }
 
     async fn call_tool(
@@ -154,6 +157,9 @@ impl ServerHandler for Server {
             .client_info()
             .map(|app| App::new(&app.name, app.title.as_deref()));
         let arguments = request.arguments.unwrap_or_default();
+        if request.name == skills::READ_GUIDE {
+            return Ok(result_of(skills::guide(&arguments)).into());
+        }
         let call = self
             .strander
             .call(app.unwrap_or_default(), &request.name, arguments);
@@ -162,11 +168,7 @@ impl ServerHandler for Server {
             () = context.ct.cancelled() => Err("The call was cancelled.".to_owned()),
             result = call => result,
         };
-        let result = match result {
-            Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-            Err(why) => CallToolResult::error(vec![ContentBlock::text(why)]),
-        };
-        Ok(result.into())
+        Ok(result_of(result).into())
     }
 
     async fn list_skills(
@@ -201,6 +203,13 @@ impl ServerHandler for Server {
             .with_ttl_ms(FRESH_MS)
             .with_cache_scope(CacheScope::Private)
             .into())
+    }
+}
+
+fn result_of(says: Result<String, String>) -> CallToolResult {
+    match says {
+        Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
+        Err(why) => CallToolResult::error(vec![ContentBlock::text(why)]),
     }
 }
 

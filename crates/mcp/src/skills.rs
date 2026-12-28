@@ -1,8 +1,15 @@
 //! The skills that Strander brings to an app: how to do a whole piece of work with its actions. Each is a folder of `skills/`
 //! and is built in, so an app always has the ones that fit the actions beside them. An app that knows no skills has the actions
-//! all the same, so nothing depends on one.
+//! all the same, and gets the same texts from [`READ_GUIDE`], which the helper answers by itself.
 
-use rmcp::model::{Skill, SkillFrontmatter, SkillResource, SkillResources};
+use std::sync::Arc;
+
+use rmcp::model::{Skill, SkillFrontmatter, SkillResource, SkillResources, Tool, ToolAnnotations};
+use serde_json::{Map, Value, json};
+
+/// The tool with which an app reads a skill that knows no skills, such as Codex or a session of Claude Code without a window. It
+/// tells nothing of the person, so nobody has to allow it, and it is there while Strander is closed.
+pub(crate) const READ_GUIDE: &str = "read_guide";
 
 struct Source {
     name: &'static str,
@@ -18,13 +25,16 @@ macro_rules! sources {
     };
 }
 
-const SOURCES: [Source; 6] = sources![
+const SOURCES: [Source; 9] = sources![
     "draw-on-canvas",
+    "find-your-way",
     "plan-the-work",
     "plan-to-tickets",
     "review-pull-request",
+    "use-trackers",
     "work-as-a-team",
-    "work-on-ticket"
+    "work-on-ticket",
+    "write-documents"
 ];
 
 pub(crate) fn all() -> Vec<Skill> {
@@ -35,6 +45,48 @@ pub(crate) fn all() -> Vec<Skill> {
 pub(crate) fn find(uri: &str) -> Option<(Skill, &'static str)> {
     let source = SOURCES.iter().find(|source| source.uri() == uri)?;
     Some((source.skill(), source.text))
+}
+
+/// [`READ_GUIDE`] as an app is told of it, with what each guide is for.
+pub(crate) fn tool() -> Tool {
+    let title = "Read how to do something in Strander";
+    let guides: Vec<_> = (SOURCES.iter())
+        .map(|source| format!("- {}: {}", source.name, source.description()))
+        .collect();
+    let description = format!(
+        "Reads one of the guides of Strander, which say how to do a kind of work well with its actions. Read the one that fits \
+         before you begin, unless you have it as a skill already.\n{}",
+        guides.join("\n")
+    );
+    let names: Vec<_> = SOURCES.iter().map(|source| source.name).collect();
+    let takes = json!({
+        "type": "object",
+        "properties": { "guide": { "type": "string", "enum": names, "description": "The name of the guide." } },
+        "required": ["guide"],
+        "additionalProperties": false,
+    });
+    let Value::Object(takes) = takes else {
+        unreachable!("it is an object")
+    };
+    let annotations = ToolAnnotations::with_title(title)
+        .read_only(true)
+        .destructive(false)
+        .open_world(false);
+    Tool::new(READ_GUIDE, description, Arc::new(takes))
+        .with_title(title)
+        .with_annotations(annotations)
+}
+
+/// The guide that is asked for, without the lines at its top, which are for an app that knows skills.
+pub(crate) fn guide(arguments: &Map<String, Value>) -> Result<String, String> {
+    let name = arguments.get("guide").and_then(Value::as_str);
+    let source = SOURCES.iter().find(|source| Some(source.name) == name);
+    let text = source.and_then(|source| source.text.splitn(3, "---\n").nth(2));
+    text.map(|text| text.trim_start().to_owned())
+        .ok_or_else(|| {
+            let names: Vec<_> = SOURCES.iter().map(|source| source.name).collect();
+            format!("`guide` is one of these: {}.", names.join(", "))
+        })
 }
 
 impl Source {
@@ -107,7 +159,11 @@ mod tests {
 
     #[test]
     fn should_name_nothing_that_the_actions_do_not_have() {
-        let mut known = HashSet::from(["working".to_owned(), "finished".to_owned()]);
+        let mut known = HashSet::from([
+            "working".to_owned(),
+            "finished".to_owned(),
+            "not_read".to_owned(),
+        ]);
         for action in actions::all() {
             known.insert(action.name.to_owned());
             known.extend(
