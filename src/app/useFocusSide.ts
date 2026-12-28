@@ -1,25 +1,59 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
-/**
- * Moves the focus to the side in use, once a change of it is drawn and a menu that closes has given the focus back to where
- * it was. It goes to the text there when the person asked to go on in it, and else to the page around that.
- */
+/** What a person does that says where they want to be. */
+const ACTS = ["pointerdown", "contextmenu", "keydown"] as const;
+
+/** Moves the focus to a side of the page. */
 export function useFocusSide(
   sides: readonly RefObject<HTMLElement | null>[],
   at: 0 | 1,
 ) {
   const used = useRef(at);
+  const waiting = useRef<AbortController>(undefined);
+  const focusUsed = () =>
+    sides[used.current].current?.focus({ preventScroll: true });
   useLayoutEffect(() => {
     used.current = at;
-  }, [at]);
-  return (isToWrite = false) =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const element = sides[used.current].current;
-        const text =
-          isToWrite &&
-          element?.querySelector<HTMLElement>("[contenteditable=true]");
-        (text || element)?.focus({ preventScroll: true });
-      }),
-    );
+    if (!waiting.current || waiting.current.signal.aborted) return;
+    focusUsed();
+    // A menu that is gone gives the focus back only when nothing has it. So all is done, unless one is still there.
+    if (!document.querySelector("[role=menu]")) waiting.current.abort();
+  });
+  useEffect(() => () => waiting.current?.abort(), []);
+
+  return {
+    /**
+     * Goes to the side in use, together with a change of it. A menu that takes longer to close brings the focus back to
+     * what opened it, so it goes there once more after that. What the person does meanwhile goes before: they can be in a
+     * text or in another menu by then, which would lose it.
+     */
+    focusSide() {
+      waiting.current?.abort();
+      const wait = new AbortController();
+      const { signal } = wait;
+      waiting.current = wait;
+      for (const act of ACTS)
+        window.addEventListener(act, () => wait.abort(), {
+          capture: true,
+          signal,
+        });
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (signal.aborted) return;
+          wait.abort();
+          focusUsed();
+        }),
+      );
+    },
+
+    /** Goes on in the text of a side that is on screen, at once, so that the next key is typed there. */
+    writeIn(side: 0 | 1) {
+      waiting.current?.abort();
+      const element = sides[side].current;
+      const text = element?.querySelector<HTMLElement>(
+        "[contenteditable=true]",
+      );
+      (text ?? element)?.focus({ preventScroll: true });
+    },
+  };
 }

@@ -1,5 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,7 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Item } from "../ipc/types/Item";
 import type { ItemChange } from "../ipc/types/ItemChange";
 import type { ItemOfPlace } from "../ipc/types/ItemOfPlace";
@@ -171,6 +172,34 @@ async function openBoth() {
   await waitFor(() => expect(right()).toEqual(["Paxos*"]));
 }
 
+/** Draws nothing more until it is told to, as on a Mac that has a lot to do. */
+function holdFrames() {
+  const held = new Map<number, FrameRequestCallback>();
+  const holding = [
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((draw) => {
+      // No id of a real frame is below zero.
+      const id = -1 - held.size;
+      held.set(id, draw);
+      return id;
+    }),
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      if (held.has(id)) held.set(id, () => {});
+    }),
+  ];
+  return () => {
+    for (const one of holding) one.mockRestore();
+    act(() => held.forEach((draw) => draw(performance.now())));
+    // What was drawn can ask for one more frame.
+    return act(
+      () =>
+        new Promise<void>((drawn) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => drawn())),
+        ),
+    );
+  };
+}
+afterEach(() => vi.restoreAllMocks());
+
 describe("two sides of the page", () => {
   it("should each have tabs of their own, one of them in use", async () => {
     await openBoth();
@@ -243,6 +272,58 @@ describe("two sides of the page", () => {
       expect(content.kind === "document" && content.text).toContain("Three.");
     });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("should keep what is pasted before the split is drawn", async () => {
+    await openProject();
+    const draw = holdFrames();
+    await pick("Split right", "Raft");
+    await waitFor(() => expect(right()).toEqual(["Raft*"]));
+    const text = side("right").getByRole("textbox", { name: "Text" });
+    await user.click(text);
+    await draw();
+    expect(document.activeElement).toBe(text);
+    await user.paste("One. ");
+    expect(text.textContent).toBe("One. Raft.");
+    await waitFor(() =>
+      expect(saved.at(-1)?.details.content).toMatchObject({
+        text: "One. Raft.",
+      }),
+    );
+  });
+
+  it("should leave a menu open that is opened before the split is drawn", async () => {
+    await openProject();
+    await user.click(await row("Paxos"));
+    const draw = holdFrames();
+    await pick("Split and move right", "Paxos");
+    await waitFor(() => expect(right()).toEqual(["Paxos*"]));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: within(
+        screen.getByRole("navigation", { name: "Tabs at the left" }),
+      ).getByRole("button", { name: "Raft" }),
+    });
+    await screen.findByRole("menuitem", { name: "Close the split" });
+    await draw();
+    await user.click(screen.getByRole("menuitem", { name: "Close the split" }));
+    await waitFor(() => expect(isSplit()).toBeNull());
+  });
+
+  it("should take the focus to the side that is made", async () => {
+    await openBoth();
+    await waitFor(() =>
+      expect(document.activeElement!.closest("[role=region]")).toBe(isSplit()),
+    );
+  });
+
+  it("should take the next key in the text of the other side", async () => {
+    await openBoth();
+    fireEvent.keyDown(window, { key: "Tab", code: "Tab", altKey: true });
+    // Without a wait, because a person does not wait either.
+    expect(document.activeElement).toBe(
+      side("left").getByRole("textbox", { name: "Text" }),
+    );
   });
 
   it("should lead back and forward to where something was", async () => {
