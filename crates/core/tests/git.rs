@@ -429,6 +429,8 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
     repository.commit_read(&signed).await.unwrap();
     let file = repository.file_of_commit(&signed, &way("main.rs")).await;
     assert!(file.unwrap().after.is_some());
+    let blame = repository.blame(&signed, &way("main.rs")).await.unwrap();
+    assert_eq!(blame.parts.len(), 1);
 
     assert_eq!(state.changes.len(), 2);
     let ran = fs::read_to_string(&mark);
@@ -928,4 +930,33 @@ async fn should_start_a_branch_at_a_commit() {
         fs::read_to_string(folder.join("main.rs")).unwrap(),
         "fn main() {}\n"
     );
+}
+
+#[tokio::test]
+async fn should_say_which_commit_wrote_each_line_also_under_another_name() {
+    let disk = Disk::new();
+    let folder = disk.empty("shop");
+    commit_past(&folder, "main.rs", "one\ntwo\nthree\nfour\nfive\n");
+    git(&folder, &["mv", "main.rs", "a *.rs"]);
+    git(&folder, &["commit", "-m", "Move"]);
+    commit_past(&folder, "a *.rs", "one\n2\nthree\nfour\nfive\n");
+    // What is not committed is nobody's.
+    fs::write(folder.join("a *.rs"), "mine\n").unwrap();
+    let repository = at(&folder);
+    let (first, last) = (hash(&folder, "main~2"), hash(&folder, "main"));
+
+    let blame = repository.blame(&last, &way("a *.rs")).await.unwrap();
+
+    let parts = blame.parts.iter().map(|part| {
+        let commit = &blame.commits[part.commit as usize];
+        (commit.id.clone(), part.from, part.count)
+    });
+    assert_eq!(
+        parts.collect::<Vec<_>>(),
+        [(first.clone(), 1, 1), (last.clone(), 2, 1), (first, 3, 3)]
+    );
+    assert_eq!(blame.commits[0].author, "Someone");
+    assert!(blame.commits[0].authored_at.is_some());
+    let gone = repository.blame(&last, &way("main.rs")).await;
+    assert!(matches!(gone, Err(GitError::Refused(_))), "{gone:?}");
 }

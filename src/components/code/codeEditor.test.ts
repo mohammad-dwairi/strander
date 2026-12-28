@@ -75,6 +75,95 @@ describe("the code editor", () => {
   });
 });
 
+describe("the changes in the code editor", () => {
+  const before = "one\ntwo\nthree\nfour\nfive\n";
+  const now = "one\n2\nthree\nfour\nfive\nsix\n";
+  const press = (content: HTMLElement, key: string, held: object = {}) =>
+    content.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key,
+        code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+        bubbles: true,
+        cancelable: true,
+        ...held,
+      }),
+    );
+  const rollBack = { metaKey: true, altKey: true };
+
+  it("should go from one to the next, and put the one at the cursor back as a step of its own", () => {
+    const { editor, content, onChange } = open(now);
+    editor.compare(before);
+    expect(press(content, "z", rollBack)).toBe(true);
+    expect(editor.text().toString()).toBe(now);
+
+    press(content, "F7");
+    expect(editor.line()).toBe(2);
+    press(content, "F7");
+    expect(editor.line()).toBe(6);
+    press(content, "F7", { shiftKey: true });
+    expect(editor.line()).toBe(2);
+    press(content, "z", rollBack);
+
+    expect(editor.text().toString()).toBe(now.replace("2", "two"));
+    expect(onChange).toHaveBeenCalledOnce();
+    editor.undo();
+    expect(editor.text().toString()).toBe(now);
+    editor.redo();
+    expect(editor.text().toString()).toBe(now.replace("2", "two"));
+  });
+
+  it("should put nothing back in a file that cannot be written, or without a text from before", () => {
+    const { editor, content } = open(now, false);
+    editor.compare(before);
+    press(content, "F7");
+    press(content, "z", rollBack);
+    expect(editor.text().toString()).toBe(now);
+
+    editor.allowWriting(true);
+    editor.compare();
+    press(content, "z", rollBack);
+    expect(editor.text().toString()).toBe(now);
+  });
+
+  it("should put everything back after any steps that made it", () => {
+    const { editor, content } = open(before);
+    editor.compare(before);
+    const steps = ["", "\n", "one\n\ntwo\nfive\n", `\n${now}`, "a\n\n\nb", now];
+    for (const text of steps) {
+      editor.replace(text);
+      pasteInto(content, { "text/plain": "x\n" });
+      press(content, "a", { ctrlKey: true, metaKey: false });
+      press(content, "a", { metaKey: true });
+      press(content, "z", rollBack);
+      expect(editor.text().toString(), JSON.stringify(text)).toBe(before);
+    }
+  });
+
+  it("should say who wrote each line but those that were changed since", () => {
+    const { editor } = open(now);
+    editor.compare(before);
+    const line = (author: string) => ({
+      commit: author,
+      author,
+      date: "1 Dec 2026",
+      details: "<b>Why</b>",
+    });
+    const [ada, bob] = [line("Ada"), line("<i>Bob</i>")];
+
+    editor.blame([ada, ada, bob, bob, ada]);
+
+    const names = () =>
+      [...document.querySelectorAll(".cm-blameAuthor")].map(
+        ({ textContent }) => textContent,
+      );
+    expect(names()).toEqual(["Ada", "<i>Bob</i>", "<i>Bob</i>", "Ada"]);
+    editor.replace(now.replace("four\n", ""));
+    expect(names()).toEqual(["Ada", "<i>Bob</i>", "Ada"]);
+    editor.blame();
+    expect(names()).toEqual([]);
+  });
+});
+
 describe("the difference of two texts", () => {
   it.each([
     ["abc", "abc"],

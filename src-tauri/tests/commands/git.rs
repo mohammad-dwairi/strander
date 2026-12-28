@@ -76,6 +76,13 @@ fn should_commit_what_was_changed_and_start_a_branch() {
         call(&window, "read_commit_file", file).unwrap(),
         json!({"before": null, "after": "fn secret() {}\n"})
     );
+    let blamed = of_codebase(json!({"commit": id, "path": "private_name.rs"}));
+    let blame = call(&window, "read_blame", blamed).unwrap();
+    assert_eq!(blame["commits"][0]["subject"], "Say hidden_words");
+    assert_eq!(
+        blame["parts"],
+        json!([{"commit": 0, "from": 1, "count": 1}])
+    );
     fs::write(folder.join("private_name.rs"), "changed").unwrap();
     let rollback = of_codebase(json!({"paths": ["private_name.rs"]}));
     call(&window, "rollback_files", rollback).unwrap();
@@ -198,6 +205,10 @@ fn should_let_the_page_name_no_option_and_no_file_elsewhere() {
         ("read_worktree", json!({"worktree": "/etc"})),
         ("read_commit", json!({"commit": "HEAD"})),
         ("read_commit", json!({"commit": "--output=a"})),
+        (
+            "read_blame",
+            json!({"commit": "--contents=/etc/passwd", "path": "a"}),
+        ),
         ("read_commit_file", json!({"commit": "HEAD", "path": "a"})),
         ("commit_files", json!({"message": "", "paths": ["main.rs"]})),
         (

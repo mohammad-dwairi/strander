@@ -14,6 +14,7 @@ import type { AnnouncementsOfPlace } from "./types/AnnouncementsOfPlace";
 import type { Answer } from "./types/Answer";
 import type { AttachedFiles } from "./types/AttachedFiles";
 import type { Board } from "./types/Board";
+import type { Blame } from "./types/Blame";
 import type { Branch } from "./types/Branch";
 import type { BranchOfCodebase } from "./types/BranchOfCodebase";
 import type { ChangedText } from "./types/ChangedText";
@@ -256,6 +257,7 @@ export interface Commands {
   };
   read_worktree: { args: WorktreeOfCodebase; result: GitState };
   read_worktree_file: { args: FileOfWorktree; result: FileStates };
+  read_blame: { args: FileOfCommit; result: Blame };
   read_commit: { args: CommitOfCodebase; result: CommitRead };
   read_commit_file: { args: FileOfCommit; result: FileStates };
   /** Nothing when the last commit has no such file. */
@@ -406,6 +408,7 @@ export const commandNames = Object.keys({
   pull_commits: true,
   push_commits: true,
   read_code_file: true,
+  read_blame: true,
   read_commit: true,
   read_worktree: true,
   read_worktree_file: true,

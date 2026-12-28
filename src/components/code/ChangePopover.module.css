@@ -1,0 +1,31 @@
+.change {
+  width: min(640px, 70vw);
+  outline: none;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+}
+
+.words {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* As high as the lines, until there are many. */
+.before {
+  display: grid;
+  overflow: auto;
+  max-height: 220px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--code-ground);
+}
+
+/* They would be counted from the first of these lines, and not from that of the file. */
+.before :global(.cm-gutters) {
+  display: none;
+}

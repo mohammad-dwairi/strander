@@ -73,20 +73,19 @@ export function useCommitted(
   });
 }
 
-/** The text of a file as it is on the disk by now. Nothing is read of one that is gone. */
-export function useFileNow(
+/** Which commit wrote each line of a file, as one commit has the file. Nothing is asked without a commit. */
+export function useBlame(
   codebase: CodebaseOfProject,
   path: string,
-  isThere: boolean,
+  commit?: string | null,
 ) {
   return useQuery({
-    queryKey: ["git-now", codebase.id, path],
-    queryFn: isThere
-      ? async () =>
-          (await call("read_code_file", { codebase, path, known: null }))!.text
+    queryKey: ["git-blame", codebase.id, commit, path],
+    queryFn: commit
+      ? () => call("read_blame", { codebase, commit, path })
       : skipToken,
-    refetchInterval: AGAIN,
-    gcTime: 0,
+    // A commit never changes.
+    staleTime: Infinity,
   });
 }
 

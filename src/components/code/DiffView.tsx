@@ -7,7 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "../Button";
-import { type CodeDiff, createCodeDiff } from "./codeDiff";
+import { type CodeDiff, createCodeDiff, type DiffRollback } from "./codeDiff";
 import styles from "./DiffView.module.css";
 import type { DiffLines, DiffSide } from "./lineNotes";
 
@@ -36,6 +36,8 @@ export interface DiffViewProps {
   readonly sides?: { readonly before: string; readonly now: string };
   /** What is said of single lines. Whether there is any at all stays as it was at first. */
   readonly notes?: DiffNotes;
+  /** What puts a change back. Without it, nobody is offered to. */
+  readonly rollback?: DiffRollback;
 }
 
 const SINCE_COMMIT = { before: "HEAD", now: "Working tree" };
@@ -47,6 +49,7 @@ export function DiffView({
   now,
   sides = SINCE_COMMIT,
   notes,
+  rollback,
 }: DiffViewProps) {
   const [first] = useState({
     before,
@@ -73,6 +76,7 @@ export function DiffView({
     [name, first],
   );
   useEffect(() => diff?.show(before, now), [diff, before, now]);
+  useEffect(() => diff?.letRollBack(rollback), [diff, rollback]);
   useEffect(
     () =>
       diff?.letWrite(

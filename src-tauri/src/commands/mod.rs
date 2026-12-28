@@ -81,6 +81,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         git::list_worktrees,
         git::pull_commits,
         git::push_commits,
+        git::read_blame,
         git::read_commit,
         git::read_commit_file,
         git::read_committed_file,
