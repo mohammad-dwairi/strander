@@ -23,6 +23,8 @@ const FORMER_IDENTIFIER: &str = "io.dwairi.rover";
 const CONFIGURATION: &str = include_str!("../config/local.json");
 
 pub mod apps;
+#[cfg(any(target_os = "macos", test))]
+mod closing;
 pub mod commands;
 pub mod dialog;
 pub mod files;
@@ -99,8 +101,15 @@ pub fn run() {
             window::create(app.handle())?;
             Ok(())
         })
-        .run(context())
-        .expect("error while running tauri application");
+        .build(context())
+        .expect("error while running tauri application")
+        .run(|_app, _event| {
+            // A click on the icon in the Dock, or another start of an app that runs.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                closing::bring_back(_app);
+            }
+        });
 }
 
 /// The person's own `gh`. The build that the tests drive asks one of theirs, so that none of them reaches GitHub.

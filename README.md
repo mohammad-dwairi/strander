@@ -29,6 +29,8 @@ pnpm tauri build --debug --bundles app       # an app to open: target/debug/bund
 
 Start it with `STRANDER_PROFILE=<name>` to keep that launch's workspaces apart from your own.
 
+To close the window ends nothing: what runs in the terminals goes on, and a click on the icon in the Dock brings the window back. ⌘Q quits.
+
 Everything you keep is in one SQLite database, `strander.db` in `~/Library/Application Support/io.dwairi.strander/`, and the log
 is in `~/Library/Logs/io.dwairi.strander/`. To copy the database, quit Strander and take the whole folder: what was written last
 can still be in the file `strander.db-wal` beside it.

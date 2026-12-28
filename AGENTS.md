@@ -70,6 +70,7 @@ src-tauri/          the app crate: the window and the commands
   src/running.rs    the sealed view in which the code of a page of HTML runs
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
+  src/closing.rs    what it means on a Mac to close the window: it is hidden, and the app goes on
   src/folder_choice.rs  the one for the folder of a codebase
   src/files.rs      the ones for attached files and for a page of HTML, and the app that opens a file
   src/apps.rs       the apps on this Mac in which a file of a codebase opens
@@ -171,6 +172,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
   is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and at the choice of a workspace.
+- **To close the window ends nothing on a Mac**, `closing.rs`: the window is hidden with its page, so the terminals, the agents and what is open go on. A click on
+  the icon in the Dock brings it back as it was, also to full screen, and only Quit ends the app. A page that nobody sees is never put to sleep by the system, because a program whose terminal nobody
+  reads waits. Elsewhere there is no Dock, so the app ends with its window.
 - **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
   bar, its tab or a list of projects, is not asked, nor is whoever goes back or forward, or is on Home, which is the page of all projects.
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
@@ -233,7 +237,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
   name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
-  before it ends a program, but not at a quit. No launch opens one, so the page does not keep whether they are shown.
+  before it ends a program, but not at a quit. To close the window ends none. No launch opens one, so the page does not keep whether they are shown.
 - **A codebase** is a folder with code on this Mac that a person linked to a project, `records/codebase.rs`. A project can have
   several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
   unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and
