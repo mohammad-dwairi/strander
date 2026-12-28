@@ -1,9 +1,10 @@
 //! The one function that creates the app's windows, and the locks it sets.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::Duration;
 
-use crate::windows::{Close, Windows};
+use crate::windows::{BESIDE, Close, MAIN, Windows};
 use crate::{pages, running};
 use strander_core::terminals::Terminals;
 use strander_core::values::Id;
@@ -14,12 +15,6 @@ use tauri::{
     AppHandle, LogicalPosition, Manager, Runtime, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
 };
-
-/// The label of the first window. The capability names it, and the others by [`BESIDE`].
-const MAIN: &str = "main";
-
-/// What the labels of the other windows start with, before a number from 2 on. The place of each is kept by its label.
-const BESIDE: &str = "window-";
 
 /// How far a window is from the one that it was opened in, to the right and down.
 const STEP: f64 = 28.0;
@@ -44,9 +39,10 @@ pub struct Start<'a> {
 
 impl Start<'_> {
     /// The page with all of that in its address, which it reads there also when it is loaded again.
-    fn address(&self) -> WebviewUrl {
+    fn address(&self, label: &str) -> WebviewUrl {
         let mut address = Url::parse(BUNDLED_ORIGIN).expect("the bundled origin is a valid URL");
         let mut said = address.query_pairs_mut();
+        said.append_pair("window", label);
         said.append_pair("workspace", &self.workspace.to_string());
         for (name, id) in [("project", self.project), ("codebase", self.codebase)] {
             if let Some(id) = id {
@@ -61,14 +57,39 @@ impl Start<'_> {
     }
 }
 
-/// Creates the first window.
+/// The page of a window that a launch opens again. Among several each comes back with what was on its screen, and one alone
+/// begins with Home.
+fn address_again(label: &str, is_alone: bool) -> WebviewUrl {
+    if is_alone && label == MAIN {
+        return WebviewUrl::default();
+    }
+    let again = if is_alone { "" } else { "&again=yes" };
+    WebviewUrl::App(format!("index.html?window={label}{again}").into())
+}
+
+/// Opens the windows of the launch: those that were open when the app ended last, or the first one.
 ///
 /// # Errors
 ///
-/// Fails when Tauri cannot create the window, for example when it is already open.
-pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
-    app.manage(Windows::default());
-    build(app, MAIN, WebviewUrl::default(), None)
+/// Fails when Tauri can create none of them.
+pub fn open_all<R: Runtime>(app: &AppHandle<R>, folder: &Path) -> tauri::Result<()> {
+    let (windows, labels) = Windows::kept_in(folder);
+    app.manage(windows);
+    let mut failure = None;
+    let mut is_open = false;
+    for label in &labels {
+        match build(app, label, address_again(label, labels.len() == 1), None) {
+            Ok(_) => is_open = true,
+            Err(error) => {
+                log::error!("A window could not be opened again: {error}");
+                failure = Some(error);
+            }
+        }
+    }
+    match failure {
+        Some(error) if !is_open => Err(error),
+        _ => Ok(()),
+    }
 }
 
 /// Creates another window beside one, which begins where `start` says.
@@ -91,7 +112,9 @@ pub fn create_beside<R: Runtime>(
     let scale = window.scale_factor()?;
     let at = window.outer_position()?.to_logical::<f64>(scale);
     let at = LogicalPosition::new(at.x + STEP, at.y + STEP);
-    build(app, &label, start.address(), Some(at))
+    let window = build(app, &label, start.address(&label), Some(at))?;
+    app.state::<Windows>().keep();
+    Ok(window)
 }
 
 /// The window that the person is in, or the only one.
@@ -324,7 +347,7 @@ mod tests {
     #[test]
     fn should_say_where_a_window_begins_in_the_address_of_the_page() {
         let [workspace, project, codebase] = [Id::new(), Id::new(), Id::new()];
-        let address = |start: Start<'_>| match start.address() {
+        let address = |start: Start<'_>| match start.address("window-2") {
             WebviewUrl::App(address) => {
                 url(BUNDLED_ORIGIN).join(address.to_str().unwrap()).unwrap()
             }
@@ -348,13 +371,27 @@ mod tests {
         assert_eq!((whole.path(), whole.fragment()), ("/index.html", None));
         let said: Vec<_> = whole.query_pairs().into_owned().collect();
         let expected = [
+            ("window", "window-2".to_owned()),
             ("workspace", workspace.to_string()),
             ("project", project.to_string()),
             ("codebase", codebase.to_string()),
             ("tab", "code:a/b?c&project=#d é".to_owned()),
         ];
         assert_eq!(said, expected.map(|(name, value)| (name.to_owned(), value)));
-        assert_eq!(short.query(), Some(&*format!("workspace={workspace}")));
+        assert_eq!(
+            short.query(),
+            Some(&*format!("window=window-2&workspace={workspace}"))
+        );
+    }
+
+    #[test]
+    fn should_say_in_the_address_whether_a_window_comes_back_as_it_was() {
+        let address = |label, is_alone| address_again(label, is_alone).to_string();
+
+        assert_eq!(address("main", true), "index.html");
+        assert_eq!(address("window-2", true), "index.html?window=window-2");
+        let main = address("main", false);
+        assert_eq!(main, "index.html?window=main&again=yes");
     }
 
     #[test]
@@ -363,7 +400,7 @@ mod tests {
 
         assert!(
             context.config().app.windows.is_empty(),
-            "windows are created by `window::create`, not declared in Tauri's configuration"
+            "windows are created by `window.rs`, not declared in Tauri's configuration"
         );
     }
 }

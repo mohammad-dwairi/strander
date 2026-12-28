@@ -10,7 +10,7 @@ disallowed-methods = [
   { path = "std::env::args", reason = "the app does not read launch arguments" },
   { path = "std::env::args_os", reason = "the app does not read launch arguments" },
   { path = "tauri::Manager::env", reason = "it holds the launch arguments, which the app does not read" },
-  { path = "tauri::WebviewWindowBuilder::new", reason = "every window is created by `window::create`, which locks it" },
-  { path = "tauri::WebviewWindowBuilder::from_config", reason = "every window is created by `window::create`, which locks it" },
-  { path = "tauri::WebviewWindow::builder", reason = "every window is created by `window::create`, which locks it" },
+  { path = "tauri::WebviewWindowBuilder::new", reason = "every window is created by `window::build`, which locks it" },
+  { path = "tauri::WebviewWindowBuilder::from_config", reason = "every window is created by `window::build`, which locks it" },
+  { path = "tauri::WebviewWindow::builder", reason = "every window is created by `window::build`, which locks it" },
 ]

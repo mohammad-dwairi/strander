@@ -101,7 +101,7 @@ pub fn run() {
             app.manage(github());
             app.manage(Browser::of_system());
             app.manage(Apps::of_system());
-            window::create(app.handle())?;
+            window::open_all(app.handle(), &data_folder)?;
             Ok(())
         })
         .build(context())

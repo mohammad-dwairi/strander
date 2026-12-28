@@ -108,8 +108,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. A project has a home page, and the workspace has Home. From one launch to the
   next the page keeps the widths of the panels and whether the contents and Activity are shown, and of records their ids
-  alone: that of the last workspace, those of the projects that were open last in each, and that have a tab, and that of the
-  codebase that is open in each project.
+  alone: that of the last workspace, those of the projects that were open last in each, those of all that has a tab, and that of the
+  codebase that is open in each project. The id of a file is its way in its codebase.
 - **Personal** is a workspace that everybody has, `Workspace::is_personal`, and that is only theirs. It has documents and
   projects like any other, and cannot be renamed, deleted or shared. The core makes it with the database, and there is never a
   second one. Any other workspace is the same, but could be shared one day. So what is for the person alone is in Personal and nowhere
@@ -173,7 +173,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
 - **The page has one side or two**, beside each other, and never one above the other: `app/sides.ts` says what each one has, without a view, and `drawSide` in `Frame.tsx` draws them alike. A tab
   goes to the other side from its menu or by a drag to the right half, and a side whose last tab goes closes. Whatever has a tab can be on either side, and the same thing on both. Every project has
-  its own two, in the first of which its home page stays. Home covers both, because it has no tabs. The share of each is the person's, on this Mac, and no launch opens a second side again.
+  its own two, in the first of which its home page stays. Home covers both, because it has no tabs. The share of each is the person's, on this Mac. A launch opens both again.
 - **One side is the one in use**: where the person pressed, typed or came to with the keys. Its tab is marked. What is opened goes there, or to where it is in sight already, and so do ⌘W, Back, the details, the way in the
   status bar, the codebase at the left and what AI apps are told is on screen. A new kind of tab says what it shows by `viewOf` of its id, and never by what is on screen, so that it can be on both sides.
 - **One text on both sides is one draft.** The views of an item, a ticket or a file share what is typed and what is saved, and what is typed in one is in the other at once, where the cursor stays. A draft ends when the last
@@ -187,7 +187,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
 - **Several windows** can be open, `windows.rs` and `features/windows/`. "Open in new window" is in the menu of a project, a tab, a tracker and a codebase, and ⇧F4 does it
   for what is on screen. Each is a whole Strander with its own tabs, panels, way back and terminals, over the same records. Where it begins stands in the address of its page,
-  `app/windowStart.ts`. The first one, `main`, alone keeps what is open for the next launch, which opens no other. New ways to open a record get this entry too.
+  `app/windowStart.ts`. New ways to open a record get this entry too.
+- **The next launch opens every window again** that was open at the end, each in its place, and none that the person closed. `windows.rs` keeps which, `windows.json`, and the page of each what is open in it,
+  `components/windowStorage.ts`: its projects, tabs, sides and panels, under the label of the window. What only one window should remember goes there, and what holds for the Mac, such as the theme, under a plain key. Among several windows each
+  comes back with what was on its screen. One alone begins with Home, and has its tabs. What is gone by then is left out. Terminals, the way back and what ran do not come back.
 - **What one window changes, the others read again.** `call` in `src/ipc/commands.ts` tells them after each command that changes a record: a new command whose name does not say
   that it only looks needs nothing for it, and one that changes nothing goes into `quiet` there. What is typed in one is never written over by another: a save names its revision, as everywhere.
 - **To close one of several windows ends it**, once everything in it is saved, `app/ClosingWindow.tsx`. Strander asks first when something would be lost: what could not be saved, a comment that was not
@@ -256,7 +259,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **The order of tabs is the person's own.** `components/TabOrder.tsx` gives it to every row of tabs, so that all of them
   move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
   drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
-  The projects keep their order at the next launch, and the items do not, because no launch opens them again.
+  All of them keep their order at the next launch.
 - **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time.
 - **The terminal** is at the bottom of the window, where it takes turns with Git, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
@@ -556,8 +559,8 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 they choose for a file of a codebase, and
 the browser for a page of GitHub.
 
-- `src-tauri/src/window.rs` creates every window, with the same locks, and nothing else does. Another one opens only when the person asks for it, by no text, link or launch,
-  and it begins at ids that its page looks up like any other. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
+- `src-tauri/src/window.rs` creates every window, with the same locks, and nothing else does. Another one opens only when the person asks for it, by no text or link, and a launch opens those again that were open at the end of the last one.
+  It begins at ids that its page looks up like any other. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
   denies every new window and every device permission.
 - Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
   fills the screen. macOS hides the window's three buttons in full screen, so `src/app/WindowControls.tsx` draws them
