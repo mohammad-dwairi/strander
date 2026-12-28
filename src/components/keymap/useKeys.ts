@@ -15,6 +15,8 @@ export type KeyActions = {
 export interface KeysOptions {
   /** Whether they act while a dialog has the focus. Behind one, nothing should happen that nobody sees. */
   readonly isInDialog?: boolean;
+  /** Whether they act only when nobody else does something for them. */
+  readonly isLast?: boolean;
 }
 
 interface Hearer {
@@ -101,18 +103,19 @@ function listen() {
 /** Hears of the keys that act everywhere, as long as the view is there. */
 export function useKeys(
   keys: KeyActions,
-  { isInDialog = false }: KeysOptions = {},
+  { isInDialog = false, isLast = false }: KeysOptions = {},
 ) {
   const now = useEffectEvent(() => keys);
   useEffect(() => {
     const hearer: Hearer = { actions: () => now(), isInDialog };
-    hearers.push(hearer);
+    if (isLast) hearers.unshift(hearer);
+    else hearers.push(hearer);
     listen();
     return () => {
       hearers.splice(hearers.indexOf(hearer), 1);
       listen();
     };
-  }, [isInDialog]);
+  }, [isInDialog, isLast]);
 }
 
 /** Gives every chord that is pressed to a function, and lets it do nothing else, until the function that it returns is called. */

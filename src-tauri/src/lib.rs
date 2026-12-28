@@ -28,6 +28,8 @@ pub mod dialog;
 pub mod files;
 pub mod folder_choice;
 pub mod logging;
+#[cfg(target_os = "macos")]
+mod menu;
 mod nowhere;
 pub mod pages;
 mod printing;
@@ -45,6 +47,11 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(PageLimit::default())
         .plugin(window_state::plugin(&config));
+
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(menu::of_mac)
+        .on_menu_event(|app, event| menu::on_event(app, &event));
 
     // Starts a WebDriver server on 127.0.0.1 only when the app is launched with `TAURI_WEBDRIVER_PORT`, as the tests
     // in `e2e/` do.

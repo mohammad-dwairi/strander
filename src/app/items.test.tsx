@@ -1,12 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,6 +82,7 @@ let links: [string, string][];
 let changes: ItemDetails[];
 let failures: Record<string, string>;
 let savedBefore: string | null;
+let timesClosed: number;
 
 beforeEach(() => {
   localStorage.clear();
@@ -97,6 +91,7 @@ beforeEach(() => {
   changes = [];
   failures = {};
   savedBefore = null;
+  timesClosed = 0;
   const at = ({ id, revision }: { id: string; revision?: number }) => {
     const found = kept.find((item) => item.id === id);
     const code = !found
@@ -110,6 +105,9 @@ beforeEach(() => {
     const code = failures[command];
     if (code) throw { kind: "user", code, message: code };
     switch (command) {
+      case "plugin:window|close":
+        timesClosed += 1;
+        return null;
       case "list_workspaces":
         return [acme];
       case "list_projects":
@@ -567,10 +565,9 @@ describe("the keys of the tabs", () => {
 
     await next();
     await heading("Checkout speed");
-    // The home page stays, so the key is for the window.
-    expect(fireEvent.keyDown(document.body, { key: "w", metaKey: true })).toBe(
-      true,
-    );
+    // The home page stays, so the key closes the window.
+    await user.keyboard("{Meta>}w{/Meta}");
+    expect(timesClosed).toBe(1);
     await next();
     await heading("Under 400 ms");
     await user.keyboard("{Meta>}{Shift>}[BracketLeft]{/Shift}{/Meta}");
@@ -581,6 +578,7 @@ describe("the keys of the tabs", () => {
     await user.keyboard("{Meta>}w{/Meta}");
     await heading("Raft in one page");
     expect(tab("Under 400 ms")).toBeNull();
+    expect(timesClosed).toBe(1);
   });
 });
 

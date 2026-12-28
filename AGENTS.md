@@ -65,6 +65,7 @@ crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks
 src-tauri/          the app crate: the window and the commands
   src/pages.rs      the scheme under which the frame of a page gets that file
   src/nowhere.rs    what keeps the window from the network, below its content policy
+  src/menu.rs       the menu bar of the Mac
   src/printing.rs   the dialog of the system to print what the window shows
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
@@ -164,6 +165,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Nothing else names keys.** A view says what it does for an action with `useKeys`, and an element names the place it is with `data-keys`, such as `code` or `canvas`: the innermost
   place comes first, and then what the keys do everywhere. A button, a menu and a tooltip name the action, `keysOf`, so they always show the keys of the person. What no person can change,
   such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
+- **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. The menu bar has ⇧⌘W for the window, `src-tauri/src/menu.rs`, because the page hears of ⌘W first.
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted

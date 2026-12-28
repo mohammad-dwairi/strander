@@ -788,7 +788,7 @@ export function Frame({
     showTerminal: () =>
       terminals.hasFocus() ? terminals.hide() : terminals.show(),
     hidePanels: switchPanels,
-    // Home has no tabs, and where none is open the key is for the window.
+    // Home has no tabs, and where none can be closed the key closes the window.
     ...(!isOwnHome && {
       nextTab: () => stepTab(1),
       previousTab: () => stepTab(-1),
