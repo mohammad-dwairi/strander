@@ -113,17 +113,22 @@ export function usePlaces(workspaceId: string) {
 
     /**
      * Closes tabs. The one on screen gives its place to its neighbour, or to the home page. More than one goes at once
-     * when what they show is deleted.
+     * when what they show is deleted. Gives the id of the item that comes on screen for the closed one, if any does.
      */
-    closeItems: (ids: readonly string[]) =>
-      change(projectId, ({ tabs, itemId }) => {
+    closeItems(ids: readonly string[]) {
+      const closed = ({ tabs, itemId }: Place): Place => {
         const left = tabs.filter((id) => !ids.includes(id));
         const isGone = itemId !== undefined && ids.includes(itemId);
         return {
           tabs: left,
           itemId: isGone ? neighbour(tabs, left, itemId) : itemId,
         };
-      }),
+      };
+      const now = placeOf(projectId);
+      const next = closed(now).itemId;
+      change(projectId, closed);
+      return next === now.itemId ? undefined : next;
+    },
 
     /** Puts a tab before another one, or at the end when that is null. */
     moveItem: (id: string, beforeId: string | null) =>
