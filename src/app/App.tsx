@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
+import { GraphContext } from "../components/diagram/Diagram";
 import { useKeys } from "../components/keymap/useKeys";
+import { drawGraph } from "../features/canvas/GraphPicture";
 import { closeWindow } from "../ipc/commands";
 import { useContextMenu } from "./useContextMenu";
 import { usePressAfterDrag } from "./usePressAfterDrag";
@@ -30,7 +32,9 @@ export function App() {
     <WindowError>
       <I18nProvider locale="en-GB">
         <QueryClientProvider client={cache}>
-          <Window />
+          <GraphContext value={drawGraph}>
+            <Window />
+          </GraphContext>
         </QueryClientProvider>
       </I18nProvider>
     </WindowError>

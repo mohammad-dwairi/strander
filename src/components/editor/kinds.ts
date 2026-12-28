@@ -138,7 +138,7 @@ const kinds: readonly Kind[] = [
     id: "chart",
     name: "Chart",
     icon: "bars",
-    also: "graph bars line diagram data table",
+    also: "graph bars line data table",
     isOnlyNew: true,
   },
   {
@@ -146,6 +146,13 @@ const kinds: readonly Kind[] = [
     name: "Key numbers",
     icon: "number",
     also: "metrics kpi chart data before now",
+    isOnlyNew: true,
+  },
+  {
+    id: "diagram",
+    name: "Diagram",
+    icon: "uml",
+    also: "flowchart flow mermaid sequence class state architecture boxes arrows picture",
     isOnlyNew: true,
   },
   {

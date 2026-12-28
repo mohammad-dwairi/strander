@@ -92,7 +92,7 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal, `chart/` and `phases/` draw a table, `code/` writes code, `diagram/` draws a sequence, `keymap/` has the keys of
+                    terminal, `chart/` and `phases/` draw a table, `code/` writes code, `diagram/` draws a diagram in a text, `keymap/` has the keys of
                     everything
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
@@ -466,8 +466,10 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   Mermaid, because every AI writes it: flowcharts, classes, tables and states. The parser is Strander's own and takes what a
   diagram says, not its styles, its settings or its links. A text that it cannot read is refused with the number of the
   line. A new kind of diagram is a file there.
-- **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it
-  wherever `Markdown` draws a block of code in the language `mermaid`, and a canvas has it in a card.
+- **A sequence** has an order of its own and is no graph, so it is not made of shapes: `components/diagram/` draws it, and a canvas has it in a card.
+- **A diagram in a text** is a block of code in the language `mermaid`, which other programs draw too. `Markdown` and the editor draw every kind that a canvas reads, with the same parser, shapes and
+  layout: `GraphPicture.tsx` of the canvas makes a picture of it, which `App.tsx` gives to the components by `GraphContext`, because these know no feature. While the cursor is in it, its code stands below. It is smaller than on a
+  canvas, at most 100 parts, and each is drawn by itself after the text, so that no text holds the window. What cannot be drawn is shown as code, with the reason.
 - **The tools of a canvas** are in `tools.ts`: to select, the hand, and what makes a card, a sheet, a shape, a group or a line, with
   the action that takes each, whose key is that of most whiteboards. Its button and its tooltip follow from there. A tool that makes something
   gives way to "Select" once it did. The hand is there while the space bar is held too. A key alone acts while the focus is

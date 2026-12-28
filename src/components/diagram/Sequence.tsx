@@ -7,31 +7,10 @@ import {
   TAB,
 } from "./drawSequence";
 import styles from "./Sequence.module.css";
+import { Picture, Words } from "./Picture";
 import { DiagramError } from "./source";
+import { Undrawn } from "./Undrawn";
 import { LINE, widthOf } from "./textSize";
-
-/** Lines of text of which the first stands at `y`. */
-function Lines({
-  lines,
-  x,
-  y,
-  anchor = "middle",
-}: {
-  readonly lines: readonly string[];
-  readonly x: number;
-  readonly y: number;
-  readonly anchor?: "start" | "middle";
-}) {
-  return (
-    <text textAnchor={anchor}>
-      {lines.map((line, index) => (
-        <tspan key={index} x={x} y={y + index * LINE}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-}
 
 function Head({
   look,
@@ -95,7 +74,7 @@ function Message({
           d={`M${start},${y} H${start + out - 8} Q${start + out},${y} ${start + out},${y + 8} V${y + down - 8} Q${start + out},${y + down} ${start + out - 8},${y + down} H${start + 6}`}
         />
         <Head look={head} x={start} y={y + down} way={-1} />
-        <Lines
+        <Words
           lines={lines}
           x={start + 4}
           y={y - 7 - (lines.length - 1) * LINE}
@@ -119,7 +98,7 @@ function Message({
       {isTwoWay && (
         <Head look={head} x={start} y={y} way={way === 1 ? -1 : 1} />
       )}
-      <Lines
+      <Words
         lines={lines}
         x={(from + to) / 2}
         y={y - 7 - (lines.length - 1) * LINE}
@@ -131,13 +110,9 @@ function Message({
 function Drawing({ drawing }: { readonly drawing: SequenceDrawing }) {
   const { width, height, head } = drawing;
   return (
-    <svg
-      role="img"
-      aria-label={`Sequence of ${drawing.participants.map(({ lines }) => lines.join(" ")).join(", ")}`}
-      className={styles.sequence}
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
+    <Picture
+      label={`Sequence of ${drawing.participants.map(({ lines }) => lines.join(" ")).join(", ")}`}
+      box={{ width, height }}
     >
       {drawing.frames.map(({ kind, text, parts, ...box }, index) => {
         const tab = widthOf(kind) + 20;
@@ -148,9 +123,9 @@ function Drawing({ drawing }: { readonly drawing: SequenceDrawing }) {
               className={styles.tab}
               d={`M${box.x},${box.y + 6} a6,6 0 0 1 6,-6 H${box.x + tab} v${TAB - 7} l-7,7 H${box.x} Z`}
             />
-            <Lines lines={[kind]} x={box.x + 8} y={box.y + 15} anchor="start" />
+            <Words lines={[kind]} x={box.x + 8} y={box.y + 15} anchor="start" />
             {text && (
-              <Lines
+              <Words
                 lines={[`[${text}]`]}
                 x={box.x + tab + 10}
                 y={box.y + 15}
@@ -164,7 +139,7 @@ function Drawing({ drawing }: { readonly drawing: SequenceDrawing }) {
                   d={`M${box.x},${part.y} h${box.width}`}
                 />
                 {part.text && (
-                  <Lines
+                  <Words
                     lines={[`[${part.text}]`]}
                     x={box.x + 10}
                     y={part.y + 17}
@@ -197,7 +172,7 @@ function Drawing({ drawing }: { readonly drawing: SequenceDrawing }) {
               />
             )}
             <g className={styles.name}>
-              <Lines
+              <Words
                 lines={lines}
                 x={x}
                 y={
@@ -229,10 +204,10 @@ function Drawing({ drawing }: { readonly drawing: SequenceDrawing }) {
       {drawing.notes.map(({ lines, ...box }, index) => (
         <g key={index} className={styles.note}>
           <rect rx="4" {...box} />
-          <Lines lines={lines} x={box.x + box.width / 2} y={box.y + 7 + 13.5} />
+          <Words lines={lines} x={box.x + box.width / 2} y={box.y + 7 + 13.5} />
         </g>
       ))}
-    </svg>
+    </Picture>
   );
 }
 
@@ -247,12 +222,5 @@ export function Sequence({ text }: { readonly text: string }) {
     }
   }, [text]);
   if (typeof drawing !== "string") return <Drawing drawing={drawing} />;
-  return (
-    <>
-      <pre>
-        <code>{text}</code>
-      </pre>
-      <p className={styles.reason}>{drawing}</p>
-    </>
-  );
+  return <Undrawn text={text} reason={drawing} />;
 }

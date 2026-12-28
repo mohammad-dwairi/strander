@@ -8,6 +8,7 @@ import {
   curveBetween,
   type EndAt,
   endsOf,
+  goesBack,
   headsAt,
   type Point,
   type Shift,
@@ -148,20 +149,6 @@ export function LineLabel({ edge, at, isEditing, onChange }: LineLabelProps) {
       )}
     </div>
   );
-}
-
-/** Whether a line goes to the left of one of its ends, or up from it where it leaves at the side. */
-function goesBack(
-  ends: { readonly from: EndAt; readonly to: EndAt },
-  bends: readonly Point[],
-  end: "from" | "to",
-) {
-  const { point, side } = ends[end];
-  const other = ends[end === "from" ? "to" : "from"].point;
-  const next = bends.at(end === "from" ? 0 : -1) ?? other;
-  return side === "top" || side === "bottom"
-    ? next.x < point.x
-    : next.y < point.y;
 }
 
 interface EndLabelProps {

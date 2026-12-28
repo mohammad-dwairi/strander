@@ -1,10 +1,12 @@
 import {
   DiagramError,
+  graphs,
   linesOf,
   type TextLine,
   withoutFence,
 } from "../../../components/diagram/source";
 import type { Parts } from "../boardState";
+import { type Most, onCanvas } from "./diagram";
 import { readClasses } from "./classes";
 import { readEntities } from "./entities";
 import { readFlowchart } from "./flowchart";
@@ -16,22 +18,16 @@ const MOST_LINE = 2_000;
 
 const kinds: readonly (readonly [
   RegExp,
-  (header: string, lines: readonly TextLine[]) => Parts,
+  (header: string, lines: readonly TextLine[], most: Most) => Parts,
 ])[] = [
-  [/^(flowchart|graph)(-elk)?(\s|;|$)/, readFlowchart],
-  [/^classDiagram(-v2)?$/, readClasses],
-  [/^erDiagram$/, readEntities],
-  [/^stateDiagram(-v2)?$/, readStates],
+  [graphs.flowchart, readFlowchart],
+  [graphs.classes, readClasses],
+  [graphs.entities, readEntities],
+  [graphs.states, readStates],
 ];
 
-/** Whether a text begins as a diagram that can be drawn as shapes. */
-export function isDiagram(text: string) {
-  const [header] = linesOf(withoutFence(text.slice(0, 5_000)));
-  return header !== undefined && kinds.some(([kind]) => kind.test(header.text));
-}
-
 /** Reads a diagram that is written as Mermaid, and lays it out. A text that is none throws a `DiagramError`. */
-export function readDiagram(text: string): Parts {
+export function readDiagram(text: string, most = onCanvas): Parts {
   const source = withoutFence(text).replace(/\r\n?/g, "\n");
   if (source.length > MOST_SOURCE)
     throw new DiagramError(1, "this text is too long for one diagram.");
@@ -51,5 +47,6 @@ export function readDiagram(text: string): Parts {
   return read(
     head.trim(),
     same ? [{ number: header.number, text: same }, ...lines] : lines,
+    most,
   );
 }

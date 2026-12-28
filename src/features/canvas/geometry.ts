@@ -175,6 +175,20 @@ export function endsOf(
   };
 }
 
+/** Whether a line goes to the left of one of its ends, or up from it where it leaves at the side. */
+export function goesBack(
+  ends: { readonly from: EndAt; readonly to: EndAt },
+  bends: readonly Point[],
+  end: "from" | "to",
+) {
+  const { point, side } = ends[end];
+  const other = ends[end === "from" ? "to" : "from"].point;
+  const next = bends.at(end === "from" ? 0 : -1) ?? other;
+  return side === "top" || side === "bottom"
+    ? next.x < point.x
+    : next.y < point.y;
+}
+
 const NO_SHIFT: Shift = { from: 0, to: 0 };
 
 /**
@@ -182,7 +196,10 @@ const NO_SHIFT: Shift = { from: 0, to: 0 };
  * something, so none may lie on another, in the order in which they come. Lines of inheritance meet in one point, as UML
  * draws them.
  */
-export function shiftsOf({ nodes, edges }: Canvas): ReadonlyMap<string, Shift> {
+export function shiftsOf({
+  nodes,
+  edges,
+}: Pick<Canvas, "nodes" | "edges">): ReadonlyMap<string, Shift> {
   const boxes = new Map(nodes.map((node) => [node.id, node]));
   const sides = new Map<
     string,

@@ -15,7 +15,7 @@ describe("Markdown", () => {
       expect(drawn.textContent!.trim()).toBe(words);
       expect(
         drawn.querySelectorAll(
-          "a, script, style, img, svg, iframe, form, button, meta, [style]:not([data-look] *), .foreign",
+          "a, script, style, img, svg:not([data-diagram] > *), iframe, form, button, meta, [style]:not([data-look] *, [data-diagram] > *), .foreign",
         ),
       ).toHaveLength(0);
       expect("hostile" in window).toBe(false);

@@ -16,6 +16,19 @@ import {
 import { type Direction, laidOut } from "../layout";
 import { fitted, MOST_NAME, MOST_ROW, MOST_ROWS } from "../shapes";
 
+/** How much a diagram can have, and what it is drawn on, for whoever has more. */
+export interface Most {
+  readonly parts: number;
+  readonly lines: number;
+  readonly place: string;
+}
+
+export const onCanvas: Most = {
+  parts: MOST_NODES,
+  lines: MOST_EDGES,
+  place: "a canvas",
+};
+
 interface Part {
   readonly shape: Shape;
   readonly name: string;
@@ -48,6 +61,8 @@ export class DiagramBuilder {
   readonly #groups = new Map<string, Group>();
   readonly #relations: Relation[] = [];
 
+  constructor(private readonly most: Most) {}
+
   has(id: string) {
     return this.#parts.has(id) || this.#groups.has(id);
   }
@@ -55,10 +70,10 @@ export class DiagramBuilder {
   /** Adds a part, or says more of one that is there. */
   part(id: string, more: Partial<Part> = {}, line = 1) {
     const before = this.#parts.get(id);
-    if (!before && this.#parts.size + this.#groups.size >= MOST_NODES)
+    if (!before && this.#parts.size + this.#groups.size >= this.most.parts)
       throw new DiagramError(
         line,
-        `a canvas has room for ${MOST_NODES} parts at most.`,
+        `${this.most.place} has room for ${this.most.parts} parts at most.`,
       );
     const part = { ...emptyShape("process"), name: id, ...before, ...more };
     this.#parts.set(id, {
@@ -82,10 +97,10 @@ export class DiagramBuilder {
   }
 
   relate(relation: Relation, line: number) {
-    if (this.#relations.length >= MOST_EDGES)
+    if (this.#relations.length >= this.most.lines)
       throw new DiagramError(
         line,
-        `a canvas has room for ${MOST_EDGES} lines at most.`,
+        `${this.most.place} has room for ${this.most.lines} lines at most.`,
       );
     this.#relations.push(relation);
   }
