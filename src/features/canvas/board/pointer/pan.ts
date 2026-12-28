@@ -1,7 +1,6 @@
 import type { PointerEvent } from 'react'
 
-import type { BoardState } from '../state'
-import { still } from '../state'
+import { type BoardState, still } from '../state'
 import { track } from './track'
 
 /** Moves the view with the pointer. */

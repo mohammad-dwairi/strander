@@ -1,7 +1,7 @@
 /* global document, localStorage, matchMedia */
 
 // Gives the page the theme that the person chose before anything of it is drawn, which a module comes too late for.
-// `src/components/appearance.ts` keeps the choice, and gives the page all of its colours a moment later.
+// `src/components/appearance/appearance.ts` keeps the choice, and gives the page all of its colours a moment later.
 ;(() => {
   let chosen
   try {

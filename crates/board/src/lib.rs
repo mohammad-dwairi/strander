@@ -1,7 +1,7 @@
 //! Changes a canvas for somebody who does not see it, such as an AI app: it says what is on it and what belongs together, also as a
 //! text in Mermaid, and gets a canvas in which everything has its size and its place.
 //!
-//! The code that knows how a diagram is read and laid out is the page's own, `src/features/canvas/`, so a diagram is the same
+//! The code that knows how a diagram is read and laid out is the page's own, `src/records/canvas/`, so a diagram is the same
 //! whoever drew it. `pnpm board` writes what is needed of it into `engine/board.js`, which is built in here. It runs in an engine that has
 //! the language and nothing else: no file, no network, no other program. What it is given are values and never code, it gets
 //! so much memory and time, and what it gives back is read as strictly as what the page sends.

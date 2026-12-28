@@ -7,7 +7,7 @@
   container-type: inline-size;
 }
 
-/* What is written on it has the headings of a document, which `Markdown.module.css` takes. */
+/* What is written on it has the headings of a document, which `markdown.module.css` takes. */
 .page {
   --heading-font: var(--font-display);
   --heading-size: 25px;

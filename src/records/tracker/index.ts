@@ -1,9 +1,4 @@
-export { EpicDot } from './marks'
-export { KindMark } from './marks'
-export { Points } from './marks'
-export { PriorityMark } from './marks'
-export { StateWord } from './marks'
-export { TrackerIcon } from './marks'
+export { EpicDot, KindMark, Points, PriorityMark, StateWord, TrackerIcon } from './marks'
 export { trackerTabAt, trackerTabId } from './places'
 export {
   type AttachmentTask,

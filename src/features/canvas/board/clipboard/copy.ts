@@ -3,8 +3,7 @@ import type { ClipboardEvent } from 'react'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import { pick } from '@records/canvas'
 import { isWriting } from '../board-elements'
-import type { BoardModel } from '../state'
-import type { BoardState } from '../state'
+import type { BoardModel, BoardState } from '../state'
 import { rememberCopied } from './last-copied'
 
 /** What a node says, for any other place that it is pasted into. */

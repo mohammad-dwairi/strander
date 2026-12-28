@@ -76,6 +76,7 @@ export default defineConfig(
 
       // what is a mistake more often than not
       eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-duplicate-imports': ['error', { includeExports: true }],
       'no-self-compare': 'error',
       'no-template-curly-in-string': 'error',
       'no-unreachable-loop': 'error',

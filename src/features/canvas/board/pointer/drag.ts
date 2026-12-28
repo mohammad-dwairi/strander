@@ -17,9 +17,7 @@ import {
   toFront,
   withContents
 } from '@records/canvas'
-import type { BoardModel } from '../state'
-import type { BoardState } from '../state'
-import { still } from '../state'
+import { type BoardModel, type BoardState, still } from '../state'
 import { REACH } from './reach'
 import { track } from './track'
 

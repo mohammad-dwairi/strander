@@ -1,25 +1,20 @@
 import type { FC } from 'react'
 
 import { shellStyles } from '@app/shell'
-import { LeftStripe } from './bars'
-import { RightStripe } from './bars'
-import { WindowStatus } from './bars'
-import { WindowTitle } from './bars'
-import { ChangedCodeDialogs } from './dialogs'
-import { CodebaseDialogs } from './dialogs'
-import { FolderTask } from './dialogs'
-import { ItemDialogs } from './dialogs'
-import { KeysOfGit } from './dialogs'
-import { NewCodeDialog } from './dialogs'
-import { ProjectDialogs } from './dialogs'
-import { WorkspaceDialogs } from './dialogs'
+import { LeftStripe, RightStripe, WindowStatus, WindowTitle } from './bars'
+import {
+  ChangedCodeDialogs,
+  CodebaseDialogs,
+  FolderTask,
+  ItemDialogs,
+  KeysOfGit,
+  NewCodeDialog,
+  ProjectDialogs,
+  WorkspaceDialogs
+} from './dialogs'
 import type { FrameProps } from './frame-props'
-import { FrameContext } from './model'
-import { useFrame } from './model'
-import { CopiedItem } from './overlays'
-import { OtherProjectAsked } from './overlays'
-import { PresentedItem } from './overlays'
-import { WindowSearch } from './overlays'
+import { FrameContext, useFrame } from './model'
+import { CopiedItem, OtherProjectAsked, PresentedItem, WindowSearch } from './overlays'
 import { Middle } from './panels'
 
 /**

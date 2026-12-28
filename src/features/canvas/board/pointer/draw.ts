@@ -14,9 +14,7 @@ import {
   usualEnds
 } from '@records/canvas'
 import { partOf } from '../board-elements'
-import type { BoardModel } from '../state'
-import type { BoardState } from '../state'
-import { type LooseLine, still } from '../state'
+import { type BoardModel, type BoardState, type LooseLine, still } from '../state'
 import { pointAt } from './point-at'
 import { track } from './track'
 

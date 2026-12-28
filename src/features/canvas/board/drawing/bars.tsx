@@ -3,9 +3,7 @@ import type { FC } from 'react'
 import { boundsOf } from '@records/canvas'
 import { SelectionBar, Tools, ViewControls } from '../../controls'
 import { middleOfLine } from '../../lines'
-import type { BoardState } from '../state'
-import { useBoardModel } from '../state'
-import { still } from '../state'
+import { type BoardState, still, useBoardModel } from '../state'
 
 /** The room of the name of an item or a group, which stands over it. */
 const NAME = 26

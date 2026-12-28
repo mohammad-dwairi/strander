@@ -18,7 +18,7 @@ export const codeThemes = [
   { id: 'catppuccin', name: 'Catppuccin' }
 ] as const
 
-/** How wide documents can be. `ItemPage.module.css` says what each one is. */
+/** How wide documents can be. `item-page.module.css` says what each one is. */
 export const widths = [
   { id: 'normal', name: 'Normal' },
   { id: 'wide', name: 'Wide' },

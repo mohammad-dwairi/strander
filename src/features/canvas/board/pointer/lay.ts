@@ -2,8 +2,7 @@ import type { PointerEvent } from 'react'
 
 import { type Box, boxBetween } from '@records/canvas'
 import type { Made } from '../../controls'
-import type { BoardModel } from '../state'
-import { still } from '../state'
+import { type BoardModel, still } from '../state'
 import { pointAt } from './point-at'
 import { track } from './track'
 

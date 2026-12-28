@@ -1,7 +1,6 @@
 import type { BlockInfo, EditorView } from '@codemirror/view'
 
-import type { Change } from '../changes'
-import { changesAt } from '../changes'
+import { type Change, changesAt } from '../changes'
 import { codeKeys } from '../keys'
 import { menuOfText, textActions } from '../menu'
 import { besideOf, type BothViews } from './both-views'
