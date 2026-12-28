@@ -60,6 +60,8 @@ describe("a second window of the built app", () => {
         content: { kind: "document", text: "First line" },
       },
     });
+    // Another file can have hidden the contents.
+    await browser.execute(() => localStorage.clear());
     await reload();
     await enter(workspace);
     await $("main").$(`//*[@role='option'][contains(., '${project}')]`).click();
