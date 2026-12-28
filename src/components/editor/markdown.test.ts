@@ -51,6 +51,36 @@ fenced
   html
 </div>
 
+> [!warning]- Not in *May*
+> The invoices move then.
+>
+> - by hand
+
+> [!NOTE]
+> Lines
+> of one
+
+<!--answer-->
+
+> **Does it hold?**
+>
+> **Yes.** By a
+> margin.
+>
+> - Confidence: high
+
+<!-- answer -->
+> **Open?**
+>
+> - Needed by: May
+
+<!-- answer -->
+
+no quote
+
+> \\[!NOTE]
+> words
+
 A paragraph right before a break
 <!--pagebreak-->
 and one right after.
@@ -165,6 +195,45 @@ describe("a link that stands alone", () => {
   });
 });
 
+describe("a note and an answer", () => {
+  const names = (text: string) =>
+    read(text).doc.children.map(({ type }) => type.name);
+
+  it.each([
+    ["a note", "> [!NOTE]\n> a", ["note"]],
+    ["a note with nothing in it", "> [!TIP]", ["note"]],
+    ["one with a blank line", "> [!Warning] b\n>\n> a", ["note"]],
+    ["an answer", "<!-- answer -->\n> **a**\n>\n> b", ["answer"]],
+    ["an answer with nothing in it", "<!-- answer -->\n>", ["answer"]],
+    ["a kind nobody knows", "> [!INFO]\n> a", ["blockquote"]],
+    ["signs that are words", "> \\[!NOTE]\n> a", ["blockquote"]],
+    ["a note in a quote", "> a\n>\n> > [!NOTE]\n> > a", ["blockquote"]],
+    ["a sign with no quote", "<!-- answer -->\n\na", ["source", "paragraph"]],
+  ])("should be told by the signs: %s", (_, text, types) => {
+    expect(names(text)).toEqual(types);
+  });
+
+  it("should be written in the signs of GitHub and Obsidian when it was changed", () => {
+    const { doc } = read(
+      "> [!warning]-   Not in *May*  \n> a\n> b\n\n<!--answer-->\n\n> **Why?**\n> \n> Yes.\n> * Decided: May",
+    );
+
+    expect(write(doc)).toBe(
+      "> [!WARNING]- Not in *May*\n> a b\n\n<!-- answer -->\n> **Why?**\n>\n> Yes.\n>\n> - Decided: May",
+    );
+  });
+
+  it("should have a line to write in while there is no answer", () => {
+    const { doc } = read("<!-- answer -->\n> **a**\n>\n> - Needed by: May");
+
+    expect(doc.firstChild!.children.map(({ type }) => type.name)).toEqual([
+      "question",
+      "paragraph",
+      "bullet_list",
+    ]);
+  });
+});
+
 describe("what is written", () => {
   const p = (...content: (Node | Node[])[]) =>
     nodes.paragraph.create(null, content.flat());
@@ -239,7 +308,7 @@ describe("what is written", () => {
       });
     const block = (depth: number): Node => {
       // Only at the top of a text does a new screen start.
-      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 10);
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 12);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -260,6 +329,25 @@ describe("what is written", () => {
         const words = pick(["Checkout", "a [b] *c* `d`", "<x> & 1. y", href]);
         return nodes.live.create({ href, words });
       }
+      const body = () => [p(line()), ...(next(2) ? [block(depth + 1)] : [])];
+      if (kind === 10)
+        return nodes.note.create(
+          { kind: pick(["note", "warning"]), fold: pick(["", "-", "+"]) },
+          [
+            nodes.note_title.create(null, next(2) ? line() : []),
+            ...(next(4) ? body() : [block(depth + 1)]),
+          ],
+        );
+      if (kind === 11)
+        return nodes.answer.create(null, [
+          nodes.question.create(
+            null,
+            line().map((words) =>
+              words.mark(marks.strong.removeFromSet(words.marks)),
+            ),
+          ),
+          ...body(),
+        ]);
       return p(line());
     };
     const failures: string[] = [];
@@ -325,5 +413,6 @@ function plain(node: Node): unknown {
           (child[2] as []).length === 0
         ),
     );
-  return [node.type.name, node.attrs.isDone, children];
+  const { isDone, kind, fold } = node.attrs;
+  return [node.type.name, isDone, kind, fold, children];
 }

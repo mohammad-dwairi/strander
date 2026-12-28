@@ -11,7 +11,7 @@ explains or records something. A canvas shows how things fit together. A page of
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
-   name of its language, a line with ---, bold, italic, struck out and code in a line.
+   name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
@@ -26,6 +26,37 @@ explains or records something. A canvas shows how things fit together. A page of
    <!-- pagebreak --> starts one too. Keep a screen to what is said in a minute or two.
 
 Write for somebody who was not there: what it is about first, short sentences, and no story of how you got to it.
+
+## Say what matters with an answer or a note
+
+An answer shows a question with the short answer in large letters. Begin a spike, a decision or an explanation with one, so that who
+reads nothing else knows the result:
+
+    <!-- answer -->
+    > **Can we keep the connection open between payments?**
+    >
+    > Yes. The bank keeps one open for ten minutes, and the driver takes a closed one back by itself.
+    >
+    > - Confidence: medium
+    > - Decided: 11 December 2026
+
+- The comment stands right above the quote, and all of the first line is bold.
+- What is large is the first sentence, when it has 32 characters at most and ends with a full stop: "Yes.", "Not in this release.",
+  "PostgreSQL 18." Then comes why, in a few sentences.
+- The list at its end has the facts, each a name, a colon and a word or two. Confidence is low, medium or high. Say what you know,
+  and leave out the others.
+- Without an answer it says "Not answered yet". Leave an open question like this, with a fact such as "Needed by: the June release", and write the
+  answer into it once there is one.
+
+A note is beside the text: something that a reader has to know and that would hold up the sentence.
+
+    > [!WARNING] Not in the first week of a month
+    > The bank closes connections then.
+
+- [!NOTE] is for what is good to know, [!TIP] for what helps, and [!WARNING] for what goes wrong otherwise. A title is optional.
+- [!NOTE]- with a title is closed until the reader opens it. Take it for how something was measured, or for a long output.
+- Two or three in a document are read, and ten are not. What the text is about is no note.
+- Both stand at the top of the text, and not in a list or in a quote.
 
 ## Show what is in Strander
 

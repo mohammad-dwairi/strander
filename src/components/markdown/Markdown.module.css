@@ -249,3 +249,201 @@
 .text[data-large] .table :is(th, td) {
   padding: 0.55em 0.95em;
 }
+
+/* Notes and answers stand out a little more than the text around them. Every size follows the letters. */
+.text :is([data-note], [data-answer]) {
+  margin: 0 0 1.2em;
+}
+
+.text :is([data-note], [data-answer]):not(:first-child) {
+  margin-top: 1.2em;
+}
+
+.text
+  :is([data-note], [data-answer])
+  :is(p, ul, ol, pre, blockquote):last-child {
+  margin-bottom: 0;
+}
+
+.text aside[data-note] {
+  display: flex;
+  gap: 0.7em;
+  padding: 0.9em 1.1em;
+  border-radius: 0.7em;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.text aside[data-note] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.text aside:not([data-fold]) > div > [data-title] {
+  margin-bottom: 0.2em;
+}
+
+.text [data-title] {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* As high as the first line, so that the sign is in the middle of it. */
+.sign {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 1.6em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.sign > svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.text [data-note="tip"] > .sign {
+  color: var(--tip);
+}
+
+.text aside:is([data-note="warning"], [data-note="caution"]) {
+  background: var(--canvas-yellow-ground);
+  box-shadow: none;
+}
+
+.text :is([data-note="warning"], [data-note="caution"]) > .sign {
+  color: var(--canvas-yellow);
+}
+
+/* One that is folded is a line between two others, so that several below each other are a list. */
+.text [data-note][data-fold] {
+  gap: 0.5em;
+  padding: 0;
+  border-block: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.text [data-note][data-fold] + [data-note][data-fold] {
+  margin-top: calc(-1.2em - 1px);
+}
+
+.text [data-fold] :is(summary, div > [data-title]) {
+  padding: 0.55em 0;
+  margin: 0;
+}
+
+.text [data-fold] > summary {
+  display: flex;
+  gap: 0.5em;
+  cursor: pointer;
+  list-style: none;
+}
+
+.text [data-fold] > summary::-webkit-details-marker {
+  display: none;
+}
+
+.text [data-fold] .sign {
+  color: var(--text-muted);
+}
+
+.text [data-fold] .sign > svg {
+  transition: transform 0.15s;
+}
+
+.text details[open] .sign > svg {
+  transform: rotate(90deg);
+}
+
+.text details > div {
+  padding: 0 0 1em 1.65em;
+}
+
+.text [data-answer] {
+  padding: 1.35em 1.5em;
+  border-radius: 0.8em;
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+}
+
+.text [data-answer="open"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--line-control);
+}
+
+.text [data-answer] [data-title] {
+  margin-bottom: 0.35em;
+}
+
+.text [data-verdict] {
+  display: block;
+  margin-bottom: 0.18em;
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-size: 2.7em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.text [data-unanswered] {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 1.67em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.text ul[data-facts] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.8em;
+  margin-top: 1.1em;
+  padding: 0;
+  font-size: 0.87em;
+  list-style: none;
+}
+
+.text ul[data-facts] > li:is(:first-child, :not(:first-child)) {
+  margin: 0;
+}
+
+.text [data-name] {
+  color: var(--text-muted);
+}
+
+/* One of three, two of three or all of them. The word says the same beside it. */
+.text li[data-confidence]::after {
+  --part: linear-gradient(var(--line-control) 0 0);
+  --second: var(--part);
+  --third: var(--part);
+
+  display: inline-block;
+  width: 2.3em;
+  height: 0.5em;
+  margin-left: 0.6em;
+  background:
+    linear-gradient(var(--accent) 0 0) 0 0 / 0.7em 100% no-repeat,
+    var(--second) 0.8em 0 / 0.7em 100% no-repeat,
+    var(--third) 1.6em 0 / 0.7em 100% no-repeat;
+  content: "";
+}
+
+.text li:is([data-confidence="medium"], [data-confidence="high"])::after {
+  --second: linear-gradient(var(--accent) 0 0);
+}
+
+.text li[data-confidence="high"]::after {
+  --third: linear-gradient(var(--accent) 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text [data-fold] .sign > svg {
+    transition: none;
+  }
+}

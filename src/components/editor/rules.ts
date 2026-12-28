@@ -5,10 +5,16 @@ import {
   wrappingInputRule,
 } from "prosemirror-inputrules";
 import type { MarkType } from "prosemirror-model";
-import type { Command, EditorState, Transaction } from "prosemirror-state";
+import {
+  type Command,
+  type EditorState,
+  Selection,
+  type Transaction,
+} from "prosemirror-state";
 import { isOwn } from "../markdown/live";
 import { webAddress } from "../markdown/webAddress";
-import { turnInto } from "./commands";
+import type { Fold, NoteKind } from "../markdown/boxes";
+import { note, turnInto } from "./commands";
 import type { Level } from "./kinds";
 import { marks, nodes, taskAttrs } from "./schema";
 
@@ -62,9 +68,10 @@ function afterSigns(
   command: Command,
 ): Transaction {
   const tr = state.tr.delete(start, end);
-  command(state.apply(tr), (step) =>
-    step.steps.forEach((each) => tr.step(each)),
-  );
+  command(state.apply(tr), (step) => {
+    step.steps.forEach((each) => tr.step(each));
+    tr.setSelection(Selection.fromJSON(tr.doc, step.selection.toJSON()));
+  });
   return tr;
 }
 
@@ -78,6 +85,16 @@ const task = new InputRule(/^\[( |x|)\]\s$/i, (state, found, start, end) => {
   if ($in.node(depth).type !== nodes.list_item) return null;
   return tr.setNodeMarkup($in.before(depth), null, taskAttrs(isDone));
 });
+
+/** The first line of a note as GitHub and Obsidian have it, also in a quote. */
+const noteSign = new InputRule(
+  /^\[!(note|tip|important|warning|caution)\]([-+]?)\s$/i,
+  (state, [, kind, fold], start, end) => {
+    if (state.selection.$from.parent.type !== nodes.paragraph) return null;
+    const command = note(kind.toLowerCase() as NoteKind, fold as Fold);
+    return afterSigns(state, start, end, command);
+  },
+);
 
 /** The signs of Markdown, each of which becomes what it stands for as soon as it is typed, or at Return: see `enter`. */
 export const markdownRules = (level: Level) =>
@@ -96,6 +113,7 @@ export const markdownRules = (level: Level) =>
       ),
       wrappingInputRule(/^>\s$/, nodes.blockquote),
       task,
+      noteSign,
       link,
       between("**", marks.strong),
       between("__", marks.strong),

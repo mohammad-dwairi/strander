@@ -38,6 +38,7 @@ import {
   walk,
 } from "./commands";
 import styles from "./Editor.module.css";
+import { boxLooks } from "./looks";
 import { findKinds, type Offer, type Offered } from "./kinds";
 import { chooseLink, links, openLink } from "./links";
 import { marked } from "./marked";
@@ -465,6 +466,7 @@ export const pluginsFor = ({
   history(),
   focus,
   marked,
+  boxLooks,
   hints(placeholder),
   presses,
 ];

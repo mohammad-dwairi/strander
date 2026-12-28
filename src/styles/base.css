@@ -117,6 +117,7 @@ body {
   --line-control: var(--paper-light-control);
   --line-field: var(--paper-light-field);
   --accent: var(--paper-light-accent);
+  --tip: var(--paper-light-tip);
   --canvas-yellow: var(--paper-light-note-line);
   --canvas-yellow-ground: var(--paper-light-note);
 }
@@ -137,6 +138,7 @@ body {
   --line-control: var(--paper-dark-control);
   --line-field: var(--paper-dark-field);
   --accent: var(--paper-dark-accent);
+  --tip: var(--paper-dark-tip);
   --canvas-yellow: var(--paper-dark-note-line);
   --canvas-yellow-ground: var(--paper-dark-note);
 }

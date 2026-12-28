@@ -12,6 +12,8 @@ export interface Kind {
   readonly typed?: string;
   /** Other words that a person may look for. */
   readonly also: string;
+  /** Whether it is only put in, and no block that is there is turned into it. */
+  readonly isOnlyNew?: boolean;
 }
 
 /** A link, which is no block. What it leads to is chosen first. */
@@ -76,11 +78,49 @@ const kinds: readonly Kind[] = [
     also: "block snippet",
   },
   {
+    id: "note",
+    name: "Note",
+    icon: "info",
+    typed: "[!note]",
+    also: "callout box info aside",
+  },
+  {
+    id: "tip",
+    name: "Tip",
+    icon: "bulb",
+    typed: "[!tip]",
+    also: "note callout box hint",
+    isOnlyNew: true,
+  },
+  {
+    id: "warning",
+    name: "Warning",
+    icon: "warning",
+    typed: "[!warning]",
+    also: "note callout box caution danger",
+    isOnlyNew: true,
+  },
+  {
+    id: "folded-note",
+    name: "Folded note",
+    icon: "chevron-right",
+    typed: "[!note]-",
+    also: "details toggle collapse more",
+    isOnlyNew: true,
+  },
+  {
+    id: "answer",
+    name: "Answer",
+    icon: "answer",
+    also: "question decision verdict spike box callout",
+  },
+  {
     id: "line",
     name: "Divider",
     icon: "minus",
     typed: "---",
     also: "line rule separator",
+    isOnlyNew: true,
   },
 ];
 

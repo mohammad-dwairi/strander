@@ -269,6 +269,7 @@ export function CopyView({ title, text, onClose }: CopyViewProps) {
                   <MarkdownTree
                     tree={tree === "waiting" ? undefined : tree}
                     level={2}
+                    isUnfolded={format === "pdf"}
                   />
                 )}
               </LiveContext>

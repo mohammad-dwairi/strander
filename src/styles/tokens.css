@@ -96,6 +96,9 @@
   --announcement-ground: color-mix(in srgb, var(--accent) 20%, var(--bg-panel));
   --announcement-muted: #b4b5bf;
 
+  /* The sign of a tip in a text. */
+  --tip: #7cc28a;
+
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
 
@@ -152,6 +155,7 @@
   --paper-light-control: #beb39c;
   --paper-light-field: #82796a;
   --paper-light-accent: #2f5fc4;
+  --paper-light-tip: #1f6e35;
   --paper-light-note: #f0dfa0;
   --paper-light-note-line: #94771a;
   --paper-dark: #2b2926;
@@ -163,6 +167,7 @@
   --paper-dark-muted: #aaa396;
   --paper-dark-danger: #ef9280;
   --paper-dark-accent: #7fa8ff;
+  --paper-dark-tip: #7cc28a;
   --paper-dark-note: #37362e;
   --paper-dark-note-line: #d8bf5e;
   --paper-dark-line: #3f3b35;
@@ -240,6 +245,8 @@
   --graph-cyan: #217c88;
 
   --announcement-muted: #4f525c;
+
+  --tip: #1f6e35;
 
   --marker: #d92d20;
 
