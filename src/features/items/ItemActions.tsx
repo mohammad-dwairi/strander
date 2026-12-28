@@ -4,11 +4,15 @@ import {
   ContextMenu,
   MenuItem,
   MenuLine,
+  MenuSection,
   MoreMenu,
   Submenu,
 } from "../../components/Menu";
+import { useAppearance } from "../../components/appearance";
+import type { Look } from "../../ipc/types/Look";
 import type { Screens } from "../../ipc/types/Screens";
 import styles from "./ItemActions.module.css";
+import { type Draft, lookOf } from "./draft";
 import { isUnsaved, type Writing, type Writings } from "./writings";
 
 export interface ItemActionsProps {
@@ -37,6 +41,12 @@ const screenWords: Record<Screens, string> = {
   breaks: "Screen breaks only",
 };
 
+/** What the person chooses of the look of one document. */
+const looks = [
+  { of: "texture", name: "Paper texture" },
+  { of: "cable", name: "Cable to what it shows" },
+] as const satisfies readonly { of: keyof Look; name: string }[];
+
 /** The keys that present the open document, or the one whose row has the focus. */
 export const PRESENT_KEYS = "⌥⌘P";
 
@@ -57,6 +67,14 @@ export function ItemActions({
   const writing = all.get(id);
   const draft = writing?.draft;
   const content = draft?.content;
+  const { hasTexture, hasCable } = useAppearance();
+  const defaults = { texture: hasTexture, cable: hasCable };
+  const look = content && lookOf(content);
+  const chooseLook = (of: keyof Look, isOn?: boolean) =>
+    writings.change(id, {
+      ...draft!,
+      content: { ...content!, look: { ...look, [of]: isOn } },
+    } as Draft);
   const items = (
     <>
       {onPresent && (
@@ -84,6 +102,30 @@ export function ItemActions({
           ))}
         </Submenu>
       )}
+      {look && (
+        <Submenu icon={<Icon name="palette" />} name="Look">
+          {looks.map(({ of, name }) => (
+            <MenuSection key={of} title={name}>
+              {[
+                {
+                  isOn: undefined,
+                  name: `Default (${defaults[of] ? "on" : "off"})`,
+                },
+                { isOn: true, name: "On" },
+                { isOn: false, name: "Off" },
+              ].map(({ isOn, name }) => (
+                <MenuItem
+                  key={name}
+                  id={`${of} ${String(isOn)}`}
+                  name={name}
+                  isCurrent={isOn === look[of]}
+                  onAction={() => chooseLook(of, isOn)}
+                />
+              ))}
+            </MenuSection>
+          ))}
+        </Submenu>
+      )}
       {file && (
         <MenuItem
           icon={<Icon name="code" />}
@@ -98,7 +140,7 @@ export function ItemActions({
           onAction={onCopyOut}
         />
       )}
-      {(onPresent || onCopyOut || file) && <MenuLine />}
+      {(onPresent || look || onCopyOut || file) && <MenuLine />}
       {onMove && (
         <MenuItem
           icon={<Icon name="move" />}

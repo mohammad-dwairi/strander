@@ -193,7 +193,9 @@ describe("what a document leads to in the built app", () => {
   it("should lead a strand of the cable to each card once the person wants one", async () => {
     const choose = async (name: string) => {
       await $("button[aria-label='Settings']").click();
-      await $(`.//*[@role="menuitem"][contains(., "Documents")]`).click();
+      await $(
+        `.//*[@role="menuitem"][contains(., "Document defaults")]`,
+      ).click();
       await $(`.//*[@role="menuitem"][contains(., "${name}")]`).click();
     };
     await choose("Paper texture");
@@ -228,6 +230,17 @@ describe("what a document leads to in the built app", () => {
           ).backgroundImage,
       ),
     ).toContain("smoothPaper");
+    // The document can be without it, whatever the others have.
+    const chooseHere = async (name: string) => {
+      await $("main button[aria-label='More']").click();
+      await $(`.//*[@role="menuitem"][contains(., "Look")]`).click();
+      const cable = `//*[@role="group"][contains(., "Cable")]`;
+      await $(`${cable}//*[@role="menuitem"][contains(., "${name}")]`).click();
+    };
+    await chooseHere("Off");
+    await expect($("svg[data-cable]")).not.toExist();
+    await chooseHere("Default (on)");
+    await expect($("svg[data-cable]")).toExist();
     await choose("Paper texture");
     await choose("Cable to what it shows");
     await expect($("svg[data-cable]")).not.toExist();

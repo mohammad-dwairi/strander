@@ -542,7 +542,7 @@ describe("a project", () => {
       "Back and forward arrows",
       "Appearance",
       "Code theme",
-      "Documents",
+      "Document defaults",
     ]);
   });
 
@@ -563,22 +563,27 @@ describe("a project", () => {
     expect([dataset.theme, dataset.code]).toEqual(["dark", "strander"]);
   });
 
-  it("should give documents a texture and a cable only when the person turns them on", async () => {
+  it("should keep how documents look only when the person turns it on", async () => {
     const press = async (name: string) => {
       await user.click(screen.getByRole("button", { name: "Settings" }));
-      await user.click(screen.getByRole("menuitem", { name: "Documents" }));
+      await user.click(
+        screen.getByRole("menuitem", { name: "Document defaults" }),
+      );
       await user.click(await screen.findByRole("menuitem", { name }));
     };
+    const kept = () =>
+      ["document-texture", "document-cable"].map((key) =>
+        localStorage.getItem(key),
+      );
     await show();
-    const { dataset } = document.documentElement;
-    expect([dataset.texture, dataset.cable]).toEqual([undefined, undefined]);
+    expect(kept()).not.toContain("on");
     await press("Paper texture");
-    expect([dataset.texture, dataset.cable]).toEqual(["", undefined]);
+    expect(kept()).toEqual(["on", "off"]);
     await press("Cable to what it shows");
-    expect([dataset.texture, dataset.cable]).toEqual(["", ""]);
+    expect(kept()).toEqual(["on", "on"]);
     await press("Paper texture");
     await press("Cable to what it shows");
-    expect([dataset.texture, dataset.cable]).toEqual([undefined, undefined]);
+    expect(kept()).toEqual(["off", "off"]);
   });
 
   it("should have a home with its name and what it is about", async () => {

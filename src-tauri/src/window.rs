@@ -3,7 +3,7 @@
 use std::sync::{Arc, Once};
 use std::time::Duration;
 
-use crate::pages;
+use crate::{pages, running};
 use strander_core::terminals::Terminals;
 #[cfg(target_os = "macos")]
 use tauri::utils::config::BackgroundThrottlingPolicy;
@@ -45,9 +45,13 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .on_navigation(move |url| is_same_origin(url, &origin) || pages::is_page(url))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
-        // A page that is loaded again does not know the terminals of the one before, which nobody could close then.
+        // A page that is loaded again does not know the terminals of the one before, nor what ran, which nobody could
+        // close then.
         .on_page_load(move |window, load| match load.event() {
-            PageLoadEvent::Started => window.state::<Arc<Terminals>>().close_all(),
+            PageLoadEvent::Started => {
+                window.state::<Arc<Terminals>>().close_all();
+                let _ = running::stop(&window);
+            }
             PageLoadEvent::Finished => shown.call_once(|| show(&window)),
         })
         .inner_size(1440.0, 900.0)

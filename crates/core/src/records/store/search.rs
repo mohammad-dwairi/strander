@@ -17,10 +17,11 @@ use crate::values::{Id, Line};
 const AROUND: usize = 80;
 
 /// What an item says that nobody wrote as words: what a part of it is, and where and how it is drawn.
-const NO_WORDS: [&str; 17] = [
+const NO_WORDS: [&str; 18] = [
     "kind",
     "id",
     "screens",
+    "look",
     "background",
     "type",
     "colour",

@@ -3337,6 +3337,8 @@ dependencies = [
  "tempfile",
  "ts-rs",
  "uuid",
+ "webkit2gtk",
+ "wry",
 ]
 
 [[package]]

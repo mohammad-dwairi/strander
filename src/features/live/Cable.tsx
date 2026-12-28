@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useAppearance } from "../../components/appearance";
 import styles from "./Cable.module.css";
 import { strandsOf } from "./strands";
 
@@ -32,14 +31,10 @@ const knotsIn = (around: HTMLElement): readonly Knot[] => {
 };
 
 /**
- * The cable down the side of a document, once the person chose to have it: a strand for each thing that the document
+ * The cable down the side of a document, for one that has it: a strand for each thing that the document
  * shows, in the colour of its kind, which goes to where that stands. It says nothing that the text does not.
  */
 export function Cable() {
-  return useAppearance().hasCable ? <Drawn /> : null;
-}
-
-function Drawn() {
   const svg = useRef<SVGSVGElement>(null);
   const [knots, setKnots] = useState<readonly Knot[]>([]);
   const [lit, setLit] = useState(-1);

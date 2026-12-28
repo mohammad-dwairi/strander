@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { useLook } from "../components/appearance";
 import { Presentation } from "../components/presentation/Presentation";
 import { useItem } from "../features/items/queries";
 import type { Writings } from "../features/items/writings";
@@ -59,12 +60,14 @@ export function Presenting({
   const isDocument =
     shown !== undefined && "kind" in shown && shown.kind === "document";
   useWholeScreen(isPage || isDocument);
+  const { hasTexture } = useLook(isDocument ? shown.look : undefined);
   if (!isPage && !isDocument) return null;
   return (
     <Presentation
       title={title!.trim() || writing?.saved.title || "No name"}
       text={shown.text}
       screens={isDocument ? shown.screens : "headings"}
+      hasTexture={hasTexture}
       onEnd={onEnd}
     />
   );

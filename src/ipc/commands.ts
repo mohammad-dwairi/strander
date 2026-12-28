@@ -39,6 +39,8 @@ import type { CommitRead } from "./types/CommitRead";
 import type { Commits } from "./types/Commits";
 import type { CommitsOfCodebase } from "./types/CommitsOfCodebase";
 import type { CopyToSave } from "./types/CopyToSave";
+import type { PagePlacing } from "./types/PagePlacing";
+import type { PageToRun } from "./types/PageToRun";
 import type { CommittedFile } from "./types/CommittedFile";
 import type { CriterionChange } from "./types/CriterionChange";
 import type { CriterionDeletion } from "./types/CriterionDeletion";
@@ -254,6 +256,11 @@ export interface Commands {
   /** Nothing when it has no Git. */
   read_git_state: { args: CodebaseOfProject; result: GitState | null };
   rollback_files: { args: Rollback; result: null };
+  /** Runs the code of a page in a view above the window, in the place of the one before. */
+  run_page: { args: PageToRun; result: null };
+  /** Follows the window, or hides the page while something is above it. */
+  place_page: { args: PagePlacing; result: null };
+  stop_page: { args: Record<string, never>; result: null };
   print_copy: { args: Record<string, never>; result: null };
   save_attachment: { args: OneAttachment; result: boolean };
   save_copy: { args: CopyToSave; result: boolean };
@@ -399,6 +406,9 @@ export const commandNames = Object.keys({
   read_item: true,
   read_last_saved: true,
   rollback_files: true,
+  run_page: true,
+  place_page: true,
+  stop_page: true,
   print_copy: true,
   save_attachment: true,
   save_copy: true,

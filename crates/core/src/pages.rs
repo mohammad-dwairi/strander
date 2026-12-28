@@ -13,6 +13,13 @@ use regex::{Captures, Regex};
 /// opens nothing, also when it is loaded on its own.
 pub const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; webrtc 'block'; sandbox";
 
+/// The same for a page whose code the person runs, in a view of its own: `src-tauri/src/running.rs`. The code can change what the
+/// page shows and nothing else. It has no origin, so nothing is kept for it, and it still has no address to ask.
+///
+/// This alone does not seal it: WebKit connects to a server ahead of time for a `link` that code makes, whatever is said
+/// here. So the view refuses every load by itself too.
+pub const RUNNING_POLICY: &str = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; webrtc 'block'; sandbox allow-scripts";
+
 /// The same for a file that leaves Strander, which says it itself. A frame in it holds to it too.
 const SAVED_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'";
 
@@ -79,6 +86,13 @@ pub struct Look<'l> {
 #[must_use]
 pub fn whole(html: &str, look: Look<'_>) -> String {
     file(&unlinked(&harmless(html)), look, "")
+}
+
+/// Such a file for the view in which its code runs. The code can make any link again, so none is taken out: the view itself
+/// has to hold them all.
+#[must_use]
+pub fn running(html: &str, look: Look<'_>) -> String {
+    file(&harmless(html), look, "")
 }
 
 /// Such a file to keep or to send to somebody, in the light theme, as on paper. It has its own policy in it.

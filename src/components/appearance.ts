@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Look } from "../ipc/types/Look";
 
 /** What the person can choose for the whole app. */
 export const themes = [
@@ -23,9 +24,9 @@ export type CodeTheme = (typeof codeThemes)[number]["id"];
 export interface Appearance {
   readonly theme: Theme;
   readonly codeTheme: CodeTheme;
-  /** Whether documents have the grain of smooth paper. */
+  /** Whether documents have the grain of smooth paper, but for one that has a look of its own. */
   readonly hasTexture: boolean;
-  /** Whether documents have a cable at their side, with a strand to each thing that they show. */
+  /** Whether they have a cable at their side, with a strand to each thing that they show. */
   readonly hasCable: boolean;
   /** Whether the title bar has the arrows that go back and forward. */
   readonly hasArrows: boolean;
@@ -97,14 +98,12 @@ export function showOnPaper() {
 const isLight = () => root.dataset.theme === "light";
 
 function show() {
-  const { theme, codeTheme, hasTexture, hasCable } = appearance;
+  const { theme, codeTheme } = appearance;
   const isMacLight = () =>
     window.matchMedia("(prefers-color-scheme: light)").matches;
   const chosen = theme === "system" ? (isMacLight() ? "light" : "dark") : theme;
   root.dataset.theme = onPaper > 0 ? "light" : chosen;
   root.dataset.code = codeTheme;
-  root.toggleAttribute("data-texture", hasTexture);
-  root.toggleAttribute("data-cable", hasCable);
   for (const listener of listeners) listener();
 }
 
@@ -139,6 +138,15 @@ export const chooseArrows = (hasArrows: boolean) => choose({ hasArrows });
 
 export const useAppearance = () =>
   useSyncExternalStore(onThemeChange, () => appearance);
+
+/** How a document looks: as the person chose for this one, and else as they have it for all. */
+export function useLook(look: Look = {}) {
+  const { hasTexture, hasCable } = useAppearance();
+  return {
+    hasTexture: look.texture ?? hasTexture,
+    hasCable: look.cable ?? hasCable,
+  };
+}
 
 /** The colour of the project on screen, or nothing where Strander has its own. */
 export const useProjectColour = () =>

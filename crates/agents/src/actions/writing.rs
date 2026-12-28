@@ -1,7 +1,8 @@
 use serde_json::{Value, json};
+use strander_core::pages;
 use strander_core::records::{
-    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Page, Plan, Records, Scratch,
-    Screens,
+    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Look, Page, Plan, Records,
+    Scratch, Screens,
 };
 use strander_core::values::{Id, Line, List, Text};
 
@@ -20,6 +21,7 @@ pub(super) async fn create_plan(records: &Records, takes: CreatePlan) -> Result<
         decisions: decisions(takes.decisions.unwrap_or_default())?,
         steps: steps(&takes.steps.unwrap_or_default())?,
         open_questions: text("open_questions", takes.open_questions.as_deref())?,
+        look: Look::default(),
     });
     let place = place::place(
         records,
@@ -44,6 +46,7 @@ pub(super) async fn create_document(
     let content = Content::Document(Document {
         text: text("text", Some(&takes.text))?,
         screens: takes.screens.map_or_else(Screens::default, Screens::from),
+        look: Look::default(),
     });
     let place = place::place(
         records,
@@ -83,7 +86,10 @@ pub(super) async fn create_scratch(
         place,
         None,
         &title,
-        Content::Scratch(Scratch { text }),
+        Content::Scratch(Scratch {
+            text,
+            look: Look::default(),
+        }),
     )
     .await
 }
@@ -260,10 +266,6 @@ fn check_html(html: &Text<300_000>) -> Result<(), Refusal> {
     }
     for (found, why) in [
         (
-            "<script",
-            "A page runs no code. Write the HTML that the code would have made, and use <details> for what opens.",
-        ),
-        (
             "<link",
             "A page loads nothing. Write the styles into a <style>. The typefaces of Strander are there already.",
         ),
@@ -275,6 +277,14 @@ fn check_html(html: &Text<300_000>) -> Result<(), Refusal> {
         if lower.contains(found) {
             return Err(Refusal::new(why));
         }
+    }
+    if lower.contains("<script")
+        && pages::words(html.as_str()).is_empty()
+        && !lower.contains("<svg")
+    {
+        return Err(Refusal::new(
+            "A page is a still picture until the person runs its code, and this one shows nothing then. Write into the HTML what is to be seen first.",
+        ));
     }
     Ok(())
 }
