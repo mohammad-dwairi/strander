@@ -327,6 +327,39 @@ describe("code in a project", () => {
     expect(screen.queryByRole("region", { name: "Contents" })).toBeNull();
   });
 
+  it("should name the codebase of a file on its tab once there are several, and above the file always", async () => {
+    await open();
+    await link();
+    await user.click(await row("README.md"));
+    await screen.findByRole("textbox", { name: "README.md" });
+    const path = () =>
+      screen.getByRole("group", { name: "Path of the file" }).textContent;
+    const wayBelow = () => screen.getByRole("contentinfo").textContent;
+    expect(tabs().getByRole("button", { name: "README.md" })).toBeTruthy();
+    expect(path()).toBe("shop›README.md");
+
+    chosen = "/Users/someone/code/api";
+    await user.click(panel().getByRole("button", { name: "shop" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Link a codebase…" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+    await panel().findByRole("button", { name: "api" });
+
+    // The file stays on screen while the panel shows the other codebase.
+    expect(path()).toBe("shop›README.md");
+    expect(wayBelow()).toContain("shop›README.md");
+    await user.click(await row("src"));
+    await user.click(await row("main.rs"));
+    await tabs().findByRole("button", { name: "main.rs · api" });
+    expect(path()).toBe("api›src›main.rs");
+    await user.click(tabs().getByRole("button", { name: "README.md · shop" }));
+    expect(path()).toBe("shop›README.md");
+    expect(
+      tabs().getByRole("button", { name: "Close README.md · shop" }),
+    ).toBeTruthy();
+  });
+
   it("should unlink a codebase with its tabs, and leave its files", async () => {
     await open();
     await link();

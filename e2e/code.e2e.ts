@@ -126,6 +126,9 @@ describe("code in the built app", () => {
       async () => (await colourOf("class")) === "rgb(207, 142, 109)",
     );
     expect(await colourOf("400")).toBe("rgb(42, 172, 184)");
+    const path = $("main [role=group][aria-label='Path of the file']");
+    expect(await path.getText()).toContain(basename(FOLDER));
+    expect(await path.getText()).toContain("Checkout.java");
     // The content policy would refuse the editor's own styles without the nonce.
     const gutter = await browser.execute(
       () => getComputedStyle(document.querySelector(".cm-gutters")!).display,
