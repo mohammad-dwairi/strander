@@ -1,4 +1,4 @@
-//! The terminals at the bottom of the window. A command names a terminal by its id alone. Which program starts is for the
+//! The terminals at the bottom of each window. A command names a terminal by its id alone. Which program starts is for the
 //! core, and so is the folder: a command can only name a codebase that the person linked.
 
 use std::sync::Arc;
@@ -7,8 +7,8 @@ use serde::Deserialize;
 use strander_core::records::Records;
 use strander_core::terminals::{Cells, Size, Terminals};
 use strander_core::values::Id;
-use tauri::State;
 use tauri::ipc::Response;
+use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
 use super::arguments::Checked;
@@ -68,7 +68,8 @@ pub struct TerminalInput {
 
 /// Starts the person's shell on a new terminal, or leaves the one that has the id already.
 #[tauri::command]
-pub async fn open_terminal(
+pub async fn open_terminal<R: Runtime>(
+    window: WebviewWindow<R>,
     terminals: State<'_, Arc<Terminals>>,
     records: State<'_, Records>,
     args: Checked<NewTerminal>,
@@ -85,7 +86,9 @@ pub async fn open_terminal(
         columns: args.columns,
         rows: args.rows,
     };
-    Ok(terminals.open(args.id, size, folder).await?)
+    Ok(terminals
+        .open(args.id, window.label(), size, folder)
+        .await?)
 }
 
 /// The bytes that the terminal wrote since the last call, once there are some. None mean that its shell has ended.

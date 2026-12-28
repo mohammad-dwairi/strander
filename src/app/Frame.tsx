@@ -3,7 +3,9 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { v7 as newId } from "uuid";
@@ -97,6 +99,7 @@ import { SearchDialog } from "../features/search/SearchDialog";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { type Terminals, useTerminals } from "../features/terminal/terminals";
 import type { TicketWritings } from "../features/trackers/ticketWritings";
+import { useOpenWindow } from "../features/windows/queries";
 import { errorWords } from "../features/words";
 import {
   NewWorkspace,
@@ -107,6 +110,7 @@ import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Pin } from "../ipc/types/Pin";
 import type { RecentItem } from "../ipc/types/RecentItem";
+import type { WindowStart } from "../ipc/types/WindowStart";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
 import { Contents } from "./Contents";
@@ -162,6 +166,8 @@ export interface FrameProps {
   readonly codeFiles: CodeFiles;
   readonly ticketWritings: TicketWritings;
   readonly terminals: Terminals;
+  /** Where the window begins, when it was opened beside another one. */
+  readonly start?: WindowStart;
   /** Goes to another workspace, and there to an item of the workspace itself. */
   readonly onWorkspace: (id: string, itemId?: string) => void;
 }
@@ -191,6 +197,13 @@ const noPanels: Panels = {
   isGit: false,
 };
 
+/** The codebase that a window begins with, by its project. */
+function firstCodebase(start?: WindowStart) {
+  const id =
+    start?.codebaseId ?? codeTabAt(start?.tabId ?? undefined)?.codebaseId;
+  return start?.projectId && id ? { [start.projectId]: id } : undefined;
+}
+
 /** How many projects the title bar offers. All of them are on a page of their own. */
 const RECENT = 6;
 
@@ -207,6 +220,7 @@ export function Frame({
   codeFiles,
   ticketWritings,
   terminals,
+  start,
   onWorkspace,
 }: FrameProps) {
   const projects = useProjects(workspace.id);
@@ -232,11 +246,31 @@ export function Frame({
   /** The page whose file is shown in place of what it looks like. */
   const [fileOf, setFileOf] = useState<string>();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
-  const [isContentsShown, setContentsShown] = usePanelShown("contents");
-  const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
-  const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
-  const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false);
-  const [isPullsOpen, setPullsOpen] = usePanelShown("pull-requests", false);
+  // A window for a codebase begins with its files, and one for a tracker with all the room for its board.
+  const startsWithCode = start?.codebaseId != null;
+  const isPlain = startsWithCode || trackerTabAt(start?.tabId ?? undefined);
+  const begins = isPlain ? false : undefined;
+  const [isContentsShown, setContentsShown] = usePanelShown(
+    "contents",
+    true,
+    begins,
+  );
+  const [isTrackersOpen, setTrackersOpen] = usePanelShown(
+    "trackers",
+    false,
+    begins,
+  );
+  const [isCodeOpen, setCodeOpen] = usePanelShown(
+    "code",
+    false,
+    startsWithCode || begins,
+  );
+  const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false, begins);
+  const [isPullsOpen, setPullsOpen] = usePanelShown(
+    "pull-requests",
+    false,
+    begins,
+  );
   /** The commits that are being prepared, by their codebases. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, CommitDraft>>>(
     {},
@@ -305,6 +339,7 @@ export function Frame({
   const { codebase, open: openCodebase } = useOpenCodebase(
     codebases.data,
     project?.id,
+    firstCodebase(start),
   );
   const codebaseOf = (id: string) =>
     codebases.data?.find((one) => one.id === codeTabAt(id)?.codebaseId);
@@ -419,6 +454,7 @@ export function Frame({
     now,
     pinsOf: pinning.menuOf,
     onOpen: (id) => openItem(id, project?.id),
+    onOpenWindow: (tabId) => openWindow({ tabId }),
     onClose: closeItems,
   });
   const pulls = usePullRequestSpace({
@@ -509,6 +545,21 @@ export function Frame({
   const newScratch = useCreateItem();
   const importing = useImportPage();
   const inApp = useOpenInApp(codeFiles);
+  const opening = useOpenWindow();
+  /** Opens another window, which begins in the project on screen unless something else is said. */
+  const openWindow = (at: Partial<WindowStart>) => {
+    // What is typed is there too.
+    writings.saveAll();
+    codeFiles.saveAll();
+    ticketWritings.saveAll();
+    opening.mutate({
+      ...here,
+      projectId: project?.id ?? null,
+      tabId: null,
+      codebaseId: null,
+      ...at,
+    });
+  };
   const close = () => setDialog(undefined);
   const newKind = projectKinds.find((kind) => dialog === `new-${kind}`);
   /** The line of the cursor in the file on screen. */
@@ -528,6 +579,7 @@ export function Frame({
     pinning.reset();
     copying.reset();
     importing.reset();
+    opening.reset();
     keepSpot();
   };
   const goTo = (id?: string) => {
@@ -856,6 +908,9 @@ export function Frame({
       nextTab: () => stepTab(1),
       previousTab: () => stepTab(-1),
     }),
+    ...((project || openId) && {
+      openWindow: () => openWindow({ tabId: openId ?? null }),
+    }),
     ...(openId && { closeTab: () => closeItem(openId) }),
     ...(item?.kind === "document" && { present: () => present(item.id) }),
     ...(project && {
@@ -895,6 +950,34 @@ export function Frame({
     return () => showProjectColour();
   }, [colour]);
 
+  // The system names the window by it, such as in the menu "Window".
+  const whereName = project?.details.name ?? "Home";
+  const tabTitle = tabs.find(({ id }) => id === openId)?.title;
+  const title = tabTitle ? `${whereName} – ${tabTitle}` : whereName;
+  useEffect(() => {
+    document.title = title;
+    return () => {
+      document.title = "Strander";
+    };
+  }, [title]);
+
+  // Another window can delete the project that is on screen here.
+  const seenId = useRef<string>(undefined);
+  const leaveDeleted = useEffectEvent((id: string) => {
+    writings.drop(id);
+    codeFiles.drop(id);
+    ticketWritings.drop(id);
+    places.closeProject(id);
+  });
+  const isRead = projects.data !== undefined;
+  const wantedId = places.projectId;
+  const isThere = project !== undefined;
+  useEffect(() => {
+    if (isThere) seenId.current = wantedId;
+    else if (isRead && wantedId && seenId.current === wantedId)
+      leaveDeleted(wantedId);
+  }, [isRead, isThere, wantedId]);
+
   const codebaseId = codebase?.id;
   const startName = codebase && codebaseName(codebase);
   const projectId = project?.id;
@@ -923,6 +1006,7 @@ export function Frame({
               openId={project.id}
               onGoTo={goTo}
               onClose={closeProject}
+              onOpenWindow={(projectId) => openWindow({ projectId })}
               onMove={places.moveProject}
             />
           )
@@ -940,6 +1024,7 @@ export function Frame({
           onHome={() => (project ? goTo() : goHome())}
           onSearch={() => search("all")}
           onCloseProject={() => project && closeProject(project.id)}
+          onOpenWindow={() => openWindow({})}
           onShowAll={() => showAll("project")}
           onProjectSettings={() => setDialog("project-settings")}
           onAccess={() => setDialog("ai-access")}
@@ -1051,6 +1136,7 @@ export function Frame({
                 onRetry={() => void codebases.refetch()}
                 codebase={codebase}
                 onCodebase={openCodebase}
+                onOpenWindow={(codebaseId) => openWindow({ codebaseId })}
                 openPath={
                   file?.codebaseId === codebase?.id && !file?.commit
                     ? file?.path
@@ -1163,6 +1249,7 @@ export function Frame({
                       onHome={goHome}
                       onOpen={(id) => openItem(id, project?.id)}
                       onClose={closeItem}
+                      onOpenWindow={(tabId) => openWindow({ tabId })}
                       onMove={places.moveItem}
                       onPresent={present}
                     />
@@ -1299,6 +1386,11 @@ export function Frame({
                       <Banner>{errorWords(inApp.error)}</Banner>
                     </div>
                   )}
+                  {opening.error && (
+                    <div className={styles.failure}>
+                      <Banner>{errorWords(opening.error)}</Banner>
+                    </div>
+                  )}
                   {importing.error && (
                     <div className={styles.failure}>
                       <Banner
@@ -1379,6 +1471,9 @@ export function Frame({
                         onShowCommit={(commit) =>
                           showCommit(filePlace.id, commit)
                         }
+                        onOpenIn={(app) =>
+                          inApp.mutate({ id: places.itemId!, app })
+                        }
                       />
                     )}
                   {file && filePlace && file.isChanges && (
@@ -1439,6 +1534,9 @@ export function Frame({
                       onOpen={openRecent}
                       onOpenPin={openPin}
                       onOpenProject={goTo}
+                      onOpenProjectWindow={(projectId) =>
+                        openWindow({ projectId })
+                      }
                       onCreateProject={() => create("project")}
                     />
                   )}
@@ -1709,6 +1807,10 @@ export function Frame({
         <OtherProject
           project={other}
           onOpen={() => goElsewhere(asked)}
+          onOpenWindow={() => {
+            setAsked(undefined);
+            openWindow({ projectId: other.id, tabId: asked.id ?? null });
+          }}
           onClose={() => setAsked(undefined)}
         />
       )}

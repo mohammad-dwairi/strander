@@ -1,5 +1,7 @@
+import { EditorView } from "@codemirror/view";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -540,6 +542,60 @@ describe("Git in a codebase", () => {
       await screen.findByRole("menuitem", { name: "Hide blame" }),
     );
     expect(screen.queryByText("Ada")).toBeNull();
+  });
+
+  /** Opens the menu of the text at the cursor by the keys, and names what is in it. */
+  const menuOf = async (label: string, line: number) => {
+    const editor = await screen.findByRole("textbox", { name: label });
+    const view = EditorView.findFromDOM(editor)!;
+    const { from, to } = view.state.doc.line(line);
+    act(() => {
+      view.focus();
+      view.dispatch({ selection: { anchor: from, head: to } });
+    });
+    fireEvent.keyDown(editor, { key: "F10", shiftKey: true });
+    const menu = await screen.findByRole("menu", { name: "Code" });
+    return within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.querySelector("[slot=label]")!.textContent);
+  };
+
+  it("should have its own menu on the code, with what applies to the line", async () => {
+    await open("Code");
+    await user.click(panel("Code").getByText("src"));
+    await user.click(await panel("Code").findByText("main.rs"));
+    await waitFor(() =>
+      expect(document.querySelector(".cm-change")).toBeTruthy(),
+    );
+    const always = ["Cut", "Copy", "Paste", "Find in file"];
+
+    expect(await menuOf("main.rs", 1)).toEqual([...always, "Show blame"]);
+    await user.keyboard("{Escape}");
+    expect(await menuOf("main.rs", 2)).toEqual([
+      ...always,
+      "Rollback",
+      "Show diff",
+      "Show blame",
+    ]);
+
+    await user.click(screen.getByRole("menuitem", { name: "Rollback" }));
+    await user.keyboard("{Meta>}s{/Meta}");
+    await waitFor(() => expect(text).toBe("fn main() {\n}\n"));
+  });
+
+  it("should have that menu on both sides of a diff, where nothing can be written", async () => {
+    await open("Commit");
+    await user.dblClick(await panel("Commit").findByText("main.rs"));
+
+    expect(await menuOf("main.rs, HEAD", 1)).toEqual(["Copy", "Find in file"]);
+    await user.keyboard("{Escape}");
+    expect(await menuOf("main.rs, Working tree", 2)).toEqual([
+      "Copy",
+      "Find in file",
+      "Rollback",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Rollback" }));
+    await waitFor(() => expect(text).toBe("fn main() {\n}\n"));
   });
 
   it("should switch the branch, find one among all and start another", async () => {

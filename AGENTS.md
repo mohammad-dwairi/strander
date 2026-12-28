@@ -69,7 +69,8 @@ src-tauri/          the app crate: the window and the commands
   src/menu.rs       the menu bar of the Mac
   src/printing.rs   the dialog of the system to print what the window shows
   src/running.rs    the sealed view in which the code of a page of HTML runs
-  src/window.rs     the one function that creates the window, locked
+  src/window.rs     the one function that creates a window, locked
+  src/windows.rs    the windows beside each other, and what the page of each is told of the others
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/closing.rs    what it means on a Mac to close the window: it is hidden, and the app goes on
   src/quitting.rs   the question before a quit on a Mac, while a program runs in a terminal
@@ -177,14 +178,21 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Nothing else names keys.** A view says what it does for an action with `useKeys`, and an element names the place it is with `data-keys`, such as `code` or `canvas`: the innermost
   place comes first, and then what the keys do everywhere. A button, a menu and a tooltip name the action, `keysOf`, so they always show the keys of the person. What no person can change,
   such as Return in a list, is `fixed` in `actions.ts` or `fixedKeys` in a menu. The keys that this file names are the ones from the start.
+- **Several windows** can be open, `windows.rs` and `features/windows/`. "Open in new window" is in the menu of a project, a tab, a tracker and a codebase, and ⇧F4 does it
+  for what is on screen. Each is a whole Strander with its own tabs, panels, way back and terminals, over the same records. Where it begins stands in the address of its page,
+  `app/windowStart.ts`. The first one, `main`, alone keeps what is open for the next launch, which opens no other. New ways to open a record get this entry too.
+- **What one window changes, the others read again.** `call` in `src/ipc/commands.ts` tells them after each command that changes a record: a new command whose name does not say
+  that it only looks needs nothing for it, and one that changes nothing goes into `quiet` there. What is typed in one is never written over by another: a save names its revision, as everywhere.
+- **To close one of several windows ends it**, once everything in it is saved, `app/ClosingWindow.tsx`. Strander asks first when something would be lost: what could not be saved, a comment that was not
+  sent, or a program in one of its terminals. A new thing that a page alone holds is asked for there.
 - **⌘W** closes the tab on screen or the terminal, and the window where no tab is open. The menu bar has ⇧⌘W for the window, `src-tauri/src/menu.rs`, because the page hears of ⌘W first.
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
   is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and each workspace has its own.
-- **To close the window ends nothing on a Mac**, `closing.rs`: the window is hidden with its page, so the terminals, the agents and what is open go on. A click on
+- **To close the last window ends nothing on a Mac**, `closing.rs`: the window is hidden with its page, so the terminals, the agents and what is open go on. A click on
   the icon in the Dock brings it back as it was, also to full screen, and only Quit ends the app. A page that nobody sees is never put to sleep by the system, because a program whose terminal nobody
-  reads waits. Elsewhere there is no Dock, so the app ends with its window.
+  reads waits. Elsewhere there is no Dock, so the app ends with its last window.
 - **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
   bar, its tab or a list of projects, is not asked, nor is whoever goes back or forward, or is on Home, which is the page of all projects.
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
@@ -248,7 +256,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
   name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
-  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `quitting.rs`, which names what runs. A shell that waits at its prompt ends without a question. To close the window ends none. No launch opens one, so the page does not keep whether they are shown.
+  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `quitting.rs`, which names what runs. A shell that waits at its prompt ends without a question. To close the last window ends none, and one of several ends its own. No launch opens one, so the page does not keep whether they are shown.
 - **A codebase** is a folder with code on this Mac that a person linked to a project, `records/codebase.rs`. A project can have
   several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
   unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and
@@ -349,6 +357,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   room, so that the same lines stay at the same height.
 - **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
+- **The menu of code**, `components/code/codeMenu.ts`, opens with the right button and with ⇧F10, in a file and on both sides of a diff, in the place of the Mac's own. It has what the editor does
+  by keys already, and what is about the line only where it applies: a new action goes into `FilePage.tsx` or `DiffView.tsx`. The press puts the cursor there, unless it is on what is selected. "Paste" is the
+  web view's own command, so macOS asks once more, with a "Paste" of its own, before the page gets what another app copied. That stays: no command gives the page the clipboard.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.
 - **One change is put back** where it is seen: from the mark beside its lines in the editor, which shows what stood there, with the arrow between the
@@ -412,7 +423,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app.
 - **The code of a page** runs only in its tab, once the person presses "Run", `features/pages/RunningPage.tsx`, and until they press "Stop" or leave it. Everywhere else, and before, the page is its still
   picture, which has to say something by itself. It runs in a view of its own that the system draws above the window, `src-tauri/src/running.rs`, so the page of the app hides it while a menu or a dialog is above that place.
-  One page runs at a time, and nothing of it is kept.
+  One page runs at a time in each window, and nothing of it is kept.
 - **A sheet** on a canvas, whose type is still `page`, is one of paper with a text as long as a document's, in the same editor with all that it has: the
   handles, the screen breaks and the presentation too. What the editor learns for a document, a sheet has by that. It gets
   higher with its text, and the board goes along with the cursor. A sheet is on light or on dark paper, `data-paper`,
@@ -538,7 +549,8 @@ that it can ask for are the person's shell in a terminal, Git in a codebase that
 they choose for a file of a codebase, and
 the browser for a page of GitHub.
 
-- `window::create` creates the window, and nothing else does. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
+- `src-tauri/src/window.rs` creates every window, with the same locks, and nothing else does. Another one opens only when the person asks for it, by no text, link or launch,
+  and it begins at ids that its page looks up like any other. It allows navigation within the app's own origin and to the scheme of its pages of HTML only, and
   denies every new window and every device permission.
 - Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
   fills the screen. macOS hides the window's three buttons in full screen, so `src/app/WindowControls.tsx` draws them
@@ -553,7 +565,7 @@ the browser for a page of GitHub.
   `csp-nonce` tag.
 - Below that policy, `src-tauri/src/nowhere.rs` leads whatever the window sends to the network to a server that is not there, because WebKit can connect without a load. It is not there
   before macOS 14 and under `tauri dev`. Connections to this Mac itself get around it, so nothing relies on it alone.
-- The capability grants permissions one by one, names its window, and never lists a `remote` address. Tauri's events are
+- The capability grants permissions one by one, names the first window and those beside it, `window-*`, and never lists a `remote` address. Tauri's events are
   not granted.
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
 - Markdown is drawn by `components/markdown/Markdown.tsx`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be

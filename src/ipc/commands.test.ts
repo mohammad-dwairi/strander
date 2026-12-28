@@ -1,7 +1,7 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { describe, expect, it } from "vitest";
 import buildRs from "../../src-tauri/build.rs?raw";
-import { call, commandNames } from "./commands";
+import { call, commandNames, noteOtherWindows } from "./commands";
 
 it("should name the same commands as the core's manifest", () => {
   const list = /const COMMANDS: &\[&str\] = &\[([^\]]*)\]/.exec(buildRs)![1];
@@ -38,5 +38,40 @@ describe("call", () => {
       code: "app.internal",
       message: "list_workspaces not allowed by ACL",
     });
+  });
+});
+
+describe("the other windows", () => {
+  it("should be told of a change, and of nothing else, while there are any", async () => {
+    const calls: string[] = [];
+    mockIPC((command) => {
+      calls.push(command);
+      if (command === "delete_folder") throw "refused";
+    });
+    const ref = {
+      workspaceId: "w",
+      projectId: null,
+      id: "i",
+      revision: 1,
+    };
+
+    await call("delete_item", ref);
+    expect(calls).toEqual(["delete_item"]);
+
+    noteOtherWindows(true);
+    try {
+      calls.length = 0;
+      await call("list_workspaces", {});
+      await call("delete_item", ref);
+      await expect(call("delete_folder", ref)).rejects.toBeTruthy();
+      expect(calls).toEqual([
+        "list_workspaces",
+        "delete_item",
+        "tell_windows",
+        "delete_folder",
+      ]);
+    } finally {
+      noteOtherWindows(false);
+    }
   });
 });

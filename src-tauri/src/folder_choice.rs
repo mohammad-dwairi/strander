@@ -33,7 +33,7 @@ impl FolderChoice {
         }
     }
 
-    /// Asks with the system's dialog, on the main window.
+    /// Asks with the system's dialog, on the window that the person is in.
     pub fn of_system<R: Runtime>(home: PathBuf, own: Vec<PathBuf>, app: &AppHandle<R>) -> Self {
         let app = app.clone();
         Self::new(home, own, move || Box::pin(ask(app.clone())))

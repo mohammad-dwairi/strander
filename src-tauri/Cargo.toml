@@ -31,6 +31,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-wdio-webdriver = { version = "2.0.0", optional = true }
 tauri-plugin-window-state = "2.5.1"
+tokio = { version = "1", features = ["macros", "sync", "time"] }
 ts-rs = { version = "12", features = ["serde-json-impl"] }
 # The view that runs the code of a page of HTML. Tauri has the same one, and knows nothing of this view.
 wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }

@@ -40,6 +40,8 @@ export interface CodePanelProps {
   /** The one that is open. */
   readonly codebase?: Codebase;
   readonly onCodebase: (id: string) => void;
+  /** Opens one in another window too. */
+  readonly onOpenWindow: (id: string) => void;
   /** The way of the file on screen, when it is of this codebase. */
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
@@ -69,6 +71,7 @@ export function CodePanel({
   onRetry,
   codebase,
   onCodebase,
+  onOpenWindow,
   openPath,
   onOpen,
   openFolders,
@@ -109,6 +112,11 @@ export function CodePanel({
               />
             ))}
             <MenuLine />
+            <MenuItem
+              icon={<Icon name="open" />}
+              name={`Open “${codebaseName(codebase)}” in new window`}
+              onAction={() => onOpenWindow(codebase.id)}
+            />
             <MenuItem
               icon={<Icon name="link" />}
               name="Link a codebase…"

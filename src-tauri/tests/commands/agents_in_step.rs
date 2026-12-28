@@ -32,7 +32,7 @@ enum Why {
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
     RunsCode,
-    /// The page tells the core what is on screen, or what went wrong in it.
+    /// The page tells the core what is on screen, or what went wrong in it, and the windows are the person's own.
     IsOfThePage,
 }
 
@@ -113,6 +113,7 @@ const HAS: &[(&str, Has)] = &[
     ("delete_ticket", Nothing(Deletes)),
     ("delete_tracker", Nothing(Deletes)),
     ("dismiss_agent", Nothing(DecidesOnApps)),
+    ("end_window", Nothing(IsOfThePage)),
     ("fetch_commits", Nothing(HasItsOwnTools)),
     ("find_code_files", Nothing(HasItsOwnTools)),
     ("find_code_lines", Nothing(HasItsOwnTools)),
@@ -160,6 +161,7 @@ const HAS: &[(&str, Has)] = &[
     ("open_gh_page", Nothing(ReachesTheMac)),
     ("open_on_github", Nothing(ReachesTheMac)),
     ("open_terminal", Nothing(HasItsOwnTools)),
+    ("open_window", Nothing(IsOfThePage)),
     ("place_page", Nothing(IsOfThePage)),
     ("print_copy", Nothing(ReachesTheMac)),
     ("pull_commits", Nothing(HasItsOwnTools)),
@@ -197,12 +199,14 @@ const HAS: &[(&str, Has)] = &[
     ("start_sprint", Actions(&["change_sprint"])),
     ("stop_page", Nothing(RunsCode)),
     ("switch_branch", Nothing(HasItsOwnTools)),
+    ("tell_windows", Nothing(IsOfThePage)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
     ("unlink_pull_request", Actions(&["unlink_pull_request"])),
     ("unlink_codebase", Nothing(ReachesTheMac)),
     ("unlink_items", Actions(&["unlink"])),
     ("watch_agents", Nothing(IsOfThePage)),
+    ("watch_window", Nothing(IsOfThePage)),
     ("write_code_file", Nothing(HasItsOwnTools)),
     ("write_log", Nothing(IsOfThePage)),
     ("write_review_summary", Nothing(SpeaksForThePerson)),

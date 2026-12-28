@@ -7,9 +7,18 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "../Button";
-import { type CodeDiff, createCodeDiff, type DiffRollback } from "./codeDiff";
+import { Icon } from "../Icon";
+import { ContextMenu, MenuItem, MenuLine } from "../Menu";
+import {
+  type CodeDiff,
+  createCodeDiff,
+  type DiffMenu,
+  type DiffRollback,
+} from "./codeDiff";
+import { afterClosing } from "./codeMenu";
 import styles from "./DiffView.module.css";
 import type { DiffLines, DiffSide } from "./lineNotes";
+import { TextItems } from "./TextItems";
 
 /** Something that stands under a line. A line has one at most. */
 export interface DiffNote {
@@ -62,6 +71,8 @@ export function DiffView({
   });
   const [diff, setDiff] = useState<CodeDiff>();
   const [isRefused, setRefused] = useState(false);
+  const [menu, setMenu] = useState<DiffMenu>();
+  const closeMenu = () => setMenu(undefined);
   const host = useCallback(
     (host: HTMLDivElement) => {
       const diff = createCodeDiff({ name, ...first });
@@ -77,6 +88,7 @@ export function DiffView({
   );
   useEffect(() => diff?.show(before, now), [diff, before, now]);
   useEffect(() => diff?.letRollBack(rollback), [diff, rollback]);
+  useEffect(() => diff?.hearMenu(setMenu), [diff]);
   useEffect(
     () =>
       diff?.letWrite(
@@ -128,6 +140,28 @@ export function DiffView({
             {content}
           </Note>
         ))}
+      {menu && (
+        <ContextMenu label="Code" at={menu.at} onClose={closeMenu}>
+          <TextItems text={menu.text} onClose={closeMenu} />
+          {(menu.rollBack || menu.write) && <MenuLine />}
+          {menu.rollBack && (
+            <MenuItem
+              icon={<Icon name="rollback" />}
+              name="Rollback"
+              keysOf="rollbackLines"
+              onAction={menu.rollBack}
+            />
+          )}
+          {menu.write && (
+            <MenuItem
+              icon={<Icon name="comment" />}
+              name="Comment on the lines"
+              keysOf="comment"
+              onAction={afterClosing(closeMenu, menu.write)}
+            />
+          )}
+        </ContextMenu>
+      )}
     </div>
   );
 }

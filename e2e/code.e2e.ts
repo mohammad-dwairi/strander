@@ -250,6 +250,85 @@ describe("code in the built app", () => {
     );
   });
 
+  it("should have its own menu on the code, which cuts, copies and finds what is selected", async () => {
+    writeFileSync(FILE, JAVA);
+    await browser.waitUntil(async () =>
+      (await editor().getText()).startsWith("package shop"),
+    );
+    /**
+     * Presses a word with the right button. The driver's own press brings no "contextmenu". macOS selects the word
+     * before that, which this does too.
+     */
+    const press = (word: string) =>
+      browser.execute((word) => {
+        const span = [...document.querySelectorAll(".cm-line span")].find(
+          (span) => span.textContent === word,
+        )!;
+        const { x, y, height } = span.getBoundingClientRect();
+        getSelection()!.selectAllChildren(span);
+        return !span.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            button: 2,
+            clientX: x + 2,
+            clientY: y + height / 2,
+          }),
+        );
+      }, word);
+    const menu = $("[role=menu][aria-label=Code]");
+    const item = (name: string) =>
+      menu.$(`.//*[@role="menuitem"][contains(., "${name}")]`);
+    const isDisabled = async (name: string) =>
+      (await item(name).getAttribute("aria-disabled")) === "true";
+    const selected = () => browser.execute(() => String(getSelection()));
+
+    // The press put the cursor there, and nothing is selected.
+    expect(await press("class")).toBe(true);
+    await menu.waitForDisplayed();
+    expect(await isDisabled("Cut")).toBe(true);
+    expect(await isDisabled("Copy")).toBe(true);
+    await browser.keys("Escape");
+    await menu.waitForExist({ reverse: true });
+    expect(await selected()).toBe("");
+
+    await browser.execute(() => {
+      document.addEventListener("copy", (event) => {
+        document.body.dataset.copied =
+          event.clipboardData!.getData("text/plain");
+      });
+      const line = [...document.querySelectorAll(".cm-line")].find((line) =>
+        line.textContent!.includes("class Checkout"),
+      )!;
+      getSelection()!.selectAllChildren(line);
+    });
+    await expect($(".cm-selecting")).toExist();
+    await press("class");
+    await item("Copy").click();
+    await menu.waitForExist({ reverse: true });
+    const LINE = "public final class Checkout {";
+    expect(await browser.execute(() => document.body.dataset.copied)).toBe(
+      LINE,
+    );
+    expect(await selected()).toBe(LINE);
+
+    await press("class");
+    await item("Cut").click();
+    await browser.waitUntil(
+      async () => readFileSync(FILE, "utf8") === JAVA.replace(LINE, ""),
+    );
+    await browser.keys([
+      process.platform === "darwin" ? "Meta" : "Control",
+      "z",
+    ]);
+    await browser.waitUntil(async () => readFileSync(FILE, "utf8") === JAVA);
+
+    await press("class");
+    await item("Find in file").click();
+    await expect($(".cm-search [name=search]")).toBeFocused();
+    await browser.keys("Escape");
+  });
+
   it("should open the file in an app that the person chooses, and offer it first the next time", async () => {
     const menu = () => $("main").$("button[aria-label=More]").click();
     const choice = (name: string) =>

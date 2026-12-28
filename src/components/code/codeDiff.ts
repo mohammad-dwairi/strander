@@ -7,7 +7,9 @@ import {
 import { ChangeSet, EditorState, type Range } from "@codemirror/state";
 import { Decoration, EditorView, keymap } from "@codemirror/view";
 import { changeOf, COMPARING } from "./changeMarks";
+import type { Point } from "./codeEditor";
 import { codeKeys, plainKeys } from "./codeKeys";
+import { menuOfText, type TextActions, textActions } from "./codeMenu";
 import { shownCode } from "./codeLook";
 import { difference } from "./difference";
 import { type Change, changesAt, exactly, rollbackOf } from "./rollback";
@@ -16,6 +18,7 @@ import {
   LineNotes,
   type LineWriting,
   lineWriting,
+  selectedLines,
   writeToSelection,
 } from "./lineNotes";
 
@@ -38,6 +41,16 @@ export interface DiffRollback {
   readonly onRedo: () => void;
 }
 
+/** What the menu of one side is about: what is selected there, or the line with the cursor. */
+export interface DiffMenu {
+  readonly at: Point;
+  readonly text: TextActions;
+  /** Puts the changes of these lines back. Nothing where there are none, or nobody can. */
+  readonly rollBack?: () => void;
+  /** Writes beside these lines. Nothing where nobody can. */
+  readonly write?: () => void;
+}
+
 /** Two states of a text beside each other, with the same lines at the same height. Nothing can be written in either. */
 export interface CodeDiff {
   readonly mount: (host: HTMLElement) => () => void;
@@ -55,6 +68,8 @@ export interface CodeDiff {
   readonly letWrite: (writing?: LineWriting) => void;
   /** Offers to put each change back from now on, or not any more. */
   readonly letRollBack: (rollback?: DiffRollback) => void;
+  /** Says who shows the menu from now on. */
+  readonly hearMenu: (onMenu?: (menu: DiffMenu) => void) => void;
   /** Writes beside the lines that are selected on the side that had the focus last. */
   readonly write: () => void;
   readonly dispose: () => void;
@@ -121,6 +136,7 @@ export function createCodeDiff({
   let writing: LineWriting | undefined;
   let rollback: DiffRollback | undefined;
   let focused: DiffSide = "after";
+  let onMenu: ((menu: DiffMenu) => void) | undefined;
   const changesNow = () =>
     exactly(view.chunks, view.a.state.doc, view.b.state.doc);
   const rollBack = (wanted: readonly Change[]) => {
@@ -157,6 +173,13 @@ export function createCodeDiff({
   };
   const side = (which: DiffSide, doc: string, label: string) => {
     const code = shownCode(name);
+    const changesHere = ({ state: { doc, selection } }: EditorView) =>
+      changesAt(
+        changesNow(),
+        which === "before" ? "a" : "b",
+        doc,
+        selection.ranges,
+      );
     const extensions = [
       code.extensions,
       hasNotes
@@ -176,15 +199,22 @@ export function createCodeDiff({
           writeToSelection(view, which, () => writing);
           return true;
         },
-        rollbackLines: ({ state: { doc, selection } }) =>
-          rollBack(
-            changesAt(
-              changesNow(),
-              which === "before" ? "a" : "b",
-              doc,
-              selection.ranges,
-            ),
-          ),
+        rollbackLines: (view) => rollBack(changesHere(view)),
+      }),
+      menuOfText((view, at) => {
+        const { from, to } = selectedLines(view.state);
+        const isTaken = writing?.takes(which, from) && writing.takes(which, to);
+        const canRollBack = rollback && changesHere(view).length > 0;
+        onMenu?.({
+          at,
+          text: textActions(view),
+          rollBack: canRollBack
+            ? () => void rollBack(changesHere(view))
+            : undefined,
+          write: isTaken
+            ? () => writeToSelection(view, which, () => writing)
+            : undefined,
+        });
       }),
       keymap.of([
         { key: "Mod-z", run: take("onUndo") },
@@ -240,6 +270,7 @@ export function createCodeDiff({
           renderRevertControl: rollbackButton,
         });
     },
+    hearMenu: (now) => void (onMenu = now),
     write: () =>
       writeToSelection(
         focused === "after" ? view.b : view.a,
