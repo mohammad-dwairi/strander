@@ -1,4 +1,11 @@
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Checkbox,
   Dialog,
@@ -49,6 +56,9 @@ type Format = keyof typeof formats;
 
 const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" });
 
+/** The heights that a page of HTML can have in a copy, in pixels. */
+const [LOWEST, HIGHEST] = [200, 6000];
+
 export interface CopyViewProps {
   readonly title: string;
   readonly text: string;
@@ -67,6 +77,11 @@ export function CopyView({ title, text, onClose }: CopyViewProps) {
   }, [tree]);
   /** What the person said of a part, by its address. Of the others, everything goes with it but code. */
   const [said, setSaid] = useState<ReadonlyMap<string, boolean>>(new Map());
+  /** How high each page of HTML is. Nobody but the person can see where one ends, because it is sealed. */
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(
+    new Map(),
+  );
+  const heightOf = (href: string) => heights.get(href) ?? 600;
   const [format, setFormat] = useState<Format>("web");
   const sheet = useRef<HTMLElement>(null);
   const [date] = useState(() => day.format(new Date()));
@@ -84,9 +99,29 @@ export function CopyView({ title, text, onClose }: CopyViewProps) {
     names: new Map(),
     draw: (part) =>
       isIn(part.href) ? (
-        <div data-copied={part.href}>
+        <div
+          data-copied={part.href}
+          style={
+            { "--page-height": `${heightOf(part.href)}px` } as CSSProperties
+          }
+        >
           {live.draw(part)}
-          <p className={styles.date}>As of {date}</p>
+          <div className={styles.below}>
+            <p>As of {date}</p>
+            <label data-only-here className={styles.height}>
+              Height
+              <input
+                type="range"
+                min={LOWEST}
+                max={HIGHEST}
+                step={40}
+                value={heightOf(part.href)}
+                onChange={({ target }) =>
+                  setHeights(new Map(heights).set(part.href, +target.value))
+                }
+              />
+            </label>
+          </div>
         </div>
       ) : (
         <></>
