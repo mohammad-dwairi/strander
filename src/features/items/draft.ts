@@ -30,7 +30,7 @@ export interface CanvasDraft extends Canvas {
   readonly kind: "canvas";
 }
 
-/** A page of HTML, which an AI app makes and changes. */
+/** A page of HTML, which is written as what it is made of. */
 export interface PageDraft {
   readonly kind: "page";
   readonly html: string;
@@ -83,7 +83,11 @@ export function detailsOf(
   const named = title.trim() || lastTitle;
   if (content.kind === "canvas")
     return { title: named, content: trimmedCanvas(content) };
-  if (content.kind === "page") return { title: named, content };
+  if (content.kind === "page")
+    return {
+      title: named,
+      content: { ...content, html: content.html.trim() },
+    };
   if (content.kind !== "plan")
     return {
       title: named,

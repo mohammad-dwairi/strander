@@ -156,6 +156,36 @@ describe("a page of HTML in the built app", () => {
     expect(await browser.getUrl()).toMatch(/^tauri:\/\/localhost\//);
   });
 
+  it("should be written as its file, and drawn anew", async () => {
+    await open("Colors", "<style>html { background: rgb(255 0 255) }</style>");
+    const choose = async (name: string) => {
+      await $("button[aria-label='More']").click();
+      await $(`.//*[@role="menuitem"][contains(., "${name}")]`).click();
+    };
+    await choose("Show file");
+    const file = $("[role=textbox][aria-label='page.html']");
+    await file.waitForDisplayed();
+    await browser.execute(() => {
+      const code = document.querySelector<HTMLElement>(
+        "[role=textbox][aria-label='page.html']",
+      )!;
+      code.focus();
+      getSelection()!.selectAllChildren(code);
+      getSelection()!.collapseToEnd();
+    });
+    await browser.pause(100);
+    for (const key of "<style>html{background:rgb(0 255 0)}")
+      await browser.keys(key);
+    await $("main").$("span=Saved").waitForDisplayed();
+
+    await choose("Hide file");
+    const frame = $('iframe[title="Colors"]');
+    await frame.waitForDisplayed();
+    await browser.waitUntil(
+      async () => `${await colourAt(frame)}` === "0,255,0",
+    );
+  });
+
   it("should reach no server when the person presses a link in it", async () => {
     const { port } = web.address() as AddressInfo;
     const server = `http://127.0.0.1:${port}`;

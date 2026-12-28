@@ -358,7 +358,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   board has its dots, for each canvas, and everything falls onto the same places without them.
 - **A page of HTML**, `features/pages/`, is made and changed by AI apps, and the person can bring one in that was made elsewhere, with "New page from HTML file…": it is one text of UTF-8 under the name
   of its file, which Strander reads once and knows nothing of afterwards. What such a page loads from the web is not shown. The person sees one finished thing and never its
-  code, until they choose "Show file" in the menu of the page, which only shows it. It is an item like any other: with a folder, a pin, a place in the search, a line in Activity where a
+  code, until they choose "Show file" in the menu of the page: there it can be written in too, with the editor of code, and saves itself like any other item. A page has no other way to be written in. It is an item like any other: with a folder, a pin, a place in the search, a line in Activity where a
   change can be undone, and a card in a document or on a canvas, where it is a picture of itself. The core gives it the tokens and the typefaces of Strander, `pages/page.css`, so
   that one without a style looks like a document, in either theme and in the colour of its project. `pageFonts.test.ts` compares the typefaces with those of the app. It has no code yet.
 - **A sheet** on a canvas, whose type is still `page`, is one of paper with a text as long as a document's, in the same editor with all that it has: the
