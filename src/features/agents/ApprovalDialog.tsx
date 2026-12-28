@@ -12,7 +12,7 @@ const added: Readonly<Record<number, string>> = {
   5: "Pin things to your home pages, and unpin them.",
   6: "Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.",
   7: "Create pages of HTML and change them. A page can’t reach the internet, your files or anything else in Strander.",
-  8: "Put code into pages of HTML, which runs only when you press Run and is shut in the same way.",
+  8: "Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files or anything else in Strander.",
 };
 
 /**
