@@ -71,6 +71,7 @@ src-tauri/          the app crate: the window and the commands
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/closing.rs    what it means on a Mac to close the window: it is hidden, and the app goes on
+  src/quitting.rs   the question before a quit on a Mac, while a program runs in a terminal
   src/folder_choice.rs  the one for the folder of a codebase
   src/files.rs      the ones for attached files and for a page of HTML, and the app that opens a file
   src/apps.rs       the apps on this Mac in which a file of a codebase opens
@@ -237,7 +238,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
   shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
   name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
-  before it ends a program, but not at a quit. To close the window ends none. No launch opens one, so the page does not keep whether they are shown.
+  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `quitting.rs`, which names what runs. A shell that waits at its prompt ends without a question. To close the window ends none. No launch opens one, so the page does not keep whether they are shown.
 - **A codebase** is a folder with code on this Mac that a person linked to a project, `records/codebase.rs`. A project can have
   several, and two projects the same one. Strander keeps the path alone: what is in the folder is not its own, so to
   unlink one or to delete its project leaves every file. The panel "Code" at the left takes turns with the contents, and

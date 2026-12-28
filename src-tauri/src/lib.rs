@@ -35,6 +35,8 @@ mod menu;
 mod nowhere;
 pub mod pages;
 mod printing;
+#[cfg(any(target_os = "macos", test))]
+mod quitting;
 mod running;
 pub mod web;
 pub mod window;
@@ -61,7 +63,7 @@ pub fn run() {
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
 
-    pages::serve(builder)
+    let app = pages::serve(builder)
         .invoke_handler(commands::handler())
         .setup(move |app| {
             let masker = Masker::new(app.path().home_dir().ok().as_deref(), Secrets::default());
@@ -102,14 +104,16 @@ pub fn run() {
             Ok(())
         })
         .build(context())
-        .expect("error while running tauri application")
-        .run(|_app, _event| {
-            // A click on the icon in the Dock, or another start of an app that runs.
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = _event {
-                closing::bring_back(_app);
-            }
-        });
+        .expect("error while running tauri application");
+    #[cfg(target_os = "macos")]
+    quitting::ask_before(app.handle());
+    app.run(|_app, _event| {
+        // A click on the icon in the Dock, or another start of an app that runs.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            closing::bring_back(_app);
+        }
+    });
 }
 
 /// The person's own `gh`. The build that the tests drive asks one of theirs, so that none of them reaches GitHub.

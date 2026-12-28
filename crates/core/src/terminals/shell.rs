@@ -121,6 +121,18 @@ impl Shell {
             && leader.is_some_and(|leader| u32::try_from(leader).ok() != self.process)
     }
 
+    /// The name of the program that has the terminal.
+    #[cfg(unix)]
+    pub(super) fn program(&self) -> Option<String> {
+        let leader = lock(&self.master).process_group_leader()?;
+        super::program::name(leader)
+    }
+
+    #[cfg(not(unix))]
+    pub(super) fn program(&self) -> Option<String> {
+        None
+    }
+
     /// Only Unix tells which program has a terminal.
     #[cfg(not(unix))]
     pub(super) fn is_busy(&self) -> bool {

@@ -210,6 +210,7 @@ async fn should_know_whether_a_program_runs() {
     write(&terminals, id(1), "echo rea\"\"dy\n").await;
     read_until(&terminals, id(1), "ready").await;
 
+    assert!(terminals.running().is_empty());
     for (typed, expected) in [("", false), ("sleep 60\n", true), ("\u{3}", false)] {
         write(&terminals, id(1), typed).await;
         let start = Instant::now();
@@ -220,6 +221,16 @@ async fn should_know_whether_a_program_runs() {
             if typed == "\u{3}" {
                 write(&terminals, id(1), typed).await;
             }
+        }
+        // The shell has the name until the program has started in its place.
+        let named = if expected {
+            vec![Some("sleep".into())]
+        } else {
+            Vec::new()
+        };
+        while terminals.running() != named {
+            assert!(start.elapsed() < LONG, "after {typed:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
     }
     terminals.close(id(1));
