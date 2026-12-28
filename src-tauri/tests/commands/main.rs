@@ -39,6 +39,7 @@ use strander_lib::apps::{Apps, InstalledApp};
 use strander_lib::files::Files;
 use strander_lib::folder_choice::FolderChoice;
 use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
+use strander_lib::trash::Trash;
 use strander_lib::web::Browser;
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -197,6 +198,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "create_code_entry",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "isFolder": false}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "create_folder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "parentId": null, "name": "Payments"}"#,
         fails_with: Some("workspace.not-found"),
@@ -257,6 +263,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "delete_attachment",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "ticketId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f40"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_code_entry",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -656,6 +667,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "rename_code_entry",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "src/main.rs", "name": "lib.rs"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "rename_column",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "name": "Doing"}"#,
         fails_with: Some("workspace.not-found"),
@@ -872,6 +888,15 @@ fn apps_in(folder: &Path) -> Apps {
     )
 }
 
+/// Stands for the Trash: what is deleted goes beside the codebase, under another name.
+fn into_trash(path: &Path) -> std::io::Result<()> {
+    if path.ends_with("kept") {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+    let codebase = path.parent().unwrap();
+    fs::rename(path, codebase.with_file_name("trashed"))
+}
+
 fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
@@ -903,6 +928,7 @@ fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRun
         .manage(GitHub::with(folder.join("gh")))
         .manage(browser_in(folder))
         .manage(apps_in(folder))
+        .manage(Trash::new(into_trash))
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

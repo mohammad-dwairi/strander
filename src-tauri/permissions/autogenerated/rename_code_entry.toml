@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rename-code-entry"
+description = "Enables the rename_code_entry command without any pre-configured scope."
+commands.allow = ["rename_code_entry"]
+
+[[permission]]
+identifier = "deny-rename-code-entry"
+description = "Denies the rename_code_entry command without any pre-configured scope."
+commands.deny = ["rename_code_entry"]

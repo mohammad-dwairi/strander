@@ -72,6 +72,7 @@ src-tauri/          the app crate: the window and the commands
   src/running.rs    the sealed view in which the code of a page of HTML runs
   src/window.rs     the one function that creates a window, locked
   src/windows.rs    the windows beside each other, and what the page of each is told of the others
+  src/trash.rs      the Trash of the Mac, for what is deleted in a codebase
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/notifications.rs  the notifications: when each is shown, and what a press on one does
     notifications/mac.rs  those of macOS
@@ -272,7 +273,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   move alike: with the pointer, where a line shows the spot, with ⌥⌘← and ⌥⌘→ on a tab, and from the menu of a tab. What a
   drop would not change is not offered. A new row of tabs takes it too. The tab of a project's home page stays the first.
   All of them keep their order at the next launch.
-- **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time.
+- **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time. What goes to the Trash of the Mac can be put back, and says that.
 - **The terminal** is at the bottom of the window, where it takes turns with Git, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
   shows it, and ⌥F12 in it hides it. `features/terminal/terminals.ts` holds the terminals above every view: what runs in
   one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
@@ -286,6 +287,13 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **A folder of a codebase with nothing but another folder in it** is one row with that one, `docs/api`, and a package below
   `src/main/java` and its like is written `com.acme.shop`. The core says what is one, `code.rs`, with every list. Each
   folder of such a row is open by itself, so that nothing closes when a file is put between them.
+- **A new file or folder of a codebase** is made from the menu of a row in the panel "Code", of the space below the rows, which means the codebase itself, or from the "+" at its top, `code/create.rs` and
+  `NewCode` in `CodeDialogs.tsx`. On a file it goes beside that one. A name with slashes makes the folders on its way too. A new file is empty and opens at once, with the cursor in it.
+- **To rename or delete what is in a codebase** is in the menu of its row in the panel "Code", with ⇧F6 and ⌘⌫, and ⌫ or ⌦ alone delete too. To move it to another folder is not there yet. A new name never takes the place
+  of anything, `code/rename.rs`, and changes no text that names the old one, which the dialog says. The open tabs go along with it. What is typed is saved before either, and where it cannot be, nothing is done.
+  What is deleted goes to the Trash of the Mac, `trash.rs`, after a question that names it, and its tabs close. So this is the one deletion that does not say "This can’t be undone."
+- **Several rows of the panel "Code"** are selected with ⌘, ⇧ and the arrows, as in Finder, and are deleted at once. A press alone opens a file or a folder, and with ⌘ or ⇧ it only selects.
+  When the file on screen changes, that one is selected. After a deletion the next row has the focus, so the keys go on.
 - **A file of a codebase** has a tab in the row of the items, under an id of `features/code/places.ts`. `codeFiles.ts` holds the
   open ones above every view, with their editor, so that the cursor and what can be undone stay. A file saves itself, once
   the person rests, when they leave it, and with ⌘S. Other programs write the same files: what is on screen is read again
@@ -638,6 +646,9 @@ the browser for a page of GitHub.
   link allows. No command takes the path of a folder: the page names a codebase by its id, and a file by its way in it. A
   way never goes up, and a link in the folder that leads out of it is refused, for reading and for writing. The home folder
   cannot be linked, nor what has it in it, nor a folder that touches Strander's own files.
+- What is new in a codebase is made by `code/create.rs` alone, under the same rules for its way. It is empty, it never takes the place of anything, also not of a link that leads nowhere, and a failure leaves no folder behind.
+- What is in a codebase gets another name by `code/rename.rs` alone, and is deleted by `src-tauri/src/trash.rs` alone, when the person asks for it. Both are found by the same rules for their way, the codebase itself is neither, and of a link it is
+  the link and never what it leads to. A name never leads to another folder. Strander deletes nothing in a codebase for good: what the Trash does not take stays where it is. No program is started for it.
 - A file is attached by the person alone, in the dialog of the system, and a copy leaves Strander only to where they say in another one.
   No command takes the path of either, and the page learns neither. Files that are dragged in stay refused. Only a file is read, up to
   100 MB, and never a folder, a pipe or a device. A copy is never saved over Strander's own files.

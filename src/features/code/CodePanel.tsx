@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import {
   Button,
   ListLayout,
@@ -11,7 +19,9 @@ import { Banner } from "../../components/Banner";
 import { Button as TextButton, IconButton } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
 import { Icon } from "../../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../../components/Menu";
+import { ContextMenu, Menu, MenuItem, MenuLine } from "../../components/Menu";
+import { actionIn } from "../../components/keymap/keymap";
+import { asksForMenu, belowRow, rowOf } from "../../components/treeRow";
 import type { Codebase } from "../../ipc/types/Codebase";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import type { CodeFolder } from "../../ipc/types/CodeFolder";
@@ -23,8 +33,9 @@ import { GitBar, type PullRequestOffer } from "../git/GitBar";
 import { GitError } from "../git/GitProblem";
 import { useGitState } from "../git/queries";
 import type { CodeFiles } from "./codeFiles";
+import type { CodeTarget, NewCodePlace } from "./CodeDialogs";
 import { FileIcon } from "./FileIcon";
-import { codebaseName, foldersTo, nameOf } from "./places";
+import { codebaseName, foldersTo, nameOf, outermost } from "./places";
 import { useCodeFolders } from "./queries";
 
 const ROW_HEIGHT = 24;
@@ -45,6 +56,16 @@ export interface CodePanelProps {
   /** The way of the file on screen, when it is of this codebase. */
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
+  /** Asks for the name of a new file or folder. */
+  readonly onCreate: (place: NewCodePlace) => void;
+  /** Asks for another name. */
+  readonly onRename: (target: CodeTarget) => void;
+  /** Asks before files and folders go to the Trash. */
+  readonly onDelete: (targets: readonly CodeTarget[]) => void;
+  /** The folder that was created last, or what got its name last, which comes into sight and is selected. */
+  readonly newEntry?: { readonly path: string };
+  /** Whether the person is asked about a row, over the window. */
+  readonly isAsking: boolean;
   /** The ways of the folders that are open in each codebase. */
   readonly openFolders: Readonly<Record<string, ReadonlySet<string>>>;
   readonly onOpenFolders: (
@@ -74,6 +95,11 @@ export function CodePanel({
   onOpenWindow,
   openPath,
   onOpen,
+  onCreate,
+  onRename,
+  onDelete,
+  newEntry,
+  isAsking,
   openFolders,
   onOpenFolders,
   onLink,
@@ -133,6 +159,12 @@ export function CodePanel({
         )}
         {codebase && (
           <>
+            <Menu
+              label="New"
+              trigger={<IconButton icon="plus" label="New file or folder" />}
+            >
+              {newCode("", onCreate)}
+            </Menu>
             <IconButton
               icon="find"
               label="Find text in the code"
@@ -196,6 +228,11 @@ export function CodePanel({
           name={codebaseName(codebase)}
           openPath={openPath}
           onOpen={onOpen}
+          onCreate={onCreate}
+          onRename={onRename}
+          onDelete={onDelete}
+          newEntry={newEntry}
+          isAsking={isAsking}
           open={openFolders[codebase.id] ?? NONE}
           onOpenFolders={(change) => onOpenFolders(codebase.id, change)}
           asked={asked}
@@ -205,6 +242,22 @@ export function CodePanel({
   );
 }
 
+/** What can be created in a folder of a codebase, as items of a menu. */
+const newCode = (folder: string, onCreate: CodePanelProps["onCreate"]) => (
+  <>
+    <MenuItem
+      icon={<Icon name="document" />}
+      name="New file…"
+      onAction={() => onCreate({ folder, isFolder: false })}
+    />
+    <MenuItem
+      icon={<Icon name="folder-plus" />}
+      name="New folder…"
+      onAction={() => onCreate({ folder, isFolder: true })}
+    />
+  </>
+);
+
 interface FilesProps {
   readonly codebase: CodebaseOfProject;
   readonly name: string;
@@ -213,6 +266,11 @@ interface FilesProps {
   readonly ignored?: readonly string[];
   readonly openPath?: string;
   readonly onOpen: (path: string) => void;
+  readonly onCreate: CodePanelProps["onCreate"];
+  readonly onRename: CodePanelProps["onRename"];
+  readonly onDelete: CodePanelProps["onDelete"];
+  readonly newEntry: CodePanelProps["newEntry"];
+  readonly isAsking: boolean;
   readonly open: ReadonlySet<string>;
   readonly onOpenFolders: (
     change: (open: ReadonlySet<string>) => ReadonlySet<string>,
@@ -240,12 +298,42 @@ function Files({
   ignored,
   openPath,
   onOpen,
+  onCreate,
+  onRename,
+  onDelete,
+  newEntry,
+  isAsking,
   open,
   onOpenFolders,
   asked,
 }: FilesProps) {
   const { data, error, refetch } = useCodeFolders(codebase, [...open]);
+  /** The menu that is open, and the way of the row it is about, which is empty for the codebase itself. */
+  const [menu, setMenu] = useState<{
+    readonly path: string;
+    readonly at: { readonly x: number; readonly y: number };
+  }>();
+  /** The rows that the person selected, which begin anew with each file that comes on screen. */
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    new Set(openPath === undefined ? [] : [openPath]),
+  );
+  const [seen, setSeen] = useState({ openPath, asked, newEntry });
+  if (openPath !== seen.openPath || asked !== seen.asked) {
+    setSeen({ openPath, asked, newEntry });
+    // A press on the row selected it already, and the next one with ⇧ goes from there.
+    if (
+      openPath === undefined ||
+      selected.size !== 1 ||
+      !selected.has(openPath)
+    )
+      setSelected(new Set(openPath === undefined ? [] : [openPath]));
+  } else if (newEntry !== seen.newEntry) {
+    setSeen({ openPath, asked, newEntry });
+    if (newEntry) setSelected(new Set([newEntry.path]));
+  }
   const list = useRef<HTMLDivElement>(null);
+  /** The row that has the focus, and which one it is from the top. */
+  const focused = useRef<{ path: string; at: number }>(undefined);
   /** The file to bring into sight, once its folders are read. */
   const wanted = useRef<string>(undefined);
   const rows = data ? rowsOf(data, open) : [];
@@ -261,8 +349,35 @@ function Files({
         : new Set([...open, ...way]),
     );
   });
+  useEffect(() => {
+    if (newEntry) wanted.current = newEntry.path;
+  }, [newEntry]);
   // The file on screen is always in sight here once it is opened. The person can fold its folder after that.
   useEffect(() => showOpen(), [openPath, asked]);
+  // When the row with the focus is gone, what it became has it, or the one that stands there now. So the keys go on.
+  useEffect(() => {
+    const before = focused.current;
+    // A question that is open has the focus, and gives it back when it closes.
+    if (!before || !data || isAsking) return;
+    const now = inSight(rows);
+    const at = now.indexOf(before.path);
+    if (at >= 0) return void (before.at = at);
+    const next =
+      now.find((path) => path === wanted.current) ??
+      now[Math.min(before.at, now.length - 1)];
+    focused.current = undefined;
+    if (next === undefined) return;
+    const goOn = () => {
+      const { activeElement, body } = document;
+      if (activeElement !== body && activeElement !== list.current) return;
+      flushSync(() => setSelected(new Set([next])));
+      list.current
+        ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(next)}"]`)
+        ?.focus();
+    };
+    // It gives the focus back in the next frame, so the row takes it after that.
+    requestAnimationFrame(() => requestAnimationFrame(goOn));
+  });
   useEffect(() => {
     const box = list.current;
     if (!box || wanted.current === undefined) return;
@@ -287,6 +402,52 @@ function Files({
         : new Set([...open, ...own]);
     });
 
+  const onContextMenu = (event: MouseEvent) => {
+    event.preventDefault();
+    const row = rowOf(event.target);
+    row?.element.focus({ preventScroll: true });
+    if (row && !selected.has(row.id)) setSelected(new Set([row.id]));
+    setMenu({
+      path: row?.id ?? "",
+      at: { x: event.clientX, y: event.clientY },
+    });
+  };
+  const openRow = (path: string) =>
+    folders.has(path) ? toggle(path) : onOpen(path);
+  /** What is done to a row is done to all that are selected with it. */
+  const targetsAt = (path: string): readonly CodeTarget[] => {
+    // A row in a folder that was closed since is selected, but nobody sees it.
+    const seen = inSight(rows).filter((path) => selected.has(path));
+    return outermost(seen.length > 0 ? seen : [path]).map((path) => ({
+      path,
+      isFolder: folders.has(path),
+    }));
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const row = rowOf(event.target);
+    if (!row) return;
+    const action = actionIn("contents", event);
+    const { altKey, ctrlKey, key, metaKey, shiftKey } = event;
+    const isAlone = !(altKey || ctrlKey || metaKey || shiftKey);
+    const isDeleted =
+      action === "delete" ||
+      (isAlone && (key === "Backspace" || key === "Delete"));
+    if (asksForMenu(event)) {
+      if (!selected.has(row.id)) setSelected(new Set([row.id]));
+      setMenu({ path: row.id, at: belowRow(row.element) });
+    } else if (isDeleted) onDelete(targetsAt(row.id));
+    else if (action === "rename") {
+      const targets = targetsAt(row.id);
+      if (targets.length === 1) onRename(targets[0]);
+    } else if (isAlone && key === "Enter") openRow(row.id);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  /** The folder that something new goes into: the one of the row, or the one that its file is in. */
+  const folderAt = (path: string) =>
+    folders.has(path) ? path : (foldersTo(path).at(-1) ?? "");
+
   return (
     <>
       {error && (
@@ -294,7 +455,42 @@ function Files({
           <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>
         </div>
       )}
-      <div className={styles.rows}>
+      <div
+        className={styles.rows}
+        onContextMenu={onContextMenu}
+        data-keys="contents"
+        onKeyDownCapture={onKeyDown}
+        // On a Mac, a press with the Control key asks for the menu, and opens nothing.
+        onPointerDownCapture={(event) => {
+          if (event.ctrlKey) event.stopPropagation();
+        }}
+        // A press alone opens the row. With ⌘ or ⇧ it only selects.
+        onClickCapture={(event) => {
+          const { altKey, ctrlKey, metaKey, shiftKey, target } = event;
+          if (altKey || ctrlKey || metaKey || shiftKey) return;
+          const row = rowOf(target);
+          if (row && !(target as Element).closest("button")) openRow(row.id);
+        }}
+        onFocusCapture={({ target }) => {
+          const path = rowOf(target)?.id;
+          if (path === undefined) return;
+          const at = inSight(rows).indexOf(path);
+          // A row that is about to go can get the focus back once more. It is known where that one stood.
+          focused.current = {
+            path,
+            at: at < 0 ? (focused.current?.at ?? 0) : at,
+          };
+        }}
+        onBlurCapture={({ currentTarget, relatedTarget }) => {
+          // The list itself takes the focus when a row goes, and a menu and a dialog give it back. Another view keeps it.
+          if (
+            relatedTarget &&
+            !currentTarget.contains(relatedTarget) &&
+            !relatedTarget.closest("[role=dialog], [role=menu]")
+          )
+            focused.current = undefined;
+        }}
+      >
         <Virtualizer
           layout={ListLayout}
           layoutOptions={{ rowSize: ROW_HEIGHT }}
@@ -303,16 +499,17 @@ function Files({
             ref={list}
             aria-label={`Files of ${name}`}
             className={styles.tree}
-            selectionMode="single"
-            selectedKeys={openPath === undefined ? [] : [openPath]}
-            disallowEmptySelection={openPath !== undefined}
-            onSelectionChange={(keys) => {
-              for (const key of keys) {
-                const path = String(key);
-                if (folders.has(path)) toggle(path);
-                else onOpen(path);
-              }
-            }}
+            selectionMode="multiple"
+            selectionBehavior="replace"
+            selectedKeys={selected}
+            onSelectionChange={(keys) =>
+              // The set of a selection also knows where it began, so it is kept as it is.
+              setSelected(
+                keys === "all"
+                  ? new Set(inSight(rows))
+                  : (keys as ReadonlySet<string>),
+              )
+            }
             expandedKeys={open}
             onExpandedChange={(keys) => {
               const next = new Set([...keys].map(String));
@@ -324,6 +521,16 @@ function Files({
           </Tree>
         </Virtualizer>
       </div>
+      {menu && (
+        <ContextMenu
+          label={`Actions for ${menu.path ? nameOf(menu.path) : name}`}
+          at={menu.at}
+          onClose={() => setMenu(undefined)}
+        >
+          {newCode(folderAt(menu.path), onCreate)}
+          {menu.path && ofRows(targetsAt(menu.path))}
+        </ContextMenu>
+      )}
       {isCut && (
         <p className={styles.cut}>
           A folder has more than 5,000 files. Not all of them are here.
@@ -331,6 +538,30 @@ function Files({
       )}
     </>
   );
+
+  function ofRows(targets: readonly CodeTarget[]) {
+    return (
+      <>
+        <MenuLine />
+        {targets.length === 1 && (
+          <MenuItem
+            icon={<Icon name="pencil" />}
+            name="Rename…"
+            keysOf="rename"
+            onAction={() => onRename(targets[0])}
+          />
+        )}
+        <MenuItem
+          icon={<Icon name="trash" />}
+          name={
+            targets.length === 1 ? "Delete…" : `Delete ${targets.length} items…`
+          }
+          keysOf="delete"
+          onAction={() => onDelete(targets)}
+        />
+      </>
+    );
+  }
 
   function drawRow({ path, title, isFolder, rows }: Row) {
     const isOpen = open.has(path);
@@ -340,6 +571,7 @@ function Files({
         id={path}
         textValue={title}
         hasChildItems={isFolder}
+        data-menu={menu?.path === path || undefined}
         className={styles.row}
       >
         <TreeItemContent>

@@ -12,6 +12,7 @@ use apps::Apps;
 use files::Files;
 use folder_choice::FolderChoice;
 use notifications::Notifications;
+use trash::Trash;
 use web::Browser;
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -40,6 +41,7 @@ mod printing;
 #[cfg(any(target_os = "macos", test))]
 mod quitting;
 mod running;
+pub mod trash;
 pub mod web;
 pub mod window;
 mod window_state;
@@ -103,6 +105,7 @@ pub fn run() {
             app.manage(github());
             app.manage(Browser::of_system());
             app.manage(Apps::of_system());
+            app.manage(Trash::of_system());
             app.manage(Notifications::of_system(&data_folder, app.handle()));
             window::open_all(app.handle(), &data_folder)?;
             notifications::start(app.handle());

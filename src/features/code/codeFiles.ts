@@ -265,10 +265,13 @@ export function createCodeFiles(core: CodeCore) {
     /** Saves at once what is typed anywhere. */
     saveAll: () => [...all.keys()].forEach((id) => void save(id)),
 
-    /** Saves what is typed in a codebase, and says whether the disk has all of it then. */
-    async settle(codebaseId: string) {
+    /** Saves what is typed in a codebase, or in some of its files, and says whether the disk has all of it then. */
+    async settle(codebaseId: string, isMeant?: (path: string) => boolean) {
       const own = () =>
-        [...all].filter(([, { codebase }]) => codebase.id === codebaseId);
+        [...all].filter(
+          ([, { codebase, path }]) =>
+            codebase.id === codebaseId && (isMeant?.(path) ?? true),
+        );
       // What was typed while it was saved is left for one more time each.
       for (let times = 0; times < 5; times++) {
         await Promise.all(own().map(([id]) => save(id)));
@@ -317,6 +320,12 @@ export function createCodeFiles(core: CodeCore) {
       } catch (error) {
         update(id, { error: error as CommandError });
       }
+    },
+
+    /** Closes files of a codebase that are gone from the disk, or have another way there. */
+    dropFiles(codebaseId: string, isGone: (path: string) => boolean) {
+      for (const [id, { codebase, path }] of all)
+        if (codebase.id === codebaseId && isGone(path)) put(id);
     },
 
     /** Closes the files of a codebase that was unlinked, or of a deleted project. */

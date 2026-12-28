@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { basename } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
@@ -68,6 +76,23 @@ const paste = (text: string) =>
     );
   }, text);
 
+// The driver's own press with the right button brings no "contextmenu".
+const pressRight = async (name: string) =>
+  browser.execute(
+    (row) => {
+      const { x, y } = row.getBoundingClientRect();
+      row.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: x + 60,
+          clientY: y + 12,
+        }),
+      );
+    },
+    (await row(name).getElement()) as unknown as HTMLElement,
+  );
+
 const workspaceId = newId();
 const projectId = newId();
 const name = `Workspace ${workspaceId}`;
@@ -117,6 +142,80 @@ describe("code in the built app", () => {
     await expect(row("README.md")).toBeDisplayed();
     await expect(row("src")).toBeDisplayed();
     await expect(row(".git")).not.toBeExisting();
+  });
+
+  it("should create a file and a folder from the menu of the right button", async () => {
+    const create = async (what: string, name: string) => {
+      await $(`.//*[@role="menuitem"][contains(., "New ${what}")]`).click();
+      const dialog = $("[role=dialog]");
+      await dialog.$("input").waitForDisplayed();
+      await dialog.$("input").setValue(name);
+      await dialog.$(`button=Create ${what}`).click();
+      await dialog.waitForExist({ reverse: true });
+    };
+    await pressRight("src");
+    await create("file", "util/Rounding.java");
+
+    await editor().waitForDisplayed();
+    await expect(row("Rounding.java")).toBeDisplayed();
+    expect(readFileSync(`${FOLDER}/src/util/Rounding.java`, "utf8")).toBe("");
+    await browser.waitUntil(() =>
+      browser.execute(() =>
+        document.activeElement!.classList.contains("cm-content"),
+      ),
+    );
+
+    await pressRight("README.md");
+    await create("folder", "empty");
+    await expect(row("empty")).toBeDisplayed();
+    // The next tests begin with every folder folded and no file open.
+    await panel().$("button[aria-label='Collapse all']").click();
+    await browser.execute(() =>
+      document
+        .querySelector<HTMLElement>("button[aria-label^='Close Rounding']")!
+        .click(),
+    );
+    await editor().waitForExist({ reverse: true });
+  });
+
+  it("should rename a file, and move those that are selected to the Trash", async () => {
+    const trash = "/tmp/strander-e2e-trash";
+    rmSync(trash, { recursive: true, force: true });
+    for (const name of ["one.txt", "two.txt", "zoo.txt"])
+      writeFileSync(`${FOLDER}/${name}`, name);
+    await row("one.txt").click();
+    await editor().waitForDisplayed();
+    await pressRight("one.txt");
+    await $(`.//*[@role="menuitem"][contains(., "Rename")]`).click();
+    const dialog = $("[role=dialog]");
+    await dialog.$("input").waitForDisplayed();
+    await dialog.$("input").setValue("three.txt");
+    await dialog.$("button=Rename file").click();
+    await dialog.waitForExist({ reverse: true });
+    await expect(row("three.txt")).toBeDisplayed();
+    await expect(row("one.txt")).not.toBeExisting();
+    await expect($("button[aria-label^='Close three.txt']")).toBeExisting();
+    expect(readFileSync(`${FOLDER}/three.txt`, "utf8")).toBe("one.txt");
+
+    // The keys go on from the row, as it is called now.
+    const focused = () =>
+      browser.execute(() => document.activeElement!.getAttribute("data-key"));
+    await browser.waitUntil(async () => (await focused()) === "three.txt");
+    await browser.keys(["Shift", "ArrowDown"]);
+    await browser.keys("Backspace");
+    await expect(dialog.$("h2")).toHaveText("Move 2 items to the Trash?");
+    await dialog.$("button=Move to Trash").click();
+    await dialog.waitForExist({ reverse: true });
+    await editor().waitForExist({ reverse: true });
+    await expect(row("two.txt")).not.toBeExisting();
+    expect(readdirSync(trash).sort()).toEqual(["three.txt", "two.txt"]);
+
+    await browser.waitUntil(async () => (await focused()) === "zoo.txt");
+    await browser.keys("Delete");
+    await dialog.$("button=Move to Trash").click();
+    await dialog.waitForExist({ reverse: true });
+    await expect(row("zoo.txt")).not.toBeExisting();
+    expect(existsSync(`${FOLDER}/zoo.txt`)).toBe(false);
   });
 
   it("should open a file in the colours of its language, with its icon", async () => {

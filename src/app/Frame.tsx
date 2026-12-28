@@ -8,7 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { v7 as newId } from "uuid";
+import { afterFocusReturns } from "../components/afterFocusReturns";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { showProjectColour } from "../components/appearance";
@@ -20,7 +22,15 @@ import { AccessDialog } from "../features/agents/AccessDialog";
 import { changeTabAt } from "../features/activity/places";
 import { NewAnnouncement } from "../features/announcements/AnnouncementForm";
 import { CanvasPage } from "../features/canvas/CanvasPage";
-import { LinkCodebase, UnlinkCodebase } from "../features/code/CodeDialogs";
+import {
+  type CodeTarget,
+  DeleteCode,
+  LinkCodebase,
+  NewCode,
+  type NewCodePlace,
+  RenameCode,
+  UnlinkCodebase,
+} from "../features/code/CodeDialogs";
 import { type CodeFiles, useChosenLines } from "../features/code/codeFiles";
 import { CodePanel } from "../features/code/CodePanel";
 import { FileIcon } from "../features/code/FileIcon";
@@ -38,7 +48,11 @@ import {
   codeTabId,
   commitTabId,
   isPlainFile,
+  isWithin,
+  movedPath,
+  ownFileAt,
   codeTitle,
+  foldersTo,
   nameOf,
 } from "../features/code/places";
 import { useCodebases, useOpenInApp } from "../features/code/queries";
@@ -343,6 +357,13 @@ export function Frame({
   const [searchFor, setSearchFor] = useState<SearchKind>();
   const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
+  /** Where the file or the folder goes whose name is asked for. */
+  const [newCode, setNewCode] = useState<NewCodePlace>();
+  /** The file or folder of a codebase that gets another name, and those that go to the Trash. */
+  const [renamedCode, setRenamedCode] = useState<CodeTarget>();
+  const [deletedCode, setDeletedCode] = useState<readonly CodeTarget[]>();
+  /** The way of the folder that was created last, to be shown. */
+  const [newEntry, setNewEntry] = useState<{ readonly path: string }>();
   const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
   /** The file with code whose tab has that id. */
   const fileAt = (id?: string) =>
@@ -829,6 +850,9 @@ export function Frame({
     searchFor !== undefined ||
     task !== undefined ||
     unlinked !== undefined ||
+    newCode !== undefined ||
+    renamedCode !== undefined ||
+    deletedCode !== undefined ||
     other !== undefined ||
     trackers.isCovered ||
     pulls.isCovered ||
@@ -843,6 +867,38 @@ export function Frame({
       const open = change(before);
       return open === before ? all : { ...all, [codebaseId]: open };
     });
+  /** Follows a file or a folder of a codebase that has another way now, with its tabs and the folders that are open. */
+  const moveCode = (codebaseId: string, from: string, to: string) => {
+    places.renameItems((id) => {
+      const tab = ownFileAt(id, codebaseId);
+      if (!tab) return id;
+      const moved = { codebaseId, path: movedPath(tab.path, from, to) };
+      return tab.isChanges ? changesTabId(moved) : codeTabId(moved);
+    });
+    codeFiles.dropFiles(codebaseId, (path) => isWithin(path, from));
+    changeFolders(
+      codebaseId,
+      (open) => new Set([...open].map((path) => movedPath(path, from, to))),
+    );
+    setNewEntry({ path: to });
+  };
+  /** Closes what is open of files and folders that went to the Trash. */
+  const forgetCode = (codebaseId: string, gone: readonly string[]) => {
+    const isGone = (path: string) =>
+      gone.some((entry) => isWithin(path, entry));
+    keepSpot();
+    follow(
+      places.closeGone((id) => {
+        const tab = ownFileAt(id, codebaseId);
+        return tab !== undefined && isGone(tab.path);
+      }),
+    );
+    codeFiles.dropFiles(codebaseId, isGone);
+    changeFolders(
+      codebaseId,
+      (open) => new Set([...open].filter((path) => !isGone(path))),
+    );
+  };
   /** Looks for something, or shows where code is linked when it is in that and there is none. */
   const search = (kind: SearchKind) => {
     if (isOfCode(kind)) {
@@ -1579,6 +1635,13 @@ export function Frame({
                     : undefined
                 }
                 onOpen={openFile}
+                onCreate={setNewCode}
+                onRename={setRenamedCode}
+                onDelete={setDeletedCode}
+                newEntry={newEntry}
+                isAsking={
+                  renamedCode !== undefined || deletedCode !== undefined
+                }
                 openFolders={openFolders}
                 onOpenFolders={changeFolders}
                 onLink={() => setDialog("link-codebase")}
@@ -1934,6 +1997,45 @@ export function Frame({
             close();
           }}
           onClose={close}
+        />
+      )}
+      {newCode && codebase && codebasePlace && (
+        <NewCode
+          {...newCode}
+          place={codebasePlace}
+          codebase={codebase}
+          onCreated={(path) => {
+            flushSync(() => setNewCode(undefined));
+            if (newCode.isFolder) {
+              const way = foldersTo(`${path}/`);
+              changeFolders(codebase.id, (open) => new Set([...open, ...way]));
+              return setNewEntry({ path });
+            }
+            openFile(path);
+            afterFocusReturns(() => void codeFiles.goTo(codebasePlace, path));
+          }}
+          onClose={() => setNewCode(undefined)}
+        />
+      )}
+      {renamedCode && codebasePlace && (
+        <RenameCode
+          {...renamedCode}
+          place={codebasePlace}
+          files={codeFiles}
+          onRenamed={(path) => {
+            moveCode(codebasePlace.id, renamedCode.path, path);
+            setRenamedCode(undefined);
+          }}
+          onClose={() => setRenamedCode(undefined)}
+        />
+      )}
+      {deletedCode && codebasePlace && (
+        <DeleteCode
+          targets={deletedCode}
+          place={codebasePlace}
+          files={codeFiles}
+          onDeleted={(paths) => forgetCode(codebasePlace.id, paths)}
+          onClose={() => setDeletedCode(undefined)}
         />
       )}
       {unlinked && project && (

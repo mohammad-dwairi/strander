@@ -1,5 +1,6 @@
-//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes and
-//! searches them.
+//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes,
+//! creates,
+//! renames and searches them.
 //!
 //! Whoever asks names a file by its way from the folder of the codebase, and nothing outside that folder can be reached: a
 //! way never goes up, and a link in the folder that leads out of it is refused. Neither can Git's own folder, because what
@@ -8,7 +9,9 @@
 //! Only text in UTF-8 is read. It is given with `\n` as its line end, and is written back with the line end and the byte
 //! order mark that the file has.
 
+mod create;
 mod file;
+mod rename;
 mod search;
 mod way;
 
@@ -142,6 +145,37 @@ impl Code {
             .await
     }
 
+    /// Creates an empty file at `way`, or a folder, with the folders on the way to it that are not there. Nothing that is
+    /// there is changed, and a failure leaves nothing behind.
+    ///
+    /// # Errors
+    ///
+    /// Fails when something is there already, when `way` leads out of the codebase, and when it cannot be written there.
+    pub async fn create(&self, way: Way, is_folder: bool) -> Result<(), CodeError> {
+        self.on_disk(move |root| create::create(root, &way, is_folder))
+            .await
+    }
+
+    /// Gives the file or the folder at `way` the name `name`, where it is. It never takes the place of another one. A link
+    /// is renamed itself, and not what it leads to.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it is not there or cannot be renamed, when `name` is more than a name, and when something has it already.
+    pub async fn rename(&self, way: Way, name: Way) -> Result<(), CodeError> {
+        self.on_disk(move |root| rename::rename(&entry(root, &way)?, &name))
+            .await
+    }
+
+    /// Where the file or the folder at `way` is on this Mac, for the Trash. A link is that link, and not what it leads to.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it is not in the codebase, and for the codebase itself.
+    pub async fn place_of_entry(&self, way: Way) -> Result<PathBuf, CodeError> {
+        self.on_disk(move |root| entry(root, &way)).await
+    }
+
     /// Whether each of `files` is there. One that is no way in the codebase is not, such as one that a text made up.
     ///
     /// # Errors
@@ -225,6 +259,18 @@ fn resolve(root: &Path, way: &Way) -> Result<PathBuf, CodeError> {
     if (within.iter()).any(|part| part.to_str().is_none_or(is_of_git)) {
         return Err(CodeError::Outside);
     }
+    Ok(path)
+}
+
+/// Where the file or the folder at `way` is itself. The links before it are followed, and it can be one.
+fn entry(root: &Path, way: &Way) -> Result<PathBuf, CodeError> {
+    let (folder, name) = way.as_str().rsplit_once('/').unwrap_or(("", way.as_str()));
+    if name.is_empty() {
+        return Err(CodeError::Outside);
+    }
+    let folder = Way::parse(folder).map_err(|_| CodeError::Outside)?;
+    let path = resolve(root, &folder)?.join(name);
+    path.symlink_metadata()?;
     Ok(path)
 }
 
@@ -326,6 +372,10 @@ pub enum CodeError {
     ReadOnly,
     #[error("The system does not let Strander at the file.")]
     NotAllowed,
+    #[error("Something of that name is there already.")]
+    Exists,
+    #[error("The disk takes no such name.")]
+    BadName,
     #[error("The file was changed since it was read.")]
     Changed,
     #[error("The files of the codebase could not be read or written: {0}")]
@@ -337,6 +387,8 @@ impl From<io::Error> for CodeError {
         match error.kind() {
             io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Self::NotFound,
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => Self::NotAllowed,
+            io::ErrorKind::AlreadyExists => Self::Exists,
+            io::ErrorKind::InvalidFilename => Self::BadName,
             _ => Self::System(error.to_string()),
         }
     }

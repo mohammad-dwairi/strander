@@ -89,3 +89,32 @@ export function codeTitle(path: string, open: readonly string[]) {
   const folder = foldersTo(path).at(-1);
   return isAlone || !folder ? name : `${name} (${nameOf(folder)})`;
 }
+
+/** Whether a way is that of a file or a folder, or leads into it. */
+export const isWithin = (path: string, entry: string) =>
+  path === entry || path.startsWith(`${entry}/`);
+
+/** The same files and folders without those that are in another one of them. */
+export const outermost = (paths: readonly string[]) =>
+  paths.filter((path) =>
+    paths.every((other) => other === path || !isWithin(path, other)),
+  );
+
+/** The way that a file or a folder has under another name. */
+export const renamedPath = (path: string, name: string) =>
+  path.slice(0, path.lastIndexOf("/") + 1) + name;
+
+/** Where a way leads once an entry on it, or at its end, has another way. */
+export const movedPath = (path: string, from: string, to: string) =>
+  isWithin(path, from) ? to + path.slice(from.length) : path;
+
+/**
+ * The file as the disk has it now, whose tab has that id: what is written in it, or what was changed in it since the last
+ * commit. A commit and a worktree have files of their own, which stay when this one goes.
+ */
+export function ownFileAt(id: string | undefined, codebaseId: string) {
+  const tab = codeTabAt(id);
+  return tab?.codebaseId === codebaseId && !tab.commit && !tab.worktree
+    ? tab
+    : undefined;
+}

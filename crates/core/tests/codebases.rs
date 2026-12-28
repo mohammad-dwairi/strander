@@ -330,6 +330,66 @@ async fn should_refuse_what_is_no_text_or_is_too_large() {
     }
 }
 
+#[tokio::test]
+async fn should_create_files_and_folders_where_nothing_is_and_leave_the_rest_as_it_was() {
+    let (disk, code) = code();
+    let at = |name: &str| disk.path().join(name);
+    fs::write(at("README.md"), "# Shop").unwrap();
+    let create = |name: &str, is_folder| code.create(way(name), is_folder);
+
+    assert_eq!(create("main.rs", false).await, Ok(()));
+    assert_eq!(create("src/shop/price.rs", false).await, Ok(()));
+    assert_eq!(create("src/empty", true).await, Ok(()));
+    assert_eq!(create("docs/api/v1", true).await, Ok(()));
+    assert_eq!(fs::read(at("main.rs")).unwrap(), b"");
+    assert!(at("src/shop/price.rs").is_file());
+    assert!(at("src/empty").is_dir() && at("docs/api/v1").is_dir());
+
+    for there in ["README.md", "README.md/more", "src", ""] {
+        for is_folder in [false, true] {
+            let refused = create(there, is_folder).await;
+            assert_eq!(refused, Err(CodeError::Exists), "{there:?}");
+        }
+    }
+    assert_eq!(fs::read_to_string(at("README.md")).unwrap(), "# Shop");
+
+    let too_long = format!("new/folders/{}", "a".repeat(300));
+    assert_eq!(create(&too_long, false).await, Err(CodeError::BadName));
+    assert!(!at("new").exists(), "a failure leaves no folders behind");
+}
+
+#[tokio::test]
+async fn should_rename_a_file_or_a_folder_and_never_over_another_one() {
+    let (disk, code) = code();
+    let at = |name: &str| disk.path().join(name);
+    fs::create_dir_all(at("src/shop")).unwrap();
+    fs::write(at("src/shop/price.rs"), "price").unwrap();
+    fs::write(at("src/main.rs"), "main").unwrap();
+    let rename = |from: &str, name: &str| code.rename(way(from), way(name));
+
+    assert_eq!(rename("src/shop/price.rs", "cost.rs").await, Ok(()));
+    assert_eq!(rename("src/shop", "store").await, Ok(()));
+    assert_eq!(rename("src/main.rs", "main.rs").await, Ok(()));
+    assert_eq!(fs::read(at("src/store/cost.rs")).unwrap(), b"price");
+    assert_eq!(rename("src/main.rs", "Main.rs").await, Ok(()));
+    let names = code.list(vec![way("src")]).await.unwrap().remove(0).entries;
+    assert!(names.iter().any(|entry| entry.name == "Main.rs"));
+
+    fs::create_dir(at("src/empty")).unwrap();
+    for (from, name, refusal) in [
+        ("src/Main.rs", "store", CodeError::Exists),
+        ("src/store", "Main.rs", CodeError::Exists),
+        ("src/store", "empty", CodeError::Exists),
+        ("src/Main.rs", "store/main.rs", CodeError::BadName),
+        ("src/Main.rs", "", CodeError::BadName),
+        ("src/gone.rs", "here.rs", CodeError::NotFound),
+        ("", "other", CodeError::Outside),
+    ] {
+        assert_eq!(rename(from, name).await, Err(refusal), "{from:?} {name:?}");
+    }
+    assert_eq!(fs::read(at("src/Main.rs")).unwrap(), b"main");
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
@@ -358,6 +418,31 @@ async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
             .await;
         assert_eq!(written, Err(CodeError::Outside), "{out}");
     }
+    symlink(elsewhere.path().join("new"), at("dangling")).unwrap();
+    for (out, refusal) in [
+        ("folder/new", CodeError::Outside),
+        ("folder/new/file", CodeError::Outside),
+        ("git/new", CodeError::Outside),
+        ("dangling", CodeError::Exists),
+        ("dangling/file", CodeError::Exists),
+    ] {
+        for is_folder in [false, true] {
+            let created = code.create(way(out), is_folder).await;
+            assert_eq!(created.as_ref(), Err(&refusal), "{out}");
+        }
+    }
+    for out in ["folder/secret", "git/config"] {
+        let place = code.place_of_entry(way(out)).await;
+        assert_eq!(place, Err(CodeError::Outside), "{out}");
+        let renamed = code.rename(way(out), way("mine")).await;
+        assert_eq!(renamed, Err(CodeError::Outside), "{out}");
+    }
+    let link = code.place_of_entry(way("file")).await.unwrap();
+    assert!(link.is_symlink(), "the link itself is deleted: {link:?}");
+    assert_eq!(code.rename(way("file"), way("other")).await, Ok(()));
+    assert!(at("other").is_symlink() && elsewhere.path().join("secret").is_file());
+    assert_eq!(elsewhere.path().read_dir().unwrap().count(), 1);
+    assert!(!at(".git/new").exists());
     let listed = code.list(vec![way("folder"), way("git")]).await;
     assert_eq!(listed, Ok(vec![]));
     let root = code.list(vec![way("")]).await.unwrap().remove(0);

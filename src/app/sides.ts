@@ -187,6 +187,19 @@ export const movedWithin = (
     : place;
 };
 
+/** Gives tabs other ids. All of them stay where they are, and the same is on screen. */
+export function renamed(place: Place, nameOf: (id: string) => string): Place {
+  const inSide = ({ tabs, itemId }: Side): Side => ({
+    tabs: [...new Set(tabs.map(nameOf))],
+    itemId: itemId && nameOf(itemId),
+  });
+  const [first, second] = place.sides;
+  return {
+    ...place,
+    sides: second ? [inSide(first), inSide(second)] : [inSide(first)],
+  };
+}
+
 /** Closes one of two sides. Its tabs go to the other one, where the same stays on screen. */
 export function joined(place: Place, gone: 0 | 1): Place {
   const stays = place.sides[gone === 0 ? 1 : 0];

@@ -82,6 +82,9 @@ const HAS: &[(&str, Has)] = &[
     ("commit_files", Nothing(HasItsOwnTools)),
     ("create_announcement", Actions(&["post_announcement"])),
     ("create_branch", Nothing(HasItsOwnTools)),
+    ("create_code_entry", Nothing(HasItsOwnTools)),
+    ("delete_code_entry", Nothing(Deletes)),
+    ("rename_code_entry", Nothing(HasItsOwnTools)),
     ("create_folder", Actions(&["create_folder"])),
     (
         "create_item",

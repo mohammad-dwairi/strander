@@ -14,6 +14,7 @@ use super::arguments::{Checked, NoArguments};
 use super::error::CommandError;
 use crate::apps::{Apps, InstalledApp};
 use crate::folder_choice::FolderChoice;
+use crate::trash::Trash;
 
 /// The project whose codebases to list.
 #[derive(Debug, Deserialize, TS)]
@@ -95,6 +96,39 @@ pub struct CodeFileChange {
     stamp: Stamp,
     #[ts(type = "string")]
     text: FileText,
+}
+
+/// A file or a folder to create in a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewCodeEntry {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+    is_folder: bool,
+}
+
+/// A file or a folder of a codebase.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeEntryPlace {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+}
+
+/// Another name for a file or a folder of a codebase, which stays where it is.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CodeEntryName {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    path: Way,
+    #[ts(type = "string")]
+    name: Way,
 }
 
 /// What to look for in a codebase.
@@ -211,6 +245,44 @@ pub async fn write_code_file(
     let Checked(args) = args;
     let code = args.codebase.code(&records).await?;
     Ok(code.write(args.path, args.stamp, args.text).await?)
+}
+
+/// Creates an empty file or a folder in a codebase, where nothing of that name is.
+#[tauri::command]
+pub async fn create_code_entry(
+    records: State<'_, Records>,
+    args: Checked<NewCodeEntry>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.create(args.path, args.is_folder).await?)
+}
+
+/// Renames a file or a folder of a codebase, where nothing of the new name is.
+#[tauri::command]
+pub async fn rename_code_entry(
+    records: State<'_, Records>,
+    args: Checked<CodeEntryName>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    Ok(code.rename(args.path, args.name).await?)
+}
+
+/// Moves a file or a folder of a codebase to the Trash.
+#[tauri::command]
+pub async fn delete_code_entry(
+    records: State<'_, Records>,
+    trash: State<'_, Trash>,
+    args: Checked<CodeEntryPlace>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let code = args.codebase.code(&records).await?;
+    let place = code.place_of_entry(args.path).await?;
+    trash.take(place).await.map_err(|error| {
+        log::warn!("A file of a codebase did not go to the Trash: {error}");
+        CommandError::user("code.no-trash", "The system did not take it to the Trash.")
+    })
 }
 
 /// Whether each of some files is there.
