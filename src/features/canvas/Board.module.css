@@ -103,6 +103,13 @@
   border-radius: 7px;
 }
 
+/* It is the frame of a diagram that it shows. */
+.node[data-type="text"] {
+  --diagram-room: 0;
+  --diagram-line: transparent;
+  --diagram-ground: var(--tint, var(--bg-raised));
+}
+
 .content[data-scrolls] {
   overflow: auto;
 }

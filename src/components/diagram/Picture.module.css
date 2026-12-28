@@ -1,0 +1,34 @@
+/* A card of a canvas that shows nothing else is the frame itself, and says so with these. */
+.frame {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-bottom: 12px;
+  padding: var(--diagram-room, 20px);
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--diagram-ground, var(--bg-panel));
+  box-shadow: inset 0 0 0 1px var(--diagram-line, var(--line-soft));
+}
+
+.picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.picture text {
+  font-size: 13px;
+  fill: var(--text-default);
+}
+
+/* Nobody moves it to the side on paper or on a wall. */
+:global([data-large]) .picture {
+  min-width: 0 !important;
+}
+
+@media print {
+  .picture {
+    min-width: 0 !important;
+  }
+}

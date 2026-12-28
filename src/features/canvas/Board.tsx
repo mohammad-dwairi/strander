@@ -54,8 +54,12 @@ import { BoardMenu, type BoardActions } from "./BoardMenu";
 import { Card, handleOf, nameOf } from "./Card";
 import { DiagramDialog } from "./DiagramDialog";
 import { sequenceCard } from "./mermaid/sequenceCard";
-import { isDiagram, readDiagram } from "./mermaid/read";
-import { DiagramError, isSequence } from "../../components/diagram/source";
+import { readDiagram } from "./mermaid/read";
+import {
+  DiagramError,
+  isGraph,
+  isSequence,
+} from "../../components/diagram/source";
 import { arranged, tidied } from "./layout";
 import { type ShapePart, written } from "./ShapeContent";
 import { fitted, isBare } from "./shapes";
@@ -1023,7 +1027,7 @@ export function Board({
     // The core takes no sign that nobody sees, but a line's end and a tab.
     const text = words.replace(/[^\P{Cc}\n\t]/gu, "");
     if (!text.trim()) return;
-    if (isDiagram(text) || isSequence(text))
+    if (isGraph(text) || isSequence(text))
       try {
         return describe(text);
       } catch (error) {

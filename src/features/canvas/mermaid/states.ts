@@ -4,7 +4,7 @@ import {
   wordsOf,
 } from "../../../components/diagram/source";
 import type { Shape } from "../../../ipc/types/Shape";
-import { DiagramBuilder, directionFrom } from "./diagram";
+import { DiagramBuilder, type Most, directionFrom } from "./diagram";
 
 const NAME = "([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 const change = new RegExp(
@@ -17,8 +17,12 @@ const kinds: Readonly<Record<string, Shape>> = {
   join: "fork",
 };
 
-export function readStates(_header: string, lines: readonly TextLine[]) {
-  const diagram = new DiagramBuilder();
+export function readStates(
+  _header: string,
+  lines: readonly TextLine[],
+  most: Most,
+) {
+  const diagram = new DiagramBuilder(most);
   const open: string[] = [];
   let note: { id: string; line: number; words: string[] } | undefined;
   let notes = 0;

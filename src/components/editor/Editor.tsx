@@ -20,6 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../Button";
+import { Diagram } from "../diagram/Diagram";
 import { Icon, type IconName } from "../Icon";
 import { Markdown } from "../markdown/Markdown";
 import { isOwn, LiveContext, type LivePart } from "../markdown/live";
@@ -27,6 +28,7 @@ import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
 import { BlockHandle } from "./BlockHandle";
+import { DiagramView, type DrawnDiagram } from "./DiagramView";
 import { type DrawnTable, TableView } from "./TableView";
 import { NoteView } from "./NoteView";
 import styles from "./Editor.module.css";
@@ -131,6 +133,15 @@ interface Ready {
   readonly syntax: Root | "refused";
 }
 
+/** Puts the cursor at the start of a block that is drawn, which has what is written in it from then on. */
+function enter(view: EditorView, getPos: () => number | undefined) {
+  const at = getPos();
+  if (at === undefined) return;
+  const { doc, tr } = view.state;
+  view.dispatch(tr.setSelection(Selection.near(doc.resolve(at + 1))));
+  view.focus();
+}
+
 /** Does something with the live part that is drawn in a place, if it is still there. */
 function atPart(
   view: EditorView,
@@ -218,7 +229,7 @@ function Surface({
   const [drawings, setDrawings] = useState<
     ReadonlyMap<
       HTMLElement,
-      string | LivePart | { icon: IconName } | DrawnTable
+      string | LivePart | { icon: IconName } | DrawnTable | DrawnDiagram
     >
   >(new Map());
   const tell = useRef({ onChange, maxLength, isAwaiting });
@@ -256,7 +267,7 @@ function Surface({
         });
       const drawPart = (
         place: HTMLElement,
-        part?: LivePart | { icon: IconName } | DrawnTable,
+        part?: LivePart | { icon: IconName } | DrawnTable | DrawnDiagram,
       ) =>
         setDrawings((before) => {
           const next = new Map(before);
@@ -278,14 +289,9 @@ function Surface({
               drawPart(place, icon && { icon }),
             ),
           table: (node, view, getPos) =>
-            new TableView(node, drawPart, () => {
-              const at = getPos();
-              if (at === undefined) return;
-              const { doc, tr } = view.state;
-              const inside = Selection.near(doc.resolve(at + 1));
-              view.dispatch(tr.setSelection(inside));
-              view.focus();
-            }),
+            new TableView(node, drawPart, () => enter(view, getPos)),
+          code_block: (node, view, getPos) =>
+            new DiagramView(node, drawPart, () => enter(view, getPos)),
           source: (node, view, getPos) =>
             new SourceView(node, view, getPos, draw),
         },
@@ -476,6 +482,8 @@ function Surface({
             <Markdown text={drawing} level={level} />
           ) : "table" in drawing ? (
             drawing.table
+          ) : "diagram" in drawing ? (
+            <Diagram text={drawing.diagram} />
           ) : "icon" in drawing ? (
             <Icon name={drawing.icon} />
           ) : (

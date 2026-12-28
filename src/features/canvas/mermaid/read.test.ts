@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Parts } from "../boardState";
 import type { ShapeNode } from "../../../ipc/types/ShapeNode";
 import { doTouch, isWithin } from "../geometry";
-import { isDiagram, readDiagram } from "./read";
+import { isGraph } from "../../../components/diagram/source";
+import { readDiagram } from "./read";
 
 const shapesOf = ({ nodes }: Parts) =>
   nodes.filter((node) => node.type === "shape");
@@ -218,10 +219,10 @@ describe("a state diagram", () => {
 
 describe("a text that is no diagram", () => {
   it("should be told from one that is, also in a block of code", () => {
-    expect(isDiagram("```mermaid\nflowchart TD\n  a --> b\n```")).toBe(true);
-    expect(isDiagram("erDiagram\n  A ||--|| B : is")).toBe(true);
-    expect(isDiagram("Graphs are nice.")).toBe(false);
-    expect(isDiagram("pie title Pets")).toBe(false);
+    expect(isGraph("```mermaid\nflowchart TD\n  a --> b\n```")).toBe(true);
+    expect(isGraph("erDiagram\n  A ||--|| B : is")).toBe(true);
+    expect(isGraph("Graphs are nice.")).toBe(false);
+    expect(isGraph("pie title Pets")).toBe(false);
   });
 
   it.each([

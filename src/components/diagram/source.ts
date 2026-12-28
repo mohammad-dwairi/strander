@@ -64,8 +64,23 @@ export function linesOf(text: string): TextLine[] {
     .filter(({ text }) => text && !text.startsWith("%%"));
 }
 
+const headerOf = (text: string) =>
+  linesOf(withoutFence(text.slice(0, 5_000)))[0]?.text ?? "";
+
 /** Whether a text begins as a sequence diagram, which is drawn whole in a card. */
-export function isSequence(text: string) {
-  const [header] = linesOf(withoutFence(text.slice(0, 5_000)));
-  return header?.text === "sequenceDiagram";
+export const isSequence = (text: string) =>
+  headerOf(text) === "sequenceDiagram";
+
+/** How each diagram begins that is made of shapes and of lines between them. */
+export const graphs = {
+  flowchart: /^(flowchart|graph)(-elk)?(\s|;|$)/,
+  classes: /^classDiagram(-v2)?$/,
+  entities: /^erDiagram$/,
+  states: /^stateDiagram(-v2)?$/,
+};
+
+/** Whether a text begins as a diagram that can be drawn as shapes. */
+export function isGraph(text: string) {
+  const header = headerOf(text);
+  return Object.values(graphs).some((kind) => kind.test(header));
 }

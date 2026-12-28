@@ -205,8 +205,8 @@
   cursor: text;
 }
 
-/* The cells of a chart are there while somebody writes in them. */
-.table[data-drawn]:not(.open) > :last-child {
+/* The cells of a chart and the code of a diagram are there while somebody writes in them. */
+:is(.table, .code)[data-drawn]:not(.open) > :last-child {
   display: none;
 }
 
@@ -222,8 +222,14 @@
   margin-bottom: 0;
 }
 
-.chart {
+.chart,
+.diagram {
   cursor: text;
+}
+
+/* What cannot be drawn is shown as it was written, which is there already. */
+.code.open > .diagram pre {
+  display: none;
 }
 
 .text [data-align="center"] {

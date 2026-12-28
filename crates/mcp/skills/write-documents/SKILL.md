@@ -12,12 +12,10 @@ explains or records something. A canvas shows how things fit together. A page of
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
    name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
-   a table can be a comparison, a chart or a plan over time, and a numbered list a walkthrough: see below.
+   a table can be a comparison, a chart or a plan over time, and a numbered list a walkthrough. Mermaid is drawn: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
-   - Mermaid is drawn in a text only as a sequence diagram, in a block of code with the language mermaid. Put any other diagram on a
-     canvas with `create_canvas`, and join the two with `link`.
 5. Link to a file of the code with [Price.java](strander://code/shop/src/Price.java). `get_context` says what the links of the
    codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It can name
    lines of it, which Strander then follows: see the walkthrough below.
@@ -97,6 +95,26 @@ One comment right above a table says what it is shown as. The table stays what i
 - Write only numbers that you measured or read, and say below the chart where they are from. Different units go into different charts.
 - What a chart cannot show, such as a cell without a number in a line of key numbers, stays a table.
 - All of them stand at the top of the text, and not in a list or in a quote.
+
+## Draw how things fit together
+
+A block of code with the language mermaid is drawn in the text, in the look of Strander:
+
+    ~~~mermaid
+    flowchart LR
+      shop([Checkout]) --> ask{Is the price known?}
+      ask -->|Yes| pay[Pay]
+      ask -->|No| prices[(Prices)]
+      prices --> pay
+    ~~~
+
+- It can be a flowchart, a sequenceDiagram, a stateDiagram-v2, a classDiagram or an erDiagram, and nothing else of Mermaid. Colors, styles, icons
+  and links in it are left out.
+- Five to twelve parts are understood at a glance. A text is a narrow column, so take flowchart TB once more than four parts stand in a row.
+- What cannot be read is shown as code with the number of the line that is wrong. Look at the item again once you wrote one, and keep names with
+  brackets or signs in quotes: a["Price (net)"].
+- A diagram that the person will move about and add to, or a large one, belongs on a canvas: `create_canvas` takes the same Mermaid. A link to it
+  that is alone in its paragraph shows it in the text.
 
 ## Lead somebody through the code
 

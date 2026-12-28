@@ -60,6 +60,11 @@ function stylesOf(copy: Element) {
           ? `@container ${rule.conditionText} {\n${inner.join("\n")}\n}`
           : [];
       }
+      // Somebody can print a copy.
+      if (rule instanceof CSSMediaRule && rule.conditionText === "print") {
+        const inner = kept(rule.cssRules);
+        return inner.length > 0 ? `@media print {\n${inner.join("\n")}\n}` : [];
+      }
       const applies =
         rule instanceof CSSStyleRule &&
         !/(^|,\s*)(:root|html|body|\*)|:(hover|focus|active)|data-(hovered|focus)/.test(

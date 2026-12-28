@@ -137,6 +137,37 @@ describe("a document that is written in the built app", () => {
     );
   });
 
+  it("should draw a diagram that is written as code, and have its code while the cursor is in it", async () => {
+    const main = $("main");
+    await main.$("p=One leader takes every write.").click();
+    await browser.keys("End");
+    for (const key of ["Enter", ..."/diagram", "Enter"])
+      await browser.keys(key);
+
+    const drawing = (first: string) =>
+      main.$(`svg[aria-label="Diagram of ${first}, Is it right?, Next step"]`);
+    await drawing("First step").waitForDisplayed();
+    // Its first words are selected, to be written over.
+    for (const key of "Ask") await browser.keys(key);
+    await drawing("Ask").waitForDisplayed();
+    const code = main.$("code*=flowchart LR");
+    await expect(code).toBeDisplayed();
+    await main.$("p=One leader takes every write.").click();
+    await code.waitForDisplayed({ reverse: true });
+    await expect(drawing("Ask")).toBeDisplayed();
+    await drawing("Ask").click();
+    await code.waitForDisplayed();
+    await main.$("span=Saved").waitForDisplayed();
+    const { details } = (await call("read_item", {
+      workspaceId,
+      projectId,
+      id,
+    })) as { details: { content: { text: string } } };
+    expect(details.content.text).toContain(
+      "takes every write.\n\n```mermaid\nflowchart LR\n  A[Ask] --> B{Is it right?}\n",
+    );
+  });
+
   it("should have a table that is written in its cells, and shown as a chart", async () => {
     const main = $("main");
     const choose = async (name: string) => {
