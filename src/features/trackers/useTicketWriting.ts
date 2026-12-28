@@ -20,13 +20,14 @@ export function useTicketWriting(
     isOpen.current = true;
     writings.open(tracker, ticket);
   }, [ticket, tracker, id, writings]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const leave = writings.show(id);
+    return () => {
+      leave();
       isOpen.current = false;
       writings.end(id);
-    },
-    [id, writings],
-  );
+    };
+  }, [id, writings]);
   return {
     ticket,
     writing,

@@ -40,6 +40,15 @@
   color: var(--text-strong);
 }
 
+/* Of two sides, the one that the keys and the panels go along with. */
+.tabs[data-split]:not([data-idle]) .tab[data-open] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tabs[data-idle] .tab[data-open] {
+  color: var(--text-muted);
+}
+
 .name {
   display: flex;
   flex: 1;

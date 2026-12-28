@@ -3,6 +3,7 @@ import type { Ticket } from "../../ipc/types/Ticket";
 import type { TicketChange } from "../../ipc/types/TicketChange";
 import type { TicketText } from "../../ipc/types/TicketText";
 import type { TrackerAt } from "../../ipc/types/TrackerAt";
+import { countViews } from "../views";
 
 /** How long the person rests until what they typed is saved, in milliseconds. */
 export const REST = 500;
@@ -50,13 +51,15 @@ const textFrom = ({ summary, description }: Ticket): TicketText => ({
 /**
  * What is being written in the tickets of the window. It saves itself: once the person rests, and at once when they
  * leave. One save of a ticket is under way at a time, on the revision that the one before gave. What could not be saved
- * stays here, also when its view is gone, and so does a comment that was not sent.
+ * stays here, also when its view is gone, and so does a comment that was not sent. What another view still shows, such as
+ * the other side of the page, ends with that.
  */
 export function createTicketWritings(core: Core) {
   let all: ReadonlyMap<string, TicketWriting> = new Map();
   let comments: ReadonlyMap<string, string> = new Map();
   const listeners = new Set<() => void>();
   const rests = new Map<string, ReturnType<typeof setTimeout>>();
+  const views = countViews();
   const tell = () => listeners.forEach((listener) => listener());
 
   function put(id: string, writing?: TicketWriting) {
@@ -78,7 +81,7 @@ export function createTicketWritings(core: Core) {
     const writing = all.get(id);
     if (!writing || writing.isSaving) return;
     if (!isUnsaved(writing)) {
-      if (writing.isEnding) put(id);
+      if (writing.isEnding && !views.has(id)) put(id);
       else if (writing.error) update(id, { error: undefined });
       return;
     }
@@ -139,10 +142,17 @@ export function createTicketWritings(core: Core) {
       });
     },
 
+    /** Says that a view shows a ticket, until the function that it returns is called. */
+    show: (id: string) =>
+      views.show(id, () => {
+        if (all.get(id)?.isEnding) void save(id);
+      }),
+
     change(id: string, draft: Partial<TicketText>) {
       const writing = all.get(id);
       if (!writing) return;
-      update(id, { draft: { ...writing.draft, ...draft } });
+      // Whoever types has not left it.
+      update(id, { draft: { ...writing.draft, ...draft }, isEnding: false });
       clearTimeout(rests.get(id));
       rests.set(
         id,

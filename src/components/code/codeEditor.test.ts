@@ -75,6 +75,67 @@ describe("the code editor", () => {
   });
 });
 
+describe("the code editor on both sides of the page", () => {
+  const press = (target: Element, key: string) =>
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  function openTwice(text: string) {
+    const one = open(text);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const unmount = one.editor.mount(host);
+    const second = host.querySelector<HTMLElement>(".cm-content")!;
+    return { ...one, second, unmount };
+  }
+
+  it("should have the same text, and tell once of what is typed", () => {
+    const { editor, onChange, content, second } = openTwice("one");
+    pasteInto(second, { "text/plain": "2" });
+    pasteInto(content, { "text/plain": "1" });
+
+    expect(content.textContent).toBe(second.textContent);
+    expect(editor.text().toString()).toMatch(/^(12|21)one$/);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    editor.replace("else");
+    expect([content.textContent, second.textContent]).toEqual(["else", "else"]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("should undo the same steps in both", () => {
+    const { editor, content, second } = openTwice("one");
+    pasteInto(content, { "text/plain": "x" });
+
+    press(second, "z");
+    expect(editor.text().toString()).toBe("one");
+    press(second, "y");
+    expect(second.textContent).toBe("xone");
+  });
+
+  it("should be written in neither when the file is locked", () => {
+    const { editor, second } = openTwice("one");
+    editor.allowWriting(false);
+    pasteInto(second, { "text/plain": "x" });
+    expect(second.textContent).toBe("one");
+  });
+
+  it("should go on with one when the other is closed", () => {
+    const { editor, content, second, unmount } = openTwice("one\ntwo");
+    second.focus();
+    editor.goTo({ line: 2, at: [0, 0] });
+    expect(editor.line()).toBe(2);
+    unmount();
+    expect(editor.line()).toBe(1);
+    pasteInto(content, { "text/plain": "x" });
+    expect(editor.text().toString()).toBe("xone\ntwo");
+  });
+});
+
 describe("the difference of two texts", () => {
   it.each([
     ["abc", "abc"],

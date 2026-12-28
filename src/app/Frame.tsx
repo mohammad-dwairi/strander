@@ -118,11 +118,15 @@ import { usePanelHeight, usePanelShown, usePanelWidth } from "./panelWidths";
 import { Copying } from "./Copying";
 import { Presenting } from "./Presenting";
 import { ProjectTabs } from "./ProjectTabs";
+import { dropAcross } from "./dropAcross";
+import { SHARES, SplitHandle, useShare } from "./SplitHandle";
 import { StatusBar } from "./StatusBar";
-import { Tabs } from "./Tabs";
+import { type Tab, Tabs } from "./Tabs";
 import { TitleBar, Toolbar } from "./TitleBar";
 import { useAgentSpace } from "./useAgentSpace";
 import { hasOwnMenu } from "./useContextMenu";
+import { useFocusSide } from "./useFocusSide";
+import { useIsTabbing } from "./useIsTabbing";
 import { useKeptScroll } from "./useKeptScroll";
 import { useNow } from "./useNow";
 import { usePlaces } from "./usePlaces";
@@ -194,7 +198,18 @@ export function Frame({
   const projects = useProjects(workspace.id);
   const now = useNow();
   const places = usePlaces(workspace.id);
-  const { contentRef, keepScroll, comeBackTo } = useKeptScroll(places);
+  const { projectId: openProjectId, sides: openSides, at } = places;
+  const { contentRefs, keepScroll, comeBackTo } = useKeptScroll(
+    openSides.map((side) => ({
+      projectId: openProjectId,
+      // Home covers what is open in no project.
+      itemId: openProjectId || places.itemId ? side?.itemId : undefined,
+    })),
+    at,
+  );
+  const focusSide = useFocusSide(contentRefs, at);
+  const share = useShare();
+  const isTabbing = useIsTabbing();
   const [dialog, setDialog] = useState<OpenDialog>();
   /** The folder that a new item goes into, and the item that is to be renamed or deleted. */
   const [newIn, setNewIn] = useState<Folder>();
@@ -211,8 +226,10 @@ export function Frame({
   /** The document of which a copy for others is made. */
   const [copiedId, setCopiedId] = useState<string>();
   const savePage = useSavePage();
-  /** The page whose file is shown in place of what it looks like. */
-  const [fileOf, setFileOf] = useState<string>();
+  /** The page of each side whose file is shown in place of what it looks like. */
+  const [filesOf, setFilesOf] = useState<
+    Readonly<Record<number, string | undefined>>
+  >({});
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const [isContentsShown, setContentsShown] = usePanelShown("contents");
   const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
@@ -296,11 +313,11 @@ export function Frame({
   const [sought, setSought] = useState("");
   const [unlinkedId, setUnlinkedId] = useState<string>();
   const unlinked = codebases.data?.find(({ id }) => id === unlinkedId);
-  /** The file with code on screen. */
-  const file =
-    places.itemId && codebaseOf(places.itemId)
-      ? codeTabAt(places.itemId)
-      : undefined;
+  /** The file with code whose tab has that id. */
+  const fileAt = (id?: string) =>
+    id && codebaseOf(id) ? codeTabAt(id) : undefined;
+  /** The one on screen, in the side in use. */
+  const file = fileAt(places.itemId);
   const codebasePlace = project &&
     codebase && {
       workspaceId: workspace.id,
@@ -309,12 +326,6 @@ export function Frame({
     };
   // The panels of the code and the page of a file ask for it again and again, and nothing else has to.
   const git = useGitState(codebasePlace, false);
-  const filePlace = project &&
-    file && {
-      workspaceId: workspace.id,
-      projectId: project.id,
-      id: file.codebaseId,
-    };
   /**
    * What is at the left, where these take turns: the contents, and of the open project its trackers, its code, what was
    * changed in that and its pull requests. Only the person changes it, and what is open stays open meanwhile.
@@ -368,11 +379,11 @@ export function Frame({
       worktreeTabId({ codebaseId: codebase.id, path }, worktree),
       project?.id,
     );
-  const listed = listedAt(places.itemId);
   const trackers = useTrackerSpace({
     workspaceId: workspace.id,
     projectId: project?.id,
     tabs: places.tabs,
+    shownIds: openSides.flatMap((side) => side?.itemId ?? []),
     openId: places.itemId,
     items: itemList,
     codebases: codebases.data,
@@ -415,14 +426,46 @@ export function Frame({
     const { data } = projectId ? ofProject : own;
     return data !== undefined && !data.some(({ id }) => id === itemId);
   });
-  const item = itemList.find(({ id }) => id === places.itemId);
-  const isHome =
-    !listed &&
-    !file &&
-    !trackers.isOpen &&
-    !pulls.isOpen &&
-    changeTabAt(places.itemId) === undefined &&
-    !itemList.some(({ id }) => id === places.itemId);
+  /** What is known of a side of the page, by the id of its tab on screen. Without one it has the home page. */
+  const sideOf = (itemId?: string) => {
+    const item = itemList.find(({ id }) => id === itemId);
+    const listed = listedAt(itemId);
+    const file = fileAt(itemId);
+    const tracker = trackers.viewOf(itemId);
+    const pull = pulls.viewOf(itemId);
+    const isKnown =
+      item !== undefined ||
+      listed !== undefined ||
+      file !== undefined ||
+      tracker.isOpen ||
+      pull.isOpen;
+    return {
+      itemId,
+      item,
+      listed,
+      file,
+      filePlace: project &&
+        file && {
+          workspaceId: workspace.id,
+          projectId: project.id,
+          id: file.codebaseId,
+        },
+      tracker,
+      pull,
+      isKnown,
+      isHome: !isKnown && changeTabAt(itemId) === undefined,
+      place: item && {
+        workspaceId: workspace.id,
+        projectId: project?.id ?? null,
+        id: item.id,
+      },
+      hasDetails:
+        (item && item.kind !== "scratch") || tracker.details !== undefined,
+    };
+  };
+  /** The side in use, which the panels, the bars and the keys go along with. */
+  const used = sideOf(places.itemId);
+  const { item, listed, isHome, place, tracker, pull } = used;
   /** Home itself, and not the home page of a project. */
   const isOwnHome = !project && isHome;
   const lines = useChosenLines(codeFiles, file ? places.itemId : undefined);
@@ -431,32 +474,32 @@ export function Frame({
     projectId: project?.id,
     projects: projects.data,
     now,
-    tabId: places.itemId,
     open: {
-      recordId: item?.id ?? trackers.recordId ?? null,
+      recordId: item?.id ?? tracker.recordId ?? null,
       codebaseId: codebase?.id ?? null,
       file:
         file && !file.commit && file.codebaseId === codebase?.id
           ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
           : null,
-      pullRequest: pulls.open ?? null,
+      pullRequest: pull.open ?? null,
     },
     isShown: isOwnHome ? isActivityShown : isWorkShown,
     onShow: isOwnHome ? setActivityShown : setWorkShown,
     onOpen: (id, projectId) => openElsewhere(id, projectId),
   });
-  const place = item && {
-    workspaceId: workspace.id,
-    projectId: project?.id ?? null,
-    id: item.id,
-  };
   const openId =
-    item?.id ??
-    (listed || file || trackers.isOpen || pulls.isOpen || agents.isOpen
+    used.isKnown || agents.viewOf(places.itemId).isOpen
       ? places.itemId
-      : undefined);
-  const hasDetails =
-    (item && item.kind !== "scratch") || trackers.details !== undefined;
+      : undefined;
+  const isSplit = !isOwnHome && openSides[1] !== undefined;
+  /** The two sides, the one in use first, so that a panel stays when the person only goes to the other one. */
+  const both = [
+    used,
+    ...(isSplit ? [sideOf(openSides[at === 0 ? 1 : 0]?.itemId)] : []),
+  ];
+  const detailed = both.find(({ hasDetails }) => hasDetails);
+  const hasDetails = detailed !== undefined;
+  const beside = both.find(({ tracker }) => tracker.beside)?.tracker.beside;
   const areDetailsShown = hasDetails && isDetailsShown && !isWorkShown;
   // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
   const canCreate = projects.data !== undefined;
@@ -508,7 +551,7 @@ export function Frame({
     leave();
     if (projectId && projectId !== places.projectId)
       setRecent(keepRecentProject(workspace.id, recent, projectId));
-    comeBackTo(to);
+    comeBackTo(to, projectId === places.projectId ? places.sideFor(itemId) : 0);
     places.step(by);
     const code = codeTabAt(itemId);
     if (!code || !itemId || !projectId) return;
@@ -528,12 +571,12 @@ export function Frame({
     const next = places.closeProject(id);
     if (next) setRecent(keepRecentProject(workspace.id, recent, next));
   };
-  /** Goes to an item, or to the page with all of a kind. */
-  const openItem = (id: string, projectId?: string) => {
+  /** Goes to an item, or to the page with all of a kind, on a side of the page or where `usePlaces` finds best. */
+  const openItem = (id: string, projectId?: string, side?: 0 | 1) => {
     // Its own tab leads nowhere else, so what is written in it goes on.
-    if (id === openId) return;
+    if (id === openId && (side ?? at) === at) return;
     leave();
-    places.openItem(id, projectId);
+    places.openItem(id, projectId, side);
     const code = codeTabAt(id);
     if (code) openCodebase(code.codebaseId);
   };
@@ -564,12 +607,40 @@ export function Frame({
       kind === "tracker" ? trackerTabId({ trackerId: id }) : id,
       projectId ?? undefined,
     );
-  const closeItem = (id: string) => {
+  const closeItem = (id: string, side: 0 | 1 = at) => {
     keepSpot();
+    const isOnOther = openSides[side === 0 ? 1 : 0]?.tabs.includes(id) ?? false;
     // Only this one: another can be on screen, where the person goes on.
-    if (codeTabAt(id)) codeFiles.end(id);
-    else writings.end(id);
-    places.closeItems([id]);
+    if (!codeTabAt(id)) writings.end(id);
+    else if (!isOnOther) codeFiles.end(id);
+    places.closeItems([id], side);
+  };
+  /** Goes to a side, without a change in what the two show. */
+  const goToSide = (side: 0 | 1) => {
+    if (!isSplit || side === at) return;
+    keepSpot();
+    places.goToSide(side);
+  };
+  const otherSide = at === 0 ? 1 : 0;
+  /** Shows something on the other side of the page, which is there from then on. */
+  const openBeside = (id: string) => {
+    leave();
+    places.openBeside(id);
+    const code = codeTabAt(id);
+    if (code) openCodebase(code.codebaseId);
+    focusSide();
+  };
+  const moveAcross = (id: string, from: 0 | 1, beforeId?: string | null) => {
+    leave();
+    places.moveAcross(id, from, beforeId);
+    focusSide();
+  };
+  /** Home is no tab, so a side in no project has to keep something. */
+  const canMoveAcross = isSplit || !!project || openSides[0].tabs.length > 1;
+  const closeSide = (side: 0 | 1) => {
+    leave();
+    places.closeSide(side);
+    focusSide();
   };
   const createScratch = () => {
     if (newScratch.isPending) return;
@@ -646,6 +717,7 @@ export function Frame({
   const doWithItem = (task: ItemTask, item: ItemSummary) => {
     if (task === "copy") return copy(item);
     if (task === "present") return present(item.id);
+    if (task === "openBeside") return openBeside(item.id);
     setChosenId(item.id);
     setDialog(`${task}-item`);
   };
@@ -695,8 +767,8 @@ export function Frame({
         : { trackerId: id };
     openElsewhere(trackerTabId(tracker), at);
   };
-  /** What has a tab, as far as it is known by now. */
-  const tabs = places.tabs.flatMap((id) => {
+  /** The tab with that id, as far as it is known by now. */
+  const tabOf = (id: string): Tab | undefined => {
     const known = trackers.tab(id) ?? pulls.tab(id) ?? agents.tab(id);
     if (known) return known;
     const what = listedAt(id);
@@ -721,22 +793,25 @@ export function Frame({
                 ? namesColour(colours, ignored, code.path)
                 : undefined,
           }
-        : [];
+        : undefined;
     const open = itemList.find((other) => other.id === id);
-    return open
-      ? {
-          id,
-          icon: <ListedIcon what={open.kind} />,
-          title: open.title,
-          isDocument: open.kind === "document",
-        }
-      : [];
-  });
-  /** Goes to the tab beside the one on screen, around the ends. The home page is the first. */
+    return (
+      open && {
+        id,
+        icon: <ListedIcon what={open.kind} />,
+        title: open.title,
+        isDocument: open.kind === "document",
+      }
+    );
+  };
+  const tabsOf = (side: 0 | 1) =>
+    openSides[side]?.tabs.flatMap((id) => tabOf(id) ?? []) ?? [];
+  /** Goes to the tab beside the one on screen, around the ends. The home page is the first of the first side. */
   const stepTab = (by: -1 | 1) => {
-    const ids = [undefined, ...tabs.map(({ id }) => id)];
+    const ids: (string | undefined)[] = tabsOf(at).map(({ id }) => id);
+    if (at === 0) ids.unshift(undefined);
     const next = ids.at((ids.indexOf(openId) + by) % ids.length);
-    if (next) openItem(next, project?.id);
+    if (next) openItem(next, project?.id, at);
     else goHome();
   };
   /** The same for the projects. Home has no tab, and is before the first. */
@@ -773,7 +848,7 @@ export function Frame({
     forward: () => step(1),
     home: () => (project ? goTo() : goHome()),
     new: () => {
-      if (trackers.onNew) return void trackers.onNew();
+      if (tracker.onNew) return void tracker.onNew();
       showLeft("contents");
       setNewOpen(true);
     },
@@ -793,7 +868,20 @@ export function Frame({
       nextTab: () => stepTab(1),
       previousTab: () => stepTab(-1),
     }),
-    ...(openId && { closeTab: () => closeItem(openId) }),
+    ...(openId
+      ? { closeTab: () => closeItem(openId) }
+      : isSplit && { closeTab: () => closeSide(at) }),
+    ...(openId && {
+      splitTab: () => openBeside(openId),
+      ...(canMoveAcross && { moveTab: () => moveAcross(openId, at) }),
+    }),
+    ...(isSplit && {
+      otherSide: () => {
+        goToSide(otherSide);
+        focusSide(true);
+      },
+      closeSplit: () => closeSide(otherSide),
+    }),
     ...(item?.kind === "document" && { present: () => present(item.id) }),
     ...(project && {
       closeProject: () => closeProject(project.id),
@@ -846,6 +934,323 @@ export function Frame({
     );
     return () => terminals.startIn();
   }, [terminals, workspace.id, projectId, codebaseId, startName]);
+
+  const sideNames = ["at the left", "at the right"] as const;
+  /** One side of the page: its tabs, and what is open in it. */
+  const drawSide = (side: 0 | 1) => {
+    const isUsed = isOwnHome || side === at;
+    const {
+      itemId,
+      item,
+      listed,
+      file,
+      filePlace,
+      tracker,
+      pull,
+      place,
+      isHome,
+    } = isUsed ? used : both[1];
+    const tabId = isUsed ? openId : both[1].isHome ? undefined : itemId;
+    const isFileShown = item !== undefined && filesOf[side] === item.id;
+    return (
+      <div
+        key={side}
+        role={isSplit ? "region" : undefined}
+        aria-label={isSplit ? sideNames[side] : undefined}
+        data-side-of-page={side}
+        className={styles.panel}
+        style={{ flexGrow: isSplit ? `var(${SHARES[side]})` : 1 }}
+        onPointerDownCapture={() => goToSide(side)}
+        onKeyDownCapture={() => goToSide(side)}
+        onFocusCapture={() => {
+          if (isTabbing()) goToSide(side);
+        }}
+      >
+        {!isOwnHome && (
+          <header className={styles.tabs}>
+            <Tabs
+              tabs={tabsOf(side)}
+              openId={tabId}
+              label={isSplit ? `Tabs ${sideNames[side]}` : "Tabs"}
+              isIdle={isSplit && !isUsed}
+              isSplit={isSplit}
+              onHome={side === 0 ? goHome : undefined}
+              onOpen={(id) => openItem(id, project?.id, side)}
+              onClose={(id) => closeItem(id, side)}
+              onMove={(id, beforeId) => places.moveItem(id, side, beforeId)}
+              onPresent={present}
+              onOpenBeside={openBeside}
+              onMoveAcross={
+                canMoveAcross ? (id) => moveAcross(id, side) : undefined
+              }
+              onCloseSplit={() => closeSide(otherSide)}
+              dropAt={(id, point, row) =>
+                canMoveAcross
+                  ? dropAcross(
+                      row,
+                      id,
+                      point,
+                      side,
+                      tabsOf(side === 0 ? 1 : 0).map(({ id }) => id),
+                      (beforeId) => moveAcross(id, side, beforeId),
+                    )
+                  : undefined
+              }
+            />
+            <span
+              className={styles.actions}
+              onMouseDownCapture={dropRepeatedClick}
+              onClickCapture={dropRepeatedClick}
+            >
+              {file && itemId && !file.isChanges && !file.commit && (
+                <FileState id={itemId} files={codeFiles} />
+              )}
+              {file &&
+                !file.commit &&
+                file.codebaseId === codebase?.id &&
+                (file.isChanges
+                  ? colours.get(file.path) !== "removed" && (
+                      <IconButton
+                        icon="code"
+                        label="Open the file"
+                        onPress={() => openFile(file.path)}
+                      />
+                    )
+                  : colours.has(file.path) && (
+                      <IconButton
+                        icon="diff"
+                        label="Show diff"
+                        onPress={() => openChanges(file.path)}
+                      />
+                    ))}
+              {file &&
+                itemId &&
+                !file.isChanges &&
+                !file.commit &&
+                !file.worktree && (
+                  <FileMenu
+                    onOpenIn={(app) => inApp.mutate({ id: itemId!, app })}
+                  />
+                )}
+              {place && item && (
+                <ItemActions
+                  key={place.id}
+                  id={place.id}
+                  writings={writings}
+                  onMove={
+                    item.kind !== "scratch" && folderList.length > 0
+                      ? () =>
+                          setTask({
+                            do: "move",
+                            what: itemToMove(item),
+                          })
+                      : undefined
+                  }
+                  onDelete={() => doWithItem("delete", item)}
+                  pins={pinning.menuOf(item.id)}
+                  onPresent={
+                    item.kind === "document"
+                      ? () => present(item.id)
+                      : undefined
+                  }
+                  onCopyOut={
+                    item.kind === "document"
+                      ? () => setCopiedId(item.id)
+                      : item.kind === "page"
+                        ? () => savePage.mutate(place!)
+                        : undefined
+                  }
+                  file={
+                    item.kind === "page"
+                      ? {
+                          isShown: isFileShown,
+                          onToggle: () =>
+                            setFilesOf({
+                              ...filesOf,
+                              [side]: isFileShown ? undefined : item.id,
+                            }),
+                        }
+                      : undefined
+                  }
+                  menuAt={isUsed ? menuAt : undefined}
+                  onMenuClose={() => setMenuAt(undefined)}
+                />
+              )}
+            </span>
+          </header>
+        )}
+        <div
+          ref={contentRefs[side]}
+          tabIndex={-1}
+          className={styles.content}
+          onContextMenu={openMenu}
+        >
+          {isUsed && projects.error && (
+            <div className={styles.failure}>
+              <Banner onRetry={() => void projects.refetch()}>
+                {errorWords(projects.error)}
+              </Banner>
+            </div>
+          )}
+          {isUsed && moveError && (
+            <div className={styles.failure}>
+              <Banner>{errorWords(moveError)}</Banner>
+            </div>
+          )}
+          {isUsed && pinning.error && (
+            <div className={styles.failure}>
+              <Banner>{errorWords(pinning.error)}</Banner>
+            </div>
+          )}
+          {isUsed && copying.error && (
+            <div className={styles.failure}>
+              <Banner>{errorWords(copying.error)}</Banner>
+            </div>
+          )}
+          {savePage.error && savePage.variables.id === place?.id && (
+            <div className={styles.failure}>
+              <Banner>{errorWords(savePage.error)}</Banner>
+            </div>
+          )}
+          {inApp.error && inApp.variables.id === itemId && (
+            <div className={styles.failure}>
+              <Banner>{errorWords(inApp.error)}</Banner>
+            </div>
+          )}
+          {isUsed && importing.error && (
+            <div className={styles.failure}>
+              <Banner onRetry={() => importPage(importing.variables.folderId)}>
+                {errorWords(importing.error)}
+              </Banner>
+            </div>
+          )}
+          {isUsed && newScratch.error && (
+            <div className={styles.failure}>
+              <Banner onRetry={createScratch}>
+                {errorWords(newScratch.error)}
+              </Banner>
+            </div>
+          )}
+          {place && item?.kind === "canvas" && (
+            <CanvasPage
+              key={place.id}
+              place={place}
+              items={itemList}
+              writings={writings}
+              onOpen={(id) => openItem(id, project?.id)}
+              onPresent={(pageId) => present(place.id, pageId)}
+            />
+          )}
+          {place && item?.kind === "page" && (
+            <PageTab
+              key={place.id}
+              place={place}
+              isFileShown={isFileShown}
+              writings={writings}
+            />
+          )}
+          {place && item && item.kind !== "canvas" && item.kind !== "page" && (
+            <ItemLinks
+              key={place.id}
+              place={place}
+              codebases={project ? codebases.data : undefined}
+              writings={writings}
+              onOpenFile={(file) => openItem(codeTabId(file), project?.id)}
+              onOpenRecord={openFound}
+            >
+              <ItemPage place={place} writings={writings} />
+            </ItemLinks>
+          )}
+          {file?.commit && filePlace && (
+            <CommitFilePage
+              key={itemId}
+              codebase={filePlace}
+              commit={file.commit}
+              path={file.path}
+            />
+          )}
+          {file?.worktree && filePlace && (
+            <WorktreeFilePage
+              key={itemId}
+              codebase={filePlace}
+              worktree={file.worktree}
+              path={file.path}
+            />
+          )}
+          {file &&
+            filePlace &&
+            !file.isChanges &&
+            !file.commit &&
+            !file.worktree && (
+              <FilePage
+                key={itemId}
+                codebase={filePlace}
+                path={file.path}
+                files={codeFiles}
+              />
+            )}
+          {file && filePlace && file.isChanges && (
+            <ChangesPage
+              key={itemId}
+              codebase={filePlace}
+              path={file.path}
+              onOpen={() => openItem(codeTabId(file), filePlace.projectId)}
+            />
+          )}
+          {tracker.page}
+          {pull.page}
+          {agents.viewOf(itemId).page}
+          {listed && (
+            <AllOf
+              key={`${project?.id} ${listed}`}
+              what={listed}
+              projects={projects.data}
+              items={items.data}
+              folders={folderList}
+              now={now}
+              onOpenProject={goTo}
+              onOpenItem={(id) => openItem(id, project?.id)}
+              onCreate={create}
+            />
+          )}
+          {project && isHome && (
+            <ProjectHome
+              key={project.id}
+              project={project}
+              now={now}
+              onOpenPin={openPin}
+            >
+              {trackers.list}
+              <ItemList
+                kinds={projectKinds}
+                items={items.data}
+                error={items.error}
+                now={now}
+                onOpen={(id) => openItem(id, project.id)}
+                onCreate={create}
+                onShowAll={showAll}
+                onRetry={() => void items.refetch()}
+              />
+            </ProjectHome>
+          )}
+          {isOwnHome && (
+            <Home
+              workspaceId={workspace.id}
+              now={now}
+              projects={projects.data && byRecent}
+              items={own.data}
+              captured={captured}
+              onCapture={setCaptured}
+              onOpen={openRecent}
+              onOpenPin={openPin}
+              onOpenProject={goTo}
+              onCreateProject={() => create("project")}
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return agents.around(
     <div className={styles.window}>
@@ -1057,7 +1462,15 @@ export function Frame({
                 onAnnounce={() => setDialog("new-announcement")}
               />
             )}
-            <main className={styles.main}>
+            <main
+              className={styles.main}
+              style={
+                {
+                  [SHARES[0]]: share.share,
+                  [SHARES[1]]: 1 - share.share,
+                } as CSSProperties
+              }
+            >
               {left && (
                 <ResizeHandle
                   label={`Resize ${left}`}
@@ -1066,7 +1479,7 @@ export function Frame({
                   {...contentsWidth}
                 />
               )}
-              {trackers.beside && (
+              {beside && (
                 <ResizeHandle
                   label="Resize the open item"
                   side="right"
@@ -1090,296 +1503,28 @@ export function Frame({
                   {...activityWidth}
                 />
               )}
-              <div className={styles.panel}>
-                {!isOwnHome && (
-                  <header className={styles.tabs}>
-                    <Tabs
-                      tabs={tabs}
-                      openId={openId}
-                      onHome={goHome}
-                      onOpen={(id) => openItem(id, project?.id)}
-                      onClose={closeItem}
-                      onMove={places.moveItem}
-                      onPresent={present}
-                    />
-                    <span
-                      className={styles.actions}
-                      onMouseDownCapture={dropRepeatedClick}
-                      onClickCapture={dropRepeatedClick}
-                    >
-                      {file &&
-                        places.itemId &&
-                        !file.isChanges &&
-                        !file.commit && (
-                          <FileState id={places.itemId} files={codeFiles} />
-                        )}
-                      {file &&
-                        !file.commit &&
-                        file.codebaseId === codebase?.id &&
-                        (file.isChanges
-                          ? colours.get(file.path) !== "removed" && (
-                              <IconButton
-                                icon="code"
-                                label="Open the file"
-                                onPress={() => openFile(file.path)}
-                              />
-                            )
-                          : colours.has(file.path) && (
-                              <IconButton
-                                icon="diff"
-                                label="Show diff"
-                                onPress={() => openChanges(file.path)}
-                              />
-                            ))}
-                      {file &&
-                        places.itemId &&
-                        !file.isChanges &&
-                        !file.commit &&
-                        !file.worktree && (
-                          <FileMenu
-                            onOpenIn={(app) =>
-                              inApp.mutate({ id: places.itemId!, app })
-                            }
-                          />
-                        )}
-                      {place && (
-                        <ItemActions
-                          key={place.id}
-                          id={place.id}
-                          writings={writings}
-                          onMove={
-                            item.kind !== "scratch" && folderList.length > 0
-                              ? () =>
-                                  setTask({
-                                    do: "move",
-                                    what: itemToMove(item),
-                                  })
-                              : undefined
-                          }
-                          onDelete={() => doWithItem("delete", item)}
-                          pins={pinning.menuOf(item.id)}
-                          onPresent={
-                            item.kind === "document"
-                              ? () => present(item.id)
-                              : undefined
-                          }
-                          onCopyOut={
-                            item.kind === "document"
-                              ? () => setCopiedId(item.id)
-                              : item.kind === "page"
-                                ? () => savePage.mutate(place!)
-                                : undefined
-                          }
-                          file={
-                            item.kind === "page"
-                              ? {
-                                  isShown: fileOf === item.id,
-                                  onToggle: () =>
-                                    setFileOf(
-                                      fileOf === item.id ? undefined : item.id,
-                                    ),
-                                }
-                              : undefined
-                          }
-                          menuAt={menuAt}
-                          onMenuClose={() => setMenuAt(undefined)}
-                        />
-                      )}
-                    </span>
-                  </header>
-                )}
-                <div
-                  ref={contentRef}
-                  className={styles.content}
-                  onContextMenu={openMenu}
-                >
-                  {projects.error && (
-                    <div className={styles.failure}>
-                      <Banner onRetry={() => void projects.refetch()}>
-                        {errorWords(projects.error)}
-                      </Banner>
-                    </div>
-                  )}
-                  {moveError && (
-                    <div className={styles.failure}>
-                      <Banner>{errorWords(moveError)}</Banner>
-                    </div>
-                  )}
-                  {pinning.error && (
-                    <div className={styles.failure}>
-                      <Banner>{errorWords(pinning.error)}</Banner>
-                    </div>
-                  )}
-                  {copying.error && (
-                    <div className={styles.failure}>
-                      <Banner>{errorWords(copying.error)}</Banner>
-                    </div>
-                  )}
-                  {savePage.error && savePage.variables.id === place?.id && (
-                    <div className={styles.failure}>
-                      <Banner>{errorWords(savePage.error)}</Banner>
-                    </div>
-                  )}
-                  {inApp.error && inApp.variables.id === places.itemId && (
-                    <div className={styles.failure}>
-                      <Banner>{errorWords(inApp.error)}</Banner>
-                    </div>
-                  )}
-                  {importing.error && (
-                    <div className={styles.failure}>
-                      <Banner
-                        onRetry={() => importPage(importing.variables.folderId)}
-                      >
-                        {errorWords(importing.error)}
-                      </Banner>
-                    </div>
-                  )}
-                  {newScratch.error && (
-                    <div className={styles.failure}>
-                      <Banner onRetry={createScratch}>
-                        {errorWords(newScratch.error)}
-                      </Banner>
-                    </div>
-                  )}
-                  {place && item.kind === "canvas" && (
-                    <CanvasPage
-                      key={place.id}
-                      place={place}
-                      items={itemList}
-                      writings={writings}
-                      onOpen={(id) => openItem(id, project?.id)}
-                      onPresent={(pageId) => present(place.id, pageId)}
-                    />
-                  )}
-                  {place && item.kind === "page" && (
-                    <PageTab
-                      key={place.id}
-                      place={place}
-                      isFileShown={fileOf === place.id}
-                      writings={writings}
-                    />
-                  )}
-                  {place && item.kind !== "canvas" && item.kind !== "page" && (
-                    <ItemLinks
-                      key={place.id}
-                      place={place}
-                      codebases={project ? codebases.data : undefined}
-                      writings={writings}
-                      onOpenFile={(file) =>
-                        openItem(codeTabId(file), project?.id)
-                      }
-                      onOpenRecord={openFound}
-                    >
-                      <ItemPage place={place} writings={writings} />
-                    </ItemLinks>
-                  )}
-                  {file?.commit && filePlace && (
-                    <CommitFilePage
-                      key={places.itemId}
-                      codebase={filePlace}
-                      commit={file.commit}
-                      path={file.path}
-                    />
-                  )}
-                  {file?.worktree && filePlace && (
-                    <WorktreeFilePage
-                      key={places.itemId}
-                      codebase={filePlace}
-                      worktree={file.worktree}
-                      path={file.path}
-                    />
-                  )}
-                  {file &&
-                    filePlace &&
-                    !file.isChanges &&
-                    !file.commit &&
-                    !file.worktree && (
-                      <FilePage
-                        key={places.itemId}
-                        codebase={filePlace}
-                        path={file.path}
-                        files={codeFiles}
-                      />
-                    )}
-                  {file && filePlace && file.isChanges && (
-                    <ChangesPage
-                      key={places.itemId}
-                      codebase={filePlace}
-                      path={file.path}
-                      onOpen={() =>
-                        openItem(codeTabId(file), filePlace.projectId)
-                      }
-                    />
-                  )}
-                  {trackers.page}
-                  {pulls.page}
-                  {agents.page}
-                  {listed && (
-                    <AllOf
-                      key={`${project?.id} ${listed}`}
-                      what={listed}
-                      projects={projects.data}
-                      items={items.data}
-                      folders={folderList}
-                      now={now}
-                      onOpenProject={goTo}
-                      onOpenItem={(id) => openItem(id, project?.id)}
-                      onCreate={create}
-                    />
-                  )}
-                  {project && isHome && (
-                    <ProjectHome
-                      key={project.id}
-                      project={project}
-                      now={now}
-                      onOpenPin={openPin}
-                    >
-                      {trackers.list}
-                      <ItemList
-                        kinds={projectKinds}
-                        items={items.data}
-                        error={items.error}
-                        now={now}
-                        onOpen={(id) => openItem(id, project.id)}
-                        onCreate={create}
-                        onShowAll={showAll}
-                        onRetry={() => void items.refetch()}
-                      />
-                    </ProjectHome>
-                  )}
-                  {isOwnHome && (
-                    <Home
-                      workspaceId={workspace.id}
-                      now={now}
-                      projects={projects.data && byRecent}
-                      items={own.data}
-                      captured={captured}
-                      onCapture={setCaptured}
-                      onOpen={openRecent}
-                      onOpenPin={openPin}
-                      onOpenProject={goTo}
-                      onCreateProject={() => create("project")}
-                    />
-                  )}
-                </div>
-              </div>
+              {drawSide(0)}
+              {isSplit && <SplitHandle {...share} />}
+              {isSplit && drawSide(1)}
             </main>
-            {trackers.beside}
+            {beside}
             {areDetailsShown &&
-              trackers.details?.(() => setDetailsShown(false))}
-            {place && item.kind !== "scratch" && areDetailsShown && (
-              <Details
-                key={place.id}
-                workspaceId={place.workspaceId}
-                projectId={place.projectId}
-                item={item}
-                items={itemList}
-                onOpen={(id) => openItem(id, project?.id)}
-                onHide={() => setDetailsShown(false)}
-              >
-                {trackers.linkedTo(item.id)}
-              </Details>
-            )}
+              detailed.tracker.details?.(() => setDetailsShown(false))}
+            {areDetailsShown &&
+              detailed.item &&
+              detailed.item.kind !== "scratch" && (
+                <Details
+                  key={detailed.item.id}
+                  workspaceId={workspace.id}
+                  projectId={project?.id ?? null}
+                  item={detailed.item}
+                  items={itemList}
+                  onOpen={(id) => openItem(id, project?.id)}
+                  onHide={() => setDetailsShown(false)}
+                >
+                  {trackers.linkedTo(detailed.item.id)}
+                </Details>
+              )}
             {agents.panel}
             {terminal.isShown && (
               <ResizeHandle
@@ -1449,7 +1594,7 @@ export function Frame({
         way={
           file && codebase
             ? [codebaseName(codebase), ...file.path.split("/")]
-            : (trackers.way ?? pulls.way)
+            : (tracker.way ?? pull.way)
         }
         writings={writings}
         codeFiles={codeFiles}

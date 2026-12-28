@@ -28,6 +28,12 @@ export interface TabOrderProps {
   readonly menuEnd: (id: string) => ReactNode;
   /** Is told before the menu opens, which takes the focus. */
   readonly onMenu?: () => void;
+  /** Where a tab goes that is dropped outside of its row, before what the row says of that point. */
+  readonly dropAt?: (
+    id: string,
+    at: { readonly x: number; readonly y: number },
+    row: Element,
+  ) => TabDrop | undefined;
   /** Another key on a tab. Says whether it did something. */
   readonly onKey?: (event: KeyboardEvent, id: string) => boolean;
 }
@@ -37,17 +43,26 @@ interface Drag {
   readonly id: string;
   readonly x: number;
   readonly y: number;
-  readonly spot?: Spot;
+  readonly drop?: TabDrop;
+}
+
+interface Line {
+  readonly left: number;
+  readonly top: number;
+  readonly height: number;
+}
+
+/** What a drop does at a point, and what shows it: a line between two tabs, or the area that the tab gets. */
+export interface TabDrop {
+  readonly line?: Line;
+  readonly area?: Line & { readonly width: number };
+  readonly onDrop: () => void;
 }
 
 /** Where a drop goes to, and the line that shows it. */
 interface Spot {
   readonly beforeId: string | null;
-  readonly line: {
-    readonly left: number;
-    readonly top: number;
-    readonly height: number;
-  };
+  readonly line: Line;
 }
 
 interface OpenMenu {
@@ -58,7 +73,7 @@ interface OpenMenu {
 /** How far the pointer goes before a press is a drag, in pixels. */
 const SLACK = 5;
 /** How near to the row a drop has to be, over and under it. */
-const NEAR = 40;
+export const NEAR = 40;
 /** How near to an end of the row the pointer scrolls it, and how far at each frame. */
 const EDGE = 24;
 const SCROLL = 8;
@@ -80,20 +95,21 @@ export function useTabOrder({
   menuStart,
   menuEnd,
   onMenu,
+  dropAt,
   onKey,
 }: TabOrderProps) {
   const [drag, setDrag] = useState<Drag>();
   const [menu, setMenu] = useState<OpenMenu>();
   // A tab can come or go while another is dragged.
-  const latest = useRef({ tabs, onMove });
+  const latest = useRef({ tabs, onMove, dropAt });
   const dragging = useRef<AbortController>(undefined);
   /** The button of a tab that was moved with the keys. The browser takes the focus from what it puts elsewhere. */
   const focused = useRef<HTMLElement>(undefined);
   useLayoutEffect(() => {
-    latest.current = { tabs, onMove };
+    latest.current = { tabs, onMove, dropAt };
     focused.current?.focus();
     focused.current = undefined;
-  }, [tabs, onMove]);
+  }, [tabs, onMove, dropAt]);
   useEffect(() => () => dragging.current?.abort(), []);
 
   const openMenu = (menu: OpenMenu) => {
@@ -122,8 +138,17 @@ export function useTabOrder({
     dragging.current?.abort();
     dragging.current = listening;
 
-    const show = () =>
-      setDrag({ id, ...at, spot: spotAt(row, latest.current.tabs, id, at) });
+    const dropNow = (): TabDrop | undefined => {
+      const { tabs, onMove, dropAt } = latest.current;
+      const across = dropAt?.(id, at, row);
+      if (across) return across;
+      const ids = tabs.map((tab) => tab.id);
+      const spot = spotAt(row, ids, id, at);
+      return (
+        spot && { line: spot.line, onDrop: () => onMove(id, spot.beforeId) }
+      );
+    };
+    const show = () => setDrag({ id, ...at, drop: dropNow() });
     const scroll = () => {
       if (listening.signal.aborted) return;
       const { left, right } = row.getBoundingClientRect();
@@ -169,10 +194,9 @@ export function useTabOrder({
       "pointerup",
       (event) => {
         if (event.pointerId !== pointerId) return;
-        const { tabs, onMove } = latest.current;
-        const spot = isDragged ? spotAt(row, tabs, id, at) : undefined;
+        const drop = isDragged ? dropNow() : undefined;
         end();
-        if (spot) onMove(id, spot.beforeId);
+        drop?.onDrop();
       },
       options,
     );
@@ -250,8 +274,11 @@ export function useTabOrder({
 
     over: (
       <>
-        {drag?.spot && (
-          <span aria-hidden className={styles.line} style={drag.spot.line} />
+        {drag?.drop?.line && (
+          <span aria-hidden className={styles.line} style={drag.drop.line} />
+        )}
+        {drag?.drop?.area && (
+          <span aria-hidden className={styles.area} style={drag.drop.area} />
         )}
         {drag && dragged && (
           <span
@@ -283,9 +310,9 @@ export function useTabOrder({
 }
 
 /** Where a drop at a point goes to, or nothing when it is far from the row or would change nothing. */
-function spotAt(
+export function spotAt(
   row: Element,
-  tabs: readonly TabInOrder[],
+  tabs: readonly string[],
   id: string,
   { x, y }: { readonly x: number; readonly y: number },
 ): Spot | undefined {
@@ -307,13 +334,15 @@ function spotAt(
     tab.distance < nearest.distance ? tab : nearest,
   );
   const isBefore = x < box.left + box.width / 2;
-  const at = tabs.findIndex((tab) => tab.id === besideId);
-  const from = tabs.findIndex((tab) => tab.id === id);
+  const at = tabs.indexOf(besideId);
+  const from = tabs.indexOf(id);
   const to = isBefore ? at : at + 1;
-  if (at < 0 || from < 0 || to === from || to === from + 1) return;
+  // One that comes from another row is between any two.
+  const isThere = from >= 0 && (to === from || to === from + 1);
+  if (at < 0 || isThere) return;
   const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
   return {
-    beforeId: tabs[to]?.id ?? null,
+    beforeId: tabs[to] ?? null,
     line: {
       left: isBefore ? box.left - gap / 2 : box.right + gap / 2,
       top: box.top,

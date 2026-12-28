@@ -328,6 +328,10 @@ function Steps({
   // A row is known by a key of its own, so that the focus and its place in the text stay when one goes in above.
   const [keys, setKeys] = useState(() => steps.map((_, place) => place));
   const [focused, setFocused] = useState(-1);
+  // One can come or go on the other side of the page too.
+  if (keys.length > steps.length) setKeys(keys.slice(0, steps.length));
+  else if (keys.length < steps.length)
+    setKeys([...keys, Math.max(-1, ...keys) + 1]);
   const isFull = steps.length >= 100;
 
   function add(place: number) {

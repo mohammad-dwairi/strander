@@ -16,7 +16,7 @@ import type { FolderTask } from "./FolderDialogs";
 import type { Listed } from "./lists";
 
 /** What is done with an item from its row. */
-export type ItemTask = "present" | "rename" | "copy" | "delete";
+export type ItemTask = "openBeside" | "present" | "rename" | "copy" | "delete";
 
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
@@ -202,6 +202,12 @@ export function ContentsMenu({
         icon={<KindIcon kind={item.kind} />}
         name="Open"
         onAction={() => on.onOpen(item.id)}
+      />
+      <MenuItem
+        icon={<Icon name="split" />}
+        name="Open on the other side"
+        keysOf="openBeside"
+        onAction={() => on.onItem("openBeside", item)}
       />
       {item.kind === "document" && (
         <MenuItem
