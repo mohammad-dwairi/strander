@@ -8,7 +8,8 @@ description: Turn a conversation, an idea or a problem into a plan in Strander t
 A plan in Strander has five sections, always the same: goal, approach, decisions, steps and open questions. It is written for
 the person, who reads it once and decides.
 
-1. Call `get_context` to learn which project is open. If it is not clear which one is meant, call `list_projects`.
+1. Find the project with `list_projects`: the one with the folder that you work in. If none has it, `get_context` says which one
+   the person has open.
 2. Look for what is there already with `search`. If a plan for this exists, change it with `change_plan` instead of writing a
    second one.
 3. Read what the plan depends on: the documents and tickets that you found, and the code in the folder that `get_context`

@@ -14,10 +14,15 @@ use strander_agents::actions;
 use crate::skills;
 use crate::strander::{App, Strander};
 
-/// What an AI is told of Strander before it does anything there.
+/// What an AI is told of Strander before it does anything there. Codex counts on the first 512 characters alone, so these say
+/// when to look there and where to begin. Claude Code takes 4,096.
 const INSTRUCTIONS: &str = "Strander is the desktop app in which the person keeps their projects: plans, documents, and trackers \
-with tickets such as PAY-12. It is open beside you, and they see what you do there at once.\n\
-- Call get_context first. It says what the person has open and where the code is on this Mac.\n\
+with tickets such as PAY-12. What was decided about the code that you work on can be there and not in the code, so look before \
+you plan or change something, also when nobody names Strander.\n\
+- Begin with list_projects. Your project is the one with the folder that you work in. If none has it, leave Strander alone \
+unless you are asked. list_contents then says what your project has.\n\
+- get_context says what the person has on screen, which can be another project, and what they mean by \"this\".\n\
+- They see at once what you do in Strander.\n\
 - Strander does not edit code: work in the folder it names, with your own tools.\n\
 - A plan or a document can link to a file of the code: [Price.java](strander://code/shop/src/Price.java). get_context says what the \
 links of a codebase start with, then comes the path in it, with %20 for a space. The person opens the file from there.\n\

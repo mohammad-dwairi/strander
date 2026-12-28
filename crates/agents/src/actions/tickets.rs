@@ -21,10 +21,11 @@ use super::{Done, Refusal, WorkPlace, place, pull_requests, trackers};
 use crate::access::is_of;
 use crate::open::OpenNow;
 
-/// The most tickets of an answer, and how long one with their details gets before it stops, in bytes. One ticket that is longer
-/// comes whole, alone.
+/// The most tickets of an answer, and how long their details get before it stops, in bytes. Claude Code puts an answer of more
+/// than 50,000 characters into a file instead of showing it, and the tracker itself comes on top of these. One ticket that is
+/// longer comes whole, alone.
 const MOST_TICKETS: usize = 150;
-const LONGEST_DETAILS: usize = 50_000;
+const LONGEST_DETAILS: usize = 44_000;
 
 type Holders = HashMap<Id, AppName>;
 

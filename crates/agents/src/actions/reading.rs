@@ -97,11 +97,19 @@ pub(super) async fn projects(records: &Records) -> Result<Done, Refusal> {
     let mut all = Vec::new();
     for workspace in records.list_workspaces().await? {
         let projects = records.list_projects(workspace.id).await?;
-        let projects = projects.iter().map(organizing::describe_project);
+        let mut described = Vec::new();
+        for project in &projects {
+            // By its folder an agent knows which project it works for, whatever is on screen.
+            let codebases = records.list_codebases(workspace.id, project.id).await?;
+            let folders = codebases.iter().map(|one| json!(one.folder.as_path()));
+            let mut says = organizing::describe_project(project);
+            says["codebases"] = folders.collect();
+            described.push(says);
+        }
         all.push(json!({
             "id": workspace.id,
             "name": workspace.name,
-            "projects": projects.collect::<Vec<_>>(),
+            "projects": described,
         }));
     }
     Ok(Done::read(json!({ "workspaces": all })))

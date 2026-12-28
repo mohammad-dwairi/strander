@@ -10,8 +10,8 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
 3. Call `report_status` with `working`, and with the ticket as `about`, so that the person sees where you are.
 4. Take it with `claim_ticket`, which moves it to the column that means doing. When somebody else has it, tell whoever gave it to
    you and leave it alone.
-5. Find the code: `get_context` names the folder of the codebase that is open, and `list_contents` those of the project. Work
-   there with your own tools, and by the rules of that repository.
+5. Find the code: `list_projects` names the folders of the codebases of each project. Work in the one of the project that the
+   ticket is in, with your own tools and by the rules of that repository.
 6. Tick a criterion with `tick_criterion` once you checked that it is met, and not before. Leave one that is not met, and say
    why in a comment.
 7. Write what the next person needs to know with `comment_on_ticket`: what changed, what you checked and what is left. Do not

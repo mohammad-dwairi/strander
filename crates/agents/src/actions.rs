@@ -102,13 +102,13 @@ macro_rules! actions {
 
 actions! {
     GetContext(Nothing), "get_context", "See what is open", true,
-        "Says what the person has open in Strander right now: the project, the plan, document or ticket on screen, and the code: the folder of the codebase on this Mac, its branch and changed files, the open file and the selected lines. Call it first, and whenever the person says \"this\" or \"here\". Strander only says where the code is: go to that folder and work there with your own tools.";
+        "Says what the person has open in Strander right now: the project, the plan, document or ticket on screen, and the code: the folder of the codebase on this Mac, its branch and changed files, the open file and the selected lines. Call it whenever the person says \"this\" or \"here\". It can be another project than the one that you work for: list_projects says which that is. Strander only says where the code is: go to that folder and work there with your own tools.";
     ListProjects(Nothing), "list_projects", "List projects", true,
-        "Lists every workspace with its projects.";
+        "Lists every workspace with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
         "Lists what a project has: folders, plans, documents, canvases, trackers and the folders of its codebases on this Mac, and what is announced and pinned on its home page. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, scratches and reminders, which are in no project, and what is announced and pinned on Home. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
-        "Finds projects, plans, documents, canvases, scratches, trackers and tickets by the words in their names and texts, in every workspace.";
+        "Finds projects, plans, documents, canvases, scratches, trackers and tickets by the words in their names and texts, in every workspace. It finds what has all of the words, so give one or two that would be written there, and not a question.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
         "Reads a plan, a document, a canvas or a scratch, with its revision, which every change of it has to name.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
