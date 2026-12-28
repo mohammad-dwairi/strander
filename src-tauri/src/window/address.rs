@@ -1,7 +1,7 @@
 //! The addresses of the app's own page: where it is served from, and where a window begins, which stands in the address so that a
 //! page that is loaded again finds it there.
 
-use strander_core::values::Id;
+use strander_core::foundation::values::Id;
 use tauri::{Url, WebviewUrl};
 
 use super::open_windows::MAIN;

@@ -7,7 +7,8 @@ pub(in crate::commands) mod reviews;
 use std::io;
 
 use serde::Deserialize;
-use strander_core::github::{self, GitHubError, GitHubPlace, GitHubRepository};
+use strander_core::code::github::{self, GitHubError, GitHubPlace};
+use strander_core::foundation::values::GitHubRepository;
 use strander_core::records::{Codebase, Records, ReviewAt};
 use tauri::State;
 use ts_rs::TS;

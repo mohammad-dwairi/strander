@@ -1,0 +1,194 @@
+use rusqlite::{OptionalExtension, Row, Transaction, params};
+use time::OffsetDateTime;
+
+use super::{LastSaved, MOST_WORKSPACES, Workspace};
+use crate::foundation::values::{Id, Line};
+use crate::records::RecordError;
+use crate::records::database::Store;
+use crate::records::database::changes::{Operation, Record};
+use crate::records::database::columns::Moment;
+
+impl Store {
+    /// The workspace of which nothing is said, if any.
+    pub(in crate::records) fn hidden(
+        &self,
+        transaction: &Transaction<'_>,
+    ) -> rusqlite::Result<Option<Id>> {
+        if !self.is_without_personal {
+            return Ok(None);
+        }
+        personal(transaction).map(Some)
+    }
+
+    pub(super) fn list_workspaces(&self) -> Result<Vec<Workspace>, RecordError> {
+        self.read(|transaction| {
+            let mut all = transaction.prepare_cached(
+                "SELECT * FROM workspaces WHERE NOT (is_personal AND ?1) ORDER BY is_personal DESC, number",
+            )?;
+            let workspaces = all.query_map([self.is_without_personal], workspace_of)?;
+            Ok(workspaces.collect::<Result<_, _>>()?)
+        })
+    }
+
+    pub(super) fn create_workspace(
+        &self,
+        id: Id,
+        name: Line<80>,
+    ) -> Result<Workspace, RecordError> {
+        self.write(|transaction| {
+            if let Some(workspace) = find(transaction, id)? {
+                return Ok(workspace);
+            }
+            let count: usize = transaction.query_row(
+                "SELECT count(*) FROM workspaces WHERE NOT is_personal",
+                [],
+                |row| row.get(0),
+            )?;
+            if count >= MOST_WORKSPACES {
+                return Err(RecordError::TooManyWorkspaces);
+            }
+            let now = OffsetDateTime::now_utc();
+            let workspace = Workspace {
+                id,
+                revision: 1,
+                name,
+                is_personal: false,
+                created_at: now,
+                updated_at: now,
+            };
+            insert(transaction, &workspace, None)?;
+            Operation::begin(transaction, id, None, now)?.created(
+                Record::Workspace,
+                id,
+                &workspace,
+            )?;
+            Ok(workspace)
+        })
+    }
+
+    pub(super) fn change_workspace(
+        &self,
+        id: Id,
+        revision: u32,
+        name: Line<80>,
+    ) -> Result<Workspace, RecordError> {
+        self.write(|transaction| {
+            let before = find(transaction, id)?.ok_or(RecordError::WorkspaceNotFound)?;
+            if before.is_personal {
+                return Err(RecordError::PersonalStays);
+            }
+            if before.revision != revision {
+                return Err(RecordError::WorkspaceChanged);
+            }
+            let now = OffsetDateTime::now_utc();
+            let after = Workspace {
+                revision: revision + 1,
+                name,
+                updated_at: now,
+                ..before.clone()
+            };
+            transaction.execute(
+                "UPDATE workspaces SET revision = ?2, name = ?3, updated_at = ?4 WHERE id = ?1",
+                params![id, after.revision, after.name, Moment(now)],
+            )?;
+            let operation = Operation::begin(transaction, id, None, now)?;
+            operation.changed(Record::Workspace, id, &before, &after)?;
+            Ok(after)
+        })
+    }
+
+    pub(super) fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
+        self.read(|transaction| {
+            let saved: Option<Option<Moment>> = transaction
+                .query_row(
+                    "SELECT saved_at FROM workspaces WHERE id = ?1",
+                    [workspace],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let at = saved.ok_or(RecordError::WorkspaceNotFound)?;
+            Ok(LastSaved {
+                at: at.map(|Moment(at)| at),
+            })
+        })
+    }
+}
+
+/// Keeps that something in `workspace` was saved.
+pub(in crate::records) fn note_saved(
+    transaction: &Transaction<'_>,
+    workspace: Id,
+    at: OffsetDateTime,
+) -> Result<(), RecordError> {
+    transaction.execute(
+        "UPDATE workspaces SET saved_at = ?2 WHERE id = ?1",
+        params![workspace, Moment(at)],
+    )?;
+    Ok(())
+}
+
+pub(in crate::records) fn check(transaction: &Transaction<'_>, id: Id) -> Result<(), RecordError> {
+    match find(transaction, id)? {
+        Some(_) => Ok(()),
+        None => Err(RecordError::WorkspaceNotFound),
+    }
+}
+
+/// The workspace Personal, which is always there.
+fn personal(transaction: &Transaction<'_>) -> rusqlite::Result<Id> {
+    transaction
+        .prepare_cached("SELECT id FROM workspaces WHERE is_personal")?
+        .query_row([], |row| row.get(0))
+}
+
+/// Refuses any workspace but Personal, for what is there alone.
+pub(in crate::records) fn check_personal(
+    transaction: &Transaction<'_>,
+    id: Id,
+) -> Result<(), RecordError> {
+    match find(transaction, id)? {
+        Some(workspace) if workspace.is_personal => Ok(()),
+        Some(_) => Err(RecordError::ItemElsewhere),
+        None => Err(RecordError::WorkspaceNotFound),
+    }
+}
+
+fn find(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<Workspace>> {
+    transaction
+        .prepare_cached("SELECT * FROM workspaces WHERE id = ?1")?
+        .query_row([id], workspace_of)
+        .optional()
+}
+
+pub(in crate::records) fn insert(
+    transaction: &Transaction<'_>,
+    workspace: &Workspace,
+    saved_at: Option<OffsetDateTime>,
+) -> rusqlite::Result<()> {
+    transaction.execute(
+        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, saved_at, is_personal)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            workspace.id,
+            workspace.revision,
+            workspace.name,
+            Moment(workspace.created_at),
+            Moment(workspace.updated_at),
+            saved_at.map(Moment),
+            workspace.is_personal
+        ],
+    )?;
+    Ok(())
+}
+
+fn workspace_of(row: &Row<'_>) -> rusqlite::Result<Workspace> {
+    let (Moment(created_at), Moment(updated_at)) = (row.get("created_at")?, row.get("updated_at")?);
+    Ok(Workspace {
+        id: row.get("id")?,
+        revision: row.get("revision")?,
+        name: row.get("name")?,
+        is_personal: row.get("is_personal")?,
+        created_at,
+        updated_at,
+    })
+}

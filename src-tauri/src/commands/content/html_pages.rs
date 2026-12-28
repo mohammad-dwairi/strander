@@ -1,9 +1,9 @@
 //! The code of a page of HTML, which runs only while the person wants it to.
 
 use serde::Deserialize;
-use strander_core::pages::{self, Look};
+use strander_core::foundation::values::{Id, Line};
+use strander_core::html_pages::{self, Look};
 use strander_core::records::{RecordError, Records};
-use strander_core::values::{Id, Line};
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
@@ -88,7 +88,7 @@ pub async fn run_page<R: Runtime>(
         is_light: asked.is_light,
         project: asked.project.as_ref().map(Line::as_str),
     };
-    let file = pages::running(&page.html, look);
+    let file = html_pages::running(&page.html, look);
     run::start(&window, file, asked.place.into())
         .await
         .map_err(CommandError::internal)

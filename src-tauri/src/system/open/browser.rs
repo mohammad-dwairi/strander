@@ -2,7 +2,7 @@
 
 use std::io;
 
-use strander_core::github::GitHubRepository;
+use strander_core::foundation::values::GitHubRepository;
 
 use super::hand_over;
 

@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use strander_agents::{Agents, Helper};
-use strander_core::config::Config;
-use strander_core::logging::{Masker, PageLimit, Secrets};
+use strander_core::foundation::config::Config;
+use strander_core::foundation::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
@@ -14,7 +14,7 @@ use e2e::{github, stand_in as manage_system};
 #[cfg(not(feature = "e2e"))]
 use {
     notifications::Notifications,
-    strander_core::github::GitHub,
+    strander_core::code::github::GitHub,
     system::dialogs::{Files, FolderChoice},
     system::open::{Apps, Browser, FileOpener},
     system::trash::Trash,
@@ -152,7 +152,7 @@ pub fn context<R: Runtime>() -> tauri::Context<R> {
 
 #[cfg(test)]
 mod tests {
-    use strander_core::config::Configuration;
+    use strander_core::foundation::config::Configuration;
 
     use super::CONFIGURATION;
 

@@ -1,8 +1,8 @@
 //! The links between tickets and pull requests.
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::{LinkedTicket, Records, Ticket, TrackerAt};
-use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

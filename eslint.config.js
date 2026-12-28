@@ -35,7 +35,7 @@ export default defineConfig(
     "dist/",
     "target/",
     "src-tauri/gen/",
-    "crates/board/src/board.js",
+    "crates/board/src/engine/board.js",
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,

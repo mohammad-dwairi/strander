@@ -1,8 +1,8 @@
 //! The projects of a workspace.
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::{Colour, Project, ProjectDetails, Records};
-use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

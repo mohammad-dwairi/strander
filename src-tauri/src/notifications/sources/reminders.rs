@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use strander_core::local::LocalError;
-use strander_core::notices::{self, Look};
+use strander_core::foundation::local_files::LocalError;
+use strander_core::foundation::values::Id;
+use strander_core::notifications::{self, Look};
 use strander_core::records::{RecordError, Records, Reminder};
-use strander_core::values::Id;
 use tauri::{AppHandle, Manager, Runtime};
 use time::OffsetDateTime;
 use tokio::time::timeout;
@@ -69,7 +69,7 @@ async fn look<R: Runtime>(
         .map_or(Vec::new(), |(_, all)| all);
     let notifications = app.state::<Notifications>();
     let notices = Arc::clone(&notifications.notices);
-    let look = blocking(move || notices.look(&all, now, notices::here));
+    let look = blocking(move || notices.look(&all, now, notifications::here));
     let Look { due, over, next } = look.await?;
     if !over.is_empty() {
         let over = over.iter().map(|id| format!("{REMINDER}{id}"));
@@ -150,7 +150,7 @@ mod tests {
         let now = OffsetDateTime::now_utc();
         look(app, now).await.unwrap();
         let personal = records.list_workspaces().await.unwrap()[0].id;
-        let (day, time) = notices::later(notices::here(now), HOUR);
+        let (day, time) = notifications::later(notifications::here(now), HOUR);
         let details = from_value(json!({"text": "Call the bank", "day": day, "time": time}));
         let (id, details) = (Id::new(), details.unwrap());
         (records.create_reminder(personal, id, details).await).unwrap();

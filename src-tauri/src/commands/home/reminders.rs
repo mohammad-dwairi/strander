@@ -1,8 +1,8 @@
 //! The reminders, which are in Personal.
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::{Records, Reminder, ReminderDetails};
-use strander_core::values::Id;
 use tauri::{AppHandle, Manager, Runtime, State};
 use ts_rs::TS;
 

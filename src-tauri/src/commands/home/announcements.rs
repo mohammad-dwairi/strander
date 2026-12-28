@@ -1,8 +1,8 @@
 //! The announcements on the home page of a project, or of a workspace itself.
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::{Announcement, AnnouncementDetails, Records};
-use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 

@@ -1,8 +1,8 @@
 //! What was written in Strander, found by its words.
 
 use serde::Deserialize;
+use strander_core::foundation::values::{Id, Line};
 use strander_core::records::{FoundRecord, FoundRecords, Records};
-use strander_core::values::{Id, Line};
 use tauri::State;
 use ts_rs::TS;
 

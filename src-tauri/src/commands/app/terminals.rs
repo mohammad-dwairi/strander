@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use strander_core::records::Records;
 use strander_core::terminals::{Cells, Size, Terminals};
-use strander_core::values::Id;
 use tauri::ipc::Response;
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;

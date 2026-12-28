@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use strander_agents::{AgentStatus, Agents, AgentsState};
-use strander_core::values::Id;
+use strander_core::foundation::values::Id;
 use tauri::{AppHandle, Manager, Runtime, UserAttentionType};
 use tokio::time::sleep;
 

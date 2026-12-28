@@ -4,9 +4,9 @@
 pub mod run;
 mod show;
 
-use strander_core::pages::HEADERS;
+use strander_core::foundation::values::Id;
+use strander_core::html_pages::HEADERS;
 use strander_core::records::{Content, RecordError, Records};
-use strander_core::values::Id;
 use tauri::http::{Response, StatusCode};
 
 pub(crate) use show::is_page;

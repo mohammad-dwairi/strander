@@ -4,8 +4,9 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use strander_core::records::{RecordError, Records, Ticket, TrackerAt, attachment_name};
-use strander_core::values::Id;
+use strander_core::foundation::local_files::name_of;
+use strander_core::foundation::values::Id;
+use strander_core::records::{RecordError, Records, Ticket, TrackerAt};
 use tauri::State;
 use ts_rs::TS;
 
@@ -69,7 +70,7 @@ pub async fn attach_files(
         return Ok(None);
     }
     for file in chosen {
-        let name = name_of(&file);
+        let name = told_name(&file);
         match (records.attach_file(args.tracker, args.ticket_id, Id::new(), file)).await {
             Ok(after) => ticket = after,
             Err(error) => {
@@ -85,8 +86,8 @@ pub async fn attach_files(
     Ok(Some(AttachedFiles { ticket, refused }))
 }
 
-fn name_of(file: &Path) -> String {
-    attachment_name(file).map_or_else(String::new, |name| name.as_str().to_owned())
+fn told_name(file: &Path) -> String {
+    name_of(file).map_or_else(String::new, |name| name.as_str().to_owned())
 }
 
 /// Opens an attached file in the app that the person has for its kind.

@@ -58,6 +58,7 @@ objc2-web-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
 
 [dev-dependencies]
+strander-structure = { path = "../crates/structure" }
 syn = { version = "2", features = ["full"] }
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"

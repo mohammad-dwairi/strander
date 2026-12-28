@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::{from_value, json};
+use strander_core::foundation::values::Id;
 use strander_core::terminals::{Size, TerminalError, Terminals};
-use strander_core::values::Id;
 use tokio::time::timeout;
 
 const WINDOW: &str = "main";

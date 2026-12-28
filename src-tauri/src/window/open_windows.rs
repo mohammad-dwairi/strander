@@ -13,8 +13,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use strander_core::local;
-use strander_core::values::Id;
+use strander_core::foundation::local_files;
+use strander_core::foundation::values::Id;
 use tokio::sync::watch;
 use tokio::time::timeout;
 use ts_rs::TS;
@@ -117,7 +117,7 @@ impl Windows {
     /// A file that cannot be read is left as it is, and nothing is kept then.
     pub(super) fn kept_in(folder: &Path) -> (Self, Vec<String>) {
         let path = folder.join(FILE);
-        let (kept, file) = match local::read::<Kept>(&path, VERSION) {
+        let (kept, file) = match local_files::read::<Kept>(&path, VERSION) {
             Ok(kept) => (kept.map(|kept| kept.windows), Some(path)),
             Err(error) => {
                 log::error!("Which windows were open could not be read: {error}");
@@ -150,7 +150,7 @@ impl Windows {
             version: VERSION,
             windows: open.keys().cloned().collect(),
         };
-        if let Err(error) = local::write(path, &kept) {
+        if let Err(error) = local_files::write(path, &kept) {
             log::error!("Which windows are open could not be kept: {error}");
         }
     }

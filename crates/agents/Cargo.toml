@@ -4,6 +4,10 @@ description = "What an AI app can do in Strander, once the person lets it"
 version.workspace = true
 edition.workspace = true
 
+[lints.clippy]
+# The entry of a module is `mod.rs` in its folder, so that a folder has all of it.
+self_named_module_files = "deny"
+
 [dependencies]
 strander-board = { path = "../board" }
 strander-core = { path = "../core" }
@@ -20,4 +24,5 @@ ts-rs = { version = "12", features = ["no-serde-warnings"] }
 nix = { version = "0.28", features = ["user"] }
 
 [dev-dependencies]
+strander-structure = { path = "../structure" }
 tempfile = "3"

@@ -1,7 +1,7 @@
 //! The notifications of the system: a reminder that is due, and an AI app that waits for the person while they are in another app.
 //!
 //! The core of Strander looks for both and not a page, so each comes once however many windows there are, and also when the last
-//! one is closed. `strander_core::notices` says which reminders are due. The system is asked whether Strander may notify only once
+//! one is closed. `strander_core::notifications` says which reminders are due. The system is asked whether Strander may notify only once
 //! there is something to be notified of.
 //!
 //! [`sources`] has what there is to be notified of, [`center`] draws it, and [`press`] does what a press on one means.
@@ -14,8 +14,8 @@ mod sources;
 use std::path::Path;
 use std::sync::Arc;
 
-use strander_core::local::LocalError;
-use strander_core::notices::{NoticeChoices, Notices};
+use strander_core::foundation::local_files::LocalError;
+use strander_core::notifications::{NoticeChoices, Notices};
 use tauri::{AppHandle, Manager, Runtime};
 use tokio::sync::Notify;
 

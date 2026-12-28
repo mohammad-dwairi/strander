@@ -2,14 +2,8 @@
 //! app.
 
 pub mod code;
-pub mod config;
-pub mod git;
-pub mod github;
-pub mod local;
-pub mod logging;
-pub mod notices;
-pub mod pages;
-mod programs;
+pub mod foundation;
+pub mod html_pages;
+pub mod notifications;
 pub mod records;
 pub mod terminals;
-pub mod values;

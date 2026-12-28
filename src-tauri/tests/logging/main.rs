@@ -7,8 +7,8 @@ use std::thread;
 
 use log::{Level, Log, Record};
 use serde_json::{Value, json};
-use strander_core::config::LogLevel;
-use strander_core::logging::{Masker, Secrets};
+use strander_core::foundation::config::LogLevel;
+use strander_core::foundation::logging::{Masker, Secrets};
 use strander_lib::logging::{builder, install};
 use tauri::App;
 use tauri::test::{MockRuntime, mock_builder};

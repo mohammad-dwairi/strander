@@ -6,9 +6,9 @@ pub(in crate::commands) mod open_with;
 pub(in crate::commands) mod search;
 
 use serde::Deserialize;
-use strander_core::code::Code;
+use strander_core::code::files::Code;
+use strander_core::foundation::values::Id;
 use strander_core::records::{Codebase, Records};
-use strander_core::values::Id;
 use tauri::State;
 use ts_rs::TS;
 
