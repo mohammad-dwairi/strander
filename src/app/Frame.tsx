@@ -229,7 +229,7 @@ export function Frame({
     })),
     at,
   );
-  const focusSide = useFocusSide(contentRefs, at);
+  const { focusSide, writeIn } = useFocusSide(contentRefs, at);
   const share = useShare();
   const isTabbing = useIsTabbing();
   const [dialog, setDialog] = useState<OpenDialog>();
@@ -970,7 +970,7 @@ export function Frame({
     ...(isSplit && {
       otherSide: () => {
         goToSide(otherSide);
-        focusSide(true);
+        writeIn(otherSide);
       },
       closeSplit: () => closeSide(otherSide),
     }),
