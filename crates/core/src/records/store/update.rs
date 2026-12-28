@@ -33,6 +33,7 @@ pub(super) const STEPS: &[Step] = &[
     know_announcements,
     know_pins,
     know_pages_of_html,
+    know_looks,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -215,6 +216,11 @@ fn know_pins(transaction: &Transaction<'_>) -> Result<(), RecordError> {
 
 /// A page of HTML is a kind of item from now on. No table changes, but an older Strander cannot read one.
 fn know_pages_of_html(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// A plan, a document and a scratch can say from now on how they look. One from before looks as the person has it for all.
+fn know_looks(_: &Transaction<'_>) -> Result<(), RecordError> {
     Ok(())
 }
 

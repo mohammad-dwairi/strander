@@ -250,8 +250,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **What a live part of a tracker shows** is chosen by the person in the same menu and stands in the address, `?show=open`, `features/live/trackerParts.ts`. Without it the card is
   in short, and so is one whose view nobody knows. Another kind that gets views says them the same way.
 - **The look of a document**: its name and its headings are in Bricolage Grotesque, `--font-display`, and everything else in the window is in Inter. Whoever draws a text gives it
-  the size of its headings, `--heading-size`, so a panel, a comment and a card keep small ones. Two things are off until the person turns them on in the menu of the gear, for
-  all documents on this Mac: the texture of smooth paper, `--ground-document`, and the cable.
+  the size of its headings, `--heading-size`, so a panel, a comment and a card keep small ones. Two things are off until the person turns them on: the texture of smooth
+  paper, `--ground-document`, and the cable. The menu of the gear has the default of each, for all plans, documents and scratches on this Mac. The menu of one has them under "Look", for it alone: `Look` in
+  `records/item.rs` keeps only what was chosen, and the rest goes along with the default. An AI app neither reads nor changes it.
 - **The cable** down the side of a document has a strand for each live part, in the colour of its kind, which leaves it where that part stands, `features/live/Cable.tsx`. `strands.ts` works out
   the way of each one. It is decoration: it says nothing that the text does not, no screen reader reads it, and it is not there where the page is narrow.
 - **A copy for others**, `features/copies/`, is made of a document with "Save a copy…" in its menu: a web page in one file, Markdown, or what the dialog of the system to print makes a PDF

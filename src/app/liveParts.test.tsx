@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { chooseCable } from "../components/appearance";
+import { chooseCable, chooseTexture } from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
@@ -356,6 +356,46 @@ describe("a link that stands alone", () => {
     );
     act(() => chooseCable(false));
     expect(document.querySelector("svg[data-cable]")).toBeNull();
+  });
+
+  it("should look as the person chose for it, and else as all documents do", async () => {
+    text = "One.";
+    const page = (await open()).closest("article")!;
+    const ground = page.parentElement!;
+    const has = () => [
+      ground.matches("[data-texture]"),
+      page.matches("[data-cable]"),
+      page.querySelector("svg[data-cable]") !== null,
+    ];
+    const choose = async (section: string, name: string) => {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Look" }));
+      const group = await screen.findByRole("group", { name: section });
+      await user.click(within(group).getByRole("menuitem", { name }));
+    };
+    const looks = (look: object) =>
+      waitFor(() => expect(written()).toMatchObject({ text: "One.", look }));
+    expect(has()).toEqual([false, false, false]);
+
+    await choose("Paper texture", "On");
+    await looks({ texture: true });
+    expect(has()).toEqual([true, false, false]);
+    await choose("Cable to what it shows", "Off");
+    await looks({ texture: true, cable: false });
+
+    act(() => {
+      chooseCable(true);
+      chooseTexture(true);
+    });
+    expect(has()).toEqual([true, false, false]);
+    await choose("Cable to what it shows", "Default (on)");
+    expect(has()).toEqual([true, true, true]);
+    await choose("Paper texture", "Default (on)");
+    act(() => {
+      chooseCable(false);
+      chooseTexture(false);
+    });
+    expect(has()).toEqual([false, false, false]);
   });
 
   it("should say that what it leads to is gone", async () => {

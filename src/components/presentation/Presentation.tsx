@@ -21,6 +21,8 @@ export interface PresentationProps {
   /** Markdown that a person or an AI session wrote. */
   readonly text: string;
   readonly screens: Screens;
+  /** Whether it is on smooth paper. */
+  readonly hasTexture?: boolean;
   readonly onEnd: () => void;
 }
 
@@ -42,6 +44,7 @@ export function Presentation({
   title,
   text,
   screens,
+  hasTexture = false,
   onEnd,
 }: PresentationProps) {
   const tree = useTree(text);
@@ -189,6 +192,7 @@ export function Presentation({
       onOpenChange={(isOpen) => {
         if (!isOpen) onEnd();
       }}
+      data-texture={hasTexture || undefined}
       className={styles.overlay}
     >
       <Modal className={styles.modal}>

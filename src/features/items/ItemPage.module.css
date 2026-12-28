@@ -25,13 +25,13 @@
 }
 
 /* The cable has the side of the text for itself, also before there is a strand in it, so that no text moves for the first one. */
-:global([data-cable]) .page {
+.page[data-cable] {
   max-width: 796px;
   padding-left: 76px;
 }
 
 @container (width < 520px) {
-  :global([data-cable]) .page {
+  .page[data-cable] {
     padding-left: 40px;
   }
 

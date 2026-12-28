@@ -15,7 +15,7 @@
 }
 
 /* Smooth paper: a fine tooth and a few soft fibers, which show the ground through, so they are for either theme. */
-:root[data-texture] {
+[data-texture] {
   --ground-document: url("./smoothPaper.png") 0 0 / 256px var(--bg-panel);
 }
 
