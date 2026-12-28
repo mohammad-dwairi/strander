@@ -15,6 +15,10 @@
   box-shadow: var(--shadow-raised);
 }
 
+.modal[data-wide] {
+  width: min(680px, calc(100% - 32px));
+}
+
 .dialog {
   display: flex;
   flex-direction: column;

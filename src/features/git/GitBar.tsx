@@ -70,6 +70,7 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
           icon="pull"
           label={`Pull${behind ? ` ${commits(behind)}` : ""}${upstream ? ` from ${upstream}` : ""}`}
           count={behind || undefined}
+          keysOf="pull"
           isDisabled={isBusy}
           onPress={() => void tasks.run({ do: "pull", kind: "usual" })}
         />
@@ -77,6 +78,7 @@ export function GitBar({ codebase, state, files, onCommit }: GitBarProps) {
           icon="push"
           label={`Push${ahead ? ` ${commits(ahead)}` : ""}${upstream ? ` to ${upstream}` : ""}`}
           count={ahead || undefined}
+          keysOf="push"
           isDisabled={isBusy}
           onPress={() => void tasks.run({ do: "push" })}
         />

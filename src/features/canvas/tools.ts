@@ -1,4 +1,5 @@
 import type { IconName } from "../../components/Icon";
+import type { ActionId } from "../../components/keymap/actions";
 import type { Shape } from "../../ipc/types/Shape";
 import { shapeName } from "./shapes";
 
@@ -14,43 +15,41 @@ export interface ToolWords {
   readonly id: Tool;
   readonly icon: IconName;
   readonly label: string;
-  /** The key for it, which most whiteboards have for the same. */
-  readonly key: string;
+  /** What takes it by a key. Its first one is that of most whiteboards. */
+  readonly action: ActionId;
 }
 
 /** The tools that are always in sight, in the parts of the bar. */
 export const tools: readonly (readonly ToolWords[])[] = [
   [
-    { id: "select", icon: "cursor", label: "Select", key: "V" },
-    { id: "hand", icon: "hand", label: "Hand", key: "H" },
+    { id: "select", icon: "cursor", label: "Select", action: "canvasSelect" },
+    { id: "hand", icon: "hand", label: "Hand", action: "canvasHand" },
   ],
   [
-    { id: "card", icon: "card", label: "Add a card", key: "N" },
-    { id: "page", icon: "sheet", label: "Add a sheet", key: "P" },
-    { id: "process", icon: "step", label: "Add a step", key: "R" },
-    { id: "decision", icon: "decision", label: "Add a decision", key: "D" },
-    { id: "terminal", icon: "pill", label: "Add a start or end", key: "O" },
-    { id: "line", icon: "arrow", label: "Draw a line", key: "A" },
-    { id: "group", icon: "group", label: "Add a group", key: "F" },
+    { id: "card", icon: "card", label: "Add a card", action: "canvasCard" },
+    { id: "page", icon: "sheet", label: "Add a sheet", action: "canvasSheet" },
+    { id: "process", icon: "step", label: "Add a step", action: "canvasStep" },
+    {
+      id: "decision",
+      icon: "decision",
+      label: "Add a decision",
+      action: "canvasDecision",
+    },
+    {
+      id: "terminal",
+      icon: "pill",
+      label: "Add a start or end",
+      action: "canvasEnd",
+    },
+    { id: "line", icon: "arrow", label: "Draw a line", action: "canvasLine" },
+    { id: "group", icon: "group", label: "Add a group", action: "canvasGroup" },
   ],
 ];
 
-const byKey = new Map(
-  tools.flat().map(({ id, key }) => [key.toLowerCase(), id]),
+const byAction = new Map<ActionId, Tool>(
+  tools.flat().map(({ id, action }) => [action, id]),
 );
-// Where a card is a text, T is the key for it.
-byKey.set("t", "card");
-export const toolOfKey = (letter: string) => byKey.get(letter);
-
-/** The letter of a key. On a keyboard for another script it is the one that is at its place on a Latin one. */
-export const letterOf = ({
-  key,
-  code,
-}: {
-  readonly key: string;
-  readonly code: string;
-}) =>
-  (/^[^\p{ASCII}]$/u.test(key) ? code.replace(/^Key/, "") : key).toLowerCase();
+export const toolOf = (action: ActionId) => byAction.get(action);
 
 const names = { card: "Card", page: "Sheet", group: "Group" };
 

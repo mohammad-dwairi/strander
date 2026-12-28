@@ -126,7 +126,7 @@ export function CodePanel({
             <IconButton
               icon="find"
               label="Find text in the code"
-              shortcut="⇧⌘F"
+              keysOf="findInCode"
               onPress={onFind}
             />
             <IconButton

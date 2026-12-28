@@ -82,6 +82,7 @@ let links: [string, string][];
 let changes: ItemDetails[];
 let failures: Record<string, string>;
 let savedBefore: string | null;
+let timesClosed: number;
 
 beforeEach(() => {
   localStorage.clear();
@@ -90,6 +91,7 @@ beforeEach(() => {
   changes = [];
   failures = {};
   savedBefore = null;
+  timesClosed = 0;
   const at = ({ id, revision }: { id: string; revision?: number }) => {
     const found = kept.find((item) => item.id === id);
     const code = !found
@@ -103,6 +105,9 @@ beforeEach(() => {
     const code = failures[command];
     if (code) throw { kind: "user", code, message: code };
     switch (command) {
+      case "plugin:window|close":
+        timesClosed += 1;
+        return null;
       case "list_workspaces":
         return [acme];
       case "list_projects":
@@ -544,6 +549,36 @@ describe("a project that the person comes back to", () => {
 
     await main().findByRole("heading", { level: 1, name: "Raft in one page" });
     expect(tab("Raft in one page")).toBeTruthy();
+  });
+});
+
+describe("the keys of the tabs", () => {
+  const heading = (name: string) =>
+    main().findByRole("heading", { level: 1, name });
+
+  it("should go to the next one and the one before, and close the one on screen", async () => {
+    await show("Under 400 ms");
+    await user.click(screen.getByRole("row", { name: "Raft in one page" }));
+    await heading("Raft in one page");
+    const next = () =>
+      user.keyboard("{Meta>}{Shift>}[BracketRight]{/Shift}{/Meta}");
+
+    await next();
+    await heading("Checkout speed");
+    // The home page stays, so the key closes the window.
+    await user.keyboard("{Meta>}w{/Meta}");
+    expect(timesClosed).toBe(1);
+    await next();
+    await heading("Under 400 ms");
+    await user.keyboard("{Meta>}{Shift>}[BracketLeft]{/Shift}{/Meta}");
+    await heading("Checkout speed");
+    await next();
+    await heading("Under 400 ms");
+
+    await user.keyboard("{Meta>}w{/Meta}");
+    await heading("Raft in one page");
+    expect(tab("Under 400 ms")).toBeNull();
+    expect(timesClosed).toBe(1);
   });
 });
 

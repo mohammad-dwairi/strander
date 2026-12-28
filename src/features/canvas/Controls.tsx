@@ -52,7 +52,7 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
       <IconButton
         icon="trash"
         label="Remove"
-        shortcut="⌫"
+        fixedKeys="⌫"
         onPress={on.onRemove}
       />
       <Menu label="Color" trigger={<IconButton icon="palette" label="Color" />}>
@@ -66,14 +66,14 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
       <IconButton
         icon="fit"
         label="Zoom to selection"
-        shortcut="⇧2"
+        keysOf="zoomToSelection"
         onPress={on.onShowSelected}
       />
       {only && on.canEdit(only) && (
         <IconButton
           icon="pencil"
           label={edges.length > 0 ? "Edit label" : "Edit"}
-          shortcut="↩"
+          fixedKeys="↩"
           onPress={() => on.onEdit(only)}
         />
       )}
@@ -119,7 +119,7 @@ export function SelectionBar({ left, top, width, on }: SelectionBarProps) {
           <IconButton
             icon="group"
             label="Group"
-            shortcut="⌘G"
+            keysOf="groupCards"
             onPress={on.onGroup}
           />
         </>
@@ -152,12 +152,12 @@ export function Tools({
     <div role="toolbar" aria-label="Tools" className={styles.tools}>
       {tools.map((part) => (
         <Fragment key={part[0].id}>
-          {part.map(({ id, icon, label, key }) => (
+          {part.map(({ id, icon, label, action }) => (
             <IconButton
               key={id}
               icon={icon}
               label={label}
-              shortcut={key}
+              keysOf={action}
               aria-pressed={tool === id}
               onPress={() => onTool(id)}
             />
@@ -169,7 +169,9 @@ export function Tools({
         label="Add a shape"
         isOpen={isShapesOpen}
         onOpenChange={onShapesOpen}
-        trigger={<IconButton icon="shape" label="Add a shape" shortcut="S" />}
+        trigger={
+          <IconButton icon="shape" label="Add a shape" keysOf="canvasShape" />
+        }
       >
         {shapeItems((shape) => onTool(shape))}
         <MenuLine />
@@ -182,7 +184,7 @@ export function Tools({
       <IconButton
         icon="document"
         label="Add an item"
-        shortcut="I"
+        keysOf="canvasItem"
         onPress={onPick}
       />
     </div>
@@ -225,25 +227,25 @@ export function ViewControls({
         <IconButton
           icon="plus"
           label="Zoom in"
-          shortcut="⌘+"
+          keysOf="zoomIn"
           onPress={then(() => onZoom((scale) => scale * 1.25))}
         />
         <IconButton
           icon="reset"
           label={`Reset zoom, now ${Math.round(scale * 100)}%`}
-          shortcut="⌘0"
+          keysOf="zoomReset"
           onPress={then(() => onZoom(() => 1))}
         />
         <IconButton
           icon="fit"
           label="Zoom to fit"
-          shortcut="⇧1"
+          keysOf="zoomToFit"
           onPress={then(onShowAll)}
         />
         <IconButton
           icon="minus"
           label="Zoom out"
-          shortcut="⌘−"
+          keysOf="zoomOut"
           onPress={then(() => onZoom((scale) => scale / 1.25))}
         />
       </div>
@@ -251,14 +253,14 @@ export function ViewControls({
         <IconButton
           icon="undo"
           label="Undo"
-          shortcut="⌘Z"
+          fixedKeys="⌘Z"
           isDisabled={!onUndo}
           onPress={onUndo}
         />
         <IconButton
           icon="redo"
           label="Redo"
-          shortcut="⇧⌘Z"
+          fixedKeys="⇧⌘Z"
           isDisabled={!onRedo}
           onPress={onRedo}
         />
@@ -267,7 +269,7 @@ export function ViewControls({
         <IconButton
           icon="dots"
           label={hasDots ? "Hide the dots" : "Show the dots"}
-          shortcut="⌘’"
+          keysOf="dots"
           aria-pressed={hasDots}
           onPress={then(onDots)}
         />

@@ -10,6 +10,8 @@ import {
 } from "react";
 import { Input, TextField, ToggleButton, Toolbar } from "react-aria-components";
 import { Icon, type IconName } from "../Icon";
+import type { ActionId } from "../keymap/actions";
+import { actionIn, shownKeys } from "../keymap/keymap";
 import { typedAddress } from "../markdown/webAddress";
 import { linkAt, setLink, toggle } from "./commands";
 import styles from "./Editor.module.css";
@@ -19,15 +21,20 @@ import { scaleOf } from "./scaleOf";
 import { marks } from "./schema";
 
 const formats = [
-  { mark: "strong", name: "Bold", icon: "bold", keys: "⌘B" },
-  { mark: "emphasis", name: "Italic", icon: "italic", keys: "⌘I" },
-  { mark: "strike", name: "Strikethrough", icon: "strike", keys: "⇧⌘X" },
-  { mark: "code", name: "Code", icon: "code", keys: "⌘E" },
+  { mark: "strong", name: "Bold", icon: "bold", action: "bold" },
+  { mark: "emphasis", name: "Italic", icon: "italic", action: "italic" },
+  {
+    mark: "strike",
+    name: "Strikethrough",
+    icon: "strike",
+    action: "strikethrough",
+  },
+  { mark: "code", name: "Code", icon: "code", action: "inlineCode" },
 ] as const satisfies readonly {
   mark: keyof typeof marks;
   name: string;
   icon: IconName;
-  keys: string;
+  action: ActionId;
 }[];
 
 export interface FormatBarProps {
@@ -35,7 +42,7 @@ export interface FormatBarProps {
   readonly state: EditorState;
 }
 
-/** What can be done with the words that are selected, above them. ⌘K opens the address of a link at once. */
+/** What can be done with the words that are selected, above them. The keys of a link open its address at once. */
 export function FormatBar({ view, state }: FormatBarProps) {
   const [isLinking, setLinking] = useState(false);
   const [isPressed, setPressed] = useState(false);
@@ -51,8 +58,7 @@ export function FormatBar({ view, state }: FormatBarProps) {
       setPressed(view.dom.contains(event.target as Node));
     const up = () => setPressed(false);
     const onKey = (event: KeyboardEvent) => {
-      const isMod = event.metaKey || event.ctrlKey;
-      if (!isMod || event.key.toLowerCase() !== "k") return;
+      if (actionIn("text", event) !== "link") return;
       event.preventDefault();
       if (liveIn(view.state)) void chooseLink(view);
       else setLinking(true);
@@ -90,7 +96,7 @@ export function FormatBar({ view, state }: FormatBarProps) {
   if (!hasWords || isPressed || !hasFocus(state)) return null;
   return (
     <Bar key={from} view={view} from={from} label="Format">
-      {formats.map(({ mark, name, icon, keys }) => (
+      {formats.map(({ mark, name, icon, action }) => (
         <ToggleButton
           key={mark}
           aria-label={name}
@@ -105,7 +111,7 @@ export function FormatBar({ view, state }: FormatBarProps) {
         >
           <Icon name={icon} />
           <span aria-hidden className={styles.tip}>
-            {name} <kbd>{keys}</kbd>
+            {name} <kbd>{shownKeys(action)}</kbd>
           </span>
         </ToggleButton>
       ))}
@@ -120,7 +126,7 @@ export function FormatBar({ view, state }: FormatBarProps) {
       >
         <Icon name="link" />
         <span aria-hidden className={styles.tip}>
-          Link <kbd>⌘K</kbd>
+          Link <kbd>{shownKeys("link")}</kbd>
         </span>
       </ToggleButton>
     </Bar>

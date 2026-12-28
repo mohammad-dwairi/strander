@@ -1,0 +1,142 @@
+.about {
+  color: var(--text-muted);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+}
+
+.find {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-field);
+  border-radius: 6px;
+  background: var(--bg-field);
+  color: var(--text-strong);
+  user-select: text;
+}
+
+.find::placeholder {
+  color: var(--text-muted);
+}
+
+.find::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find[data-focused] {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* It keeps its height while less is found, so that nothing jumps. */
+.list {
+  height: min(520px, calc(100vh - 320px));
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow: auto;
+  border-top: 1px solid var(--line-control);
+}
+
+.heading {
+  margin: 16px 0 4px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rows {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.action {
+  border-radius: 6px;
+}
+
+.action:hover,
+.action:focus-within,
+.action[data-asked] {
+  background: var(--bg-row-hover);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px 0 8px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.chord,
+.fixed {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--bg-tab);
+  color: var(--text-strong);
+}
+
+.chord kbd,
+.fixed {
+  padding: 0 0 0 8px;
+  font: inherit;
+}
+
+.fixed {
+  margin-right: 30px;
+  padding: 0 8px;
+  color: var(--text-default);
+}
+
+/* What takes one away is there for whoever is at the row. */
+.chord button {
+  opacity: 0;
+}
+
+.action:hover .chord button,
+.action:focus-within .chord button {
+  opacity: 1;
+}
+
+.asked {
+  color: var(--accent);
+}
+
+.end {
+  width: 26px;
+}
+
+.note {
+  padding: 0 8px 8px;
+  color: var(--text-muted);
+}
+
+.note[data-refusal] {
+  color: var(--text-danger);
+}
+
+.choice {
+  padding: 0 8px 8px;
+}
+
+.nothing {
+  padding: 16px 0;
+  color: var(--text-muted);
+}

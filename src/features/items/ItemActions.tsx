@@ -47,9 +47,6 @@ const looks = [
   { of: "cable", name: "Cable to what it shows" },
 ] as const satisfies readonly { of: keyof Look; name: string }[];
 
-/** The keys that present the open document, or the one whose row has the focus. */
-export const PRESENT_KEYS = "⌥⌘P";
-
 /** What can be done with the open item, and whether what is typed in it is saved. */
 export function ItemActions({
   id,
@@ -81,7 +78,7 @@ export function ItemActions({
         <MenuItem
           icon={<Icon name="present" />}
           name="Present"
-          shortcut={PRESENT_KEYS}
+          keysOf="present"
           onAction={onPresent}
         />
       )}

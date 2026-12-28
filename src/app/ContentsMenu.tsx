@@ -7,7 +7,6 @@ import {
   itemToMove,
   type Movable,
 } from "../features/folders/tree";
-import { PRESENT_KEYS } from "../features/items/ItemActions";
 import { KindIcon } from "../features/items/KindIcon";
 import { kindWords, newWords } from "../features/items/kindWords";
 import type { Folder } from "../ipc/types/Folder";
@@ -18,14 +17,6 @@ import type { Listed } from "./lists";
 
 /** What is done with an item from its row. */
 export type ItemTask = "present" | "rename" | "copy" | "delete";
-
-/** The keys that do what the menu of a row does, on the row that has the focus. */
-export const rowKeys = {
-  present: PRESENT_KEYS,
-  rename: "⇧F6",
-  copy: "⌘D",
-  delete: "⌘⌫",
-} as const;
 
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
@@ -185,7 +176,7 @@ export function ContentsMenu({
         <MenuItem
           icon={<Icon name="pencil" />}
           name="Rename…"
-          shortcut={rowKeys.rename}
+          keysOf="rename"
           onAction={() => on.onTask({ do: "rename", id })}
         />
         {moveTo(folderToMove(folder))}
@@ -196,7 +187,7 @@ export function ContentsMenu({
         <MenuItem
           icon={<Icon name="trash" />}
           name="Delete…"
-          shortcut={rowKeys.delete}
+          keysOf="delete"
           onAction={() => on.onTask({ do: "delete", id })}
         />
       </>,
@@ -216,7 +207,7 @@ export function ContentsMenu({
         <MenuItem
           icon={<Icon name="present" />}
           name="Present"
-          shortcut={rowKeys.present}
+          keysOf="present"
           onAction={() => on.onItem("present", item)}
         />
       )}
@@ -227,13 +218,13 @@ export function ContentsMenu({
       <MenuItem
         icon={<Icon name="pencil" />}
         name="Rename…"
-        shortcut={rowKeys.rename}
+        keysOf="rename"
         onAction={() => on.onItem("rename", item)}
       />
       <MenuItem
         icon={<Icon name="copy" />}
         name="Duplicate"
-        shortcut={rowKeys.copy}
+        keysOf="duplicate"
         onAction={() => on.onItem("copy", item)}
       />
       {!isScratch && moveTo(itemToMove(item))}
@@ -242,7 +233,7 @@ export function ContentsMenu({
       <MenuItem
         icon={<Icon name="trash" />}
         name="Delete…"
-        shortcut={rowKeys.delete}
+        keysOf="delete"
         onAction={() => on.onItem("delete", item)}
       />
     </>,

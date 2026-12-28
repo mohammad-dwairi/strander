@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Icon } from "./Icon";
+import { actionIn } from "./keymap/keymap";
 import { ContextMenu, MenuItem, MenuLine } from "./Menu";
 import styles from "./TabOrder.module.css";
 
@@ -67,7 +68,7 @@ const tabsIn = (row: Element) => [
 ];
 
 /**
- * The order of a row of tabs, which is the person's own: they drag a tab with the pointer, move it with ⌥⌘← and ⌥⌘→, or
+ * The order of a row of tabs, which is the person's own: they drag a tab with the pointer, move it with the keys, or
  * with its menu, which the right button and ⇧F10 open. Each tab is one element that takes the props of `tab`, and its
  * first button goes to it. `over` is drawn beside the tabs.
  *
@@ -195,14 +196,14 @@ export function useTabOrder({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
-    const { key, shiftKey, metaKey, ctrlKey, altKey } = event;
+    const { key, shiftKey } = event;
+    const action = actionIn("tabs", event);
     if (key === "ContextMenu" || (key === "F10" && shiftKey)) {
       const { left, bottom } = event.currentTarget.getBoundingClientRect();
       openMenu({ id, at: { x: left, y: bottom } });
-    } else if ((metaKey || ctrlKey) && altKey && !shiftKey) {
-      const by = ({ ArrowLeft: -1, ArrowRight: 1 } as const)[key];
-      if (!by) return;
-      if (step(id, by)) focused.current = event.target as HTMLElement;
+    } else if (action === "moveLeft" || action === "moveRight") {
+      if (step(id, action === "moveLeft" ? -1 : 1))
+        focused.current = event.target as HTMLElement;
     } else if (!onKey?.(event, id)) return;
     event.preventDefault();
   };
@@ -213,7 +214,7 @@ export function useTabOrder({
     <MenuItem
       icon={<Icon name={by < 0 ? "left" : "right"} />}
       name={by < 0 ? "Move left" : "Move right"}
-      shortcut={by < 0 ? "⌥⌘←" : "⌥⌘→"}
+      keysOf={by < 0 ? "moveLeft" : "moveRight"}
       isDisabled={by < 0 ? ofMenu === 0 : ofMenu === tabs.length - 1}
       onAction={() => step(tabs[ofMenu].id, by)}
     />
@@ -227,6 +228,7 @@ export function useTabOrder({
       className:
         id === dragged?.id ? `${className} ${styles.dragged}` : className,
       "data-tab": id,
+      "data-keys": "tabs",
       "data-menu": id === tabs[ofMenu]?.id || undefined,
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => onKeyDown(event, id),
       onContextMenu: (event: MouseEvent) => {

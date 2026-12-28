@@ -95,20 +95,20 @@ export function DiffView({
           <IconButton
             icon="comment"
             label="Comment on the selected lines"
-            shortcut="⌥⌘M"
+            keysOf="comment"
             onPress={() => diff?.write()}
           />
         )}
         <IconButton
           icon="up"
           label="Previous change"
-          shortcut="⇧F7"
+          keysOf="previousChange"
           onPress={() => diff?.toPrevious()}
         />
         <IconButton
           icon="down"
           label="Next change"
-          shortcut="F7"
+          keysOf="nextChange"
           onPress={() => diff?.toNext()}
         />
       </div>

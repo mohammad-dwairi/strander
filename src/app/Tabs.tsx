@@ -3,7 +3,6 @@ import { Button } from "react-aria-components";
 import { Icon } from "../components/Icon";
 import { MenuItem, MenuLine } from "../components/Menu";
 import { useTabOrder } from "../components/TabOrder";
-import { PRESENT_KEYS } from "../features/items/ItemActions";
 import styles from "./Tabs.module.css";
 
 /** The tab of an item, of a file with code, of the page with all of a kind, of a tracker or of one of its tickets. */
@@ -51,7 +50,7 @@ export function Tabs({
           <MenuItem
             icon={<Icon name="present" />}
             name="Present"
-            shortcut={id === openId ? PRESENT_KEYS : undefined}
+            keysOf={id === openId ? "present" : undefined}
             onAction={() => onPresent(id)}
           />
           <MenuLine />
@@ -61,6 +60,7 @@ export function Tabs({
       <MenuItem
         icon={<Icon name="close" />}
         name="Close"
+        keysOf={id === openId ? "closeTab" : undefined}
         onAction={() => onClose(id)}
       />
     ),

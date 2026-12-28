@@ -5,6 +5,7 @@ import { IconButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { MenuItem, MenuLine } from "../../components/Menu";
+import { actionIn } from "../../components/keymap/keymap";
 import { useTabOrder } from "../../components/TabOrder";
 import { TerminalScreen } from "../../components/terminal/TerminalScreen";
 import { errorWords } from "../words";
@@ -44,7 +45,7 @@ export function TerminalPanel({
         <MenuItem
           icon={<Icon name="pencil" />}
           name="Rename…"
-          shortcut="⇧F6"
+          keysOf="rename"
           onAction={() => setRenamedId(id)}
         />
         <MenuLine />
@@ -54,11 +55,12 @@ export function TerminalPanel({
       <MenuItem
         icon={<Icon name="close" />}
         name="Close"
+        keysOf={id === currentId ? "closeTab" : undefined}
         onAction={() => void close(list.find((one) => one.id === id)!)}
       />
     ),
-    onKey: ({ key, shiftKey }, id) => {
-      if (key !== "F6" || !shiftKey) return false;
+    onKey: (event, id) => {
+      if (actionIn("tabs", event) !== "rename") return false;
       keepFocus();
       setRenamedId(id);
       return true;
@@ -81,11 +83,21 @@ export function TerminalPanel({
     <section
       aria-label="Terminal"
       className={styles.panel}
-      onKeyDown={(event) => {
-        const { metaKey, ctrlKey, altKey, shiftKey, key } = event;
-        if (key !== "t" || !metaKey || ctrlKey || altKey || shiftKey) return;
+      data-keys="terminal"
+      // Before the terminal, which would send some keys to its program.
+      onKeyDownCapture={(event) => {
+        // React tells of a dialog over the panel too.
+        if (!event.currentTarget.contains(event.target as Node)) return;
+        const action = actionIn("terminal", event);
+        if (!action) return;
         event.preventDefault();
-        terminals.open();
+        event.stopPropagation();
+        if (event.repeat) return;
+        if (action === "newTerminal") terminals.open();
+        else if (current) {
+          keepFocus();
+          void close(current);
+        }
       }}
     >
       <header className={styles.header}>
@@ -119,7 +131,7 @@ export function TerminalPanel({
           <IconButton
             icon="plus"
             label="New terminal"
-            shortcut="⌘T"
+            keysOf="newTerminal"
             onPress={terminals.open}
           />
           {order.over}
@@ -127,7 +139,7 @@ export function TerminalPanel({
         <IconButton
           icon="minus"
           label="Hide terminal"
-          shortcut="⌥F12"
+          keysOf="showTerminal"
           onPress={terminals.hide}
         />
       </header>
