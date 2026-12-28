@@ -71,7 +71,7 @@ export const schema = new Schema({
       defining: true,
       toDOM: () => ["pre", ["code", { spellcheck: "false" }, 0]],
     },
-    /** Markdown that is kept as it was written, such as a table. */
+    /** Markdown that is kept as it was written, such as a footnote. */
     source: {
       /** Whether it is drawn while nobody writes in it. What draws nothing, such as an address for links, is not. */
       attrs: { isDrawn: { default: false } },
@@ -82,6 +82,31 @@ export const schema = new Schema({
       defining: true,
       isolating: true,
       toDOM: () => ["pre", { spellcheck: "false" }, 0],
+    },
+    /** Its first row has the names of the columns. */
+    table: {
+      /** What it is shown as, such as a chart, or null for a table. */
+      attrs: { look: { default: null } },
+      content: "table_row+",
+      group: "block",
+      isolating: true,
+      toDOM: () => ["table", ["tbody", 0]],
+    },
+    table_row: {
+      content: "table_cell+",
+      selectable: false,
+      toDOM: () => ["tr", 0],
+    },
+    table_cell: {
+      attrs: { isHead: { default: false }, align: { default: null } },
+      content: "text*",
+      isolating: true,
+      selectable: false,
+      toDOM: ({ attrs }) => [
+        attrs.isHead ? "th" : "td",
+        attrs.align ? { "data-align": attrs.align as string } : {},
+        0,
+      ],
     },
     rule: { group: "block", toDOM: () => ["hr"] },
     /** Where a new screen starts when the text is presented. */
@@ -132,6 +157,26 @@ export const schema = new Schema({
       selectable: false,
       toDOM: () => ["div", { "data-title": "" }, 0],
     },
+    /** Steps that are read one after another, each with a title and what is shown there. It is in no other block. */
+    walkthrough: {
+      content: "step+",
+      group: "box",
+      defining: true,
+      toDOM: () => ["ol", { "data-steps": "", "aria-label": "Walkthrough" }, 0],
+    },
+    step: {
+      content: "step_title block*",
+      defining: true,
+      toDOM: () => ["li", 0],
+    },
+    step_title: {
+      content: "inline*",
+      // It is bold as a whole.
+      marks: "link emphasis strike code literal",
+      defining: true,
+      selectable: false,
+      toDOM: () => ["div", { "data-title": "" }, 0],
+    },
     text: { group: "inline" },
     line_end: {
       /** A line that ends without a sign for it. Other places draw it as a space. */
@@ -174,10 +219,15 @@ export const schema = new Schema({
 
 export const { nodes, marks } = schema;
 
+/** Whether it is a note or an answer. */
 export const isBox = (node?: Node | null) =>
   node?.type === nodes.note || node?.type === nodes.answer;
 
 export const isList = (node?: { type: { name: string } } | null) =>
   node?.type.name === "bullet_list" || node?.type.name === "ordered_list";
+
+/** What has units in it that are moved by themselves: a list, and a walkthrough. */
+export const isHolder = (node?: Node | null) =>
+  isList(node) || node?.type === nodes.walkthrough;
 
 export const taskAttrs = (isDone: unknown): Attrs => ({ isDone });

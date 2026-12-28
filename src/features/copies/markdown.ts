@@ -37,6 +37,11 @@ function blocksOf(element: Element): string[] {
         return [...child.querySelectorAll("tr")]
           .map((row) => `- ${[...row.children].map(words).join(", ")}`)
           .join("\n");
+      case "FIGURE":
+        return (child as HTMLElement).dataset
+          .words!.split("\n")
+          .map((line) => `- ${plain(line)}`)
+          .join("\n");
       default:
         return blocksOf(child);
     }
@@ -116,9 +121,12 @@ export function markdownCopy(
     }),
     ...others.map(({ words, from, to }) => ({ from, to, by: plain(words) })),
   ].toSorted((one, other) => other.from - one.from);
-  const written = changes.reduce(
-    (text, { from, to, by }) => text.slice(0, from) + by + text.slice(to),
-    text,
-  );
+  const written = changes.reduce((text, { from, to, by }) => {
+    // In a step of a walkthrough every line stands as far in as the first one.
+    const inset = " ".repeat(from - text.lastIndexOf("\n", from - 1) - 1);
+    const lines = by.replace(/\n(?=.)/g, `\n${inset}`);
+    const before = text.slice(0, from);
+    return (by ? before : before.replace(/ +$/, "")) + lines + text.slice(to);
+  }, text);
   return `# ${plain(title)}\n\n${written.replace(/\n{3,}/g, "\n\n").trim()}\n`;
 }

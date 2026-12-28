@@ -212,9 +212,74 @@
   font-size: 0.87em;
 }
 
+/* The names have the room that the bars and the numbers leave. */
+.part .epics {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(3em, 32%) auto;
+  gap: 0 0.7em;
+  margin: 0;
+  padding: 0;
+  font-size: 0.93em;
+  list-style: none;
+}
+
+.epics > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 2.4em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.epics > li:first-child {
+  border-top: 0;
+}
+
+.epics .progress {
+  margin: 0;
+}
+
+.count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .tickets + .rest {
   padding-top: 0.6em;
   border-top: 1px solid var(--line-soft);
+}
+
+/* What was written may not be right any more. */
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  margin-top: 0.4em;
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+.changed > svg {
+  color: var(--canvas-yellow);
+}
+
+.changed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.changed button:hover {
+  text-decoration: underline;
+}
+
+.later {
+  color: var(--text-muted);
 }
 
 .code {
@@ -223,6 +288,8 @@
   padding: 0.5em 0;
   border-radius: 10px;
   background: var(--code-ground);
-  font-size: 13px;
+  font-size: 0.87em;
   overflow: hidden;
+
+  --code-size: 1em;
 }

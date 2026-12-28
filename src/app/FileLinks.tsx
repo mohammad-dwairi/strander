@@ -20,7 +20,7 @@ export interface FileLinksProps {
   readonly place: ItemsOfPlace;
   /** The codebases of the project, once they are known. */
   readonly codebases?: readonly Codebase[];
-  readonly onOpen: (file: CodePlace) => void;
+  readonly onOpen: (file: CodePlace, line?: number) => void;
   readonly children: ReactNode;
 }
 
@@ -35,14 +35,17 @@ export function FileLinks({
   const known = useLinkedFiles(workspaceId, projectId, codebases, asked);
   const openNow = useRef<Links["open"]>(undefined);
   useLayoutEffect(() => {
-    openNow.current = (file) => {
+    openNow.current = (file, line) => {
       const at = known.findIndex((files) => files?.[file]);
       const codebase = codebases?.[at];
       if (codebase)
-        onOpen({
-          codebaseId: codebase.id,
-          path: file.slice(codebaseName(codebase).length + 1),
-        });
+        onOpen(
+          {
+            codebaseId: codebase.id,
+            path: file.slice(codebaseName(codebase).length + 1),
+          },
+          line,
+        );
     };
   });
   const ask = useCallback(
@@ -72,7 +75,7 @@ export function FileLinks({
     return {
       states,
       ask,
-      open: (file) => openNow.current?.(file),
+      open: (file, line) => openNow.current?.(file, line),
     };
   }, [asked, ask, codebases, known, projectId]);
   return <FileLinksContext value={links}>{children}</FileLinksContext>;

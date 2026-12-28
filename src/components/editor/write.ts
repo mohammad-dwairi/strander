@@ -18,8 +18,9 @@ import {
   toMarkdown,
 } from "mdast-util-to-markdown";
 import { Fragment, type Mark, type Node } from "prosemirror-model";
-import { ANSWER } from "../markdown/boxes";
+import { ANSWER, WALKTHROUGH } from "../markdown/boxes";
 import { shownAs } from "../markdown/live";
+import { commentOf, lookIn, type TableLook } from "../markdown/tableLooks";
 import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
 import { isList, marks, nodes } from "./schema";
@@ -72,13 +73,19 @@ const options: Options = {
   // The comment that says what a quote is stands right above it.
   join: [
     (one, other) =>
-      one.type === "html" && one.value === ANSWER && other.type === "blockquote"
+      one.type === "html" &&
+      (other.type === "blockquote"
+        ? one.value === ANSWER
+        : other.type === "list"
+          ? one.value === WALKTHROUGH
+          : other.type === "table" && lookIn(one.value))
         ? 0
         : undefined,
   ],
   extensions: [
     gfmStrikethroughToMarkdown(),
-    gfmTableToMarkdown(),
+    // Another word in one row changes no other row.
+    gfmTableToMarkdown({ tablePipeAlign: false }),
     gfmTaskListItemToMarkdown(),
   ],
   handlers: { text },
@@ -253,6 +260,26 @@ function note({ attrs, content }: Node): Blockquote {
   };
 }
 
+/** A step as the item that it is elsewhere, with its title in a bold line. */
+function step({ content }: Node): ListItem {
+  const [title, ...body] = content.content;
+  const words = inline(title);
+  const line: Paragraph = {
+    type: "paragraph",
+    children: [{ type: "strong", children: words }],
+  };
+  return {
+    type: "listItem",
+    spread: true,
+    children: [
+      ...(words.length > 0 ? [line] : []),
+      ...body
+        .filter((child) => !isNothing(child))
+        .map((child) => block(child) as BlockContent),
+    ],
+  };
+}
+
 function answer({ content }: Node): Blockquote {
   const [question, ...body] = content.content;
   const words = inline(question);
@@ -277,11 +304,20 @@ function block(node: Node): RootContent {
     case nodes.paragraph:
     case nodes.note_title:
     case nodes.question:
+    case nodes.step_title:
       return paragraph(node);
     case nodes.note:
       return note(node);
     case nodes.answer:
       return answer(node);
+    case nodes.walkthrough:
+      return {
+        type: "list",
+        ordered: true,
+        spread: true,
+        start: 1,
+        children: node.content.content.map(step),
+      };
     case nodes.heading: {
       const depth = attrs.level as 1 | 2 | 3 | 4 | 5 | 6;
       return { type: "heading", depth, children: inline(node) };
@@ -306,6 +342,18 @@ function block(node: Node): RootContent {
         meta: attrs.meta as string | null,
         value: node.textContent,
       };
+    case nodes.table:
+      return {
+        type: "table",
+        align: node.child(0).children.map(({ attrs }) => attrs.align as null),
+        children: node.children.map((row) => ({
+          type: "tableRow",
+          children: row.children.map((cell) => ({
+            type: "tableCell",
+            children: inline(cell),
+          })),
+        })),
+      };
     case nodes.rule:
       return { type: "thematicBreak" };
     case nodes.live: {
@@ -321,9 +369,25 @@ function block(node: Node): RootContent {
   }
 }
 
+/** The comment above a block that says what it is. */
+function signAbove({ type, attrs }: Node) {
+  if (type === nodes.answer) return ANSWER;
+  if (type === nodes.walkthrough) return WALKTHROUGH;
+  return attrs.look ? commentOf(attrs.look as TableLook) : undefined;
+}
+
 const signOf = (list: string) => /^\s*(?:([-*+])|\d+([.)]))/.exec(list);
 const bulletOf = (list?: string) =>
   list === undefined ? undefined : (signOf(list)?.[1] ?? signOf(list)?.[2]);
+
+/** Whether two blocks would be one list, if both had the same signs. A walkthrough has its comment before it. */
+const isOneList = (one: Node | undefined, other: Node) =>
+  isList(other) &&
+  (one?.type === other.type ||
+    (one?.type === nodes.walkthrough && other.type === nodes.ordered_list));
+
+/** The text of a walkthrough without the comment above it. */
+const listIn = (text: string) => text.replace(/^\s*<!--.*?-->\s*/s, "");
 
 /** Two lists that follow each other are two only when each has a sign of its own. */
 function other<Sign extends string>(
@@ -378,12 +442,11 @@ export function createWriter(origins: ReadonlyMap<Node, Origin>) {
     const signs = bullet + bulletOrdered;
     const last = made.get(node);
     if (last?.signs === signs) return last.text;
+    const sign = signAbove(node);
     const root: Root = {
       type: "root",
       children: [
-        ...(node.type === nodes.answer
-          ? [{ type: "html", value: ANSWER } as const]
-          : []),
+        ...(sign ? [{ type: "html", value: sign } as const] : []),
         block(node),
       ],
     };
@@ -406,8 +469,9 @@ export function createWriter(origins: ReadonlyMap<Node, Origin>) {
       const next = blocks[place + 1];
       const origin = originOf(node);
       const follows = !!before?.origin && isSame(before.origin.next, node);
-      const isAfterSame = before?.node.type === node.type && isList(node);
-      const signBefore = isAfterSame ? bulletOf(before!.text) : undefined;
+      const signBefore = isOneList(before?.node, node)
+        ? bulletOf(listIn(before!.text))
+        : undefined;
       const isFollowed = !next || isSame(origin?.next, next);
       const canStay =
         origin &&

@@ -5,12 +5,21 @@ import type {
   PhrasingContent,
   Root,
   RootContent,
+  Table,
 } from "mdast";
 import type { Mark, Node } from "prosemirror-model";
-import { type Answer, factsIn, type Note, partsOf } from "../markdown/boxes";
+import {
+  type Answer,
+  factsIn,
+  type Note,
+  partsOf,
+  type Step,
+} from "../markdown/boxes";
 import { isLive } from "../markdown/live";
+import type { TableLook } from "../markdown/tableLooks";
 import { isScreenBreak } from "../markdown/screens";
 import { marks, nodes, schema, taskAttrs } from "./schema";
+import { tableOf } from "./table";
 
 /** Where a block came from, so that one that nobody changed is written back sign for sign. */
 export interface Origin {
@@ -140,10 +149,29 @@ export function open(
     return nodes.list_item.create(taskAttrs(checked), content);
   }
 
-  function block(node: RootContent, isInside: boolean): Node {
+  function table({ align, children }: Table, look?: TableLook) {
+    const width = children[0].children.length;
+    // What stands beside the last column is not drawn, and has no place here.
+    if (children.some((row) => row.children.length > width))
+      throw new NoPlace();
+    return tableOf(
+      children.map((row) =>
+        row.children.map((cell, column) =>
+          nodes.table_cell.create(
+            { align: align?.[column] ?? null },
+            inline(cell.children, [], true),
+          ),
+        ),
+      ),
+      look,
+    );
+  }
+
+  function block(node: RootContent, isInside: boolean, isInStep = false): Node {
     switch (node.type) {
       case "paragraph": {
-        const alone = hasLive && !isInside ? linkAlone(node) : undefined;
+        const isTop = !isInside || isInStep;
+        const alone = hasLive && isTop ? linkAlone(node) : undefined;
         if (alone) return alone;
         return nodes.paragraph.create(
           null,
@@ -173,6 +201,8 @@ export function open(
           { language: node.lang ?? null, meta: node.meta ?? null },
           node.value ? schema.text(node.value) : null,
         );
+      case "table":
+        return table(node);
       case "thematicBreak":
         return nodes.rule.create();
       case "html":
@@ -208,6 +238,17 @@ export function open(
       ...blocks(body, true),
     ]);
 
+  const walkthroughOf = (steps: readonly Step[]) =>
+    nodes.walkthrough.create(
+      null,
+      steps.map(({ title, body }) =>
+        nodes.step.create(null, [
+          nodes.step_title.create(null, inline(title, [], true)),
+          ...body.map((node) => block(node, true, true)),
+        ]),
+      ),
+    );
+
   function answerOf({ question, body }: Answer) {
     // The place where the answer is written is there before anybody wrote one.
     const isOpen = body.length === 1 && factsIn(body[0]) !== undefined;
@@ -218,21 +259,27 @@ export function open(
     ]);
   }
 
-  const top = partsOf(root, text).map(({ node, comment, note, answer }) => {
-    const first = comment ?? node;
-    const source = text.slice(startOfLines(first), end(node));
-    try {
-      const read = note
-        ? noteOf(note)
-        : answer
-          ? answerOf(answer)
-          : block(node, false);
-      return { first, node, source, read };
-    } catch (error) {
-      if (!(error instanceof NoPlace)) throw error;
-      return { first, node, source, read: sourceOf(node, source) };
-    }
-  });
+  const top = partsOf(root, text).map(
+    ({ node, comment, note, answer, steps, look }) => {
+      const first = comment ?? node;
+      const source = text.slice(startOfLines(first), end(node));
+      try {
+        const read = note
+          ? noteOf(note)
+          : answer
+            ? answerOf(answer)
+            : steps
+              ? walkthroughOf(steps)
+              : look
+                ? table(node as Table, look)
+                : block(node, false);
+        return { first, node, source, read };
+      } catch (error) {
+        if (!(error instanceof NoPlace)) throw error;
+        return { first, node, source, read: sourceOf(node, source) };
+      }
+    },
+  );
   const origins = new Map(
     top.map(({ node, source, read }, place): [Node, Origin] => {
       const next = top[place + 1];

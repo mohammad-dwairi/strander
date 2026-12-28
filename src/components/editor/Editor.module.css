@@ -205,6 +205,50 @@
   cursor: text;
 }
 
+/* The cells of a chart are there while somebody writes in them. */
+.table[data-drawn]:not(.open) > :last-child {
+  display: none;
+}
+
+.table[data-drawn].open > .chart {
+  margin-bottom: 1em;
+}
+
+.table[data-drawn] {
+  margin: 1.2em 0;
+}
+
+.table[data-drawn] > :last-child {
+  margin-bottom: 0;
+}
+
+.chart {
+  cursor: text;
+}
+
+.text [data-align="center"] {
+  text-align: center;
+}
+
+.text [data-align="right"] {
+  text-align: end;
+}
+
+.text .table :is(th, td) {
+  min-width: 2.5em;
+}
+
+/* At the upper right corner of a table, in the space above it. */
+.corner {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-100%, -100%);
+}
+
+.surface:not(:focus-within) .corner:not(:has([aria-expanded="true"])) {
+  visibility: hidden;
+}
+
 .live {
   user-select: none;
   white-space: normal;

@@ -51,16 +51,24 @@ function stylesOf(copy: Element) {
       return null;
     }
   };
-  const rules: string[] = [];
-  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets])
-    for (const rule of sheet.cssRules)
-      if (
+  const kept = (rules: CSSRuleList): string[] =>
+    [...rules].flatMap((rule) => {
+      // What applies where there is room for it does so in the copy too.
+      if (rule instanceof CSSContainerRule) {
+        const inner = kept(rule.cssRules);
+        return inner.length > 0
+          ? `@container ${rule.conditionText} {\n${inner.join("\n")}\n}`
+          : [];
+      }
+      const applies =
         rule instanceof CSSStyleRule &&
         !/(^|,\s*)(:root|html|body|\*)|:(hover|focus|active)|data-(hovered|focus)/.test(
           rule.selectorText,
         ) &&
-        has(rule.selectorText)
-      )
-        rules.push(rule.cssText);
-  return rules.join("\n");
+        has(rule.selectorText);
+      return applies ? rule.cssText : [];
+    });
+  return [...document.styleSheets, ...document.adoptedStyleSheets]
+    .flatMap((sheet) => kept(sheet.cssRules))
+    .join("\n");
 }

@@ -99,6 +99,12 @@
   /* The sign of a tip in a text. */
   --tip: #7cc28a;
 
+  /* What is beside each other in a chart, in this order, so that everybody can tell them apart. */
+  --chart-1: #5b86e8;
+  --chart-2: #c77f3c;
+  --chart-3: #1fa081;
+  --chart-4: #9477dc;
+
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
 
@@ -156,6 +162,10 @@
   --paper-light-field: #82796a;
   --paper-light-accent: #2f5fc4;
   --paper-light-tip: #1f6e35;
+  --paper-light-chart-1: #2f62d0;
+  --paper-light-chart-2: #8a490e;
+  --paper-light-chart-3: #0f8a5f;
+  --paper-light-chart-4: #7a4fd0;
   --paper-light-note: #f0dfa0;
   --paper-light-note-line: #94771a;
   --paper-dark: #2b2926;
@@ -168,6 +178,10 @@
   --paper-dark-danger: #ef9280;
   --paper-dark-accent: #7fa8ff;
   --paper-dark-tip: #7cc28a;
+  --paper-dark-chart-1: #5b86e8;
+  --paper-dark-chart-2: #c77f3c;
+  --paper-dark-chart-3: #1fa081;
+  --paper-dark-chart-4: #9477dc;
   --paper-dark-note: #37362e;
   --paper-dark-note-line: #d8bf5e;
   --paper-dark-line: #3f3b35;
@@ -247,6 +261,10 @@
   --announcement-muted: #4f525c;
 
   --tip: #1f6e35;
+  --chart-1: #2f62d0;
+  --chart-2: #8a490e;
+  --chart-3: #0f8a5f;
+  --chart-4: #7a4fd0;
 
   --marker: #d92d20;
 

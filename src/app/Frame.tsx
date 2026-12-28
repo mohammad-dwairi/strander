@@ -431,6 +431,17 @@ export function Frame({
   const openFile = (path: string) =>
     codebase &&
     openItem(codeTabId({ codebaseId: codebase.id, path }), project?.id);
+  /** Opens a file that a text leads to, with the cursor in the line that it names. */
+  const openLinkedFile = ({ codebaseId, path }: CodePlace, line?: number) => {
+    if (!project) return;
+    openItem(codeTabId({ codebaseId, path }), project.id);
+    const place = {
+      workspaceId: workspace.id,
+      projectId: project.id,
+      id: codebaseId,
+    };
+    if (line) void codeFiles.goTo(place, path, { line, at: [0, 0] });
+  };
   const openChanges = (path: string) =>
     codebase &&
     openItem(changesTabId({ codebaseId: codebase.id, path }), project?.id);
@@ -1368,7 +1379,7 @@ export function Frame({
               place={place}
               codebases={project ? codebases.data : undefined}
               writings={writings}
-              onOpenFile={(file) => openItem(codeTabId(file), project?.id)}
+              onOpenFile={openLinkedFile}
               onOpenRecord={openFound}
             >
               <ItemPage place={place} writings={writings} />
@@ -1854,9 +1865,9 @@ export function Frame({
           place={place}
           codebases={project ? codebases.data : undefined}
           writings={writings}
-          onOpenFile={(file) => {
+          onOpenFile={(file, line) => {
             endPresenting();
-            openItem(codeTabId(file), project?.id);
+            openLinkedFile(file, line);
           }}
           onOpenRecord={openFound}
         >

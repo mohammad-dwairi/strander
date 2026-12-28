@@ -79,7 +79,8 @@ const look = EditorView.theme(
       height: "100%",
       color: "var(--code-text)",
       backgroundColor: "var(--code-ground)",
-      fontSize: "13px",
+      // In a text that is presented it grows with the words around it.
+      fontSize: "var(--code-size, 13px)",
     },
     "&.cm-focused": { outline: "none" },
     // Where a click puts the cursor, which is also beside a line and below the last one.

@@ -3,6 +3,7 @@ import type { Board } from "../../ipc/types/Board";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
 import { workOf } from "../trackers/work";
 import {
+  epicsOf,
   partsOfTracker,
   restWords,
   type TrackerView,
@@ -109,5 +110,37 @@ describe("a view of a tracker", () => {
     expect(shown(false, "done")).toEqual([3, 6]);
     expect(viewsOf(workOf(board(false)))).not.toContain("backlog");
     expect(viewsOf(workOf(board(true)))).toContain("backlog");
+  });
+
+  it("should have the epics with work in them, the ones that are done last", () => {
+    const { tracker, sprints } = board(false);
+    const of = (parentId: string, ...columns: string[]) =>
+      columns.map((column, at) => ({
+        ...ticket(Number(`${parentId}${at}`), column, null),
+        parentId,
+      }));
+    const epic = (number: number) => ({
+      ...ticket(number, "to-do", null, "epic"),
+      title: `Epic ${number}`,
+    });
+    const work = (...tickets: object[]) =>
+      workOf({ tracker, sprints, tickets } as unknown as Board);
+
+    const all = epicsOf(
+      work(
+        epic(1),
+        epic(2),
+        epic(3),
+        ...of("1", "done"),
+        ...of("2", "done", "doing"),
+      ),
+    );
+    expect(all.map(({ name, done, count }) => [name, done, count])).toEqual([
+      ["Epic 2", 1, 2],
+      ["Epic 1", 1, 1],
+    ]);
+    expect(epicsOf(work(epic(1), ticket(4, "done", null)))).toEqual([]);
+    expect(viewsOf(work(epic(1)))).toContain("progress");
+    expect(viewsOf(work())).not.toContain("progress");
   });
 });

@@ -8,6 +8,9 @@ import type {
   ShownChange,
 } from "../../components/code/codeEditor";
 import { CodeView } from "../../components/code/CodeView";
+import { afterClosing } from "../../components/code/codeMenu";
+import { copyLink } from "../../components/copyLink";
+import { fileAddress, withLines } from "../../components/markdown/fileLinks";
 import { TextItems } from "../../components/code/TextItems";
 import { Icon } from "../../components/Icon";
 import { ContextMenu, MenuItem, MenuLine } from "../../components/Menu";
@@ -19,8 +22,8 @@ import { errorWords, exactMoment, shortDay } from "../words";
 import { type CodeFiles, type OpenFile, useCodeFiles } from "./codeFiles";
 import { OpenItems } from "./FileMenu";
 import styles from "./FilePage.module.css";
-import { codeTabId, nameOf } from "./places";
-import { useApps } from "./queries";
+import { codebaseName, codeTabId, nameOf } from "./places";
+import { useApps, useCodebases } from "./queries";
 import { useOpenFile } from "./useOpenFile";
 
 export interface FilePageProps {
@@ -68,6 +71,11 @@ export function FilePage({
   const [shown, setShown] = useState<{ change: ShownChange; at: Point }>();
   const [menu, setMenu] = useState<CodeMenu>();
   const { data: apps = [] } = useApps();
+  const { data: codebases = [] } = useCodebases(
+    codebase.workspaceId,
+    codebase.projectId,
+  );
+  const of = codebases.find(({ id }) => id === codebase.id);
   const closeMenu = () => setMenu(undefined);
   const { change, text } = menu ?? {};
 
@@ -117,6 +125,29 @@ export function FilePage({
           onClose={closeMenu}
         >
           {text && <TextItems text={text} onClose={closeMenu} />}
+          {text && of && (
+            <MenuItem
+              icon={<Icon name="link" />}
+              name={
+                text.lines.from === text.lines.to
+                  ? "Copy link to this line"
+                  : "Copy link to these lines"
+              }
+              onAction={afterClosing(closeMenu, () =>
+                copyLink(
+                  nameOf(path),
+                  withLines(fileAddress(`${codebaseName(of)}/${path}`), {
+                    ...text.lines,
+                    // Only what is committed can be compared with later.
+                    commit:
+                      head && before != null && text.isSameAs(before)
+                        ? head
+                        : undefined,
+                  }),
+                ),
+              )}
+            />
+          )}
           {text && before != null && <MenuLine />}
           {change?.rollBack && (
             <MenuItem

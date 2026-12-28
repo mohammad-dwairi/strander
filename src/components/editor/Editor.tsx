@@ -27,6 +27,7 @@ import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
 import { BlockHandle } from "./BlockHandle";
+import { type DrawnTable, TableView } from "./TableView";
 import { NoteView } from "./NoteView";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
@@ -46,8 +47,11 @@ import {
 import { mark } from "./marked";
 import { pluginsFor, slashKey, writeBelow } from "./plugins";
 import { open, type Opened } from "./read";
+import { nodes } from "./schema";
 import { SlashMenu } from "./SlashMenu";
 import { SourceView } from "./SourceView";
+import { cellAt } from "./table";
+import { TableMenu } from "./TableMenu";
 import { createWriter } from "./write";
 
 export interface EditorProps {
@@ -134,8 +138,10 @@ function atPart(
   command: (at: number) => Command,
 ) {
   let found: number | undefined;
-  view.state.doc.forEach((_, at) => {
-    if (view.nodeDOM(at) === place) found = at;
+  // At the top of the text or in a step.
+  view.state.doc.descendants(({ type }, at) => {
+    if (type === nodes.live && view.nodeDOM(at) === place) found = at;
+    return found === undefined;
   });
   if (found !== undefined) command(found)(view.state, view.dispatch);
   view.focus();
@@ -210,7 +216,10 @@ function Surface({
   const [state, setState] = useState(first);
   const [isFull, setFull] = useState(false);
   const [drawings, setDrawings] = useState<
-    ReadonlyMap<HTMLElement, string | LivePart | { icon: IconName }>
+    ReadonlyMap<
+      HTMLElement,
+      string | LivePart | { icon: IconName } | DrawnTable
+    >
   >(new Map());
   const tell = useRef({ onChange, maxLength, isAwaiting });
   useLayoutEffect(() => {
@@ -247,7 +256,7 @@ function Surface({
         });
       const drawPart = (
         place: HTMLElement,
-        part?: LivePart | { icon: IconName },
+        part?: LivePart | { icon: IconName } | DrawnTable,
       ) =>
         setDrawings((before) => {
           const next = new Map(before);
@@ -268,6 +277,15 @@ function Surface({
             new NoteView(node, (place, icon) =>
               drawPart(place, icon && { icon }),
             ),
+          table: (node, view, getPos) =>
+            new TableView(node, drawPart, () => {
+              const at = getPos();
+              if (at === undefined) return;
+              const { doc, tr } = view.state;
+              const inside = Selection.near(doc.resolve(at + 1));
+              view.dispatch(tr.setSelection(inside));
+              view.focus();
+            }),
           source: (node, view, getPos) =>
             new SourceView(node, view, getPos, draw),
         },
@@ -361,11 +379,20 @@ function Surface({
     setOptionsAt({ x: left, y: bottom });
   }
   /** ⇧F10 opens the menu of the link that the cursor is in, or of the part that is selected. */
-  function onKeyDown(event: KeyboardEvent) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const isAsked =
       (event.key === "F10" && event.shiftKey) || event.key === "ContextMenu";
-    if (!view || !live || !isAsked) return;
+    if (!view || !isAsked) return;
     const { selection } = view.state;
+    const isInLink = live && isOwn(linkAt(view.state)?.href);
+    if (cellAt(selection.$from) && !isInLink) {
+      event.preventDefault();
+      event.currentTarget
+        .querySelector<HTMLElement>("[data-text-menu] button")
+        ?.click();
+      return;
+    }
+    if (!live) return;
     if (selection instanceof NodeSelection) {
       const button = (view.nodeDOM(selection.from) as Element).querySelector(
         "[data-part-options]",
@@ -417,6 +444,7 @@ function Surface({
             state={state}
             offer={{ level, hasScreens, hasLive: live !== undefined }}
           />
+          <TableMenu view={view} state={state} />
           <FormatBar view={view} state={state} />
           {link && (
             <LinkMenu
@@ -446,6 +474,8 @@ function Surface({
         createPortal(
           typeof drawing === "string" ? (
             <Markdown text={drawing} level={level} />
+          ) : "table" in drawing ? (
+            drawing.table
           ) : "icon" in drawing ? (
             <Icon name={drawing.icon} />
           ) : (

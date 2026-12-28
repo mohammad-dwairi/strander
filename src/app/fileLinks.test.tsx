@@ -1,11 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
@@ -166,15 +160,13 @@ describe("a link to a file of the code", () => {
     expect(pressable(area)).toBeNull();
   });
 
-  it("should be pressed in a table too, which is drawn", async () => {
+  it("should be pressed in the cell of a table too", async () => {
     text =
       "| Where |\n| - |\n| [Price.java](strander://code/shop/src/my%20shop/Price.java) |";
-    await open();
+    const area = await open();
+    await waitFor(() => expect(pressable(area)?.closest("td")).toBeTruthy());
 
-    const table = await screen.findByRole("table");
-    await user.click(
-      await within(table).findByRole("button", { name: "Price.java" }),
-    );
+    press(pressable(area)!);
 
     await screen.findByRole("textbox", { name: "Price.java" });
   });

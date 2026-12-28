@@ -9,7 +9,9 @@ import {
   verdictIn,
 } from "../markdown/boxes";
 import styles from "./Editor.module.css";
+import { answerIn } from "../markdown/tableLooks";
 import { nodes } from "./schema";
+import { chosenIn } from "./table";
 
 const isEmptyLine = (node?: Node | null) =>
   node?.type === nodes.paragraph && node.content.size === 0;
@@ -108,8 +110,52 @@ function answerLooks(answer: Node, at: number): Decoration[] {
   return looks;
 }
 
+/** What the title of a step without words asks for. */
+function stepLooks(walkthrough: Node, at: number): Decoration[] {
+  const looks: Decoration[] = [];
+  walkthrough.forEach((step, offset) => {
+    const title = step.firstChild!;
+    const titleAt = at + 1 + offset + 1;
+    if (title.content.size === 0)
+      looks.push(
+        Decoration.node(titleAt, titleAt + title.nodeSize, {
+          class: styles.empty,
+          "data-placeholder": "What is this step about?",
+        }),
+      );
+  });
+  return looks;
+}
+
+/** The chosen option of a comparison, and the cells that answer with one word. */
+function comparisonLooks(table: Node, at: number): Decoration[] {
+  const looks: Decoration[] = [];
+  const chosen = chosenIn(table);
+  table.forEach((row, rowAt, place) => {
+    row.forEach((cell, cellAt, column) => {
+      const start = at + 1 + rowAt + 1 + cellAt;
+      if (column === chosen)
+        looks.push(
+          Decoration.node(start, start + cell.nodeSize, { "data-chosen": "" }),
+        );
+      const words = cell.firstChild;
+      const answer =
+        place > 0 && column > 0 && words?.marks.length === 0
+          ? answerIn(words.text!)
+          : undefined;
+      if (answer)
+        looks.push(
+          Decoration.inline(start + 1, start + 1 + answer.length, {
+            "data-says": answer.says,
+          }),
+        );
+    });
+  });
+  return looks;
+}
+
 /**
- * How notes and answers look while they are written: the same as where they are only read. What is large and what is a
+ * How notes, answers and comparisons look while they are written: the same as where they are only read. What is large and what is a
  * fact follows from the words, so there is nothing to choose.
  */
 export const boxLooks = new Plugin({
@@ -120,6 +166,9 @@ export const boxLooks = new Plugin({
         if (node.type === nodes.note)
           looks.push(...noteLooks(node, at, selection.from));
         if (node.type === nodes.answer) looks.push(...answerLooks(node, at));
+        if (node.type === nodes.walkthrough) looks.push(...stepLooks(node, at));
+        if (node.attrs.look === "comparison")
+          looks.push(...comparisonLooks(node, at));
       });
       return looks.length > 0 ? DecorationSet.create(doc, looks) : null;
     },

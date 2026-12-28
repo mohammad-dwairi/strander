@@ -1,6 +1,6 @@
 import type { ColumnMeaning } from "../../ipc/types/ColumnMeaning";
 import type { TicketSummary } from "../../ipc/types/TicketSummary";
-import { isWork, type Work } from "../trackers/work";
+import { isWork, progressOf, type Work } from "../trackers/work";
 
 /** What a document can show of a tracker, as the link says it: `strander://tracker/…?show=open`. */
 const views = {
@@ -9,6 +9,7 @@ const views = {
   done: { name: "Done", none: "Nothing is done yet." },
   bugs: { name: "Open bugs", none: "There is no open bug." },
   backlog: { name: "Backlog", none: "The backlog is empty." },
+  progress: { name: "Progress", none: "There is no epic with work in it." },
 } as const;
 
 export type TrackerView = keyof typeof views;
@@ -33,13 +34,17 @@ export function withView(href: string, view?: TrackerView) {
   return `${before}${before.includes("?") ? "&" : "?"}show=${view}${part}`;
 }
 
+export const noneOf = (view: TrackerView) => views[view].none;
+
 export const viewName = (view?: TrackerView) =>
   view ? views[view].name : "In short";
 
-/** The views that say something about a tracker: without sprints there is no backlog. */
-export const viewsOf = ({ tracker }: Work) =>
+/** The views that say something about a tracker: without sprints there is no backlog, and without epics nothing to compare. */
+export const viewsOf = ({ tracker, epics }: Work) =>
   (Object.keys(views) as TrackerView[]).filter(
-    (view) => view !== "backlog" || tracker.details.usesSprints,
+    (view) =>
+      (view !== "backlog" || tracker.details.usesSprints) &&
+      (view !== "progress" || epics.length > 0),
   );
 
 /** How many tickets a live part has in short, and when the person asked for more. All of them are in the tracker. */
@@ -85,6 +90,26 @@ export function partsOfTracker(work: Work, view?: TrackerView) {
     done: tickets.filter(work.isDone).length,
     count: tickets.length,
   };
+}
+
+/** How far each epic is that has something in it, and what is in none, the ones that are not done first. */
+export function epicsOf(work: Work) {
+  const loose = work.work.filter((ticket) => !work.epicOf(ticket));
+  const epics = [
+    ...work.epics.map((epic) => ({
+      id: epic.id,
+      key: work.keyOf(epic),
+      name: epic.title,
+      ...progressOf(work, work.partsOf(epic)),
+    })),
+    { id: "none", key: "", name: "No epic", ...progressOf(work, loose) },
+  ].filter(({ count }) => count > 0);
+  return epics.length === 1 && loose.length > 0
+    ? []
+    : epics.toSorted(
+        (one, other) =>
+          Number(one.done === one.count) - Number(other.done === other.count),
+      );
 }
 
 /** What a tracker has beside the tickets that are shown, in words, or nothing when these are all. */

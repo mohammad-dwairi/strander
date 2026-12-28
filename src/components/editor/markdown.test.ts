@@ -95,6 +95,29 @@ and one right after.
   |---|
   | 1 |
 
+<!-- comparison -->
+|   | **Keep \`it\` open** | Pool |
+|:--|:-:|--:|
+| Faster | Yes, a \\| b |
+
+<!--chart:bars-->
+| a | b, ms
+| - | -
+| c | 1 | 2 |
+
+<!--walkthrough-->
+1. **It starts *here*.** With a
+   second line.
+
+   [Price.java](strander://code/shop/src/Price.java?at=c0ffee#L18-L23)
+2. **Then**
+   a
+3. nothing bold
+4.
+
+1) another list
+2) of two
+
 [raft]: https://raft.github.io
 [^1]: A note
     of two lines`;
@@ -195,6 +218,29 @@ describe("a link that stands alone", () => {
   });
 });
 
+describe("a table", () => {
+  it("should keep what it is shown as, and the side that each column is on", () => {
+    const { doc } = read(
+      "<!--Chart : Bars-->\n| a | b, ms |\n|:--|--:|\n| c | 1 \\| 2 |\n| d |",
+    );
+    doc.check();
+
+    expect(write(doc)).toBe(
+      "<!-- chart: bars -->\n| a | b, ms |\n| :- | -: |\n| c | 1 \\| 2 |\n| d | |",
+    );
+  });
+
+  it.each([
+    ["a comment that says something else", "<!-- chart: pie -->\n| a |\n| - |"],
+    ["a comment on its own", "<!-- comparison -->\n\na"],
+    ["a row with more cells than names", "| a |\n| - |\n| 1 | 2 |"],
+  ])("should be kept as it was written with %s", (_, text) => {
+    const { doc, origins } = read(text);
+    expect(doc.firstChild!.type.name).toBe("source");
+    expect(createWriter(origins)(doc)).toBe(text);
+  });
+});
+
 describe("a note and an answer", () => {
   const names = (text: string) =>
     read(text).doc.children.map(({ type }) => type.name);
@@ -231,6 +277,46 @@ describe("a note and an answer", () => {
       "paragraph",
       "bullet_list",
     ]);
+  });
+});
+
+describe("a walkthrough", () => {
+  const steps = (text: string) =>
+    read(text).doc.firstChild!.children.map(({ children }) =>
+      children.map((node) => `${node.type.name}: ${node.textContent}`),
+    );
+
+  it("should have a title where a step begins with one", () => {
+    expect(
+      steps(
+        `<!-- walkthrough -->\n1. **A**\n\n   b\n2. **A.** b\n3. **A**\n   b\n4. **a** b\n5. c\n\n   [d](${href})`,
+      ),
+    ).toEqual([
+      ["step_title: A", "paragraph: b"],
+      ["step_title: A.", "paragraph: b"],
+      ["step_title: A", "paragraph: b"],
+      ["step_title: ", "paragraph: a b"],
+      ["step_title: ", "paragraph: c", "live: "],
+    ]);
+  });
+
+  it("should be a numbered list with bold titles in any other program", () => {
+    const { doc } = read(
+      `<!--Walkthrough-->\n1) **A.** b\n2) **C**\n   - d\n\n   [e](${href})\n\n1. f`,
+    );
+    expect(write(doc)).toBe(
+      `<!-- walkthrough -->\n1. **A.**\n\n   b\n\n2. **C**\n\n   - d\n\n   [e](${href})\n\n1) f`,
+    );
+  });
+
+  it.each([
+    ["bullets", "- a"],
+    ["tasks", "1. [ ] a"],
+    ["a list that begins elsewhere", "3. a"],
+    ["nothing", ""],
+  ])("should not be made of %s", (_, list) => {
+    const { doc } = read(`<!-- walkthrough -->\n${list}`);
+    expect(doc.firstChild!.type.name).toBe("source");
   });
 });
 
@@ -288,7 +374,7 @@ describe("what is written", () => {
 
   it("should be read as it was meant, whatever is typed", () => {
     // A small generator, always with the same numbers, so that a failure comes again.
-    let seed = 7;
+    let seed = 11;
     const next = (below: number) => {
       seed = (seed * 48271) % 2147483647;
       return seed % below;
@@ -308,7 +394,7 @@ describe("what is written", () => {
       });
     const block = (depth: number): Node => {
       // Only at the top of a text does a new screen start.
-      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 12);
+      const kind = next(depth > 2 ? 2 : depth > 0 ? 8 : 14);
       const items = () =>
         Array.from({ length: 1 + next(3) }, () =>
           nodes.list_item.create(taskAttrs(pick([null, null, true, false])), [
@@ -330,6 +416,45 @@ describe("what is written", () => {
         return nodes.live.create({ href, words });
       }
       const body = () => [p(line()), ...(next(2) ? [block(depth + 1)] : [])];
+      if (kind === 12) {
+        const width = 1 + next(3);
+        const aligns = Array.from({ length: width }, () =>
+          pick([null, "left", "center", "right"]),
+        );
+        return nodes.table.create(
+          { look: pick([null, "comparison", "bars", "phases"]) },
+          Array.from({ length: 1 + next(3) }, (_, row) =>
+            nodes.table_row.create(
+              null,
+              aligns.map((align) =>
+                nodes.table_cell.create(
+                  { isHead: row === 0, align },
+                  next(4) ? line() : [],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      if (kind === 13)
+        return nodes.walkthrough.create(
+          null,
+          Array.from({ length: 1 + next(3) }, () =>
+            nodes.step.create(null, [
+              nodes.step_title.create(
+                null,
+                [t("a"), ...line()].map((words) =>
+                  words.mark(marks.strong.removeFromSet(words.marks)),
+                ),
+              ),
+              ...Array.from({ length: next(3) }, () =>
+                next(4)
+                  ? block(depth + 1)
+                  : nodes.live.create({ href, words: "Checkout" }),
+              ),
+            ]),
+          ),
+        );
       if (kind === 10)
         return nodes.note.create(
           { kind: pick(["note", "warning"]), fold: pick(["", "-", "+"]) },
@@ -413,6 +538,6 @@ function plain(node: Node): unknown {
           (child[2] as []).length === 0
         ),
     );
-  const { isDone, kind, fold } = node.attrs;
-  return [node.type.name, isDone, kind, fold, children];
+  const { isDone, kind, fold, look } = node.attrs;
+  return [node.type.name, isDone, kind, fold, look, children];
 }

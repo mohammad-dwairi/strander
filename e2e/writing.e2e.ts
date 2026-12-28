@@ -112,4 +112,66 @@ describe("a document that is written in the built app", () => {
       "<!-- answer -->\n> **Does it hold?**\n>\n> Yes. By a margin.\n>\n> - Confidence: high\n\n> [!NOTE]- More\n> Inside\n\n| a |",
     );
   });
+
+  it("should have a walkthrough that is written with Return alone", async () => {
+    const main = $("main");
+    await main.$("p=One leader takes every write.").click();
+    await browser.keys("End");
+    const press = async (keys: readonly string[]) => {
+      for (const key of keys) await browser.keys(key);
+    };
+    await press(["Enter", ..."/walk", "Enter", ..."Ask", "Enter"]);
+    await press([..."The shop asks.", "Enter", "Enter", ..."Answer"]);
+
+    const steps = main.$("ol[aria-label=Walkthrough]");
+    await expect(steps.$$("li")).toBeElementsArrayOfSize(2);
+    await expect(steps.$("div*=Answer")).toBeDisplayed();
+    await main.$("span=Saved").waitForDisplayed();
+    const { details } = (await call("read_item", {
+      workspaceId,
+      projectId,
+      id,
+    })) as { details: { content: { text: string } } };
+    expect(details.content.text).toContain(
+      "takes every write.\n\n<!-- walkthrough -->\n1. **Ask**\n\n   The shop asks.\n\n2. **Answer**\n\n",
+    );
+  });
+
+  it("should have a table that is written in its cells, and shown as a chart", async () => {
+    const main = $("main");
+    const choose = async (name: string) => {
+      const item = $(`.//*[@role="menuitem"][contains(., "${name}")]`);
+      await item.waitForDisplayed();
+      await item.click();
+    };
+    await main.$("td=1").click();
+    await browser.keys("End");
+    await browser.keys("2");
+    await main.$("td=12").waitForDisplayed();
+    await browser.keys(["Shift", "F10"]);
+    await choose("Add column after");
+    // The menu gives the focus back to the cell.
+    await browser.pause(200);
+    await browser.keys("5");
+    await main.$("td=5").waitForDisplayed();
+    await browser.keys(["Shift", "F10"]);
+    await choose("Show as");
+    await choose("Bars");
+
+    await main.$("figure").waitForDisplayed();
+    await expect(main.$("td=12")).toBeDisplayed();
+    await main.$("p=One leader takes every write.").click();
+    await main.$("td=12").waitForDisplayed({ reverse: true });
+    // The number of each bar, beside each other.
+    await expect(main.$("figure")).toHaveText("125");
+    await main.$("span=Saved").waitForDisplayed();
+    const { details } = (await call("read_item", {
+      workspaceId,
+      projectId,
+      id,
+    })) as { details: { content: { text: string } } };
+    expect(details.content.text).toContain(
+      "<!-- chart: bars -->\n| a | |\n| - | - |\n| 12 | 5 |",
+    );
+  });
 });

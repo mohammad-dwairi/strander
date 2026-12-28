@@ -6,12 +6,16 @@ import type {
   PhrasingContent,
   Root,
   RootContent,
+  Table,
 } from "mdast";
 import type { IconName } from "../Icon";
+import type { TableWords } from "./drawTable";
+import { recordAt } from "./recordLinks";
+import { answerIn, isDrawn, lookIn, type TableLook } from "./tableLooks";
 
 /**
- * The parts of a text that stand out: a note, and the answer to a question. Both are a quote to any other program, with a
- * sign in its first line or a comment above it that says what it is, so a text loses nothing there.
+ * The parts of a text that stand out: a note, the answer to a question, and a walkthrough. Any other program shows a quote or
+ * a numbered list, with a sign in its first line or a comment above it that says what it is, so a text loses nothing there.
  */
 export type NoteKind = "note" | "tip" | "important" | "warning" | "caution";
 
@@ -41,19 +45,32 @@ export interface Answer {
   readonly body: readonly RootContent[];
 }
 
+/** One step of a walkthrough. What it says can show code and all else that a line of its own can. */
+export interface Step {
+  readonly title: readonly PhrasingContent[];
+  readonly body: readonly RootContent[];
+}
+
 /** A block at the top of a text, with the comment above it when that belongs to it. */
 export interface Part {
   readonly node: RootContent;
   readonly comment?: RootContent;
   readonly note?: Note;
   readonly answer?: Answer;
+  readonly steps?: readonly Step[];
+  /** What a table is shown as. */
+  readonly look?: TableLook;
 }
 
 export const ANSWER = "<!-- answer -->";
+export const WALKTHROUGH = "<!-- walkthrough -->";
 /** What an answer without one says. */
 export const UNANSWERED = "Not answered yet";
 
 const isAnswerSign = (html: string) => /^<!--\s*answer\s*-->$/i.test(html);
+
+const isWalkthroughSign = (html: string) =>
+  /^<!--\s*walkthrough\s*-->$/i.test(html);
 
 const NOTE =
   /^\[!(note|tip|important|warning|caution)\]([-+]?)(?:[ \t]+|(?=\n)|$)/i;
@@ -103,13 +120,45 @@ function noteIn({ children }: Blockquote, text: string): Note | undefined {
 }
 
 /** The question of an answer is its first line, when all of that is bold. */
-function answerIn({ children }: Blockquote): Answer {
+function answerOf({ children }: Blockquote): Answer {
   const [first, ...rest] = children;
   const line = first?.type === "paragraph" ? first.children : [];
   const [question, ...others] = line;
   return question?.type === "strong" && others.length === 0
     ? { question: question.children, body: rest }
     : { question: [], body: children };
+}
+
+/** The title of a step is the bold start of its first line, when that ends there or is a sentence. */
+function stepOf({ children }: ListItem): Step {
+  const [first, ...rest] = children;
+  const none = { title: [], body: children };
+  if (first?.type !== "paragraph") return none;
+  const [title, next, ...others] = first.children;
+  if (title?.type !== "strong") return none;
+  if (!next) return { title: title.children, body: rest };
+  const isBreak = next.type === "break";
+  const [blank] = (next.type === "text" && /^\s+/.exec(next.value)) || [""];
+  const isSentence = /[.:!?]$/.test(plainWords(title)) && blank !== "";
+  if (!isBreak && !blank.includes("\n") && !isSentence) return none;
+  const start =
+    next.type === "text" ? words(next.value.slice(blank.length)) : [];
+  const line: Paragraph = {
+    type: "paragraph",
+    children: [...start, ...others],
+  };
+  return {
+    title: title.children,
+    body: line.children.length > 0 ? [line, ...rest] : rest,
+  };
+}
+
+/** The steps of a numbered list. One that begins elsewhere, or has tasks, stays a list. */
+function stepsIn({ ordered, start, children }: List) {
+  const isPlain = children.every(({ checked }) => typeof checked !== "boolean");
+  return ordered && (start ?? 1) === 1 && isPlain
+    ? children.map(stepOf)
+    : undefined;
 }
 
 /** The blocks at the top of a text. Only there is something a note or an answer. */
@@ -123,7 +172,22 @@ export function partsOf({ children }: Root, text: string): readonly Part[] {
       isAnswerSign(node.value.trim()) &&
       next?.type === "blockquote"
     ) {
-      parts.push({ node: next, comment: node, answer: answerIn(next) });
+      parts.push({ node: next, comment: node, answer: answerOf(next) });
+      at += 1;
+    } else if (
+      node.type === "html" &&
+      next?.type === "table" &&
+      lookIn(node.value)
+    ) {
+      parts.push({ node: next, comment: node, look: lookIn(node.value) });
+      at += 1;
+    } else if (
+      node.type === "html" &&
+      isWalkthroughSign(node.value.trim()) &&
+      next?.type === "list" &&
+      stepsIn(next)
+    ) {
+      parts.push({ node: next, comment: node, steps: stepsIn(next) });
       at += 1;
     } else
       parts.push({
@@ -257,9 +321,89 @@ function drawnAnswer({ question, body }: Answer) {
   );
 }
 
-/** Puts the notes and the answers of a text into its tree as what they are drawn with. */
+/** The words of a cell or of anything else, without what marks them. */
+const plainWords = (node: {
+  value?: string;
+  children?: readonly object[];
+}): string => node.value ?? node.children?.map(plainWords).join("") ?? "";
+
+/** Which column of a comparison is chosen: the one whose name is bold. */
+export const isBoldAlone = (cell?: { children: readonly PhrasingContent[] }) =>
+  cell?.children.length === 1 && cell.children[0].type === "strong";
+
+function drawnComparison(table: Table): RootContent {
+  const chosen = table.children[0].children.findIndex(isBoldAlone);
+  const rows = table.children.map((row, at) => ({
+    ...row,
+    children: row.children.map((cell, column) => {
+      const [first, ...rest] = cell.children;
+      const answer =
+        at > 0 && column > 0 && first?.type === "text"
+          ? answerIn(first.value)
+          : undefined;
+      const children = answer
+        ? [
+            element(
+              "span",
+              { dataSays: answer.says },
+              words((first as { value: string }).value.slice(0, answer.length)),
+            ),
+            ...words((first as { value: string }).value.slice(answer.length)),
+            ...rest,
+          ]
+        : cell.children;
+      const hProperties = column === chosen ? { dataChosen: "" } : {};
+      return { ...cell, data: { hProperties }, children };
+    }),
+  }));
+  return {
+    ...table,
+    data: { hProperties: { dataComparison: "" } },
+    children: rows,
+  } as unknown as RootContent;
+}
+
+function drawnTable(table: Table, look: TableLook) {
+  if (!isDrawn(look)) return drawnComparison(table);
+  const words: TableWords = {
+    rows: table.children.map(({ children }) =>
+      children.map((cell) => plainWords(cell as { value?: string })),
+    ),
+    hrefs: table.children.slice(1).map(({ children }) =>
+      children
+        .flatMap((cell) => cell.children)
+        .map((one) => (one.type === "link" ? one.url : undefined))
+        .find(recordAt),
+    ),
+  };
+  // Whoever draws it shows the table when what is in it cannot be drawn.
+  return element(
+    "figure",
+    { dataLook: look, dataWords: JSON.stringify(words) },
+    [table],
+  );
+}
+
+const drawnSteps = (steps: readonly Step[]) =>
+  element(
+    "ol",
+    { dataSteps: "" },
+    steps.map(({ title, body }) =>
+      element("li", {}, [
+        ...(title.length > 0 ? [element("div", { dataTitle: "" }, title)] : []),
+        ...body,
+      ]),
+    ),
+  );
+
+/** Puts the notes, the answers, the walkthroughs and the looks of the tables of a text into its tree as what they are drawn with. */
 export function drawBoxes(tree: Root, text: string) {
-  tree.children = partsOf(tree, text).map(({ node, note, answer }) =>
-    note ? drawnNote(note) : answer ? drawnAnswer(answer) : node,
+  tree.children = partsOf(tree, text).map(
+    ({ node, note, answer, steps, look }) => {
+      if (note) return drawnNote(note);
+      if (answer) return drawnAnswer(answer);
+      if (steps) return drawnSteps(steps);
+      return look ? drawnTable(node as Table, look) : node;
+    },
   ) as RootContent[];
 }

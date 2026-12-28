@@ -13,6 +13,7 @@ export class LiveView implements NodeView {
   ) {
     this.dom.className = styles.live;
     this.dom.contentEditable = "false";
+    this.dom.dataset.part = "";
     draw(this.dom, node.attrs as LivePart);
   }
 

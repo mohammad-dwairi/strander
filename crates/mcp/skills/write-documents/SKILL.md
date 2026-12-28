@@ -11,14 +11,16 @@ explains or records something. A canvas shows how things fit together. A page of
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
-   name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out: see below.
+   name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
+   a table can be a comparison, a chart or a plan over time, and a numbered list a walkthrough: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
    - Mermaid is drawn in a text only as a sequence diagram, in a block of code with the language mermaid. Put any other diagram on a
      canvas with `create_canvas`, and join the two with `link`.
 5. Link to a file of the code with [Price.java](strander://code/shop/src/Price.java). `get_context` says what the links of the
-   codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It is to a whole file.
+   codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It can name
+   lines of it, which Strander then follows: see the walkthrough below.
    Link to what is in Strander too, and show it as it is now: see below.
 6. Change a part of a text with `replace` in `change_document`, which leaves the rest as the person wrote it. Read the text first and
    name its `revision`. When that is refused, somebody wrote meanwhile: read it again.
@@ -58,6 +60,70 @@ A note is beside the text: something that a reader has to know and that would ho
 - Two or three in a document are read, and ten are not. What the text is about is no note.
 - Both stand at the top of the text, and not in a list or in a quote.
 
+## Show numbers, options and phases out of a table
+
+One comment right above a table says what it is shown as. The table stays what it is, and the person writes in its cells.
+
+    <!-- comparison -->
+    | | **Keep it open** | A pool |
+    | --- | --- | --- |
+    | Faster | Yes, by 180 ms | Yes |
+    | Works with two banks | Yes | No, one only |
+    | Work | Two days | A week |
+
+- **comparison** is for options beside each other: one column each, and a row for each question that decides. The bold name is the option
+  that was chosen: one at most, and none while it is open. A cell that begins with Yes, No or Partly gets a sign.
+
+      <!-- chart: bars -->
+      | Step | Now, ms | Before, ms |
+      | --- | --- | --- |
+      | Connect | 12 | 180 |
+      | Book | 420 | 480 |
+
+- **chart: bars** compares things, and **chart: line** shows how something went over time, with a row for each moment. The first column has the
+  names, and each other one is a row of numbers, four at most. What stands behind a comma in its name is the unit.
+- **chart: numbers** shows a few key numbers in large letters: a row for each, with the columns "Now" and, if you know it, "Before". Three or
+  four are enough. Here the unit belongs to the name of the row, such as "Payment, ms".
+- **phases** shows a plan over time, with a row for each phase. Its days are written like 2027-01-12, and the last column links to the work,
+  which is an epic in most cases, or a tracker or a ticket:
+
+      <!-- phases -->
+      | Phase | From | To | Work |
+      | --- | --- | --- | --- |
+      | Measure | 2027-01-12 | 2027-01-22 | [Measure the checkout](strander://ticket/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01) |
+
+  Strander says by itself what is done, under way or late, out of that work. So never write it down, and create the epic first with
+  `create_ticket` if there is none.
+- Write only numbers that you measured or read, and say below the chart where they are from. Different units go into different charts.
+- What a chart cannot show, such as a cell without a number in a line of key numbers, stays a table.
+- All of them stand at the top of the text, and not in a list or in a quote.
+
+## Lead somebody through the code
+
+A walkthrough explains how something works, step by step, each with the code that it is about. It is a numbered list below one comment.
+Take it for how a request goes through the code, for a change that others should understand, or for what somebody new has to know.
+
+    <!-- walkthrough -->
+    1. **The shop asks for the price**
+
+       One request for each article, one after another. With forty articles that is most of the time.
+
+       [Price.java](strander://code/shop/src/Price.java?at=4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345#L18-L23)
+
+    2. **The bank answers in any order**
+
+       So the sum is made only when all of them are there.
+
+- A step begins with a bold title. Below it, three spaces in, stand a few sentences and what it shows, with a blank line between them.
+- A link that is alone in its paragraph is a card there too: lines of a file, a canvas, a tracker or another document. One for each step
+  stands beside its words in a wide window.
+- **#L18-L23** at the end of a link to a file are its lines, and #L18 is one. Show the 5 to 25 lines that the step is about and never paste
+  them. **?at=** has the whole hash of the commit in which you counted them, which git rev-parse HEAD says. With it Strander finds the lines
+  again when the code moves, and tells the reader when they changed since. Leave it out when the file has changes that are not committed.
+- When you are asked to bring one up to date, read the lines as they are now, correct the words, and then name the new commit and lines.
+- Three to eight steps are read to the end. Say why something is so, because the code says what it does.
+- It stands at the top of the text, and not in a list or in a quote. Steps that somebody has to do are a task list or tickets instead.
+
 ## Show what is in Strander
 
 A link can lead to what is kept there: strander://item/ID for a plan, a document or a canvas, strander://tracker/ID,
@@ -68,9 +134,9 @@ of what it leads to.
 - **Alone in its paragraph** it is a card that shows what it leads to, as that is by then: the open tickets of a tracker, the drawing
   of a canvas, the start of a document or a file. With ?as=link at the end of its address it stays a link there too, and with ?as=card it is
   a small card with the name alone.
-- In a list, a table or a quote there are no cards.
+- In a list, a table or a quote there are no cards, but in the steps of a walkthrough there are.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
-  The others are ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
+  The others are ?show=progress, with how far each epic is, ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
 
 Use a card where the reader has to see the thing to follow the text, and one for each thing. Never copy tickets, a diagram or code into
 a text when a card can show them: the copy is wrong tomorrow. One good example:
@@ -88,7 +154,7 @@ a text when a card can show them: the copy is wrong tomorrow. One good example:
 ## Make a page of HTML
 
 The person sees a page as one finished thing and never its code. Take one with `create_page` when the layout itself says something: a
-comparison side by side, a chart, a report of one screen. For a text that the person goes on writing, take a document, and show the
+drawing with labels, a report of one screen. A comparison or a chart alone is a table in a document. For a text that the person goes on writing, take a document, and show the
 page in it with a link that stands alone: they cannot write in a page, only you can change it.
 
 1. Write what stands in the body, and one <style> at its start. It begins well by itself: Strander's typefaces, its sizes and its

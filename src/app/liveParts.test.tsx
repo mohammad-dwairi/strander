@@ -16,6 +16,7 @@ import {
 } from "../components/appearance";
 import type { CodeFilePlaces } from "../ipc/types/CodeFilePlaces";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
+import type { GitState } from "../ipc/types/GitState";
 import type { FoundRecord } from "../ipc/types/FoundRecord";
 import type { CopyToSave } from "../ipc/types/CopyToSave";
 import type { ItemChange } from "../ipc/types/ItemChange";
@@ -132,6 +133,11 @@ let files: string[];
 let linked: unknown[];
 let saved: ItemChange[];
 let copied: CopyToSave | undefined;
+let inEpic: unknown[];
+/** What a file says on the disk, where it is not made up, and what it said in a commit. */
+let onDisk: string | undefined;
+let inCommit: string | null;
+let gitState: Partial<GitState> | null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -139,6 +145,10 @@ beforeEach(() => {
   files = [PRICE, "src/PriceList.java"];
   saved = [];
   copied = undefined;
+  inEpic = [];
+  onDisk = undefined;
+  inCommit = null;
+  gitState = null;
   linked = [codebase];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
@@ -166,6 +176,7 @@ beforeEach(() => {
             ticket(1, "Retry a payment", "todo"),
             ticket(2, "Show the fee", "doing"),
             ticket(3, "Take cards", "done"),
+            ...inEpic,
           ],
         };
       case "look_up_record":
@@ -198,7 +209,9 @@ beforeEach(() => {
       case "list_apps":
         return [];
       case "read_git_state":
-        return null;
+        return gitState;
+      case "read_commit_file":
+        return { before: null, after: inCommit };
       case "list_codebases":
         return linked;
       case "read_item":
@@ -246,7 +259,7 @@ beforeEach(() => {
         };
       case "read_code_file": {
         const { path } = args as CodeFileRead;
-        return { text: `// ${path}\n`, stamp: "1", canWrite: true };
+        return { text: onDisk ?? `// ${path}\n`, stamp: "1", canWrite: true };
       }
     }
   });
@@ -323,6 +336,51 @@ describe("a link that stands alone", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent),
     ).toEqual(["PAY-2Show the feeIn progress"]);
+  });
+
+  it("should show how far each epic of a tracker is", async () => {
+    inEpic = [
+      { ...ticket(4, "Pay faster", "todo"), kind: "epic" },
+      { ...ticket(5, "Keep it open", "done"), parentId: id("f04") },
+      { ...ticket(6, "Ask once", "todo"), parentId: id("f04") },
+    ];
+    text = `Before\n\n[Pay](${TRACKER}?show=progress)`;
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Payments" });
+    await within(part).findByText("Pay faster");
+    expect(
+      within(part)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["PAY-4Pay faster1 of 2", "No epic1 of 3"]);
+  });
+
+  it("should say in a plan how far the work of each phase is, and open it", async () => {
+    records.push(
+      found(id("f04"), "Pay faster", {
+        type: "ticket",
+        kind: "epic",
+        name: "PAY-4",
+        trackerId: tracker.id,
+      }),
+    );
+    inEpic = [
+      { ...ticket(4, "Pay faster", "todo"), kind: "epic" },
+      { ...ticket(5, "Keep it open", "done"), parentId: id("f04") },
+      { ...ticket(6, "Ask once", "todo"), parentId: id("f04") },
+    ];
+    text = `Before\n\n<!-- phases -->\n| Phase | From | To | Work |\n| - | - | - | - |\n| Build | 2020-01-01 | 2020-02-01 | [x](strander://ticket/${id("f04")}) |\n| Gone | 2020-01-01 | 2020-02-01 | [x](strander://ticket/${id("f0f")}) |`;
+    await open();
+
+    const link = await screen.findByRole("button", { name: "PAY-4" });
+    const plan = link.closest("figure")!;
+    expect(plan.textContent).toMatch(/Build\d+ days latePAY-4 · 1 of 2 done/);
+    expect(plan.textContent).toMatch(/Gone1 Jan to 1 Feb$/);
+    await user.click(link);
+    await screen.findByRole("button", { name: /^Close .*PAY-4/ });
+    expect(saved).toEqual([]);
+    records.pop();
   });
 
   it("should show what an item says, whose own links are only links", async () => {
@@ -463,6 +521,91 @@ describe("a link that stands alone", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Preview" }));
     await screen.findByRole("region", { name: "Load test" });
     await saves(`[Load test](${OTHER})`);
+  });
+});
+
+describe("a link to some lines of a file", () => {
+  const was = "a".repeat(40);
+  const head = "b".repeat(40);
+  const link = (at: string, lines: string) =>
+    `[Price.java](strander://code/shop/src/Price.java?at=${at}#${lines})`;
+  const step = (link: string) =>
+    `<!-- walkthrough -->\n1. **It asks**\n\n   ${link}`;
+  const shown = async (words: string) => {
+    const part = await screen.findByRole("region", { name: "Price.java" });
+    await waitFor(() => expect(part.textContent).toContain(words));
+    return {
+      part,
+      lines: [...part.querySelectorAll(".cm-line")].map(
+        (line) => line.textContent,
+      ),
+    };
+  };
+  const clean = { head, changes: [], isCut: false };
+
+  it("should show them where they are by now, in a step of a walkthrough", async () => {
+    inCommit = "one\ntwo\nthree\nfour\n";
+    onDisk = "new\nmore\none\ntwo\nthree\nfour\n";
+    text = step(link(was, "L2-L3"));
+    await open();
+
+    const { part, lines } = await shown("three");
+    expect(lines).toEqual(["two", "three"]);
+    expect(part.closest("li")!.textContent).toContain("It asks");
+    expect(part.textContent).not.toContain("Changed since");
+    expect(saved).toEqual([]);
+  });
+
+  it("should say that they changed, show how, and take it that the text is still right", async () => {
+    inCommit = "one\ntwo\nthree\n";
+    onDisk = "new\none\n2\nthree\n";
+    gitState = clean;
+    text = step(link(was, "L2-L3"));
+    await open();
+
+    const { part, lines } = await shown("Changed since this was written");
+    expect(lines).toEqual(["2", "three"]);
+    await user.click(
+      within(part).getByRole("button", { name: "Show changes" }),
+    );
+    expect((await shown("two")).lines).toEqual(["two", "2", "three"]);
+    await user.click(
+      await within(part).findByRole("button", {
+        name: "The text is still right",
+      }),
+    );
+    await saves(
+      `<!-- walkthrough -->\n1. **It asks**\n\n   ${link(head, "L3-L4")}`,
+    );
+  });
+
+  it("should wait with that until the file is committed", async () => {
+    inCommit = "one\n";
+    onDisk = "1\n";
+    gitState = { ...clean, changes: [{ path: PRICE, kind: "modified" }] };
+    text = link(was, "L1");
+    await open();
+
+    const { part } = await shown("Not committed yet");
+    expect(
+      within(part).queryByRole("button", { name: "The text is still right" }),
+    ).toBeNull();
+  });
+
+  it("should say that the lines are gone, or that nobody knows the commit", async () => {
+    inCommit = "one\ntwo\nthree\n";
+    onDisk = "one\nthree\n";
+    text = link(was, "L2");
+    await open();
+    await shown("These lines are gone since this was written");
+  });
+
+  it("should show the lines with these numbers when the commit is not there", async () => {
+    onDisk = "one\ntwo\n";
+    text = link(was, "L2");
+    await open();
+    const { lines } = await shown("is not in this repository");
+    expect(lines).toEqual(["two"]);
   });
 });
 
@@ -635,6 +778,27 @@ describe("the choice of what to link to", () => {
 });
 
 describe("a copy for others", () => {
+  it("should keep what a step shows in that step", async () => {
+    text = `<!-- walkthrough -->\n1. **A**\n\n   [Pay](${TRACKER})\n\n   b\n2. **C**\n\n   [Price.java](strander://code/shop/src/Price.java#L1)`;
+    await open();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Save a copy…" }),
+    );
+    const view = await screen.findByRole("dialog", { name: "Save a copy" });
+    await within(view).findByRole("checkbox", { name: "Price.java" });
+    await user.click(within(view).getByRole("radio", { name: /^Markdown/ }));
+    await user.click(
+      within(view).getByRole("button", { name: "Save Markdown…" }),
+    );
+
+    await waitFor(() => expect(copied).toBeDefined());
+    const lines = (copied!.copy as { text: string }).text.split("\n");
+    expect(lines).toContain("   > - PAY-2 Show the fee (In progress)");
+    expect(lines).toContain("   b");
+    expect(lines.slice(-2)).toEqual(["2. **C**", ""]);
+  });
+
   it("should have what the document shows but code, until the person says so", async () => {
     text = `See [it](${OTHER}).\n\n[Pay](${TRACKER})\n\n[Price.java](strander://code/shop/src/Price.java)\n\nAfter`;
     await open();

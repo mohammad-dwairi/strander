@@ -67,6 +67,26 @@ export const hostileSamples: readonly HostileSample[] = [
     words: `<img src="x" onerror="${act}">Not answered yet`,
   },
   {
+    name: "a comparison with a handler",
+    text: `<!-- comparison -->\n| | **<img src="x" onerror="${act}">** |\n| - | - |\n| a | Yes |`,
+    words: `<img src="x" onerror="${act}">aYes`,
+  },
+  {
+    name: "a walkthrough with a handler",
+    text: `<!-- walkthrough -->\n1. **<img src="x" onerror="${act}">**\n\n   <img src="x" onerror="${act}">`,
+    words: `<img src="x" onerror="${act}"><img src="x" onerror="${act}">`,
+  },
+  {
+    name: "a chart with a handler and a style",
+    text: `<!-- chart: bars -->\n| | b, <img src="x" onerror="${act}"> |\n| - | - |\n| a;background:url(//web.invalid) | 1;background:url(//web.invalid) |`,
+    words: `a;background:url(//web.invalid)1 <img src="x" onerror="${act}">`,
+  },
+  {
+    name: "phases with a handler and an address",
+    text: `<!-- phases -->\n| Phase | From | To | Work |\n| - | - | - | - |\n| <img src="x" onerror="${act}"> | 2020-01-01 | 2020-01-31 | [a](javascript:window.hostile=true) |`,
+    words: `January<img src="x" onerror="${act}">1 Jan to 31 Jan`,
+  },
+  {
     name: "a class of the app in the language of code",
     text: "```js&#32;foreign\ncode\n```",
     words: "code",

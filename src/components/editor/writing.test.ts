@@ -3,10 +3,19 @@ import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, it } from "vitest";
 import { readSyntax } from "../markdown/tree";
 import { gapsFor, unitAt } from "./blocks";
-import { moveTo } from "./commands";
+import { moveTo, putLink, turnInto } from "./commands";
 import type { Level } from "./kinds";
-import { clipboardText, pluginsFor } from "./plugins";
+import { clipboardText, pluginsFor, writeBelow } from "./plugins";
 import { open } from "./read";
+import { toNumbers } from "./steps";
+import {
+  addColumn,
+  addRow,
+  chooseColumn,
+  moveColumn,
+  removeColumn,
+  removeRow,
+} from "./table";
 import { createWriter } from "./write";
 
 let view: EditorView;
@@ -89,6 +98,16 @@ function select(words: string) {
     );
   });
 }
+
+/** Pastes as a person does, and says whether Strander took it. */
+const paste = (data: Record<string, string>) => {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    clipboardData: { getData: (type: string) => data[type] ?? "" },
+  });
+  view.dom.dispatchEvent(event);
+  return event.defaultPrevented;
+};
 
 afterEach(() => {
   view.destroy();
@@ -252,7 +271,7 @@ describe("keys", () => {
     expect(now()).toBe("a\n\n- c\n\nb");
   });
 
-  it("should reach the Markdown of a table, and leave it", () => {
+  it("should leave a table below its last row", () => {
     start("| a |\n| - |\n| 1 |");
     type("{ArrowDown}b");
     expect(now()).toBe("| a |\n| - |\n| 1 |\n\nb");
@@ -304,15 +323,6 @@ describe("a block that is dragged", () => {
 });
 
 describe("the clipboard", () => {
-  const paste = (data: Record<string, string>) => {
-    const event = new Event("paste", { bubbles: true, cancelable: true });
-    Object.assign(event, {
-      clipboardData: { getData: (type: string) => data[type] ?? "" },
-    });
-    view.dom.dispatchEvent(event);
-    return event.defaultPrevented;
-  };
-
   it("should be read as Markdown, and never as HTML", () => {
     start("a^");
     const isTaken = paste({
@@ -357,6 +367,234 @@ describe("the clipboard", () => {
     expect(clipboardText(doc.slice(0, doc.content.size))).toBe(all);
     select("b");
     expect(clipboardText(view.state.selection.content())).toBe("b");
+  });
+});
+
+describe("a table", () => {
+  const table = "| a | b |\n| - | - |\n| c | d |";
+
+  it.each([
+    ["Tab goes on", "a^", "{Tab}x", "| a | bx |\n| - | - |\n| c | d |"],
+    ["and back", "c^", "{Shift-Tab}x", "| a | bx |\n| - | - |\n| c | d |"],
+    ["and adds a row at the end", "d^", "{Tab}x", `${table}\n| x | |`],
+    ["Return goes down", "b^", "{Enter}x", "| a | b |\n| - | - |\n| c | dx |"],
+    ["and adds a row there", "d^", "{Enter}x", `${table}\n| | x |`],
+    [
+      "and leaves it from an empty one",
+      "d^",
+      "{Enter}{Enter}x",
+      `${table}\n\nx`,
+    ],
+  ])("should be written in with the keys: %s", (_, at, keys, text) => {
+    start(table.replace(at[0], at));
+    type(keys);
+    expect(now()).toBe(text);
+  });
+
+  it.each([
+    ["row", "c^", addRow(0), "| a | b |\n| - | - |\n| | |\n| c | d |"],
+    ["column", "c^", addColumn(1), "| a | | b |\n| - | - | - |\n| c | | d |"],
+    [
+      "no row above the names",
+      "a^",
+      addRow(0),
+      "| a | b |\n| - | - |\n| | |\n| c | d |",
+    ],
+    ["less a row", "c^", removeRow, "| a | b |\n| - | - |"],
+    ["less a column", "c^", removeColumn, "| b |\n| - |\n| d |"],
+    ["moved", "c^", moveColumn(1), "| b | a |\n| - | - |\n| d | c |"],
+    ["chosen", "d^", chooseColumn, "| a | **b** |\n| - | - |\n| c | d |"],
+  ])("should be changed: %s", (_, at, command, text) => {
+    start(table.replace(at[0], at));
+    command(view.state, view.dispatch);
+    expect(now()).toBe(text);
+  });
+
+  it("should have one chosen option at most, and take the choice back", () => {
+    start("| | **a^** | b *c* |\n| - | - | - |");
+    chooseColumn(view.state, view.dispatch);
+    expect(now()).toBe("| | a | b *c* |\n| - | - | - |");
+    type("{Tab}");
+    chooseColumn(view.state, view.dispatch);
+    type("{Shift-Tab}");
+    chooseColumn(view.state, view.dispatch);
+    expect(now()).toBe("| | **a** | b *c* |\n| - | - | - |");
+  });
+
+  it("should keep its cells when what is in several is deleted or typed over", () => {
+    const all = (keys: string) => {
+      start(table);
+      const { doc, tr } = view.state;
+      const ends = [1, doc.firstChild!.nodeSize - 1] as const;
+      const [from, to] = ends.map(
+        (at, end) => TextSelection.near(doc.resolve(at), end ? -1 : 1).from,
+      );
+      view.dispatch(tr.setSelection(TextSelection.create(doc, from, to)));
+      type(keys);
+      return now();
+    };
+    const empty = "| | |\n| - | - |\n| | |";
+    expect(all("{Backspace}")).toBe(empty);
+    view.destroy();
+    expect(all("{Delete}")).toBe(empty);
+    view.destroy();
+    expect(all("x")).toBe("| x | |\n| - | - |\n| | |");
+  });
+
+  it("should take the cells of a spreadsheet, and words as one line", () => {
+    start(table.replace("d", "d^"));
+    paste({ "text/plain": "1\t2\n3\t4\n" });
+    expect(now()).toBe(
+      "| a | b | |\n| - | - | - |\n| c | 1 | 2 |\n| | 3 | 4 |",
+    );
+    view.destroy();
+
+    start(table.replace("d", "d^"));
+    paste({ "text/plain": "1\n\n- 2" });
+    expect(now()).toBe("| a | b |\n| - | - |\n| c | d1 - 2 |");
+    view.destroy();
+
+    start("");
+    paste({ "text/plain": "a\tb\nc\td" });
+    expect(now()).toBe(table);
+    view.destroy();
+
+    // Code is no table.
+    start("");
+    paste({ "text/plain": "\ta\n\tb" });
+    expect(view.state.doc.firstChild!.type.name).not.toBe("table");
+  });
+
+  it("should give its cells to a spreadsheet", () => {
+    start(table);
+    const { doc } = view.state;
+    expect(clipboardText(doc.slice(2, doc.firstChild!.nodeSize - 2))).toBe(
+      "a\tb\nc\td",
+    );
+  });
+
+  it("should be made with /, and as a chart of numbers that are there", () => {
+    start("one^");
+    type("{Enter}/chart{Enter}");
+    expect(now()).toBe(
+      "one\n\n<!-- chart: bars -->\n| Name | Number |\n| - | - |\n| First | 3 |\n| Second | 5 |\n| Third | 4 |",
+    );
+    view.dispatch(view.state.tr.setNodeAttribute(5, "look", "comparison"));
+    expect(now()).toContain("one\n\n<!-- comparison -->\n| Name |");
+  });
+});
+
+describe("a walkthrough", () => {
+  const sign = "<!-- walkthrough -->\n";
+
+  it("should be written from step to step with Return alone", () => {
+    start("");
+    type("/walk{Enter}Ask{Enter}The shop asks.{Enter}Twice.{Enter}{Enter}");
+    type("Answer{Enter}{Enter}{Enter}{Enter}The end.");
+    expect(now()).toBe(
+      `${sign}1. **Ask**\n\n   The shop asks.\n\n   Twice.\n\n2. **Answer**\n\nThe end.`,
+    );
+  });
+
+  it("should be made of a line and of a list, and be a list again", () => {
+    start("one^");
+    turnInto.walkthrough(view.state, view.dispatch);
+    type("!");
+    expect(now()).toBe(`${sign}1. **one!**`);
+    view.destroy();
+
+    start("- one^\n- **two**\n  - three");
+    turnInto.walkthrough(view.state, view.dispatch);
+    type("!");
+    expect(now()).toBe(`${sign}1. **one!**\n\n2. **two**\n\n   - three`);
+    toNumbers(2)(view.state, view.dispatch);
+    expect(now()).toBe("1. one!\n\n2. two\n   - three");
+    view.destroy();
+
+    start("- [ ] one^");
+    expect(turnInto.walkthrough(view.state)).toBe(false);
+  });
+
+  it("should lose no word to Backspace at the start of a title", () => {
+    const at = (word: string) => {
+      view.state.doc.descendants((node, place) => {
+        if (node.isText && node.text === word)
+          view.dispatch(
+            view.state.tr.setSelection(
+              TextSelection.create(view.state.doc, place),
+            ),
+          );
+      });
+    };
+    start(`${sign}1. **one**\n\n   a\n2. **two**\n\n   b`);
+    at("two");
+    type("{Backspace}");
+    expect(now()).toBe(`${sign}1. **one**\n\n   a\n\n   two\n\n   b`);
+    at("one");
+    type("{Backspace}");
+    expect(now()).toBe("one\n\na\n\ntwo\n\nb");
+    view.destroy();
+
+    start(`${sign}1. **one**\n2. **two**`);
+    at("one");
+    type("{Backspace}x");
+    expect(now()).toBe(`xone\n\n${sign}1. **two**`);
+    view.destroy();
+
+    // One without words goes away.
+    start(`${sign}1. **one**\n2.\n3. **two**`);
+    at("two");
+    type("{ArrowLeft}");
+    const { doc, tr } = view.state;
+    const second = 1 + doc.firstChild!.firstChild!.nodeSize;
+    view.dispatch(tr.setSelection(TextSelection.create(doc, second + 2)));
+    type("{Backspace}!");
+    expect(now()).toBe(`${sign}1. **one!**\n\n2. **two**`);
+  });
+
+  it("should show what an empty line of a step gets a link to, and take one that is pasted", () => {
+    const href = "strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+    start(`${sign}1. **one**`);
+    type("{Enter}");
+    putLink({ href, words: "Plan" })(view.state, view.dispatch);
+    type("after");
+    expect(now()).toBe(`${sign}1. **one**\n\n   [Plan](${href})\n\n   after`);
+    type("{Enter}");
+    paste({ "text/plain": `[Other](${href})` });
+    const step = view.state.doc.firstChild!.firstChild!;
+    expect(step.children.map(({ type }) => type.name)).toEqual([
+      "step_title",
+      "live",
+      "paragraph",
+      "live",
+    ]);
+  });
+
+  it("should have steps that are moved and copied, and dropped only where a step can be", () => {
+    start(`${sign}1. **one**\n2. **two^**\n\n   b\n\ntext\n\n- item`);
+    type("{Alt-Shift-ArrowUp}");
+    const { doc } = view.state;
+    const unit = unitAt(doc.resolve(4))!;
+    expect(unit.node.type.name).toBe("step");
+    const targets = gapsFor(doc, unit).map(
+      ({ at }) => doc.resolve(at).parent.type.name,
+    );
+    expect(new Set(targets)).toEqual(new Set(["walkthrough", "doc"]));
+    const item = unitAt(doc.resolve(doc.content.size - 3))!;
+    expect(
+      gapsFor(doc, item).map(({ at }) => doc.resolve(at).parent.type.name),
+    ).not.toContain("walkthrough");
+    const end = doc.content.size - doc.lastChild!.nodeSize;
+    view.dispatch(moveTo(view.state, unit, end));
+    expect(view.state.doc.child(2).type.name).toBe("walkthrough");
+    expect(clipboardText(view.state.doc.slice(1, 5))).toContain(sign);
+  });
+
+  it("should stay a list of its own beside another one", () => {
+    start(`${sign}1. **one**`);
+    writeBelow(view);
+    type("1. two");
+    expect(now()).toBe(`${sign}1. **one**\n\n1) two`);
   });
 });
 

@@ -28,8 +28,11 @@ import {
   writeInBlock,
 } from "./commands";
 import styles from "./Editor.module.css";
+import { focusText } from "./focusText";
+import { ShowAs } from "./TableMenu";
 import { factIn, noteKinds, type NoteKind } from "../markdown/boxes";
 import { isBox, nodes } from "./schema";
+import { toNumbers } from "./steps";
 import { kindsFor, type Level } from "./kinds";
 import { scaleOf } from "./scaleOf";
 
@@ -41,11 +44,19 @@ export interface BlockHandleProps {
 
 const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" });
 
-/** What can be done with a note or an answer beside its words. */
+/** What can be done with a note, an answer or a step beside its words. */
 function boxActions({
   at,
   node,
 }: Unit): readonly { name: string; icon: IconName; command: Command }[] {
+  if (node.type === nodes.step)
+    return [
+      {
+        name: "Turn into numbered list",
+        icon: "numbers",
+        command: toNumbers(at),
+      },
+    ];
   if (!isBox(node)) return [];
   const plain = {
     name: "Turn into text",
@@ -197,18 +208,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
   /** Goes on writing in the block, which stays selected only when it holds no words. */
   function goOn() {
     writeInBlock(view.state, view.dispatch);
-    focusText();
-  }
-
-  /** The menu gives the focus back to the handle as it closes, which can be gone by then. */
-  function focusText() {
-    view.focus();
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!view.isDestroyed && document.activeElement === document.body)
-          view.focus();
-      }),
-    );
+    focusText(view);
   }
 
   function open(unit: Unit) {
@@ -354,11 +354,22 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
               onAction={() => {
                 command(view.state, view.dispatch);
                 setOpen(false);
-                focusText();
+                focusText(view);
               }}
             />
           ))}
-          {(isWords || isBox(unit.node)) && <MenuLine />}
+          {unit.node.type === nodes.table && (
+            <ShowAs
+              place={{ table: unit.node, at: unit.at }}
+              run={(command) => {
+                command(view.state, view.dispatch);
+                close();
+              }}
+            />
+          )}
+          {(isWords ||
+            boxActions(unit).length > 0 ||
+            unit.node.type === nodes.table) && <MenuLine />}
           <MenuItem
             icon={<Icon name="up" />}
             name="Move up"

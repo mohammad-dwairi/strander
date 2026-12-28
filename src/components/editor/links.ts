@@ -6,7 +6,7 @@ import {
   PluginKey,
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
-import { type FileLinks, fileOf, noteOf } from "../markdown/fileLinks";
+import { type FileLinks, fileOf, linesAt, noteOf } from "../markdown/fileLinks";
 import { isOwn, type Live } from "../markdown/live";
 import { noteOfRecord, recordAt } from "../markdown/recordLinks";
 import { webAddress } from "../markdown/webAddress";
@@ -85,6 +85,7 @@ function draw(doc: Node, files?: FileLinks, live?: Live) {
           Decoration.inline(from, to, {
             class: styles.file,
             "data-file": file,
+            "data-line": String(linesAt(href)?.from ?? ""),
             title: openWords(file),
           }),
         );
@@ -144,7 +145,7 @@ export const openLink: Command = (state, dispatch) => {
   const file = fileOf(href);
   const files = filesOf(state);
   if (!file || files?.states.get(file) !== "there") return false;
-  if (dispatch) files.open(file);
+  if (dispatch) files.open(file, linesAt(href)?.from);
   return true;
 };
 
@@ -165,12 +166,12 @@ export const links = new Plugin<Links>({
     decorations: (state) => linksKey.getState(state)?.shown,
     handleClick(view, _, event) {
       const isPlain = event.button === 0 && !event.shiftKey;
-      const { file, record } =
+      const { file, line, record } =
         (event.target as Element).closest<HTMLElement>(
           "[data-file], [data-record]",
         )?.dataset ?? {};
       if (!isPlain || !(file || record)) return false;
-      if (file) filesOf(view.state)?.open(file);
+      if (file) filesOf(view.state)?.open(file, Number(line) || undefined);
       else liveIn(view.state)?.open(record!);
       return true;
     },

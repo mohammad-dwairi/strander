@@ -4,8 +4,8 @@ const START = "strander://code/";
 
 /**
  * What a link to a file of the code leads to: the name of the folder of a codebase, and the way in it, such as
- * `shop/src/Price.java`. Nothing for every other address, and for a name with signs that nobody sees. What follows "?" or
- * "#" says something else than the file, and is left for later.
+ * `shop/src/Price.java`. Nothing for every other address, and for a name with signs that nobody sees. What follows "?" and
+ * "#" says which lines of it: see `linesAt`.
  */
 export function fileOf(href = ""): string | undefined {
   if (!href.startsWith(START)) return undefined;
@@ -22,6 +22,34 @@ export function fileOf(href = ""): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+const LINES = /#L([1-9]\d{0,6})(?:-L?([1-9]\d{0,6}))?$/;
+const AT = /([?&])at=([\da-f]{40}|[\da-f]{64})(?=[&#]|$)/;
+
+/** The lines that a link to a file is about, such as `#L18-L23`, and the commit that they were counted in, `?at=…`. */
+export interface LinesAt {
+  readonly from: number;
+  readonly to: number;
+  readonly commit?: string;
+}
+
+export function linesAt(href = ""): LinesAt | undefined {
+  const [, first, last = first] = LINES.exec(href) ?? [];
+  if (!first || Number(last) < Number(first)) return undefined;
+  return { from: Number(first), to: Number(last), commit: AT.exec(href)?.[2] };
+}
+
+/** The address with other lines, and with all else that it says. */
+export function withLines(href: string, { from, to, commit }: LinesAt) {
+  const [way] = href.split("#");
+  const [file, ...asked] = way.split(/[?&]/).filter((part) => part);
+  const says = [
+    ...asked.filter((part) => !part.startsWith("at=")),
+    ...(commit ? [`at=${commit}`] : []),
+  ];
+  const lines = from === to ? `L${from}` : `L${from}-L${to}`;
+  return `${file}${says.length > 0 ? `?${says.join("&")}` : ""}#${lines}`;
 }
 
 /** The address of a link to a file. It is an ordinary link of Markdown, so another program shows it as one. */
@@ -54,8 +82,8 @@ export interface FileLinks {
   readonly states: ReadonlyMap<string, FileState>;
   /** Has these looked for from now on. */
   readonly ask: (files: readonly string[]) => void;
-  /** Shows a file in Strander. */
-  readonly open: (file: string) => void;
+  /** Shows a file in Strander, with the cursor in a line where one is named. */
+  readonly open: (file: string, line?: number) => void;
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */
