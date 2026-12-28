@@ -40,7 +40,7 @@ function isFree(element: Element) {
 }
 
 /**
- * A page of HTML while its code runs. The code is in a view of its own, `src-tauri/src/running.rs`, which the system draws above
+ * A page of HTML while its code runs. The code is in a view of its own, `src-tauri/src/html_pages/run`, which the system draws above
  * the whole window. So it is hidden while anything of Strander is above the page, and the sealed page below it is seen then.
  */
 export function RunningPage({ place, title, revision }: RunningPageProps) {

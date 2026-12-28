@@ -13,7 +13,7 @@ use regex::{Captures, Regex};
 /// opens nothing, also when it is loaded on its own.
 pub const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; webrtc 'block'; sandbox";
 
-/// The same for a page whose code the person runs, in a view of its own: `src-tauri/src/running.rs`. The code can change what the
+/// The same for a page whose code the person runs, in a view of its own: `src-tauri/src/html_pages/run`. The code can change what the
 /// page shows and nothing else. It has no origin, so nothing is kept for it, and it still has no address to ask.
 ///
 /// This alone does not seal it: WebKit connects to a server ahead of time for a `link` that code makes, whatever is said
