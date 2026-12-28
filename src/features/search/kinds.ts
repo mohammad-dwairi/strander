@@ -8,7 +8,7 @@ export const searchKinds = {
   },
   items: {
     name: "Plans and documents",
-    ask: "Words in plans, documents and canvases",
+    ask: "Words in plans, documents, canvases and pages",
     nothing: "No plan, document or canvas has that.",
     one: "item",
   },

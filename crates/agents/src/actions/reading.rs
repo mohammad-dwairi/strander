@@ -301,6 +301,7 @@ pub(super) fn describe(item: &Item) -> Value {
                 Screens::Breaks => "breaks_only",
             });
         }
+        Content::Page(page) => says["html"] = json!(page.html),
         Content::Scratch(scratch) => says["text"] = json!(scratch.text),
         Content::Canvas(canvas) => canvas::describe(canvas, &mut says),
     }

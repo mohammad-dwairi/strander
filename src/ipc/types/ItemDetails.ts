@@ -2,6 +2,6 @@
 import type { Content } from "./Content";
 
 /**
- * What is written in an item. Its texts are Markdown.
+ * What is written in an item. Its texts are Markdown, but for a page, which is HTML.
  */
 export type ItemDetails = { title: string, content: Content, };

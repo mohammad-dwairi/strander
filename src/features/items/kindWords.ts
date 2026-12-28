@@ -2,7 +2,12 @@ import type { ItemKind } from "../../ipc/types/ItemKind";
 import type { Section } from "../../ipc/types/Section";
 
 /** What a project has. A workspace itself has scratches too. */
-export const projectKinds: readonly ItemKind[] = ["plan", "document", "canvas"];
+export const projectKinds: readonly ItemKind[] = [
+  "plan",
+  "document",
+  "canvas",
+  "page",
+];
 
 export const kindWords: Record<
   ItemKind,
@@ -11,6 +16,7 @@ export const kindWords: Record<
   plan: { one: "plan", many: "Plans", format: "Plan format" },
   document: { one: "document", many: "Documents", format: "Document format" },
   canvas: { one: "canvas", many: "Canvases", format: "Canvas format" },
+  page: { one: "page", many: "Pages", format: "Page format" },
   scratch: { one: "scratch", many: "Scratches", format: "Scratch format" },
 };
 

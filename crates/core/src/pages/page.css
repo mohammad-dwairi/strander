@@ -1,0 +1,126 @@
+/*
+ * What a page looks like where it says nothing itself: like a document of Strander. Every rule weighs nothing, so any rule
+ * of the page is stronger. The colours are the tokens of `src/styles/tokens.css`.
+ */
+:root {
+  color-scheme: dark;
+  --font-display: "Bricolage Grotesque", Inter, -apple-system, sans-serif;
+  --font-text: Inter, -apple-system, sans-serif;
+  --font-code: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:where(html) {
+  background: var(--bg-panel);
+  color: var(--text-default);
+  font: 16px/1.6 var(--font-text);
+  -webkit-text-size-adjust: 100%;
+}
+
+:where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+
+:where(body) {
+  max-width: 860px;
+  margin: 0;
+  padding: 40px 40px 72px;
+  overflow-wrap: break-word;
+}
+
+:where(h1, h2, h3, h4) {
+  margin: 1.6em 0 0.5em;
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+:where(h1) {
+  margin-top: 0;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+
+:where(h2) {
+  font-size: 25px;
+}
+
+:where(h3) {
+  font-size: 19px;
+}
+
+:where(h4) {
+  font-size: 16px;
+}
+
+:where(p, ul, ol, dl, blockquote, pre, table, figure) {
+  margin: 0 0 1em;
+}
+
+:where(a) {
+  color: var(--accent);
+}
+
+:where(hr) {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+:where(blockquote) {
+  padding-left: 16px;
+  border-left: 3px solid var(--line-control);
+}
+
+:where(code, pre, kbd) {
+  font-family: var(--font-code);
+  font-size: 0.87em;
+}
+
+:where(pre) {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  white-space: pre-wrap;
+}
+
+:where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(th, td) {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: start;
+  vertical-align: top;
+}
+
+:where(th) {
+  color: var(--text-muted);
+  font-size: 0.87em;
+  font-weight: 600;
+}
+
+:where(figcaption, small) {
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+:where(img, svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+:where(summary) {
+  cursor: pointer;
+}

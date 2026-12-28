@@ -201,12 +201,12 @@ describe("a canvas in the built app", () => {
     await browser.waitUntil(async () => (await lastCard()).x === x + 20);
   });
 
-  it("should take a new page with the texture of paper, and follow what is written", async () => {
-    await $("button[aria-label='Add a page']").click();
+  it("should take a new sheet with the texture of paper, and follow what is written", async () => {
+    await $("button[aria-label='Add a sheet']").click();
     await browser.keys("Enter");
     const isWritten = () =>
       browser.execute(
-        () => document.activeElement?.getAttribute("aria-label") === "Page",
+        () => document.activeElement?.getAttribute("aria-label") === "Sheet",
       );
     await browser.waitUntil(isWritten);
     for (const key of "## Notes") await browser.keys(key);

@@ -174,7 +174,7 @@ pub struct LineChange {
     pub color: Option<PartColor>,
 }
 
-/// What a part is. A card has a short text, a page a long one, an item shows a plan, a document or a canvas as it is now, and a
+/// What a part is. A card has a short text, a page, which is a sheet of paper, a long one, an item shows a plan, a document or a canvas as it is now, and a
 /// group is a frame around others. All else are the shapes of a diagram.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, JsonSchema, TS)]
 #[serde(rename_all = "snake_case")]

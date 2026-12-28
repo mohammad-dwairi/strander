@@ -642,7 +642,7 @@ describe("a diagram on a canvas", () => {
 });
 
 describe("a page on a canvas", () => {
-  const field = () => screen.findByRole("textbox", { name: "Page" });
+  const field = () => screen.findByRole("textbox", { name: "Sheet" });
 
   it("should be made by its key, and written as a document is", async () => {
     draw([]);
@@ -674,7 +674,7 @@ describe("a page on a canvas", () => {
   it("should change its paper, and give it to the next page", async () => {
     draw([page(20, 0, "# Raft")]);
     await show();
-    press(part("Page: Raft"));
+    press(part("Sheet: Raft"));
     await user.click(screen.getByRole("button", { name: "Paper" }));
     await user.click(screen.getByRole("menuitem", { name: "Light" }));
     await waitFor(() =>
@@ -694,7 +694,7 @@ describe("a page on a canvas", () => {
   it("should fill the screen when it is presented", async () => {
     draw([page(20, 0, "Before\n\n## One leader")]);
     await show();
-    press(part("Page: Before"));
+    press(part("Sheet: Before"));
     await user.click(screen.getByRole("button", { name: "Present" }));
 
     const shown = await screen.findByRole("dialog", {

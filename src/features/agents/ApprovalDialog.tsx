@@ -11,6 +11,7 @@ const added: Readonly<Record<number, string>> = {
   4: "Post announcements on your home pages, and change what is announced there.",
   5: "Pin things to your home pages, and unpin them.",
   6: "Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.",
+  7: "Create pages of HTML and change them. A page can’t reach the internet, your files or anything else in Strander.",
 };
 
 /**

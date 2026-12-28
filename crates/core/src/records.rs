@@ -43,8 +43,8 @@ pub use canvas::{
 pub use codebase::{Codebase, CodebaseFolder};
 pub use folder::Folder;
 pub use item::{
-    Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Part, PartState, Plan,
-    RecentItem, Scratch, Screens, Section,
+    Content, Decision, Document, Item, ItemDetails, ItemKind, ItemSummary, Page, Part, PartState,
+    Plan, RecentItem, Scratch, Screens, Section,
 };
 pub use model::{Colour, LastSaved, Project, ProjectDetails, Workspace};
 pub use pin::{Pin, PinPage, PinnedKind};

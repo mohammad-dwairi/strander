@@ -1,13 +1,13 @@
 use serde_json::{Value, json};
 use strander_core::records::{
-    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Plan, Records, Scratch,
+    ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Page, Plan, Records, Scratch,
     Screens,
 };
 use strander_core::values::{Id, Line, List, Text};
 
 use super::arguments::{
-    ChangeDocument, ChangePlan, CreateDocument, CreatePlan, CreateScratch, GivenDecision,
-    LinkRecords,
+    ChangeDocument, ChangePage, ChangePlan, CreateDocument, CreatePage, CreatePlan, CreateScratch,
+    GivenDecision, LinkRecords, Replacement,
 };
 use super::place::{self, ItemAt, Place, Record};
 use super::{Done, Refusal, WorkPlace, find_place};
@@ -155,20 +155,39 @@ pub(super) async fn change_document(
         Content::Scratch(scratch) => &mut scratch.text,
         _ => {
             return Err(Refusal::new(
-                "This is no document and no scratch. change_plan changes a plan, and change_canvas a canvas.",
+                "This is no document and no scratch. change_plan changes a plan, change_page a page and change_canvas a canvas.",
             ));
         }
     };
-    match (&takes.text, &takes.replace) {
+    rewrite(
+        written,
+        ("text", takes.text.as_deref()),
+        takes.replace.as_deref(),
+        item.revision == takes.revision,
+    )?;
+    if let Some(title) = &takes.title {
+        details.title = line("title", title)?;
+    }
+    save(records, at, takes.revision, details).await
+}
+
+/// Puts a new text in the place of the one that is written, or other words in the place of a few of it.
+fn rewrite<const MAX: usize>(
+    written: &mut Text<MAX>,
+    (field, whole): (&str, Option<&str>),
+    replace: Option<&[Replacement]>,
+    is_last_read: bool,
+) -> Result<(), Refusal> {
+    match (whole, replace) {
         (Some(_), Some(_)) => {
-            return Err(Refusal::new(
-                "Give either `text` or `replace`, and not both.",
-            ));
+            return Err(Refusal(format!(
+                "Give either `{field}` or `replace`, and not both."
+            )));
         }
-        (Some(whole), None) => *written = text("text", Some(whole))?,
+        (Some(whole), None) => *written = text(field, Some(whole))?,
         (None, Some(parts)) => {
             // The words to find are those of the revision that was read, so say that first.
-            if item.revision != takes.revision {
+            if !is_last_read {
                 return Err(strander_core::records::RecordError::ItemChanged.into());
             }
             let mut whole = written.as_str().to_owned();
@@ -189,10 +208,75 @@ pub(super) async fn change_document(
         }
         (None, None) => {}
     }
+    Ok(())
+}
+
+pub(super) async fn create_page(records: &Records, takes: CreatePage) -> Result<Done, Refusal> {
+    let html = text("html", Some(&takes.html))?;
+    check_html(&html)?;
+    let place = place::place(
+        records,
+        takes.project.as_deref(),
+        takes.workspace.as_deref(),
+    )
+    .await?;
+    create(
+        records,
+        place,
+        takes.folder.as_deref(),
+        &takes.title,
+        Content::Page(Page { html }),
+    )
+    .await
+}
+
+pub(super) async fn change_page(records: &Records, takes: ChangePage) -> Result<Done, Refusal> {
+    let at = place::item(records, &takes.id).await?;
+    let item = records.read_item(at.workspace, at.project, at.id).await?;
+    let mut details = item.details;
+    let Content::Page(page) = &mut details.content else {
+        return Err(Refusal::new(
+            "This is no page. change_document changes a document.",
+        ));
+    };
+    rewrite(
+        &mut page.html,
+        ("html", takes.html.as_deref()),
+        takes.replace.as_deref(),
+        item.revision == takes.revision,
+    )?;
+    check_html(&page.html)?;
     if let Some(title) = &takes.title {
         details.title = line("title", title)?;
     }
     save(records, at, takes.revision, details).await
+}
+
+/// Tells an app what would do nothing in a page, so that it does not take it for done. What seals a page does not rely on it.
+fn check_html(html: &Text<300_000>) -> Result<(), Refusal> {
+    let lower = html.as_str().to_ascii_lowercase();
+    if lower.trim().is_empty() {
+        return Err(Refusal::new("A page without HTML shows nothing."));
+    }
+    for (found, why) in [
+        (
+            "<script",
+            "A page runs no code. Write the HTML that the code would have made, and use <details> for what opens.",
+        ),
+        (
+            "<link",
+            "A page loads nothing. Write the styles into a <style>. The typefaces of Strander are there already.",
+        ),
+        (
+            "<iframe",
+            "A page shows no other page. Write what is to be seen into this one.",
+        ),
+    ] {
+        if lower.contains(found) {
+            return Err(Refusal::new(why));
+        }
+    }
+    Ok(())
 }
 
 pub(super) async fn save(

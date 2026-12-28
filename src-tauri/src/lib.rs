@@ -28,6 +28,7 @@ pub mod dialog;
 pub mod files;
 pub mod folder_choice;
 pub mod logging;
+pub mod pages;
 pub mod web;
 pub mod window;
 mod window_state;
@@ -48,7 +49,7 @@ pub fn run() {
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
 
-    builder
+    pages::serve(builder)
         .invoke_handler(commands::handler())
         .setup(move |app| {
             let masker = Masker::new(app.path().home_dir().ok().as_deref(), Secrets::default());

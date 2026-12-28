@@ -27,6 +27,7 @@ pub enum PinnedKind {
     Plan,
     Document,
     Canvas,
+    Page,
     Scratch,
     Tracker,
 }

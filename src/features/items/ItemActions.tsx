@@ -21,6 +21,8 @@ export interface ItemActionsProps {
   readonly pins: ReactNode;
   /** Nothing for what is no document. */
   readonly onPresent?: () => void;
+  /** Whether the file is shown that a page is made of, and what shows and hides it. Nothing for any other item. */
+  readonly file?: { readonly isShown: boolean; readonly onToggle: () => void };
   /** Where the page was pressed with the right button, which opens the same menu there. */
   readonly menuAt?: { readonly x: number; readonly y: number };
   readonly onMenuClose: () => void;
@@ -44,6 +46,7 @@ export function ItemActions({
   onDelete,
   pins,
   onPresent,
+  file,
   menuAt,
   onMenuClose,
 }: ItemActionsProps) {
@@ -78,7 +81,14 @@ export function ItemActions({
           ))}
         </Submenu>
       )}
-      {onPresent && <MenuLine />}
+      {file && (
+        <MenuItem
+          icon={<Icon name="code" />}
+          name={file.isShown ? "Hide file" : "Show file"}
+          onAction={file.onToggle}
+        />
+      )}
+      {(onPresent || file) && <MenuLine />}
       {onMove && (
         <MenuItem
           icon={<Icon name="move" />}

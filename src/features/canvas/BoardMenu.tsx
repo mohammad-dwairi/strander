@@ -332,8 +332,8 @@ export function BoardMenu({ at, spot, on, onClose }: BoardMenuProps) {
         onAction={() => on.onWrite(spot)}
       />
       <MenuItem
-        icon={<Icon name="page" />}
-        name="Add a page"
+        icon={<Icon name="sheet" />}
+        name="Add a sheet"
         onAction={() => on.onNewPage(spot)}
       />
       <MenuItem

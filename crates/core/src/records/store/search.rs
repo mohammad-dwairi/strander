@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::Store;
 use super::columns::{Json, Word};
 use super::projects::{check_workspace, find_project};
+use crate::pages;
 use crate::records::{
     Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, RecordError, TrackerAt, TrackerKey,
     Whereabouts,
@@ -315,7 +316,12 @@ fn look_in_items(
         let (Word(kind), Json(content)) = (row.get(3)?, row.get(5)?);
         let content: Value = content;
         let mut said = Vec::new();
-        texts_of(&content, &mut said);
+        // The words of a page stand between its elements.
+        let page = content["html"].as_str().map(pages::words);
+        match &page {
+            Some(words) => said.push(words.as_str()),
+            None => texts_of(&content, &mut said),
+        }
         search.look(item_at(row)?, FoundKind::Item(kind), row.get(4)?, &said);
     }
     Ok(())

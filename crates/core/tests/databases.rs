@@ -23,6 +23,7 @@ const PROJECT: usize = 0xb1;
 const PLAN: usize = 11;
 const DOCUMENT: usize = 12;
 const SCRATCH: usize = 13;
+const PAGE: usize = 14;
 const OUTER: usize = 1;
 const INNER: usize = 2;
 const TO_DO: usize = 21;
@@ -49,6 +50,8 @@ const HAS_PULL_REQUESTS_OF_TICKETS: u32 = 14;
 const HAS_ANNOUNCEMENTS: u32 = 15;
 /// The first version in which something can be pinned.
 const HAS_PINS: u32 = 16;
+/// The first version with pages of HTML.
+const HAS_PAGES: u32 = 17;
 
 fn id(last: usize) -> Id {
     Id::parse(&format!("0193b5e2-7c4a-7d3e-9f21-{last:012x}")).unwrap()
@@ -130,6 +133,7 @@ async fn fill(records: &Records) {
     fill_linked_pull_request(records).await;
     fill_announcements(records).await;
     fill_pins(records).await;
+    fill_page(records).await;
 }
 
 async fn fill_announcements(records: &Records) {
@@ -147,10 +151,28 @@ async fn fill_pins(records: &Records) {
     }
 }
 
+fn page() -> Value {
+    json!({"title": "Load times", "content": {"kind": "page", "html": "<h1>Under 400 ms</h1>"}})
+}
+
+/// In the workspace itself, and pinned there.
+async fn fill_page(records: &Records) {
+    let made = records.create_item(id(ACME), None, id(PAGE), None, details(page()));
+    made.await.unwrap();
+    let pin = records.set_pin(id(ACME), None, id(PAGE), PinPage::Home, true);
+    pin.await.unwrap();
+}
+
+async fn check_page(records: &Records) {
+    let written = records.read_item(id(ACME), None, id(PAGE)).await.unwrap();
+    has(&written, &json!({"details": page(), "revision": 1}));
+    let pins = records.list_pins(id(ACME), None).await.unwrap();
+    has(&pins[1], &json!({"id": id(PAGE), "kind": "page"}));
+}
+
 async fn check_pins(records: &Records) {
     for project in [None, Some(id(PROJECT))] {
         let pins = records.list_pins(id(ACME), project).await.unwrap();
-        assert_eq!(pins.len(), 1);
         has(
             &pins[0],
             &json!({"id": id(DOCUMENT), "projectId": id(PROJECT), "kind": "document"}),
@@ -264,8 +286,9 @@ async fn check_by_app(records: &Records) {
         .map(|comment| comment.author_app.as_ref().map(AppName::as_str))
         .collect();
     assert_eq!(authors, [None, Some("Claude Code")]);
-    let done = records.list_activity(id(ACME), None, 1).await.unwrap();
-    assert_eq!(done[0].app, AppName::parse("Claude Code").ok());
+    let done = records.list_activity(id(ACME), None, 2).await.unwrap();
+    let app = AppName::parse("Claude Code").ok();
+    assert!(done.iter().any(|one| one.app == app));
 }
 
 /// A stored database is without the files beside it.
@@ -472,6 +495,10 @@ async fn check(records: &Records, version: u32) {
         fill_pins(records).await;
     }
     check_pins(records).await;
+    if version < HAS_PAGES {
+        fill_page(records).await;
+    }
+    check_page(records).await;
 }
 
 /// SQLite has `user_version` there in the header of every database.
@@ -507,7 +534,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_PINS).await;
+    check(&records, HAS_PAGES).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

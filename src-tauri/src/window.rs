@@ -3,6 +3,7 @@
 use std::sync::{Arc, Once};
 use std::time::Duration;
 
+use crate::pages;
 use strander_core::terminals::Terminals;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -18,7 +19,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(3);
 
 /// Creates the main window, locked.
 ///
-/// The window may navigate only within the app's own origin, every new-window request is denied, and every device
+/// The window may navigate only within the app's own origin, and a frame in it to a sealed page of [`pages`] too, every new-window request is denied, and every device
 /// permission request the webview passes on, such as camera or microphone, is denied. On macOS it passes on no location
 /// request: WebKit denies those itself. No other code creates a window.
 ///
@@ -39,7 +40,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
     let shown = Arc::clone(&first);
     let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
         .title("Strander")
-        .on_navigation(move |url| is_same_origin(url, &origin))
+        .on_navigation(move |url| is_same_origin(url, &origin) || pages::is_page(url))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
         // A page that is loaded again does not know the terminals of the one before, which nobody could close then.

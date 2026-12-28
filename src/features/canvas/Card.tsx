@@ -66,7 +66,7 @@ export function nameOf(node: CanvasNode, item?: ItemSummary) {
     case "page": {
       const [line] = node.text.split("\n");
       const words = line.replace(/^#+\s+/, "");
-      return words ? `Page: ${words.slice(0, 80)}` : "Empty page";
+      return words ? `Sheet: ${words.slice(0, 80)}` : "Empty sheet";
     }
     case "item": {
       if (!item) return "Item that is gone";
@@ -154,7 +154,7 @@ export const Card = memo(function Card({
           {isDrawn &&
             (editing ? (
               <Editor
-                label="Page"
+                label="Sheet"
                 text={node.text}
                 onChange={(text) => editing.onText(text)}
                 level={2}
