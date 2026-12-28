@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use strander_core::pages;
 use strander_core::records::{
     ActivityOfPlace, Content, Decision, Document, Item, ItemDetails, Look, Page, Plan, Records,
     Scratch, Screens,
@@ -265,10 +266,6 @@ fn check_html(html: &Text<300_000>) -> Result<(), Refusal> {
     }
     for (found, why) in [
         (
-            "<script",
-            "A page runs no code. Write the HTML that the code would have made, and use <details> for what opens.",
-        ),
-        (
             "<link",
             "A page loads nothing. Write the styles into a <style>. The typefaces of Strander are there already.",
         ),
@@ -280,6 +277,14 @@ fn check_html(html: &Text<300_000>) -> Result<(), Refusal> {
         if lower.contains(found) {
             return Err(Refusal::new(why));
         }
+    }
+    if lower.contains("<script")
+        && pages::words(html.as_str()).is_empty()
+        && !lower.contains("<svg")
+    {
+        return Err(Refusal::new(
+            "A page is a still picture until the person runs its code, and this one shows nothing then. Write into the HTML what is to be seen first.",
+        ));
     }
     Ok(())
 }

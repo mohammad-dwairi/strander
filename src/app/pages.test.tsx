@@ -1,6 +1,13 @@
 import { EditorView } from "@codemirror/view";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { chooseTheme } from "../components/appearance";
@@ -37,6 +44,8 @@ const item = {
 const page = { ...item, id: id("e11") };
 const notes = { ...item, id: id("e12"), place: 2 };
 const HTML = '<h1>Under 400 ms</h1>\n<p class="lead">Measured.</p>';
+let html = HTML;
+const asked: [string, unknown][] = [];
 const address = (theme: string) =>
   `page://localhost/${workspace.id}/${project.id}/${page.id}?theme=${theme}&project=teal&revision=3`;
 
@@ -50,6 +59,8 @@ let imported: Item | undefined;
 beforeEach(() => {
   localStorage.clear();
   imported = undefined;
+  html = HTML;
+  asked.length = 0;
   act(() => chooseTheme("dark"));
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
@@ -85,7 +96,7 @@ beforeEach(() => {
               format: [],
               details: {
                 title: "Load times",
-                content: { kind: "page", html: HTML },
+                content: { kind: "page", html },
               },
             }
           : {
@@ -101,6 +112,11 @@ beforeEach(() => {
               },
             };
       case "read_git_state":
+        return null;
+      case "run_page":
+      case "place_page":
+      case "stop_page":
+        asked.push([command, args]);
         return null;
       case "list_folders":
       case "list_recent_items":
@@ -218,14 +234,14 @@ describe("a page of HTML", () => {
 
   it("should be made of a file that the person chooses, in the folder of the menu, and open", async () => {
     let answer: "nothing" | "refused" | "page" = "nothing";
-    const asked: unknown[] = [];
+    const chosen: unknown[] = [];
     const made = { ...page, id: id("e13"), place: 3, revision: 1 };
     const details: ItemDetails = {
       title: "Price list",
       content: { kind: "page", html: "<p>4</p>" },
     };
     onImport = (args) => {
-      asked.push(args);
+      chosen.push(args);
       if (answer === "refused")
         throw { kind: "user", code: "page.no-text", message: "" };
       if (answer === "nothing") return null;
@@ -244,8 +260,8 @@ describe("a page of HTML", () => {
 
     // Whoever closes the dialog stays where they are.
     await press();
-    await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toEqual({
+    await waitFor(() => expect(chosen).toHaveLength(1));
+    expect(chosen[0]).toEqual({
       workspaceId: workspace.id,
       projectId: project.id,
       id: expect.any(String),
@@ -262,8 +278,50 @@ describe("a page of HTML", () => {
     answer = "page";
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByTitle("Price list");
-    expect(asked).toHaveLength(3);
+    expect(chosen).toHaveLength(3);
     expect(screen.queryByText(/no text that Strander can read/)).toBeNull();
+  });
+
+  it("should run its code only while the person wants it, and never what has none", async () => {
+    await open("Load times");
+    await screen.findByTitle("Load times");
+    expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+    cleanup();
+
+    html = "<p id=a>1</p><script>a.textContent = 2</script>";
+    await open("Load times");
+    const run = await screen.findByRole("button", { name: "Run" });
+    expect(asked).toEqual([]);
+    await user.click(run);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(1));
+    expect(asked[0]).toEqual([
+      "run_page",
+      {
+        workspaceId: workspace.id,
+        projectId: project.id,
+        id: page.id,
+        isLight: false,
+        project: "teal",
+        place: { x: 0, y: 0, width: 0, height: 0 },
+      },
+    ]);
+    // Nothing is laid out here, so it looks as if something were above the page.
+    expect(asked[1]).toEqual(["place_page", { place: null }]);
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(asked.at(-1)).toEqual(["stop_page", {}]));
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    // Whoever has written in the file says anew that it may run.
+    await waitFor(() => expect(asked.at(-1)![0]).toBe("place_page"));
+    for (const name of ["Show file", "Hide file"]) {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      await user.click(await screen.findByRole("menuitem", { name }));
+    }
+    await waitFor(() => expect(asked.at(-1)).toEqual(["stop_page", {}]));
+    await user.click(await screen.findByRole("button", { name: "Run" }));
+    await waitFor(() => expect(asked.at(-1)![0]).toBe("place_page"));
+    await user.click(screen.getByRole("button", { name: "Close Load times" }));
+    await waitFor(() => expect(asked.at(-1)).toEqual(["stop_page", {}]));
   });
 
   it("should be a picture in a document, which opens it", async () => {

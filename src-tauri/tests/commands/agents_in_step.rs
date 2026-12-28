@@ -28,14 +28,16 @@ enum Why {
     DecidesOnApps,
     /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
+    /// The person alone says when the code of a page runs, and when it stops.
+    RunsCode,
     /// The page tells the core what is on screen, or what went wrong in it.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, SpeaksForThePerson,
-    Workspace,
+    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, RunsCode,
+    SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -153,6 +155,7 @@ const HAS: &[(&str, Has)] = &[
     ("open_gh_page", Nothing(ReachesTheMac)),
     ("open_on_github", Nothing(ReachesTheMac)),
     ("open_terminal", Nothing(HasItsOwnTools)),
+    ("place_page", Nothing(IsOfThePage)),
     ("print_copy", Nothing(ReachesTheMac)),
     ("pull_commits", Nothing(HasItsOwnTools)),
     ("push_commits", Nothing(HasItsOwnTools)),
@@ -178,12 +181,14 @@ const HAS: &[(&str, Has)] = &[
     ("rename_column", Actions(&["change_tracker"])),
     ("resize_terminal", Nothing(HasItsOwnTools)),
     ("rollback_files", Nothing(HasItsOwnTools)),
+    ("run_page", Nothing(RunsCode)),
     ("save_attachment", Nothing(ReachesTheMac)),
     ("save_copy", Nothing(ReachesTheMac)),
     ("send_review", Nothing(SpeaksForThePerson)),
     ("set_pin", Actions(&["pin", "unpin"])),
     ("sort_folder", Actions(&["sort_folder"])),
     ("start_sprint", Actions(&["change_sprint"])),
+    ("stop_page", Nothing(RunsCode)),
     ("switch_branch", Nothing(HasItsOwnTools)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
