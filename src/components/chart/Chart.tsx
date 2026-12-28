@@ -229,7 +229,7 @@ export function Chart({ kind, data }: ChartProps) {
   const Kind = kinds[kind];
   return (
     <figure
-      data-chart={kind}
+      data-look={kind}
       data-words={inWords(data)}
       className={styles.chart}
     >

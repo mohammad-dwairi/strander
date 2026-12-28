@@ -132,6 +132,7 @@ let files: string[];
 let linked: unknown[];
 let saved: ItemChange[];
 let copied: CopyToSave | undefined;
+let inEpic: unknown[];
 
 beforeEach(() => {
   localStorage.clear();
@@ -139,6 +140,7 @@ beforeEach(() => {
   files = [PRICE, "src/PriceList.java"];
   saved = [];
   copied = undefined;
+  inEpic = [];
   linked = [codebase];
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
@@ -166,6 +168,7 @@ beforeEach(() => {
             ticket(1, "Retry a payment", "todo"),
             ticket(2, "Show the fee", "doing"),
             ticket(3, "Take cards", "done"),
+            ...inEpic,
           ],
         };
       case "look_up_record":
@@ -323,6 +326,51 @@ describe("a link that stands alone", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent),
     ).toEqual(["PAY-2Show the feeIn progress"]);
+  });
+
+  it("should show how far each epic of a tracker is", async () => {
+    inEpic = [
+      { ...ticket(4, "Pay faster", "todo"), kind: "epic" },
+      { ...ticket(5, "Keep it open", "done"), parentId: id("f04") },
+      { ...ticket(6, "Ask once", "todo"), parentId: id("f04") },
+    ];
+    text = `Before\n\n[Pay](${TRACKER}?show=progress)`;
+    await open();
+
+    const part = await screen.findByRole("region", { name: "Payments" });
+    await within(part).findByText("Pay faster");
+    expect(
+      within(part)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["PAY-4Pay faster1 of 2", "No epic1 of 3"]);
+  });
+
+  it("should say in a plan how far the work of each phase is, and open it", async () => {
+    records.push(
+      found(id("f04"), "Pay faster", {
+        type: "ticket",
+        kind: "epic",
+        name: "PAY-4",
+        trackerId: tracker.id,
+      }),
+    );
+    inEpic = [
+      { ...ticket(4, "Pay faster", "todo"), kind: "epic" },
+      { ...ticket(5, "Keep it open", "done"), parentId: id("f04") },
+      { ...ticket(6, "Ask once", "todo"), parentId: id("f04") },
+    ];
+    text = `Before\n\n<!-- phases -->\n| Phase | From | To | Work |\n| - | - | - | - |\n| Build | 2020-01-01 | 2020-02-01 | [x](strander://ticket/${id("f04")}) |\n| Gone | 2020-01-01 | 2020-02-01 | [x](strander://ticket/${id("f0f")}) |`;
+    await open();
+
+    const link = await screen.findByRole("button", { name: "PAY-4" });
+    const plan = link.closest("figure")!;
+    expect(plan.textContent).toMatch(/Build\d+ days latePAY-4 · 1 of 2 done/);
+    expect(plan.textContent).toMatch(/Gone1 Jan to 1 Feb$/);
+    await user.click(link);
+    await screen.findByRole("button", { name: /^Close .*PAY-4/ });
+    expect(saved).toEqual([]);
+    records.pop();
   });
 
   it("should show what an item says, whose own links are only links", async () => {

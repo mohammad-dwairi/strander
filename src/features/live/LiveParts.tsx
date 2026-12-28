@@ -22,7 +22,7 @@ import { LinkPicker, nameOfRecord } from "../search/LinkPicker";
 import { LiveFile } from "./LiveFile";
 import { LiveRecord } from "./LiveRecord";
 import { Controls } from "./Part";
-import { useAllLookedUp } from "./queries";
+import { useAllLookedUp, useProgress } from "./queries";
 
 export interface LivePartsProps {
   /** The item whose text it is. */
@@ -35,6 +35,19 @@ export interface LivePartsProps {
 }
 
 const NONE: readonly Codebase[] = [];
+
+/** What is drawn again whenever the work goes on that some links lead to. */
+function Followed({
+  workspaceId,
+  hrefs,
+  children,
+}: {
+  readonly workspaceId: string;
+  readonly hrefs: readonly string[];
+  readonly children: Parameters<Live["follow"]>[1];
+}) {
+  return children(useProgress(workspaceId, hrefs));
+}
 
 /** Lets the text of an item show trackers, canvases, projects, other items and code as they are now, and open them. */
 export function LiveParts({
@@ -114,6 +127,11 @@ export function LiveParts({
           </Controls>
         );
       },
+      follow: (hrefs, draw) => (
+        <Followed workspaceId={workspaceId} hrefs={hrefs}>
+          {draw}
+        </Followed>
+      ),
       choose: (href) =>
         new Promise<ChosenLink | undefined>((resolve) =>
           setChoice({

@@ -27,8 +27,7 @@ import markdown from "../markdown/Markdown.module.css";
 import { useSyntax } from "../markdown/useTree";
 import { WritingField } from "../WritingField";
 import { BlockHandle } from "./BlockHandle";
-import { Chart } from "../chart/Chart";
-import { type DrawnChart, TableView } from "./TableView";
+import { type DrawnTable, TableView } from "./TableView";
 import { NoteView } from "./NoteView";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
@@ -216,7 +215,7 @@ function Surface({
   const [drawings, setDrawings] = useState<
     ReadonlyMap<
       HTMLElement,
-      string | LivePart | { icon: IconName } | DrawnChart
+      string | LivePart | { icon: IconName } | DrawnTable
     >
   >(new Map());
   const tell = useRef({ onChange, maxLength, isAwaiting });
@@ -254,7 +253,7 @@ function Surface({
         });
       const drawPart = (
         place: HTMLElement,
-        part?: LivePart | { icon: IconName } | DrawnChart,
+        part?: LivePart | { icon: IconName } | DrawnTable,
       ) =>
         setDrawings((before) => {
           const next = new Map(before);
@@ -472,8 +471,8 @@ function Surface({
         createPortal(
           typeof drawing === "string" ? (
             <Markdown text={drawing} level={level} />
-          ) : "data" in drawing ? (
-            <Chart {...drawing} />
+          ) : "table" in drawing ? (
+            drawing.table
           ) : "icon" in drawing ? (
             <Icon name={drawing.icon} />
           ) : (

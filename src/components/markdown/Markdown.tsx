@@ -14,8 +14,8 @@ import ReactMarkdown, {
   type ExtraProps,
 } from "react-markdown";
 import { Icon } from "../Icon";
-import { Chart } from "../chart/Chart";
-import { type ChartKind, readChart } from "../chart/readChart";
+import { drawTable, type TableWords } from "./drawTable";
+import type { DrawnLook } from "./tableLooks";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
 import { isLive, isOwn, LiveContext, type LivePart } from "./live";
@@ -176,10 +176,9 @@ const elements: Components = {
     );
   },
   figure: ({ node, children }: Props<"figure">) => {
-    const { dataChart, dataRows } = node?.properties ?? {};
-    const kind = dataChart as ChartKind;
-    const data = readChart(kind, JSON.parse(dataRows as string) as string[][]);
-    return data ? <Chart kind={kind} data={data} /> : children;
+    const { dataLook, dataWords } = node?.properties ?? {};
+    const words = JSON.parse(dataWords as string) as TableWords;
+    return drawTable(dataLook as DrawnLook, words) ?? children;
   },
 };
 

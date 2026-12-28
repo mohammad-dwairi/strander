@@ -1,19 +1,19 @@
 import type { Node } from "prosemirror-model";
 import type { NodeView } from "prosemirror-view";
-import { type ChartData, type ChartKind, readChart } from "../chart/readChart";
+import type { ReactNode } from "react";
+import { drawTable } from "../markdown/drawTable";
 import markdown from "../markdown/Markdown.module.css";
-import { isChart, type TableLook } from "../markdown/tableLooks";
+import { isDrawn, type TableLook } from "../markdown/tableLooks";
 import styles from "./Editor.module.css";
-import { textsOf } from "./table";
+import { wordsOf } from "./table";
 
-/** A chart and where it is drawn. */
-export interface DrawnChart {
-  readonly kind: ChartKind;
-  readonly data: ChartData;
+/** What is drawn in the place of a table. */
+export interface DrawnTable {
+  readonly table: ReactNode;
 }
 
 /**
- * A table, whose cells are written where they are read. One that is shown as a chart is drawn as that, and has its cells
+ * A table, whose cells are written where they are read. One that is shown as something else, such as a chart, is drawn as that, and has its cells
  * below it while the cursor is in them.
  */
 export class TableView implements NodeView {
@@ -24,7 +24,7 @@ export class TableView implements NodeView {
 
   constructor(
     private node: Node,
-    private readonly draw: (place: HTMLElement, chart?: DrawnChart) => void,
+    private readonly draw: (place: HTMLElement, drawn?: DrawnTable) => void,
     enter: () => void,
   ) {
     this.dom.className = styles.table;
@@ -32,7 +32,9 @@ export class TableView implements NodeView {
     this.place.contentEditable = "false";
     this.place.className = styles.chart;
     this.place.addEventListener("mousedown", (event) => {
-      if (event.button !== 0) return;
+      // What it leads to is opened with a press of its own.
+      const isControl = (event.target as Element).closest("button");
+      if (event.button !== 0 || isControl) return;
       event.preventDefault();
       enter();
     });
@@ -45,12 +47,12 @@ export class TableView implements NodeView {
 
   private show() {
     const look = this.node.attrs.look as TableLook | null;
-    const data = isChart(look)
-      ? readChart(look, textsOf(this.node))
+    const table = isDrawn(look)
+      ? drawTable(look, wordsOf(this.node))
       : undefined;
     this.box.toggleAttribute("data-comparison", look === "comparison");
-    this.dom.toggleAttribute("data-drawn", data !== undefined);
-    this.draw(this.place, data && { kind: look as ChartKind, data });
+    this.dom.toggleAttribute("data-drawn", table !== undefined);
+    this.draw(this.place, table && { table });
   }
 
   update(node: Node) {

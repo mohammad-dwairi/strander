@@ -18,6 +18,8 @@ import styles from "./Live.module.css";
 import { Controls, Nothing, Part, type PartProps, useIsCompact } from "./Part";
 import { useLookedUp } from "./queries";
 import {
+  epicsOf,
+  noneOf,
   partsOfTracker,
   restWords,
   type TrackerView,
@@ -212,8 +214,42 @@ function LiveTracker({
       }
     >
       {error && !work && <p className={styles.rest}>{errorWords(error)}</p>}
-      {parts && <Tickets work={work} parts={parts} view={view} />}
+      {work && view === "progress" ? (
+        <Epics work={work} />
+      ) : (
+        parts && <Tickets work={work!} parts={parts} view={view} />
+      )}
     </Part>
+  );
+}
+
+/** How many epics a document shows. All of them are in the tracker. */
+const MOST_EPICS = 12;
+
+function Epics({ work }: { readonly work: Work }) {
+  const epics = epicsOf(work);
+  const more = epics.length - MOST_EPICS;
+  const rest = epics.length === 0 ? noneOf("progress") : `${more} more`;
+  return (
+    <>
+      <ul className={styles.epics}>
+        {epics.slice(0, MOST_EPICS).map(({ id, key, name, done, count }) => (
+          <li key={id}>
+            <span className={styles.key}>{key}</span>
+            <span className={styles.title}>{name}</span>
+            <span className={styles.progress}>
+              <span style={{ width: `${(100 * done) / count}%` }} />
+            </span>
+            <span className={styles.count}>
+              {done} of {count}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {(more > 0 || epics.length === 0) && (
+        <p className={styles.rest}>{rest}</p>
+      )}
+    </>
   );
 }
 
