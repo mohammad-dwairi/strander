@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-print-copy"
+description = "Enables the print_copy command without any pre-configured scope."
+commands.allow = ["print_copy"]
+
+[[permission]]
+identifier = "deny-print-copy"
+description = "Denies the print_copy command without any pre-configured scope."
+commands.deny = ["print_copy"]

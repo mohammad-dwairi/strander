@@ -38,6 +38,7 @@ import type { CommitOfCodebase } from "./types/CommitOfCodebase";
 import type { CommitRead } from "./types/CommitRead";
 import type { Commits } from "./types/Commits";
 import type { CommitsOfCodebase } from "./types/CommitsOfCodebase";
+import type { CopyToSave } from "./types/CopyToSave";
 import type { CommittedFile } from "./types/CommittedFile";
 import type { CriterionChange } from "./types/CriterionChange";
 import type { CriterionDeletion } from "./types/CriterionDeletion";
@@ -250,7 +251,9 @@ export interface Commands {
   /** Nothing when it has no Git. */
   read_git_state: { args: CodebaseOfProject; result: GitState | null };
   rollback_files: { args: Rollback; result: null };
+  print_copy: { args: Record<string, never>; result: null };
   save_attachment: { args: OneAttachment; result: boolean };
+  save_copy: { args: CopyToSave; result: boolean };
   sort_folder: { args: FolderSort; result: null };
   move_item: { args: ItemMove; result: null };
   open_terminal: { args: NewTerminal; result: null };
@@ -392,7 +395,9 @@ export const commandNames = Object.keys({
   read_item: true,
   read_last_saved: true,
   rollback_files: true,
+  print_copy: true,
   save_attachment: true,
+  save_copy: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,

@@ -70,6 +70,7 @@ import {
   nextScratchName,
 } from "../features/items/draft";
 import { projectKinds } from "../features/items/kindWords";
+import { useSavePage } from "../features/copies/queries";
 import { PageTab } from "../features/pages/PageTab";
 import {
   useCopyItem,
@@ -113,6 +114,7 @@ import {
   recentProjects,
 } from "./recentProjects";
 import { usePanelHeight, usePanelShown, usePanelWidth } from "./panelWidths";
+import { Copying } from "./Copying";
 import { Presenting } from "./Presenting";
 import { ProjectTabs } from "./ProjectTabs";
 import { StatusBar } from "./StatusBar";
@@ -180,6 +182,9 @@ export function Frame({
   /** The page of a canvas that is presented, or nothing for a document. */
   const [presentedPage, setPresentedPage] = useState<string>();
   /** Where the page of an item was pressed with the right button. */
+  /** The document of which a copy for others is made. */
+  const [copiedId, setCopiedId] = useState<string>();
+  const savePage = useSavePage();
   /** The page whose file is shown in place of what it looks like. */
   const [fileOf, setFileOf] = useState<string>();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
@@ -546,6 +551,7 @@ export function Frame({
     openItem(listId(what), what === "project" ? undefined : project?.id);
 
   const isPresenting = place !== undefined && presentedId === place.id;
+  const isCopying = place !== undefined && copiedId === place.id;
   const isCovered =
     dialog !== undefined ||
     searchFor !== undefined ||
@@ -987,6 +993,13 @@ export function Frame({
                               ? () => present(item.id)
                               : undefined
                           }
+                          onCopyOut={
+                            item.kind === "document"
+                              ? () => setCopiedId(item.id)
+                              : item.kind === "page"
+                                ? () => savePage.mutate(place!)
+                                : undefined
+                          }
                           file={
                             item.kind === "page"
                               ? {
@@ -1026,6 +1039,11 @@ export function Frame({
                   {copying.error && (
                     <div className={styles.failure}>
                       <Banner>{errorWords(copying.error)}</Banner>
+                    </div>
+                  )}
+                  {savePage.error && savePage.variables.id === place?.id && (
+                    <div className={styles.failure}>
+                      <Banner>{errorWords(savePage.error)}</Banner>
                     </div>
                   )}
                   {inApp.error && inApp.variables.id === places.itemId && (
@@ -1273,6 +1291,21 @@ export function Frame({
             pageId={presentedPage}
             writings={writings}
             onEnd={endPresenting}
+          />
+        </ItemLinks>
+      )}
+      {isCopying && (
+        <ItemLinks
+          place={place}
+          codebases={project ? codebases.data : undefined}
+          writings={writings}
+          onOpenFile={() => {}}
+          onOpenRecord={() => {}}
+        >
+          <Copying
+            place={place}
+            writings={writings}
+            onClose={() => setCopiedId(undefined)}
           />
         </ItemLinks>
       )}

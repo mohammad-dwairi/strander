@@ -9,6 +9,7 @@ pub mod announcements;
 pub mod arguments;
 pub mod attachments;
 pub mod codebases;
+pub mod copies;
 pub mod error;
 pub mod folders;
 pub mod git;
@@ -60,6 +61,8 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         codebases::read_code_file,
         codebases::unlink_codebase,
         codebases::write_code_file,
+        copies::print_copy,
+        copies::save_copy,
         folders::change_folder,
         folders::create_folder,
         folders::delete_folder,

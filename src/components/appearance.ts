@@ -75,14 +75,27 @@ export function showProjectColour(colour?: string) {
   listeners.forEach((listener) => listener());
 }
 
+/** How many views show what goes on paper, which is light in either theme. */
+let onPaper = 0;
+
+/** Has the whole window light until the function that it returns is called. What the person chose stays chosen. */
+export function showOnPaper() {
+  onPaper++;
+  show();
+  return () => {
+    onPaper--;
+    show();
+  };
+}
+
 const isLight = () => root.dataset.theme === "light";
 
 function show() {
   const { theme, codeTheme, hasTexture, hasCable } = appearance;
   const isMacLight = () =>
     window.matchMedia("(prefers-color-scheme: light)").matches;
-  root.dataset.theme =
-    theme === "system" ? (isMacLight() ? "light" : "dark") : theme;
+  const chosen = theme === "system" ? (isMacLight() ? "light" : "dark") : theme;
+  root.dataset.theme = onPaper > 0 ? "light" : chosen;
   root.dataset.code = codeTheme;
   root.toggleAttribute("data-texture", hasTexture);
   root.toggleAttribute("data-cable", hasCable);

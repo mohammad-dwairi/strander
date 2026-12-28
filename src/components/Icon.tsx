@@ -18,6 +18,7 @@ const paths = {
   check: "M3.5 8.5l3 3 6-7",
   close: "M4 4l8 8M12 4l-8 8",
   pencil: "M10.5 3l2.5 2.5-7.5 7.5H3v-2.5z",
+  download: "M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 11.5v2h10v-2",
   trash: "M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9",
   "chevron-down": "M4.5 6.5L8 10l3.5-3.5",
   "chevron-right": "M6.5 4.5L10 8l-3.5 3.5",
