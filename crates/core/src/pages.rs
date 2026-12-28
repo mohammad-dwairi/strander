@@ -48,9 +48,9 @@ const FONTS: [(&str, u16, &[u8]); 3] = [
 static LOOK: LazyLock<String> = LazyLock::new(|| {
     let mut look = String::new();
     for (family, weight, font) in FONTS {
-        let _ = write!(
+        let _ = writeln!(
             look,
-            "@font-face{{font-family:\"{family}\";font-weight:{weight};src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n",
+            "@font-face{{font-family:\"{family}\";font-weight:{weight};src:url(data:font/woff2;base64,{}) format(\"woff2\")}}",
             STANDARD.encode(font)
         );
     }
