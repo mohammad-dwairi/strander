@@ -38,8 +38,9 @@ fn should_open_windows_that_may_do_the_same_as_the_first() {
     let second = open_beside(&app, &first, "window-2");
     open_beside(&app, &second, "window-3");
 
-    let reply = call(&second, "list_workspaces", json!({ "args": {} }));
-    assert_eq!(reply, Ok(json!([])));
+    let [here, there] = [&first, &second]
+        .map(|window| call(window, "list_workspaces", json!({ "args": {} })).unwrap());
+    assert_eq!(there, here);
     assert_eq!(news(&first)["isAlone"], false);
 }
 
