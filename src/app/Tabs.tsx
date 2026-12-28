@@ -19,6 +19,8 @@ export interface Tab {
 
 /** A name with more letters than this is still known when its end is cut off. */
 const LONG = 10;
+/** The same with what it belongs to, which needs room too. */
+const LONG_WITH_OF = 18;
 
 const nameOf = ({ title, of }: Tab) => (of ? `${title} · ${of}` : title);
 
@@ -88,7 +90,9 @@ export function Tabs({
             key={id}
             {...order.tab(id, styles.tab)}
             data-open={id === openId || undefined}
-            data-long={nameOf(tab).length > LONG || undefined}
+            data-long={
+              nameOf(tab).length > (of ? LONG_WITH_OF : LONG) || undefined
+            }
             data-of={of && true}
           >
             <Button

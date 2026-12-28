@@ -15,7 +15,6 @@
 /* In little room the folders are cut first, and the codebase and the name of the file stay. */
 .step {
   flex-shrink: 100;
-  min-width: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -26,7 +25,6 @@
 }
 
 .codebase {
-  min-width: 14px;
   overflow: hidden;
   color: var(--text-default);
   text-overflow: ellipsis;

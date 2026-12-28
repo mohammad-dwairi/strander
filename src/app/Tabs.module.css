@@ -27,7 +27,7 @@
 
 /* Room for a part of both, the name and what it belongs to. */
 .tab[data-long][data-of]:not([data-open]) {
-  min-width: 156px;
+  min-width: 180px;
 }
 
 .tab:hover {
@@ -76,13 +76,19 @@
   white-space: nowrap;
 }
 
-/* A long one leaves most of the room to the name. */
+/* It is cut only when it is long itself, because a letter or two of it say nothing. */
 .of {
-  max-width: 96px;
+  flex: none;
+  max-width: 72px;
+  margin-left: -3px;
   overflow: hidden;
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: pre;
+}
+
+.tab[data-open] .of {
+  max-width: 96px;
 }
 
 .close {
