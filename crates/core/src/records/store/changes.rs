@@ -67,6 +67,16 @@ pub(super) struct Spot {
     pub(super) before_id: Option<Id>,
 }
 
+/// The same when it was in another place before, of another project or workspace. Such a move does not go back by itself,
+/// because what it was linked with there is not any more.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct FarSpot {
+    pub(super) workspace_id: Id,
+    pub(super) project_id: Option<Id>,
+    pub(super) folder_id: Option<Id>,
+}
+
 /// One thing that somebody does in a workspace, to which its changes are added.
 pub(super) struct Operation<'t> {
     transaction: &'t Transaction<'t>,

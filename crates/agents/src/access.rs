@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 const FILE_NAME: &str = "agents.json";
-const VERSION: u64 = 2;
+const VERSION: u64 = 3;
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
 /// `ApprovalDialog.tsx`.
@@ -39,6 +39,9 @@ pub struct AllowedApp {
     /// What the approval covers. The first ones did not say it.
     #[serde(default = "first")]
     pub covers: u32,
+    /// Whether the person let it use Personal too. Without a word of theirs it is told nothing of it, whatever else it may do.
+    #[serde(default)]
+    pub uses_personal: bool,
 }
 
 const fn first() -> u32 {
@@ -54,6 +57,8 @@ pub struct WaitingApp {
     pub name: AppName,
     /// What the person allowed it before, when it can do more by now.
     pub covered: Option<u32>,
+    /// Whether it could use Personal then.
+    pub used_personal: bool,
 }
 
 /// The program that an app starts to reach Strander.
@@ -121,6 +126,11 @@ impl Access {
     /// Whether the person allowed this app all that it can do.
     pub(crate) fn has(&self, name: &AppName) -> bool {
         self.covered(name) >= Some(COVERS)
+    }
+
+    /// Whether the person let this app use Personal.
+    pub(crate) fn uses_personal(&self, name: &AppName) -> bool {
+        (self.allowed.iter()).any(|app| app.name == *name && app.uses_personal)
     }
 
     pub(crate) fn forget(&mut self, name: &AppName) {
@@ -206,6 +216,7 @@ mod tests {
                 name: name.clone(),
                 allowed_at: OffsetDateTime::now_utc(),
                 covers: COVERS,
+                uses_personal: false,
             }],
             ..first
         };
@@ -227,6 +238,7 @@ mod tests {
         let name = app_name("claude-code").unwrap();
         assert!(access.is_on && !access.has(&name));
         assert_eq!(access.covered(&name), Some(1));
+        assert!(!access.uses_personal(&name), "nobody said it before");
     }
 
     /// Whoever adds an action says here whether the person was told of it. It belongs to the last list when the words of the

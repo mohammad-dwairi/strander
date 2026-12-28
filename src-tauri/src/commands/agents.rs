@@ -34,6 +34,18 @@ pub struct AgentDecision {
     #[ts(type = "string")]
     app: AppName,
     is_allowed: bool,
+    /// Whether it can use Personal too.
+    uses_personal: bool,
+}
+
+/// Whether an app that is allowed can use Personal.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct AgentInPersonal {
+    #[ts(type = "string")]
+    app: AppName,
+    uses_personal: bool,
 }
 
 /// An app that the person allowed once.
@@ -80,7 +92,18 @@ pub async fn decide_agent(
     args: Checked<AgentDecision>,
 ) -> Result<AgentsState, CommandError> {
     let Checked(args) = args;
-    Ok(agents.decide(args.app, args.is_allowed).await?)
+    let decided = agents.decide(args.app, args.is_allowed, args.uses_personal);
+    Ok(decided.await?)
+}
+
+/// Lets an app that is allowed use Personal, or keeps it from that.
+#[tauri::command]
+pub async fn allow_personal(
+    agents: State<'_, Agents>,
+    args: Checked<AgentInPersonal>,
+) -> Result<AgentsState, CommandError> {
+    let Checked(args) = args;
+    Ok(agents.allow_personal(&args.app, args.uses_personal).await?)
 }
 
 /// Takes back that an app is allowed.

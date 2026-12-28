@@ -103,6 +103,7 @@ impl From<RecordError> for CommandError {
     fn from(error: RecordError) -> Self {
         let code = match error {
             RecordError::WorkspaceNotFound => "workspace.not-found",
+            RecordError::PersonalStays => "workspace.personal",
             RecordError::WorkspaceChanged => "workspace.changed",
             RecordError::TooManyWorkspaces => "workspace.too-many",
             RecordError::ProjectNotFound => "project.not-found",
@@ -112,6 +113,7 @@ impl From<RecordError> for CommandError {
             RecordError::ItemChanged => "item.changed",
             RecordError::ItemOfOtherKind => "item.other-kind",
             RecordError::ItemElsewhere => "item.elsewhere",
+            RecordError::AlreadyThere => "item.already-there",
             RecordError::LinkToItself => "item.link-to-itself",
             RecordError::TooManyItems => "item.too-many",
             RecordError::ScratchInFolder => "item.no-folder",
@@ -132,6 +134,7 @@ impl From<RecordError> for CommandError {
                 return Self::user("reminder.damaged", "The file of the reminders is damaged.");
             }
             RecordError::AnnouncementNotFound => "announcement.not-found",
+            RecordError::AnnouncementElsewhere => "announcement.elsewhere",
             RecordError::AnnouncementChanged => "announcement.changed",
             RecordError::TooManyPins => "pin.too-many",
             RecordError::TooManyAnnouncements => "announcement.too-many",

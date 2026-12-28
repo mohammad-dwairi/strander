@@ -66,7 +66,7 @@ export function Reminders({ workspaceId, reminders, today }: RemindersProps) {
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.label}>Today</h2>
+      <h2 className={styles.label}>Reminders</h2>
       {error && <Banner>{errorWords(error)}</Banner>}
       {later.length < reminders.length &&
         list(

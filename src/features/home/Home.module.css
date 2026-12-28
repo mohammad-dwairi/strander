@@ -14,6 +14,19 @@
   line-height: 1.2;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.header .title {
+  min-width: 0;
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
 .announcements:not(:empty),
 .pins:not(:empty) {
   margin-bottom: 32px;

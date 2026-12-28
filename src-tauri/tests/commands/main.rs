@@ -69,6 +69,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "allow_personal",
+        valid_args: r#"{"app": "Claude Code", "usesPersonal": true}"#,
+        fails_with: None,
+    },
+    Command {
         name: "allow_pull_requests",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "repository": "acme/shop"}"#,
         fails_with: Some("workspace.not-found"),
@@ -233,7 +238,7 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "decide_agent",
-        valid_args: r#"{"app": "Claude Code", "isAllowed": true}"#,
+        valid_args: r#"{"app": "Claude Code", "isAllowed": true, "usesPersonal": false}"#,
         fails_with: None,
     },
     Command {
@@ -459,6 +464,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "look_up_record",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "move_elsewhere",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ec0", "to": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e01", "projectId": null, "folderId": null}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -882,4 +892,9 @@ fn call(window: &WebviewWindow<MockRuntime>, command: &str, body: Value) -> Resu
 /// Whether Tauri refused the call because no capability of the window grants it.
 fn is_refused(reply: &Result<Value, Value>) -> bool {
     matches!(reply, Err(Value::String(message)) if message.contains("not allowed"))
+}
+
+/// The id of Personal, which is there from the start.
+fn personal(window: &WebviewWindow<MockRuntime>) -> Value {
+    call(window, "list_workspaces", serde_json::json!({ "args": {} })).unwrap()[0]["id"].clone()
 }

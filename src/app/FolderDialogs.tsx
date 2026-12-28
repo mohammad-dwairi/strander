@@ -18,6 +18,10 @@ export interface FolderDialogsProps {
   readonly folders: readonly Folder[];
   readonly onCreated: (folder: Folder) => void;
   readonly onMove: (what: Movable, spot: Spot) => void;
+  /** Saves what is typed in what is about to leave, and says whether that is done. */
+  readonly onLeave: (what: Movable) => Promise<boolean>;
+  /** Called once it is in another project or workspace. */
+  readonly onMoved: (what: Movable) => void;
   readonly onClose: () => void;
 }
 
@@ -27,6 +31,8 @@ export function FolderDialogs({
   folders,
   onCreated,
   onMove,
+  onLeave,
+  onMoved,
   onClose,
 }: FolderDialogsProps) {
   const find = (id?: string | null) => folders.find((one) => one.id === id);
@@ -46,8 +52,13 @@ export function FolderDialogs({
     return (
       <MoveTo
         what={task.what}
-        folders={folders}
+        from={place}
         onMove={(to) => onMove(task.what, { to, beforeId: null })}
+        onLeave={() => onLeave(task.what)}
+        onMoved={() => {
+          onMoved(task.what);
+          onClose();
+        }}
         onClose={onClose}
       />
     );

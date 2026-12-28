@@ -7,7 +7,13 @@ import type { Helper } from "../../ipc/types/Helper";
 import { errorWords, sentenceMoment } from "../words";
 import styles from "./Access.module.css";
 import { type Client, clients, commandFor } from "./clients";
-import { useAgents, useForget, useTurnAccess } from "./queries";
+import { PersonalSwitch } from "./PersonalSwitch";
+import {
+  useAgents,
+  useAllowPersonal,
+  useForget,
+  useTurnAccess,
+} from "./queries";
 
 export interface AccessDialogProps {
   readonly now: Date;
@@ -19,7 +25,8 @@ export function AccessDialog({ now, onClose }: AccessDialogProps) {
   const state = useAgents();
   const turn = useTurnAccess();
   const forget = useForget();
-  const problem = turn.error ?? forget.error;
+  const allow = useAllowPersonal();
+  const problem = turn.error ?? forget.error ?? allow.error;
   return (
     <Dialog
       title="AI access"
@@ -49,11 +56,14 @@ export function AccessDialog({ now, onClose }: AccessDialogProps) {
           <Connect helper={state.helper} />
           <section>
             <h3 className={styles.heading}>Allowed apps</h3>
-            {state.allowed.length === 0 ? (
-              <p className={styles.muted}>No app is allowed yet.</p>
-            ) : (
+            <p className={styles.muted}>
+              {state.allowed.length === 0
+                ? "No app is allowed yet."
+                : "They can use all workspaces, but Personal only if you turn it on."}
+            </p>
+            {state.allowed.length > 0 && (
               <ul aria-label="Allowed apps" className={styles.apps}>
-                {state.allowed.map(({ name, allowedAt }) => (
+                {state.allowed.map(({ name, allowedAt, usesPersonal }) => (
                   <li key={name} className={styles.app}>
                     <span className={styles.about}>
                       <span className={styles.strong}>{name}</span>
@@ -61,6 +71,16 @@ export function AccessDialog({ now, onClose }: AccessDialogProps) {
                         Allowed {sentenceMoment(allowedAt, now)}
                       </span>
                     </span>
+                    <PersonalSwitch
+                      label={`${name} can use Personal`}
+                      isOn={usesPersonal}
+                      isDisabled={allow.isPending}
+                      onChange={(usesPersonal) =>
+                        allow.mutate({ app: name, usesPersonal })
+                      }
+                    >
+                      Personal
+                    </PersonalSwitch>
                     <Button
                       aria-label={`Remove ${name}`}
                       isDisabled={forget.isPending}

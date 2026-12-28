@@ -88,14 +88,21 @@ fn scratch_with_a_look() -> Value {
     scratch
 }
 
+/// Personal, which every person has.
+async fn personal(records: &Records) -> Id {
+    records.list_workspaces().await.unwrap()[0].id
+}
+
 async fn fill_look(records: &Records) {
     let look = details(scratch_with_a_look());
-    let change = records.change_item(id(ACME), None, id(SCRATCH), 1, look);
+    let change = records.change_item(personal(records).await, None, id(SCRATCH), 1, look);
     change.await.unwrap();
 }
 
 async fn check_look(records: &Records) {
-    let read = records.read_item(id(ACME), None, id(SCRATCH)).await;
+    let read = records
+        .read_item(personal(records).await, None, id(SCRATCH))
+        .await;
     has(
         &read.unwrap(),
         &json!({"details": scratch_with_a_look(), "revision": 2}),
@@ -128,7 +135,8 @@ async fn fill(records: &Records) {
     let text = details(document("# One leader\n\nIt is \"elected\"."));
     let change = records.change_item(acme, project, id(DOCUMENT), 1, text);
     change.await.unwrap();
-    let item = records.create_item(acme, None, id(SCRATCH), None, details(scratch()));
+    let mine = personal(records).await;
+    let item = records.create_item(mine, None, id(SCRATCH), None, details(scratch()));
     item.await.unwrap();
     (records
         .link_items(acme, project, id(DOCUMENT), id(PLAN))
@@ -140,10 +148,10 @@ async fn fill(records: &Records) {
 
     for (reminder, text) in [(TO_DO, "Ask Lina"), (DONE, "Pay the rent")] {
         let what = json!({"text": text, "day": "2027-01-11"});
-        let created = records.create_reminder(acme, id(reminder), details(what.clone()));
+        let created = records.create_reminder(mine, id(reminder), details(what.clone()));
         created.await.unwrap();
         if reminder == DONE {
-            let done = records.change_reminder(acme, id(reminder), 1, details(what), true);
+            let done = records.change_reminder(mine, id(reminder), 1, details(what), true);
             done.await.unwrap();
         }
     }
@@ -408,15 +416,21 @@ fn has(found: &impl Serialize, expected: &Value) {
 async fn check(records: &Records, version: u32) {
     let (acme, project) = (id(ACME), Some(id(PROJECT)));
     let workspaces = records.list_workspaces().await.unwrap();
-    assert_eq!(workspaces.len(), 2);
+    // Every version before the first with Personal gets it, with the scratches and the reminders of all others.
+    assert_eq!(workspaces.len(), 3);
     has(
         &workspaces[0],
-        &json!({"id": id(ACME), "revision": 1, "name": "Acme"}),
+        &json!({"revision": 1, "name": "Personal", "isPersonal": true}),
     );
     has(
         &workspaces[1],
+        &json!({"id": id(ACME), "revision": 1, "name": "Acme", "isPersonal": false}),
+    );
+    has(
+        &workspaces[2],
         &json!({"id": id(PRIVATE), "revision": 2, "name": "Private"}),
     );
+    let mine = workspaces[0].id;
     let projects = records.list_projects(acme).await.unwrap();
     assert_eq!(projects.len(), 1);
     has(
@@ -462,12 +476,14 @@ async fn check(records: &Records, version: u32) {
             < to_value(folder(OUTER)).unwrap()["place"].as_i64()
     );
     if version < HAS_LOOKS {
-        has(&read(None, SCRATCH).await, &json!({"details": scratch()}));
+        let written = records.read_item(mine, None, id(SCRATCH)).await.unwrap();
+        has(&written, &json!({"details": scratch(), "projectId": null}));
         fill_look(records).await;
     }
     check_look(records).await;
 
-    let reminders = records.list_reminders(acme).await.unwrap();
+    assert_eq!(records.list_reminders(acme).await, Ok(vec![]));
+    let reminders = records.list_reminders(mine).await.unwrap();
     assert_eq!(reminders.len(), 2);
     let reminder =
         |of: usize| to_value(reminders.iter().find(|r| r.id == id(of)).unwrap()).unwrap();

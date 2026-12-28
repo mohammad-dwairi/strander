@@ -34,8 +34,8 @@ const RULES: &str = "\
 - Strander does not edit code: work on it with your own tools.\n\
 - Before a kind of work that is new to you there, read its guide, as a skill or with read_guide.\n\
 - Say with report_status what you work on, and when you finished.\n\
-- What is in no project is in the personal space of a workspace: scratches, reminders, and plans and documents of the person \
-alone. Say `workspace` for it, and `project` for a project.\n\
+- What is in no project is in a workspace itself: say `workspace` for it, and `project` for a project. The workspace Personal is \
+of the person alone, with their scratches and reminders. You see it only when they let you.\n\
 - The person sees each of your changes at once and can undo it, and you can take back your own with undo_change. You delete nothing else.\n\
 - When no action does what the person asks for, tell them so. Do not make something else, or put it somewhere else.\n\
 - When you cannot go on without the person, ask with ask_person rather than in your own window.\n\

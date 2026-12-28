@@ -13,4 +13,4 @@ name: string, } | { "in": "tracker", id: string, title: string, } | { "in": "pro
 /**
  * Where it is, as in `acme/shop #128`.
  */
-title: string, } | { "in": "personal" } | { "in": "reminder", id: string, title: string, } | { "in": "announcement", id: string, title: string, };
+title: string, } | { "in": "workspace" } | { "in": "reminder", id: string, title: string, } | { "in": "announcement", id: string, title: string, };

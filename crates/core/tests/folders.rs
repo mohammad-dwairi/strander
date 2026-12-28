@@ -19,6 +19,7 @@ fn details(kind: &str) -> ItemDetails {
 struct Place {
     folder: tempfile::TempDir,
     records: Records,
+    workspace: Id,
     project: Option<Id>,
 }
 
@@ -36,8 +37,16 @@ impl Place {
         Self {
             folder,
             records,
+            workspace: id(WORKSPACE),
             project: project.map(id),
         }
+    }
+
+    /// Personal itself, which alone has scratches.
+    async fn personal() -> Self {
+        let place = Self::new(None).await;
+        let workspace = place.records.list_workspaces().await.unwrap()[0].id;
+        Self { workspace, ..place }
     }
 
     async fn project() -> Self {
@@ -53,7 +62,7 @@ impl Place {
         let name = Line::parse(name).unwrap();
         (self.records)
             .create_folder(
-                id(WORKSPACE),
+                self.workspace,
                 self.project,
                 id(folder),
                 parent.map(id),
@@ -70,14 +79,14 @@ impl Place {
     ) -> Result<Folder, RecordError> {
         let name = Line::parse(name).unwrap();
         (self.records)
-            .change_folder(id(WORKSPACE), self.project, id(folder), revision, name)
+            .change_folder(self.workspace, self.project, id(folder), revision, name)
             .await
     }
 
     async fn move_to(&self, folder: usize, parent: Option<usize>) -> Result<(), RecordError> {
         (self.records)
             .move_folder(
-                id(WORKSPACE),
+                self.workspace,
                 self.project,
                 id(folder),
                 parent.map(id),
@@ -88,7 +97,7 @@ impl Place {
 
     async fn delete(&self, folder: usize, revision: u32) -> Result<(), RecordError> {
         (self.records)
-            .delete_folder(id(WORKSPACE), self.project, id(folder), revision)
+            .delete_folder(self.workspace, self.project, id(folder), revision)
             .await
     }
 
@@ -98,7 +107,7 @@ impl Place {
         folder: Option<usize>,
         kind: &str,
     ) -> Result<(), RecordError> {
-        let (workspace, item, folder) = (id(WORKSPACE), id(item), folder.map(id));
+        let (workspace, item, folder) = (self.workspace, id(item), folder.map(id));
         (self.records)
             .create_item(workspace, self.project, item, folder, details(kind))
             .await
@@ -107,14 +116,14 @@ impl Place {
 
     async fn move_item(&self, item: usize, folder: Option<usize>) -> Result<(), RecordError> {
         (self.records)
-            .move_item(id(WORKSPACE), self.project, id(item), folder.map(id), None)
+            .move_item(self.workspace, self.project, id(item), folder.map(id), None)
             .await
     }
 
     /// Moves an item or a folder right before another one.
     async fn move_before(&self, one: usize, parent: Option<usize>, before: usize) {
         let (parent, before) = (parent.map(id), Some(id(before)));
-        let (workspace, project, one) = (id(WORKSPACE), self.project, id(one));
+        let (workspace, project, one) = (self.workspace, self.project, id(one));
         let records = &self.records;
         match records
             .move_folder(workspace, project, one, parent, before)
@@ -132,15 +141,15 @@ impl Place {
 
     async fn sort(&self, folder: Option<usize>) -> Result<(), RecordError> {
         (self.records)
-            .sort_folder(id(WORKSPACE), self.project, folder.map(id))
+            .sort_folder(self.workspace, self.project, folder.map(id))
             .await
     }
 
     /// What is in a folder in its order, as another launch reads it.
     async fn order(&self, folder: Option<usize>) -> Vec<Id> {
         let records = Records::new(self.folder.path());
-        let folders = records.list_folders(id(WORKSPACE), self.project).await;
-        let items = records.list_items(id(WORKSPACE), self.project).await;
+        let folders = records.list_folders(self.workspace, self.project).await;
+        let items = records.list_items(self.workspace, self.project).await;
         let mut rows: Vec<_> = (folders.unwrap().iter())
             .map(|one| (one.parent_id, one.place, one.id))
             .chain((items.unwrap().iter()).map(|one| (one.folder_id, one.place, one.id)))
@@ -153,7 +162,7 @@ impl Place {
     /// Each folder and the one it is in, as another launch reads them.
     async fn folders(&self) -> Vec<(Id, Option<Id>)> {
         let records = Records::new(self.folder.path());
-        let folders = records.list_folders(id(WORKSPACE), self.project).await;
+        let folders = records.list_folders(self.workspace, self.project).await;
         (folders.unwrap().iter())
             .map(|folder| (folder.id, folder.parent_id))
             .collect()
@@ -162,7 +171,7 @@ impl Place {
     /// Each item, the folder it is in and its revision, as another launch reads them.
     async fn items(&self) -> Vec<(Id, Option<Id>, u32)> {
         let records = Records::new(self.folder.path());
-        let items = records.list_items(id(WORKSPACE), self.project).await;
+        let items = records.list_items(self.workspace, self.project).await;
         (items.unwrap().iter())
             .map(|item| (item.id, item.folder_id, item.revision))
             .collect()
@@ -281,7 +290,7 @@ async fn should_leave_what_was_in_a_deleted_folder_in_its_place() {
 
 #[tokio::test]
 async fn should_sort_what_is_in_a_folder_by_name() {
-    let place = Place::new(None).await;
+    let place = Place::personal().await;
     place.write(11, None, "scratch").await.unwrap();
     place.write(12, None, "document").await.unwrap();
     for (folder, name) in [(1, "Part 10"), (2, "part 9"), (3, "Archive")] {
@@ -379,7 +388,7 @@ async fn should_move_up_what_is_in_a_deleted_folder() {
 
 #[tokio::test]
 async fn should_keep_scratches_out_of_folders() {
-    let place = Place::new(None).await;
+    let place = Place::personal().await;
     place.create(1, None, "Payments").await.unwrap();
     place.write(11, None, "scratch").await.unwrap();
 

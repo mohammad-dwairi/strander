@@ -1,4 +1,4 @@
-//! The reminders of a workspace, kept in a real folder.
+//! The reminders of a person, kept in a real folder.
 
 use serde_json::{from_value, json};
 use strander_core::records::{MOST_REMINDERS, RecordError, Records, ReminderDetails};
@@ -22,10 +22,15 @@ async fn records() -> (tempfile::TempDir, Records) {
     (folder, records)
 }
 
+/// Personal, which every person has.
+async fn personal(records: &Records) -> Id {
+    records.list_workspaces().await.unwrap()[0].id
+}
+
 #[tokio::test]
 async fn should_keep_reminders_for_the_next_launch_until_they_are_deleted() {
     let (folder, records) = records().await;
-    let workspace = id(WORKSPACE);
+    let workspace = personal(&records).await;
     let ask = on("2027-01-11", "Ask Lina");
     let first = (records.create_reminder(workspace, id(1), ask.clone()).await).unwrap();
     let again = on("2027-01-12", "Another");
@@ -68,34 +73,32 @@ async fn should_keep_reminders_for_the_next_launch_until_they_are_deleted() {
 }
 
 #[tokio::test]
-async fn should_keep_the_reminders_of_a_workspace_from_every_other() {
+async fn should_have_reminders_in_personal_alone() {
     let (_folder, records) = records().await;
-    let other = id(0xa2);
-    assert_eq!(
-        records.list_reminders(other).await,
-        Err(RecordError::WorkspaceNotFound)
-    );
-    (records
-        .create_workspace(other, Line::parse("Home").unwrap())
-        .await)
-        .unwrap();
     let ask = on("2027-01-11", "Ask Lina");
-    (records
-        .create_reminder(id(WORKSPACE), id(1), ask.clone())
-        .await)
-        .unwrap();
-
-    assert_eq!(records.list_reminders(other).await, Ok(vec![]));
+    let acme = id(WORKSPACE);
     assert_eq!(
-        records.change_reminder(other, id(1), 1, ask, true).await,
+        (records.create_reminder(acme, id(1), ask.clone())).await,
+        Err(RecordError::ItemElsewhere)
+    );
+    let mine = personal(&records).await;
+    (records.create_reminder(mine, id(1), ask.clone()).await).unwrap();
+
+    assert_eq!(records.list_reminders(acme).await, Ok(vec![]));
+    assert_eq!(
+        records.change_reminder(acme, id(1), 1, ask, true).await,
         Err(RecordError::ReminderNotFound)
+    );
+    assert_eq!(
+        records.list_reminders(id(0xa2)).await,
+        Err(RecordError::WorkspaceNotFound)
     );
 }
 
 #[tokio::test]
 async fn should_give_up_the_one_that_was_done_first_for_a_new_one_when_there_are_too_many() {
     let (_folder, records) = records().await;
-    let workspace = id(WORKSPACE);
+    let workspace = personal(&records).await;
     for number in 0..MOST_REMINDERS {
         let one = on("2027-01-11", "One");
         (records.create_reminder(workspace, id(number), one).await).unwrap();

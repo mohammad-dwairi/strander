@@ -1,4 +1,4 @@
-//! The reminders of a workspace.
+//! The reminders, which are in Personal.
 
 use serde::Deserialize;
 use strander_core::records::{Records, Reminder, ReminderDetails};

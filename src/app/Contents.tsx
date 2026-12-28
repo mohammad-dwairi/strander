@@ -18,7 +18,7 @@ import {
 import { Banner } from "../components/Banner";
 import { IconButton } from "../components/Button";
 import { Icon } from "../components/Icon";
-import { Menu, MenuItem, MenuLine } from "../components/Menu";
+import { Menu, MenuItem, MenuLine, MenuSection } from "../components/Menu";
 import {
   type Movable,
   pathTo,
@@ -35,6 +35,7 @@ import type { CommandError } from "../ipc/types/CommandError";
 import type { Folder } from "../ipc/types/Folder";
 import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
+import type { Workspace } from "../ipc/types/Workspace";
 import styles from "./Contents.module.css";
 import {
   type ContentsActions,
@@ -54,8 +55,9 @@ const FIRST = [HOME];
 const NONE: readonly never[] = [];
 
 export interface ContentsProps extends ContentsActions {
-  /** Whether they are the contents of a project, or else of the workspace itself. */
-  readonly isOfProject: boolean;
+  readonly workspace: Workspace;
+  /** The name of the project that they are the contents of, or nothing for the workspace itself. */
+  readonly projectName?: string;
   /** What the open project holds, or the workspace outside its projects. Nothing until both are read. */
   readonly items?: readonly ItemSummary[];
   readonly folders?: readonly Folder[];
@@ -80,6 +82,8 @@ export interface ContentsProps extends ContentsActions {
   readonly onNewOpen: (isOpen: boolean) => void;
   /** Asks for an announcement on the home page of what is open. */
   readonly onAnnounce: () => void;
+  /** Asks for a reminder. */
+  readonly onRemind: () => void;
 }
 
 /** A menu that is open, and the row it is about. */
@@ -91,10 +95,11 @@ interface OpenMenu {
 /**
  * What is in the open project, or in the workspace itself, in the folders that people made: one Tab stop, in which the
  * arrow keys move and Return goes to a row. It has every item, because a person looks for one where they put it, and
- * draws the rows in sight alone. What is in no project is the person's own.
+ * draws the rows in sight alone.
  */
 export function Contents({
-  isOfProject,
+  workspace,
+  projectName,
   items = NONE,
   folders,
   openId,
@@ -110,6 +115,7 @@ export function Contents({
   isNewOpen,
   onNewOpen,
   onAnnounce,
+  onRemind,
   ...on
 }: ContentsProps) {
   const { onOpen, onTask, onItem } = on;
@@ -126,6 +132,7 @@ export function Contents({
   const kinds = projectKinds.filter((kind) =>
     own.some((item) => item.kind === kind),
   );
+  const isOfProject = projectName !== undefined;
   const canFilter = isOfProject && kinds.length > 1;
   const kind =
     canFilter && chosenKind && kinds.includes(chosenKind)
@@ -250,7 +257,19 @@ export function Contents({
   };
 
   const place = { folders, blocked, on };
-  const name = isOfProject ? "Contents" : "Personal";
+  const name = isOfProject ? "Contents" : workspace.name;
+  // Nobody else sees Personal itself, so there is nobody to announce something to.
+  const isPersonalItself = workspace.isPersonal && !isOfProject;
+  const ofPersonal = (
+    <>
+      {newScratch(place)}
+      <MenuItem
+        icon={<Icon name="clock" />}
+        name="New reminder"
+        onAction={onRemind}
+      />
+    </>
+  );
   return (
     <section aria-label={name} className={styles.panel}>
       <header className={styles.header}>
@@ -261,14 +280,26 @@ export function Contents({
           onOpenChange={onNewOpen}
           trigger={<IconButton icon="plus" label="New" keysOf="new" />}
         >
-          {newItems(place, true)}
-          <MenuLine />
-          {newScratch(place)}
-          <MenuItem
-            icon={<Icon name="announcement" />}
-            name="New announcement"
-            onAction={onAnnounce}
-          />
+          {isPersonalItself ? (
+            <>
+              {newItems(place, true)}
+              <MenuLine />
+              {ofPersonal}
+            </>
+          ) : (
+            <>
+              <MenuSection title={`In ${projectName ?? workspace.name}`}>
+                {newItems(place, true)}
+                <MenuItem
+                  icon={<Icon name="announcement" />}
+                  name="New announcement"
+                  onAction={onAnnounce}
+                />
+              </MenuSection>
+              <MenuLine />
+              <MenuSection title="In Personal">{ofPersonal}</MenuSection>
+            </>
+          )}
         </Menu>
         <IconButton
           icon="target"

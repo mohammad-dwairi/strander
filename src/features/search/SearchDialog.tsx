@@ -37,6 +37,7 @@ import {
   type Result,
   type Target,
 } from "./results";
+import { useWorkspaceName } from "../workspaces/queries";
 import styles from "./SearchDialog.module.css";
 
 /** How many rows Page Up and Page Down go. */
@@ -346,6 +347,7 @@ function useGroups({
   readonly codebase?: CodebaseOfProject;
 }) {
   const isAll = kind === "all";
+  const workspaceName = useWorkspaceName(place.workspaceId);
   const asks = (one: SearchKind) =>
     sought && (isAll || kind === one) ? sought : undefined;
   const records = useFoundRecords(place, asks("items") ?? asks("tickets"));
@@ -363,7 +365,7 @@ function useGroups({
     projectNames && what.type !== "project"
       ? projectId
         ? projectNames.get(projectId)
-        : "Personal"
+        : workspaceName
       : undefined;
   const isThere = ({ data, error, isPlaceholderData }: typeof records) =>
     error !== null || (data !== undefined && !isPlaceholderData);

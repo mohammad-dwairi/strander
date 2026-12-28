@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -48,7 +49,6 @@ describe("a copy for others in the built app", () => {
     await browser.switchToWindow("main");
     const name = `Copies ${workspaceId}`;
     await call("create_workspace", { id: workspaceId, name });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -105,7 +105,7 @@ describe("a copy for others in the built app", () => {
     });
     await browser.execute(() => localStorage.clear());
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await $(`.//*[@role="row"][contains(., "How it works")]`).click();
     await $("section[aria-label='Payments']").waitForDisplayed();

@@ -86,3 +86,34 @@ fn should_take_the_top_level_only_when_the_page_says_so() {
         assert_eq!(error["code"], "arguments.invalid", "{command} {more}");
     }
 }
+
+#[test]
+fn should_move_a_folder_with_what_is_in_it_to_another_workspace() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app(folder.path());
+    let window = open(&app);
+    let workspace = json!({"id": WORKSPACE, "name": "Acme"});
+    call(&window, "create_workspace", json!({ "args": workspace })).unwrap();
+    let (personal, acme) = (personal(&window), json!(WORKSPACE));
+    let at = |place: &Value, command: &str, more: Value| {
+        let mut args = json!({"workspaceId": place, "projectId": null});
+        let fields = args.as_object_mut().unwrap();
+        fields.extend(more.as_object().unwrap().clone());
+        call(&window, command, json!({ "args": args }))
+    };
+    let new = json!({"id": FOLDER, "parentId": null, "name": "Reviews"});
+    at(&personal, "create_folder", new).unwrap();
+    let details = json!({"title": "Raft", "content": {"kind": "document", "text": ""}});
+    let document = json!({"id": DOCUMENT, "folderId": FOLDER, "details": details});
+    at(&personal, "create_item", document).unwrap();
+
+    let to = json!({"workspaceId": WORKSPACE, "projectId": null, "folderId": null});
+    let moved = at(&personal, "move_elsewhere", json!({"id": FOLDER, "to": to}));
+
+    assert_eq!(moved, Ok(Value::Null));
+    assert_eq!(at(&personal, "list_items", json!({})), Ok(json!([])));
+    let folders = at(&acme, "list_folders", json!({})).unwrap();
+    assert_eq!(folders[0]["id"], FOLDER);
+    let items = at(&acme, "list_items", json!({})).unwrap();
+    assert_eq!(items[0]["folderId"], FOLDER);
+}

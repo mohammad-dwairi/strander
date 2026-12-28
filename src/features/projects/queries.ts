@@ -1,6 +1,6 @@
 import {
   type QueryClient,
-  skipToken,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -14,15 +14,16 @@ import { noteSaved } from "../lastSaved";
 
 const keyOf = (workspaceId: string) => ["projects", workspaceId];
 
-/** Every project of a workspace, the oldest first. Nothing is read while no workspace is open. */
-export function useProjects(workspaceId?: string) {
-  return useQuery({
-    queryKey: keyOf(workspaceId ?? ""),
-    queryFn: workspaceId
-      ? () => call("list_projects", { workspaceId })
-      : skipToken,
+/** How the projects of a workspace are read. */
+export const projectsOf = (workspaceId: string) =>
+  queryOptions({
+    queryKey: keyOf(workspaceId),
+    queryFn: () => call("list_projects", { workspaceId }),
   });
-}
+
+/** Every project of a workspace, the oldest first. */
+export const useProjects = (workspaceId: string) =>
+  useQuery(projectsOf(workspaceId));
 
 /** Writes what a command answered into the list. A read under way can be older than it, so it is stopped first. */
 async function write(

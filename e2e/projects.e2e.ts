@@ -1,5 +1,6 @@
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -21,7 +22,6 @@ describe("projects that are open in the built app", () => {
   const workspaceId = newId();
   const workspace = `Workspace ${workspaceId}`;
   const names = ["First", "Second"].map((name) => `${name} ${newId()}`);
-  const enter = () => $("main").$(`button*=${workspace}`).click();
   const tab = (name: string) =>
     $("nav[aria-label='Open projects']").$(`button*=${name}`);
   const title = () => $("main h1");
@@ -29,8 +29,6 @@ describe("projects that are open in the built app", () => {
   before(async () => {
     await browser.switchToWindow("main");
     await call("create_workspace", { id: workspaceId, name: workspace });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     for (const name of names)
       await call("create_project", {
         workspaceId,
@@ -38,7 +36,7 @@ describe("projects that are open in the built app", () => {
         details: { name, description: "" },
       });
     await reload();
-    await enter();
+    await enter(workspace);
   });
 
   it("should each have a tab, and have it again after a new start", async () => {
@@ -46,14 +44,12 @@ describe("projects that are open in the built app", () => {
       await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
       await expect(title()).toHaveText(name);
       await $("header button[aria-label=Home]").click();
-      await $(
-        "main input[placeholder='Write something down']",
-      ).waitForDisplayed();
+      await expect(title()).toHaveText(workspace);
       expect(await $$("nav").length).toBe(0);
     }
 
     await reload();
-    await enter();
+    await enter(workspace);
 
     // Home has no tabs, so the way to them is one of the projects.
     await $("main")

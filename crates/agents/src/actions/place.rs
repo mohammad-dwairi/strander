@@ -6,6 +6,10 @@ use strander_core::values::Id;
 use super::Refusal;
 use crate::open::OpenNow;
 
+/// What an app is told that asks for something of Personal and may not use it.
+pub(super) const KEPT_BACK: &str = "Personal is the person's own workspace, and they have not let you use it: its projects, documents, scratches \
+and reminders. They can turn it on for you in Strander, under AI access in the menu of the gear. Ask them for it only when what they want needs it.";
+
 /// Where items are: in a project, or in a workspace itself.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Place {
@@ -33,7 +37,17 @@ pub(super) fn id(field: &str, text: &str) -> Result<Id, Refusal> {
     })
 }
 
-/// The project of this id, or the personal space of the workspace of that one. Which of the two is meant has to be said:
+/// Personal, which the person has to have opened to the app.
+pub(super) async fn personal(records: &Records) -> Result<Place, Refusal> {
+    let workspaces = records.list_workspaces().await?;
+    let personal = workspaces.iter().find(|workspace| workspace.is_personal);
+    Ok(Place {
+        workspace: personal.ok_or_else(|| Refusal::new(KEPT_BACK))?.id,
+        project: None,
+    })
+}
+
+/// The project of this id, or the workspace of that one itself. Which of the two is meant has to be said:
 /// the oldest workspaces have the id of their first project.
 pub(super) async fn place(
     records: &Records,
@@ -47,7 +61,7 @@ pub(super) async fn place(
                 project: Some(id),
             }),
             _ => Err(Refusal::new(
-                "There is no project with this id. list_projects has them all. The id of a workspace goes into `workspace`.",
+                "There is no project with this id that you may use. list_projects has them all. The id of a workspace goes into `workspace`.",
             )),
         },
         (None, Some(text)) => {
@@ -59,12 +73,12 @@ pub(super) async fn place(
                     project: None,
                 }),
                 false => Err(Refusal::new(
-                    "There is no workspace with this id. list_projects has them all. The id of a project goes into `project`.",
+                    "There is no workspace with this id that you may use. list_projects has them all. The id of a project goes into `project`.",
                 )),
             }
         }
         _ => Err(Refusal::new(
-            "Give either `project`, or `workspace` for the personal space of the person.",
+            "Give either `project`, or `workspace` for what is in no project of it.",
         )),
     }
 }
