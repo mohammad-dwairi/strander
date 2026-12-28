@@ -23,6 +23,7 @@ export {
 export {
   AGAIN,
   codebasesKey,
+  noteCodebase,
   useApps,
   useCodebases,
   useCodeFolders,

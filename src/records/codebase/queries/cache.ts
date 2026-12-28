@@ -1,3 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query'
+
+import type { Codebase } from '@ipc/types/codebase'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CommandError } from '@ipc/types/command-error'
 import type { CodeFiles } from '../code-files'
@@ -13,6 +16,12 @@ export const LINKS_AGAIN = 5000
 export const MOST = 500
 
 export const codebasesKey = (workspaceId: string, projectId: string) => ['codebases', workspaceId, projectId]
+
+/** Puts what the core says of a codebase now in the place of what was read of it. */
+export const noteCodebase = (cache: QueryClient, { workspaceId, projectId }: CodebaseOfProject, changed: Codebase) =>
+  cache.setQueryData<Codebase[]>(codebasesKey(workspaceId, projectId), (all) =>
+    all?.map((one) => (one.id === changed.id ? changed : one))
+  )
 
 /** Files or folders of a codebase that something is done to, once what is typed in them is saved. */
 export const settled = async (files: CodeFiles, codebase: CodebaseOfProject, paths: readonly string[]) => {

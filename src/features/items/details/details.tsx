@@ -1,13 +1,13 @@
 import type { FC, ReactNode } from 'react'
-import { Button } from 'react-aria-components'
 
-import { Banner, Icon, IconButton } from '@components/controls'
+import { Banner, IconButton } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import { KindIcon, kindWords, useChangeLink, useItem } from '@records/item'
+import { kindWords, useChangeLink, useItem } from '@records/item'
 import { errorWords } from '@records/words'
 import { LinkPicker } from '../link-picker'
 import styles from './details.module.css'
 import { FormatRow } from './format-row'
+import { LinkedItems } from './linked-items'
 
 export interface DetailsProps {
   readonly workspaceId: string
@@ -51,23 +51,7 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
         <section>
           <h3 className={styles.label}>Linked here</h3>
           {linked.length > 0 && (
-            <ul aria-label="Linked here" className={styles.list}>
-              {linked.map(({ id, kind, title }) => (
-                <li key={id} className={styles.link}>
-                  <Button className={styles.row} onPress={() => onOpen(id)}>
-                    <KindIcon kind={kind} />
-                    <span className={styles.name}>{title}</span>
-                  </Button>
-                  <Button
-                    aria-label={`Remove the link to ${title}`}
-                    className={styles.remove}
-                    onPress={() => change(id, false)}
-                  >
-                    <Icon name="close" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <LinkedItems label="Linked here" items={linked} onOpen={onOpen} onRemove={(id) => change(id, false)} />
           )}
           {others.length > 0 && (
             <LinkPicker label="Link another item" items={others} onPick={(id) => change(id, true)} />

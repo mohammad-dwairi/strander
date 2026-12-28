@@ -1,6 +1,5 @@
 export { ItemActions, Unsaved } from './actions'
-export { default as unsavedStyles } from './actions/item-actions.module.css'
-export { Details } from './details'
+export { Details, LinkedItems } from './details'
 export { default as detailsStyles } from './details/details.module.css'
 export { DeleteItem, NewItem, RenameItem } from './dialogs'
 export { ContentForm } from './form'

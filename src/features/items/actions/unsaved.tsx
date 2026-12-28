@@ -1,10 +1,17 @@
 import { type FC, useSyncExternalStore } from 'react'
 
-import type { Writings } from '@records/item'
+import type { CommandError } from '@ipc/types/command-error'
 import styles from './item-actions.module.css'
 
-interface UnsavedProps {
-  readonly writings: Writings
+export interface UnsavedProps {
+  /** What is being written, such as items or tickets. */
+  readonly writings: {
+    readonly subscribe: (listener: () => void) => () => void
+    readonly all: () => ReadonlyMap<
+      string,
+      { readonly error?: CommandError; readonly saved: { readonly title: string } }
+    >
+  }
 }
 
 /** Names what could not be saved, also when it is not on screen. */

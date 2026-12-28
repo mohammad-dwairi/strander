@@ -1,9 +1,9 @@
 import type { Node } from 'prosemirror-model'
-import type { NodeView } from 'prosemirror-view'
 import type { ReactNode } from 'react'
 
 import { drawTable, isDrawn, markdownStyles as markdown, type TableLook } from '@components/markdown'
 import styles from '../editor.module.css'
+import { type DrawIn, DrawnBlock } from '../views'
 import { wordsOf } from './cells'
 
 /** What is drawn in the place of a table. */
@@ -12,33 +12,17 @@ export interface DrawnTable {
 }
 
 /**
- * A table, whose cells are written where they are read. One that is shown as something else, such as a chart, is drawn as that, and has its cells
- * below it while the cursor is in them.
+ * A table, whose cells are written where they are read. One that is shown as something else, such as a chart, is drawn as
+ * that, and has its cells below it while the cursor is in them.
  */
-export class TableView implements NodeView {
-  readonly dom = document.createElement('div')
-  readonly contentDOM = document.createElement('tbody')
-  private readonly place = document.createElement('div')
+export class TableView extends DrawnBlock<DrawnTable> {
   private readonly box = document.createElement('div')
 
-  constructor(
-    private node: Node,
-    private readonly draw: (place: HTMLElement, drawn?: DrawnTable) => void,
-    enter: () => void
-  ) {
+  constructor(node: Node, draw: DrawIn<DrawnTable>, enter: () => void) {
+    super(node, document.createElement('tbody'), draw, enter)
     this.dom.className = styles.table
     this.box.className = markdown.table
-    this.place.contentEditable = 'false'
     this.place.className = styles.chart
-    this.place.addEventListener('mousedown', (event) => {
-      // What it leads to is opened with a press of its own.
-      const isControl = (event.target as Element).closest('button')
-      if (event.button !== 0 || isControl) {
-        return
-      }
-      event.preventDefault()
-      enter()
-    })
     const table = document.createElement('table')
     table.append(this.contentDOM)
     this.box.append(table)
@@ -46,36 +30,10 @@ export class TableView implements NodeView {
     this.show()
   }
 
-  private show() {
+  protected drawn() {
     const look = this.node.attrs.look as TableLook | null
-    const table = isDrawn(look) ? drawTable(look, wordsOf(this.node)) : undefined
     this.box.toggleAttribute('data-comparison', look === 'comparison')
-    this.dom.toggleAttribute('data-drawn', table !== undefined)
-    this.draw(this.place, table && { table })
-  }
-
-  update(node: Node) {
-    if (node.type !== this.node.type) {
-      return false
-    }
-    const isSame = node.eq(this.node)
-    this.node = node
-    if (!isSame) {
-      this.show()
-    }
-    return true
-  }
-
-  /** What React draws in its place is nothing that the person wrote. */
-  ignoreMutation(change: MutationRecord | { type: 'selection' }) {
-    return change.type !== 'selection' && !this.contentDOM.contains(change.target)
-  }
-
-  stopEvent({ target }: Event) {
-    return this.place.contains(target as globalThis.Node)
-  }
-
-  destroy() {
-    this.draw(this.place)
+    const table = isDrawn(look) ? drawTable(look, wordsOf(this.node)) : undefined
+    return table && { table }
   }
 }

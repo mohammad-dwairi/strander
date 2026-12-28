@@ -1,4 +1,4 @@
-export { AGAIN, codebasesKey } from './cache'
+export { AGAIN, codebasesKey, noteCodebase } from './cache'
 export { useApps } from './use-apps'
 export { useCodeFolders } from './use-code-folders'
 export { useCodeText } from './use-code-text'

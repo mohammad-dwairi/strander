@@ -2,7 +2,6 @@ import { type FC, Fragment } from 'react'
 
 import { UnsavedFiles } from '@features/code'
 import { Unsaved } from '@features/items'
-import { UnsavedTickets } from '@features/trackers'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
@@ -71,7 +70,7 @@ export const StatusBar: FC<StatusBarProps> = ({
       </span>
       <Unsaved writings={writings} />
       <UnsavedFiles files={codeFiles} />
-      <UnsavedTickets writings={ticketWritings} />
+      <Unsaved writings={ticketWritings} />
       {saved.length > 0 && (
         <span className={styles.saved}>Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}</span>
       )}

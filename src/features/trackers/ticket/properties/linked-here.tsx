@@ -1,11 +1,8 @@
 import type { FC } from 'react'
-import { Button } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
-import { detailsStyles as details, LinkPicker } from '@features/items'
+import { detailsStyles as details, LinkedItems, LinkPicker } from '@features/items'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
-import { KindIcon } from '@records/item'
 import type { LinkedPulls } from '@records/pull-request'
 import { PullOfTicket } from './pull-of-ticket'
 
@@ -37,25 +34,7 @@ export const LinkedHere: FC<LinkedHereProps> = ({
   return (
     <section aria-label="Linked here">
       <h3 className={details.label}>Linked here</h3>
-      {linked.length > 0 && (
-        <ul className={details.list}>
-          {linked.map(({ id, kind, title }) => (
-            <li key={id} className={details.link}>
-              <Button className={details.row} onPress={() => onOpenItem(id)}>
-                <KindIcon kind={kind} />
-                <span className={details.name}>{title}</span>
-              </Button>
-              <Button
-                aria-label={`Remove the link to ${title}`}
-                className={details.remove}
-                onPress={() => onLink(id, false)}
-              >
-                <Icon name="close" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {linked.length > 0 && <LinkedItems items={linked} onOpen={onOpenItem} onRemove={(id) => onLink(id, false)} />}
       {pullRequests.length > 0 && (
         <ul aria-label="Pull requests" className={details.list}>
           {pullRequests.map((link) => (
