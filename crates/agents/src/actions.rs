@@ -161,7 +161,7 @@ actions! {
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
         "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision.";
     CreatePage(CreatePage), "create_page", "Create a page", false,
-        "Creates a page of HTML, which the person sees as one finished thing, for what a document cannot say: a comparison side by side, a chart drawn as SVG, a report with a layout of its own. It has Strander's typefaces and colors where it says nothing itself. It is sealed: no code runs in it and nothing is loaded, so a picture is SVG or a data: address. Prefer create_document for a text that somebody goes on writing. The guide write-documents has the names of the colors and an example.";
+        "Creates a page of HTML, which the person sees as one finished thing, for what a document cannot say: a comparison side by side, a chart drawn as SVG, a report with a layout of its own. It has Strander's typefaces and colors where it says nothing itself. It is sealed: nothing is loaded, so a picture is SVG or a data: address, and code in a <script> runs only once the person presses Run. Prefer create_document for a text that somebody goes on writing. The guide write-documents has the names of the colors and an example.";
     ChangePage(ChangePage), "change_page", "Change a page", false,
         "Changes a page of HTML. To change a part of it, prefer `replace`, which leaves everything else as it was. Read it first with read_item and name its revision.";
     CreateCanvas(CreateCanvas), "create_canvas", "Create a canvas", false,

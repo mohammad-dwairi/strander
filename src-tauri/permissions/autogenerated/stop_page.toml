@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stop-page"
+description = "Enables the stop_page command without any pre-configured scope."
+commands.allow = ["stop_page"]
+
+[[permission]]
+identifier = "deny-stop-page"
+description = "Denies the stop_page command without any pre-configured scope."
+commands.deny = ["stop_page"]
