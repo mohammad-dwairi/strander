@@ -9,6 +9,7 @@ import {
   withLine,
   without,
 } from "./history";
+import type { WindowStart } from "../ipc/types/WindowStart";
 import { keepIds, keptIds } from "./keptIds";
 
 /** What a project, or the workspace itself, has open. It stays while the person is in another project. */
@@ -17,6 +18,13 @@ interface Place {
   readonly tabs: readonly string[];
   /** The one of them on screen, or nothing for the home page. */
   readonly itemId?: string;
+}
+
+export interface PlacesOptions {
+  /** Where the window begins. */
+  readonly start?: WindowStart;
+  /** Whether the window was opened beside another one. */
+  readonly isBeside?: boolean;
 }
 
 /** The key of the workspace's own place, which no project has as its id. */
@@ -28,16 +36,37 @@ const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
  * workspace itself. The projects are open again at the next launch. The places that the person was at are kept until they
  * leave the workspace.
+ *
+ * A window that was opened beside another one has nothing open but where it begins, and keeps nothing for the next launch,
+ * which opens the first window alone.
  */
-export function usePlaces(workspaceId: string) {
+export function usePlaces(
+  workspaceId: string,
+  { start, isBeside = false }: PlacesOptions = {},
+) {
   /** The id of the project on screen, or nothing for the workspace itself. */
-  const [projectId, setProjectId] = useState<string>();
-  const [projectIds, setProjectIds] = useState(() =>
-    keptIds(keyOf(workspaceId)),
+  const [projectId, setProjectId] = useState(start?.projectId ?? undefined);
+  const [projectIds, setProjectIds] = useState<readonly string[]>(() =>
+    isBeside
+      ? start?.projectId
+        ? [start.projectId]
+        : []
+      : keptIds(keyOf(workspaceId)),
   );
-  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>({});
+  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() =>
+    start?.tabId
+      ? {
+          [start.projectId ?? WORKSPACE]: {
+            tabs: [start.tabId],
+            itemId: start.tabId,
+          },
+        }
+      : {},
+  );
   const placeOf = (project = WORKSPACE) => places[project] ?? nowhere;
-  const [history, setHistory] = useState(() => historyFrom({}));
+  const [history, setHistory] = useState(() =>
+    historyFrom({ projectId, itemId: placeOf(projectId).itemId }),
+  );
   const here: Stop = { projectId, itemId: placeOf(projectId).itemId };
   // Whatever led to another place, it is one more. A step back or forward is at its place already.
   if (!isSamePlace(history.stops[history.at], here))
@@ -49,7 +78,7 @@ export function usePlaces(workspaceId: string) {
     }));
   const keep = (ids: readonly string[]) => {
     setProjectIds(ids);
-    keepIds(keyOf(workspaceId), ids);
+    if (!isBeside) keepIds(keyOf(workspaceId), ids);
   };
   /** Shows a project, in a tab at the end when it has none yet, or the workspace itself. */
   const show = (project?: string) => {

@@ -15,6 +15,8 @@ export interface DialogProps {
   readonly children: ReactNode;
   /** The words of the action, which name it: "Create project". Nothing where there is only something to look at. */
   readonly action?: string;
+  /** Another way to do it, beside the action. */
+  readonly other?: { readonly words: string; readonly onPress: () => void };
   /** The words of the way out. */
   readonly leave?: string;
   /** Whether it comes without being asked for, so that it is read out at once. */
@@ -39,6 +41,7 @@ export function Dialog({
   title,
   children,
   action,
+  other,
   leave = "Cancel",
   isAlert = false,
   isWide = false,
@@ -78,6 +81,9 @@ export function Dialog({
             <footer className={styles.footer}>
               <Buttons>
                 <Button onPress={onClose}>{leave}</Button>
+                {other && (
+                  <Button onPress={other.onPress}>{other.words}</Button>
+                )}
                 {action && (
                   <Button kind={kind} type="submit" isPending={isPending}>
                     {action}

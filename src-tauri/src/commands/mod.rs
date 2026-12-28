@@ -24,6 +24,7 @@ pub mod search;
 pub mod terminals;
 pub mod tickets;
 pub mod trackers;
+pub mod windows;
 pub mod workspaces;
 
 use tauri::Runtime;
@@ -160,6 +161,10 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         trackers::read_board,
         trackers::rename_column,
         trackers::start_sprint,
+        windows::end_window,
+        windows::open_window,
+        windows::tell_windows,
+        windows::watch_window,
         workspaces::change_workspace,
         workspaces::create_workspace,
         workspaces::list_workspaces,

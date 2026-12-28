@@ -89,6 +89,11 @@ export function useNoteOpen(open: OpenNow) {
   useEffect(() => {
     if (!isOn) return;
     // An app that asks is told what was open before, and nothing else is wrong.
-    call("note_open", JSON.parse(said) as OpenNow).catch(() => {});
+    const say = () =>
+      call("note_open", JSON.parse(said) as OpenNow).catch(() => {});
+    void say();
+    // Of several windows it is the one that the person is in.
+    window.addEventListener("focus", say);
+    return () => window.removeEventListener("focus", say);
   }, [isOn, said]);
 }

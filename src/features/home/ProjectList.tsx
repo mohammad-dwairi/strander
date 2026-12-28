@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ListBox,
   ListBoxItem,
@@ -5,6 +6,8 @@ import {
   Virtualizer,
 } from "react-aria-components";
 import { IconButton } from "../../components/Button";
+import { Icon } from "../../components/Icon";
+import { ContextMenu, MenuItem } from "../../components/Menu";
 import type { Project } from "../../ipc/types/Project";
 import { Mark } from "../Mark";
 import styles from "./Home.module.css";
@@ -14,6 +17,8 @@ export interface ProjectListProps {
   /** All of them, the one that was open last first. */
   readonly projects: readonly Project[];
   readonly onOpen: (id: string) => void;
+  /** Opens a project in another window. */
+  readonly onOpenWindow: (id: string) => void;
   readonly onCreate: () => void;
 }
 
@@ -22,9 +27,31 @@ const ROW_HEIGHT = 40;
 const MOST_ROWS = 5.5;
 
 /** Every project, in a list that scrolls by itself, so that the page stays as short with hundreds of them. */
-export function ProjectList({ projects, onOpen, onCreate }: ProjectListProps) {
+export function ProjectList({
+  projects,
+  onOpen,
+  onOpenWindow,
+  onCreate,
+}: ProjectListProps) {
+  /** The project whose menu is open, and where. */
+  const [menu, setMenu] = useState<{
+    readonly id: string;
+    readonly at: { readonly x: number; readonly y: number };
+  }>();
+  const ofMenu = projects.find(({ id }) => id === menu?.id);
   return (
-    <section className={styles.section}>
+    <section
+      className={styles.section}
+      onContextMenu={(event) => {
+        const row = (event.target as Element).closest<HTMLElement>(
+          "[role=option]",
+        );
+        const id = row?.dataset.key;
+        if (!id) return;
+        event.preventDefault();
+        setMenu({ id, at: { x: event.clientX, y: event.clientY } });
+      }}
+    >
       <header className={own.header}>
         <h2 className={styles.label}>Projects</h2>
         <IconButton icon="plus" label="New project" onPress={onCreate} />
@@ -51,6 +78,19 @@ export function ProjectList({ projects, onOpen, onCreate }: ProjectListProps) {
             )}
           </ListBox>
         </Virtualizer>
+      )}
+      {menu && ofMenu && (
+        <ContextMenu
+          label={`Actions for ${ofMenu.details.name}`}
+          at={menu.at}
+          onClose={() => setMenu(undefined)}
+        >
+          <MenuItem
+            icon={<Icon name="open" />}
+            name="Open in new window"
+            onAction={() => onOpenWindow(menu.id)}
+          />
+        </ContextMenu>
       )}
     </section>
   );

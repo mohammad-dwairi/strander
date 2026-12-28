@@ -14,6 +14,8 @@ export interface ProjectTabsProps {
   /** Goes to a project where the person left it. */
   readonly onGoTo: (id: string) => void;
   readonly onClose: (id: string) => void;
+  /** Opens a project in another window too. */
+  readonly onOpenWindow: (id: string) => void;
   /** Puts a project before another one, or at the end when that is null. */
   readonly onMove: (id: string, beforeId: string | null) => void;
 }
@@ -24,17 +26,25 @@ export function ProjectTabs({
   openId,
   onGoTo,
   onClose,
+  onOpenWindow,
   onMove,
 }: ProjectTabsProps) {
   const order = useTabOrder({
     tabs: projects.map(({ id, details: { name } }) => ({ id, name })),
     onMove,
     menuEnd: (id) => (
-      <MenuItem
-        icon={<Icon name="close" />}
-        name="Close"
-        onAction={() => onClose(id)}
-      />
+      <>
+        <MenuItem
+          icon={<Icon name="open" />}
+          name="Open in new window"
+          onAction={() => onOpenWindow(id)}
+        />
+        <MenuItem
+          icon={<Icon name="close" />}
+          name="Close"
+          onAction={() => onClose(id)}
+        />
+      </>
     ),
   });
   return (

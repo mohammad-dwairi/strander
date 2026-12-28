@@ -89,6 +89,7 @@ import type { NewTerminal } from "./types/NewTerminal";
 import type { NewTicket } from "./types/NewTicket";
 import type { NewTracker } from "./types/NewTracker";
 import type { NewWorkspace } from "./types/NewWorkspace";
+import type { NewsSince } from "./types/NewsSince";
 import type { OneAttachment } from "./types/OneAttachment";
 import type { OneTicket } from "./types/OneTicket";
 import type { OneTracker } from "./types/OneTracker";
@@ -148,6 +149,8 @@ import type { WorkspaceChange } from "./types/WorkspaceChange";
 import type { Worktree } from "./types/Worktree";
 import type { WorktreeAccess } from "./types/WorktreeAccess";
 import type { WorktreeOfCodebase } from "./types/WorktreeOfCodebase";
+import type { WindowNews } from "./types/WindowNews";
+import type { WindowStart } from "./types/WindowStart";
 
 /** Every command of the core, with what it takes and what it gives. */
 export interface Commands {
@@ -317,6 +320,13 @@ export interface Commands {
   undo_change: { args: ChangeRef; result: null };
   /** Waits until something is not as in the version that the page has, for half a minute at most. */
   watch_agents: { args: AgentsSince; result: AgentsState };
+  /** Ends this window, or closes it as its button does when it is the last one. */
+  end_window: { args: Record<string, never>; result: null };
+  open_window: { args: WindowStart; result: null };
+  /** Has the other windows read their records again. */
+  tell_windows: { args: Record<string, never>; result: null };
+  /** Waits as `watch_agents` does. */
+  watch_window: { args: NewsSince; result: WindowNews };
 }
 
 export type CommandName = keyof Commands;
@@ -455,7 +465,24 @@ export const commandNames = Object.keys({
   turn_agent_access: true,
   undo_change: true,
   watch_agents: true,
+  end_window: true,
+  open_window: true,
+  tell_windows: true,
+  watch_window: true,
 } satisfies Record<CommandName, true>);
+
+/** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
+const quiet =
+  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_file$/;
+
+export const changesNothing = (name: CommandName) => quiet.test(name);
+
+let hasOthers = false;
+
+/** Says whether there are other windows, which are told of each change then. */
+export function noteOtherWindows(areThere: boolean) {
+  hasOthers = areThere;
+}
 
 /**
  * Calls a command of the core. A failed call rejects with a `CommandError`. Tauri refuses a command the window was
@@ -466,7 +493,12 @@ export async function call<Name extends CommandName>(
   args: Commands[Name]["args"],
 ): Promise<Commands[Name]["result"]> {
   try {
-    return await invoke<Commands[Name]["result"]>(name, { args });
+    const result = await invoke<Commands[Name]["result"]>(name, { args });
+    if (hasOthers && !changesNothing(name))
+      invoke("tell_windows", { args: {} }).catch(() =>
+        logError("The other windows could not be told of a change"),
+      );
+    return result;
   } catch (error) {
     throw isCommandError(error) ? error : internal(String(error));
   }

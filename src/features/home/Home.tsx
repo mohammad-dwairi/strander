@@ -30,6 +30,8 @@ export interface HomeProps {
   readonly onOpen: (item: RecentItem) => void;
   readonly onOpenPin: (pin: Pin) => void;
   readonly onOpenProject: (id: string) => void;
+  /** Opens a project in another window. */
+  readonly onOpenProjectWindow: (id: string) => void;
   readonly onCreateProject: () => void;
 }
 
@@ -47,6 +49,7 @@ export function Home({
   onOpen,
   onOpenPin,
   onOpenProject,
+  onOpenProjectWindow,
   onCreateProject,
 }: HomeProps) {
   const recent = useRecentItems(workspaceId);
@@ -122,6 +125,7 @@ export function Home({
         <ProjectList
           projects={projects}
           onOpen={onOpenProject}
+          onOpenWindow={onOpenProjectWindow}
           onCreate={onCreateProject}
         />
       )}

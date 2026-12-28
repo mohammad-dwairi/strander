@@ -2,9 +2,9 @@
 //! page hears of it before the menu. So the menu names other keys, which always close the window.
 
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 
-use crate::window::MAIN;
+use crate::window;
 
 const CLOSE_WINDOW: &str = "close-window";
 const KEYS: &str = "Shift+Cmd+W";
@@ -39,12 +39,12 @@ fn closes_window<R: Runtime>(item: &MenuItemKind<R>) -> tauri::Result<bool> {
     Ok(item.text()?.replace('&', "").starts_with("Close"))
 }
 
-/// Closes the window as its own button does, when it is there to be closed.
+/// Closes the window that the person is in as its own button does, when it is there to be closed.
 pub(crate) fn on_event<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
     if event.id() != CLOSE_WINDOW {
         return;
     }
-    let Some(window) = app.get_webview_window(MAIN) else {
+    let Some(window) = window::focused(app) else {
         return;
     };
     if window.is_visible().unwrap_or(true)

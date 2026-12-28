@@ -11,7 +11,10 @@ const HIGHEST = 1200;
 const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
 
-/** Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. */
+/**
+ * Whether the person has a panel open on this Mac. Until they show or hide it, it is as `first` says. In a window that
+ * begins with it open or hidden, `start` says which.
+ */
 export function usePanelShown(
   panel:
     | "contents"
@@ -22,8 +25,10 @@ export function usePanelShown(
     | "activity"
     | "work",
   first = true,
+  start?: boolean,
 ) {
   const [isShown, setShown] = useState(() => {
+    if (start !== undefined) return start;
     try {
       const kept = localStorage.getItem(shownKeyOf(panel));
       return kept ? kept !== HIDDEN : first;

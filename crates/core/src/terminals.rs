@@ -1,4 +1,4 @@
-//! The terminals of the window. Each one runs the person's own shell on a terminal device of the system.
+//! The terminals of the windows. Each one runs the person's own shell on a terminal device of the system.
 //!
 //! What starts is decided here alone: the shell of the person's account, in their home folder or in that of a codebase
 //! that they linked. Nobody who asks for a terminal can name a program or a variable. What a person types and what a program answers is never logged.
@@ -62,7 +62,13 @@ pub enum TerminalError {
 pub struct Terminals {
     folder: PathBuf,
     has_locale: bool,
-    open: Mutex<HashMap<Id, Arc<Shell>>>,
+    open: Mutex<HashMap<Id, Open>>,
+}
+
+struct Open {
+    /// The window that shows it.
+    window: String,
+    shell: Arc<Shell>,
 }
 
 impl Terminals {
@@ -76,7 +82,7 @@ impl Terminals {
         }
     }
 
-    /// Starts the person's shell on a new terminal, in `folder` when there is one. One that has the id already stays as it
+    /// Starts the person's shell on a new terminal of a window, in `folder` when there is one. One that has the id already stays as it
     /// is.
     ///
     /// # Errors
@@ -85,10 +91,12 @@ impl Terminals {
     pub async fn open(
         self: &Arc<Self>,
         id: Id,
+        window: &str,
         size: Size,
         folder: Option<PathBuf>,
     ) -> Result<(), TerminalError> {
         let terminals = Arc::clone(self);
+        let window = window.to_owned();
         blocking(move || {
             // Held until the shell runs, so that two calls never start two for one id, nor one too many.
             let mut open = terminals.lock();
@@ -102,7 +110,7 @@ impl Terminals {
             let folder = folder.filter(|folder| folder.is_dir());
             let folder = folder.as_ref().unwrap_or(&terminals.folder);
             let shell = Shell::start(folder, terminals.has_locale, size)?;
-            open.insert(id, shell);
+            open.insert(id, Open { window, shell });
             log::info!("The terminal {id} opened");
             Ok(())
         })
@@ -160,33 +168,33 @@ impl Terminals {
     /// does not tell is nothing.
     pub fn running(&self) -> Vec<Option<String>> {
         let open = self.lock();
-        let running = open.values().filter(|shell| shell.is_busy());
-        let mut names: Vec<_> = running.map(|shell| shell.program()).collect();
+        let running = open.values().filter(|open| open.shell.is_busy());
+        let mut names: Vec<_> = running.map(|open| open.shell.program()).collect();
         names.sort();
         names
     }
 
     /// Ends the terminal's shell, and what runs in it. A terminal that is not open is closed already.
     pub fn close(&self, id: Id) {
-        if let Some(shell) = self.lock().remove(&id) {
-            shell.end();
+        if let Some(open) = self.lock().remove(&id) {
+            open.shell.end();
             log::info!("The terminal {id} was closed");
         }
     }
 
-    /// Ends every terminal, for a page that goes: the one that follows it does not know them.
-    pub fn close_all(&self) {
-        for (_, shell) in self.lock().drain() {
-            shell.end();
+    /// Ends every terminal of a window, whose page goes: the one that follows it does not know them.
+    pub fn close_all_of(&self, window: &str) {
+        for (_, open) in self.lock().extract_if(|_, open| open.window == window) {
+            open.shell.end();
         }
     }
 
     fn find(&self, id: Id) -> Result<Arc<Shell>, TerminalError> {
-        let shell = self.lock().get(&id).cloned();
+        let shell = self.lock().get(&id).map(|open| Arc::clone(&open.shell));
         shell.ok_or(TerminalError::NotFound)
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Id, Arc<Shell>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Id, Open>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

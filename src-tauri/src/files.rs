@@ -45,7 +45,7 @@ impl Files {
         }
     }
 
-    /// Asks with the system's dialogs, on the main window, and opens a file as the Finder does.
+    /// Asks with the system's dialogs, on the window that the person is in, and opens a file as the Finder does.
     pub fn of_system<R: Runtime>(app: &AppHandle<R>) -> Self {
         // No test can press a button of the system's dialogs, so the build that they drive answers for them. What another
         // app would do is nothing that they see.

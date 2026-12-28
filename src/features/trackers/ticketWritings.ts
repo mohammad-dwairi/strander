@@ -32,7 +32,7 @@ const textOf = ({ draft, saved }: TicketWriting): TicketText => ({
   description: draft.description,
 });
 
-const isUnsaved = (writing: TicketWriting) => {
+export const isTicketUnsaved = (writing: TicketWriting) => {
   const { title, description } = textOf(writing);
   const { saved } = writing;
   return title !== saved.title || description !== saved.description;
@@ -77,7 +77,7 @@ export function createTicketWritings(core: Core) {
     rests.delete(id);
     const writing = all.get(id);
     if (!writing || writing.isSaving) return;
-    if (!isUnsaved(writing)) {
+    if (!isTicketUnsaved(writing)) {
       if (writing.isEnding) put(id);
       else if (writing.error) update(id, { error: undefined });
       return;
@@ -122,7 +122,10 @@ export function createTicketWritings(core: Core) {
       const before = all.get(id);
       if (before) {
         const isHeldHere =
-          before.isSaving || before.error || isUnsaved(before) || rests.has(id);
+          before.isSaving ||
+          before.error ||
+          isTicketUnsaved(before) ||
+          rests.has(id);
         if (isHeldHere || revision <= before.revision) {
           if (before.isEnding) update(id, { isEnding: false });
           return;

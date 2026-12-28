@@ -4,12 +4,12 @@ use std::path::PathBuf;
 use std::pin::Pin;
 
 use rfd::{AsyncFileDialog, FileHandle};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 
 /// What the person chooses, once they do.
 pub type Choice<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
-/// Opens a dialog on the main window and waits for its answer, which is nothing when the person closes it.
+/// Opens a dialog on the window that the person is in and waits for its answer, which is nothing when the person closes it.
 pub async fn ask<R, T, F>(
     app: AppHandle<R>,
     open: impl FnOnce(AsyncFileDialog) -> F + Send + 'static,
@@ -24,7 +24,7 @@ where
     // macOS takes a dialog from the main thread alone.
     app.run_on_main_thread(move || {
         let mut dialog = AsyncFileDialog::new();
-        if let Some(window) = on_main.get_webview_window(crate::window::MAIN) {
+        if let Some(window) = crate::window::focused(&on_main) {
             dialog = dialog.set_parent(&window);
         }
         let chosen = open(dialog);

@@ -6,18 +6,23 @@ import { useCreateWritings } from "../features/items/queries";
 import { useCreateTicketWritings } from "../features/trackers/queries";
 import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
+import { ClosingWindow } from "./ClosingWindow";
 import { Entry } from "./Entry";
 import { Frame } from "./Frame";
 import { keepLastWorkspace } from "./lastWorkspace";
+import { windowStart } from "./windowStart";
 
 /**
  * The window: the choice of a workspace first, unless there is only one, and then that workspace until the person goes
- * back to the choice.
+ * back to the choice. A window that was opened beside another one begins in the workspace of that one.
  */
 export function Window() {
   useWatchAgents();
   const workspaces = useWorkspaces();
-  const [openId, setOpenId] = useState<string>();
+  const [begun] = useState(windowStart);
+  /** Where it begins, until the person leaves that workspace. */
+  const [start, setStart] = useState(begun);
+  const [openId, setOpenId] = useState(start?.workspaceId);
   // Above both, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings();
   const codeFiles = useCreateCodeFiles();
@@ -53,7 +58,10 @@ export function Window() {
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
       terminals={terminals}
+      start={start}
+      isBeside={begun !== undefined}
       onLeave={() => {
+        setStart(undefined);
         writings.end();
         codeFiles.saveAll();
         setOpenId(undefined);
@@ -78,6 +86,12 @@ export function Window() {
     <>
       {shown}
       <ApprovalDialog />
+      <ClosingWindow
+        writings={writings}
+        codeFiles={codeFiles}
+        ticketWritings={ticketWritings}
+        terminals={terminals}
+      />
     </>
   );
 }
