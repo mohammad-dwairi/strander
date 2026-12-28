@@ -144,13 +144,50 @@ describe("what a document leads to in the built app", () => {
 
     const card = part("Checkout speed");
     await card.waitForDisplayed();
-    await card.moveTo();
-    await card.$("button[aria-label='Show as link']").click();
+    const choose = (name: string) =>
+      $(`.//*[@role="menuitem"][contains(., "${name}")]`).click();
+    // Anywhere on the box but its name.
+    await card.click({ x: 60 });
+    await choose("Compact card");
+    await $("main").$("span=Saved").waitForDisplayed();
+    expect(await textOf(id)).toContain(
+      `[Checkout speed](strander://project/${projectId}?as=card)`,
+    );
+    await card.$("button[aria-label='Link options']").click();
+    await choose("Link");
     await card.waitForExist({ reverse: true });
     await $("main").$("span=Saved").waitForDisplayed();
     expect(await textOf(id)).toContain(
       `The end.\n\n[Checkout speed](strander://project/${projectId}?as=link)`,
     );
+  });
+
+  it("should copy a link of a sentence as it is written", async () => {
+    // It stays in the page, because the clipboard is that of whoever sits at this Mac.
+    await browser.execute(() => {
+      document.execCommand = () => {
+        const clipboardData = new DataTransfer();
+        document.dispatchEvent(
+          new ClipboardEvent("copy", { clipboardData, cancelable: true }),
+        );
+        document.body.dataset.copied = clipboardData.getData("text/plain");
+        return true;
+      };
+    });
+    await $("main")
+      .$("p*=the test")
+      .$("button[aria-label='Link options']")
+      .click();
+    await $(`.//*[@role="menuitem"][contains(., "Copy link")]`).click();
+
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(() => document.body.dataset.copied)) ===
+        `[the test](strander://item/${other})`,
+    );
+    await browser.execute(() => {
+      delete (document as Partial<Document>).execCommand;
+    });
   });
 
   it("should lead a strand of the cable to each card once the person wants one", async () => {

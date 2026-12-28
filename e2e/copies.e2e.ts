@@ -176,9 +176,8 @@ describe("a copy for others in the built app", () => {
     // The width of the text on A4. In print it is said by the same rule, and not by the paper.
     const width = await browser.execute(
       () =>
-        document.querySelector<HTMLIFrameElement>(
-          "[aria-label='The copy'] iframe",
-        )!.clientWidth,
+        document.querySelector<HTMLElement>("[aria-label='The copy'] section")!
+          .offsetWidth,
     );
     expect(width).toBeGreaterThan(640);
     expect(width).toBeLessThanOrEqual(656);

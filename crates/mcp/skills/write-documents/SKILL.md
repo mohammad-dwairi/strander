@@ -35,7 +35,8 @@ of what it leads to.
 
 - **In a sentence** it is a link that the person can press. So is one to a file of the code.
 - **Alone in its paragraph** it is a card that shows what it leads to, as that is by then: the open tickets of a tracker, the drawing
-  of a canvas, the start of a document or a file. With ?as=link at the end of its address it stays a link there too.
+  of a canvas, the start of a document or a file. With ?as=link at the end of its address it stays a link there too, and with ?as=card it is
+  a small card with the name alone.
 - In a list, a table or a quote there are no cards.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
   The others are ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.

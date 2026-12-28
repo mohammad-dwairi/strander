@@ -276,6 +276,13 @@ function paste(
     view.dispatch(state.tr.insertText(text).scrollIntoView());
     return;
   }
+  const { $from } = state.selection;
+  // Or on a block that is selected as a whole, which it takes the place of.
+  const isOnFreeLine =
+    $from.depth === 0 || ($from.depth === 1 && $from.parent.content.size === 0);
+  // A link alone goes on in the words around it, and is shown as what it leads to on a line of its own, as `putLink` has it.
+  const hasLive =
+    options.hasLive && (isOnFreeLine || text.trim().includes("\n"));
   const insert = (doc: Node) => {
     if (view.isDestroyed) return;
     const { tr } = view.state;
@@ -284,12 +291,16 @@ function paste(
   if (text.length > SHORT) {
     const { signal } = new AbortController();
     void readSyntaxAside(signal, text).then((syntax) =>
-      insert(syntax ? open(text, syntax, options).doc : linesOf(text)),
+      insert(
+        syntax
+          ? open(text, syntax, { ...options, hasLive }).doc
+          : linesOf(text),
+      ),
     );
     return;
   }
   try {
-    insert(open(text, readSyntax(text), options).doc);
+    insert(open(text, readSyntax(text), { ...options, hasLive }).doc);
   } catch {
     insert(linesOf(text));
   }

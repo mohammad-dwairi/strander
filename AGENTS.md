@@ -233,14 +233,15 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   of a codebase of the project, and the way in it, percent-encoded, `components/markdown/fileLinks.ts`. So other programs show it as a link, it says what it leads to, and it
   holds when a codebase is linked again. It is to a whole file, and nothing of the file is kept. A press on it, or ⌥⏎ in it, opens the
   tab of the file. When the file is gone, or no such codebase is linked, the link says so: it is looked for every five seconds while the item is on screen. What follows "?" or "#" is
-  left for later, but `as=link` and `show` below. An app writes one itself, and `get_context` says what it starts with.
+  left for later, but `as` and `show` below. An app writes one itself, and `get_context` says what it starts with.
 - **A link to what is in Strander** is one too: `strander://item/`, `tracker/`, `ticket/` or `project/` and the id, `components/markdown/recordLinks.ts`. Its words are the name
   that it had when it was linked, and stay. When it has another one by now, or is gone, the link says so. It is looked up in the workspace of the text alone, `look_up_record`.
 - **A live part** is a link to what is in Strander or to a file that stands alone in its paragraph, at the top of a text, `components/markdown/live.ts`: it is drawn as what it leads
-  to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. The person makes one of the other with "Show as link" and "Show as card", and `?as=link` in
-  the address says that one alone stays a link. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
+  to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. It stands in a box, so that nobody takes what it shows for the text
+  around it. Its name opens what it leads to, and a press anywhere else on it its menu, `components/editor/LinkMenu.tsx`: to open it, to change or copy the link, and to show it as a preview, a compact card,
+  `?as=card`, or a link, `?as=link`. A link in a sentence has the same menu behind the small mark after it, and shows below the sentence what is chosen there. ⇧F10 opens either. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
   of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `recordLinks.ts`, `LiveRecord.tsx` and `rowOf` in `LinkPicker.tsx`.
-- **What a live part of a tracker shows** is chosen by the person in its first line and stands in the address, `?show=open`, `features/live/trackerParts.ts`. Without it the card is
+- **What a live part of a tracker shows** is chosen by the person in the same menu and stands in the address, `?show=open`, `features/live/trackerParts.ts`. Without it the card is
   in short, and so is one whose view nobody knows. Another kind that gets views says them the same way.
 - **The look of a document**: its name and its headings are in Bricolage Grotesque, `--font-display`, and everything else in the window is in Inter. Whoever draws a text gives it
   the size of its headings, `--heading-size`, so a panel, a comment and a card keep small ones. Two things are off until the person turns them on in the menu of the gear, for
@@ -252,7 +253,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   The person sees a list of these first and takes out what others should not see. Code is out until they say so. How high a page of HTML is there, they say too: it is sealed, so Strander cannot see where it ends. A web page is what the window drew, `snapshot.ts`, with the rules of
   style that it needs, so a new live part is in it by itself. In Markdown it is written out, `markdown.ts`: a new one needs its words there. A page of HTML has one kind of copy, the page itself.
 - **Every link is chosen in one place**, `features/search/LinkPicker.tsx`, from "/" and with ⌘K: it finds what was written in the whole workspace, what is in the same project first, then
-  the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
+  the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. A link that is pasted alone does the same. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
   whole workspace with what is Personal, and it says so at its foot. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.

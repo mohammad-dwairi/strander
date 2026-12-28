@@ -9,10 +9,10 @@ export interface LivePart {
 }
 
 export interface LiveControls {
-  /** Stands beside the name. */
-  readonly beside: ReactNode;
   /** Gives the link another address, which says what is shown of the same thing. */
   readonly onChange: (href: string) => void;
+  /** Lets the person choose something else to link to. */
+  readonly onReplace: () => void;
 }
 
 /** What a text can show as it is now, and open. Only who draws an item gives it. */
@@ -36,23 +36,26 @@ export type ChosenLink = LivePart;
 export const isOwn = (href?: string) =>
   recordAt(href) !== undefined || fileOf(href) !== undefined;
 
-const STAYS = /[?&]as=link(?=[&#]|$)/;
+/** How a link that stands alone is drawn: as all that is shown of what it leads to, as its name in a card, or as a link. */
+export type Form = "whole" | "card" | "link";
+
+const AS = /([?&])as=(card|link)(?:&|(?=#|$))/;
+
+/** What an address says of it, as `?as=card`. Without that, all of it is shown. */
+export const formOf = (href: string) => (AS.exec(href)?.[2] ?? "whole") as Form;
 
 /** Whether a link is drawn as what it leads to when it stands alone. A person can say that it stays a link. */
-export const isLive = (href = "") => isOwn(href) && !STAYS.test(href);
+export const isLive = (href = "") => isOwn(href) && formOf(href) !== "link";
 
-/** The address of a link that stays one, also alone. */
-export function asLink(href: string) {
-  if (!isLive(href)) return href;
-  const [, way, part] = /^([^#]*)(.*)$/s.exec(href)!;
-  return `${way}${way.includes("?") ? "&" : "?"}as=link${part}`;
+/** The address of a link that is drawn in a form when it stands alone. Any that does not lead to Strander stays as it is. */
+export function shownAs(href: string, form: Form) {
+  if (!isOwn(href)) return href;
+  const [, way, part] = /^([^#]*)(.*)$/s.exec(
+    href.replace(AS, "$1").replace(/[?&](?=#|$)/, ""),
+  )!;
+  if (form === "whole") return `${way}${part}`;
+  return `${way}${way.includes("?") ? "&" : "?"}as=${form}${part}`;
 }
-
-/** The address of one that is drawn as what it leads to. */
-export const asCard = (href: string) =>
-  href.replace(/([?&])as=link(&|(?=#|$))/, (_, sign: string, next: string) =>
-    next ? sign : "",
-  );
 
 /** Nothing for a text whose links lead nowhere, such as one that somebody else wrote. */
 export const LiveContext = createContext<Live | undefined>(undefined);
