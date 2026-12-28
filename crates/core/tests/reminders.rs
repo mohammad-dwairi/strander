@@ -73,6 +73,25 @@ async fn should_keep_reminders_for_the_next_launch_until_they_are_deleted() {
 }
 
 #[tokio::test]
+async fn should_keep_the_time_of_a_reminder_and_be_without_one_again() {
+    let (folder, records) = records().await;
+    let workspace = personal(&records).await;
+    let at = |time: Option<&str>| -> ReminderDetails {
+        from_value(json!({"text": "Ask Lina", "day": "2027-01-11", "time": time})).unwrap()
+    };
+    (records
+        .create_reminder(workspace, id(1), at(Some("15:30")))
+        .await)
+        .unwrap();
+
+    let again = Records::new(folder.path());
+    let kept = again.list_reminders(workspace).await.unwrap();
+    assert_eq!(kept[0].details, at(Some("15:30")));
+    let changed = again.change_reminder(workspace, id(1), 1, at(None), false);
+    assert_eq!(changed.await.unwrap().details, on("2027-01-11", "Ask Lina"));
+}
+
+#[tokio::test]
 async fn should_have_reminders_in_personal_alone() {
     let (_folder, records) = records().await;
     let ask = on("2027-01-11", "Ask Lina");

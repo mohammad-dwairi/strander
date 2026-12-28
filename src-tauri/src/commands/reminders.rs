@@ -3,11 +3,12 @@
 use serde::Deserialize;
 use strander_core::records::{Records, Reminder, ReminderDetails};
 use strander_core::values::Id;
-use tauri::State;
+use tauri::{AppHandle, Manager, Runtime, State};
 use ts_rs::TS;
 
 use super::arguments::Checked;
 use super::error::CommandError;
+use crate::notifications::{self, Notifications};
 
 /// The workspace whose reminders are read.
 #[derive(Debug, Deserialize, TS)]
@@ -68,19 +69,23 @@ pub async fn list_reminders(
 
 /// Creates a reminder, or gives the one that has the id already.
 #[tauri::command]
-pub async fn create_reminder(
+pub async fn create_reminder<R: Runtime>(
+    app: AppHandle<R>,
     records: State<'_, Records>,
     args: Checked<NewReminder>,
 ) -> Result<Reminder, CommandError> {
     let Checked(args) = args;
-    Ok(records
+    let created = records
         .create_reminder(args.workspace_id, args.id, args.details)
-        .await?)
+        .await?;
+    note(&app, &created);
+    Ok(created)
 }
 
 /// Replaces what a reminder says and whether it is done.
 #[tauri::command]
-pub async fn change_reminder(
+pub async fn change_reminder<R: Runtime>(
+    app: AppHandle<R>,
     records: State<'_, Records>,
     args: Checked<ReminderChange>,
 ) -> Result<Reminder, CommandError> {
@@ -92,17 +97,30 @@ pub async fn change_reminder(
         args.details,
         args.is_done,
     );
-    Ok(change.await?)
+    let changed = change.await?;
+    note(&app, &changed);
+    Ok(changed)
 }
 
 /// Deletes a reminder for good.
 #[tauri::command]
 pub async fn delete_reminder(
+    notifications: State<'_, Notifications>,
     records: State<'_, Records>,
     args: Checked<ReminderDeletion>,
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
-    Ok(records
+    records
         .delete_reminder(args.workspace_id, args.id, args.revision)
-        .await?)
+        .await?;
+    notifications.look_again();
+    Ok(())
+}
+
+/// Has a reminder of the person notify them. The first one is the moment to ask whether Strander may.
+fn note<R: Runtime>(app: &AppHandle<R>, reminder: &Reminder) {
+    app.state::<Notifications>().look_again();
+    if reminder.done_at.is_none() {
+        notifications::ask_when_new(app, |wants| wants.reminders);
+    }
 }

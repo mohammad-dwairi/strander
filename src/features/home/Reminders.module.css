@@ -90,3 +90,8 @@
 .later[data-hovered] {
   color: var(--text-strong);
 }
+
+.silence {
+  margin: 4px 0 0 28px;
+  color: var(--text-muted);
+}

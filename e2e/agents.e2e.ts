@@ -1,8 +1,8 @@
-import { mkdirSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { enter } from "./enter";
 import { AiApp } from "./aiApp";
+import { picture } from "./picture";
 import { reload } from "./reload";
 
 interface Core {
@@ -19,15 +19,6 @@ const call = (command: string, args: object) =>
     command,
     args,
   );
-
-/** Keeps what the window shows, for a person who looks at the run when `STRANDER_E2E_PICTURES` names a folder. */
-async function picture(name: string) {
-  const folder = process.env.STRANDER_E2E_PICTURES;
-  if (!folder) return;
-  mkdirSync(folder, { recursive: true });
-  await browser.pause(300);
-  await browser.saveScreenshot(`${folder}/${name}.png`);
-}
 
 describe("an AI app that uses the built app", () => {
   const workspaceId = newId();

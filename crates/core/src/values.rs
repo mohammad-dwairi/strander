@@ -5,7 +5,7 @@ use std::fmt::{self, Display};
 
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use time::{Date, Month};
+use time::{Date, Month, Time};
 use uuid::{Uuid, Variant};
 
 /// The id of a record: a version 7 UUID of the RFC 9562 variant, in canonical form, lowercase with hyphens.
@@ -128,6 +128,18 @@ impl Day {
     }
 }
 
+impl From<Date> for Day {
+    fn from(date: Date) -> Self {
+        Self(date)
+    }
+}
+
+impl From<Day> for Date {
+    fn from(day: Day) -> Self {
+        day.0
+    }
+}
+
 impl Display for Day {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (year, month, day) = self.0.to_calendar_date();
@@ -145,6 +157,48 @@ impl<'de> Deserialize<'de> for Day {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Self::parse(&String::deserialize(deserializer)?)
             .ok_or_else(|| D::Error::custom("a day is not a date of four, two and two digits"))
+    }
+}
+
+/// A time of a day by the minute, such as `09:30`, without a zone: it is by the clock where the person is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DayTime(Time);
+
+impl DayTime {
+    /// The time that `text` is, if it is one.
+    pub fn parse(text: &str) -> Option<Self> {
+        let (hour, minute) = text.split_once(':')?;
+        let time = Time::from_hms(hour.parse().ok()?, minute.parse().ok()?, 0);
+        // Another way to write the time, such as with a sign or without a zero, is not taken.
+        (time.ok().map(Self)).filter(|time| time.to_string() == text)
+    }
+
+    /// The minute that `time` is in.
+    pub fn of(time: Time) -> Self {
+        Self(time.truncate_to_minute())
+    }
+
+    pub fn get(self) -> Time {
+        self.0
+    }
+}
+
+impl Display for DayTime {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{:02}:{:02}", self.0.hour(), self.0.minute())
+    }
+}
+
+impl Serialize for DayTime {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for DayTime {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?)
+            .ok_or_else(|| D::Error::custom("a time is not of two and two digits, up to 23:59"))
     }
 }
 
@@ -303,6 +357,17 @@ mod tests {
             "Monday",
         ] {
             assert!(from_value::<Day>(json!(other)).is_err(), "{other}");
+        }
+    }
+
+    #[test]
+    fn should_take_a_time_in_one_way_alone() {
+        for time in ["00:00", "09:30", "23:59"] {
+            let read: DayTime = from_value(json!(time)).expect("it is a time");
+            assert_eq!(json!(read), json!(time));
+        }
+        for other in ["24:00", "9:30", "09:60", "+9:30", "09:30:00", "0930", ""] {
+            assert!(from_value::<DayTime>(json!(other)).is_err(), "{other}");
         }
     }
 

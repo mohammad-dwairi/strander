@@ -39,6 +39,7 @@ pub(super) const STEPS: &[Step] = &[
     know_looks,
     know_personal,
     know_widths,
+    know_times,
 ];
 
 /// A document says from now on where a new screen starts, in its content. One that does not say it starts them at the
@@ -232,6 +233,12 @@ fn know_looks(_: &Transaction<'_>) -> Result<(), RecordError> {
 /// The look of a plan, a document and a scratch can say from now on how wide it is. One from before is as wide as the person has
 /// it for all.
 fn know_widths(_: &Transaction<'_>) -> Result<(), RecordError> {
+    Ok(())
+}
+
+/// A reminder can have a time from now on. One from before has its day alone.
+fn know_times(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    transaction.execute_batch("ALTER TABLE reminders ADD COLUMN time TEXT")?;
     Ok(())
 }
 

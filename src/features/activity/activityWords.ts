@@ -24,6 +24,7 @@ const otherParts: Readonly<Record<string, string>> = {
   colour: "color",
   text: "text",
   day: "day",
+  time: "time",
 };
 
 const takenBack: Readonly<Record<TakenBack, string>> = {

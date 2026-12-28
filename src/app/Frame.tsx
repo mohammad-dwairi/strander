@@ -117,6 +117,7 @@ import type { Folder } from "../ipc/types/Folder";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { Pin } from "../ipc/types/Pin";
 import type { RecentItem } from "../ipc/types/RecentItem";
+import type { Shown } from "../ipc/types/Shown";
 import type { WindowStart } from "../ipc/types/WindowStart";
 import type { Workspace } from "../ipc/types/Workspace";
 import { AllOf } from "./AllOf";
@@ -177,6 +178,9 @@ export interface FrameProps {
   readonly codeFiles: CodeFiles;
   readonly ticketWritings: TicketWritings;
   readonly terminals: Terminals;
+  /** What the person pressed a notification about, until `onShown`. */
+  readonly shown?: Shown;
+  readonly onShown: () => void;
   /** Goes to another workspace, and there to an item of the workspace itself. */
   readonly onWorkspace: (id: string, itemId?: string) => void;
 }
@@ -222,6 +226,8 @@ export function Frame({
   codeFiles,
   ticketWritings,
   terminals,
+  shown,
+  onShown,
   onWorkspace,
 }: FrameProps) {
   const projects = useProjects(workspace.id);
@@ -1053,6 +1059,20 @@ export function Frame({
       leaveDeleted(wantedId);
   }, [isRead, isThere, wantedId, wasOpen]);
 
+  const show = useEffectEvent((shown: Shown) => {
+    if (shown.is === "agents") {
+      (isOwnHome ? setActivityShown : setWorkShown)(true);
+      return onShown();
+    }
+    // The reminders are in Personal alone, whose frame takes the place of this one and shows them.
+    if (!workspace.isPersonal) return personalId && onWorkspace(personalId);
+    leave();
+    places.goHomeOf();
+  });
+  useEffect(() => {
+    if (shown) show(shown);
+  }, [shown]);
+
   const codebaseId = codebase?.id;
   const startName = codebase && codebaseName(codebase);
   const projectId = project?.id;
@@ -1396,6 +1416,8 @@ export function Frame({
               items={own.data}
               captured={captured}
               onCapture={setCaptured}
+              sought={shown?.is === "reminders" ? shown : undefined}
+              onFound={onShown}
               onOpen={openRecent}
               onOpenPin={openPin}
               onOpenProject={goTo}

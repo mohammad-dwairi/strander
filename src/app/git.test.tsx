@@ -258,6 +258,7 @@ beforeEach(() => {
         read.push(`${worktree.worktree} ${path}`);
         return { before: "fn main() {\n}\n", after: "// <b>agent</b>\n" };
       }
+      case "read_notifications":
       case "watch_agents":
         return new Promise(() => {});
       default:

@@ -22,6 +22,10 @@ import {
   Submenu,
 } from "../components/Menu";
 import { Mark } from "../features/Mark";
+import {
+  useChooseNotifications,
+  useNotifications,
+} from "../features/notifications/queries";
 import type { Project } from "../ipc/types/Project";
 import styles from "./TitleBar.module.css";
 import { WindowControls } from "./WindowControls";
@@ -86,6 +90,12 @@ export interface ToolbarProps {
   readonly agents: ReactNode;
 }
 
+/** What the person can be notified of. */
+const noticeKinds = [
+  { id: "reminders", name: "Reminders" },
+  { id: "agents", name: "AI apps that wait for me" },
+] as const;
+
 /** The title bar's controls: where the window is, with the way to other projects, and the settings. */
 export function Toolbar({
   project,
@@ -107,6 +117,8 @@ export function Toolbar({
   agents,
 }: ToolbarProps) {
   const appearance = useAppearance();
+  const notifications = useNotifications();
+  const choose = useChooseNotifications();
   const name = project?.details.name;
   const row = ({ id, colour, details }: Project) => (
     <MenuItem
@@ -239,6 +251,32 @@ export function Toolbar({
             isCurrent={appearance.hasArrows}
             onAction={() => chooseArrows(!appearance.hasArrows)}
           />
+          {notifications && notifications.standing !== "unavailable" && (
+            <Submenu icon={<Icon name="bell" />} name="Notifications">
+              <MenuSection
+                title={
+                  notifications.standing === "refused"
+                    ? "Not allowed in System Settings"
+                    : "Notify me of"
+                }
+              >
+                {noticeKinds.map(({ id, name }) => (
+                  <MenuItem
+                    key={id}
+                    id={id}
+                    name={name}
+                    isCurrent={notifications.choices[id]}
+                    onAction={() =>
+                      choose.mutate({
+                        ...notifications.choices,
+                        [id]: !notifications.choices[id],
+                      })
+                    }
+                  />
+                ))}
+              </MenuSection>
+            </Submenu>
+          )}
           <Submenu icon={<Icon name="palette" />} name="Appearance">
             {themes.map(({ id, name }) => (
               <MenuItem

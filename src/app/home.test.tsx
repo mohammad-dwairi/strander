@@ -16,7 +16,10 @@ import type { ItemKind } from "../ipc/types/ItemKind";
 import type { ItemSummary } from "../ipc/types/ItemSummary";
 import type { NewAnnouncement } from "../ipc/types/NewAnnouncement";
 import type { NewItem } from "../ipc/types/NewItem";
+import type { NewsSince } from "../ipc/types/NewsSince";
+import type { NoticeChoices } from "../ipc/types/NoticeChoices";
 import type { NewReminder } from "../ipc/types/NewReminder";
+import type { NotificationsState } from "../ipc/types/NotificationsState";
 import type { Pin } from "../ipc/types/Pin";
 import type { PinChoice } from "../ipc/types/PinChoice";
 import type { Project } from "../ipc/types/Project";
@@ -24,6 +27,7 @@ import type { RecentItem } from "../ipc/types/RecentItem";
 import type { Reminder } from "../ipc/types/Reminder";
 import type { ReminderChange } from "../ipc/types/ReminderChange";
 import type { ReminderDeletion } from "../ipc/types/ReminderDeletion";
+import type { WindowNews } from "../ipc/types/WindowNews";
 import type { Workspace } from "../ipc/types/Workspace";
 import { App } from "./App";
 
@@ -83,10 +87,11 @@ const reminder = (
   text: string,
   day: string,
   doneAt: Date | null = null,
+  time: string | null = null,
 ): Reminder => ({
   id: id(last),
   revision: 1,
-  details: { text, day },
+  details: { text, day, time },
   doneAt: doneAt && doneAt.toISOString(),
   ...dates,
 });
@@ -116,6 +121,8 @@ let pins: Record<string, Pin[]>;
 let scratches: NewItem[];
 let failures: Record<string, string>;
 let asked: string[];
+let notifications: NotificationsState;
+let news: WindowNews;
 
 const summaryOf = ({ id, details }: NewItem): ItemSummary => ({
   ...recent("eb9", details.content.kind, details.title, null, NOW).item,
@@ -134,6 +141,14 @@ beforeEach(() => {
   scratches = [];
   failures = {};
   asked = [];
+  notifications = {
+    choices: { reminders: true, agents: true },
+    standing: "allowed",
+  };
+  news = {
+    ...{ version: 1, changes: 0, closings: 0 },
+    ...{ isAlone: true, shows: null },
+  };
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown };
     const refuse = (code: string) => {
@@ -260,10 +275,21 @@ beforeEach(() => {
           ...{ revision: 1, format: [], ...dates },
         };
       }
+      case "read_notifications":
+        return notifications;
+      case "choose_notifications":
+        notifications = {
+          ...notifications,
+          choices: args as NoticeChoices,
+        };
+        return notifications;
+      case "watch_window":
+        return (args as NewsSince).version === news.version
+          ? new Promise(() => {})
+          : news;
       case "create_reminder": {
         const { id, details } = args as NewReminder;
-        const { text, day } = details;
-        const created = { ...reminder("ed9", text, day), id };
+        const created = { ...reminder("ed9", "", ""), id, details };
         reminders = [...reminders, created];
         return created;
       }
@@ -451,6 +477,7 @@ describe("what comes to mind", () => {
       "Tomorrow14 January",
       "Monday18 January",
       "Another day…",
+      "Set a time…",
     ]);
     await expectAccessible();
     await choose(/Today/);
@@ -461,13 +488,38 @@ describe("what comes to mind", () => {
     await main().findByText("Reminder set for today");
     expect(await inList("Today")).toEqual(["Send the numbersToday"]);
     expect(reminders[0].details).toEqual({
-      text: "Send the numbers",
-      day: TODAY,
+      ...{ text: "Send the numbers", day: TODAY, time: null },
     });
     expect(scratches).toEqual([]);
     // The next one has no day until it is given one.
     await user.type(line(), "More");
     expect(button("Remind me")).toBeTruthy();
+  });
+
+  it("should be a reminder at a time, which is for today unless another day was chosen", async () => {
+    await show();
+    await user.type(line(), "Call the bank");
+    await user.click(button("Remind me"));
+    await choose("Set a time…");
+    const time = await screen.findByRole("textbox", { name: "Time" });
+    expect(document.activeElement).toBe(time);
+    await expectAccessible();
+    await user.type(time, "soon{Enter}");
+    expect(
+      await screen.findByText("Write a time, such as 14:30."),
+    ).toBeTruthy();
+    await user.clear(time);
+    await user.type(time, "2 pm{Enter}");
+
+    await main().findByRole("button", { name: /^Remind me: Today, 14:00/ });
+    await waitFor(() => expect(document.activeElement).toBe(line()));
+    await user.keyboard("{Enter}");
+
+    await main().findByText("Reminder set for today, 14:00");
+    expect(reminders[0].details).toEqual({
+      ...{ text: "Call the bank", day: TODAY, time: "14:00" },
+    });
+    expect(await inList("Today")).toEqual(["Call the bank14:00"]);
   });
 
   it("should be for any other day of a calendar, but none that is over, and for none again", async () => {
@@ -755,6 +807,71 @@ describe("the reminders", () => {
     expect(reminders).toHaveLength(4);
   });
 
+  it("should stand in the order of their times, which can be changed and taken away", async () => {
+    reminders = [
+      reminder("ed1", "Join the call", TODAY, null, "15:30"),
+      reminder("ed2", "Water the plants", TODAY),
+      reminder("ed3", "Eat", TODAY, null, "12:00"),
+    ];
+    await show();
+    expect(await inList("Today")).toEqual([
+      "Water the plantsToday",
+      "Eat12:00",
+      "Join the call15:30",
+    ]);
+
+    await user.click(button(/^Today, 15:30, change the day of/));
+    await choose(/Change time…/);
+    const time = await screen.findByRole("textbox", { name: "Time" });
+    await user.clear(time);
+    await user.type(time, "11{Enter}");
+    await waitFor(() =>
+      expect(reminders[0].details).toEqual({
+        ...{ text: "Join the call", day: TODAY, time: "11:00" },
+      }),
+    );
+    await user.click(await main().findByRole("button", { name: /11:00/ }));
+    await choose(/Tomorrow/);
+    await waitFor(() =>
+      expect(reminders[0].details).toMatchObject({
+        ...{ day: TOMORROW, time: "11:00" },
+      }),
+    );
+    await user.click(button(/12:00/));
+    await choose("Remove time");
+    await waitFor(() => expect(reminders[2].details.time).toBeNull());
+  });
+
+  it("should say so when macOS lets nothing notify, or the person turned it off", async () => {
+    notifications.standing = "refused";
+    await show();
+    await main().findByText(/allow it in System Settings/);
+    await expectAccessible();
+    cleanup();
+    notifications.choices.reminders = false;
+    await show();
+    await main().findByText(/Notifications of reminders are off/);
+  });
+
+  it("should be in sight with the one that a notification led to, from another workspace too", async () => {
+    localStorage.setItem("last-workspace", acme.id);
+    news.shows = { is: "reminders", id: reminders[1].id };
+    render(<App />);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(check("Answer Omar")),
+    );
+    expect(localStorage.getItem("last-workspace")).toBe(workspace.id);
+  });
+
+  it("should come back into sight on Home of Personal only once for each notification", async () => {
+    news.shows = { is: "reminders", id: null };
+    await show();
+    await main().findByRole("list", { name: "Today" });
+    await user.click(main().getByRole("option", { name: /Checkout/ }));
+    await screen.findByRole("heading", { name: "Checkout speed", level: 1 });
+  });
+
   it("should say that one changed elsewhere, and show it as it is now", async () => {
     await show();
     await main().findByRole("checkbox", { name: "Answer Omar" });
@@ -872,5 +989,61 @@ describe("what was worked on last", () => {
 
     expect(await inList("Continue")).toHaveLength(3);
     cleanup();
+  });
+});
+
+describe("the notifications", () => {
+  const open = async () => {
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Notifications" }),
+    );
+    return screen.findByRole("menuitem", { name: "Reminders" });
+  };
+
+  it("should be turned on and off, each kind by itself", async () => {
+    await show();
+    await open();
+    await expectAccessible();
+    await choose("AI apps that wait for me");
+    await waitFor(() =>
+      expect(notifications.choices).toEqual({ reminders: true, agents: false }),
+    );
+    await user.keyboard("{Escape}{Escape}");
+    await user.click(await open());
+    await waitFor(() =>
+      expect(notifications.choices).toEqual({
+        reminders: false,
+        agents: false,
+      }),
+    );
+  });
+
+  it("should say that macOS refuses them, and not be there where there are none", async () => {
+    notifications.standing = "refused";
+    await show();
+    await open();
+    expect(
+      screen.getByRole("group", { name: "Not allowed in System Settings" }),
+    ).toBeTruthy();
+    cleanup();
+    notifications.standing = "unavailable";
+    await show();
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    expect(
+      screen.queryByRole("menuitem", { name: "Notifications" }),
+    ).toBeNull();
+  });
+
+  it("should lead to Activity for an AI app that waits", async () => {
+    await show();
+    await user.click(screen.getByRole("button", { name: "Activity" }));
+    expect(activity()).toBeNull();
+    cleanup();
+    news.shows = { is: "agents" };
+
+    await show();
+
+    await waitFor(() => expect(activity()).toBeTruthy());
   });
 });

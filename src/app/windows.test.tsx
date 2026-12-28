@@ -101,7 +101,7 @@ beforeEach(() => {
   opened = [];
   ended = 0;
   isBusy = false;
-  news = { version: 1, changes: 0, closings: 0, isAlone: false };
+  news = { version: 1, changes: 0, closings: 0, isAlone: false, shows: null };
   wake = () => {};
   mockIPC(async (command, payload) => {
     if (command.startsWith("plugin:")) return false;

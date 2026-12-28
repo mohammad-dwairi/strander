@@ -140,9 +140,9 @@ actions! {
     Move(Move), "move", "Move an item or a folder", false,
         "Moves a plan, a document, a canvas, a page or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
     CreateReminder(CreateReminder), "create_reminder", "Create a reminder", false,
-        "Creates a reminder in Personal: one line for the person alone, with the day it is for. It has no time, and nothing rings: Strander shows it on the home page of Personal from that day on.";
+        "Creates a reminder in Personal: one line for the person alone, with the day it is for and, when it matters, the time. Strander shows it on the home page of Personal from that day on, and notifies the person at its time, or in the morning without one.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
-        "Changes the text or the day of a reminder, or says whether it is done. list_contents with the id of Personal as `workspace` has them.";
+        "Changes the text, the day or the time of a reminder, or says whether it is done. list_contents with the id of Personal as `workspace` has them.";
     PostAnnouncement(PostAnnouncement), "post_announcement", "Post an announcement", false,
         "Puts an announcement at the top of the home page of a project, or of a workspace with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it. Personal itself has none.";
     ChangeAnnouncement(ChangeAnnouncement), "change_announcement", "Change an announcement", false,

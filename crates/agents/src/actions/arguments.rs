@@ -755,6 +755,9 @@ pub(crate) struct CreateReminder {
     pub(super) text: String,
     /// The day it is for, such as 2027-01-11.
     pub(super) day: String,
+    /// The time of that day by the person's clock, such as 09:30. Without one they are notified in the morning.
+    #[serde(default)]
+    pub(super) time: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -770,6 +773,9 @@ pub(crate) struct ChangeReminder {
     /// The new day it is for, such as 2027-01-11.
     #[serde(default)]
     pub(super) day: Option<String>,
+    /// The new time of that day, such as 09:30, or an empty text to be without one.
+    #[serde(default)]
+    pub(super) time: Option<String>,
     /// Whether it is done.
     #[serde(default)]
     pub(super) is_done: Option<bool>,

@@ -93,6 +93,8 @@ import type { NewTerminal } from "./types/NewTerminal";
 import type { NewTicket } from "./types/NewTicket";
 import type { NewTracker } from "./types/NewTracker";
 import type { NewWorkspace } from "./types/NewWorkspace";
+import type { NoticeChoices } from "./types/NoticeChoices";
+import type { NotificationsState } from "./types/NotificationsState";
 import type { NewsSince } from "./types/NewsSince";
 import type { OneAttachment } from "./types/OneAttachment";
 import type { OneTicket } from "./types/OneTicket";
@@ -340,6 +342,12 @@ export interface Commands {
   open_window: { args: WindowStart; result: null };
   /** Has the other windows read their records again. */
   tell_windows: { args: Record<string, never>; result: null };
+  read_notifications: {
+    args: Record<string, never>;
+    result: NotificationsState;
+  };
+  /** Asks the system for its permission too, when that was not asked yet. */
+  choose_notifications: { args: NoticeChoices; result: NotificationsState };
   /** Waits as `watch_agents` does. */
   watch_window: { args: NewsSince; result: WindowNews };
 }
@@ -489,6 +497,8 @@ export const commandNames = Object.keys({
   end_window: true,
   open_window: true,
   tell_windows: true,
+  read_notifications: true,
+  choose_notifications: true,
   watch_window: true,
 } satisfies Record<CommandName, true>);
 

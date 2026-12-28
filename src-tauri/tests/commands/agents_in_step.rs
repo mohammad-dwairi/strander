@@ -77,6 +77,7 @@ const HAS: &[(&str, Has)] = &[
     ("change_tracker", Actions(&["change_tracker"])),
     ("change_workspace", Nothing(Workspace)),
     ("check_code_files", Nothing(HasItsOwnTools)),
+    ("choose_notifications", Nothing(IsOfThePage)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),
     ("create_announcement", Actions(&["post_announcement"])),
@@ -177,6 +178,7 @@ const HAS: &[(&str, Has)] = &[
     ("read_git_state", Nothing(HasItsOwnTools)),
     ("read_item", Actions(&["read_item", "read_items"])),
     ("read_last_saved", Actions(&["read_item"])),
+    ("read_notifications", Nothing(IsOfThePage)),
     ("read_pull_request", Actions(&["read_pull_request"])),
     (
         "read_pull_request_file",
