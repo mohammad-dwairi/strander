@@ -14,6 +14,8 @@ import ReactMarkdown, {
   type ExtraProps,
 } from "react-markdown";
 import { Icon } from "../Icon";
+import { Chart } from "../chart/Chart";
+import { type ChartKind, readChart } from "../chart/readChart";
 import { Sequence } from "../diagram/Sequence";
 import { isSequence } from "../diagram/source";
 import { isLive, isOwn, LiveContext, type LivePart } from "./live";
@@ -159,11 +161,26 @@ const elements: Components = {
     </summary>
   ),
   // One wider than its place scrolls in it, also by the keyboard.
-  table: ({ children }: Props<"table">) => (
-    <div role="group" aria-label="Table" tabIndex={0} className={styles.table}>
-      <table>{children}</table>
-    </div>
-  ),
+  table: ({ node, children }: Props<"table">) => {
+    const isComparison = node?.properties.dataComparison !== undefined;
+    return (
+      <div
+        role="group"
+        aria-label={isComparison ? "Comparison" : "Table"}
+        tabIndex={0}
+        data-comparison={isComparison || undefined}
+        className={styles.table}
+      >
+        <table>{children}</table>
+      </div>
+    );
+  },
+  figure: ({ node, children }: Props<"figure">) => {
+    const { dataChart, dataRows } = node?.properties ?? {};
+    const kind = dataChart as ChartKind;
+    const data = readChart(kind, JSON.parse(dataRows as string) as string[][]);
+    return data ? <Chart kind={kind} data={data} /> : children;
+  },
 };
 
 /** Whether every note is open, such as on paper, where nobody can open one. */

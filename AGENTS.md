@@ -92,7 +92,7 @@ src/                the page
   features/<name>/  the views of one kind of record; `queries.ts` alone calls the core
   components/       controls that know no record; `markdown/` draws text that anybody wrote, `editor/`
                     writes it, `presentation/` shows it over the whole screen, `terminal/` is the screen of a
-                    terminal, `code/` writes code, `diagram/` draws a sequence, `keymap/` has the keys of
+                    terminal, `chart/` draws the numbers of a table, `code/` writes code, `diagram/` draws a sequence, `keymap/` has the keys of
                     everything
   ipc/              the only code that talks to the core; `types/` is generated
   styles/           the tokens and the base styles
@@ -487,13 +487,18 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   for both. A text looks finished while it is written, and a person chooses what a block is, never how it looks.
 - **A text is Markdown**, before and after `components/editor/`, so that a person, a tool and an AI session read the same.
   What nobody changed is written back sign for sign, and only a block that was changed is written anew: see `read.ts` and
-  `write.ts` there. What the editor has no block for, such as a table, is kept as it was written, drawn while it is read,
+  `write.ts` there. What the editor has no block for, such as a footnote, is kept as it was written, drawn while it is read,
   and written with its signs. `markdown.test.ts` proves it with every sample and with texts at random: a new kind of
   block goes into its generator too.
 - **A block that stands out** is ordinary Markdown with a quiet sign, so that other programs show it too and nobody loses a word: a note is a quote that begins with `[!NOTE]`, as
   GitHub and Obsidian have it, and an answer is one below the line `<!-- answer -->`. `components/markdown/boxes.ts` alone says what is one, for reading and for writing. It is one at the top of a text only, and what does not fit
   is drawn as the Markdown that it is. What is large in an answer and what its facts are follows from its words, never from a setting. A new one follows this, and looks the same while it is written, read, presented and
   copied. The sizes in it are in `em`, because a presentation draws the same text larger.
+- **A table** is written in its cells, `components/editor/table.ts`, and always has the same number of them in each row. Its menu is at its corner, and ⇧F10 opens it too. A comment
+  above it says what it is shown as, `components/markdown/tableLooks.ts`: `<!-- comparison -->`, or a chart, `<!-- chart: bars -->`, `line` or `numbers`. So its numbers are written once, and other programs
+  show the table. "Show as" offers only what its numbers can be, and `readChart.ts` in `components/chart/` says that. The chosen option of a comparison is the one with a bold name. The cells of a chart are there while somebody
+  writes in them.
+- **A chart** is HTML and lines of SVG of Strander's own, with no package. Its colours are `--chart-*`, which tell four series apart also for who sees few colours. It has no axis for a second unit.
 - **A folded note** is closed until somebody opens it, which changes no text, and it is open where the cursor is. On paper all of them are open.
 - **A kind of block** is a node in `schema.ts`, a line in `kinds.ts`, which "/" and the handle of a block list, and what
   makes it in `commands.ts`. The editor stands on ProseMirror. Its menu of "/" is no menu of React Aria, because the focus

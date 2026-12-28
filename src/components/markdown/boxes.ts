@@ -6,8 +6,10 @@ import type {
   PhrasingContent,
   Root,
   RootContent,
+  Table,
 } from "mdast";
 import type { IconName } from "../Icon";
+import { answerIn, isChart, lookIn, type TableLook } from "./tableLooks";
 
 /**
  * The parts of a text that stand out: a note, and the answer to a question. Both are a quote to any other program, with a
@@ -47,6 +49,8 @@ export interface Part {
   readonly comment?: RootContent;
   readonly note?: Note;
   readonly answer?: Answer;
+  /** What a table is shown as. */
+  readonly look?: TableLook;
 }
 
 export const ANSWER = "<!-- answer -->";
@@ -103,7 +107,7 @@ function noteIn({ children }: Blockquote, text: string): Note | undefined {
 }
 
 /** The question of an answer is its first line, when all of that is bold. */
-function answerIn({ children }: Blockquote): Answer {
+function answerOf({ children }: Blockquote): Answer {
   const [first, ...rest] = children;
   const line = first?.type === "paragraph" ? first.children : [];
   const [question, ...others] = line;
@@ -123,7 +127,14 @@ export function partsOf({ children }: Root, text: string): readonly Part[] {
       isAnswerSign(node.value.trim()) &&
       next?.type === "blockquote"
     ) {
-      parts.push({ node: next, comment: node, answer: answerIn(next) });
+      parts.push({ node: next, comment: node, answer: answerOf(next) });
+      at += 1;
+    } else if (
+      node.type === "html" &&
+      next?.type === "table" &&
+      lookIn(node.value)
+    ) {
+      parts.push({ node: next, comment: node, look: lookIn(node.value) });
       at += 1;
     } else
       parts.push({
@@ -257,9 +268,66 @@ function drawnAnswer({ question, body }: Answer) {
   );
 }
 
-/** Puts the notes and the answers of a text into its tree as what they are drawn with. */
+/** The words of a cell or of anything else, without what marks them. */
+const plainWords = (node: {
+  value?: string;
+  children?: readonly object[];
+}): string => node.value ?? node.children?.map(plainWords).join("") ?? "";
+
+/** Which column of a comparison is chosen: the one whose name is bold. */
+export const isBoldAlone = (cell?: { children: readonly PhrasingContent[] }) =>
+  cell?.children.length === 1 && cell.children[0].type === "strong";
+
+function drawnComparison(table: Table): RootContent {
+  const chosen = table.children[0].children.findIndex(isBoldAlone);
+  const rows = table.children.map((row, at) => ({
+    ...row,
+    children: row.children.map((cell, column) => {
+      const [first, ...rest] = cell.children;
+      const answer =
+        at > 0 && column > 0 && first?.type === "text"
+          ? answerIn(first.value)
+          : undefined;
+      const children = answer
+        ? [
+            element(
+              "span",
+              { dataSays: answer.says },
+              words((first as { value: string }).value.slice(0, answer.length)),
+            ),
+            ...words((first as { value: string }).value.slice(answer.length)),
+            ...rest,
+          ]
+        : cell.children;
+      const hProperties = column === chosen ? { dataChosen: "" } : {};
+      return { ...cell, data: { hProperties }, children };
+    }),
+  }));
+  return {
+    ...table,
+    data: { hProperties: { dataComparison: "" } },
+    children: rows,
+  } as unknown as RootContent;
+}
+
+function drawnTable(table: Table, look: TableLook) {
+  if (!isChart(look)) return drawnComparison(table);
+  const rows = table.children.map(({ children }) =>
+    children.map((cell) => plainWords(cell as { value?: string })),
+  );
+  // Whoever draws it shows the table when these numbers are none for a chart.
+  return element(
+    "figure",
+    { dataChart: look, dataRows: JSON.stringify(rows) },
+    [table],
+  );
+}
+
+/** Puts the notes, the answers and the looks of the tables of a text into its tree as what they are drawn with. */
 export function drawBoxes(tree: Root, text: string) {
-  tree.children = partsOf(tree, text).map(({ node, note, answer }) =>
-    note ? drawnNote(note) : answer ? drawnAnswer(answer) : node,
-  ) as RootContent[];
+  tree.children = partsOf(tree, text).map(({ node, note, answer, look }) => {
+    if (note) return drawnNote(note);
+    if (answer) return drawnAnswer(answer);
+    return look ? drawnTable(node as Table, look) : node;
+  }) as RootContent[];
 }

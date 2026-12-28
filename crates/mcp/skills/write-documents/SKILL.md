@@ -11,7 +11,8 @@ explains or records something. A canvas shows how things fit together. A page of
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
-   name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out: see below.
+   name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
+   and a table can be a comparison or a chart: see below.
 4. Leave these out, because they do not work:
    - HTML in a document is shown as text, and an image is not loaded.
    - A link to a web page shows its address, and the person cannot follow it by a click.
@@ -58,6 +59,34 @@ A note is beside the text: something that a reader has to know and that would ho
 - Two or three in a document are read, and ten are not. What the text is about is no note.
 - Both stand at the top of the text, and not in a list or in a quote.
 
+## Show numbers and options out of a table
+
+One comment right above a table says what it is shown as. The table stays what it is, and the person writes in its cells.
+
+    <!-- comparison -->
+    | | **Keep it open** | A pool |
+    | --- | --- | --- |
+    | Faster | Yes, by 180 ms | Yes |
+    | Works with two banks | Yes | No, one only |
+    | Work | Two days | A week |
+
+- **comparison** is for options beside each other: one column each, and a row for each question that decides. The bold name is the option
+  that was chosen: one at most, and none while it is open. A cell that begins with Yes, No or Partly gets a sign.
+
+      <!-- chart: bars -->
+      | Step | Now, ms | Before, ms |
+      | --- | --- | --- |
+      | Connect | 12 | 180 |
+      | Book | 420 | 480 |
+
+- **chart: bars** compares things, and **chart: line** shows how something went over time, with a row for each moment. The first column has the
+  names, and each other one is a row of numbers, four at most. What stands behind a comma in its name is the unit.
+- **chart: numbers** shows a few key numbers in large letters: a row for each, with the columns "Now" and, if you know it, "Before". Three or
+  four are enough. Here the unit belongs to the name of the row, such as "Payment, ms".
+- Write only numbers that you measured or read, and say below the chart where they are from. Different units go into different charts.
+- What a chart cannot show, such as a cell without a number in a line of key numbers, stays a table.
+- All of them stand at the top of the text, and not in a list or in a quote.
+
 ## Show what is in Strander
 
 A link can lead to what is kept there: strander://item/ID for a plan, a document or a canvas, strander://tracker/ID,
@@ -88,7 +117,7 @@ a text when a card can show them: the copy is wrong tomorrow. One good example:
 ## Make a page of HTML
 
 The person sees a page as one finished thing and never its code. Take one with `create_page` when the layout itself says something: a
-comparison side by side, a chart, a report of one screen. For a text that the person goes on writing, take a document, and show the
+drawing with labels, a report of one screen. A comparison or a chart alone is a table in a document. For a text that the person goes on writing, take a document, and show the
 page in it with a link that stands alone: they cannot write in a page, only you can change it.
 
 1. Write what stands in the body, and one <style> at its start. It begins well by itself: Strander's typefaces, its sizes and its

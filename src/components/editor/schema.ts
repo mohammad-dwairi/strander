@@ -71,7 +71,7 @@ export const schema = new Schema({
       defining: true,
       toDOM: () => ["pre", ["code", { spellcheck: "false" }, 0]],
     },
-    /** Markdown that is kept as it was written, such as a table. */
+    /** Markdown that is kept as it was written, such as a footnote. */
     source: {
       /** Whether it is drawn while nobody writes in it. What draws nothing, such as an address for links, is not. */
       attrs: { isDrawn: { default: false } },
@@ -82,6 +82,31 @@ export const schema = new Schema({
       defining: true,
       isolating: true,
       toDOM: () => ["pre", { spellcheck: "false" }, 0],
+    },
+    /** Its first row has the names of the columns. */
+    table: {
+      /** What it is shown as, such as a chart, or null for a table. */
+      attrs: { look: { default: null } },
+      content: "table_row+",
+      group: "block",
+      isolating: true,
+      toDOM: () => ["table", ["tbody", 0]],
+    },
+    table_row: {
+      content: "table_cell+",
+      selectable: false,
+      toDOM: () => ["tr", 0],
+    },
+    table_cell: {
+      attrs: { isHead: { default: false }, align: { default: null } },
+      content: "text*",
+      isolating: true,
+      selectable: false,
+      toDOM: ({ attrs }) => [
+        attrs.isHead ? "th" : "td",
+        attrs.align ? { "data-align": attrs.align as string } : {},
+        0,
+      ],
     },
     rule: { group: "block", toDOM: () => ["hr"] },
     /** Where a new screen starts when the text is presented. */

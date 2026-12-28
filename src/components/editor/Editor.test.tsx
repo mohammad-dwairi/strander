@@ -148,6 +148,8 @@ describe("the editor", () => {
         [...document.body.querySelectorAll(acting)]
           // Two signs of the editor's own, without an address.
           .filter(({ className }) => className !== "ProseMirror-separator")
+          // The menu of a table, which has nothing of the text.
+          .filter((one) => !one.closest("[data-text-menu]"))
           .map(({ outerHTML }) => outerHTML),
       ).toEqual([]);
       expect(change).not.toHaveBeenCalled();

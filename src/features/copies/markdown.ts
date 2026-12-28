@@ -37,6 +37,11 @@ function blocksOf(element: Element): string[] {
         return [...child.querySelectorAll("tr")]
           .map((row) => `- ${[...row.children].map(words).join(", ")}`)
           .join("\n");
+      case "FIGURE":
+        return (child as HTMLElement).dataset
+          .words!.split("\n")
+          .map((line) => `- ${plain(line)}`)
+          .join("\n");
       default:
         return blocksOf(child);
     }
