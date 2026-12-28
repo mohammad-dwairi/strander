@@ -151,6 +151,13 @@
   padding: 48px 40px 72px;
 }
 
+/* As wide as the text on A4, also in print, so that every line ends where it does here. A smaller paper gets all of it smaller. */
+.desk > .sheet[data-on-paper] {
+  box-sizing: content-box;
+  width: 656px;
+  max-width: none;
+}
+
 .heading {
   margin: 0 0 24px;
   color: var(--text-strong);
@@ -164,10 +171,15 @@
 
 .below {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   margin: -1.3em 0 2em;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+.sheet .below > p {
+  margin: 0;
 }
 
 /* Only a page of HTML has it: whatever else is shown says itself how high it is. */
@@ -226,7 +238,6 @@
   }
 
   .desk > .sheet {
-    max-width: none;
     padding: 0;
     print-color-adjust: exact;
   }
@@ -239,8 +250,18 @@
     break-inside: avoid;
   }
 
-  .sheet :is(h2, h3) {
+  /* WebKit leaves a heading alone at the end of a sheet, whatever is said of the break after it. So it takes the room of a few lines
+     below itself, which it gives back, and is not broken. */
+  .sheet :is(h2, h3, h4) {
+    break-inside: avoid;
     break-after: avoid;
+  }
+
+  .sheet :is(h2, h3, h4)::after {
+    display: block;
+    height: 90px;
+    margin-bottom: -90px;
+    content: "";
   }
 
   /* The window behind it, which is as high as the screen and has no second sheet. */

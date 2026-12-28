@@ -13,6 +13,7 @@ use ts_rs::TS;
 use super::arguments::{Checked, NoArguments};
 use super::error::CommandError;
 use crate::files::Files;
+use crate::printing;
 
 /// The most of what the window drew, in UTF-16 code units.
 const MOST: usize = 8_000_000;
@@ -137,5 +138,5 @@ pub async fn print_copy<R: Runtime>(
     args: Checked<NoArguments>,
 ) -> Result<(), CommandError> {
     let Checked(NoArguments {}) = args;
-    window.print().map_err(CommandError::internal)
+    printing::print(&window).map_err(CommandError::internal)
 }

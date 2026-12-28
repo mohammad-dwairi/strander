@@ -29,6 +29,7 @@ pub mod files;
 pub mod folder_choice;
 pub mod logging;
 pub mod pages;
+mod printing;
 pub mod web;
 pub mod window;
 mod window_state;
