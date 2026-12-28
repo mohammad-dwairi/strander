@@ -99,6 +99,8 @@ describe("what a document leads to in the built app", () => {
         "The end.",
       ].join("\n\n"),
     });
+    // What another file left open is not to be there.
+    await browser.execute(() => localStorage.clear());
     await reload();
     await $("main").$(`button*=${name}`).click();
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
