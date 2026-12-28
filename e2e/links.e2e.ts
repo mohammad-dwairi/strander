@@ -159,7 +159,7 @@ describe("what a document leads to in the built app", () => {
     };
     await choose("Paper texture");
     await choose("Cable to what it shows");
-    await $("svg[data-cable] path").waitForExist();
+    await $("svg[data-cable]").waitForExist();
 
     // Each strand ends beside the first line of its card, also while the cards are still reading.
     await browser.waitUntil(() =>
