@@ -219,6 +219,19 @@ const reasons: Record<string, string> = {
   "github.too-slow": "GitHub took too long to answer.",
   "github.refused": "GitHub or gh refused this.",
   "github.no-browser": "No app on your Mac opened this page.",
+  "pull-request.other-branch":
+    "Another branch is checked out by now. Close this and open it again.",
+  "pull-request.not-pushed":
+    "GitHub does not have this branch any more. Push it first.",
+  "pull-request.taken": "There is an open pull request of this branch already.",
+  "pull-request.nothing-new":
+    "This branch has no commit that the other one does not have.",
+  "pull-request.no-such-base":
+    "GitHub does not have the branch to merge into. Choose another one.",
+  "pull-request.no-drafts":
+    "This repository takes no drafts. Create it as ready for review.",
+  "pull-request.unsure":
+    "The connection broke off, so Strander does not know whether GitHub created it. Look there before you try again.",
   "review.changed":
     "The summary was changed elsewhere. Close this and open it again.",
   "review.comment-not-found": "This comment is not in your review any more.",

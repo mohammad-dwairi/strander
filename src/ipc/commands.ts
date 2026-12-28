@@ -105,6 +105,9 @@ import type { ProjectDeletion } from "./types/ProjectDeletion";
 import type { ProjectsOfWorkspace } from "./types/ProjectsOfWorkspace";
 import type { Pull } from "./types/Pull";
 import type { PullRequestAccess } from "./types/PullRequestAccess";
+import type { PullRequestStart } from "./types/PullRequestStart";
+import type { PullRequestToCreate } from "./types/PullRequestToCreate";
+import type { StartOfPullRequest } from "./types/StartOfPullRequest";
 import type { PullRequestFiles } from "./types/PullRequestFiles";
 import type { NewPullRequestLink } from "./types/NewPullRequestLink";
 import type { NumbersOfPullRequests } from "./types/NumbersOfPullRequests";
@@ -168,7 +171,11 @@ export interface Commands {
   };
   set_pin: { args: PinChoice; result: null };
   unlink_pull_request: { args: PullRequestLink; result: Ticket };
-  /** The one that writes to GitHub. It gives what is left to send, which is nothing. */
+  /** What a pull request of the checked-out branch would say. Nothing is written for it. */
+  start_pull_request: { args: StartOfPullRequest; result: PullRequestStart };
+  /** This and `send_review` write to GitHub. It gives the number. */
+  create_pull_request: { args: PullRequestToCreate; result: number };
+  /** It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review };
   write_review_summary: { args: ReviewSummary; result: Review };
   allow_pull_requests: { args: PullRequestAccess; result: Codebase };
@@ -333,6 +340,8 @@ export const commandNames = Object.keys({
   list_tickets_of_pull_request: true,
   set_pin: true,
   unlink_pull_request: true,
+  start_pull_request: true,
+  create_pull_request: true,
   send_review: true,
   write_review_summary: true,
   allow_pull_requests: true,

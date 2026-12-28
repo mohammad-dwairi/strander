@@ -27,6 +27,8 @@ export interface PullRequestPanelProps {
   readonly onOpen: (number: number) => void;
   /** Is told once the person turned it off. */
   readonly onTurnedOff: () => void;
+  /** Asks what a new one of the checked-out branch says. */
+  readonly onCreate: () => void;
   readonly onTerminal: () => void;
   readonly now: Date;
   readonly onHide: () => void;
@@ -40,6 +42,7 @@ export function PullRequestPanel({
   openNumber,
   onOpen,
   onTurnedOff,
+  onCreate,
   onTerminal,
   now,
   onHide,
@@ -56,6 +59,7 @@ export function PullRequestPanel({
           <Tools
             codebase={codebase}
             name={name}
+            onCreate={onCreate}
             onTurnOff={() => allow.mutate(null, { onSuccess: onTurnedOff })}
           />
         )}
@@ -83,12 +87,12 @@ export function PullRequestPanel({
           <p>See the pull requests of this repository here.</p>
           <p>
             For this, Strander goes online. It asks github.com alone, about{" "}
-            {repository} alone, and only while this panel, a pull request or a
-            tracker with a linked one is on screen.
+            {repository} alone: while this panel, a pull request or a tracker
+            with a linked one is on screen, and once after you push.
           </p>
           <p>
-            It only reads, until you send a review of your own. You can turn
-            this off at any time.
+            It only reads, until you create a pull request or send a review of
+            your own. You can turn this off at any time.
           </p>
           <Buttons>
             <Button
@@ -117,16 +121,19 @@ export function PullRequestPanel({
 function Tools({
   codebase,
   name,
+  onCreate,
   onTurnOff,
 }: {
   readonly codebase: CodebaseOfProject;
   readonly name: string;
+  readonly onCreate: () => void;
   readonly onTurnOff: () => void;
 }) {
   const { refetch, isFetching } = usePullRequests(codebase);
   const page = useOpenOnGitHub(codebase);
   return (
     <>
+      <IconButton icon="plus" label="Create pull request…" onPress={onCreate} />
       <IconButton
         icon="fetch"
         label="Refresh"

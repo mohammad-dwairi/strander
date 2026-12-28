@@ -10,9 +10,12 @@ import type { PullRequest } from "../ipc/types/PullRequest";
 import type { PullRequestAccess } from "../ipc/types/PullRequestAccess";
 import type { PullRequestFiles } from "../ipc/types/PullRequestFiles";
 import type { PullRequestRead } from "../ipc/types/PullRequestRead";
+import type { PullRequestStart } from "../ipc/types/PullRequestStart";
+import type { PullRequestToCreate } from "../ipc/types/PullRequestToCreate";
 import type { PullRequests } from "../ipc/types/PullRequests";
 import type { LinkedPullRequest } from "../ipc/types/LinkedPullRequest";
 import type { NewPullRequestLink } from "../ipc/types/NewPullRequestLink";
+import type { StartOfPullRequest } from "../ipc/types/StartOfPullRequest";
 import type { TicketSummary } from "../ipc/types/TicketSummary";
 import type { Tracker } from "../ipc/types/Tracker";
 import type { NewReviewComment } from "../ipc/types/NewReviewComment";
@@ -168,6 +171,15 @@ const ticketOf = (pullRequests: LinkedPullRequest[]): TicketSummary => ({
   ...dates,
 });
 
+const ready: PullRequestStart = {
+  is: "ready",
+  branch: "pay-4-faster",
+  into: "main",
+  commits: 2,
+  title: "Ask once",
+  text: "- Ask once\n- Test it",
+};
+
 /** What the core says next, how it fails at what, and what it was asked. */
 let place: GitHubPlace | null;
 let allowed: string | null;
@@ -175,6 +187,8 @@ let list: PullRequests;
 let read: PullRequestRead;
 let review: Review;
 let linked: LinkedPullRequest[];
+let start: PullRequestStart;
+let branch: string | null;
 let failing: Record<string, string>;
 let asked: [command: string, args: unknown][];
 
@@ -194,6 +208,8 @@ beforeEach(() => {
   read = one;
   review = { revision: 0, summary: "", comments: [] };
   linked = [];
+  start = ready;
+  branch = "pay-4-faster";
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
@@ -251,7 +267,7 @@ beforeEach(() => {
       case "read_git_state":
         return {
           head: HEAD,
-          branch: "main",
+          branch,
           upstream: null,
           ahead: 0,
           behind: 0,
@@ -260,6 +276,22 @@ beforeEach(() => {
           ignored: [],
           isHalfDone: false,
         };
+      case "list_branches":
+        return ["main", "origin/main", "origin/next"].map((name) => ({
+          name,
+          isRemote: name !== "main",
+          isHere: false,
+          head: HEAD,
+        }));
+      case "push_commits":
+        start = ready;
+        return null;
+      case "start_pull_request": {
+        const { into } = args as StartOfPullRequest;
+        return start.is === "ready" && into ? { ...start, into } : start;
+      }
+      case "create_pull_request":
+        return 132;
       case "find_pull_requests":
         return place;
       case "allow_pull_requests":
@@ -742,5 +774,177 @@ describe("a pull request and the items of trackers", () => {
 
     expect(screen.queryByRole("button", { name: /^#128 / })).toBeNull();
     expect(commands()).not.toContain("list_pull_requests_by_number");
+  });
+});
+
+describe("a new pull request", () => {
+  const dialog = async () => within(await screen.findByRole("dialog"));
+  const sent = () =>
+    asked.flatMap(([command, args]) =>
+      command === "create_pull_request"
+        ? [(args as PullRequestToCreate).new]
+        : [],
+    );
+
+  async function openForm() {
+    allowed = "acme/shop";
+    const view = await open();
+    await user.click(await button("Create pull request…"));
+    return view;
+  }
+
+  it("should say what the commits say, and link the item that the branch names", async () => {
+    const { baseElement } = await openForm();
+    const form = await dialog();
+    await form.findByText("PAY-4 Pay at once");
+    const title = form.getByRole("textbox", { name: "Title" });
+    expect((title as HTMLInputElement).value).toBe("Ask once");
+    expect((await axe.run(baseElement)).violations).toEqual([]);
+    expect(sent()).toEqual([]);
+
+    await user.click(form.getByRole("radio", { name: /A draft/ }));
+    await user.type(title, " only");
+    await user.click(form.getByRole("button", { name: "Create draft" }));
+
+    await button("Close #132");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent()).toEqual([
+      {
+        branch: "pay-4-faster",
+        into: "main",
+        title: "Ask once only",
+        text: "- Ask once\n- Test it",
+        isDraft: true,
+      },
+    ]);
+    expect(linked).toMatchObject([{ number: 132 }]);
+  });
+
+  it("should keep what was typed for another base and after it was closed, and link nothing when they want none", async () => {
+    await openForm();
+    let form = await dialog();
+    await user.click(await form.findByRole("button", { name: "Link no item" }));
+    const title = form.getByRole("textbox", { name: "Title" });
+    await user.clear(title);
+    await user.click(form.getByRole("button", { name: "Create pull request" }));
+    await form.findByText("Write a title.");
+    await user.type(title, "Mine");
+    await user.click(form.getByRole("button", { name: "Merge into main" }));
+    await user.click(await screen.findByRole("menuitem", { name: "next" }));
+    await form.findByRole("button", { name: "Merge into next" });
+    await user.click(form.getByRole("button", { name: "Cancel" }));
+    await user.click(await button("Create pull request…"));
+    form = await dialog();
+    await form.findByRole("button", { name: "Merge into next" });
+
+    await user.click(form.getByRole("button", { name: "Create pull request" }));
+
+    await button("Close #132");
+    expect(sent()).toMatchObject([
+      { title: "Mine", into: "next", isDraft: false },
+    ]);
+    expect(linked).toEqual([]);
+  });
+
+  it("should push first when GitHub does not have the commits", async () => {
+    start = { is: "notPushed", branch: "pay-4-faster" };
+    await openForm();
+
+    await user.click(
+      await (await dialog()).findByRole("button", { name: "Push" }),
+    );
+
+    await (await dialog()).findByRole("textbox", { name: "Title" });
+    expect(sent()).toEqual([]);
+  });
+
+  it.each<[PullRequestStart, RegExp]>([
+    [{ is: "noBranch" }, /no branch/],
+    [{ is: "elsewhere", branch: "x" }, /not on GitHub/],
+    [{ is: "intoItself", branch: "main", into: "main" }, /new branch/],
+    [{ is: "nothingNew", branch: "x", into: "main" }, /no commit that/],
+  ])("should have nothing to create for %o", async (is, words) => {
+    start = is;
+    await openForm();
+
+    const form = await dialog();
+    await waitFor(() =>
+      expect(form.getByRole("status").textContent).toMatch(words),
+    );
+    expect(form.getAllByRole("button").at(-1)!.textContent).toBe("Close");
+  });
+
+  it("should lead to the one that is there already", async () => {
+    start = { is: "open", number: 131 };
+    await openForm();
+
+    await user.click(
+      await (await dialog()).findByRole("button", { name: "Open #131" }),
+    );
+
+    await button("Close #131");
+  });
+
+  it("should say so when nobody knows whether it was created, and what GitHub has by now", async () => {
+    failing = { create_pull_request: "pull-request.unsure" };
+    await openForm();
+    const form = await dialog();
+    await user.click(
+      await form.findByRole("button", { name: "Create pull request" }),
+    );
+    await form.findByText(/does not know whether GitHub created it/);
+
+    start = { is: "open", number: 132 };
+    await user.click(form.getByRole("button", { name: "Create pull request" }));
+
+    await form.findByRole("button", { name: "Open #132" });
+    expect(screen.queryByText(/does not know/)).toBeNull();
+  });
+
+  it("should say that it is there when only the link failed", async () => {
+    failing = { link_pull_request: "ticket.not-found" };
+    await openForm();
+    const form = await dialog();
+    await form.findByText("PAY-4 Pay at once");
+    await user.click(form.getByRole("button", { name: "Create pull request" }));
+
+    const made = await screen.findByRole("dialog", {
+      name: "#132 is on GitHub",
+    });
+    expect(made.textContent).toContain("could not be linked");
+    await user.click(await button("Open #132"));
+
+    await button("Close #132");
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("should be offered once after a push, and only where pull requests are turned on", async () => {
+    allowed = "acme/shop";
+    await open();
+    await user.click(await button("Code"));
+    await user.click(await button("Push"));
+    await user.click(await button("Create pull request…"));
+    await (await dialog()).findByRole("textbox", { name: "Title" });
+    await user.keyboard("{Escape}");
+    await user.click(await button("Dismiss"));
+    expect(
+      screen.queryByRole("button", { name: "Create pull request…" }),
+    ).toBeNull();
+
+    await user.click(await button("Pull requests"));
+    await user.click(panel().getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Turn off for shop" }),
+    );
+    await button("Turn on for shop");
+    asked = [];
+    await user.click(await button("Code"));
+    await user.click(await button("Push"));
+    await user.click(await button(/^Branch /));
+    await screen.findByRole("menuitem", { name: "Fetch" });
+    expect(
+      screen.queryByRole("menuitem", { name: "Create pull request…" }),
+    ).toBeNull();
+    expect(commands()).not.toContain("start_pull_request");
   });
 });

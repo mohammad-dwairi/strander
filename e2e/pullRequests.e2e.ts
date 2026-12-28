@@ -21,6 +21,7 @@ interface Core {
 
 /** Where the build of these tests looks for `gh`. This one answers with the files beside it, and reaches nothing. */
 const GH = "/tmp/strander-e2e-gh";
+const REMOTE = "https://github.com/acme/shop.git";
 const BASE = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
 const HEAD = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
 const at = new Date(Date.now() - 86_400_000).toISOString();
@@ -36,10 +37,15 @@ cd ${GH}
 [ -f refusal ] && { cat refusal >&2; exit 4; }
 case "$*" in
   *POST*/reviews) cat > sent.json; echo "{}"; exit ;;
+  *POST*/pulls) cat > created.json; echo '{"number": 128}'; exit ;;
   *--input*) asked=$(cat) ;;
   *) asked="$*" ;;
 esac
 case "$asked" in
+  *total_commits*) cat commits.json ;;
+  *'pulls?state=open'*) echo "[]" ;;
+  */git/ref/*) echo '{"name": "there"}' ;;
+  *repos/acme/shop) echo '{"name": "main"}' ;;
   */compare/*) cat parted.json ;;
   */files*) cat files.json ;;
   *'viewer {'*) cat list.json ;;
@@ -186,6 +192,7 @@ function writeAnswers() {
       },
     },
   });
+  answer("commits", { count: 1, messages: ["Ask once\n\nIt was slow."] });
   answer("parted", { sha: BASE });
   answer(
     "files",
@@ -255,8 +262,7 @@ describe("Pull requests in the built app", () => {
     mkdirSync(GH);
     writeAnswers();
     startEmpty();
-    const remote = "https://github.com/acme/shop.git";
-    execFileSync("git", ["config", "remote.origin.url", remote], {
+    execFileSync("git", ["config", "remote.origin.url", REMOTE], {
       cwd: FOLDER,
     });
 
@@ -452,6 +458,42 @@ describe("Pull requests in the built app", () => {
     await pull.click();
 
     await expect(page).toBeDisplayed();
+  });
+
+  it("should offer a pull request after a push, and create what the person sees", async () => {
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: FOLDER });
+    git("init", "-q", "--bare", `${GH}/remote`);
+    git("config", `url.${GH}/remote.pushInsteadOf`, REMOTE);
+    git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+    git("switch", "-q", "-c", "pay-1-faster");
+    git("config", "commit.gpgsign", "false");
+    git("commit", "-q", "--allow-empty", "-m", "Ask once");
+    await $("button[aria-label=Code]").click();
+    await $("button[aria-label^=Push]").click();
+    await $("button*=Create pull request…").waitForDisplayed();
+    await $("button*=Create pull request…").click();
+
+    const dialog = $("[role=dialog]");
+    await expect(dialog.$("input[type=text]")).toHaveValue("Ask once");
+    await expect(dialog.$("textarea")).toHaveValue("It was slow.");
+    await expect(dialog).toHaveText(
+      expect.stringContaining("PAY-1 Reuse the connection"),
+    );
+    await $(`.//label[contains(., "A draft")]`).click();
+    expect(existsSync(`${GH}/created.json`)).toBe(false);
+    await dialog.$("button=Create draft").click();
+
+    await expect(dialog).not.toExist();
+    await expect($("article[aria-label='Pull request #128']")).toBeDisplayed();
+    expect(JSON.parse(readFileSync(`${GH}/created.json`, "utf8"))).toEqual({
+      title: "Ask once",
+      body: "It was slow.",
+      head: "acme:pay-1-faster",
+      base: "main",
+      draft: true,
+    });
+    await $("button[aria-label='Pull requests']").click();
   });
 
   it("should close its tabs and ask nothing more once it is turned off", async () => {
