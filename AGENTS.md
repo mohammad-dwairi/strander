@@ -64,6 +64,7 @@ crates/mcp/         strander-mcp: the helper that an AI app starts, which speaks
   skills/           the skills that it offers, one folder each, built into it
 src-tauri/          the app crate: the window and the commands
   src/pages.rs      the scheme under which the frame of a page gets that file
+  src/printing.rs   the dialog of the system to print what the window shows
   src/window.rs     the one function that creates the window, locked
   src/dialog.rs     the dialogs of the system, in which a person chooses what Strander reaches
   src/folder_choice.rs  the one for the folder of a codebase
