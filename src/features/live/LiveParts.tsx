@@ -21,7 +21,7 @@ import type { Writings } from "../items/writings";
 import { LinkPicker, nameOfRecord } from "../search/LinkPicker";
 import { LiveFile } from "./LiveFile";
 import { LiveRecord } from "./LiveRecord";
-import { Control } from "./Part";
+import { Controls } from "./Part";
 import { useAllLookedUp } from "./queries";
 
 export interface LivePartsProps {
@@ -80,17 +80,18 @@ export function LiveParts({
         const record = records[asked.indexOf(href)];
         if (record) onOpen(record);
       },
-      draw({ href, words }, control) {
+      draw({ href, words }, controls) {
         const record = recordAt(href);
         const file = fileOf(href) ?? "";
         return (
-          <Control value={control}>
+          <Controls value={controls}>
             {record ? (
               <LiveRecord
                 key={record.id}
                 workspaceId={workspaceId}
                 projectId={projectId}
                 id={record.id}
+                href={href}
                 words={words}
                 writings={writings}
                 onOpen={(record) => now.current.onOpen(record)}
@@ -110,7 +111,7 @@ export function LiveParts({
                   }))}
               />
             )}
-          </Control>
+          </Controls>
         );
       },
       choose: (href) =>

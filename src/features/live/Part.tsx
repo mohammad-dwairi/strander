@@ -1,10 +1,11 @@
 import { createContext, type ReactNode, use } from "react";
 import { Button } from "react-aria-components";
 import { Icon } from "../../components/Icon";
+import type { LiveControls } from "../../components/markdown/live";
 import styles from "./Live.module.css";
 
-/** What whoever draws a part puts at the end of its first line. */
-export const Control = createContext<ReactNode>(undefined);
+/** What can be done with a part where the text is written, and nothing where it is only read. */
+export const Controls = createContext<LiveControls | undefined>(undefined);
 
 export interface PartProps {
   readonly icon: ReactNode;
@@ -37,7 +38,7 @@ export function Part({
           {title}
         </Button>
         <span className={styles.fact}>{fact}</span>
-        {use(Control)}
+        {use(Controls)?.beside}
       </div>
       {children}
     </section>
@@ -60,7 +61,7 @@ export function Nothing({
         </span>
         <span className={styles.lost}>{words}</span>
         <span className={styles.fact}>{children}</span>
-        {use(Control)}
+        {use(Controls)?.beside}
       </div>
     </section>
   );

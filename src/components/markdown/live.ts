@@ -8,6 +8,13 @@ export interface LivePart {
   readonly words: string;
 }
 
+export interface LiveControls {
+  /** Stands beside the name. */
+  readonly beside: ReactNode;
+  /** Gives the link another address, which says what is shown of the same thing. */
+  readonly onChange: (href: string) => void;
+}
+
 /** What a text can show as it is now, and open. Only who draws an item gives it. */
 export interface Live {
   /** What the records are called by now that were asked about, by the addresses of the links, and null for one that is gone. */
@@ -16,8 +23,8 @@ export interface Live {
   readonly ask: (hrefs: readonly string[]) => void;
   /** Shows the record of an address. */
   readonly open: (href: string) => void;
-  /** Draws what a link leads to, with a control beside its name where it is written. */
-  readonly draw: (part: LivePart, control?: ReactNode) => ReactNode;
+  /** Draws what a link leads to, with what the person can do with it where it is written. */
+  readonly draw: (part: LivePart, controls?: LiveControls) => ReactNode;
   /** Lets the person choose what to link to, or gives nothing. It gets the address that the link has now. */
   readonly choose: (href?: string) => Promise<ChosenLink | undefined>;
 }

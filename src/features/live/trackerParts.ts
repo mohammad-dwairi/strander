@@ -1,47 +1,107 @@
 import type { ColumnMeaning } from "../../ipc/types/ColumnMeaning";
+import type { TicketSummary } from "../../ipc/types/TicketSummary";
 import { isWork, type Work } from "../trackers/work";
 
-/** How many tickets a live part has. All of them are in the tracker. */
-const MOST = 5;
+/** What a document can show of a tracker, as the link says it: `strander://tracker/…?show=open`. */
+const views = {
+  open: { name: "Everything open", none: "Nothing is open." },
+  "under-way": { name: "Under way", none: "Nothing is under way." },
+  done: { name: "Done", none: "Nothing is done yet." },
+  bugs: { name: "Open bugs", none: "There is no open bug." },
+  backlog: { name: "Backlog", none: "The backlog is empty." },
+} as const;
+
+export type TrackerView = keyof typeof views;
+
+const SHOW = /([?&])show=([^&#]*)(&?)/;
+
+/** What a link asks for, or nothing for the short form, which one that nobody knows has too. */
+export function viewIn(href: string): TrackerView | undefined {
+  const asked = SHOW.exec(href)?.[2];
+  return Object.hasOwn(views, asked ?? "") ? (asked as TrackerView) : undefined;
+}
+
+/** The address with another view, or with none. */
+export function withView(href: string, view?: TrackerView) {
+  const [, before, part] =
+    /^([^#]*)(.*)$/s.exec(
+      href.replace(SHOW, (_, sign: string, __, next: string) =>
+        next ? sign : "",
+      ),
+    ) ?? [];
+  if (!view) return `${before}${part}`;
+  return `${before}${before.includes("?") ? "&" : "?"}show=${view}${part}`;
+}
+
+export const viewName = (view?: TrackerView) =>
+  view ? views[view].name : "In short";
+
+/** The views that say something about a tracker: without sprints there is no backlog. */
+export const viewsOf = ({ tracker }: Work) =>
+  (Object.keys(views) as TrackerView[]).filter(
+    (view) => view !== "backlog" || tracker.details.usesSprints,
+  );
+
+/** How many tickets a live part has in short, and when the person asked for more. All of them are in the tracker. */
+const FEW = 5;
+const MOST = 25;
 
 const order: Record<ColumnMeaning, number> = { doing: 0, "to-do": 1, done: 2 };
 
 /**
  * What a document shows of a tracker: the sprint that runs, or everything when none does, and first what somebody is
- * at.
+ * at. Bugs and the backlog are those of the whole tracker.
  */
-export function partsOfTracker(work: Work) {
+export function partsOfTracker(work: Work, view?: TrackerView) {
   const { running, tracker } = work;
-  const sprint = tracker.details.usesSprints ? running : undefined;
+  const isOfAll = view === "bugs" || view === "backlog";
+  const sprint = tracker.details.usesSprints && !isOfAll ? running : undefined;
   const tickets = work.tickets.filter(
     (ticket) => isWork(ticket) && (!sprint || ticket.sprintId === sprint.id),
   );
-  const open = tickets
-    .filter((ticket) => !work.isDone(ticket))
-    .toSorted(
-      (one, other) =>
-        order[work.columnOf(one).meaning] - order[work.columnOf(other).meaning],
-    );
-  const shown = open.slice(0, MOST);
+  const meaning = (ticket: TicketSummary) => work.columnOf(ticket).meaning;
+  const isShown = (ticket: TicketSummary) => {
+    switch (view) {
+      case "done":
+        return work.isDone(ticket);
+      case "under-way":
+        return meaning(ticket) === "doing";
+      case "bugs":
+        return ticket.kind === "bug" && !work.isDone(ticket);
+      case "backlog":
+        return !work.sprintOf(ticket) && !work.isDone(ticket);
+      default:
+        return !work.isDone(ticket);
+    }
+  };
+  const found = tickets
+    .filter(isShown)
+    .toSorted((one, other) => order[meaning(one)] - order[meaning(other)]);
+  const shown = found.slice(0, view ? MOST : FEW);
   return {
     sprint,
     shown,
-    more: open.length - shown.length,
-    done: tickets.length - open.length,
+    more: found.length - shown.length,
+    done: tickets.filter(work.isDone).length,
     count: tickets.length,
   };
 }
 
 /** What a tracker has beside the tickets that are shown, in words, or nothing when these are all. */
-export function restWords({
-  shown,
-  more,
-  done,
-  count,
-}: Pick<
-  ReturnType<typeof partsOfTracker>,
-  "shown" | "more" | "done" | "count"
->) {
+export function restWords(
+  {
+    shown,
+    more,
+    done,
+    count,
+  }: Pick<
+    ReturnType<typeof partsOfTracker>,
+    "shown" | "more" | "done" | "count"
+  >,
+  view?: TrackerView,
+) {
+  if (view && shown.length === 0) return views[view].none;
+  if (view) return more > 0 ? `${more} more` : "";
   if (count === 0) return "Nothing is in it yet.";
   if (shown.length === 0) return `All ${count} are done.`;
   const parts = [more > 0 && `${more} more to do`, done > 0 && `${done} done`];

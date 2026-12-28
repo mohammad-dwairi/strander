@@ -21,7 +21,7 @@ import { BlockHandle } from "./BlockHandle";
 import styles from "./Editor.module.css";
 import { FileLinksContext } from "../markdown/fileLinks";
 import { FormatBar } from "./FormatBar";
-import { showAsLink } from "./commands";
+import { changePart, showAsLink } from "./commands";
 import type { Level } from "./kinds";
 import { LiveView } from "./LiveView";
 import { linkedFiles, linkedRecords, setLinks } from "./links";
@@ -98,6 +98,13 @@ function showAsLinkIn(view: EditorView, place: HTMLElement) {
     if (view.nodeDOM(at) === place) showAsLink(at)(view.state, view.dispatch);
   });
   view.focus();
+}
+
+function changePartIn(view: EditorView, place: HTMLElement, href: string) {
+  view.state.doc.forEach((_, at) => {
+    if (view.nodeDOM(at) === place)
+      changePart(at, href)(view.state, view.dispatch);
+  });
 }
 
 /** A text that would hold the window as an editor: to read, or to write with its signs. */
@@ -306,18 +313,22 @@ function Surface({
           typeof drawing === "string" ? (
             <Markdown text={drawing} level={level} />
           ) : (
-            live?.draw(
-              drawing,
-              <div className={styles.asLink}>
-                <IconButton
-                  icon="link"
-                  label="Show as link"
-                  onPress={() => {
-                    if (view) showAsLinkIn(view, place);
-                  }}
-                />
-              </div>,
-            )
+            live?.draw(drawing, {
+              beside: (
+                <div className={styles.asLink}>
+                  <IconButton
+                    icon="link"
+                    label="Show as link"
+                    onPress={() => {
+                      if (view) showAsLinkIn(view, place);
+                    }}
+                  />
+                </div>
+              ),
+              onChange: (href) => {
+                if (view) changePartIn(view, place, href);
+              },
+            })
           ),
           place,
           `${key}`,

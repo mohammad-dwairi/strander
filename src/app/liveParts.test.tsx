@@ -286,6 +286,27 @@ describe("a link that stands alone", () => {
     expect(saved).toEqual([]);
   });
 
+  it("should show another part of a tracker when the person chooses it", async () => {
+    text = `Before\n\n[Pay](${TRACKER})\n\nAfter`;
+    await open();
+    const part = await screen.findByRole("region", { name: "Payments" });
+    await user.click(
+      await within(part).findByRole("button", {
+        name: "What it shows: In short",
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Under way" }),
+    );
+
+    await saves(`Before\n\n[Pay](${TRACKER}?show=under-way)\n\nAfter`);
+    expect(
+      within(part)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["PAY-2Show the feeIn progress"]);
+  });
+
   it("should show what an item says, whose own links are only links", async () => {
     text = `[Load test](${OTHER})`;
     await open();

@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
+import { Button } from "react-aria-components";
+import { Icon } from "../../components/Icon";
+import { Menu, MenuItem } from "../../components/Menu";
 import { FileLinksContext } from "../../components/markdown/fileLinks";
 import { LiveContext } from "../../components/markdown/live";
 import type { FoundRecord } from "../../ipc/types/FoundRecord";
@@ -13,15 +16,25 @@ import { useWork } from "../trackers/queries";
 import type { Work } from "../trackers/work";
 import { errorWords } from "../words";
 import styles from "./Live.module.css";
-import { Nothing, Part, type PartProps } from "./Part";
+import { Controls, Nothing, Part, type PartProps } from "./Part";
 import { useLookedUp } from "./queries";
-import { partsOfTracker, restWords } from "./trackerParts";
+import {
+  partsOfTracker,
+  restWords,
+  type TrackerView,
+  viewIn,
+  viewName,
+  viewsOf,
+  withView,
+} from "./trackerParts";
 
 export interface LiveRecordProps {
   readonly workspaceId: string;
   /** The project of the document, or null for one of the workspace itself. */
   readonly projectId: string | null;
   readonly id: string;
+  /** The whole address of the link, which can say what of it is shown. */
+  readonly href: string;
   /** What the link says, which is what the record was called once. */
   readonly words: string;
   readonly writings: Writings;
@@ -33,6 +46,7 @@ export function LiveRecord({
   workspaceId,
   projectId,
   id,
+  href,
   words,
   writings,
   onOpen,
@@ -84,6 +98,7 @@ export function LiveRecord({
       return (
         <LiveTracker
           {...at}
+          href={href}
           tracker={{ workspaceId, projectId: record.projectId!, id }}
         />
       );
@@ -151,10 +166,17 @@ function LiveTicket({
   );
 }
 
-function LiveTracker({ tracker, fact, ...part }: OfTracker) {
+function LiveTracker({
+  tracker,
+  href,
+  fact,
+  ...part
+}: OfTracker & { readonly href: string }) {
+  const view = viewIn(href);
+  const onChange = use(Controls)?.onChange;
   const { works, error } = useWork([tracker]);
   const work = works.get(tracker.id);
-  const parts = work && partsOfTracker(work);
+  const parts = work && partsOfTracker(work, view);
   return (
     <Part
       {...part}
@@ -164,11 +186,37 @@ function LiveTracker({ tracker, fact, ...part }: OfTracker) {
         <>
           {fact}
           {parts?.sprint && <span>Sprint {parts.sprint.number}</span>}
+          {work && onChange ? (
+            <Menu
+              label="What it shows"
+              trigger={
+                <Button
+                  aria-label={`What it shows: ${viewName(view)}`}
+                  data-quiet={!view || undefined}
+                  className={styles.view}
+                >
+                  {viewName(view)}
+                  <Icon name="chevron-down" />
+                </Button>
+              }
+            >
+              {[undefined, ...viewsOf(work)].map((one) => (
+                <MenuItem
+                  key={one ?? "short"}
+                  name={viewName(one)}
+                  isCurrent={one === view}
+                  onAction={() => onChange(withView(href, one))}
+                />
+              ))}
+            </Menu>
+          ) : (
+            view && <span>{viewName(view)}</span>
+          )}
         </>
       }
     >
       {error && !work && <p className={styles.rest}>{errorWords(error)}</p>}
-      {parts && <Tickets work={work} parts={parts} />}
+      {parts && <Tickets work={work} parts={parts} view={view} />}
     </Part>
   );
 }
@@ -176,15 +224,17 @@ function LiveTracker({ tracker, fact, ...part }: OfTracker) {
 function Tickets({
   work,
   parts,
+  view,
 }: {
   readonly work: Work;
   readonly parts: ReturnType<typeof partsOfTracker>;
+  readonly view?: TrackerView;
 }) {
   const { shown, done, count } = parts;
-  const rest = restWords(parts);
+  const rest = restWords(parts, view);
   return (
     <>
-      {count > 0 && (
+      {count > 0 && !view && (
         <div
           role="img"
           aria-label={`${done} of ${count} are done`}

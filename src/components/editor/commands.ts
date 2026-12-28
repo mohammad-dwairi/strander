@@ -289,6 +289,16 @@ export const showAsLink =
     return true;
   };
 
+/** Gives the live part at a place another address. */
+export const changePart =
+  (at: number, href: string): Command =>
+  (state, dispatch) => {
+    const node = state.doc.nodeAt(at);
+    if (node?.type !== nodes.live) return false;
+    dispatch?.(state.tr.setNodeAttribute(at, "href", href));
+    return true;
+  };
+
 /** Puts a link where the cursor is: around the selected words, as a live part on an empty line, and else with its words. */
 export const putLink =
   ({ href, words }: LivePart): Command =>
