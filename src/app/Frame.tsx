@@ -403,6 +403,8 @@ export function Frame({
     projectId: project?.id,
     codebases: codebases.data,
     codebase: git.data ? codebase : undefined,
+    branch: git.data?.branch,
+    files: codeFiles,
     now,
     tabs: places.tabs,
     openId: places.itemId,
@@ -682,6 +684,7 @@ export function Frame({
     unlinked !== undefined ||
     other !== undefined ||
     trackers.isCovered ||
+    pulls.isCovered ||
     agents.isCovered ||
     isPresenting;
   const changeFolders = (
@@ -1025,6 +1028,7 @@ export function Frame({
                 files={codeFiles}
                 onCommit={() => showLeft("commit")}
                 onFind={() => search("lines")}
+                pulls={pulls.offer}
                 onHide={() => showLeft()}
               />
             )}
@@ -1044,6 +1048,7 @@ export function Frame({
                     : undefined
                 }
                 onOpen={openChanges}
+                pulls={pulls.offer}
                 onHide={() => showLeft()}
               />
             )}
@@ -1444,6 +1449,7 @@ export function Frame({
               now={now}
               onOpen={openCommitFile}
               onOpenInWorktree={openWorktreeFile}
+              onCreatePull={pulls.offer?.onCreate}
               onHide={() => setGitOpen(false)}
             />
           )}
@@ -1648,6 +1654,7 @@ export function Frame({
         />
       )}
       {trackers.dialogs}
+      {pulls.dialogs}
       {codebasePlace && git.data && (
         <GitKeys
           key={codebasePlace.id}

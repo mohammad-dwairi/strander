@@ -5,10 +5,10 @@ use std::io;
 
 use serde::Deserialize;
 use strander_core::code::Way;
-use strander_core::git::{CommitId, FileStates};
+use strander_core::git::{BranchName, CommitId, FileStates};
 use strander_core::github::{
-    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, PullRequest, PullRequestFiles,
-    PullRequestRead, PullRequests, Verdict,
+    self, GitHub, GitHubError, GitHubPlace, GitHubRepository, NewPullRequest, PullRequest,
+    PullRequestFiles, PullRequestRead, PullRequestStart, PullRequests, Verdict,
 };
 use strander_core::records::{
     Codebase, CommentText, LinkedTicket, Records, Review, ReviewAt, ReviewSpot, Ticket, TrackerAt,
@@ -89,6 +89,27 @@ pub struct PageOfGitHub {
     codebase: CodebaseOfProject,
     #[serde(deserialize_with = "Option::deserialize")]
     number: Option<u32>,
+}
+
+/// A pull request to look at before it is created.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct StartOfPullRequest {
+    codebase: CodebaseOfProject,
+    /// The branch that it would be merged into, or null for the main one of the repository.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    into: Option<BranchName>,
+}
+
+/// A pull request to create.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct PullRequestToCreate {
+    codebase: CodebaseOfProject,
+    new: NewPullRequest,
 }
 
 /// The files of a pull request to list, as it was read.
@@ -263,6 +284,30 @@ pub async fn read_pull_request_file(
     Ok(github
         .file(&repository, (&args.base, before), (&args.head, &args.path))
         .await?)
+}
+
+/// What a pull request of the branch that is checked out would say, or what stands in its way. Nothing is written for it.
+#[tauri::command]
+pub async fn start_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<StartOfPullRequest>,
+) -> Result<PullRequestStart, CommandError> {
+    let Checked(args) = args;
+    let codebase = args.codebase.find(&records).await?;
+    Ok(github::start(&github, &codebase, args.into.as_ref()).await?)
+}
+
+/// Creates a pull request on GitHub, because the person asked for it, and gives its number.
+#[tauri::command]
+pub async fn create_pull_request(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<PullRequestToCreate>,
+) -> Result<u32, CommandError> {
+    let Checked(args) = args;
+    let codebase = args.codebase.find(&records).await?;
+    Ok(github::create(&github, &codebase, &args.new).await?)
 }
 
 /// Opens a page of GitHub in the person's browser.

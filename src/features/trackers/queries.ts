@@ -129,10 +129,7 @@ export function useTicketsOfPullRequest(
 }
 
 /** Links tickets of any tracker to a pull request, and takes such a link away. */
-export function useLinkPullRequest(
-  codebase: CodebaseOfProject,
-  number: number,
-) {
+export function useLinkPullRequest(codebase: CodebaseOfProject) {
   const cache = useQueryClient();
   const { workspaceId, projectId } = codebase;
   const at = (id: string): TrackerAt => ({ workspaceId, projectId, id });
@@ -143,13 +140,14 @@ export function useLinkPullRequest(
       mutationFn: (of: {
         readonly trackerId: string;
         readonly ticketId: string;
+        readonly number: number;
       }) =>
         call("link_pull_request", {
           tracker: at(of.trackerId),
           ticketId: of.ticketId,
           id: newId(),
           codebase,
-          number,
+          number: of.number,
         }),
       onSuccess,
     }),

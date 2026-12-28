@@ -313,6 +313,8 @@ export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
     select: ({ state }) => ({
       task: state.variables as GitTask,
       isPending: state.status === "pending",
+      isDone: state.status === "success",
+      at: state.submittedAt,
       error: state.error as CommandError | null,
     }),
   }).at(-1);
@@ -331,6 +333,8 @@ export function useGitTasks(codebase: CodebaseOfProject, files: CodeFiles) {
       last?.error && !last.isPending
         ? { task: last.task, error: last.error }
         : undefined,
+    /** When the last thing was done, if that was a push. */
+    pushedAt: last?.isDone && last.task.do === "push" ? last.at : undefined,
     dismiss,
     /** Reads everything again at once. */
     refresh,

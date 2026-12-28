@@ -1,4 +1,4 @@
-//! The one thing that Strander writes to GitHub: a review, once the person sends it.
+//! A review, which Strander writes to GitHub once the person sends it.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use super::{GitHub, GitHubError};
 use crate::git::CommitId;
+use crate::programs::Done;
 use crate::records::{DiffSide, RecordError, Records, Review, ReviewAt, ReviewComment};
 
 /// What a review comes to.
@@ -131,18 +132,20 @@ async fn send_one(
     if has("could not be resolved") || has("not part of the pull request") {
         return Err(SendError::PlaceGone);
     }
+    Err(refused(done, &reasons).map_or(SendError::Unsure, SendError::GitHub))
+}
+
+/// Why something that was sent is not on GitHub, or nothing when it can be there, because only the answer was lost.
+pub(super) fn refused(done: Done, reasons: &str) -> Option<GitHubError> {
     let errors = String::from_utf8_lossy(&done.errors).into_owned();
     let never_left = ["error connecting to", "dial tcp", "no such host"];
-    let error = GitHubError::from(done);
-    Err(match error {
-        GitHubError::Unreachable if !never_left.iter().any(|sign| errors.contains(sign)) => {
-            SendError::Unsure
-        }
+    match GitHubError::from(done) {
+        GitHubError::Unreachable if !never_left.iter().any(|sign| errors.contains(sign)) => None,
         GitHubError::Refused(said) if !reasons.is_empty() => {
-            SendError::GitHub(GitHubError::Refused(format!("{reasons}\n{said}")))
+            Some(GitHubError::Refused(format!("{reasons}\n{said}")))
         }
-        error => SendError::GitHub(error),
-    })
+        error => Some(error),
+    }
 }
 
 /// A comment as GitHub takes it.
@@ -165,10 +168,20 @@ fn written(comment: &ReviewComment) -> Value {
     written
 }
 
-/// What GitHub says of a refusal, one reason in each line.
-fn reasons(answer: &[u8]) -> String {
+/// What GitHub says of a refusal, one reason in each line. For what has no words it names the field and what is wrong with it.
+pub(super) fn reasons(answer: &[u8]) -> String {
     let answer: Value = serde_json::from_slice(answer).unwrap_or_default();
     let all = answer["errors"].as_array().into_iter().flatten();
-    let all = all.filter_map(|error| error.as_str().or_else(|| error["message"].as_str()));
+    let all = all.filter_map(|error| {
+        let words = error.as_str().or_else(|| error["message"].as_str());
+        let code = || {
+            Some(format!(
+                "{} {}",
+                error["field"].as_str()?,
+                error["code"].as_str()?
+            ))
+        };
+        words.map(str::to_owned).or_else(code)
+    });
     all.collect::<Vec<_>>().join("\n")
 }
