@@ -16,18 +16,27 @@ export interface FileMenuProps {
 /** What is done seldom with a file, such as to go on with it in another app. The one that was chosen last is there at once. */
 export function FileMenu({ onOpenIn, children }: FileMenuProps) {
   const { data: apps = [] } = useApps();
-  const [lastId, setLastId] = useState(() => localStorage.getItem(LAST));
-  const last = apps.find(({ id }) => id === lastId);
   if (apps.length === 0 && !children) return null;
-  const openIn = (id: string) => {
-    localStorage.setItem(LAST, id);
-    setLastId(id);
-    onOpenIn(id);
-  };
   return (
     <MoreMenu>
       {children}
       {children && apps.length > 0 && <MenuLine />}
+      <OpenItems onOpenIn={onOpenIn} />
+    </MoreMenu>
+  );
+}
+
+/** What opens a file in another app, in any menu of it. It is made anew each time one opens, so it knows the last app. */
+export function OpenItems({ onOpenIn }: Pick<FileMenuProps, "onOpenIn">) {
+  const { data: apps = [] } = useApps();
+  const [lastId] = useState(() => localStorage.getItem(LAST));
+  const last = apps.find(({ id }) => id === lastId);
+  const openIn = (id: string) => {
+    localStorage.setItem(LAST, id);
+    onOpenIn(id);
+  };
+  return (
+    <>
       {last && (
         <MenuItem
           icon={<Icon name="open" />}
@@ -48,6 +57,6 @@ export function FileMenu({ onOpenIn, children }: FileMenuProps) {
           ))}
         </Submenu>
       )}
-    </MoreMenu>
+    </>
   );
 }

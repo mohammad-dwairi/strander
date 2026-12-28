@@ -31,6 +31,7 @@ import {
   rectangularSelection,
 } from "@codemirror/view";
 import { type Blamed, blaming } from "./blame";
+import { menuOfText, type TextActions, textActions } from "./codeMenu";
 import {
   changeBeside,
   changeMarks,
@@ -46,7 +47,7 @@ import { codeKeys, plainKeys } from "./codeKeys";
 import { shownCode } from "./codeLook";
 import { type CodePlace, placeIn } from "./codePlace";
 import { difference } from "./difference";
-import type { Change } from "./rollback";
+import { type Change, changesAt } from "./rollback";
 
 export interface CodeEditorProps {
   /** The name of the file, which tells the language. */
@@ -77,12 +78,21 @@ export interface ShownChange {
   readonly rollBack?: () => void;
 }
 
-/** What happens when the person presses what stands beside the lines. */
+/** What the menu of an editor is about. */
+export interface CodeMenu {
+  readonly at: Point;
+  /** The change that the line has, or those of what is selected. */
+  readonly change?: ShownChange;
+  /** What can be done with the text, or nothing for the menu beside the lines. */
+  readonly text?: TextActions;
+}
+
+/** What happens when the person presses what stands beside the lines, or asks for a menu. */
 export interface BesideLines {
   /** The mark of a change was pressed, and this is the place below it. */
   readonly onChange: (change: ShownChange, at: Point) => void;
-  /** The right button was pressed there, on a line with a change or without one. */
-  readonly onMenu: (at: Point, change?: ShownChange) => void;
+  /** The right button was pressed there or in the text, or the keys for a menu. */
+  readonly onMenu: (menu: CodeMenu) => void;
   /** What is marked is another one by now, so what is shown of a change is over. */
   readonly onMoved: () => void;
   /** The commit of a line was pressed. */
@@ -200,6 +210,20 @@ export function createCodeEditor({
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
+        menuOfText((view, at) => {
+          const { doc, selection } = view.state;
+          const { changes = [] } = view.state.field(compared) ?? {};
+          const [change] = changesAt(changes, "b", doc, selection.ranges);
+          const shown = change && shownChange(view, change);
+          besideOf(view)?.onMenu({
+            at,
+            change: shown && {
+              ...shown,
+              rollBack: shown.rollBack && (() => void rollBackHere(view)),
+            },
+            text: textActions(view),
+          });
+        }),
         codeKeys("code", {
           rollbackLines: rollBackHere,
           nextChange: stepChange(1),
@@ -259,7 +283,10 @@ export function createCodeEditor({
       const line = view.lineBlockAtHeight(y - view.documentTop);
       const change = changeBeside(view, line);
       view.focus();
-      beside.onMenu({ x, y }, change && shownChange(view, change));
+      beside.onMenu({
+        at: { x, y },
+        change: change && shownChange(view, change),
+      });
     });
     return view;
   }

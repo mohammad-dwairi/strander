@@ -114,6 +114,11 @@ export function showAppearance() {
   window
     .matchMedia("(prefers-color-scheme: light)")
     .addEventListener("change", show);
+  // Another window chose something.
+  window.addEventListener("storage", () => {
+    appearance = read();
+    show();
+  });
 }
 
 function choose(change: Partial<Appearance>) {

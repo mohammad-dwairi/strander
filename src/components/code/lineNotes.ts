@@ -102,7 +102,8 @@ const plus = new (class extends GutterMarker {
   }
 })();
 
-function selectedLines({ doc, selection: { main } }: EditorState) {
+/** The lines that are selected, or the one with the cursor. */
+export function selectedLines({ doc, selection: { main } }: EditorState) {
   const from = doc.lineAt(main.from).number;
   const last = doc.lineAt(main.to);
   // A selection that ends at the start of a line has nothing of it.

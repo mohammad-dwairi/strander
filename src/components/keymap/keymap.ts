@@ -64,12 +64,17 @@ function change(next: Changed) {
   }
 }
 
-/** Reads what is kept once more, for a test. */
+/** Reads what is kept once more: another window changed it, or a test did. */
 export function readKeymap() {
   changed = read();
   keymap = whole(changed);
   for (const listener of listeners) listener();
 }
+
+// It comes from other windows alone. Storage that was cleared as a whole names no key.
+window.addEventListener("storage", ({ key }) => {
+  if (key === KEYMAP || key === null) readKeymap();
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

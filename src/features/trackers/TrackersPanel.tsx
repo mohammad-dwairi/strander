@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Button } from "react-aria-components";
 import { Banner } from "../../components/Banner";
 import { Button as TextButton, IconButton } from "../../components/Button";
 import { Buttons } from "../../components/Buttons";
+import { Icon } from "../../components/Icon";
+import { ContextMenu, MenuItem } from "../../components/Menu";
 import type { CommandError } from "../../ipc/types/CommandError";
 import type { TrackerSummary } from "../../ipc/types/TrackerSummary";
 import { errorWords } from "../words";
@@ -20,6 +23,8 @@ export interface TrackersPanelProps {
   readonly openTicketId?: string;
   readonly openTrackerId?: string;
   readonly onOpen: (trackerId: string, ticketId?: string) => void;
+  /** Opens a tracker in another window too. */
+  readonly onOpenWindow: (trackerId: string) => void;
   readonly onNew: () => void;
   readonly onNewEpic: () => void;
   readonly onHide: () => void;
@@ -38,10 +43,17 @@ export function TrackersPanel({
   openTicketId,
   openTrackerId,
   onOpen,
+  onOpenWindow,
   onNew,
   onNewEpic,
   onHide,
 }: TrackersPanelProps) {
+  /** The tracker whose menu is open, and where. */
+  const [menu, setMenu] = useState<{
+    readonly id: string;
+    readonly at: { readonly x: number; readonly y: number };
+  }>();
+  const ofMenu = trackers?.find(({ tracker }) => tracker.id === menu?.id);
   return (
     <section aria-label="Trackers" className={styles.panel}>
       <header className={styles.header}>
@@ -68,7 +80,22 @@ export function TrackersPanel({
           {trackers?.map((summary) => {
             const { id, details } = summary.tracker;
             return (
-              <li key={id}>
+              <li
+                key={id}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  setMenu({ id, at: { x: event.clientX, y: event.clientY } });
+                }}
+                onKeyDown={(event) => {
+                  const { key, shiftKey } = event;
+                  if (key !== "ContextMenu" && !(key === "F10" && shiftKey))
+                    return;
+                  event.preventDefault();
+                  const { left, bottom } =
+                    event.currentTarget.getBoundingClientRect();
+                  setMenu({ id, at: { x: left, y: bottom } });
+                }}
+              >
                 <Button
                   className={styles.tracker}
                   aria-current={
@@ -87,6 +114,19 @@ export function TrackersPanel({
             );
           })}
         </ul>
+        {menu && ofMenu && (
+          <ContextMenu
+            label={`Actions for ${ofMenu.tracker.details.name}`}
+            at={menu.at}
+            onClose={() => setMenu(undefined)}
+          >
+            <MenuItem
+              icon={<Icon name="open" />}
+              name="Open in new window"
+              onAction={() => onOpenWindow(menu.id)}
+            />
+          </ContextMenu>
+        )}
         {work && (
           <section aria-label="Epics">
             <header className={styles.epics}>

@@ -67,6 +67,8 @@ export interface ToolbarProps {
   readonly onSearch: () => void;
   /** Closes the project on screen. */
   readonly onCloseProject: () => void;
+  /** Opens the project on screen in another window too. */
+  readonly onOpenWindow: () => void;
   /** Goes to the page with all projects. */
   readonly onShowAll: () => void;
   /** Opens the settings of the project on screen. */
@@ -93,6 +95,7 @@ export function Toolbar({
   onHome,
   onSearch,
   onCloseProject,
+  onOpenWindow,
   onShowAll,
   onProjectSettings,
   onAccess,
@@ -174,6 +177,13 @@ export function Toolbar({
           name="All projects"
           onAction={onShowAll}
         />
+        {project && (
+          <MenuItem
+            icon={<Icon name="open" />}
+            name="Open project in new window"
+            onAction={onOpenWindow}
+          />
+        )}
         {project && (
           <MenuItem
             icon={<Icon name="close" />}

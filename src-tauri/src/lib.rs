@@ -41,6 +41,7 @@ mod running;
 pub mod web;
 pub mod window;
 mod window_state;
+pub mod windows;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

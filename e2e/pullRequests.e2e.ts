@@ -366,9 +366,31 @@ describe("Pull requests in the built app", () => {
     const line = $(".cm-merge-b").$(
       `.//*[contains(@class, "cm-line")][contains(., "ask();")]`,
     );
+    const field = $("article textarea");
+    // The driver's press with the right button brings no "contextmenu".
+    await browser.execute(
+      (line) => {
+        const { x, y } = line.getBoundingClientRect();
+        line.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: x + 20,
+            clientY: y + 5,
+          }),
+        );
+      },
+      await line.getElement(),
+    );
+    await $(
+      `.//*[@role="menuitem"][contains(., "Comment on the lines")]`,
+    ).click();
+    await expect(field).toBeFocused();
+    await $("article").$("button=Cancel").click();
+    await expect(field).not.toExist();
+
     await line.moveTo();
     await $(".cm-merge-b .cm-notes .cm-note").click();
-    const field = $("article textarea");
     await expect(field).toBeFocused();
     await browser.keys("Who closes it?");
     await $("button=Add to review").click();

@@ -358,6 +358,17 @@ describe("code in a project", () => {
     expect(
       tabs().getByRole("button", { name: "Close README.md · shop" }),
     ).toBeTruthy();
+
+    // The panel follows the file that takes the place of a closed one, and of no other.
+    await panel().findByRole("button", { name: "shop" });
+    await user.click(tabs().getByRole("button", { name: "main.rs · api" }));
+    await panel().findByRole("button", { name: "api" });
+    await user.click(
+      tabs().getByRole("button", { name: "Close main.rs · api" }),
+    );
+    await panel().findByRole("button", { name: "shop" });
+    expect(path()).toBe("shop›README.md");
+    expect((await row("README.md")).getAttribute("aria-selected")).toBe("true");
   });
 
   it("should name the file of each side above it, and open the codebase of the side in use", async () => {

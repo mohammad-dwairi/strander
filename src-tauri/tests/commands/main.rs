@@ -20,6 +20,7 @@ mod projects;
 mod reminders;
 mod terminals;
 mod trackers;
+mod windows;
 mod workspaces;
 
 use std::fs;
@@ -304,6 +305,11 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "dismiss_agent",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10"}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "end_window",
+        valid_args: r#"{}"#,
         fails_with: None,
     },
     Command {
@@ -597,6 +603,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "open_window",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "tabId": null, "codebaseId": null}"#,
+        fails_with: None,
+    },
+    Command {
         name: "set_pin",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0",
             "page": "home", "isPinned": true}"#,
@@ -703,6 +714,11 @@ const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "tell_windows",
+        valid_args: r#"{}"#,
+        fails_with: None,
+    },
+    Command {
         name: "turn_agent_access",
         valid_args: r#"{"isOn": false}"#,
         fails_with: None,
@@ -724,6 +740,11 @@ const COMMANDS: &[Command] = &[
     },
     Command {
         name: "watch_agents",
+        valid_args: r#"{"version": 0}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "watch_window",
         valid_args: r#"{"version": 0}"#,
         fails_with: None,
     },

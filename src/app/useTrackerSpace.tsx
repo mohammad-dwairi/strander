@@ -53,6 +53,8 @@ export interface TrackerSpaceOptions {
   readonly pinsOf: (id: string) => ReactNode;
   /** Goes to a tab, of a tracker, of a ticket or of an item. */
   readonly onOpen: (id: string) => void;
+  /** Opens a tab in another window too. */
+  readonly onOpenWindow: (id: string) => void;
   readonly onClose: (ids: readonly string[]) => void;
 }
 
@@ -85,6 +87,7 @@ export function useTrackerSpace({
   now,
   pinsOf,
   onOpen,
+  onOpenWindow,
   onClose,
 }: TrackerSpaceOptions) {
   const trackers = useTrackers(workspaceId, projectId);
@@ -204,6 +207,9 @@ export function useTrackerSpace({
               now={now}
               pulls={pulls}
               onOpenTab={(id) => open(place.trackerId, id)}
+              onOpenWindow={() =>
+                onOpenWindow(trackerTabId({ trackerId: place.trackerId }))
+              }
               onNew={(properties) => newTicket("task", properties)}
               onDelete={({ id }) => askToDelete(place.trackerId, id)}
               onDeleted={() => {
@@ -324,6 +330,7 @@ export function useTrackerSpace({
         openTrackerId={isOpen ? place?.trackerId : undefined}
         openTicketId={isOpen ? place?.ticketId : undefined}
         onOpen={open}
+        onOpenWindow={(trackerId) => onOpenWindow(trackerTabId({ trackerId }))}
         onNew={newTracker}
         onNewEpic={() => newTicket("epic")}
         onHide={onHide}

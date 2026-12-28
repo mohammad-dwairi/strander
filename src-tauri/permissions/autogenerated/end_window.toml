@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-end-window"
+description = "Enables the end_window command without any pre-configured scope."
+commands.allow = ["end_window"]
+
+[[permission]]
+identifier = "deny-end-window"
+description = "Denies the end_window command without any pre-configured scope."
+commands.deny = ["end_window"]

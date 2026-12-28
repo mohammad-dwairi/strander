@@ -10,6 +10,7 @@ import {
   withLine,
   without,
 } from "./history";
+import type { WindowStart } from "../ipc/types/WindowStart";
 import { keepIds, keptIds } from "./keptIds";
 import {
   closed,
@@ -34,14 +35,32 @@ const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
 /** What was open in a workspace when the person went to another one. */
 interface Kept {
   readonly projectId?: string;
+  readonly projectIds: readonly string[];
   readonly places: Readonly<Record<string, Place>>;
   readonly history: History;
 }
 
-/** Keeps what is open in each workspace until Strander quits. */
-export function createKeptPlaces() {
-  const all = new Map<string, Kept>();
+/** A window that begins somewhere has that open and nothing else. */
+function keptAt({ projectId: project, tabId }: WindowStart): Kept {
+  const projectId = project ?? undefined;
+  const itemId = tabId ?? undefined;
   return {
+    projectId,
+    projectIds: projectId ? [projectId] : [],
+    places: itemId ? { [projectId ?? WORKSPACE]: opened(nowhere, itemId) } : {},
+    history: historyFrom({ projectId, itemId }),
+  };
+}
+
+/**
+ * Keeps what is open in each workspace until Strander quits. A window that was opened beside another one has a `start`. It
+ * keeps nothing for the next launch, which opens the first window alone.
+ */
+export function createKeptPlaces(start?: WindowStart) {
+  const all = new Map<string, Kept>();
+  if (start) all.set(start.workspaceId, keptAt(start));
+  return {
+    isBeside: start !== undefined,
     of: (workspaceId: string) => all.get(workspaceId),
     keep: (workspaceId: string, kept: Kept) => void all.set(workspaceId, kept),
   };
@@ -65,7 +84,7 @@ export function usePlaces(
     firstId ? undefined : before?.projectId,
   );
   const [projectIds, setProjectIds] = useState(() =>
-    keptIds(keyOf(workspaceId)),
+    all.isBeside ? (before?.projectIds ?? []) : keptIds(keyOf(workspaceId)),
   );
   const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() => {
     const { [WORKSPACE]: own = nowhere, ...others } = before?.places ?? {};
@@ -81,8 +100,8 @@ export function usePlaces(
   if (!isSamePlace(history.stops[history.at], here))
     setHistory(goneTo(history, here));
   useEffect(
-    () => all.keep(workspaceId, { projectId, places, history }),
-    [all, workspaceId, projectId, places, history],
+    () => all.keep(workspaceId, { projectId, projectIds, places, history }),
+    [all, workspaceId, projectId, projectIds, places, history],
   );
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => {
@@ -92,9 +111,15 @@ export function usePlaces(
         project === WORKSPACE && place.sides[0].itemId === undefined;
       return { ...places, [project]: isForHome ? joined(place, 0) : place };
     });
+  /** Changes what is open here, and gives the id of the item that comes on screen in the side in use, if another one does. */
+  const changeHere = (by: (place: Place) => Place) => {
+    const next = itemIn(by(place));
+    change(projectId, by);
+    return next === here.itemId ? undefined : next;
+  };
   const keep = (ids: readonly string[]) => {
     setProjectIds(ids);
-    keepIds(keyOf(workspaceId), ids);
+    if (!all.isBeside) keepIds(keyOf(workspaceId), ids);
   };
   /** Shows a project, in a tab at the end when it has none yet, or the workspace itself. */
   const show = (project?: string) => {
@@ -167,8 +192,8 @@ export function usePlaces(
     moveAcross: (id: string, from: 0 | 1, beforeId?: string | null) =>
       change(projectId, (place) => movedAcross(place, id, from, beforeId)),
 
-    /** Closes one of two sides. Its tabs go to the other one. */
-    closeSide: (at: 0 | 1) => change(projectId, (place) => joined(place, at)),
+    /** Closes one of two sides. Its tabs go to the other one. Gives the same as `closeItems`. */
+    closeSide: (at: 0 | 1) => changeHere((place) => joined(place, at)),
 
     /** The place that the person was at before this one, and the one that they came back from. */
     back: history.stops[history.at - 1] as Stop | undefined,
@@ -198,9 +223,10 @@ export function usePlaces(
     /**
      * Closes tabs, on one side, or on both when what they show is gone. The one on screen gives its place to its neighbour,
      * or to the home page, and a side without any tab is closed.
+     * Gives the id of the item that comes on screen in the side in use, if another one does.
      */
     closeItems: (ids: readonly string[], at?: 0 | 1) =>
-      change(projectId, (place) => closed(place, ids, at)),
+      changeHere((place) => closed(place, ids, at)),
 
     /** Puts a tab before another one of its side, or at the end when that is null. */
     moveItem: (id: string, at: 0 | 1, beforeId: string | null) =>

@@ -2,18 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { Banner } from "../../components/Banner";
 import type { Blamed, BlamedLine } from "../../components/code/blame";
 import { ChangePopover } from "../../components/code/ChangePopover";
-import type { Point, ShownChange } from "../../components/code/codeEditor";
+import type {
+  CodeMenu,
+  Point,
+  ShownChange,
+} from "../../components/code/codeEditor";
 import { CodeView } from "../../components/code/CodeView";
+import { TextItems } from "../../components/code/TextItems";
 import { Icon } from "../../components/Icon";
-import { ContextMenu, MenuItem } from "../../components/Menu";
+import { ContextMenu, MenuItem, MenuLine } from "../../components/Menu";
 import type { Blame } from "../../ipc/types/Blame";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
 import { shortHash } from "../git/history";
 import { useBlame, useCommitted, useGitState } from "../git/queries";
 import { errorWords, exactMoment, shortDay } from "../words";
 import { type CodeFiles, type OpenFile, useCodeFiles } from "./codeFiles";
+import { OpenItems } from "./FileMenu";
 import styles from "./FilePage.module.css";
 import { codeTabId, nameOf } from "./places";
+import { useApps } from "./queries";
 import { useOpenFile } from "./useOpenFile";
 
 export interface FilePageProps {
@@ -24,6 +31,8 @@ export interface FilePageProps {
   readonly onShowDiff: () => void;
   /** Shows the commit with that hash. */
   readonly onShowCommit: (commit: string) => void;
+  /** Opens the file in the app with that identifier. */
+  readonly onOpenIn: (app: string) => void;
 }
 
 /** A file of a codebase, which is read and written in the same place. While it is on screen it follows the disk. */
@@ -33,6 +42,7 @@ export function FilePage({
   files,
   onShowDiff,
   onShowCommit,
+  onOpenIn,
 }: FilePageProps) {
   const id = codeTabId({ codebaseId: codebase.id, path });
   const file = useOpenFile(files, codebase, path);
@@ -56,8 +66,10 @@ export function FilePage({
   );
 
   const [shown, setShown] = useState<{ change: ShownChange; at: Point }>();
-  const [menu, setMenu] = useState<{ change?: ShownChange; at: Point }>();
-  const { rollBack } = menu?.change ?? {};
+  const [menu, setMenu] = useState<CodeMenu>();
+  const { data: apps = [] } = useApps();
+  const closeMenu = () => setMenu(undefined);
+  const { change, text } = menu ?? {};
 
   return (
     <article aria-label={nameOf(path)} className={styles.page}>
@@ -80,7 +92,7 @@ export function FilePage({
           editor={file.editor}
           beside={{
             onChange: (change, at) => setShown({ change, at }),
-            onMenu: (at, change) => setMenu({ change, at }),
+            onMenu: setMenu,
             onMoved() {
               setShown(undefined);
               setMenu(undefined);
@@ -98,28 +110,32 @@ export function FilePage({
           onClose={() => setShown(undefined)}
         />
       )}
-      {menu && before != null && (
+      {menu && (text || before != null) && (
         <ContextMenu
-          label="Beside the lines"
+          label={text ? "Code" : "Beside the lines"}
           at={menu.at}
-          onClose={() => setMenu(undefined)}
+          onClose={closeMenu}
         >
-          {rollBack && (
+          {text && <TextItems text={text} onClose={closeMenu} />}
+          {text && before != null && <MenuLine />}
+          {change?.rollBack && (
             <MenuItem
               icon={<Icon name="rollback" />}
               name="Rollback"
               keysOf="rollbackLines"
-              onAction={rollBack}
+              onAction={change.rollBack}
             />
           )}
-          {menu.change && (
+          {change && (
             <MenuItem
               icon={<Icon name="diff" />}
               name="Show diff"
               onAction={onShowDiff}
             />
           )}
-          <BlameItem id={id} files={files} />
+          {before != null && <BlameItem id={id} files={files} />}
+          {text && apps.length > 0 && <MenuLine />}
+          {text && <OpenItems onOpenIn={onOpenIn} />}
         </ContextMenu>
       )}
     </article>

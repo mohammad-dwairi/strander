@@ -191,12 +191,18 @@ export function createWritings(core: Core) {
       });
     },
 
-    /** Saves what is typed and ends each writing that is saved. */
+    /** Saves what is typed and ends each writing that is saved, once no view shows it. */
     end(id?: string) {
       for (const each of id ? [id] : [...all.keys()]) {
         update(each, { isEnding: true });
         void save(each);
       }
+    },
+
+    /** The same when the window ends, with whatever it still shows. */
+    leave() {
+      views.leave();
+      this.end();
     },
 
     /** Saves again after a failure. Over a change from elsewhere it saves what is written here. */

@@ -38,6 +38,8 @@ export interface TabsProps {
   readonly onHome?: () => void;
   readonly onOpen: (id: string) => void;
   readonly onClose: (id: string) => void;
+  /** Opens what a tab shows in another window too. */
+  readonly onOpenWindow: (id: string) => void;
   /** Puts a tab before another one, or at the end when that is null. */
   readonly onMove: (id: string, beforeId: string | null) => void;
   /** Goes to a document and presents it. */
@@ -61,6 +63,7 @@ export function Tabs({
   onHome,
   onOpen,
   onClose,
+  onOpenWindow,
   onMove,
   onPresent,
   onOpenBeside,
@@ -108,6 +111,12 @@ export function Tabs({
           />
         )}
         <MenuLine />
+        <MenuItem
+          icon={<Icon name="open" />}
+          name="Open in new window"
+          keysOf={id === openId ? "openWindow" : undefined}
+          onAction={() => onOpenWindow(id)}
+        />
         <MenuItem
           icon={<Icon name="close" />}
           name="Close"

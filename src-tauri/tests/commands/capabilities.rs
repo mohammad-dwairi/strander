@@ -13,7 +13,8 @@ const IS_FULL: &str = "core:window:allow-is-fullscreen";
 const SET_FULL: &str = "core:window:allow-set-fullscreen";
 const ZOOM: &str = "core:window:allow-internal-toggle-maximize";
 
-/// Every capability file, by the window it names, with all it grants.
+/// Every capability file, by the first window it names, with all it grants. The windows that a person opens beside that one
+/// have the same.
 const CAPABILITIES: &[(&str, &[&str])] = &[(
     "main",
     &[
@@ -71,6 +72,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-delete-ticket",
         "allow-delete-tracker",
         "allow-dismiss-agent",
+        "allow-end-window",
         "allow-fetch-commits",
         "allow-find-code-files",
         "allow-find-code-lines",
@@ -115,6 +117,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-open-gh-page",
         "allow-open-on-github",
         "allow-open-terminal",
+        "allow-open-window",
         "allow-place-page",
         "allow-print-copy",
         "allow-pull-commits",
@@ -149,12 +152,14 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-start-sprint",
         "allow-stop-page",
         "allow-switch-branch",
+        "allow-tell-windows",
         "allow-turn-agent-access",
         "allow-undo-change",
         "allow-unlink-codebase",
         "allow-unlink-items",
         "allow-unlink-pull-request",
         "allow-watch-agents",
+        "allow-watch-window",
         "allow-write-code-file",
         "allow-write-log",
         "allow-write-review-summary",
@@ -185,7 +190,7 @@ fn should_grant_each_window_exactly_its_permissions_to_its_own_page_only() {
         let capability = &capabilities[*window];
         assert_eq!(
             capability["windows"],
-            serde_json::json!([window]),
+            serde_json::json!([window, "window-*"]),
             "{window}"
         );
         assert_eq!(

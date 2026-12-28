@@ -1,17 +1,31 @@
-//! The one function that creates the app's window, and the locks it sets.
+//! The one function that creates the app's windows, and the locks it sets.
 
-use std::sync::{Arc, Once};
+use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::Duration;
 
+use crate::windows::{Close, Windows};
 use crate::{pages, running};
 use strander_core::terminals::Terminals;
+use strander_core::values::Id;
 #[cfg(target_os = "macos")]
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
-use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, LogicalPosition, Manager, Runtime, Url, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
+};
 
-/// The label of the main window, which its capability names.
-pub const MAIN: &str = "main";
+/// The label of the first window. The capability names it, and the others by [`BESIDE`].
+const MAIN: &str = "main";
+
+/// What the labels of the other windows start with, before a number from 2 on. The place of each is kept by its label.
+const BESIDE: &str = "window-";
+
+/// How far a window is from the one that it was opened in, to the right and down.
+const STEP: f64 = 28.0;
+
+/// The longest title that the system is given, in letters.
+const TITLE: usize = 200;
 
 /// The address the bundled page is served from in a built app.
 const BUNDLED_ORIGIN: &str = "tauri://localhost";
@@ -19,7 +33,77 @@ const BUNDLED_ORIGIN: &str = "tauri://localhost";
 /// How long the window waits for its page. After that it is shown without one, so that nobody waits for nothing.
 const LONGEST_WAIT: Duration = Duration::from_secs(3);
 
-/// Creates the main window, locked.
+/// Where a window begins that is opened beside another one.
+pub struct Start<'a> {
+    pub workspace: Id,
+    pub project: Option<Id>,
+    /// The id that the page gives to what it opens.
+    pub tab: Option<&'a str>,
+    pub codebase: Option<Id>,
+}
+
+impl Start<'_> {
+    /// The page with all of that in its address, which it reads there also when it is loaded again.
+    fn address(&self) -> WebviewUrl {
+        let mut address = Url::parse(BUNDLED_ORIGIN).expect("the bundled origin is a valid URL");
+        let mut said = address.query_pairs_mut();
+        said.append_pair("workspace", &self.workspace.to_string());
+        for (name, id) in [("project", self.project), ("codebase", self.codebase)] {
+            if let Some(id) = id {
+                said.append_pair(name, &id.to_string());
+            }
+        }
+        if let Some(tab) = self.tab {
+            said.append_pair("tab", tab);
+        }
+        drop(said);
+        WebviewUrl::App(format!("index.html?{}", address.query().unwrap_or_default()).into())
+    }
+}
+
+/// Creates the first window.
+///
+/// # Errors
+///
+/// Fails when Tauri cannot create the window, for example when it is already open.
+pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
+    app.manage(Windows::default());
+    build(app, MAIN, WebviewUrl::default(), None)
+}
+
+/// Creates another window beside one, which begins where `start` says.
+///
+/// # Errors
+///
+/// Fails when Tauri cannot create the window.
+pub fn create_beside<R: Runtime>(
+    window: &WebviewWindow<R>,
+    start: &Start<'_>,
+) -> tauri::Result<WebviewWindow<R>> {
+    /// Held while a window is made, so that no two get the same label.
+    static OPENING: Mutex<()> = Mutex::new(());
+    let _opening = OPENING.lock().unwrap_or_else(PoisonError::into_inner);
+    let app = window.app_handle();
+    let label = (2..)
+        .map(|number| format!("{BESIDE}{number}"))
+        .find(|label| app.get_webview_window(label).is_none())
+        .expect("there is always another number");
+    let scale = window.scale_factor()?;
+    let at = window.outer_position()?.to_logical::<f64>(scale);
+    let at = LogicalPosition::new(at.x + STEP, at.y + STEP);
+    build(app, &label, start.address(), Some(at))
+}
+
+/// The window that the person is in, or the only one.
+pub(crate) fn focused<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
+    let mut windows: Vec<_> = app.webview_windows().into_values().collect();
+    let at = (windows.iter())
+        .position(|window| window.is_focused().unwrap_or_default())
+        .or_else(|| (windows.len() == 1).then_some(0))?;
+    Some(windows.swap_remove(at))
+}
+
+/// Creates a window, locked.
 ///
 /// The window may navigate only within the app's own origin, and a frame in it to a sealed page of [`pages`] too, every new-window request is denied, and every device
 /// permission request the webview passes on, such as camera or microphone, is denied. On macOS it passes on no location
@@ -35,12 +119,17 @@ const LONGEST_WAIT: Duration = Duration::from_secs(3);
     clippy::disallowed_methods,
     reason = "this is the one function that may create a window"
 )]
-pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
+fn build<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+    address: WebviewUrl,
+    at: Option<LogicalPosition<f64>>,
+) -> tauri::Result<WebviewWindow<R>> {
     let origin = app_origin(tauri::is_dev(), app.config().build.dev_url.as_ref());
     // A page that is loaded again finds the window as the person left it.
     let first = Arc::new(Once::new());
     let shown = Arc::clone(&first);
-    let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
+    let builder = WebviewWindowBuilder::new(app, label, address)
         .title("Strander")
         .on_navigation(move |url| is_same_origin(url, &origin) || pages::is_page(url))
         .on_new_window(|_, _| NewWindowResponse::Deny)
@@ -49,10 +138,17 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         // close then.
         .on_page_load(move |window, load| match load.event() {
             PageLoadEvent::Started => {
-                window.state::<Arc<Terminals>>().close_all();
+                window
+                    .state::<Arc<Terminals>>()
+                    .close_all_of(window.label());
                 let _ = running::stop(&window);
             }
             PageLoadEvent::Finished => shown.call_once(|| show(&window)),
+        })
+        // The system tells the windows apart by it, such as in the menu "Window".
+        .on_document_title_changed(|window, title| {
+            let title: String = title.chars().take(TITLE).collect();
+            let _ = window.set_title(&title);
         })
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 600.0)
@@ -61,6 +157,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .disable_drag_drop_handler()
         // The window-state plugin places the window first, so that it never jumps.
         .visible(false);
+    let builder = match at {
+        Some(at) => builder.position(at.x, at.y),
+        None => builder,
+    };
 
     // A Mac stops drawing a window that others cover, and what the tests wait for would never come.
     #[cfg(feature = "e2e")]
@@ -89,7 +189,11 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         builder.proxy_url(Url::parse(crate::nowhere::ADDRESS).expect("the address is a valid URL"))
     };
 
-    let window = builder.build()?;
+    app.state::<Windows>().add(label);
+    let window = builder
+        .build()
+        .inspect_err(|_| app.state::<Windows>().remove(label))?;
+    follow(&window);
     #[cfg(target_os = "macos")]
     crate::closing::keep(&window)?;
     #[cfg(target_os = "macos")]
@@ -110,6 +214,33 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         first.call_once(|| show(&late));
     });
     Ok(window)
+}
+
+/// Does what closing a window means, and ends with it what only its page knew.
+fn follow<R: Runtime>(window: &WebviewWindow<R>) {
+    let own = window.clone();
+    window.on_window_event(move |event| match event {
+        WindowEvent::CloseRequested { api, .. } => {
+            match own.state::<Windows>().close(own.label()) {
+                #[cfg(target_os = "macos")]
+                Close::Last => {
+                    api.prevent_close();
+                    crate::closing::close(&own);
+                }
+                // The app ends with it.
+                #[cfg(not(target_os = "macos"))]
+                Close::Last => {}
+                Close::Asked => api.prevent_close(),
+                Close::Now => {}
+            }
+        }
+        WindowEvent::Destroyed => {
+            own.state::<Windows>().remove(own.label());
+            own.state::<Arc<Terminals>>().close_all_of(own.label());
+            running::forget(own.app_handle(), own.label());
+        }
+        _ => {}
+    });
 }
 
 fn show<R: Runtime>(window: &WebviewWindow<R>) {
@@ -188,6 +319,42 @@ mod tests {
         ] {
             assert!(!is_same_origin(&url(other), &origin), "{other}");
         }
+    }
+
+    #[test]
+    fn should_say_where_a_window_begins_in_the_address_of_the_page() {
+        let [workspace, project, codebase] = [Id::new(), Id::new(), Id::new()];
+        let address = |start: Start<'_>| match start.address() {
+            WebviewUrl::App(address) => {
+                url(BUNDLED_ORIGIN).join(address.to_str().unwrap()).unwrap()
+            }
+            _ => panic!("it is a page of the app"),
+        };
+
+        let whole = address(Start {
+            workspace,
+            project: Some(project),
+            tab: Some("code:a/b?c&project=#d é"),
+            codebase: Some(codebase),
+        });
+        let short = address(Start {
+            workspace,
+            project: None,
+            tab: None,
+            codebase: None,
+        });
+
+        assert!(is_same_origin(&whole, &url(BUNDLED_ORIGIN)));
+        assert_eq!((whole.path(), whole.fragment()), ("/index.html", None));
+        let said: Vec<_> = whole.query_pairs().into_owned().collect();
+        let expected = [
+            ("workspace", workspace.to_string()),
+            ("project", project.to_string()),
+            ("codebase", codebase.to_string()),
+            ("tab", "code:a/b?c&project=#d é".to_owned()),
+        ];
+        assert_eq!(said, expected.map(|(name, value)| (name.to_owned(), value)));
+        assert_eq!(short.query(), Some(&*format!("workspace={workspace}")));
     }
 
     #[test]
