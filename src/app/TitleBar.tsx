@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { IconButton } from "../components/Button";
 import {
+  chooseArrows,
   chooseCable,
   chooseCodeTheme,
   chooseTexture,
@@ -61,6 +62,10 @@ export interface ToolbarProps {
   /** Whether something is in front of the window, so that a key does nothing behind it. */
   readonly isCovered: boolean;
   readonly onGoTo: (id: string) => void;
+  /** Goes to where the person was before, or nothing when they were nowhere else. */
+  readonly onBack?: () => void;
+  /** Goes to where they came back from. */
+  readonly onForward?: () => void;
   /** Goes to Home where the person left it, or from there to its page. */
   readonly onHome: () => void;
   /** Opens the search in everything. */
@@ -88,6 +93,8 @@ export function Toolbar({
   recent,
   isCovered,
   onGoTo,
+  onBack,
+  onForward,
   onHome,
   onSearch,
   onCloseProject,
@@ -113,6 +120,26 @@ export function Toolbar({
   );
   return (
     <>
+      {appearance.hasArrows && (
+        <span className={styles.arrows}>
+          <IconButton
+            icon="left"
+            isLarge
+            label="Back"
+            shortcut="⌘["
+            isDisabled={!onBack}
+            onPress={onBack}
+          />
+          <IconButton
+            icon="right"
+            isLarge
+            label="Forward"
+            shortcut="⌘]"
+            isDisabled={!onForward}
+            onPress={onForward}
+          />
+        </span>
+      )}
       <IconButton
         icon="home"
         isLarge
@@ -199,6 +226,12 @@ export function Toolbar({
             icon={<Icon name="agent" />}
             name="AI access…"
             onAction={onAccess}
+          />
+          <MenuItem
+            icon={<Icon name="left" />}
+            name="Back and forward arrows"
+            isCurrent={appearance.hasArrows}
+            onAction={() => chooseArrows(!appearance.hasArrows)}
           />
           <Submenu icon={<Icon name="palette" />} name="Appearance">
             {themes.map(({ id, name }) => (

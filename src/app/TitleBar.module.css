@@ -59,6 +59,11 @@
   --glow: var(--glow-purple);
 }
 
+.arrows {
+  display: flex;
+  flex: none;
+}
+
 .switcher {
   display: flex;
   flex: none;

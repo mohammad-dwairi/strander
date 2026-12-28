@@ -547,6 +547,98 @@ describe("a project that the person comes back to", () => {
   });
 });
 
+describe("the way back and forward", () => {
+  const back = () => user.keyboard("{Meta>}[BracketLeft]{/Meta}");
+  const forward = () => user.keyboard("{Meta>}[BracketRight]{/Meta}");
+  const arrow = (name: string) =>
+    screen.getByRole<HTMLButtonElement>("button", { name });
+  const heading = (name: string) =>
+    main().findByRole("heading", { level: 1, name });
+  const openRow = (name: string) =>
+    user.click(screen.getByRole("row", { name }));
+
+  it("should lead through what was open, across projects and Home, by the keys and the arrows", async () => {
+    await enter();
+    expect(arrow("Back").disabled).toBe(true);
+    await goTo("Checkout speed");
+    await main().findByRole("button", { name: /Under 400 ms/ });
+    await openRow("Under 400 ms");
+    await heading("Under 400 ms");
+    await goTo("Teach consensus");
+    await heading("Teach consensus");
+    expect(arrow("Forward").disabled).toBe(true);
+
+    await back();
+    await heading("Under 400 ms");
+    await back();
+    await heading("Checkout speed");
+    await user.click(arrow("Back"));
+    await main().findByRole("textbox", { name: "Write something down" });
+    await back();
+    expect(arrow("Back").disabled).toBe(true);
+
+    await user.click(arrow("Forward"));
+    await heading("Checkout speed");
+    await forward();
+    await heading("Under 400 ms");
+    await forward();
+    await heading("Teach consensus");
+    expect(arrow("Forward").disabled).toBe(true);
+  });
+
+  it("should open a closed tab again, and forget what was ahead once the person goes elsewhere", async () => {
+    await show("Under 400 ms");
+    await openRow("Raft in one page");
+    await heading("Raft in one page");
+    await user.click(tab("Close Raft in one page")!);
+    await heading("Under 400 ms");
+
+    await back();
+    await heading("Raft in one page");
+    expect(tab("Raft in one page")).toBeTruthy();
+    await openRow("Home");
+    await heading("Checkout speed");
+    expect(arrow("Forward").disabled).toBe(true);
+  });
+
+  it("should save what is typed", async () => {
+    await show("Raft in one page");
+    await write("Text", "Then it dies. ");
+    await back();
+    await heading("Checkout speed");
+    await waitFor(() => expect(textOf(raft.id)).toContain("Then it dies."));
+  });
+
+  it("should pass by what was deleted, also from another project", async () => {
+    await show("Under 400 ms");
+    await openRow("Raft in one page");
+    await heading("Raft in one page");
+    await askToDelete();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /Delete/,
+      }),
+    );
+    await heading("Under 400 ms");
+    await goTo("Teach consensus");
+    await heading("Teach consensus");
+
+    await back();
+    await heading("Under 400 ms");
+    await back();
+    await heading("Checkout speed");
+  });
+
+  it("should do nothing behind a dialog", async () => {
+    await show("Raft in one page");
+    await askToDelete();
+    await back();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await heading("Raft in one page");
+  });
+});
+
 describe("links", () => {
   it("should be made by title, seen from both ends, and taken away", async () => {
     await show("Under 400 ms");
