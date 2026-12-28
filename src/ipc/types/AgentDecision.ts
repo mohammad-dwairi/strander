@@ -3,4 +3,8 @@
 /**
  * What the person says about an app that waits for it.
  */
-export type AgentDecision = { app: string, isAllowed: boolean, };
+export type AgentDecision = { app: string, isAllowed: boolean, 
+/**
+ * Whether it can use Personal too.
+ */
+usesPersonal: boolean, };

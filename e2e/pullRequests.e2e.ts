@@ -9,6 +9,7 @@ import {
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
 import { hostileSamples } from "../src/components/markdown/hostile.ts";
+import { enter } from "./enter";
 import { AiApp } from "./aiApp";
 import { FOLDER, startEmpty } from "./codebase";
 import { reload } from "./reload";
@@ -264,8 +265,6 @@ describe("Pull requests in the built app", () => {
     const id = newId();
     const name = `Workspace ${id}`;
     await call("create_workspace", { id, name });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     const projectId = newId();
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
@@ -284,7 +283,7 @@ describe("Pull requests in the built app", () => {
     });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click();
     const button = $("button[aria-label='Pull requests']");
     await button.waitForDisplayed();

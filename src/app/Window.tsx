@@ -8,27 +8,35 @@ import { createTerminals } from "../features/terminal/terminals";
 import { useWorkspaces } from "../features/workspaces/queries";
 import { Entry } from "./Entry";
 import { Frame } from "./Frame";
-import { keepLastWorkspace } from "./lastWorkspace";
+import { keepLastWorkspace, lastWorkspace } from "./lastWorkspace";
+import { createKeptPlaces } from "./usePlaces";
 
-/**
- * The window: the choice of a workspace first, unless there is only one, and then that workspace until the person goes
- * back to the choice.
- */
+/** The workspace that is open, and what the person went there for. */
+interface OpenWorkspace {
+  readonly id?: string;
+  readonly itemId?: string;
+}
+
+/** The window: the workspace that was open last, or else Personal, until the person goes to another one. */
 export function Window() {
   useWatchAgents();
   const workspaces = useWorkspaces();
-  const [openId, setOpenId] = useState<string>();
-  // Above both, because what could not be saved in one workspace stays when the person goes to another.
+  const [open, setOpen] = useState<OpenWorkspace>(() => ({
+    id: lastWorkspace(),
+  }));
+  // Above all of them, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings();
   const codeFiles = useCreateCodeFiles();
   const ticketWritings = useCreateTicketWritings();
-  // Above both too: a program goes on while the person is in another project or workspace.
+  // Above them too: a program goes on while the person is in another project or workspace.
   const [terminals] = useState(createTerminals);
-  /** Whether the person asked for the choice, which is there also when it has one workspace. */
-  const [isChoosing, setChoosing] = useState(false);
+  // And so does what is open in each, for when the person comes back.
+  const [places] = useState(createKeptPlaces);
   const { data } = workspaces;
-  const only = !isChoosing && data?.length === 1 ? data[0] : undefined;
-  const workspace = data?.find(({ id }) => id === openId) ?? only;
+  // One that was open last can be gone.
+  const workspace =
+    data?.find(({ id }) => id === open.id) ??
+    data?.find(({ isPersonal }) => isPersonal);
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
@@ -49,28 +57,28 @@ export function Window() {
     <Frame
       key={workspace.id}
       workspace={workspace}
+      workspaces={data ?? []}
+      kept={places}
+      firstId={open.id === workspace.id ? open.itemId : undefined}
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
       terminals={terminals}
-      onLeave={() => {
+      onWorkspace={(id, itemId) => {
+        if (id === workspace.id) return;
         writings.end();
         codeFiles.saveAll();
-        setOpenId(undefined);
-        setChoosing(true);
+        ticketWritings.saveAll();
+        keepLastWorkspace(id);
+        setOpen({ id, itemId });
       }}
     />
   ) : (
     <Entry
-      workspaces={workspaces.data}
       error={workspaces.error}
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
-      onOpen={(id) => {
-        keepLastWorkspace(id);
-        setOpenId(id);
-      }}
       onRetry={() => void workspaces.refetch()}
     />
   );

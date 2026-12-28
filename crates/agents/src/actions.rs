@@ -53,6 +53,9 @@ pub(crate) const AGENT: &str = "agent";
 #[derive(Clone, Copy)]
 pub(crate) struct Around<'a> {
     pub(crate) open: Option<&'a OpenNow>,
+    /// Whether the person has something of Personal open, which the app may not use.
+    pub(crate) is_kept_back: bool,
+    pub(crate) uses_personal: bool,
     /// The app, whichever of its agents it is.
     pub(crate) app: &'a AppName,
     /// Who has which ticket.
@@ -107,11 +110,11 @@ actions! {
     GetContext(Nothing), "get_context", "See what is open", true,
         "Says what the person has open in Strander right now: the project, the plan, document or ticket on screen, and the code: the folder of the codebase on this Mac, its branch and changed files, the open file and the selected lines. Call it whenever the person says \"this\" or \"here\". It can be another project than the one that you work for: list_projects says which that is. Strander only says where the code is: go to that folder and work there with your own tools.";
     ListProjects(Nothing), "list_projects", "List projects", true,
-        "Lists every workspace with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
+        "Lists every workspace that you may use with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, plans, documents, canvases, pages, trackers and the folders of its codebases on this Mac, and what is announced and pinned on its home page. With `workspace` it lists the personal space of the person there: their plans, documents, canvases, pages, scratches and reminders, which are in no project, and what is announced and pinned on Home. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
+        "Lists what a project has: folders, plans, documents, canvases, pages, trackers and the folders of its codebases on this Mac, and what is announced and pinned on its home page. With `workspace` it lists what is in no project of that workspace, and what is announced and pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
-        "Finds projects, plans, documents, canvases, pages, scratches, trackers and tickets by the words in their names and texts, in every workspace. It finds what has all of the words, so give one or two that would be written there, and not a question.";
+        "Finds projects, plans, documents, canvases, pages, scratches, trackers and tickets by the words in their names and texts, in every workspace that you may use. It finds what has all of the words, so give one or two that would be written there, and not a question.";
     ReadItem(ReadItem), "read_item", "Read a plan or a document", true,
         "Reads a plan, a document, a canvas, a page or a scratch, with its revision, which every change of it has to name.";
     ReadItems(ReadItems), "read_items", "Read several plans or documents", true,
@@ -129,7 +132,7 @@ actions! {
     ChangeProject(ChangeProject), "change_project", "Change a project", false,
         "Changes the name, the description or the color of a project. list_projects has its revision.";
     CreateFolder(CreateFolder), "create_folder", "Create a folder", false,
-        "Creates a folder for plans, documents, canvases and pages, in a project or in the personal space.";
+        "Creates a folder for plans, documents, canvases and pages, in a project or in a workspace itself.";
     RenameFolder(RenameFolder), "rename_folder", "Rename a folder", false,
         "Gives a folder another name. list_contents has its revision.";
     SortFolder(SortFolder), "sort_folder", "Sort a folder", false,
@@ -137,15 +140,15 @@ actions! {
     Move(Move), "move", "Move an item or a folder", false,
         "Moves a plan, a document, a canvas, a page or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
     CreateReminder(CreateReminder), "create_reminder", "Create a reminder", false,
-        "Creates a reminder in the personal space: one line for the person alone, with the day it is for. It has no time, and nothing rings: Strander shows it on Home from that day on.";
+        "Creates a reminder in Personal: one line for the person alone, with the day it is for. It has no time, and nothing rings: Strander shows it on the home page of Personal from that day on.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
-        "Changes the text or the day of a reminder, or says whether it is done. list_contents with `workspace` has them.";
+        "Changes the text or the day of a reminder, or says whether it is done. list_contents with the id of Personal as `workspace` has them.";
     PostAnnouncement(PostAnnouncement), "post_announcement", "Post an announcement", false,
-        "Puts an announcement at the top of the home page of a project, or of Home with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it.";
+        "Puts an announcement at the top of the home page of a project, or of a workspace with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it. Personal itself has none.";
     ChangeAnnouncement(ChangeAnnouncement), "change_announcement", "Change an announcement", false,
         "Changes the title or the text of an announcement. list_contents has them, with their revisions.";
     PinRecord(PinRecord), "pin", "Pin something to a home page", false,
-        "Pins a plan, a document, a canvas, a page, a scratch or a tracker to Home or to the home page of its project, where the person finds it at the top. A page has 12 at most.";
+        "Pins a plan, a document, a canvas, a page, a scratch or a tracker to the home page of its workspace or of its project, where the person finds it at the top. A page has 12 at most.";
     UnpinRecord(PinRecord), "unpin", "Unpin something from a home page", false,
         "Takes something from a home page that it is pinned to. It stays where it is. list_contents says what is pinned.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
@@ -157,7 +160,7 @@ actions! {
     CreateDocument(CreateDocument), "create_document", "Create a document", false,
         "Creates a document of Markdown. For a quick note of the person alone there is create_scratch. It can link to a file of the code, as in [Price.java](strander://code/shop/src/Price.java): get_context says what the links of a codebase start with, then comes the path in it, with %20 for a space.";
     CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
-        "Creates a scratch: a quick note in the personal space of the person. A project has none.";
+        "Creates a scratch: a quick note of the person, in Personal. Nothing else has any.";
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
         "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision.";
     CreatePage(CreatePage), "create_page", "Create a page", false,
@@ -340,10 +343,12 @@ pub(crate) async fn run(
         app,
         claims,
         github,
+        uses_personal,
+        ..
     } = *around;
     match action {
-        Action::GetContext(Nothing {}) => reading::context(records, open).await,
-        Action::ListProjects(Nothing {}) => reading::projects(records).await,
+        Action::GetContext(Nothing {}) => reading::context(records, around).await,
+        Action::ListProjects(Nothing {}) => reading::projects(records, uses_personal).await,
         Action::ListContents(takes) => reading::contents(records, takes).await,
         Action::Search(takes) => reading::search(records, takes).await,
         Action::ReadItem(takes) => reading::item(records, takes).await,

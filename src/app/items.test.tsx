@@ -21,9 +21,11 @@ const dates = {
 const acme: Workspace = {
   id: "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1",
   revision: 1,
-  name: "Acme",
+  name: "Personal",
+  isPersonal: true,
   ...dates,
 };
+const STUDIO = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea9";
 const project = (last: number, name: string): Project => ({
   id: `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e0${last}`,
   workspaceId: acme.id,
@@ -109,7 +111,10 @@ beforeEach(() => {
         timesClosed += 1;
         return null;
       case "list_workspaces":
-        return [acme];
+        return [
+          acme,
+          { ...acme, id: STUDIO, name: "Studio", isPersonal: false },
+        ];
       case "list_projects":
         return [checkout, teach];
       case "read_last_saved":
@@ -909,12 +914,12 @@ describe("what a workspace has of its own", () => {
     failures.change_item = "app.internal";
     await write("Text", "July: ");
     await user.click(tab("Home")!);
-    await user.click(screen.getByRole("button", { name: "Settings" }));
     await user.click(
-      screen.getByRole("menuitem", { name: "Switch workspace" }),
+      screen.getByRole("button", { name: "Workspace: Personal" }),
     );
+    await user.click(screen.getByRole("menuitem", { name: "Studio" }));
 
-    await main().findByRole("heading", { name: "Choose a workspace" });
+    await main().findByRole("heading", { level: 1, name: "Studio" });
     expect(await screen.findByText("Not saved: Holidays")).toBeTruthy();
   });
 });

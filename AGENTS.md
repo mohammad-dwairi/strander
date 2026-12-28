@@ -102,19 +102,24 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 ## 3. Conventions
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
-  a record of another workspace is not found. Strander starts with the choice of a workspace, `src/app/Entry.tsx`, and
-  offers the one that was open last first. The only one there is opens without the choice. After that a person need not
-  think of it: the bars never name it, and the menu of the gear in the title bar leads to another one. A project has a
-  home page, and the workspace has Home. From one launch to the next the page keeps the widths of the panels and
-  whether the contents and Activity are shown, and of records their ids alone: that of the last workspace, those of the projects
-  that were open last in each, and that have a tab, and that of the codebase that is open in each project.
-- **The logo** is drawn where Strander starts, `components/Logo.tsx`: above the choice of a workspace and above the first one to
-  create. Nothing else in the window shows it. It is the drawing of the app's icon, so the two never differ.
-- **Home is the person's own page**, `features/home/`, to start a day with, and stays calm: one column with the day, a
-  line to write down what comes to mind, what there is to do today, the three items that were worked on last, and every
-  project in a list that scrolls by itself, the one opened last first. A part with nothing in it is not drawn, and neither
-  are the tabs: Home has nothing to do with them, and what is open stays open meanwhile. At its left the contents, named
-  Personal, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
+  a record of another workspace is not found. A project has a home page, and the workspace has Home. From one launch to the
+  next the page keeps the widths of the panels and whether the contents and Activity are shown, and of records their ids
+  alone: that of the last workspace, those of the projects that were open last in each, and that have a tab, and that of the
+  codebase that is open in each project.
+- **Personal** is a workspace that everybody has, `Workspace::is_personal`, and that is only theirs. It has documents and
+  projects like any other, and cannot be renamed, deleted or shared. The core makes it with the database, and there is never a
+  second one. Any other workspace is the same, but could be shared one day. So what is for the person alone is in Personal and nowhere
+  else: the scratches and the reminders. Never call what is in no project "personal": that is in the workspace itself, which has its name.
+- **The workspace on screen** is an icon at the lower end of the strip at the right, `app/WorkspaceMenu.tsx`: a person for
+  Personal, and the initials of any other. Its menu leads to the others, renames this one and creates one, and nothing else does.
+  Strander starts in the workspace that was open last, and else in Personal, without a question. What is open in a workspace
+  stays so while the person is in another one, until they quit.
+- **Home** is the page of a workspace, `features/home/`, to start a day with, and stays calm: one column. In Personal it has the day, what
+  is pinned, a line to write down what comes to mind, the reminders, the three items that were worked on last, and every
+  project in a list that scrolls by itself, the one opened last first. In any other workspace its name stands at the top, then the announcements, what is
+  pinned, the last three items and the projects. A part with nothing in it is not drawn, and neither
+  are the tabs: Home has nothing to do with them, and what is open stays open meanwhile. At its left the contents, under the name of the
+  workspace, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
   Both can be hidden. Never add a count, a card or a control that repeats one of the bars.
 - **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole
   workspace, and in a project that of the project, where it takes turns with the details. What the person did to one thing in a row is one line.
@@ -122,7 +127,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   What an app created is not offered to be undone once somebody else built on it, because their part would go with it.
   When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
 - **An announcement** is what everybody should see first, `features/announcements/`: a title and a short text at
-  the top of a home page, that of a project or Home, until somebody deletes it. Its ground is a quiet tint of the project's colour. It is made from the "+" of the contents, and nothing is
+  the top of a home page, that of a project or Home, until somebody deletes it. Home of Personal has none, because nobody else is there. Its ground is a quiet tint of the project's colour. It is made from the "+" of the contents, and nothing is
   drawn where there is none. A page has 6 at most, so that they stay worth reading. Each keeps its author and its time.
 - **Whatever is kept in Strander can be pinned** to a home page, `features/pins/`: an item or a tracker, to that of its own project, to Home, or to
   both. It is above what was opened last, in the order of the pins, and below the announcements. It is pinned and unpinned from any menu of it, and
@@ -132,9 +137,12 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
   by hand. Left out are deletions, workspaces, the settings, which folders and files Strander reaches, and code, Git and terminals, for which it has its own
   tools. `src-tauri/tests/commands/agents_in_step.rs` has each command with the action that does the same, or why there is none, and a new command fails
-  there until somebody says it. An app says whether it means a project or the personal space of a workspace, because the oldest workspaces
+  there until somebody says it. An app says whether it means a project or the workspace itself, because the oldest workspaces
   have the id of their first project. It deletes nothing but what it made itself, by undoing
   that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
+- **An app and Personal**: to allow an app opens every workspace to it but Personal, which the person opens to each app by itself, `uses_personal` in `access.rs`.
+  An action of an app without it gets `Records::without_personal`, which knows nothing of Personal, so no action has to think of it. What is asked of Personal by its id is answered as if it were not
+  there, and a list says that it is left out. `crates/mcp/tests/connection.rs` asks every action for every id there is in it: a new action goes into that test.
 - **An app knows its project from the start**, `actions/beginning.rs`: the helper says in which folder the app was started, and Strander answers with the
   project of that codebase, also for a worktree of it, and an overview: its goal, what is announced, the trackers, what is under way and next, and what is written.
   It is paid for in every session, so all that the helper says stays below the 4,096 characters that Claude Code takes, and it says what was left out. When
@@ -152,7 +160,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there. An app that knows
   no skills gets the same texts from `read_guide`, the one tool that the helper answers by itself: it says nothing of the person, so no approval is needed. These are Strander's own.
   A feature that an app has to know how to use brings its guide with it, in the skill of its area rather than in a new one.
-- **A reminder** is one line of text with a day, for the person alone. It has no time, and nothing notifies. The core
+- **A reminder** is one line of text with a day, for the person alone, so it is in Personal. The "+" of the contents makes one from anywhere. It has no time, and nothing notifies. The core
   keeps the day as it was chosen, and the page says what is today, by the clock of the Mac. One that is late stays until
   it is done, put off or deleted, and one that is done stays in sight for the rest of the day.
 - **Several projects are open at once**, as tabs of one window, `app/ProjectTabs.tsx`, which are in sight in a
@@ -170,7 +178,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
 - **Back and forward** lead through the places that the person was at, `app/history.ts`: whatever has a tab, a home page, and another line of a file that the search led to. ⌘[ and ⌘]
   do it everywhere, also in code, and so do the arrows in the title bar, which the person can take out in the menu of the gear. `usePlaces.ts` adds a
   place by itself however somebody got there, so a new way to open something needs nothing for it. A closed tab opens again, and a page is scrolled as it was. What was deleted
-  is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and at the choice of a workspace.
+  is passed by: a new kind of tab says in `places.forget` of `Frame.tsx` when it is gone. The way ends with the launch, and each workspace has its own.
 - **What leads to another project asks first**, `openElsewhere` in `Frame.tsx`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself, in the title
   bar, its tab or a list of projects, is not asked, nor is whoever goes back or forward, or is on Home, which is the page of all projects.
 - **A tracker** is where the work of a project is planned and followed, `features/trackers/`, as in Jira. A project can have
@@ -210,7 +218,8 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   save themselves, `ticketWritings.ts`. Everything else is saved with each choice, and is on screen before the core
   answers.
 - **A new project is made in the workspace**, never from inside a project: from Home, or from the page with all projects. The
-  "+" of the contents, which ⌘N opens too, offers what can be created in what is open. The title bar has none.
+  "+" of the contents, which ⌘N opens too, offers what can be created in what is open. Outside of Personal it has that under the name of the
+  place, and below it, under "In Personal", a scratch and a reminder. The title bar has none.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
   hundreds of projects. So the contents, a menu and a project's home page show the few that the person needs now and lead
   to a page with all, `components/ListPage.tsx`, which is searched by typing. A list on Home that has them all keeps its
@@ -219,7 +228,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.
 - **Always in sight is what a person uses often.** What is done seldom to an item, such as to delete it, is
-  in the `MoreMenu` of its page. What is about the open project or the workspace itself is in the menu of the gear, and
+  in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, and
   nowhere else: no page, list or tab offers to edit or to delete a project. Most people of an organisation will only read
   one, so its page has to make sense without. Before a project is deleted, the person types its name.
 - **A panel at a side is as wide as the person makes it**, with `components/ResizeHandle.tsx`, by the pointer or the keys.
@@ -274,7 +283,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. A link that is pasted alone does the same. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
-  whole workspace with what is Personal, and it says so at its foot. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.
+  whole workspace, and it says so at its foot. It never looks into another workspace. `kinds.ts` has the kinds: a new one is a line there and a group in `SearchDialog.tsx`.
   What is quick to find stands first, so that a row never moves once it is there, and Return waits for what is above it.
 - **What was written** is found by all of its words, in any order: the names first, `records/store/search.rs`. An AI app searches with the same code. A new
   field that holds no words, such as a colour of a card, goes into `NO_WORDS` there.
@@ -352,6 +361,9 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   by where it is, but by its icon, and Strander makes no folder. Two folders beside each other never have the same name. A
   move changes no revision, so it never stands in the way of what is being written. A deleted folder leaves what was in it
   where the folder was. A scratch is in no folder.
+- **To another project or workspace** an item or a folder with all that is in it goes by "Move to…", `features/folders/MoveTo.tsx` and
+  `store/moves.rs`. It loses what holds within one place alone, its links to what stays and the pins there, and the dialog says so first, and also when AI apps can
+  see it from then on. What was done to it goes along. A scratch stays in Personal, and a whole project cannot be moved yet.
 - **The order is the person's own.** Folders and items stand between each other by their `place`, the lowest first. What is
   new stands last. A move names what it goes before, `beforeId`, or null for the end, and only the core gives places.
   `sort_folder` puts one level in order by name, folders first, once: nothing keeps it so. Scratches have an order among
@@ -409,7 +421,7 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   and an item in the place where it is shown, where it saves itself.
 - **A name** is given by the person when they create an item, and is changed at the top of its page. It never comes from
   the text. An item whose name is cleared keeps the last one.
-- **A scratch** asks for nothing: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
+- **A scratch** asks for nothing and is in Personal: it is there to write in at once, under the first free name of `scratch1`, `scratch2` and
   so on. It is deleted when the person leaves it without a word in it and without another name. A line that is written
   on Home is the name of one, or its text when it is longer than a name can be.
 - **A link** joins two items of one project or of one workspace itself, has no direction and belongs to neither, so it
@@ -614,6 +626,8 @@ the browser for a page of GitHub.
 - AI access is off until the person turns it on, and turning it off ends every connection. Apps connect through a socket in Strander's data folder that
   only the person's own programs can open. There is no port, no token and no account. Each app is asked about once, by the name that it gives, which Strander
   cannot check, and says so. When a new Strander lets apps do more than an approval covers, `COVERS` in `access.rs`, it asks once more and says what is new. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion, but to take back what it did itself.
+- Personal is closed to every app until the person opens it to that one, and an approval from before there was Personal does not open it. An app without it is told
+  nothing of what is in it, neither a name nor that an id is there: not in a list, a search, an overview, Activity or what is on screen. It is told only that there is Personal, and how the person can open it.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
 - What an app says of a canvas is worked out by the page's own code, in `crates/board`, so that both put things in the same places. It runs in

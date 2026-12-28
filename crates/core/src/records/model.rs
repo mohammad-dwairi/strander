@@ -5,7 +5,7 @@ use ts_rs::TS;
 use crate::values::{Id, Line, Text};
 
 /// A workspace as it is kept, and as the page gets it. Every project is in exactly one, and nothing is shared between
-/// two.
+/// two. Everybody has the one that is called Personal, which is theirs alone, and any number of others.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -16,6 +16,10 @@ pub struct Workspace {
     pub revision: u32,
     #[ts(type = "string")]
     pub name: Line<80>,
+    /// Whether it is Personal. It keeps its name, and scratches and reminders are in it alone. The files of an older Strander
+    /// do not say it, because there was none.
+    #[serde(default)]
+    pub is_personal: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub created_at: OffsetDateTime,

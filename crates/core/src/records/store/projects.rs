@@ -15,8 +15,10 @@ use crate::values::{Id, Line};
 impl Store {
     pub(in crate::records) fn list_workspaces(&self) -> Result<Vec<Workspace>, RecordError> {
         self.read(|transaction| {
-            let mut all = transaction.prepare_cached("SELECT * FROM workspaces ORDER BY number")?;
-            let workspaces = all.query_map([], workspace_of)?;
+            let mut all = transaction.prepare_cached(
+                "SELECT * FROM workspaces WHERE NOT (is_personal AND ?1) ORDER BY is_personal DESC, number",
+            )?;
+            let workspaces = all.query_map([self.is_without_personal], workspace_of)?;
             Ok(workspaces.collect::<Result<_, _>>()?)
         })
     }
@@ -30,8 +32,11 @@ impl Store {
             if let Some(workspace) = find_workspace(transaction, id)? {
                 return Ok(workspace);
             }
-            let count: usize =
-                transaction.query_row("SELECT count(*) FROM workspaces", [], |row| row.get(0))?;
+            let count: usize = transaction.query_row(
+                "SELECT count(*) FROM workspaces WHERE NOT is_personal",
+                [],
+                |row| row.get(0),
+            )?;
             if count >= MOST_WORKSPACES {
                 return Err(RecordError::TooManyWorkspaces);
             }
@@ -40,6 +45,7 @@ impl Store {
                 id,
                 revision: 1,
                 name,
+                is_personal: false,
                 created_at: now,
                 updated_at: now,
             };
@@ -61,6 +67,9 @@ impl Store {
     ) -> Result<Workspace, RecordError> {
         self.write(|transaction| {
             let before = find_workspace(transaction, id)?.ok_or(RecordError::WorkspaceNotFound)?;
+            if before.is_personal {
+                return Err(RecordError::PersonalStays);
+            }
             if before.revision != revision {
                 return Err(RecordError::WorkspaceChanged);
             }
@@ -250,6 +259,22 @@ pub(super) fn check_workspace(transaction: &Transaction<'_>, id: Id) -> Result<(
     }
 }
 
+/// The workspace Personal, which is always there.
+pub(super) fn personal(transaction: &Transaction<'_>) -> rusqlite::Result<Id> {
+    transaction
+        .prepare_cached("SELECT id FROM workspaces WHERE is_personal")?
+        .query_row([], |row| row.get(0))
+}
+
+/// Refuses any workspace but Personal, for what is there alone.
+pub(super) fn check_personal(transaction: &Transaction<'_>, id: Id) -> Result<(), RecordError> {
+    match find_workspace(transaction, id)? {
+        Some(workspace) if workspace.is_personal => Ok(()),
+        Some(_) => Err(RecordError::ItemElsewhere),
+        None => Err(RecordError::WorkspaceNotFound),
+    }
+}
+
 fn find_workspace(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<Workspace>> {
     transaction
         .prepare_cached("SELECT * FROM workspaces WHERE id = ?1")?
@@ -292,15 +317,16 @@ pub(super) fn insert_workspace(
     saved_at: Option<OffsetDateTime>,
 ) -> rusqlite::Result<()> {
     transaction.execute(
-        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, saved_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, saved_at, is_personal)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             workspace.id,
             workspace.revision,
             workspace.name,
             Moment(workspace.created_at),
             Moment(workspace.updated_at),
-            saved_at.map(Moment)
+            saved_at.map(Moment),
+            workspace.is_personal
         ],
     )?;
     Ok(())
@@ -334,6 +360,7 @@ fn workspace_of(row: &Row<'_>) -> rusqlite::Result<Workspace> {
         id: row.get("id")?,
         revision: row.get("revision")?,
         name: row.get("name")?,
+        is_personal: row.get("is_personal")?,
         created_at,
         updated_at,
     })

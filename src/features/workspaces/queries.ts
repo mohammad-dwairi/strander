@@ -12,10 +12,14 @@ import type { WorkspaceChange } from "../../ipc/types/WorkspaceChange";
 
 const queryKey = ["workspaces"];
 
-/** Every workspace, the oldest first. */
+/** Every workspace: Personal first, and then the oldest first. */
 export function useWorkspaces() {
   return useQuery({ queryKey, queryFn: () => call("list_workspaces", {}) });
 }
+
+/** The name of a workspace, for what is in none of its projects, or nothing until it is read. */
+export const useWorkspaceName = (workspaceId: string) =>
+  useWorkspaces().data?.find(({ id }) => id === workspaceId)?.name;
 
 /**
  * When an item was last saved in any project of the workspace, as it was when this was read. What the window saves

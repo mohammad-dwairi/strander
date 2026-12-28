@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { FOLDER, REMOTE, startEmpty } from "./codebase";
 import { reload } from "./reload";
 
@@ -97,14 +98,12 @@ describe("Git in the built app", () => {
     const id = newId();
     const name = `Workspace ${id}`;
     await call("create_workspace", { id, name });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     const projectId = newId();
     const details = { name: "Checkout", description: "" };
     await call("create_project", { workspaceId: id, id: projectId, details });
     await call("link_codebase", { workspaceId: id, projectId, id: newId() });
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click();
     const button = $("button[aria-label=Code]");
     await button.waitForDisplayed();
@@ -316,8 +315,8 @@ describe("Git in the built app", () => {
     ]);
 
     await reload();
-    // The choice of a workspace says that it is the new page.
-    await expect($("h1*=Choose a workspace")).toExist();
+    // The home page of the workspace says that it is the new page.
+    await expect($("main h1")).toExist();
     expect(await styleOf("body", "background-color")).toBe(
       "rgb(233, 234, 238)",
     );

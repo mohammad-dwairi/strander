@@ -159,7 +159,13 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
         let records = Records::new(data.path());
         let value = |record: Value| record;
         let workspaces = records.list_workspaces().await.unwrap();
-        assert_eq!(value(json!(workspaces)), projects()["workspaces"]);
+        let mut were = projects()["workspaces"].take();
+        for workspace in were.as_array_mut().unwrap() {
+            workspace["isPersonal"] = json!(false);
+        }
+        assert_eq!(value(json!(workspaces[1..])), were);
+        let mine = workspaces[0].id;
+        assert!(workspaces[0].is_personal);
         let projects_now = records.list_projects(workspace).await.unwrap();
         assert_eq!(value(json!(projects_now)), projects()["projects"]);
 
@@ -194,9 +200,10 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
                 assert_eq!(&whole[field], was, "{field}");
             }
         }
-        let own = records.list_items(workspace, None).await.unwrap();
+        assert_eq!(records.list_items(workspace, None).await, Ok(vec![]));
+        let own = records.list_items(mine, None).await.unwrap();
         assert_eq!(own[0].kind, ItemKind::Scratch);
-        let reminders = json!(records.list_reminders(workspace).await.unwrap());
+        let reminders = json!(records.list_reminders(mine).await.unwrap());
         assert_eq!(reminders[0]["doneAt"], CHANGED);
         assert_eq!(reminders[0]["details"]["text"], "Ask Lina");
         assert_eq!(
@@ -373,12 +380,12 @@ async fn should_put_the_projects_of_the_first_version_into_one_workspace() {
     let records = Records::new(data.path());
 
     let workspaces = records.list_workspaces().await.unwrap();
-    assert_eq!(workspaces.len(), 1);
-    assert_eq!(workspaces[0].name.as_str(), "My workspace");
+    assert_eq!(workspaces.len(), 2);
+    assert_eq!(workspaces[1].name.as_str(), "My workspace");
     // The workspace stays, also when the project it has the id of goes.
-    (records.delete_project(workspaces[0].id, id(1), 3).await).unwrap();
+    (records.delete_project(workspaces[1].id, id(1), 3).await).unwrap();
     assert_eq!(records.list_workspaces().await.as_ref(), Ok(&workspaces));
-    let left = records.list_projects(workspaces[0].id).await.unwrap();
+    let left = records.list_projects(workspaces[1].id).await.unwrap();
     assert_eq!((left.len(), left[0].revision), (1, 3));
     assert_eq!(left[0].details.description.as_str(), "Ship it");
 }
@@ -488,13 +495,13 @@ async fn should_name_the_scratches_that_had_the_first_line_of_their_text_and_lea
     );
     let records = Records::new(data.path());
 
-    let items = records.list_items(id(WORKSPACE), None).await.unwrap();
-
-    let titles: Vec<_> = items.iter().map(|item| item.title.as_str()).collect();
-    assert_eq!(titles, ["scratch1", "Holidays", "scratch2"]);
-    let first = records
-        .read_item(id(WORKSPACE), None, id(11))
-        .await
-        .unwrap();
+    let mine = records.list_workspaces().await.unwrap()[0].id;
+    let mut titles = Vec::new();
+    for workspace in [mine, id(WORKSPACE)] {
+        let items = records.list_items(workspace, None).await.unwrap();
+        titles.extend(items.iter().map(|item| item.title.as_str().to_owned()));
+    }
+    assert_eq!(titles, ["scratch1", "scratch2", "Holidays"]);
+    let first = records.read_item(mine, None, id(11)).await.unwrap();
     assert_eq!(json!(first.details.content)["text"], "One leader.");
 }

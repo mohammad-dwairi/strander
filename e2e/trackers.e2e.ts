@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -60,7 +61,6 @@ describe("a tracker in the built app", () => {
     await browser.setWindowSize(1440, 900);
     await call("create_workspace", { id: workspaceId, name: workspace });
     // With a second one there is a choice to make, also when no other test ran before.
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -110,7 +110,7 @@ describe("a tracker in the built app", () => {
       isLinked: true,
     });
     await reload();
-    await $("main").$(`button*=${workspace}`).click();
+    await enter(workspace);
     await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
   });
 

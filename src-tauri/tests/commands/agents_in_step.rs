@@ -26,6 +26,8 @@ enum Why {
     ReachesTheMac,
     /// The person alone lets an app in, answers it and sends it away.
     DecidesOnApps,
+    /// The person alone moves something into another project or workspace: it changes who can see it, and which apps can.
+    ChangesWhoSees,
     /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
@@ -36,7 +38,7 @@ enum Why {
 
 use Has::{Actions, Nothing};
 use Why::{
-    DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, RunsCode,
+    ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, RunsCode,
     SpeaksForThePerson, Workspace,
 };
 
@@ -44,6 +46,7 @@ const HAS: &[(&str, Has)] = &[
     ("add_comment", Actions(&["comment_on_ticket"])),
     ("add_criterion", Actions(&["add_criterion"])),
     ("add_review_comment", Actions(&["comment_on_pull_request"])),
+    ("allow_personal", Nothing(DecidesOnApps)),
     ("allow_pull_requests", Nothing(ReachesTheMac)),
     ("allow_worktrees", Nothing(ReachesTheMac)),
     ("answer_agent", Nothing(DecidesOnApps)),
@@ -147,6 +150,7 @@ const HAS: &[(&str, Has)] = &[
         "look_up_record",
         Actions(&["read_item", "read_tracker", "read_ticket"]),
     ),
+    ("move_elsewhere", Nothing(ChangesWhoSees)),
     ("move_folder", Actions(&["move"])),
     ("move_item", Actions(&["move"])),
     ("note_open", Nothing(IsOfThePage)),

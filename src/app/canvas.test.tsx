@@ -26,7 +26,13 @@ const dates = {
 };
 const id = (last: number) =>
   `0193b5e2-7c4a-7d3e-9f21-${last.toString().padStart(12, "0")}`;
-const acme = { id: id(1), revision: 1, name: "Acme", ...dates };
+const acme = {
+  id: id(1),
+  revision: 1,
+  name: "Personal",
+  isPersonal: true,
+  ...dates,
+};
 const checkout = {
   id: id(2),
   workspaceId: acme.id,

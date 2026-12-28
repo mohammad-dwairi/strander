@@ -250,11 +250,11 @@ pub enum PartState {
 }
 
 impl ItemKind {
-    /// Whether a project has items of this kind, or else a workspace itself.
-    pub(super) fn is_in(self, project: Option<Id>) -> bool {
+    /// Whether a project has items of this kind, or else a workspace itself, which is Personal or another one.
+    pub(super) fn is_in(self, project: Option<Id>, is_personal: bool) -> bool {
         match self {
             Self::Plan | Self::Document | Self::Canvas | Self::Page => true,
-            Self::Scratch => project.is_none(),
+            Self::Scratch => is_personal && project.is_none(),
         }
     }
 }

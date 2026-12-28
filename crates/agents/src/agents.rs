@@ -103,6 +103,14 @@ pub(crate) struct Connection {
     patience: Duration,
 }
 
+/// What the person has open, for one app.
+#[derive(Default)]
+struct OpenFor {
+    open: Option<OpenNow>,
+    /// Whether something is open that the app may not know of.
+    is_kept_back: bool,
+}
+
 /// Who asks for something by a connection: the app, or one of its agents.
 struct Caller {
     /// The session of it.
@@ -193,12 +201,17 @@ impl Agents {
         Ok(self.snapshot())
     }
 
-    /// Takes what the person says about an app that waits.
+    /// Takes what the person says about an app that waits, and whether it can use Personal too.
     ///
     /// # Errors
     ///
     /// Fails when it cannot be kept.
-    pub async fn decide(&self, app: AppName, is_allowed: bool) -> Result<AgentsState, AccessError> {
+    pub async fn decide(
+        &self,
+        app: AppName,
+        is_allowed: bool,
+        uses_personal: bool,
+    ) -> Result<AgentsState, AccessError> {
         self.start().await;
         let _changing = self.0.changing.lock().await;
         // Nobody is allowed who does not ask: the person decides about what they see.
@@ -211,6 +224,7 @@ impl Agents {
                     name,
                     allowed_at,
                     covers: COVERS,
+                    uses_personal,
                 });
             })
             .await?;
@@ -228,6 +242,28 @@ impl Agents {
                 .extend(decided.into_iter().map(|(connection, _)| connection));
         }
         drop(state);
+        self.changed();
+        Ok(self.snapshot())
+    }
+
+    /// Lets an app that is allowed use Personal, or keeps it from that. It holds for the next thing that the app asks for.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be kept.
+    pub async fn allow_personal(
+        &self,
+        app: &AppName,
+        uses_personal: bool,
+    ) -> Result<AgentsState, AccessError> {
+        self.start().await;
+        let _changing = self.0.changing.lock().await;
+        self.keep(|access| {
+            for allowed in access.allowed.iter_mut().filter(|one| one.name == *app) {
+                allowed.uses_personal = uses_personal;
+            }
+        })
+        .await?;
         self.changed();
         Ok(self.snapshot())
     }
@@ -291,6 +327,7 @@ impl Agents {
                 waiting.push(WaitingApp {
                     name: name.clone(),
                     covered: state.access.covered(name),
+                    used_personal: state.access.uses_personal(name),
                 });
             }
         }
@@ -363,7 +400,14 @@ impl Connection {
             return None;
         }
         let claims = self.agents.state().claims.by_ticket();
-        match actions::begin(&self.agents.0.records, &claims, folder).await {
+        match actions::begin(
+            &self.records(&self.app),
+            &claims,
+            folder,
+            self.uses_personal(),
+        )
+        .await
+        {
             Ok(beginning) => Some(beginning),
             Err(refusal) => {
                 log::warn!("An app got no overview at its start: {}", refusal.0);
@@ -401,17 +445,17 @@ impl Connection {
                 Ok(self.note(&caller, done))
             }
             action => {
-                let (open, claims) = {
-                    let state = self.agents.state();
-                    (state.open.clone(), state.claims.by_ticket())
-                };
+                let OpenFor { open, is_kept_back } = self.open().await;
+                let claims = self.agents.state().claims.by_ticket();
                 let around = Around {
                     open: open.as_ref(),
+                    is_kept_back,
+                    uses_personal: self.uses_personal(),
                     app: &self.app,
                     claims: &claims,
                     github: &self.agents.0.github,
                 };
-                let done = actions::run(&self.records(&caller), &around, action).await?;
+                let done = actions::run(&self.records(&caller.app), &around, action).await?;
                 for ticket in &done.finished {
                     if self.agents.state().claims.end(*ticket) {
                         self.agents.changed();
@@ -462,8 +506,8 @@ impl Connection {
     }
 
     async fn claim(&self, caller: &Caller, takes: ClaimTicket) -> Result<Done, Refusal> {
-        let records = self.records(caller);
-        let open = self.agents.state().open.clone();
+        let records = self.records(&caller.app);
+        let OpenFor { open, .. } = self.open().await;
         let (at, ticket) = actions::find_ticket(&records, open.as_ref(), &takes.ticket).await?;
         // The person can have moved it there, and then nobody has it any more.
         if actions::is_done(&records, at, ticket).await? {
@@ -485,8 +529,8 @@ impl Connection {
     }
 
     async fn release(&self, caller: &Caller, takes: ReleaseTicket) -> Result<Done, Refusal> {
-        let records = self.records(caller);
-        let open = self.agents.state().open.clone();
+        let records = self.records(&caller.app);
+        let OpenFor { open, .. } = self.open().await;
         let (at, ticket) = actions::find_ticket(&records, open.as_ref(), &takes.ticket).await?;
         let holder = self.agents.state().claims.holder(ticket).cloned();
         match holder {
@@ -504,8 +548,32 @@ impl Connection {
         Ok(done)
     }
 
-    fn records(&self, caller: &Caller) -> Records {
-        self.agents.0.records.for_app(caller.app.clone())
+    /// The records as whoever asks may see them. What the person says of Personal is about the app, whichever of its agents it is.
+    fn records(&self, by: &AppName) -> Records {
+        let records = self.agents.0.records.for_app(by.clone());
+        match self.uses_personal() {
+            true => records,
+            false => records.without_personal(),
+        }
+    }
+
+    fn uses_personal(&self) -> bool {
+        self.agents.state().access.uses_personal(&self.app)
+    }
+
+    /// What the person has open, when the app may know it.
+    async fn open(&self) -> OpenFor {
+        let open = self.agents.state().open.clone();
+        let Some(now) = &open else {
+            return OpenFor::default();
+        };
+        // Whatever is not among the workspaces that it is told of is kept back, also when these cannot be read.
+        let known = self.records(&self.app).list_workspaces().await;
+        let is_known = known.is_ok_and(|all| all.iter().any(|one| one.id == now.workspace_id));
+        OpenFor {
+            open: open.filter(|_| is_known),
+            is_kept_back: !is_known,
+        }
     }
 
     fn with_session(&self, caller: &Caller, change: impl FnOnce(&mut Session)) {
@@ -553,8 +621,8 @@ impl Connection {
         let summary = actions::text("summary", Some(&says.summary))?;
         let about = match &says.about {
             Some(about) => {
-                let open = self.agents.state().open.clone();
-                Some(actions::find_place(&self.records(caller), open.as_ref(), about).await?)
+                let OpenFor { open, .. } = self.open().await;
+                Some(actions::find_place(&self.records(&caller.app), open.as_ref(), about).await?)
             }
             None => None,
         };

@@ -21,6 +21,7 @@ import { useTrackers } from "../trackers/queries";
 import { errorWords } from "../words";
 import { useFoundFiles, useFoundRecords } from "./queries";
 import { iconOf } from "./results";
+import { useWorkspaceName } from "../workspaces/queries";
 
 /** How many files are listed. More letters find the others. */
 const FILES = 50;
@@ -85,13 +86,14 @@ export function LinkPicker({
   );
   const near = useNear(place);
   const projects = useProjects(workspaceId);
+  const workspaceName = useWorkspaceName(workspaceId);
 
   const placeOf = (record: FoundRecord) => {
     if (record.what.type === "project" || record.projectId === projectId)
       return undefined;
     return record.projectId
       ? projects.data?.find(({ id }) => id === record.projectId)?.details.name
-      : "Personal";
+      : workspaceName;
   };
   const { projects: found, items, tickets } = (looked && records.data) || {};
   const all = [found, items, tickets]

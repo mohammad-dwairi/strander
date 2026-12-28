@@ -179,7 +179,7 @@ pub(super) async fn move_record(records: &Records, takes: Move) -> Result<Done, 
         }
     } else {
         return Err(Refusal::new(
-            "There is no such item and no such folder there. A thing moves within its project, or within the personal space. change_ticket moves a ticket.",
+            "There is no such item and no such folder there. A thing moves within its project, or among what is in no project of its workspace. Only the person moves it to another one. change_ticket moves a ticket.",
         ));
     };
     Ok(Done::at(json!({ "moved": true }), about))
@@ -189,7 +189,7 @@ pub(super) async fn create_reminder(
     records: &Records,
     takes: CreateReminder,
 ) -> Result<Done, Refusal> {
-    let Place { workspace, .. } = place::place(records, None, Some(&takes.workspace)).await?;
+    let Place { workspace, .. } = place::personal(records).await?;
     // Of a full list the core lets go of one that is done, and an app deletes nothing.
     if records.list_reminders(workspace).await?.len() >= MOST_REMINDERS {
         return Err(RecordError::TooManyReminders.into());
@@ -208,7 +208,7 @@ pub(super) async fn change_reminder(
     records: &Records,
     takes: ChangeReminder,
 ) -> Result<Done, Refusal> {
-    let Place { workspace, .. } = place::place(records, None, Some(&takes.workspace)).await?;
+    let Place { workspace, .. } = place::personal(records).await?;
     let id = place::id("reminder", &takes.reminder)?;
     let reminder = (records.list_reminders(workspace).await?.into_iter())
         .find(|reminder| reminder.id == id)
@@ -455,7 +455,7 @@ pub(super) fn describe_folder(folder: &Folder) -> Value {
     json!({ "id": folder.id, "name": folder.name, "in": folder.parent_id, "place": folder.place, "revision": folder.revision })
 }
 
-/// The top level of a project, or of the personal space.
+/// The top level of a project, or of a workspace itself.
 async fn top_of(records: &Records, at: Place) -> Result<WorkPlace, Refusal> {
     let projects = records.list_projects(at.workspace).await?;
     let project = projects
@@ -464,7 +464,7 @@ async fn top_of(records: &Records, at: Place) -> Result<WorkPlace, Refusal> {
     Ok(WorkPlace {
         workspace_id: at.workspace,
         project_id: at.project,
-        place: project.map_or(ActivityOfPlace::Personal, |project| {
+        place: project.map_or(ActivityOfPlace::Workspace, |project| {
             ActivityOfPlace::Project {
                 id: project.id,
                 title: project.details.name.as_str().to_owned(),

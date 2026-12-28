@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-move-elsewhere"
+description = "Enables the move_elsewhere command without any pre-configured scope."
+commands.allow = ["move_elsewhere"]
+
+[[permission]]
+identifier = "deny-move-elsewhere"
+description = "Denies the move_elsewhere command without any pre-configured scope."
+commands.deny = ["move_elsewhere"]

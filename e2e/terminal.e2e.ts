@@ -1,5 +1,6 @@
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -57,10 +58,8 @@ describe("the terminal in the built app", () => {
     const id = newId();
     const name = `Workspace ${id}`;
     await call("create_workspace", { id, name });
-    // With a second one there is a choice to make.
-    await call("create_workspace", { id: newId(), name: "Another" });
     await reload();
-    await $("main").$(`button*=${name}`).click();
+    await enter(name);
     await $("button[aria-label=Terminal]").waitForDisplayed();
   });
 

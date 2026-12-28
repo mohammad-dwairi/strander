@@ -1,5 +1,6 @@
 import { $, $$, browser, expect } from "@wdio/globals";
 import { v7 as newId } from "uuid";
+import { enter } from "./enter";
 import { reload } from "./reload";
 
 interface Core {
@@ -28,8 +29,8 @@ const openKeymap = async () => {
 describe("the keyboard shortcuts in the built app", () => {
   const workspaceId = newId();
   const name = `Keys ${workspaceId}`;
-  const enter = async () => {
-    await $("main").$(`button*=${name}`).click();
+  const enterProject = async () => {
+    await enter(name);
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click();
     await $("nav[aria-label=Tabs]").waitForExist();
   };
@@ -38,7 +39,6 @@ describe("the keyboard shortcuts in the built app", () => {
     await browser.switchToWindow("main");
     const projectId = newId();
     await call("create_workspace", { id: workspaceId, name });
-    await call("create_workspace", { id: newId(), name: "Another" });
     await call("create_project", {
       workspaceId,
       id: projectId,
@@ -56,7 +56,7 @@ describe("the keyboard shortcuts in the built app", () => {
     });
     await browser.execute(() => localStorage.clear());
     await reload();
-    await enter();
+    await enterProject();
   });
 
   // The other files are to find the first keys again.
@@ -82,7 +82,7 @@ describe("the keyboard shortcuts in the built app", () => {
     await browser.keys(["Meta", "Shift", "y"]);
     await contents.waitForExist();
     await reload();
-    await enter();
+    await enterProject();
     await browser.keys(["Meta", "1"]);
     await expect(contents).toBeExisting();
     await browser.keys(["Meta", "Shift", "y"]);

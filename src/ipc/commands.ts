@@ -3,6 +3,7 @@ import type { Activity } from "./types/Activity";
 import type { ActivityIn } from "./types/ActivityIn";
 import type { AgentAccess } from "./types/AgentAccess";
 import type { AgentApp } from "./types/AgentApp";
+import type { AgentInPersonal } from "./types/AgentInPersonal";
 import type { AgentDecision } from "./types/AgentDecision";
 import type { AgentRef } from "./types/AgentRef";
 import type { AgentsSince } from "./types/AgentsSince";
@@ -53,6 +54,7 @@ import type { Folder } from "./types/Folder";
 import type { FolderChange } from "./types/FolderChange";
 import type { FolderDeletion } from "./types/FolderDeletion";
 import type { FolderMove } from "./types/FolderMove";
+import type { MoveElsewhere } from "./types/MoveElsewhere";
 import type { FolderSort } from "./types/FolderSort";
 import type { GitHubPlace } from "./types/GitHubPlace";
 import type { FoundFiles } from "./types/FoundFiles";
@@ -234,6 +236,7 @@ export interface Commands {
   /** What a link in a text names, or nothing when the workspace has no such record. */
   look_up_record: { args: RecordOfWorkspace; result: FoundRecord | null };
   move_folder: { args: FolderMove; result: null };
+  move_elsewhere: { args: MoveElsewhere; result: null };
   open_attachment: { args: OneAttachment; result: null };
   /** In one of these apps. */
   open_code_file: { args: CodeFileForApp; result: null };
@@ -307,6 +310,7 @@ export interface Commands {
   answer_agent: { args: Answer; result: null };
   decide_agent: { args: AgentDecision; result: AgentsState };
   dismiss_agent: { args: AgentRef; result: null };
+  allow_personal: { args: AgentInPersonal; result: AgentsState };
   forget_agent: { args: AgentApp; result: AgentsState };
   /** The last first. */
   list_activity: { args: ActivityIn; result: Activity[] };
@@ -391,6 +395,7 @@ export const commandNames = Object.keys({
   list_workspaces: true,
   look_up_record: true,
   move_folder: true,
+  move_elsewhere: true,
   move_item: true,
   open_attachment: true,
   open_terminal: true,
@@ -448,6 +453,7 @@ export const commandNames = Object.keys({
   answer_agent: true,
   decide_agent: true,
   dismiss_agent: true,
+  allow_personal: true,
   forget_agent: true,
   list_activity: true,
   note_open: true,
