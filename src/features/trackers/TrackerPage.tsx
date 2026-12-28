@@ -46,6 +46,8 @@ export interface TrackerPageProps {
   readonly onView: (change: Partial<TrackerView>) => void;
   readonly now: Date;
   readonly onOpenTab: (ticketId: string) => void;
+  /** Opens the tracker in another window too. */
+  readonly onOpenWindow: () => void;
   /** Asks for a new item, which starts with these. */
   readonly onNew: (properties: readonly TicketProperty[]) => void;
   readonly onDelete: (ticket: TicketSummary) => void;
@@ -76,6 +78,7 @@ export function TrackerPage({
   onView,
   now,
   onOpenTab,
+  onOpenWindow,
   onNew,
   onDelete,
   onDeleted,
@@ -218,6 +221,11 @@ export function TrackerPage({
             icon={<Icon name="pencil" />}
             name="Rename tracker…"
             onAction={() => setAsk({ do: "rename" })}
+          />
+          <MenuItem
+            icon={<Icon name="open" />}
+            name="Open in new window"
+            onAction={onOpenWindow}
           />
           {pins}
           <MenuLine />

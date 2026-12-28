@@ -8,12 +8,13 @@
 //! - The view stays at its one address, opens nothing, saves nothing and is granted no device.
 //! - It keeps nothing. All of it is gone once it stops.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt::Display;
 
 use strander_core::pages::{HEADERS, RUNNING_POLICY};
 use tauri::http::{Request, Response, StatusCode};
-use tauri::{Runtime, WebviewWindow};
+use tauri::{AppHandle, Runtime, WebviewWindow};
 use wry::dpi::{LogicalPosition, LogicalSize};
 use wry::{NewWindowResponse, PermissionResponse, Rect, WebView, WebViewBuilder};
 
@@ -53,18 +54,25 @@ impl Place {
 }
 
 thread_local! {
-    /// The view, on the main thread alone. One page runs at a time.
-    static VIEW: RefCell<Option<WebView>> = const { RefCell::new(None) };
-    /// Counts what was asked for, so that a page which was stopped before its lock was ready never starts.
-    static ASKED: Cell<u64> = const { Cell::new(0) };
+    /// The view of each window by its label, on the main thread alone. One page runs at a time in each.
+    static VIEWS: RefCell<HashMap<String, WebView>> = RefCell::default();
+    /// Counts what was asked for in each, so that a page which was stopped before its lock was ready never starts.
+    static ASKED: RefCell<HashMap<String, u64>> = RefCell::default();
 }
 
-fn next() -> u64 {
-    ASKED.set(ASKED.get() + 1);
-    ASKED.get()
+fn next(label: &str) -> u64 {
+    ASKED.with_borrow_mut(|asked| {
+        let count = asked.entry(label.to_owned()).or_default();
+        *count += 1;
+        *count
+    })
 }
 
-/// Runs a page in the place of the one before.
+fn is_last(label: &str, count: u64) -> bool {
+    ASKED.with_borrow(|asked| asked.get(label) == Some(&count))
+}
+
+/// Runs a page in the place of the one before in that window.
 ///
 /// # Errors
 ///
@@ -78,15 +86,16 @@ pub async fn run<R: Runtime>(
     let on = window.clone();
     window
         .run_on_main_thread(move || {
-            let asked = next();
-            end();
+            let label = on.label().to_owned();
+            let asked = next(&label);
+            end(&label);
             lock::ready(move |lock| {
                 let started = lock.and_then(|lock| {
-                    if ASKED.get() != asked {
+                    if !is_last(&label, asked) {
                         return Ok(());
                     }
                     let view = view(&on, file, place, &lock)?;
-                    VIEW.set(Some(view));
+                    VIEWS.with_borrow_mut(|views| views.insert(label, view));
                     Ok(())
                 });
                 let _ = answer.try_send(started);
@@ -106,9 +115,12 @@ pub async fn run<R: Runtime>(
 /// Fails when the window is gone.
 pub fn place<R: Runtime>(window: &WebviewWindow<R>, place: Option<Place>) -> tauri::Result<()> {
     let scale = window.scale_factor()?;
+    let label = window.label().to_owned();
     window.run_on_main_thread(move || {
-        VIEW.with_borrow(|view| {
-            let Some(view) = view else { return };
+        VIEWS.with_borrow(|views| {
+            let Some(view) = views.get(&label) else {
+                return;
+            };
             let placed = place.map_or(Ok(()), |place| view.set_bounds(place.on(scale)));
             if let Err(error) = placed.and_then(|()| view.set_visible(place.is_some())) {
                 log::warn!("A page that runs could not be placed: {error}");
@@ -117,21 +129,31 @@ pub fn place<R: Runtime>(window: &WebviewWindow<R>, place: Option<Place>) -> tau
     })
 }
 
-/// Ends the page that runs, if there is one.
+/// Ends the page that runs in the window, if there is one.
 ///
 /// # Errors
 ///
 /// Fails when the window is gone.
 pub fn stop<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
-    window.run_on_main_thread(|| {
-        next();
-        end();
+    let label = window.label().to_owned();
+    window.run_on_main_thread(move || {
+        next(&label);
+        end(&label);
     })
 }
 
+/// The same for a window that is gone.
+pub(crate) fn forget<R: Runtime>(app: &AppHandle<R>, label: &str) {
+    let label = label.to_owned();
+    let _ = app.run_on_main_thread(move || {
+        next(&label);
+        end(&label);
+    });
+}
+
 /// Ends the process of the view with it: code that never rests hears of no end, and would go on by itself.
-fn end() {
-    if let Some(view) = VIEW.take() {
+fn end(label: &str) {
+    if let Some(view) = VIEWS.with_borrow_mut(|views| views.remove(label)) {
         lock::end(&view);
     }
 }

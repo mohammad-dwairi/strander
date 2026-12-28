@@ -1,16 +1,17 @@
-//! What it means on a Mac to close the window: it goes out of sight, and Strander goes on. The page stays as it is, and so does
+//! What it means on a Mac to close the last window: it goes out of sight, and Strander goes on. The page stays as it is, and so does
 //! what runs in the terminals. A click on the icon in the Dock brings the window back, and only Quit ends the app.
 //!
-//! Elsewhere nothing would bring the window back, so there the app ends with it.
+//! Elsewhere nothing would bring the window back, so there the app ends with it. A window that is not the last one ends, see `windows.rs`.
 
+use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{bring_back, keep};
+pub(crate) use macos::{bring_back, close, keep};
 
-/// Whether the window is closed, and how it was before.
+/// Whether each window is closed, and how it was before, by its label.
 #[derive(Debug, Default)]
-struct Closing(Mutex<State>);
+struct Closing(Mutex<HashMap<String, State>>);
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum State {
@@ -33,8 +34,8 @@ enum Step {
 
 impl Closing {
     /// The person closes the window.
-    fn close(&self, is_full: bool) -> Step {
-        self.change(|state| match state {
+    fn close(&self, label: &str, is_full: bool) -> Step {
+        self.change(label, |state| match state {
             // Pressed twice.
             State::LeavesFullScreen => (state, Step::Nothing),
             _ if is_full => (State::LeavesFullScreen, Step::LeaveFullScreen),
@@ -43,16 +44,16 @@ impl Closing {
     }
 
     /// The window has left full screen, because it was closed or because the person wanted it so.
-    fn left_full_screen(&self) -> Step {
-        self.change(|state| match state {
+    fn left_full_screen(&self, label: &str) -> Step {
+        self.change(label, |state| match state {
             State::LeavesFullScreen => (State::Closed { was_full: true }, Step::Hide),
             _ => (state, Step::Nothing),
         })
     }
 
     /// The person wants the window back. Tells whether it filled the screen when they closed it.
-    fn open(&self) -> bool {
-        self.change(|state| {
+    fn open(&self, label: &str) -> bool {
+        self.change(label, |state| {
             let was_full = matches!(
                 state,
                 State::LeavesFullScreen | State::Closed { was_full: true }
@@ -61,8 +62,14 @@ impl Closing {
         })
     }
 
-    fn change<T>(&self, next: impl FnOnce(State) -> (State, T)) -> T {
-        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+    /// Whether the person closed the window.
+    fn is_closed(&self, label: &str) -> bool {
+        self.change(label, |state| (state, state != State::Open))
+    }
+
+    fn change<T>(&self, label: &str, next: impl FnOnce(State) -> (State, T)) -> T {
+        let mut states = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = states.entry(label.to_owned()).or_default();
         let (after, answer) = next(*state);
         *state = after;
         answer
@@ -76,34 +83,26 @@ mod macos {
     use block2::RcBlock;
     use objc2_app_kit::{NSWindow, NSWindowDidExitFullScreenNotification};
     use objc2_foundation::{NSNotification, NSNotificationCenter};
-    use tauri::{AppHandle, Manager, Runtime, WebviewWindow, WindowEvent};
+    use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
     use super::{Closing, Step};
-    use crate::window::MAIN;
-
-    /// Keeps the window when the person closes it.
+    /// Has the window hidden once it left full screen because the person closed it.
     ///
     /// # Errors
     ///
     /// Fails when the window is gone.
     pub(crate) fn keep<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
         window.manage(Closing::default());
-        let closed = window.clone();
-        window.on_window_event(move |event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let is_full = closed.is_fullscreen().unwrap_or_default();
-                take(&closed, &closed.state::<Closing>().close(is_full));
-            }
-        });
-
         let left = window.clone();
         window.with_webview(move |webview| {
             let block = RcBlock::new(move |_: NonNull<NSNotification>| {
                 let left = left.clone();
                 // Once everybody else who is told of it has done their part.
                 tauri::async_runtime::spawn(async move {
-                    take(&left, &left.state::<Closing>().left_full_screen());
+                    take(
+                        &left,
+                        &left.state::<Closing>().left_full_screen(left.label()),
+                    );
                 });
             });
             // SAFETY: Tauri gives its window, which lives as long as the app, and calls this on the main thread, on which the
@@ -120,12 +119,35 @@ mod macos {
         })
     }
 
-    /// Shows the window again as it was, also one that is in the Dock.
+    /// Hides the last window, because the person closes it.
+    pub(crate) fn close<R: Runtime>(window: &WebviewWindow<R>) {
+        let is_full = window.is_fullscreen().unwrap_or_default();
+        take(
+            window,
+            &window.state::<Closing>().close(window.label(), is_full),
+        );
+    }
+
+    /// Shows the closed window again as it was, or one that is in the Dock when all of them are.
     pub(crate) fn bring_back<R: Runtime>(app: &AppHandle<R>) {
-        let Some(window) = app.get_webview_window(MAIN) else {
-            return;
+        let windows = app.webview_windows();
+        let closing = app.state::<Closing>();
+        let is_seen = |window: &&WebviewWindow<R>| {
+            window.is_visible().unwrap_or_default() && !window.is_minimized().unwrap_or_default()
         };
-        let was_full = window.state::<Closing>().open();
+        let closed = windows
+            .values()
+            .find(|window| closing.is_closed(window.label()));
+        let window = match closed {
+            Some(window) => window,
+            // The Mac brings them to the front by itself.
+            None if windows.values().any(|window| is_seen(&window)) => return,
+            None => match windows.values().next() {
+                Some(window) => window,
+                None => return,
+            },
+        };
+        let was_full = closing.open(window.label());
         let shown = window
             .unminimize()
             .and_then(|()| window.show())
@@ -163,8 +185,10 @@ mod tests {
         let closing = Closing::default();
 
         for _ in 0..2 {
-            assert_eq!(closing.close(false), Step::Hide);
-            assert!(!closing.open());
+            assert_eq!(closing.close("main", false), Step::Hide);
+            assert!(closing.is_closed("main") && !closing.is_closed("window-2"));
+            assert!(!closing.open("main"));
+            assert!(!closing.is_closed("main"));
         }
     }
 
@@ -172,26 +196,26 @@ mod tests {
     fn should_leave_full_screen_before_it_hides_and_come_back_to_it() {
         let closing = Closing::default();
 
-        assert_eq!(closing.close(true), Step::LeaveFullScreen);
-        assert_eq!(closing.close(false), Step::Nothing, "pressed twice");
-        assert_eq!(closing.left_full_screen(), Step::Hide);
-        assert!(closing.open());
+        assert_eq!(closing.close("main", true), Step::LeaveFullScreen);
+        assert_eq!(closing.close("main", false), Step::Nothing, "pressed twice");
+        assert_eq!(closing.left_full_screen("main"), Step::Hide);
+        assert!(closing.open("main"));
 
-        assert_eq!(closing.close(false), Step::Hide);
-        assert!(!closing.open(), "it was not full this time");
+        assert_eq!(closing.close("main", false), Step::Hide);
+        assert!(!closing.open("main"), "it was not full this time");
     }
 
     #[test]
     fn should_stay_when_it_only_leaves_full_screen() {
-        assert_eq!(Closing::default().left_full_screen(), Step::Nothing);
+        assert_eq!(Closing::default().left_full_screen("main"), Step::Nothing);
     }
 
     #[test]
     fn should_stay_when_it_is_wanted_back_while_it_leaves_full_screen() {
         let closing = Closing::default();
-        closing.close(true);
+        closing.close("main", true);
 
-        assert!(closing.open());
-        assert_eq!(closing.left_full_screen(), Step::Nothing);
+        assert!(closing.open("main"));
+        assert_eq!(closing.left_full_screen("main"), Step::Nothing);
     }
 }

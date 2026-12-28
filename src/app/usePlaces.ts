@@ -10,6 +10,7 @@ import {
   withLine,
   without,
 } from "./history";
+import type { WindowStart } from "../ipc/types/WindowStart";
 import { keepIds, keptIds } from "./keptIds";
 
 /** What a project, or the workspace itself, has open. It stays while the person is in another project. */
@@ -33,14 +34,34 @@ const keyOf = (workspaceId: string) => `open-projects-${workspaceId}`;
 /** What was open in a workspace when the person went to another one. */
 interface Kept {
   readonly projectId?: string;
+  readonly projectIds: readonly string[];
   readonly places: Readonly<Record<string, Place>>;
   readonly history: History;
 }
 
-/** Keeps what is open in each workspace until Strander quits. */
-export function createKeptPlaces() {
-  const all = new Map<string, Kept>();
+/** A window that begins somewhere has that open and nothing else. */
+function keptAt({ projectId: project, tabId }: WindowStart): Kept {
+  const projectId = project ?? undefined;
+  const itemId = tabId ?? undefined;
   return {
+    projectId,
+    projectIds: projectId ? [projectId] : [],
+    places: itemId
+      ? { [projectId ?? WORKSPACE]: withItem(nowhere, itemId) }
+      : {},
+    history: historyFrom({ projectId, itemId }),
+  };
+}
+
+/**
+ * Keeps what is open in each workspace until Strander quits. A window that was opened beside another one has a `start`. It
+ * keeps nothing for the next launch, which opens the first window alone.
+ */
+export function createKeptPlaces(start?: WindowStart) {
+  const all = new Map<string, Kept>();
+  if (start) all.set(start.workspaceId, keptAt(start));
+  return {
+    isBeside: start !== undefined,
     of: (workspaceId: string) => all.get(workspaceId),
     keep: (workspaceId: string, kept: Kept) => void all.set(workspaceId, kept),
   };
@@ -64,7 +85,7 @@ export function usePlaces(
     firstId ? undefined : before?.projectId,
   );
   const [projectIds, setProjectIds] = useState(() =>
-    keptIds(keyOf(workspaceId)),
+    all.isBeside ? (before?.projectIds ?? []) : keptIds(keyOf(workspaceId)),
   );
   const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() => {
     const { [WORKSPACE]: own = nowhere, ...others } = before?.places ?? {};
@@ -79,8 +100,8 @@ export function usePlaces(
   if (!isSamePlace(history.stops[history.at], here))
     setHistory(goneTo(history, here));
   useEffect(
-    () => all.keep(workspaceId, { projectId, places, history }),
-    [all, workspaceId, projectId, places, history],
+    () => all.keep(workspaceId, { projectId, projectIds, places, history }),
+    [all, workspaceId, projectId, projectIds, places, history],
   );
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => ({
@@ -89,7 +110,7 @@ export function usePlaces(
     }));
   const keep = (ids: readonly string[]) => {
     setProjectIds(ids);
-    keepIds(keyOf(workspaceId), ids);
+    if (!all.isBeside) keepIds(keyOf(workspaceId), ids);
   };
   /** Shows a project, in a tab at the end when it has none yet, or the workspace itself. */
   const show = (project?: string) => {

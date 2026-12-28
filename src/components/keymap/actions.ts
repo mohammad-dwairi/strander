@@ -91,6 +91,11 @@ export const groups = [
         repeats: true,
       },
       closeProject: { name: "Close project", in: everywhere, keys: [] },
+      openWindow: {
+        name: "Open in new window",
+        in: everywhere,
+        keys: ["⇧F4"],
+      },
     },
   },
   {
