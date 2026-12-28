@@ -787,10 +787,21 @@ async fn should_make_a_page_and_change_a_part_of_it() {
     assert_eq!(found["found"][0]["id"], made["id"]);
 
     // What would not work is refused with the reason, so that the app does not take it for done.
-    for html in ["<script>go()</script>", "<IFRAME src=x>", "<link href=x>"] {
+    for html in [
+        "<script>go()</script>",
+        "<p><IFRAME src=x>",
+        "<link href=x>",
+    ] {
         let (is_done, text) = call(&app, "create_page", page(html)).await;
         assert!(!is_done && text.contains("A page"), "{text}");
     }
+    // With code goes what is seen before it runs.
+    done(
+        &app,
+        "create_page",
+        page("<p id=a>1</p><script>a.append(2)</script>"),
+    )
+    .await;
 }
 
 #[tokio::test]

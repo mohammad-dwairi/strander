@@ -16,6 +16,7 @@ pub mod git;
 pub mod github;
 pub mod items;
 pub mod logging;
+pub mod pages;
 pub mod pins;
 pub mod projects;
 pub mod reminders;
@@ -63,6 +64,9 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         codebases::write_code_file,
         copies::print_copy,
         copies::save_copy,
+        pages::run_page,
+        pages::place_page,
+        pages::stop_page,
         folders::change_folder,
         folders::create_folder,
         folders::delete_folder,

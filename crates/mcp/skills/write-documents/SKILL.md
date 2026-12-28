@@ -68,8 +68,11 @@ page in it with a link that stands alone: they cannot write in a page, only you 
    - what matters: var(--accent). Several things in a chart: var(--graph-blue), and -yellow, -purple, -green, -orange, -cyan
    - better and worse: var(--text-added) and var(--text-removed), with a word beside them and not by the color alone
    - typefaces: var(--font-display) for a large number or a title, var(--font-code) for code
-3. A page is sealed. There is no code, so what opens is a <details>. Nothing is loaded, so a picture is SVG in the page or a data:
-   address, and there is no <link>, no @import and no <iframe>. A link in it leads nowhere: put links into the document around it.
+3. A page is sealed. What opens and closes is a <details>. Nothing is loaded, so a picture is SVG in the page or a data: address, and
+   there is no <link>, no @import and no <iframe>. A link in it leads nowhere: put links into the document around it.
+   Code in one <script> runs only in the tab of the page, once the person presses Run. Before that, and in a document, the page is
+   a still picture, so write into the HTML what is to be seen then. Take code only for what the reader changes, such as a slider
+   for a number, and never to draw what stands still. It reaches no network, keeps nothing and has no eval, no alert and no clipboard.
 4. Let it fit a narrow window and a wide one: flex-wrap or repeat(auto-fit, minmax(240px, 1fr)), a viewBox for each SVG, no fixed
    width. Give each SVG role="img" and an aria-label that says what it shows.
 5. Begin with what the reader should take away, and leave out what decorates: no gradients, no row of equal cards, no emoji.

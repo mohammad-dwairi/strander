@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-run-page"
+description = "Enables the run_page command without any pre-configured scope."
+commands.allow = ["run_page"]
+
+[[permission]]
+identifier = "deny-run-page"
+description = "Denies the run_page command without any pre-configured scope."
+commands.deny = ["run_page"]

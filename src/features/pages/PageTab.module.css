@@ -1,4 +1,6 @@
 .page {
+  display: flex;
+  flex-direction: column;
   height: 100%;
 }
 
@@ -13,4 +15,34 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+/* Says that the page has code, and runs or stops it. */
+.code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+}
+
+.shown,
+.running {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shown > :last-child,
+.running > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* What the system draws above the window has no round corners, so it ends above those of the panel. */
+.shown > .running {
+  margin-bottom: 10px;
 }
