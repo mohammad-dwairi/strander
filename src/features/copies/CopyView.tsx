@@ -256,7 +256,11 @@ export function CopyView({ title, text, onClose }: CopyViewProps) {
             aria-label="The copy"
             className={styles.desk}
           >
-            <article ref={sheet} className={styles.sheet}>
+            <article
+              ref={sheet}
+              data-on-paper={format === "pdf" || undefined}
+              className={styles.sheet}
+            >
               <h1 className={styles.heading}>{title}</h1>
               <LiveContext value={drawn}>
                 {tree === "refused" ? (

@@ -151,6 +151,13 @@
   padding: 48px 40px 72px;
 }
 
+/* As wide as the text on A4, also in print, so that every line ends where it does here. A smaller paper gets all of it smaller. */
+.desk > .sheet[data-on-paper] {
+  box-sizing: content-box;
+  width: 656px;
+  max-width: none;
+}
+
 .heading {
   margin: 0 0 24px;
   color: var(--text-strong);
@@ -231,7 +238,6 @@
   }
 
   .desk > .sheet {
-    max-width: none;
     padding: 0;
     print-color-adjust: exact;
   }
