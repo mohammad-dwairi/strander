@@ -64,6 +64,8 @@ export interface CodePanelProps {
   readonly onDelete: (targets: readonly CodeTarget[]) => void;
   /** The folder that was created last, or what got its name last, which comes into sight and is selected. */
   readonly newEntry?: { readonly path: string };
+  /** Whether the person is asked about a row, over the window. */
+  readonly isAsking: boolean;
   /** The ways of the folders that are open in each codebase. */
   readonly openFolders: Readonly<Record<string, ReadonlySet<string>>>;
   readonly onOpenFolders: (
@@ -97,6 +99,7 @@ export function CodePanel({
   onRename,
   onDelete,
   newEntry,
+  isAsking,
   openFolders,
   onOpenFolders,
   onLink,
@@ -229,6 +232,7 @@ export function CodePanel({
           onRename={onRename}
           onDelete={onDelete}
           newEntry={newEntry}
+          isAsking={isAsking}
           open={openFolders[codebase.id] ?? NONE}
           onOpenFolders={(change) => onOpenFolders(codebase.id, change)}
           asked={asked}
@@ -266,6 +270,7 @@ interface FilesProps {
   readonly onRename: CodePanelProps["onRename"];
   readonly onDelete: CodePanelProps["onDelete"];
   readonly newEntry: CodePanelProps["newEntry"];
+  readonly isAsking: boolean;
   readonly open: ReadonlySet<string>;
   readonly onOpenFolders: (
     change: (open: ReadonlySet<string>) => ReadonlySet<string>,
@@ -297,6 +302,7 @@ function Files({
   onRename,
   onDelete,
   newEntry,
+  isAsking,
   open,
   onOpenFolders,
   asked,
@@ -351,7 +357,8 @@ function Files({
   // When the row with the focus is gone, what it became has it, or the one that stands there now. So the keys go on.
   useEffect(() => {
     const before = focused.current;
-    if (!before || !data) return;
+    // A question that is open has the focus, and gives it back when it closes.
+    if (!before || !data || isAsking) return;
     const now = inSight(rows);
     const at = now.indexOf(before.path);
     if (at >= 0) return void (before.at = at);
@@ -360,14 +367,16 @@ function Files({
       now[Math.min(before.at, now.length - 1)];
     focused.current = undefined;
     if (next === undefined) return;
-    requestAnimationFrame(() => {
+    const goOn = () => {
       const { activeElement, body } = document;
       if (activeElement !== body && activeElement !== list.current) return;
       flushSync(() => setSelected(new Set([next])));
       list.current
         ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(next)}"]`)
         ?.focus();
-    });
+    };
+    // It gives the focus back in the next frame, so the row takes it after that.
+    requestAnimationFrame(() => requestAnimationFrame(goOn));
   });
   useEffect(() => {
     const box = list.current;
@@ -464,15 +473,19 @@ function Files({
         }}
         onFocusCapture={({ target }) => {
           const path = rowOf(target)?.id;
-          focused.current =
-            path === undefined
-              ? undefined
-              : { path, at: inSight(rows).indexOf(path) };
+          if (path === undefined) return;
+          const at = inSight(rows).indexOf(path);
+          // A row that is about to go can get the focus back once more. It is known where that one stood.
+          focused.current = {
+            path,
+            at: at < 0 ? (focused.current?.at ?? 0) : at,
+          };
         }}
-        onBlurCapture={({ relatedTarget }) => {
-          // A menu and a dialog give the focus back. Another view keeps it.
+        onBlurCapture={({ currentTarget, relatedTarget }) => {
+          // The list itself takes the focus when a row goes, and a menu and a dialog give it back. Another view keeps it.
           if (
             relatedTarget &&
+            !currentTarget.contains(relatedTarget) &&
             !relatedTarget.closest("[role=dialog], [role=menu]")
           )
             focused.current = undefined;

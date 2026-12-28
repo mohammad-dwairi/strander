@@ -10,6 +10,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { v7 as newId } from "uuid";
+import { afterFocusReturns } from "../components/afterFocusReturns";
 import { Banner } from "../components/Banner";
 import { dropRepeatedClick } from "../components/dropRepeatedClick";
 import { showProjectColour } from "../components/appearance";
@@ -1627,6 +1628,9 @@ export function Frame({
                 onRename={setRenamedCode}
                 onDelete={setDeletedCode}
                 newEntry={newEntry}
+                isAsking={
+                  renamedCode !== undefined || deletedCode !== undefined
+                }
                 openFolders={openFolders}
                 onOpenFolders={changeFolders}
                 onLink={() => setDialog("link-codebase")}
@@ -1997,12 +2001,7 @@ export function Frame({
               return setNewEntry({ path });
             }
             openFile(path);
-            // The dialog gives the focus back to the row in the next frame, so the file takes it after that.
-            requestAnimationFrame(() =>
-              requestAnimationFrame(
-                () => void codeFiles.goTo(codebasePlace, path),
-              ),
-            );
+            afterFocusReturns(() => void codeFiles.goTo(codebasePlace, path));
           }}
           onClose={() => setNewCode(undefined)}
         />
