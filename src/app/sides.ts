@@ -17,6 +17,33 @@ export interface Place {
   readonly isHome?: boolean;
 }
 
+/** The texts of a list that was read, and none when it is no list. */
+export const textsIn = (list: unknown): readonly string[] =>
+  Array.isArray(list) ? list.filter((text) => typeof text === "string") : [];
+
+function sideFrom(read: unknown): Side | undefined {
+  if (typeof read !== "object" || read === null) return undefined;
+  const { tabs: list, itemId } = read as Partial<Record<keyof Side, unknown>>;
+  const tabs = textsIn(list);
+  return { tabs, itemId: tabs.find((id) => id === itemId) };
+}
+
+/** What a launch before this one kept, or nothing when it is no place. */
+export function placeFrom(read: unknown): Place | undefined {
+  if (typeof read !== "object" || read === null) return undefined;
+  const { sides, at, isHome } = read as Partial<Record<keyof Place, unknown>>;
+  if (!Array.isArray(sides)) return undefined;
+  const [first, second] = sides.map(sideFrom);
+  if (!first) return undefined;
+  // The second side has no home page.
+  const hasSecond = second?.itemId !== undefined;
+  return {
+    sides: hasSecond ? [first, second] : [first],
+    at: hasSecond && at === 1 ? 1 : 0,
+    isHome: isHome === true,
+  };
+}
+
 export const nowhere: Place = { sides: [{ tabs: [] }], at: 0 };
 
 const inUse = ({ sides, at }: Place) => sides[at]!;

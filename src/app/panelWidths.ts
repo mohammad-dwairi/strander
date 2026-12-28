@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  keepOfWindow,
-  readOfWindowOrFirst,
-} from "../components/windowStorage";
+import { keepOfWindow, readOfWindowOrFirst } from "../components/windowStorage";
 
 /** The narrowest and the widest a panel at a side can be made. In a narrow window it is drawn narrower than it was made. */
 const NARROWEST = 220;
@@ -15,24 +12,24 @@ const HIGHEST = 1200;
 const HIDDEN = "hidden";
 const shownKeyOf = (panel: string) => `shown-${panel}`;
 
+type Panel =
+  | "contents"
+  | "trackers"
+  | "code"
+  | "commit"
+  | "pull-requests"
+  | "activity"
+  | "work";
+
+export const keepPanelShown = (panel: Panel, isShown: boolean) =>
+  keepOfWindow(shownKeyOf(panel), isShown ? "shown" : HIDDEN);
+
 /**
- * Whether the person has a panel open in this window. Until they show or hide it, it is as in the first window, or as `first` says. In a window that
- * begins with it open or hidden, `start` says which.
+ * Whether the person has a panel open in this window. Until they show or hide it, it is as in the first window, or as
+ * `first` says.
  */
-export function usePanelShown(
-  panel:
-    | "contents"
-    | "trackers"
-    | "code"
-    | "commit"
-    | "pull-requests"
-    | "activity"
-    | "work",
-  first = true,
-  start?: boolean,
-) {
+export function usePanelShown(panel: Panel, first = true) {
   const [isShown, setShown] = useState(() => {
-    if (start !== undefined) return start;
     const kept = readOfWindowOrFirst(shownKeyOf(panel));
     return kept ? kept !== HIDDEN : first;
   });
@@ -40,7 +37,7 @@ export function usePanelShown(
     isShown,
     (isShown: boolean) => {
       setShown(isShown);
-      keepOfWindow(shownKeyOf(panel), isShown ? "shown" : HIDDEN);
+      keepPanelShown(panel, isShown);
     },
   ] as const;
 }

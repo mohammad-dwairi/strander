@@ -7,19 +7,25 @@ import type { Codebase } from "../../ipc/types/Codebase";
 
 const keyOf = (projectId: string) => `open-codebase-${projectId}`;
 
+export const keepOpenCodebase = (projectId: string, id: string) =>
+  keepOfWindow(keyOf(projectId), id);
+
 /**
  * The codebase that is open in a project, of the ones that are linked to it, also at the next launch. What is kept is read
- * once, so that another window changes nothing in this one. `first` has the ones that the window begins with.
+ * once, so that another window changes nothing in this one.
  */
 export function useOpenCodebase(
   codebases: readonly Codebase[] | undefined,
   projectId?: string,
-  first: Readonly<Record<string, string>> = {},
 ) {
-  const [chosen, setChosen] =
-    useState<Readonly<Record<string, string | undefined>>>(first);
+  const [chosen, setChosen] = useState<
+    Readonly<Record<string, string | undefined>>
+  >({});
   if (projectId && !(projectId in chosen))
-    setChosen({ ...chosen, [projectId]: readOfWindowOrFirst(keyOf(projectId)) });
+    setChosen({
+      ...chosen,
+      [projectId]: readOfWindowOrFirst(keyOf(projectId)),
+    });
   const id = projectId && chosen[projectId];
   return {
     codebase: codebases?.find((one) => one.id === id) ?? codebases?.[0],
@@ -27,7 +33,7 @@ export function useOpenCodebase(
     open(id: string, of = projectId) {
       if (!of) return;
       setChosen((chosen) => ({ ...chosen, [of]: id }));
-      keepOfWindow(keyOf(of), id);
+      keepOpenCodebase(of, id);
     },
   };
 }

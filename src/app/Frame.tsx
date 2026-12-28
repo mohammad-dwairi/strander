@@ -170,8 +170,6 @@ export interface FrameProps {
   readonly codeFiles: CodeFiles;
   readonly ticketWritings: TicketWritings;
   readonly terminals: Terminals;
-  /** Where the window begins, when it was opened beside another one. */
-  readonly start?: WindowStart;
   /** Goes to another workspace, and there to an item of the workspace itself. */
   readonly onWorkspace: (id: string, itemId?: string) => void;
 }
@@ -201,13 +199,6 @@ const noPanels: Panels = {
   isGit: false,
 };
 
-/** The codebase that a window begins with, by its project. */
-function firstCodebase(start?: WindowStart) {
-  const id =
-    start?.codebaseId ?? codeTabAt(start?.tabId ?? undefined)?.codebaseId;
-  return start?.projectId && id ? { [start.projectId]: id } : undefined;
-}
-
 /** How many projects the title bar offers. All of them are on a page of their own. */
 const RECENT = 6;
 
@@ -224,7 +215,6 @@ export function Frame({
   codeFiles,
   ticketWritings,
   terminals,
-  start,
   onWorkspace,
 }: FrameProps) {
   const projects = useProjects(workspace.id);
@@ -263,31 +253,11 @@ export function Frame({
     Readonly<Record<number, string | undefined>>
   >({});
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
-  // A window for a codebase begins with its files, and one for a tracker with all the room for its board.
-  const startsWithCode = start?.codebaseId != null;
-  const isPlain = startsWithCode || trackerTabAt(start?.tabId ?? undefined);
-  const begins = isPlain ? false : undefined;
-  const [isContentsShown, setContentsShown] = usePanelShown(
-    "contents",
-    true,
-    begins,
-  );
-  const [isTrackersOpen, setTrackersOpen] = usePanelShown(
-    "trackers",
-    false,
-    begins,
-  );
-  const [isCodeOpen, setCodeOpen] = usePanelShown(
-    "code",
-    false,
-    startsWithCode || begins,
-  );
-  const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false, begins);
-  const [isPullsOpen, setPullsOpen] = usePanelShown(
-    "pull-requests",
-    false,
-    begins,
-  );
+  const [isContentsShown, setContentsShown] = usePanelShown("contents", true);
+  const [isTrackersOpen, setTrackersOpen] = usePanelShown("trackers", false);
+  const [isCodeOpen, setCodeOpen] = usePanelShown("code", false);
+  const [isCommitOpen, setCommitOpen] = usePanelShown("commit", false);
+  const [isPullsOpen, setPullsOpen] = usePanelShown("pull-requests", false);
   /** The commits that are being prepared, by their codebases. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, CommitDraft>>>(
     {},
@@ -356,7 +326,6 @@ export function Frame({
   const { codebase, open: openCodebase } = useOpenCodebase(
     codebases.data,
     project?.id,
-    firstCodebase(start),
   );
   const codebaseOf = (id: string) =>
     codebases.data?.find((one) => one.id === codeTabAt(id)?.codebaseId);
@@ -1054,7 +1023,7 @@ export function Frame({
     };
   }, [title]);
 
-  // Another window can delete the project that is on screen here.
+  // Another window can delete the project that is on screen here, and it can be gone since the last launch.
   const seenId = useRef<string>(undefined);
   const leaveDeleted = useEffectEvent((id: string) => {
     writings.drop(id);
@@ -1065,11 +1034,12 @@ export function Frame({
   const isRead = projects.data !== undefined;
   const wantedId = places.projectId;
   const isThere = project !== undefined;
+  const wasOpen = places.wasOpen(wantedId);
   useEffect(() => {
     if (isThere) seenId.current = wantedId;
-    else if (isRead && wantedId && seenId.current === wantedId)
+    else if (isRead && wantedId && (seenId.current === wantedId || wasOpen))
       leaveDeleted(wantedId);
-  }, [isRead, isThere, wantedId]);
+  }, [isRead, isThere, wantedId, wasOpen]);
 
   const codebaseId = codebase?.id;
   const startName = codebase && codebaseName(codebase);

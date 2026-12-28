@@ -2,10 +2,10 @@
 const FIRST = "main";
 
 /** The label of this window, which stands in the address of its page when there are several, and else is that of the first. */
-const label = () =>
+export const windowLabel = () =>
   new URLSearchParams(window.location.search).get("window") ?? FIRST;
 
-const prefix = () => (label() === FIRST ? "" : `${label()}/`);
+const prefix = () => (windowLabel() === FIRST ? "" : `${windowLabel()}/`);
 
 /** What this window kept for itself on this Mac, such as what is open in it. */
 export function readOfWindow(key: string) {
@@ -35,7 +35,7 @@ export function keepOfWindow(key: string, value: string) {
 }
 
 /** Forgets what a window kept that had the label of this one before. */
-export function beginWindow() {
+export function beginStorage() {
   const own = prefix();
   if (!own) return;
   try {

@@ -1,5 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -153,7 +154,11 @@ afterEach(() => {
 
 const title = () => screen.queryByRole("heading", { level: 1 })?.textContent;
 const beginAt = (start: Record<string, string>) =>
-  history.replaceState(null, "", `/?${new URLSearchParams(start).toString()}`);
+  history.replaceState(
+    null,
+    "",
+    `/?${new URLSearchParams({ window: "window-2", ...start }).toString()}`,
+  );
 /** Shows the window beside another one, with a project. */
 async function showBeside() {
   beginAt({ workspace: acme.id, project: checkout.id });
@@ -162,9 +167,9 @@ async function showBeside() {
 }
 
 describe("a window that was opened beside another one", () => {
-  it("should begin in its project, and keep nothing for the next launch", async () => {
-    const key = `open-projects-${acme.id}`;
-    localStorage.setItem(key, JSON.stringify([garden.id]));
+  it("should begin in its project, and change nothing of what the first one has open", async () => {
+    const key = `open-in-${acme.id}`;
+    localStorage.setItem(key, JSON.stringify({ projectIds: [garden.id] }));
 
     await showBeside();
 
@@ -172,7 +177,9 @@ describe("a window that was opened beside another one", () => {
     expect(screen.queryByRole("navigation", { name: "Open projects" })).toBe(
       null,
     );
-    expect(localStorage.getItem(key)).toBe(JSON.stringify([garden.id]));
+    expect(localStorage.getItem(key)).toBe(
+      JSON.stringify({ projectIds: [garden.id] }),
+    );
   });
 
   it("should begin with the files of its codebase, and change nothing in the others", async () => {
@@ -182,8 +189,10 @@ describe("a window that was opened beside another one", () => {
     const code = await screen.findByRole("region", { name: "Code" });
     expect(await within(code).findByText("docs")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Contents" })).toBe(null);
-    const kept = Object.values({ ...localStorage });
-    expect(kept.filter((one) => String(one).includes(docs.id))).toEqual([]);
+    const kept = Object.entries({ ...localStorage })
+      .filter(([, value]) => String(value).includes(docs.id))
+      .map(([key]) => key);
+    expect(kept).toEqual([`window-2/open-codebase-${checkout.id}`]);
   });
 
   it("should begin with its tracker, with all the room for the board", async () => {
@@ -238,6 +247,86 @@ describe("a window that was opened beside another one", () => {
     tell({ changes: 1 });
 
     await waitFor(() => expect(document.title).toBe("Home"));
+  });
+});
+
+describe("the next launch", () => {
+  const tracker = trackerTabId({ trackerId: payments.id });
+  const launch = (address: string) => {
+    cleanup();
+    history.replaceState(null, "", address);
+    render(<App />);
+  };
+  const tabs = () =>
+    within(screen.getByRole("main"))
+      .queryAllByRole("button", { name: /^Close / })
+      .map((button) => button.getAttribute("aria-label"));
+
+  it("should bring a window back with its project, its tabs and its panels", async () => {
+    beginAt({
+      workspace: acme.id,
+      project: checkout.id,
+      tab: tracker,
+    });
+    render(<App />);
+    await waitFor(() => expect(title()).toBe("Payments"));
+
+    launch("/?window=window-2&again=yes");
+    await waitFor(() => expect(title()).toBe("Payments"));
+    expect(document.title).toBe("Checkout speed – Payments");
+    expect(screen.queryByRole("region", { name: "Contents" })).toBe(null);
+
+    // One alone begins with Home, and has the same open there.
+    launch("/?window=window-2");
+    const list = await screen.findByRole("listbox", { name: "Projects" });
+    expect(document.title).toBe("Home");
+    await user.click(
+      within(list).getByRole("option", { name: "Checkout speed" }),
+    );
+    await waitFor(() => expect(title()).toBe("Payments"));
+
+    // Another window that gets its label has nothing of it.
+    launch(`/?window=window-2&workspace=${acme.id}`);
+    await screen.findByRole("listbox", { name: "Projects" });
+    expect(localStorage.getItem(`window-2/open-in-${acme.id}`)).not.toContain(
+      payments.id,
+    );
+  });
+
+  it("should bring back both sides, without what is gone", async () => {
+    const gone = garden.id;
+    const place = {
+      sides: [
+        { tabs: [gone, tracker], itemId: tracker },
+        { tabs: [gone], itemId: gone },
+      ],
+      at: 1,
+    };
+    const open = {
+      projectId: checkout.id,
+      projectIds: [checkout.id],
+      places: { [checkout.id]: place },
+    };
+    localStorage.setItem(`open-in-${acme.id}`, JSON.stringify(open));
+
+    launch("/?window=main&again=yes");
+
+    await waitFor(() => expect(title()).toBe("Payments"));
+    await waitFor(() => expect(tabs()).toEqual(["Close Payments"]));
+  });
+
+  it("should begin with Home when what was kept makes no sense, or its project is gone", async () => {
+    const places = { "": 7, [checkout.id]: { sides: ["", null] } };
+    for (const kept of [
+      "{",
+      "[]",
+      JSON.stringify({ projectId: 1, projectIds: "x", places }),
+      JSON.stringify({ projectId: payments.id, projectIds: [payments.id] }),
+    ]) {
+      localStorage.setItem(`open-in-${acme.id}`, kept);
+      launch("/?window=main&again=yes");
+      await screen.findByRole("listbox", { name: "Projects" });
+    }
   });
 });
 
