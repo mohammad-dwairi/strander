@@ -387,6 +387,10 @@ describe("code in a project", () => {
     );
     await screen.findByRole("dialog", { name: "New file in “src”" });
     await user.keyboard("{Escape}");
+    // The row gets the focus back a moment later, which would close a menu that was opened in between.
+    await waitFor(async () =>
+      expect(document.activeElement).toBe(await row("src")),
+    );
 
     await user.click(
       panel().getByRole("button", { name: "New file or folder" }),
@@ -461,9 +465,8 @@ describe("code in a project", () => {
         expect(document.activeElement).toBe(await row("main.rs")),
       );
       await user.keyboard(keys);
-      await user.click(
-        await screen.findByRole("button", { name: "Move to Trash" }),
-      );
+      await screen.findByRole("dialog");
+      await user.keyboard("{Enter}");
       await waitFor(() => expect(trashed).toEqual(["src/main.rs"]));
       await waitFor(() =>
         expect(tabs().queryByRole("button", { name: "main.rs" })).toBeNull(),

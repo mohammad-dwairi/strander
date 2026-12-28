@@ -212,7 +212,14 @@ describe("code in the built app", () => {
 
     await browser.waitUntil(async () => (await focused()) === "zoo.txt");
     await browser.keys("Delete");
-    await dialog.$("button=Move to Trash").click();
+    await dialog.$("button=Move to Trash").waitForDisplayed();
+    // Return does what the question asks, without the mouse.
+    await browser.waitUntil(() =>
+      browser.execute(
+        () => document.activeElement!.textContent === "Move to Trash",
+      ),
+    );
+    await browser.keys("Enter");
     await dialog.waitForExist({ reverse: true });
     await expect(row("zoo.txt")).not.toBeExisting();
     expect(existsSync(`${FOLDER}/zoo.txt`)).toBe(false);

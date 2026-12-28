@@ -24,6 +24,8 @@ export interface DialogProps {
   /** For a long list, which needs the room. */
   readonly isWide?: boolean;
   readonly kind?: "primary" | "danger";
+  /** Whether the action has the focus at the start, so that Return does it where there is no field to write in. */
+  readonly startsAtAction?: boolean;
   /** While the action is under way, it cannot be started again. */
   readonly isPending?: boolean;
   /** Why the last try failed. */
@@ -46,6 +48,7 @@ export function Dialog({
   isAlert = false,
   isWide = false,
   kind = "primary",
+  startsAtAction = false,
   isPending,
   problem,
   apart,
@@ -85,7 +88,12 @@ export function Dialog({
                   <Button onPress={other.onPress}>{other.words}</Button>
                 )}
                 {action && (
-                  <Button kind={kind} type="submit" isPending={isPending}>
+                  <Button
+                    kind={kind}
+                    type="submit"
+                    isPending={isPending}
+                    autoFocus={startsAtAction}
+                  >
                     {action}
                   </Button>
                 )}
