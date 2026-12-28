@@ -197,6 +197,12 @@ const pairs: readonly Pair[] = [
       [`${paper}-field`, 3, grounds.slice(0, 2)],
     ];
   }),
+  ["tip", 3, ["bg-raised"]],
+  ["paper-light-tip", 3, ["paper-light-raised"]],
+  ["paper-dark-tip", 3, ["paper-dark-raised"]],
+  // The sign of a warning on the ground of one.
+  ["paper-light-note-line", 3, ["paper-light-note"]],
+  ["paper-dark-note-line", 3, ["paper-dark-note"]],
   ["paper-light-danger", 4.5, ["paper-light", "paper-light-raised"]],
   ["paper-light-accent", 3, ["paper-light", "paper-light-selected"]],
   ["paper-light-default", 4.5, ["paper-light-note"]],

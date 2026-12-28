@@ -57,6 +57,15 @@ export const hostileSamples: readonly HostileSample[] = [
     text: `<javascript:window.hostile=true>`,
     words: "javascript:window.hostile=true",
   },
+  html(
+    "a comment that does more",
+    `<!-- answer --><img src="x" onerror="${act}">`,
+  ),
+  {
+    name: "a question with a handler",
+    text: `<!-- answer -->\n> **<img src="x" onerror="${act}">**`,
+    words: `<img src="x" onerror="${act}">Not answered yet`,
+  },
   {
     name: "a class of the app in the language of code",
     text: "```js&#32;foreign\ncode\n```",

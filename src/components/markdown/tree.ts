@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+import { drawBoxes } from "./boxes";
 import { easeWords, isSlow } from "./easeWords";
 
 /** The deepest a text may nest, in elements: the page's engine lays elements out one inside the other. */
@@ -47,6 +48,7 @@ export function readTree(text: string, prefix: string): Root {
     .use(remarkParse)
     .use(remarkGfm)
     .use(() => keepWithin)
+    .use(() => (tree: Syntax) => drawBoxes(tree, text))
     .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: prefix })
     .use(() => keepWithin);
   const tree = reader.runSync(reader.parse(text));

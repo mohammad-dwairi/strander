@@ -1,5 +1,6 @@
 import type {
   BlockContent,
+  Blockquote,
   Link,
   List,
   ListItem,
@@ -17,6 +18,7 @@ import {
   toMarkdown,
 } from "mdast-util-to-markdown";
 import { Fragment, type Mark, type Node } from "prosemirror-model";
+import { ANSWER } from "../markdown/boxes";
 import { shownAs } from "../markdown/live";
 import { SCREEN_BREAK } from "../markdown/screens";
 import type { Origin } from "./read";
@@ -67,6 +69,13 @@ const options: Options = {
   fences: true,
   listItemIndent: "one",
   rule: "-",
+  // The comment that says what a quote is stands right above it.
+  join: [
+    (one, other) =>
+      one.type === "html" && one.value === ANSWER && other.type === "blockquote"
+        ? 0
+        : undefined,
+  ],
   extensions: [
     gfmStrikethroughToMarkdown(),
     gfmTableToMarkdown(),
@@ -220,11 +229,59 @@ function item(node: Node): ListItem {
   return { type: "listItem", checked: isDone, spread: false, children };
 }
 
+/** A note as the quote that it is elsewhere, with its kind and its title in the first line. */
+function note({ attrs, content }: Node): Blockquote {
+  const [title, ...others] = content.content;
+  const [first, ...rest] = others.filter((child) => !isNothing(child));
+  const words = inline(title);
+  const isLine = first?.type === nodes.paragraph;
+  const sign = `[!${(attrs.kind as string).toUpperCase()}]${attrs.fold as string}`;
+  const line: Paragraph = {
+    type: "paragraph",
+    children: [
+      { type: "html", value: words.length > 0 ? `${sign} ` : sign },
+      ...words,
+      ...(isLine
+        ? [{ type: "text", value: "\n" } as const, ...inline(first)]
+        : []),
+    ],
+  };
+  const body = isLine || !first ? rest : [first, ...rest];
+  return {
+    type: "blockquote",
+    children: [line, ...body.map((child) => block(child) as BlockContent)],
+  };
+}
+
+function answer({ content }: Node): Blockquote {
+  const [question, ...body] = content.content;
+  const words = inline(question);
+  const line: Paragraph = {
+    type: "paragraph",
+    children: [{ type: "strong", children: words }],
+  };
+  return {
+    type: "blockquote",
+    children: [
+      ...(words.length > 0 ? [line] : []),
+      ...body
+        .filter((child) => !isNothing(child))
+        .map((child) => block(child) as BlockContent),
+    ],
+  };
+}
+
 function block(node: Node): RootContent {
   const { type, attrs } = node;
   switch (type) {
     case nodes.paragraph:
+    case nodes.note_title:
+    case nodes.question:
       return paragraph(node);
+    case nodes.note:
+      return note(node);
+    case nodes.answer:
+      return answer(node);
     case nodes.heading: {
       const depth = attrs.level as 1 | 2 | 3 | 4 | 5 | 6;
       return { type: "heading", depth, children: inline(node) };
@@ -321,7 +378,15 @@ export function createWriter(origins: ReadonlyMap<Node, Origin>) {
     const signs = bullet + bulletOrdered;
     const last = made.get(node);
     if (last?.signs === signs) return last.text;
-    const root: Root = { type: "root", children: [block(node)] };
+    const root: Root = {
+      type: "root",
+      children: [
+        ...(node.type === nodes.answer
+          ? [{ type: "html", value: ANSWER } as const]
+          : []),
+        block(node),
+      ],
+    };
     const bulletOther = bullet === "+" ? "-" : "+";
     const text = toMarkdown(root, {
       ...options,

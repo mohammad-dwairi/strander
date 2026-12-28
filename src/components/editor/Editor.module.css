@@ -91,6 +91,32 @@
   pointer-events: none;
 }
 
+/* The name of a note without a title is as strong as one. */
+.text [data-note] > div > .empty::before {
+  color: inherit;
+}
+
+.text [data-fold]:is([data-shown], [data-written]) > button > svg {
+  transform: rotate(90deg);
+}
+
+.text [data-fold]:not([data-shown], [data-written]) > div > :not([data-title]) {
+  display: none;
+}
+
+.text [data-fold] > button {
+  height: 2.7em;
+  cursor: pointer;
+}
+
+.text [data-fold]:is([data-shown], [data-written]) {
+  padding-bottom: 1em;
+}
+
+.text [data-facts] li > p {
+  display: inline;
+}
+
 .file {
   text-decoration: underline;
   text-decoration-color: var(--text-muted);
@@ -281,6 +307,7 @@
 
 .popover {
   overflow: auto;
+  max-height: 402px;
   border-radius: 9px;
   background: var(--bg-raised);
   box-shadow: var(--shadow-raised);

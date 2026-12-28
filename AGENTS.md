@@ -498,6 +498,11 @@ alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the other
   `write.ts` there. What the editor has no block for, such as a table, is kept as it was written, drawn while it is read,
   and written with its signs. `markdown.test.ts` proves it with every sample and with texts at random: a new kind of
   block goes into its generator too.
+- **A block that stands out** is ordinary Markdown with a quiet sign, so that other programs show it too and nobody loses a word: a note is a quote that begins with `[!NOTE]`, as
+  GitHub and Obsidian have it, and an answer is one below the line `<!-- answer -->`. `components/markdown/boxes.ts` alone says what is one, for reading and for writing. It is one at the top of a text only, and what does not fit
+  is drawn as the Markdown that it is. What is large in an answer and what its facts are follows from its words, never from a setting. A new one follows this, and looks the same while it is written, read, presented and
+  copied. The sizes in it are in `em`, because a presentation draws the same text larger.
+- **A folded note** is closed until somebody opens it, which changes no text, and it is open where the cursor is. On paper all of them are open.
 - **A kind of block** is a node in `schema.ts`, a line in `kinds.ts`, which "/" and the handle of a block list, and what
   makes it in `commands.ts`. The editor stands on ProseMirror. Its menu of "/" is no menu of React Aria, because the focus
   has to stay in the text.

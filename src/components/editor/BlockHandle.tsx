@@ -1,4 +1,9 @@
-import { type EditorState, NodeSelection, Selection } from "prosemirror-state";
+import {
+  type Command,
+  type EditorState,
+  NodeSelection,
+  Selection,
+} from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import {
   type PointerEvent as ReactPointerEvent,
@@ -7,19 +12,24 @@ import {
   useState,
 } from "react";
 import { Menu, Popover } from "react-aria-components";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { MenuItem, MenuLine } from "../Menu";
 import menu from "../Menu.module.css";
 import { type Gap, gapsFor, isTextLine, type Unit, unitAt } from "./blocks";
 import {
+  addFact,
+  changeNote,
   duplicateBlock,
   moveBlock,
   moveTo,
   removeBlock,
   turnInto,
+  unbox,
   writeInBlock,
 } from "./commands";
 import styles from "./Editor.module.css";
+import { factIn, noteKinds, type NoteKind } from "../markdown/boxes";
+import { isBox, nodes } from "./schema";
 import { kindsFor, type Level } from "./kinds";
 import { scaleOf } from "./scaleOf";
 
@@ -27,6 +37,64 @@ export interface BlockHandleProps {
   readonly view: EditorView;
   readonly state: EditorState;
   readonly level: Level;
+}
+
+const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" });
+
+/** What can be done with a note or an answer beside its words. */
+function boxActions({
+  at,
+  node,
+}: Unit): readonly { name: string; icon: IconName; command: Command }[] {
+  if (!isBox(node)) return [];
+  const plain = {
+    name: "Turn into text",
+    icon: "text",
+    command: unbox(at),
+  } as const;
+  if (node.type === nodes.note) {
+    const { fold, kind } = node.attrs;
+    return [
+      ...(["note", "tip", "warning"] satisfies NoteKind[])
+        .filter((other) => other !== kind)
+        .map((kind) => ({
+          ...noteKinds[kind],
+          command: changeNote(at, { kind }),
+        })),
+      fold
+        ? {
+            name: "Always open",
+            icon: "chevron-down",
+            command: changeNote(at, { fold: "" }),
+          }
+        : {
+            name: "Fold",
+            icon: "chevron-right",
+            command: changeNote(at, { fold: "-" }),
+          },
+      plain,
+    ];
+  }
+  const isThere = (name: string) =>
+    node.lastChild!.children.some(({ textContent }) => {
+      const fact = factIn(textContent);
+      return fact && textContent.slice(0, fact.name) === name;
+    });
+  const confidence = {
+    name: "Add confidence",
+    icon: "target",
+    command: addFact(at, "Confidence", "medium"),
+  } as const;
+  const day = {
+    name: "Add decision date",
+    icon: "clock",
+    command: addFact(at, "Decided", today.format(new Date())),
+  } as const;
+  return [
+    ...(isThere("Confidence:") ? [] : [confidence]),
+    ...(isThere("Decided:") ? [] : [day]),
+    plain,
+  ];
 }
 
 /** How far the pointer goes until a press is a drag, in pixels. */
@@ -129,7 +197,18 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
   /** Goes on writing in the block, which stays selected only when it holds no words. */
   function goOn() {
     writeInBlock(view.state, view.dispatch);
+    focusText();
+  }
+
+  /** The menu gives the focus back to the handle as it closes, which can be gone by then. */
+  function focusText() {
     view.focus();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!view.isDestroyed && document.activeElement === document.body)
+          view.focus();
+      }),
+    );
   }
 
   function open(unit: Unit) {
@@ -252,7 +331,7 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
         <Menu aria-label="Block" autoFocus="first" className={menu.menu}>
           {isWords &&
             kindsFor(level)
-              .filter(({ id }) => id !== "line")
+              .filter(({ isOnlyNew }) => !isOnlyNew)
               .map(({ id, name, icon }) => (
                 <MenuItem
                   key={id}
@@ -267,7 +346,19 @@ export function BlockHandle({ view, state, level }: BlockHandleProps) {
                   }}
                 />
               ))}
-          {isWords && <MenuLine />}
+          {boxActions(unit).map(({ name, icon, command }) => (
+            <MenuItem
+              key={name}
+              icon={<Icon name={icon} />}
+              name={name}
+              onAction={() => {
+                command(view.state, view.dispatch);
+                setOpen(false);
+                focusText();
+              }}
+            />
+          ))}
+          {(isWords || isBox(unit.node)) && <MenuLine />}
           <MenuItem
             icon={<Icon name="up" />}
             name="Move up"

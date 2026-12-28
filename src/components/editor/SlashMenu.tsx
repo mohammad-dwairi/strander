@@ -15,8 +15,8 @@ export interface SlashMenuProps {
   readonly offer: Offer;
 }
 
-/** The room that the whole list takes, in pixels. */
-const HEIGHT = 318;
+/** The room that the list takes at most, in pixels, as in its style. */
+const HEIGHT = 402;
 
 /**
  * The kinds of block that can be added where "/" was typed. The cursor stays in the text, where the person goes on typing

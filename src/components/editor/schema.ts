@@ -1,4 +1,4 @@
-import { type Attrs, Schema } from "prosemirror-model";
+import { type Attrs, type Node, Schema } from "prosemirror-model";
 
 /**
  * What a text is made of while it is written: the parts of Markdown that Strander draws, and nothing about how one looks.
@@ -7,7 +7,7 @@ import { type Attrs, Schema } from "prosemirror-model";
  */
 export const schema = new Schema({
   nodes: {
-    doc: { content: "block+" },
+    doc: { content: "(block | box)+" },
     paragraph: {
       content: "inline*",
       group: "block",
@@ -103,6 +103,35 @@ export const schema = new Schema({
       atom: true,
       toDOM: () => ["div"],
     },
+    /** A note, whose title stands in its first line. It is in no other block, and neither is an answer. */
+    note: {
+      attrs: { kind: { default: "note" }, fold: { default: "" } },
+      content: "note_title block+",
+      group: "box",
+      defining: true,
+      toDOM: () => ["aside", 0],
+    },
+    note_title: {
+      content: "text*",
+      defining: true,
+      selectable: false,
+      toDOM: () => ["div", { "data-title": "" }, 0],
+    },
+    /** The answer to a question. What of it is large, and what are its facts, is told by its words: see `looks.ts`. */
+    answer: {
+      content: "question block+",
+      group: "box",
+      defining: true,
+      toDOM: () => ["section", { "aria-label": "Answer" }, 0],
+    },
+    question: {
+      content: "inline*",
+      // It is bold as a whole.
+      marks: "link emphasis strike code literal",
+      defining: true,
+      selectable: false,
+      toDOM: () => ["div", { "data-title": "" }, 0],
+    },
     text: { group: "inline" },
     line_end: {
       /** A line that ends without a sign for it. Other places draw it as a space. */
@@ -144,6 +173,9 @@ export const schema = new Schema({
 });
 
 export const { nodes, marks } = schema;
+
+export const isBox = (node?: Node | null) =>
+  node?.type === nodes.note || node?.type === nodes.answer;
 
 export const isList = (node?: { type: { name: string } } | null) =>
   node?.type.name === "bullet_list" || node?.type.name === "ordered_list";

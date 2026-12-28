@@ -83,4 +83,33 @@ describe("a document that is written in the built app", () => {
       },
     });
   });
+
+  it("should have an answer and a folded note from its menu, and fold the note when it is left", async () => {
+    const press = async (keys: readonly string[]) => {
+      for (const key of keys) await browser.keys(key);
+    };
+    // Out of the list, onto an empty line.
+    await press(["Enter", "Enter", ..."/answer", "Enter"]);
+    await press([..."Does it hold?", "Enter", ..."Yes. By a margin.", "Enter"]);
+    await press([..."- Confidence: high", "Enter", "Enter", "Enter"]);
+    await press([..."/folded", "Enter", ..."More", "Enter", ..."Inside"]);
+
+    const main = $("main");
+    await expect(main.$("[data-verdict]")).toHaveText("Yes.");
+    await expect(main.$("li[data-confidence=high]")).toBeDisplayed();
+    await expect(main.$("p=Inside")).toBeDisplayed();
+    await main.$("p=One leader takes every write.").click();
+    await main.$("p=Inside").waitForDisplayed({ reverse: true });
+    await main.$("button[aria-label='Show what is folded']").click();
+    await main.$("p=Inside").waitForDisplayed();
+    await main.$("span=Saved").waitForDisplayed();
+    const { details } = (await call("read_item", {
+      workspaceId,
+      projectId,
+      id,
+    })) as { details: { content: { text: string } } };
+    expect(details.content.text).toContain(
+      "<!-- answer -->\n> **Does it hold?**\n>\n> Yes. By a margin.\n>\n> - Confidence: high\n\n> [!NOTE]- More\n> Inside\n\n| a |",
+    );
+  });
 });
