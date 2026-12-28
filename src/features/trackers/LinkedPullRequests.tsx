@@ -32,7 +32,7 @@ export function TicketsOfPullRequest({
   onOpen,
 }: TicketsOfPullRequestProps) {
   const { data } = useTicketsOfPullRequest(codebase, number);
-  const { link, unlink } = useLinkPullRequest(codebase, number);
+  const { link, unlink } = useLinkPullRequest(codebase);
   const [isFinding, setFinding] = useState(false);
   // Only who looks for an item needs all of them.
   const { works, error } = useWork(isFinding ? trackers : NONE);
@@ -108,7 +108,8 @@ export function TicketsOfPullRequest({
           onOpenChange={setFinding}
           onPick={(ticketId) => {
             const picked = rows.find(({ id }) => id === ticketId);
-            if (picked) link.mutate({ trackerId: picked.trackerId, ticketId });
+            if (picked)
+              link.mutate({ trackerId: picked.trackerId, ticketId, number });
           }}
         />
       )}

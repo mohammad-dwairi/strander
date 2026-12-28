@@ -7,13 +7,14 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json, to_value};
 use strander_core::code::{CodeError, Way};
-use strander_core::git::CommitId;
+use strander_core::git::{BranchName, CommitId};
 use strander_core::github::{
-    GitHub, GitHubError, GitHubRepository, SendError, Verdict, send as send_review,
+    CreateError, GitHub, GitHubError, GitHubRepository, NewPullRequest, SendError, Verdict, create,
+    send as send_review, start,
 };
 use strander_core::records::{
-    CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot, TicketSpot,
-    TrackerAt, TrackerKey,
+    Codebase, CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot,
+    TicketSpot, TrackerAt, TrackerKey,
 };
 use strander_core::values::{Id, Line};
 use tempfile::TempDir;
@@ -779,4 +780,302 @@ async fn should_link_a_ticket_to_a_pull_request_until_one_of_them_goes() {
     let ticket = records.read_ticket(tracker, id(5)).await.unwrap();
     assert_eq!(ticket.summary.pull_requests, []);
     (records.delete_project(id(1), id(2), 1).await).unwrap();
+}
+
+/// A codebase on a branch of its own that follows the one of its name at `origin`, and a bare repository in the place of GitHub.
+struct Work {
+    _records: Records,
+    folder: TempDir,
+    codebase: Codebase,
+}
+
+impl Work {
+    async fn new() -> Self {
+        let (folder, records) = records().await;
+        let code = folder.path().join("work");
+        fs::create_dir(&code).unwrap();
+        let place = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[]).unwrap();
+        (records.link_codebase(id(1), id(2), id(50), place).await).unwrap();
+        let work = |args: &[&str]| git(&code, args);
+        work(&["init", "-q", "-b", "main"]);
+        work(&["commit", "-q", "--allow-empty", "-m", "Begin"]);
+        git(folder.path(), &["init", "-q", "--bare", "remote"]);
+        work(&[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/acme/shop.git",
+        ]);
+        let bare = folder.path().join("remote");
+        // What goes to GitHub goes there, and its address stays what a person sees.
+        let instead = format!("url.{}.pushInsteadOf", bare.display());
+        work(&["config", &instead, "https://github.com/acme/shop.git"]);
+        work(&["switch", "-q", "-c", "faster/a#b"]);
+        work(&["commit", "-q", "--allow-empty", "-m", "Ask once"]);
+        let allowed = records.allow_pull_requests(id(1), id(2), id(50), Some(shop()));
+        let codebase = allowed.await.unwrap();
+        Self {
+            _records: records,
+            folder,
+            codebase,
+        }
+    }
+
+    fn git(&self, args: &[&str]) {
+        git(&self.folder.path().join("work"), args);
+    }
+
+    async fn start(&self, fake: &Fake, into: Option<&str>) -> Value {
+        let into = into.map(branch);
+        let start = start(&fake.gh(), &self.codebase, into.as_ref()).await;
+        to_value(start.unwrap()).unwrap()
+    }
+}
+
+fn git(folder: &std::path::Path, args: &[&str]) {
+    let who = [
+        "-c",
+        "user.name=Mo",
+        "-c",
+        "user.email=mo@acme.example",
+        "-c",
+        "commit.gpgSign=false",
+    ];
+    let done = std::process::Command::new("git")
+        .args(who)
+        .args(args)
+        .current_dir(folder)
+        .status();
+    assert!(done.unwrap().success(), "{args:?}");
+}
+
+fn branch(name: &str) -> BranchName {
+    serde_json::from_value(json!(name)).unwrap()
+}
+
+#[tokio::test]
+async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say() {
+    let work = Work::new().await;
+    let faster = "faster/a#b";
+
+    let fake = Fake::new();
+    fake.answers(0, &json!({"name": "main"}));
+    fake.answers(1, &json!([]));
+    let first = work.start(&fake, None).await;
+    assert_eq!(first, json!({"is": "notPushed", "branch": faster}));
+
+    work.git(&["push", "-q", "--set-upstream", "origin", "HEAD"]);
+    fs::write(work.folder.path().join("work/x"), "").unwrap();
+    let template = work.folder.path().join("work/.github");
+    fs::create_dir(&template).unwrap();
+    fs::write(
+        template.join("pull_request_template.md"),
+        "## Checked\r\n<!-- how? -->\r\n",
+    )
+    .unwrap();
+    let fake = Fake::new();
+    fake.answers(0, &json!({"name": "main"}));
+    fake.answers(1, &json!([]));
+    fake.answers(2, &json!({"name": "refs/heads/faster/a#b"}));
+    fake.answers(
+        3,
+        &json!({"count": 2, "messages": ["Ask once\n\nWhy", "Test it"]}),
+    );
+    let ready = work.start(&fake, None).await;
+    let text = ready["text"].as_str().unwrap().replace('\r', "");
+    assert_eq!(text, "- Ask once\n- Test it\n\n## Checked\n<!-- how? -->");
+    assert_eq!(
+        (
+            &ready["is"],
+            &ready["into"],
+            &ready["title"],
+            &ready["commits"]
+        ),
+        (
+            &json!("ready"),
+            &json!("main"),
+            &json!("Ask once"),
+            &json!(2)
+        )
+    );
+    let asked = |number: usize| {
+        let args = fake.read(&format!("args{number}"));
+        assert!(args.contains("--method\nGET\n"), "{args}");
+        args.lines().last().unwrap().to_owned()
+    };
+    assert_eq!(asked(0), "repos/acme/shop");
+    assert_eq!(
+        asked(1),
+        "repos/acme/shop/pulls?state=open&per_page=1&head=acme:faster/a%23b"
+    );
+    assert_eq!(asked(2), "repos/acme/shop/git/ref/heads/faster/a%23b");
+    assert_eq!(
+        asked(3),
+        "repos/acme/shop/compare/main...faster/a%23b?per_page=100"
+    );
+
+    // Into a branch that the person chose, which is not looked up.
+    let fake = Fake::new();
+    fake.answers(0, &json!([]));
+    fake.answers(1, &json!({"name": "x"}));
+    fake.answers(2, &json!({"count": 0, "messages": []}));
+    assert_eq!(
+        work.start(&fake, Some("next")).await,
+        json!({"is": "nothingNew", "branch": faster, "into": "next"})
+    );
+    let itself = work.start(&Fake::new(), Some(faster)).await;
+    assert_eq!(itself["is"], "intoItself");
+
+    let fake = Fake::new();
+    fake.answers(0, &json!({"name": "main"}));
+    fake.answers(1, &json!([{"number": 12}]));
+    let open = work.start(&fake, None).await;
+    assert_eq!(open, json!({"is": "open", "number": 12}));
+
+    // GitHub has it no more.
+    let fake = Fake::new();
+    fake.answers(0, &json!([]));
+    fake.fails(1, 1, "gh: Not Found (HTTP 404)");
+    let gone = work.start(&fake, Some("main")).await;
+    assert_eq!(gone["is"], "notPushed");
+    // There is one more commit here.
+    work.git(&["commit", "-q", "--allow-empty", "-m", "More"]);
+    let fake = Fake::new();
+    fake.answers(0, &json!([]));
+    assert_eq!(work.start(&fake, Some("main")).await["is"], "notPushed");
+
+    work.git(&["switch", "-q", "--detach"]);
+    let none = work.start(&Fake::new(), None).await;
+    assert_eq!(none, json!({"is": "noBranch"}));
+}
+
+#[tokio::test]
+async fn should_look_for_the_branch_of_a_fork_there() {
+    let work = Work::new().await;
+    let fork = "https://github.com/mo/shop-fork.git";
+    work.git(&["remote", "rename", "origin", "upstream"]);
+    work.git(&["remote", "add", "origin", fork]);
+    let bare = work.folder.path().join("remote");
+    let instead = format!("url.{}.pushInsteadOf", bare.display());
+    work.git(&["config", "--add", &instead, fork]);
+    work.git(&["push", "-q", "--set-upstream", "origin", "HEAD:main"]);
+    let fake = Fake::new();
+    fake.answers(0, &json!({"name": "main"}));
+    fake.answers(1, &json!([]));
+    fake.answers(2, &json!({"name": "x"}));
+    fake.answers(3, &json!({"count": 1, "messages": ["Ask once"]}));
+    fake.answers(4, &json!({"number": 13}));
+
+    // The main branch of a fork is another one than that of the repository.
+    assert_eq!(work.start(&fake, None).await["is"], "ready");
+
+    let compared = fake.read("args3");
+    assert!(
+        compared.contains("repos/acme/shop/compare/main...mo:shop-fork:main?"),
+        "{compared}"
+    );
+    let new = to_create("faster/a#b");
+    let made = create(&fake.gh(), &work.codebase, &new).await;
+    assert_eq!(made, Ok(13));
+    let sent: Value = serde_json::from_str(&fake.read("input4")).unwrap();
+    assert_eq!(
+        (&sent["head"], &sent["base"]),
+        (&json!("mo:main"), &json!("main"))
+    );
+
+    // Another remote is asked nothing.
+    work.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "https://gitlab.com/mo/shop.git",
+    ]);
+    let elsewhere = work.start(&Fake::new(), None).await;
+    assert_eq!(elsewhere["is"], "elsewhere");
+}
+
+fn to_create(branch: &str) -> NewPullRequest {
+    serde_json::from_value(
+        json!({"branch": branch, "into": "main", "title": "Ask once", "text": "Why",
+        "isDraft": true}),
+    )
+    .unwrap()
+}
+
+#[tokio::test]
+async fn should_create_a_pull_request_once_and_say_why_when_it_is_not() {
+    let work = Work::new().await;
+    work.git(&["push", "-q", "--set-upstream", "origin", "HEAD"]);
+    let new = to_create("faster/a#b");
+    let fake = Fake::new();
+    fake.answers(0, &json!({"number": 12}));
+
+    let made = create(&fake.gh(), &work.codebase, &new).await;
+
+    assert_eq!(made, Ok(12));
+    assert_eq!(
+        fake.read("args0"),
+        "api\n--hostname\ngithub.com\n--method\nPOST\n--input\n-\nrepos/acme/shop/pulls\n"
+    );
+    let sent: Value = serde_json::from_str(&fake.read("input0")).unwrap();
+    assert_eq!(
+        sent,
+        json!({"title": "Ask once", "body": "Why", "head": "acme:faster/a#b", "base": "main", "draft": true})
+    );
+
+    let refusal = |error: Value| json!({"message": "Validation Failed", "errors": [error]});
+    let custom = |words: &str| refusal(json!({"code": "custom", "message": words}));
+    let failed = "gh: Validation Failed (HTTP 422)";
+    for (answer, error, reason) in [
+        (
+            custom("A pull request already exists for acme:faster."),
+            failed,
+            CreateError::Taken,
+        ),
+        (
+            custom("No commits between main and faster"),
+            failed,
+            CreateError::NothingNew,
+        ),
+        (
+            refusal(json!({"resource": "PullRequest", "field": "base", "code": "invalid"})),
+            failed,
+            CreateError::NoSuchBase,
+        ),
+        (
+            refusal(json!({"resource": "PullRequest", "field": "head", "code": "invalid"})),
+            failed,
+            CreateError::NotPushed,
+        ),
+        (
+            json!({"message": "Draft pull requests are not supported in this repository."}),
+            "gh: Draft pull requests are not supported in this repository. (HTTP 422)",
+            CreateError::NoDrafts,
+        ),
+        (json!(""), "gh: HTTP 502", CreateError::Unsure),
+        (
+            json!(""),
+            "error connecting to api.github.com",
+            CreateError::GitHub(GitHubError::Unreachable),
+        ),
+    ] {
+        let fake = Fake::new();
+        fake.answers(0, &answer);
+        fake.fails(0, 1, error);
+
+        let made = create(&fake.gh(), &work.codebase, &new).await;
+
+        assert_eq!(made, Err(reason));
+        assert_eq!(fake.read("count"), "1\n", "nothing is tried twice");
+    }
+
+    let fake = Fake::new();
+    let other = create(&fake.gh(), &work.codebase, &to_create("slower")).await;
+    assert_eq!(other, Err(CreateError::OtherBranch));
+    // The remote leads to another repository by now.
+    let elsewhere = "https://github.com/acme/other.git";
+    work.git(&["remote", "set-url", "origin", elsewhere]);
+    let other = create(&fake.gh(), &work.codebase, &new).await;
+    assert_eq!(other, Err(CreateError::GitHub(GitHubError::NotAllowed)));
+    assert!(!fake.at("count").exists());
 }

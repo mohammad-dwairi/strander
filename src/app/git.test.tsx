@@ -10,12 +10,14 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Branch } from "../ipc/types/Branch";
+import type { CodeFileChange } from "../ipc/types/CodeFileChange";
 import type { CodeFileRead } from "../ipc/types/CodeFileRead";
 import type { CodeFolders } from "../ipc/types/CodeFolders";
 import type { Commit } from "../ipc/types/Commit";
 import type { CommitOfCodebase } from "../ipc/types/CommitOfCodebase";
 import type { CommitsOfCodebase } from "../ipc/types/CommitsOfCodebase";
 import type { CommittedFile } from "../ipc/types/CommittedFile";
+import type { FileOfCommit } from "../ipc/types/FileOfCommit";
 import type { FileOfWorktree } from "../ipc/types/FileOfWorktree";
 import type { GitState } from "../ipc/types/GitState";
 import type { Worktree } from "../ipc/types/Worktree";
@@ -101,6 +103,10 @@ let read: string[];
 /** What the list of commits was asked for. */
 let listed: Omit<CommitsOfCodebase, "codebase">[];
 let failing: Record<string, { code: string; details?: unknown }>;
+/** The commits as which a file was blamed. */
+let blamed: string[];
+/** The text of the file on the disk. */
+let text: string;
 let asked: [command: string, args: Record<string, unknown>][];
 
 const committing = [
@@ -148,7 +154,9 @@ beforeEach(() => {
   ];
   listed = [];
   readsWorktrees = false;
+  text = "fn main() {\n  ask();\n}\n";
   read = [];
+  blamed = [];
   failing = {};
   asked = [];
   mockIPC((command, payload) => {
@@ -177,9 +185,26 @@ beforeEach(() => {
         }));
       case "read_code_file": {
         const { known } = args as CodeFileRead;
-        const text = "fn main() {\n  ask();\n}\n";
         return known === text ? null : { text, stamp: text, canWrite: true };
       }
+      case "write_code_file": {
+        const change = args as CodeFileChange;
+        if (change.stamp !== text) throw { kind: "user", code: "code.changed" };
+        return (text = change.text);
+      }
+      case "read_blame":
+        blamed.push((args as FileOfCommit).commit);
+        return {
+          commits: [
+            {
+              id: HASH,
+              author: "Ada",
+              authoredAt: "2026-12-01T08:00:00Z",
+              subject: "Ask <b>once</b>",
+            },
+          ],
+          parts: [{ commit: 0, from: 1, count: 2 }],
+        };
       case "read_git_state":
         return state;
       case "read_committed_file":
@@ -465,6 +490,56 @@ describe("Git in a codebase", () => {
     expect(
       await screen.findByRole("article", { name: "Changes in cart.rs" }),
     ).toBeTruthy();
+  });
+
+  it("should put one change back from the diff, and take that back", async () => {
+    await open("Commit");
+    await user.dblClick(await panel("Commit").findByText("main.rs"));
+    const before = text;
+
+    await user.click(await button("Rollback"));
+
+    await waitFor(() => expect(text).toBe("fn main() {\n}\n"));
+    await screen.findByText("This file has no uncommitted changes.");
+    await user.click(await button("Undo rollback"));
+    await waitFor(() => expect(text).toBe(before));
+    expect(await button("Rollback")).toBeTruthy();
+    expect(asked).toEqual([]);
+  });
+
+  it("should offer no rollback in a file that is not in the last commit", async () => {
+    await open("Commit");
+    await user.dblClick(await panel("Commit").findByText("cart.rs"));
+
+    await screen.findByRole("article", { name: "Changes in cart.rs" });
+    await screen.findByLabelText("cart.rs, Working tree");
+    expect(screen.queryByRole("button", { name: "Rollback" })).toBeNull();
+  });
+
+  it("should show who wrote the lines of a file, and the commit of one", async () => {
+    state!.head = HASH;
+    await open("Code");
+    await user.click(panel("Code").getByText("src"));
+    await user.click(await panel("Code").findByText("main.rs"));
+    await screen.findByRole("article", { name: "main.rs" });
+    expect(blamed).toEqual([]);
+
+    await user.click(await button("More"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Show blame" }),
+    );
+
+    const names = await screen.findAllByText("Ada");
+    expect(names).toHaveLength(2);
+    expect(names[0]!.parentElement!.title).toContain(
+      "Ask <b>once</b>\n4f1c2ab",
+    );
+    expect(blamed).toEqual([HASH]);
+    await user.click(await button("More"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide blame" }),
+    );
+    expect(screen.queryByText("Ada")).toBeNull();
   });
 
   it("should switch the branch, find one among all and start another", async () => {

@@ -28,7 +28,7 @@ enum Why {
     DecidesOnApps,
     /// The person alone moves something into another project or workspace: it changes who can see it, and which apps can.
     ChangesWhoSees,
-    /// The person alone sends a review and says what it comes to: what goes to GitHub is said in their name.
+    /// The person alone creates a pull request, sends a review and says what it comes to: what goes to GitHub is said in their name.
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
     RunsCode,
@@ -93,6 +93,7 @@ const HAS: &[(&str, Has)] = &[
         ]),
     ),
     ("create_project", Actions(&["create_project"])),
+    ("create_pull_request", Nothing(SpeaksForThePerson)),
     ("create_reminder", Actions(&["create_reminder"])),
     ("create_sprint", Actions(&["plan_sprint"])),
     ("create_ticket", Actions(&["create_ticket"])),
@@ -163,6 +164,7 @@ const HAS: &[(&str, Has)] = &[
     ("print_copy", Nothing(ReachesTheMac)),
     ("pull_commits", Nothing(HasItsOwnTools)),
     ("push_commits", Nothing(HasItsOwnTools)),
+    ("read_blame", Nothing(HasItsOwnTools)),
     ("read_board", Actions(&["read_tracker"])),
     ("read_change", Actions(&["read_change"])),
     ("read_code_file", Nothing(HasItsOwnTools)),
@@ -191,6 +193,7 @@ const HAS: &[(&str, Has)] = &[
     ("send_review", Nothing(SpeaksForThePerson)),
     ("set_pin", Actions(&["pin", "unpin"])),
     ("sort_folder", Actions(&["sort_folder"])),
+    ("start_pull_request", Nothing(SpeaksForThePerson)),
     ("start_sprint", Actions(&["change_sprint"])),
     ("stop_page", Nothing(RunsCode)),
     ("switch_branch", Nothing(HasItsOwnTools)),

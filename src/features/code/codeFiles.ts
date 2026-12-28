@@ -36,6 +36,8 @@ export interface OpenFile {
   readonly isEnding: boolean;
   /** The lines that are selected, or nothing for a cursor alone. */
   readonly lines?: ChosenLines;
+  /** Whether it is shown who wrote its lines. */
+  readonly hasBlame?: boolean;
 }
 
 export interface CodeCore {
@@ -219,6 +221,14 @@ export function createCodeFiles(core: CodeCore) {
     return check(id);
   }
 
+  /** Changes the text of a file past its own view, where it can be written, and saves it at once. */
+  function change(id: string, by: (editor: CodeEditor) => void) {
+    const file = all.get(id);
+    if (!file?.editor || !file.canWrite) return;
+    by(file.editor);
+    void save(id);
+  }
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -239,6 +249,18 @@ export function createCodeFiles(core: CodeCore) {
 
     check,
     save,
+
+    /** Puts another text in the place of the one that the person saw, unless the file has another one by now. */
+    rewrite: (id: string, seen: string, text: string) =>
+      change(id, (editor) => {
+        if (editor.text().toString() === seen) editor.rewrite(text);
+      }),
+    undo: (id: string) => change(id, (editor) => editor.undo()),
+    redo: (id: string) => change(id, (editor) => editor.redo()),
+
+    /** Shows who wrote the lines of a file, or does not any more. */
+    switchBlame: (id: string) =>
+      update(id, { hasBlame: !all.get(id)?.hasBlame }),
 
     /** Saves at once what is typed anywhere. */
     saveAll: () => [...all.keys()].forEach((id) => void save(id)),

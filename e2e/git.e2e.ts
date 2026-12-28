@@ -171,6 +171,90 @@ describe("Git in the built app", () => {
     ).toBe("rgb(127, 168, 255)");
   });
 
+  const onDisk = () => readFileSync(`${FOLDER}/${FILE}`, "utf8");
+  const becomes = (text: string) =>
+    browser.waitUntil(() => onDisk() === text, {
+      timeoutMsg: "the file has another text",
+    });
+  /** Without the first of the two changes, and without the second one. */
+  const [WITHOUT_FIRST, WITHOUT_SECOND] = [
+    AFTER.replace("LIMIT = 500", "LIMIT = 400"),
+    BEFORE.replace("LIMIT = 400", "LIMIT = 500"),
+  ];
+
+  it("should put one change back from its mark, and take that back with ⌘Z", async () => {
+    await $$(".cm-change")[0].click();
+    const popover = $("[role=dialog][aria-label=Change]");
+    await expect(popover).toHaveText(expect.stringContaining("LIMIT = 400"));
+    await popover.$("button*=Rollback").click();
+    await becomes(WITHOUT_FIRST);
+    await expect(popover).not.toExist();
+    expect(await count(".cm-change")).toBe(2);
+
+    await browser.keys(["Control", "z"]);
+    await becomes(AFTER);
+  });
+
+  it("should put one change back from the diff, which follows what another program writes", async () => {
+    await $("main header button[aria-label='Show diff']").click();
+    const arrows = ".cm-merge-revert button";
+    await browser.waitUntil(async () => (await count(arrows)) === 2);
+    await $(`${arrows}[data-chunk='1']`).click();
+    await becomes(WITHOUT_SECOND);
+    await browser.waitUntil(async () => (await count(arrows)) === 1);
+    await browser.keys(["Control", "z"]);
+    await becomes(AFTER);
+    await browser.waitUntil(async () => (await count(arrows)) === 2);
+
+    const theirs = `${AFTER}// By an agent\n`;
+    writeFileSync(`${FOLDER}/${FILE}`, theirs);
+    await browser.waitUntil(async () => (await count(arrows)) === 3);
+    writeFileSync(`${FOLDER}/${FILE}`, AFTER);
+    await browser.waitUntil(async () => (await count(arrows)) === 2);
+    expect(onDisk()).toBe(AFTER);
+    await $("button[aria-label='Open the file']").click();
+  });
+
+  // The driver's press with the right button brings no "contextmenu".
+  const pressBeside = () =>
+    browser.execute(() => {
+      const mark = document.querySelector(".cm-change")!;
+      const { x, y } = mark.getBoundingClientRect();
+      mark.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: x + 1,
+          clientY: y + 5,
+        }),
+      );
+    });
+
+  it("should show who wrote the lines, and the commit of one", async () => {
+    await $("main header button[aria-label='Show diff']").waitForExist();
+    await pressBeside();
+    // It is about the line too.
+    await expect($("[role=menu]")).toHaveText(
+      expect.stringContaining("Rollback"),
+    );
+    await $(`.//*[@role="menuitem"][contains(., "Show blame")]`).click();
+    const lines = BEFORE.split("\n").length - 1;
+    // Two of them were changed, and nobody is named beside those.
+    await browser.waitUntil(
+      async () => (await count(".cm-blame")) === lines - 2,
+    );
+    await expect($$(".cm-blameAuthor")[0]).toHaveText("Someone");
+
+    await $$(".cm-blame")[0].click();
+    await expect($("section[aria-label='Commit details']")).toHaveText(
+      expect.stringContaining(`Before ${own}`),
+    );
+    await $("button[aria-label='Hide Git']").click();
+    await pressBeside();
+    await $(`.//*[@role="menuitem"][contains(., "Hide blame")]`).click();
+    await expect($(".cm-blame")).not.toExist();
+  });
+
   it("should start a branch, commit what was chosen and push it", async () => {
     await $("button[aria-label='Branch main']").click();
     await $(`.//*[@role="menuitem"][contains(., "New branch")]`).click();
@@ -221,6 +305,10 @@ describe("Git in the built app", () => {
     await expect(row(said)).not.toExist();
     await row(`Ask once ${own}`).click();
     const details = $("section[aria-label='Commit details']");
+    // The one before is shown until this one is read.
+    await expect(details).toHaveText(
+      expect.stringContaining(`Ask once ${own}`),
+    );
     await expect(details.$("h3")).toHaveText("2 files changed");
     await details.$(`.//*[normalize-space(text())="Basket.java"]`).click();
     await browser.waitUntil(

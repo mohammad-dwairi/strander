@@ -2,6 +2,6 @@
 import type { CodebaseOfProject } from "./CodebaseOfProject";
 
 /**
- * A file to read as it was before a commit and after it.
+ * A file as a commit has it.
  */
 export type FileOfCommit = { codebase: CodebaseOfProject, commit: string, path: string, };
