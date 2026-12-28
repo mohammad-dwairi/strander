@@ -14,6 +14,15 @@ use crate::records::tracker::board::{Tracker, TrackerAt};
 use crate::records::tracker::{board as trackers, ticket as tickets};
 
 impl Undoing<'_> {
+    /// Whether the change still says what it left. One that deleted something does not, nor does any change of what was deleted
+    /// since. So it stays, whatever else is gone, and this is asked before anything is looked up.
+    fn check_says_something(&self) -> Result<(), RecordError> {
+        match self.change.after {
+            Some(_) => Ok(()),
+            None => Err(RecordError::ChangeStays),
+        }
+    }
+
     /// The tracker `id` of the project in which something is taken back.
     fn tracker(&self, id: Option<Id>) -> Result<Tracker, RecordError> {
         let at = TrackerAt {

@@ -288,6 +288,95 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
     assert_eq!(order, [id(11), id(12)]);
 }
 
+/// The change that was made last, also one that is not told.
+async fn last_change(records: &Records, marker: usize) -> u32 {
+    let details = json!({"title": "Marker", "content": {"kind": "document", "text": ""}});
+    let project = Some(id(PROJECT));
+    let details = from_value(details).unwrap();
+    let created = records.create_item(id(WORKSPACE), project, id(marker), None, details);
+    created.await.unwrap();
+    activity(records).await[0].id - 1
+}
+
+#[tokio::test]
+async fn should_say_that_what_was_deleted_in_a_tracker_stays_deleted() {
+    let (_folder, person, _app) = records().await;
+    let at = tracker(&person).await;
+    let line = |text: &str| Line::parse(text).unwrap();
+    let mut marker = 0x500;
+    let mut changes = vec![];
+    macro_rules! step {
+        ($name:expr, $does:expr) => {
+            $does.await.unwrap();
+            marker += 1;
+            changes.push(($name, last_change(&person, marker).await));
+        };
+    }
+    let undo_all = async |changes: &[(&'static str, u32)]| {
+        for (name, change) in changes {
+            let undone = person.undo_change(id(WORKSPACE), *change).await;
+            assert_eq!(undone, Err(RecordError::ChangeStays), "{name}");
+        }
+    };
+
+    // What is in a tracker, while the tracker is there.
+    let ticket = id(11);
+    let said = |text: &str| from_value(json!(text)).unwrap();
+    let days = json!({"goal": "", "days": {"first": "2027-01-04", "last": "2027-01-17"}});
+    let days = || from_value(days.clone()).unwrap();
+    step!(
+        "add a criterion",
+        person.add_criterion(at, ticket, id(21), line("Once"))
+    );
+    step!(
+        "tick a criterion",
+        person.change_criterion(at, ticket, id(21), line("Once"), true)
+    );
+    step!(
+        "delete a criterion",
+        person.delete_criterion(at, ticket, id(21))
+    );
+    step!(
+        "comment",
+        person.add_comment(at, ticket, id(31), said("96 ms"))
+    );
+    step!(
+        "change a comment",
+        person.change_comment(at, ticket, id(31), 1, said("90 ms"))
+    );
+    step!(
+        "delete a comment",
+        person.delete_comment(at, ticket, id(31), 2)
+    );
+    step!("create a sprint", person.create_sprint(at, id(41), days()));
+    step!("delete a sprint", person.delete_sprint(at, id(41), 1));
+    undo_all(&changes).await;
+
+    // The tracker with all that is in it.
+    let doing = person.read_board(at).await.unwrap().tracker.columns[1].id;
+    let details = from_value(json!({"name": "Payments", "usesSprints": true})).unwrap();
+    step!("change a tracker", person.change_tracker(at, 1, details));
+    step!(
+        "rename a column",
+        person.rename_column(at, doing, Line::parse("Building").unwrap())
+    );
+    step!(
+        "add another criterion",
+        person.add_criterion(at, ticket, id(22), line("Twice"))
+    );
+    step!(
+        "comment again",
+        person.add_comment(at, ticket, id(32), said("80 ms"))
+    );
+    step!(
+        "create another sprint",
+        person.create_sprint(at, id(42), days())
+    );
+    let revision = person.read_board(at).await.unwrap().tracker.revision;
+    step!("delete a tracker", person.delete_tracker(at, revision));
+    undo_all(&changes).await;
+}
+
 #[tokio::test]
 async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
     let (folder, person, app) = records().await;
