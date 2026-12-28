@@ -114,15 +114,21 @@ export const groups = [
       push: { name: "Push", in: everywhere, keys: [] },
       showDiff: { name: "Show diff", in: ["changes"], keys: ["⌘D"] },
       rollback: { name: "Rollback…", in: ["changes"], keys: ["⌥⌘Z"] },
+      rollbackLines: {
+        name: "Rollback of the changed lines",
+        in: codeOrDiff,
+        keys: ["⌥⌘Z"],
+      },
+      blame: { name: "Show or hide Git blame", in: code, keys: [] },
       nextChange: {
         name: "Next change",
-        in: ["diff"],
+        in: codeOrDiff,
         keys: ["F7"],
         repeats: true,
       },
       previousChange: {
         name: "Previous change",
-        in: ["diff"],
+        in: codeOrDiff,
         keys: ["⇧F7"],
         repeats: true,
       },

@@ -159,6 +159,7 @@ const HAS: &[(&str, Has)] = &[
     ("print_copy", Nothing(ReachesTheMac)),
     ("pull_commits", Nothing(HasItsOwnTools)),
     ("push_commits", Nothing(HasItsOwnTools)),
+    ("read_blame", Nothing(HasItsOwnTools)),
     ("read_board", Actions(&["read_tracker"])),
     ("read_change", Actions(&["read_change"])),
     ("read_code_file", Nothing(HasItsOwnTools)),

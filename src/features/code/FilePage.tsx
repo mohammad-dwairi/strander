@@ -1,71 +1,86 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Banner } from "../../components/Banner";
+import type { Blamed, BlamedLine } from "../../components/code/blame";
+import { ChangePopover } from "../../components/code/ChangePopover";
+import type { Point, ShownChange } from "../../components/code/codeEditor";
 import { CodeView } from "../../components/code/CodeView";
+import { Icon } from "../../components/Icon";
+import { ContextMenu, MenuItem } from "../../components/Menu";
+import type { Blame } from "../../ipc/types/Blame";
 import type { CodebaseOfProject } from "../../ipc/types/CodebaseOfProject";
-import { errorWords } from "../words";
-import { useCommitted, useGitState } from "../git/queries";
+import { shortHash } from "../git/history";
+import { useBlame, useCommitted, useGitState } from "../git/queries";
+import { errorWords, exactMoment, shortDay } from "../words";
 import { type CodeFiles, type OpenFile, useCodeFiles } from "./codeFiles";
 import styles from "./FilePage.module.css";
 import { codeTabId, nameOf } from "./places";
-import { AGAIN } from "./queries";
+import { useOpenFile } from "./useOpenFile";
 
 export interface FilePageProps {
   readonly codebase: CodebaseOfProject;
   readonly path: string;
   readonly files: CodeFiles;
+  /** Opens what was changed in the file. */
+  readonly onShowDiff: () => void;
+  /** Shows the commit with that hash. */
+  readonly onShowCommit: (commit: string) => void;
 }
 
 /** A file of a codebase, which is read and written in the same place. While it is on screen it follows the disk. */
-export function FilePage({ codebase, path, files }: FilePageProps) {
-  const { workspaceId, projectId, id: codebaseId } = codebase;
-  const id = codeTabId({ codebaseId, path });
-  const file = useCodeFiles(files).get(id);
-  useEffect(() => {
-    void files.open({ workspaceId, projectId, id: codebaseId }, path);
-    const again = setInterval(() => void files.check(id), AGAIN);
-    const check = () => void files.check(id);
-    window.addEventListener("focus", check);
-    return () => {
-      clearInterval(again);
-      window.removeEventListener("focus", check);
-      void files.save(id);
-    };
-  }, [files, workspaceId, projectId, codebaseId, path, id]);
-
+export function FilePage({
+  codebase,
+  path,
+  files,
+  onShowDiff,
+  onShowCommit,
+}: FilePageProps) {
+  const id = codeTabId({ codebaseId: codebase.id, path });
+  const file = useOpenFile(files, codebase, path);
   const git = useGitState(codebase);
+  const head = git.data?.head;
   // A new file has no line that was there before, so none is marked.
-  const { data: before } = useCommitted(codebase, path, git.data?.head);
+  const { data: before } = useCommitted(codebase, path, head);
   const editor = file?.editor;
   useEffect(() => editor?.compare(before ?? undefined), [editor, before]);
 
+  const hasBlame = file?.hasBlame === true && before != null;
+  const blame = useBlame(codebase, path, hasBlame ? head : undefined);
+  const blamed = useMemo(
+    () => blame.data && blamedLines(blame.data),
+    [blame.data],
+  );
+  useEffect(
+    // The room for it is there at once.
+    () => editor?.blame(hasBlame ? (blamed ?? []) : undefined),
+    [editor, hasBlame, blamed],
+  );
+
+  const [shown, setShown] = useState<{ change: ShownChange; at: Point }>();
+  const [menu, setMenu] = useState<{ change?: ShownChange; at: Point }>();
+  const showCommit = useEffectEvent(onShowCommit);
+  useEffect(() => {
+    editor?.hear({
+      onChange: (change, at) => setShown({ change, at }),
+      onMenu: (at, change) => setMenu({ change, at }),
+      onMoved() {
+        setShown(undefined);
+        setMenu(undefined);
+      },
+      onCommit: (commit) => showCommit(commit),
+      onBlame: () => files.switchBlame(id),
+    });
+    return () => editor?.hear();
+  }, [editor, files, id]);
+  const { rollBack } = menu?.change ?? {};
+
   return (
     <article aria-label={nameOf(path)} className={styles.page}>
-      {file?.error && (
+      <FileProblem id={id} files={files} />
+      {hasBlame && blame.error && (
         <div className={styles.note}>
-          {file.error.code === "code.changed" ? (
-            <Banner
-              actions={[
-                {
-                  name: "Keep mine",
-                  onPress: () => void files.keepMine(id),
-                },
-                {
-                  name: "Take the file’s",
-                  onPress: () => void files.takeTheirs(id),
-                },
-              ]}
-            >
-              {errorWords(file.error)}
-            </Banner>
-          ) : (
-            <Banner
-              onRetry={() =>
-                void (file.isUnsaved ? files.save(id) : files.check(id))
-              }
-            >
-              {errorWords(file.error)}
-            </Banner>
-          )}
+          <Banner onRetry={() => void blame.refetch()}>
+            {errorWords(blame.error)}
+          </Banner>
         </div>
       )}
       {file?.editor && !file.canWrite && (
@@ -75,7 +90,113 @@ export function FilePage({ codebase, path, files }: FilePageProps) {
         </p>
       )}
       {file?.editor && <CodeView editor={file.editor} />}
+      {shown && (
+        <ChangePopover
+          name={nameOf(path)}
+          {...shown}
+          onShowDiff={onShowDiff}
+          onClose={() => setShown(undefined)}
+        />
+      )}
+      {menu && before != null && (
+        <ContextMenu
+          label="Beside the lines"
+          at={menu.at}
+          onClose={() => setMenu(undefined)}
+        >
+          {rollBack && (
+            <MenuItem
+              icon={<Icon name="rollback" />}
+              name="Rollback"
+              keysOf="rollbackLines"
+              onAction={rollBack}
+            />
+          )}
+          {menu.change && (
+            <MenuItem
+              icon={<Icon name="diff" />}
+              name="Show diff"
+              onAction={onShowDiff}
+            />
+          )}
+          <BlameItem id={id} files={files} />
+        </ContextMenu>
+      )}
     </article>
+  );
+}
+
+/** Shows who wrote the lines of an open file, or hides it. */
+export function BlameItem({
+  id,
+  files,
+}: {
+  readonly id: string;
+  readonly files: CodeFiles;
+}) {
+  const hasBlame = useCodeFiles(files).get(id)?.hasBlame;
+  return (
+    <MenuItem
+      icon={<Icon name="commit" />}
+      name={hasBlame ? "Hide blame" : "Show blame"}
+      keysOf="blame"
+      onAction={() => files.switchBlame(id)}
+    />
+  );
+}
+
+/** The commit of each line, in the words that stand beside it. */
+function blamedLines({ commits, parts }: Blame): Blamed {
+  const words = commits.map(({ id, author, authoredAt, subject }) => ({
+    commit: id,
+    author,
+    date: authoredAt ? shortDay(authoredAt) : "",
+    details: [
+      subject,
+      `${shortHash(id)}, ${author}${authoredAt ? `, ${exactMoment(authoredAt)}` : ""}`,
+    ].join("\n"),
+  }));
+  const lines: BlamedLine[] = [];
+  for (const { commit, from, count } of parts)
+    for (let line = from; line < from + count; line++)
+      lines[line - 1] = words[commit]!;
+  return lines;
+}
+
+/** Why an open file could not be read or saved, and what the person can do about it. */
+export function FileProblem({
+  id,
+  files,
+}: {
+  readonly id: string;
+  readonly files: CodeFiles;
+}) {
+  const file = useCodeFiles(files).get(id);
+  if (!file?.error) return null;
+  return (
+    <div className={styles.note}>
+      {file.error.code === "code.changed" ? (
+        <Banner
+          actions={[
+            { name: "Keep mine", onPress: () => void files.keepMine(id) },
+            {
+              name: "Take the file’s",
+              onPress: () => void files.takeTheirs(id),
+            },
+          ]}
+        >
+          {errorWords(file.error)}
+        </Banner>
+      ) : (
+        <Banner
+          onRetry={() =>
+            void (file.isUnsaved ? files.save(id) : files.check(id))
+          }
+        >
+          {errorWords(file.error)}
+        </Banner>
+      )}
+    </div>
   );
 }
 

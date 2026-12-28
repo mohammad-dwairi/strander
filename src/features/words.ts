@@ -15,6 +15,11 @@ export const dayAndMonth = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 export const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
+const dayInShort = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 const time = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
@@ -33,6 +38,9 @@ export function momentWords(moment: string, now: Date) {
     ? day
     : `${day} ${then.getFullYear()}`;
 }
+
+/** The day with its year, where there is little room: "12 Jan 2026". */
+export const shortDay = (moment: string) => dayInShort.format(new Date(moment));
 
 /** The day with its year, and the time: "12 January 2026, 09:42". */
 export function exactMoment(moment: string) {
