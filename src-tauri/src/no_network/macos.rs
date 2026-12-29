@@ -24,7 +24,7 @@ type Failover = unsafe extern "C" fn(*mut NSObject, bool);
 ///
 /// # Errors
 ///
-/// Fails before macOS 14, which cannot do it.
+/// Fails when macOS has no such setting.
 pub(crate) fn lead(view: &WKWebView) -> Result<(), &'static str> {
     let proxy = proxy().ok_or("this macOS has no such setting")?;
     // SAFETY: this is the thread of the view. The setter takes a list of such proxies, and is asked for first.
@@ -42,7 +42,7 @@ pub(crate) fn lead(view: &WKWebView) -> Result<(), &'static str> {
 /// A server that is asked to pass everything on, at the port to discard what comes, on which no program of a person can listen.
 /// The names of servers are given to it too, and looked up by nobody.
 fn proxy() -> Option<Retained<NSObject>> {
-    // SAFETY: each function is looked up by its name, because an older macOS has not all of them, and has the type that Apple's
+    // SAFETY: each function is looked up by its name, because a newer macOS could be without one, and has the type that Apple's
     // header `Network/proxy_config.h` and `Network/endpoint.h` say. The ones named "create" give an object that the caller owns.
     unsafe {
         let library = dlopen(NETWORK.as_ptr(), RTLD_LAZY);

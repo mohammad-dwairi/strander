@@ -82,7 +82,10 @@ extern "C-unwind" fn should_terminate(
 /// Shows the question and waits for the answer. What runs goes on meanwhile.
 fn ask(main: MainThreadMarker, words: &str) -> bool {
     // The person can be in another app, and quit from the Dock.
-    #[expect(deprecated, reason = "the new one is not there before macOS 14")]
+    #[expect(
+        deprecated,
+        reason = "the new one only asks, and macOS can leave Strander behind"
+    )]
     NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
     let alert = NSAlert::new(main);
     alert.setAlertStyle(NSAlertStyle::Warning);

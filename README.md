@@ -8,11 +8,11 @@
 
 <p>
   <a href="https://github.com/mohammad-dwairi/strander/releases/latest"><img alt="The newest version" src="https://img.shields.io/github/v/release/mohammad-dwairi/strander?label=version&labelColor=262b36&color=4143b6"></a>
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-26272b?logo=apple&logoColor=white">
+  <img alt="macOS 14 or newer" src="https://img.shields.io/badge/macOS_14%2B-26272b?logo=apple&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri_2-24C8D8?logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-B7410E?logo=rust&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmohammad-dwairi%2Fstrander%2Fmain%2Fpackage.json&search=%22typescript%22%3A%20%22%5B~%5E%5D%3F(%5Cd%2B%5C.%5Cd%2B)&replace=TypeScript%20%241&label=&color=3178C6&logo=typescript&logoColor=white">
 </p>
 
 </div>
@@ -32,15 +32,15 @@ know stays here.
 ## Install
 
 Download the `.dmg` of the newest version from [Releases](https://github.com/mohammad-dwairi/strander/releases), open it
-and drag Strander into Applications. It needs a Mac with Apple silicon.
+and drag Strander into Applications. It needs a Mac with Apple silicon and macOS 14 or newer.
 
 Apple has not checked the app, so macOS blocks it the first time. Try to open it once, then press **Open Anyway** in
 System Settings, under Privacy & Security. Strander does not update itself: a newer version is installed the same way.
 
 ## Build it yourself
 
-You need macOS with the Xcode Command Line Tools, [Node.js](https://nodejs.org) in the version of [`.nvmrc`](.nvmrc),
-[pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).
+You need macOS 14 or newer with the Xcode Command Line Tools, [Node.js](https://nodejs.org) in the version of
+[`.nvmrc`](.nvmrc), [pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).
 
 ```bash
 pnpm install --frozen-lockfile
