@@ -46,28 +46,65 @@
 }
 
 .tiles {
-  display: grid;
-  grid-template-columns: 28px repeat(13, minmax(0, 16px));
-  grid-template-rows: 16px auto;
-  column-gap: 3px;
+  display: flex;
   color: var(--text-muted);
   font-size: 11px;
 }
 
-.month {
+.weekdays {
+  display: grid;
+  flex: none;
+  grid-auto-rows: 14px;
+  gap: 3px;
+  width: 31px;
+  padding-top: 16px;
+  line-height: 14px;
+}
+
+.weeks {
+  flex: 1;
+  min-width: 0;
+}
+
+.months,
+.days {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 16px));
+  column-gap: 3px;
+}
+
+.months {
+  height: 16px;
   white-space: nowrap;
 }
 
-.week,
-.weekdays {
-  display: grid;
-  grid-auto-rows: 14px;
-  align-content: start;
-  gap: 3px;
+.days {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 14px);
+  row-gap: 3px;
+  outline: none;
 }
 
-.weekdays {
-  line-height: 14px;
+.tile {
+  display: flex;
+  border-radius: 3px;
+  outline: none;
+}
+
+.tile i {
+  flex: 1;
+}
+
+.tile[data-hovered],
+.tile[data-focus-visible],
+.tile[data-selected] {
+  box-shadow:
+    0 0 0 1px var(--bg-card),
+    0 0 0 2.5px var(--text-strong);
+}
+
+.tile[data-hovered]:not([data-selected]) {
+  box-shadow: 0 0 0 1.5px var(--text-muted);
 }
 
 .card i[data-step] {

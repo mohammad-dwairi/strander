@@ -1,3 +1,7 @@
+use std::ops::Range;
+
+use time::OffsetDateTime;
+
 use super::{Activity, ChangedText};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
@@ -17,7 +21,22 @@ impl Records {
         project: Option<Id>,
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
-        self.on_disk(move |store| store.list_activity(workspace, project, most))
+        self.on_disk(move |store| store.list_activity(workspace, project, None, most))
+            .await
+    }
+
+    /// The same for what was done `during` some time, such as a day of the person, in all of the workspace.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the workspace does not exist, and when the records cannot be read.
+    pub async fn list_activity_during(
+        &self,
+        workspace: Id,
+        during: Range<OffsetDateTime>,
+        most: usize,
+    ) -> Result<Vec<Activity>, RecordError> {
+        self.on_disk(move |store| store.list_activity(workspace, None, Some(during), most))
             .await
     }
 

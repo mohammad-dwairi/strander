@@ -1,5 +1,6 @@
 export { readRecordsAgain } from './cache'
 export { useActivity } from './use-activity'
+export { useActivityOfDay } from './use-activity-of-day'
 export { useChangedText } from './use-changed-text'
 export { useChangedTexts } from './use-changed-texts'
 export { useUndoChange } from './use-undo-change'

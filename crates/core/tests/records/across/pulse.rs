@@ -144,3 +144,27 @@ async fn should_not_count_what_was_taken_back_nor_know_another_workspace() {
         Err(RecordError::WorkspaceNotFound)
     );
 }
+
+#[tokio::test]
+async fn should_list_what_was_done_during_a_day_from_its_first_moment_until_the_next_one_begins() {
+    let (_folder, records, _tracker) = records().await;
+    create(&records, 1, "task", json!([])).await;
+    create(&records, 2, "task", json!([])).await;
+    let all = records.list_activity(id(WORKSPACE), None, 9).await.unwrap();
+    let [second, first] = &all[..] else {
+        panic!("two tickets were created");
+    };
+    let during = async |from, until| {
+        let done = records.list_activity_during(id(WORKSPACE), from..until, 9);
+        done.await.unwrap()
+    };
+
+    assert_eq!(during(first.at, second.at).await, all[1..]);
+    let later = second.at + Duration::days(1);
+    assert_eq!(during(first.at, later).await, all);
+    assert_eq!(during(later, later + Duration::days(1)).await, []);
+    let elsewhere = records
+        .list_activity_during(id(0xa2), first.at..later, 9)
+        .await;
+    assert_eq!(elsewhere, Err(RecordError::WorkspaceNotFound));
+}

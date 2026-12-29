@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 
 import type { Activity } from './types/activity'
+import type { ActivityDuring } from './types/activity-during'
 import type { ActivityIn } from './types/activity-in'
 import type { AgentAccess } from './types/agent-access'
 import type { AgentApp } from './types/agent-app'
@@ -341,6 +342,7 @@ export interface Commands {
   forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
   list_activity: { args: ActivityIn; result: Activity[] }
+  list_activity_during: { args: ActivityDuring; result: Activity[] }
   read_pulse: { args: PulseOf; result: Pulse }
   note_open: { args: OpenNow; result: null }
   /** Nothing when it changed no text. */
@@ -507,6 +509,7 @@ export const commandNames = Object.keys({
   allow_personal: true,
   forget_agent: true,
   list_activity: true,
+  list_activity_during: true,
   read_pulse: true,
   note_open: true,
   read_change: true,

@@ -1,4 +1,4 @@
-export { clockOf, dayAfter, dayName, dayOf, dueName, nearDays } from './days'
+export { clockOf, dayAfter, dayName, dayOf, dueName, nearDays, startOf } from './days'
 export {
   useChangeReminder,
   useCreateReminder,

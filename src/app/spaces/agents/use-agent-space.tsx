@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { StripeSwitch } from '@app/shell'
 import type { Tab } from '@app/tabs'
@@ -10,7 +10,7 @@ import type { Agent } from '@ipc/types/agent'
 import type { Claim } from '@ipc/types/claim'
 import type { OpenNow } from '@ipc/types/open-now'
 import type { Project } from '@ipc/types/project'
-import { changeTabAt, changeTabId, PlaceIcon, titleOf, useActivity } from '@records/activity'
+import { changeTabAt, changeTabId, PlaceIcon, titleOf, useActivity, useActivityOfDay } from '@records/activity'
 import { byUrgency, useAgents, useNoteOpen } from '@records/agent'
 import { pullRequestTabId } from '@records/pull-request'
 import { trackerTabId } from '@records/tracker'
@@ -44,6 +44,9 @@ export interface AgentSpaceProps {
   readonly now: Date
   /** What the person has open, for the apps that ask. */
   readonly open: Pick<OpenNow, 'recordId' | 'codebaseId' | 'file' | 'pullRequest'>
+  /** The day whose activity the person looks at, or nothing for what was done last. */
+  readonly day?: string
+  readonly onAllDays: () => void
   readonly isShown: boolean
   readonly onShow: (isShown: boolean) => void
   /** Opens the tab with that id, or without one the home page. */
@@ -57,17 +60,22 @@ export const useAgentSpace = ({
   projects,
   now,
   open,
+  day,
+  onAllDays,
   isShown,
   onShow,
   onOpen
 }: AgentSpaceProps) => {
   const state = useAgents()
   const { data: activity = NOTHING } = useActivity(workspaceId, projectId ?? null)
+  const { data: ofDay = NOTHING } = useActivityOfDay(workspaceId, day)
+  /** The changes that were opened, whose tabs stay also when no list on screen has them any more. */
+  const [opened, setOpened] = useState(NOTHING)
   const agents = state?.agents ?? NOBODY
   useNoteOpen({ workspaceId, projectId: projectId ?? null, ...open })
   const changeOf = (id?: string) => {
     const change = changeTabAt(id)
-    return activity.find((one) => one.id === change)
+    return [...activity, ...ofDay, ...opened].find((one) => one.id === change)
   }
 
   return {
@@ -98,10 +106,15 @@ export const useAgentSpace = ({
         key={`activity ${projectId}`}
         workspaceId={workspaceId}
         projectId={projectId}
+        day={day}
         projects={projects}
         now={now}
+        onAllDays={onAllDays}
         onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
-        onShowChange={({ id, projectId }) => onOpen(changeTabId(id), projectId ?? undefined)}
+        onShowChange={(change) => {
+          setOpened((others) => [change, ...others.filter(({ id }) => id !== change.id)])
+          onOpen(changeTabId(change.id), change.projectId ?? undefined)
+        }}
         onHide={() => onShow(false)}
       >
         {byUrgency(agents, now).map((agent) => (

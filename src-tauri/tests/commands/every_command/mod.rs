@@ -360,6 +360,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_activity_during",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "during": {"from": "2027-01-10T22:00:00Z", "until": "2027-01-11T22:00:00Z"}}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_announcements",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}"#,
         fails_with: Some("workspace.not-found"),

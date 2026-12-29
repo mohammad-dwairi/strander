@@ -5,6 +5,8 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start'
+import type { Activity } from '@ipc/types/activity'
+import type { ActivityDuring } from '@ipc/types/activity-during'
 import type { Agent } from '@ipc/types/agent'
 import type { Project } from '@ipc/types/project'
 import type { Pulse } from '@ipc/types/pulse'
@@ -43,15 +45,23 @@ let agents: Agent[]
 
 let askedFor: PulseOf[]
 
+/** What was done on the day that is asked for. */
+let ofDay: Activity[]
+
+let askedDays: ActivityDuring[]
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   localStorage.clear()
   localStorage.setItem('last-workspace', acme.id)
+  vi.stubGlobal('innerWidth', 1440)
   history.replaceState(null, '', '/?window=main&again=yes')
   projects = [projectOf(1, 'Checkout speed', 'Pay within 400 ms.'), projectOf(2, 'Mobile app')]
   recents = []
   agents = []
   askedFor = []
+  ofDay = []
+  askedDays = []
   pulse = {
     days: Array.from({ length: DAYS }, () => ({ changes: nothing, finished: nothing })),
     ...{ projects: [], sprints: [], late: [] }
@@ -69,6 +79,9 @@ beforeEach(() => {
       case 'read_pulse':
         askedFor.push(args as PulseOf)
         return pulse
+      case 'list_activity_during':
+        askedDays.push(args as ActivityDuring)
+        return ofDay
       case 'watch_agents':
         if (isWatched) {
           return new Promise(() => {})
@@ -92,6 +105,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   history.replaceState(null, '', '/')
 })
 
@@ -133,11 +147,11 @@ it('should show the projects as cards, each with what it is about and how far it
 it('should ask for thirteen weeks from a Monday, and draw what was done and finished', async () => {
   pulse.days[DAYS - 1] = { changes: { person: 6, apps: 3 }, finished: { person: 1, apps: 2 } }
   await show()
-  await waitFor(() => expect(part('Activity')).not.toBeNull())
+  await waitFor(() => expect(part('Activity by day')).not.toBeNull())
 
   expect(askedFor[0].days).toHaveLength(DAYS)
   expect(askedFor[0].days[0]).toBe(new Date(2026, 9, 19).toISOString())
-  expect(within(part('Activity')!).getByText('9 changes, 3 by AI apps in 13 weeks')).toBeTruthy()
+  expect(within(part('Activity by day')!).getByText('9 changes, 3 by AI apps in 13 weeks')).toBeTruthy()
   expect(main().getByTitle('13 Jan: 9 changes, 3 by AI apps').dataset.step).toBe('4')
   expect(main().getByRole('img', { name: '3 tickets finished in eight weeks, 1 by you and 2 by AI apps' })).toBeTruthy()
   // jsdom lays nothing out, so contrast is checked on the tokens instead.
@@ -145,12 +159,50 @@ it('should ask for thirteen weeks from a Monday, and draw what was done and fini
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([])
 })
 
+it('should show what was done on a day beside the page, with the keys too, and lead back to everything', async () => {
+  pulse.days = pulse.days.map((day, at) =>
+    [DAYS - 8, DAYS - 1].includes(at) ? { ...day, changes: { person: 3, apps: 1 } } : day
+  )
+  ofDay = [
+    {
+      ...{ id: 4, app: null, projectId: projects[0].id, did: { do: 'create' }, undoneBy: null, isKept: false },
+      place: { in: 'item', id: id('f1'), kind: 'plan', title: 'Under 400 ms' },
+      at: new Date(2027, 0, 6, 11).toISOString()
+    }
+  ]
+  await show()
+  const panel = () => within(screen.getByRole('region', { name: 'Activity' }))
+  const day = await main().findByRole('option', { name: '6 Jan: 4 changes, 1 by AI apps' })
+  const empty = main().getByRole('option', { name: '7 Jan: 0 changes' })
+  expect(empty.getAttribute('aria-disabled')).toBe('true')
+
+  await user.click(day)
+
+  expect(await panel().findByText('Under 400 ms')).toBeTruthy()
+  expect(panel().getByRole('status').textContent).toBe('Only 6 January')
+  expect(askedDays.at(-1)!.during).toEqual({
+    from: new Date(2027, 0, 6).toISOString(),
+    until: new Date(2027, 0, 7).toISOString()
+  })
+  expect(day.getAttribute('aria-selected')).toBe('true')
+
+  await user.click(panel().getByRole('button', { name: 'Show all' }))
+
+  expect(panel().queryByText('Under 400 ms')).toBeNull()
+  expect(day.getAttribute('aria-selected')).toBe('false')
+
+  await user.click(day)
+  await user.click(panel().getByRole('button', { name: 'Hide activity' }))
+
+  expect(day.getAttribute('aria-selected')).toBe('false')
+})
+
 it('should draw no part that has nothing to say', async () => {
   await show()
   await main().findByRole('listbox', { name: 'Projects' })
   await waitFor(() => expect(askedFor).not.toHaveLength(0))
 
-  for (const name of ['Activity', 'Tickets finished']) {
+  for (const name of ['Activity by day', 'Tickets finished']) {
     expect(part(name)).toBeNull()
   }
   expect(main().queryByRole('list', { name: 'Needs you' })).toBeNull()

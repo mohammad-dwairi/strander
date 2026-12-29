@@ -131,6 +131,7 @@ const HAS: &[(&str, Has)] = &[
     ("link_pull_request", Actions(&["link_pull_request"])),
     ("link_ticket", Actions(&["link", "unlink"])),
     ("list_activity", Actions(&["list_changes"])),
+    ("list_activity_during", Actions(&["list_changes"])),
     ("list_announcements", Actions(&["list_contents"])),
     ("list_apps", Nothing(ReachesTheMac)),
     ("list_branches", Nothing(HasItsOwnTools)),
