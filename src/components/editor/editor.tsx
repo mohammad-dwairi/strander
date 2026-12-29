@@ -1,11 +1,9 @@
-import type { Root } from 'mdast'
-import { type FC, useLayoutEffect, useRef, useState } from 'react'
+import type { FC } from 'react'
 
-import { useSyntax } from '@components/markdown'
-import styles from './editor.module.css'
+import { EditorError } from './editor-error'
 import type { Level } from './kinds'
+import { Opened } from './opened'
 import { Plain } from './plain'
-import { Surface } from './surface'
 
 export interface EditorProps {
   /** Names the text to assistive technology. */
@@ -40,52 +38,9 @@ export interface EditorProps {
  * other side of the page, changes here too, around the cursor. Nothing in it acts but a link to a file of
  * the code, as in `Markdown`.
  */
-export const Editor: FC<EditorProps> = ({ text, onChange, ...props }) => {
-  const [opened, setOpened] = useState({ text, turn: 0 })
-  const written = useRef(text)
-  // Any other text than the one that was written here last comes from elsewhere, such as the other side of the page.
-  useLayoutEffect(() => {
-    if (text === written.current) {
-      return
-    }
-    written.current = text
-    setOpened(({ turn }) => ({ text, turn: turn + 1 }))
-  }, [text])
-  const syntax = useSyntax(opened.text)
-  /** The last one that was read, which stays while a long one is read beside the page. */
-  const [ready, setReady] = useState<Ready>()
-  if (syntax !== 'waiting' && ready?.turn !== opened.turn) {
-    setReady({ ...opened, syntax })
-  }
-  /** How often it had to begin anew, because what came could not be put into what is there. */
-  const [anew, setAnew] = useState(0)
-  const write = (text: string) => {
-    written.current = text
-    onChange(text)
-  }
-  if (!ready) {
-    return <div aria-busy className={styles.waiting} />
-  }
-  if (ready.syntax === 'refused') {
-    return <Plain key={ready.turn} {...props} text={text} onChange={write} />
-  }
-  return (
-    <Surface
-      key={anew}
-      {...props}
-      text={ready.text}
-      syntax={ready.syntax}
-      turn={ready.turn}
-      isAwaiting={ready.turn !== opened.turn}
-      onChange={write}
-      onAnew={() => setAnew(anew + 1)}
-    />
-  )
-}
-
-/** A text that was read. */
-interface Ready {
-  readonly text: string
-  readonly turn: number
-  readonly syntax: Root | 'refused'
-}
+export const Editor: FC<EditorProps> = (props) => (
+  <EditorError plain={<Plain {...props} />}>
+    {/* Who wrote in the one that failed goes on in the next. */}
+    {(isAnew) => <Opened {...props} {...(isAnew && { autoFocus: true, startsAt: 'end' })} />}
+  </EditorError>
+)
