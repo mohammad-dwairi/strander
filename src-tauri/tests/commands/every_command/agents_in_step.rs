@@ -159,6 +159,8 @@ const HAS: &[(&str, Has)] = &[
     ("move_folder", Actions(&["move"])),
     ("move_item", Actions(&["move"])),
     ("note_open", Nothing(IsOfThePage)),
+    ("note_window", Nothing(IsOfThePage)),
+    ("find_window", Nothing(IsOfThePage)),
     ("open_attachment", Nothing(ReachesTheMac)),
     ("open_code_file", Nothing(ReachesTheMac)),
     ("open_gh_page", Nothing(ReachesTheMac)),

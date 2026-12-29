@@ -9,16 +9,11 @@ describe('the built app', () => {
     await reload()
   })
 
-  it('should be in Personal at the first start, with nothing to choose, and keep it as it is', async () => {
+  it('should be at Home at every start, with nothing to choose', async () => {
     await browser.execute(() => localStorage.removeItem('last-workspace'))
     await reload()
-    const workspace = $("button[aria-label='Workspace: Personal']")
-    await workspace.waitForDisplayed()
-
     await expect($("input[aria-label='Write something down']")).toBeDisplayed()
+    await expect($("section[aria-label='Workspaces']")).toBeDisplayed()
     expect(await $$('[role=alert]').length).toBe(0)
-    await workspace.click()
-    await expect($('[role=menu]')).not.toHaveText(expect.stringContaining('Rename'))
-    await browser.keys('Escape')
   })
 })

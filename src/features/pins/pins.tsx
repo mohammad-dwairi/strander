@@ -7,7 +7,7 @@ import type { PinsOfPlace } from '@ipc/types/pins-of-place'
 import type { Project } from '@ipc/types/project'
 import { usePins, useSetPin } from '@records/pin'
 import { errorWords } from '@records/words'
-import { usePlaceOf } from '@records/workspace'
+import { usePlaceOf, useWorkspaceName } from '@records/workspace'
 import { PinItems } from './pin-items'
 import { PinnedIcon } from './pinned-icon'
 import styles from './pins.module.css'
@@ -23,6 +23,7 @@ export const Pins: FC<PinsProps> = ({ workspaceId, projectId, projects, onOpen }
   const { data: pins = [], error, refetch } = usePins({ workspaceId, projectId })
   const placeOf = usePlaceOf(workspaceId, projects)
   const set = useSetPin()
+  const workspaceName = useWorkspaceName(workspaceId) ?? ''
   const [menu, setMenu] = useState<{ pin: Pin; x: number; y: number }>()
   const page = projectId ? 'project' : 'home'
   if (error) {
@@ -61,6 +62,7 @@ export const Pins: FC<PinsProps> = ({ workspaceId, projectId, projects, onOpen }
         <ContextMenu label={`Actions for ${menu.pin.title}`} at={menu} onClose={() => setMenu(undefined)}>
           <MenuItem icon={<PinnedIcon pin={menu.pin} />} name="Open" onAction={() => onOpen(menu.pin)} />
           <PinItems
+            workspaceName={workspaceName}
             pages={[page]}
             isPinned={() => true}
             onPin={(page, isPinned) =>

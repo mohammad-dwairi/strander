@@ -7,13 +7,15 @@ import { SettingsMenu, type SettingsMenuProps } from './settings'
 import styles from './title-bar.module.css'
 
 export interface ToolbarProps
-  extends ProjectMenuProps, Pick<SettingsMenuProps, 'onProjectSettings' | 'onAccess' | 'onKeymap'> {
+  extends
+    ProjectMenuProps,
+    Pick<SettingsMenuProps, 'workspace' | 'onRenameWorkspace' | 'onProjectSettings' | 'onAccess' | 'onKeymap'> {
+  /** The way to Home, and the workspace that the window is in. */
+  readonly place: ReactNode
   /** Goes to where the person was before, or nothing when they were nowhere else. */
   readonly onBack?: () => void
   /** Goes to where they came back from. */
   readonly onForward?: () => void
-  /** Goes to Home where the person left it, or from there to its page. */
-  readonly onHome: () => void
   /** Opens the search in everything. */
   readonly onSearch: () => void
   /** Whether the menu of the gear is open, which a key opens too. */
@@ -27,7 +29,9 @@ export interface ToolbarProps
 export const Toolbar: FC<ToolbarProps> = ({
   onBack,
   onForward,
-  onHome,
+  place,
+  workspace,
+  onRenameWorkspace,
   onSearch,
   onProjectSettings,
   onAccess,
@@ -54,19 +58,14 @@ export const Toolbar: FC<ToolbarProps> = ({
           />
         </span>
       )}
-      <IconButton
-        icon="home"
-        isLarge
-        label="Home"
-        keysOf="home"
-        aria-current={project ? undefined : 'page'}
-        onPress={onHome}
-      />
+      {place}
       <ProjectMenu {...projects} />
       <span data-tauri-drag-region className={styles.space} />
       {agents}
       <IconButton icon="find" isLarge label="Search" keysOf="searchAll" onPress={onSearch} />
       <SettingsMenu
+        workspace={workspace}
+        onRenameWorkspace={onRenameWorkspace}
         project={project}
         isOpen={isSettingsOpen}
         onOpenChange={onSettingsOpen}

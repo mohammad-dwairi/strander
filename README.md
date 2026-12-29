@@ -1,7 +1,7 @@
 # Strander
 
-A desktop home for a person's knowledge and projects. Everybody has a workspace
-called Personal, which is only theirs and has their scratches and reminders, and can have others beside it. A workspace has documents of its own and
+A desktop home for a person's knowledge and projects. Everybody has Home, a workspace
+that is only theirs and has their scratches and reminders, and can have others beside it. A workspace has documents of its own and
 projects, and a project has plans, documents and canvases. Everything in Strander can be worked on by the
 person or by an AI session.
 

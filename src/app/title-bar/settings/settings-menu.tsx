@@ -3,11 +3,14 @@ import type { FC } from 'react'
 import { chooseArrows, useAppearance } from '@components/appearance'
 import { Icon, IconButton, Menu, MenuItem, MenuSection } from '@components/controls'
 import type { Project } from '@ipc/types/project'
+import type { Workspace } from '@ipc/types/workspace'
 import { DocumentChoices } from './document-choices'
 import { NotificationChoices } from './notification-choices'
 import { ThemeChoices } from './theme-choices'
 
 export interface SettingsMenuProps {
+  readonly workspace: Workspace
+  readonly onRenameWorkspace: () => void
   /** The project on screen, or nothing for Home. */
   readonly project?: Project
   /** Whether it is open, which a key opens too. */
@@ -21,8 +24,10 @@ export interface SettingsMenuProps {
   readonly onKeymap: () => void
 }
 
-/** The menu of the gear: what is about the open project, and what holds for this Mac. */
+/** The menu of the gear: what is about the open project or workspace, and what holds for this Mac. */
 export const SettingsMenu: FC<SettingsMenuProps> = ({
+  workspace,
+  onRenameWorkspace,
   project,
   isOpen,
   onOpenChange,
@@ -38,6 +43,11 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
       onOpenChange={onOpenChange}
       trigger={<IconButton icon="gear" isLarge label="Settings" keysOf="settings" />}
     >
+      {!project && !workspace.isPersonal && (
+        <MenuSection title={`Workspace: ${workspace.name}`}>
+          <MenuItem icon={<Icon name="pencil" />} name="Rename workspace…" onAction={onRenameWorkspace} />
+        </MenuSection>
+      )}
       {project && (
         <MenuSection title={`Project: ${project.details.name}`}>
           <MenuItem icon={<Icon name="gear" />} name="Project settings…" onAction={onProjectSettings} />

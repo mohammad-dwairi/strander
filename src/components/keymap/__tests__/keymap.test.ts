@@ -137,6 +137,7 @@ describe('the keys of the person', () => {
 
   it('should keep that an action has none', () => {
     removeChord('home', '⇧⌘H')
+    removeChord('home', '⌃1')
     readKeymap()
     expect(shownKeys('home')).toBe(undefined)
     expect(kept()).toEqual({ home: [] })

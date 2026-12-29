@@ -1,4 +1,4 @@
-export { type Action, type ActionId, actions, fixed, groups, type Place } from './actions'
+export { type Action, type ActionId, actions, fixed, groups, type Place, workspaceActions } from './actions'
 export { type Chord, refusalOf } from './chords'
 export {
   actionIn,

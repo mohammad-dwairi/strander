@@ -1,11 +1,13 @@
+import { shownKeys, workspaceActions } from '@components/keymap'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { FoundFiles } from '@ipc/types/found-files'
 import type { FoundGroup } from '@ipc/types/found-group'
 import type { FoundLines } from '@ipc/types/found-lines'
 import type { FoundRecord } from '@ipc/types/found-record'
+import type { Workspace } from '@ipc/types/workspace'
 import { type SearchPlace, useFoundCode, useFoundRecords } from '@records/search'
-import { useWorkspaceName } from '@records/workspace'
-import { fileResults, lineResults, recordResults } from '../results'
+import { useWorkspaceName, useWorkspaces } from '@records/workspace'
+import { fileResults, lineResults, recordResults, workspaceResults } from '../results'
 import type { Group } from './group'
 import { type SearchKind, searchKinds } from './kinds'
 
@@ -18,6 +20,8 @@ export interface Sought {
   /** The names of the projects by their ids, where all of them are looked through. */
   readonly projectNames?: ReadonlyMap<string, string>
   readonly codebase?: CodebaseOfProject
+  /** The workspaces beside the one that is looked through. */
+  readonly otherWorkspaces: readonly Workspace[]
   readonly kind: SearchKind
   readonly sought: string
 }
@@ -28,9 +32,19 @@ const NONE: FoundGroup = { records: [], isCut: false }
 const isThere = (asked: { readonly data: unknown; readonly error: unknown; readonly isPlaceholderData: boolean }) =>
   asked.error !== null || (asked.data !== undefined && !asked.isPlaceholderData)
 
+/** The keys that lead to a workspace without the search. */
+const useKeysOfWorkspaces = () => {
+  const all = (useWorkspaces().data ?? []).filter(({ isPersonal }) => !isPersonal)
+  return ({ id, isPersonal }: Workspace) => {
+    const action = isPersonal ? 'home' : workspaceActions[all.findIndex((other) => other.id === id)]
+    return action && shownKeys(action)
+  }
+}
+
 /** What was found of the chosen kind, or of each one, in the order that they are listed in: what is quick to find first. */
-export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sought) => {
+export const useGroups = ({ place, projectNames, codebase, otherWorkspaces, kind, sought }: Sought) => {
   const isAll = kind === 'all'
+  const keysOf = useKeysOfWorkspaces()
   const workspaceName = useWorkspaceName(place.workspaceId)
   const asks = (one: SearchKind) => (sought && (isAll || kind === one) ? sought : undefined)
   const records = useFoundRecords(place, asks('items') ?? asks('tickets'))
@@ -57,6 +71,10 @@ export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sough
     isSettled: isThere(found)
   })
   const groups: Group[] = []
+  const workspaces = isAll ? workspaceResults(otherWorkspaces, sought || '', keysOf) : []
+  if (workspaces.length > 0) {
+    groups.push({ kind: 'workspaces', name: 'Workspaces', results: workspaces, isCut: false, isSettled: true })
+  }
   if (isAll && sought) {
     groups.push(ofRecords('projects', 'Projects'))
   }

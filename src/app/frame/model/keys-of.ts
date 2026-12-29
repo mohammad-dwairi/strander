@@ -1,4 +1,4 @@
-import type { KeyActions } from '@components/keymap'
+import { type KeyActions, workspaceActions } from '@components/keymap'
 import type { FrameModel } from './frame-model'
 
 /** What the keys do in the tabs, as far as there are any. */
@@ -53,7 +53,8 @@ const projectKeys = ({ state, ways }: Omit<FrameModel, 'isCovered'>): KeyActions
 /** What the keys do in the window, by what is on screen. */
 export const keysOf = (model: Omit<FrameModel, 'isCovered'>): KeyActions => {
   const { state, onScreen, ways } = model
-  const { records, panels, asks, terminals } = state
+  const { panels, asks, terminals } = state
+  const others = state.workspaces.filter(({ isPersonal }) => !isPersonal)
   const { sides, blocked, agents, areDetailsShown } = onScreen
   const { item, tracker } = sides.used
   return {
@@ -62,7 +63,10 @@ export const keysOf = (model: Omit<FrameModel, 'isCovered'>): KeyActions => {
     findInCode: () => ways.search('lines'),
     back: () => ways.step(-1),
     forward: () => ways.step(1),
-    home: () => (records.project ? ways.goTo() : ways.goHome()),
+    home: () => ways.goToHome(),
+    ...Object.fromEntries(
+      workspaceActions.map((action, at) => [action, others[at] && (() => ways.goToWorkspace(others[at].id))])
+    ),
     new: () => {
       if (tracker.onNew) {
         return void tracker.onNew()

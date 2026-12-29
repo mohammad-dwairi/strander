@@ -141,23 +141,26 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
 - **A worker has no window**, so nothing that it imports may ask for one, not even another line of the same front door. `structure.test.ts` follows its imports.
 - **A rule of the linter** that does not fit is turned off in `eslint.config.js`, with the reason beside it, and in the code for one line at most.
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
-  a record of another workspace is not found. A project has a home page, and the workspace has Home. From one launch to the
+  a record of another workspace is not found. A project has a home page, and so has the workspace itself. From one launch to the
   next the page keeps the widths of the panels and whether the contents and Activity are shown, and of records their ids
-  alone: that of the last workspace, those of the projects that were open last in each, those of all that has a tab, and that of the
+  alone: that of the workspace that a window was in, those of the projects that were open last in each, those of all that has a tab, and that of the
   codebase that is open in each project. The id of a file is its way in its codebase.
 - **Personal** is a workspace that everybody has, `Workspace::is_personal`, and that is only theirs. It has documents and
   projects like any other, and cannot be renamed, deleted or shared. The core makes it with the database, and there is never a
-  second one. Any other workspace is the same, but could be shared one day. So what is for the person alone is in Personal and nowhere
+  second one. The person sees it as **Home**, the name that `useWorkspaces` gives it, and the core and the AI apps call it Personal. Any other workspace is the same, but could be shared one day. So what is for the person alone is in Personal and nowhere
   else: the scratches and the reminders. Never call what is in no project "personal": that is in the workspace itself, which has its name.
-- **The workspace on screen** is an icon at the lower end of the strip at the right, `app/title-bar/workspace-menu.tsx`: a person for
-  Personal, and the initials of any other. Its menu leads to the others, renames this one and creates one, and nothing else does.
-  Strander starts in the workspace that was open last, and else in Personal, without a question. What is open in a workspace
-  stays so while the person is in another one, until they quit.
-- **Home** is the page of a workspace, `features/home/`, to start a day with, and stays calm: one column. In Personal it has the day, what
-  is pinned, a line to write down what comes to mind, the reminders, the three items that were worked on last, and every
+- **Strander starts at Home**, and a workspace is entered from there. To press one always asks in which window it opens, `features/workspaces/open-workspace.tsx`: in this one, in the place of Home,
+  or in a new one. One that has a window of its own is gone to without a question. There is no switcher: in the same window the icon of Home at the left of the title bar leads back, and has a dot when a
+  reminder is due. For who knows them, ⌃1 leads Home and ⌃2 to ⌃9 to the workspaces in their order, and the search finds one by its name. Neither asks. A workspace begins with its page, and what is open in it stays so while the person is in another one, until they quit.
+- **A window of a workspace** is for that one alone, `isAlone`: it has no icon of Home and never shows another workspace. What leads elsewhere from it, such as those keys or a new scratch, leads to the window that
+  has it, or opens one. The page tells the core whom its window is for, `note_window`, and `find_window` goes to one. `app/frame/ways/workspace-ways.ts` has all ways between workspaces.
+- **The name of the workspace** stands in the title bar, `app/title-bar/workspace-place.tsx`. On its own page it is a title and leads nowhere, and from what is in it a press leads to that page. It is renamed from its menu on Home
+  and from the menu of the gear on its page.
+- **The page of a workspace**, `features/home/`, stays calm: one column. That of Personal is Home, to start a day with. It has the day, what
+  is pinned, a line to write down what comes to mind, the other workspaces, the reminders, the three items that were worked on last, and every
   project in a list that scrolls by itself, the one opened last first. In any other workspace its name stands at the top, then the announcements, what is
   pinned, the last three items and the projects. A part with nothing in it is not drawn, and neither
-  are the tabs: Home has nothing to do with them, and what is open stays open meanwhile. At its left the contents, under the name of the
+  are the tabs: the page of a workspace has nothing to do with them, and what is open stays open meanwhile. At its left the contents, under the name of the
   workspace, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
   Both can be hidden. Never add a count, a card or a control that repeats one of the bars.
 - **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole
@@ -166,9 +169,9 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   What an app created is not offered to be undone once somebody else built on it, because their part would go with it.
   When an app takes back what it had created, one line stays that says so and what kind of thing it was, without its name.
 - **An announcement** is what everybody should see first, `features/announcements/`: a title and a short text at
-  the top of a home page, that of a project or Home, until somebody deletes it. Home of Personal has none, because nobody else is there. Its ground is a quiet tint of the project's colour. It is made from the "+" of the contents, and nothing is
+  the top of a home page, that of a project or a workspace, until somebody deletes it. Home has none, because nobody else is there. Its ground is a quiet tint of the project's colour. It is made from the "+" of the contents, and nothing is
   drawn where there is none. A page has 6 at most, so that they stay worth reading. Each keeps its author and its time.
-- **Whatever is kept in Strander can be pinned** to a home page, `features/pins/`: an item or a tracker, to that of its own project, to Home, or to
+- **Whatever is kept in Strander can be pinned** to a home page, `features/pins/`: an item or a tracker, to that of its own project, to that of its workspace, or to
   both. It is above what was opened last, in the order of the pins, and below the announcements. It is pinned and unpinned from any menu of it, and
   its tile has one with the right button. A page has 12 at most. A pin belongs to nobody, so it changes no revision, and it goes with what it is of.
 - **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
@@ -207,12 +210,12 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   `notifications.json`, and not in the records. The core notifies and never a page, so several windows say it once. "Done" and "In 1 hour" are on it.
 - **An AI app that waits** for the person, because it asks to be allowed or asks something, notifies when no window of Strander is in front. When macOS does not let Strander notify, the icon in the Dock bounces once.
 - **macOS asks whether Strander may notify** when there is something for it: once the first reminder is set, an app waits, or the person turns one of the two on in the menu of the gear. Where it refused, that menu, Home
-  of Personal and the dialog of a new reminder say so. Only an app that is signed as a whole can notify, so every build is, at least by itself, `signingIdentity` in `tauri.conf.json`. What is started outside of
+  and the dialog of a new reminder say so. Only an app that is signed as a whole can notify, so every build is, at least by itself, `signingIdentity` in `tauri.conf.json`. What is started outside of
   a bundle, as by `pnpm tauri dev`, has no notifications, and no control for them.
 - **What a notification leads to** reaches the page with the news of its window, `shows` in `window/open_windows.rs`, once. A new kind goes into `Shown` there and into `use-shown.ts` of `app/frame/model/`.
 - **Several projects are open at once**, as tabs of one window, `app/tabs/project-tabs.tsx`, which are in sight in a
   project, from the second one on.
-  Home has no tab but a button in the title bar. `app/places/use-places.ts` holds what is open in each, so that a person comes back to where they left it. The
+  The page of the workspace has no tab: its name in the title bar leads there. `app/places/use-places.ts` holds what is open in each, so that a person comes back to where they left it. The
   title bar names the project on screen, and its menu leads to the open ones, to the last ones and to all.
 - **The page has one side or two**, beside each other, and never one above the other: `app/places/sides.ts` says what each one has, without a view, and `app/frame/side/` draws them alike. A tab
   goes to the other side from its menu or by a drag to the right half, and a side whose last tab goes closes. Whatever has a tab can be on either side, and the same thing on both. Every project has
@@ -233,7 +236,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   `app/start/window-start.ts`. New ways to open a record get this entry too.
 - **The next launch opens every window again** that was open at the end, each in its place, and none that the person closed. `window/open_windows.rs` keeps which, `windows.json`, and the page of each what is open in it,
   `components/window-storage/`: its projects, tabs, sides and panels, under the label of the window. What only one window should remember goes there, and what holds for the Mac, such as the theme, under a plain key. Among several windows each
-  comes back with what was on its screen. One alone begins with Home, and has its tabs. What is gone by then is left out. Terminals, the way back and what ran do not come back.
+  comes back with what was on its screen. One alone begins with Home, and has its tabs. One that was for a workspace alone is so again. What is gone by then is left out. Terminals, the way back and what ran do not come back.
 - **What one window changes, the others read again.** `call` in `src/ipc/commands.ts` tells them after each command that changes a record: a new command whose name does not say
   that it only looks needs nothing for it, and one that changes nothing goes into `quiet` there. What is typed in one is never written over by another: a save names its revision, as everywhere.
 - **To close one of several windows ends it**, once everything in it is saved, `app/start/closing-window.tsx`. Strander asks first when something would be lost: what could not be saved, a comment that was not
@@ -286,7 +289,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   answers.
 - **A new project is made in the workspace**, never from inside a project: from Home, or from the page with all projects. The
   "+" of the contents, which ⌘N opens too, offers what can be created in what is open. Outside of Personal it has that under the name of the
-  place, and below it, under "In Personal", a scratch and a reminder. The title bar has none.
+  place, and below it, under "In Home", a scratch and a reminder. The title bar has none.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
   hundreds of projects. So the contents, a menu and a project's home page show the few that the person needs now and lead
   to a page with all, `components/lists/list-page/`, which is searched by typing. A list on Home that has them all keeps its
@@ -364,7 +367,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   the files of its codebases, and takes an address of the web. On an empty line it makes a live part, and else a link. A link that is pasted alone does the same. Where a text cannot lead to what is in Strander, such as in a ticket, ⌘K asks for an address.
 - **The search** is one window, `features/search/`, over what was written in Strander and over the code. ⇧ pressed twice, or its button in the
   title bar, looks for everything and shows a few of each kind, with a row that leads to all of it. In a project it looks in that one, on Home in the
-  whole workspace, and it says so at its foot. It never looks into another workspace. `kinds.ts` has the kinds: a new one is a line there and a group in `use-groups.ts`.
+  whole workspace, and it says so at its foot. It never looks into another workspace, but leads to one by its name: with nothing typed the first ones stand there with their keys, and ⌘↩ opens one in a new window. `kinds.ts` has the kinds: a new one is a line there and a group in `use-groups.ts`.
   What is quick to find stands first, so that a row never moves once it is there, and Return waits for what is above it.
 - **What was written** is found by all of its words, in any order: the names first, `records/across/search/`. An AI app searches with the same code. A new
   field that holds no words, such as a colour of a card, goes into `NO_WORDS` there.

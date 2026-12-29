@@ -3,6 +3,7 @@ import type { FrameState } from '../state'
 
 const isAsked = ({ asks, records }: FrameState) =>
   asks.dialog !== undefined ||
+  asks.enteredId !== undefined ||
   asks.searchFor !== undefined ||
   asks.task !== undefined ||
   (asks.asked !== undefined && records.list.some(({ id }) => id === asks.asked?.projectId))

@@ -458,7 +458,7 @@ describe('a new tracker', () => {
 
     // It opens in a tab, with the backlog first.
     await screen.findByRole('heading', { name: 'Payments', level: 1 })
-    expect(tabs()).toEqual(['Home', 'Payments'])
+    expect(tabs()).toEqual(['Overview', 'Payments'])
     const backlog = within(screen.getByRole('region', { name: 'Backlog' }))
     await user.click(backlog.getByRole('button', { name: 'Add an item' }))
     await user.keyboard('Ask for the code{Enter}Send a receipt{Enter}')
@@ -484,20 +484,20 @@ describe('the panel of the trackers', () => {
     await within(await screen.findByRole('main'))
       .findByRole('button', { name: /How cards are stored/ })
       .then((item) => user.click(item))
-    expect(tabs()).toEqual(['Home', 'How cards are stored'])
+    expect(tabs()).toEqual(['Overview', 'How cards are stored'])
 
     // Each icon at the left changes the panel alone.
     for (const panel of ['Trackers', 'Code', 'Contents', 'Trackers']) {
       await press(panel)
       expect(button(panel).getAttribute('aria-pressed')).toBe('true')
-      expect(tabs()).toEqual(['Home', 'How cards are stored'])
+      expect(tabs()).toEqual(['Overview', 'How cards are stored'])
     }
 
     await openTracker()
     await screen.findByRole('heading', { name: 'Payments', level: 1 })
-    expect(tabs()).toEqual(['Home', 'How cards are stored', 'Payments'])
+    expect(tabs()).toEqual(['Overview', 'How cards are stored', 'Payments'])
     await openEpic()
-    await waitFor(() => expect(tabs()).toEqual(['Home', 'How cards are stored', 'Payments', 'PAY-1 Pay by card']))
+    await waitFor(() => expect(tabs()).toEqual(['Overview', 'How cards are stored', 'Payments', 'PAY-1 Pay by card']))
     await press('Contents')
     expect(button('Contents').getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Pay by card', level: 1 })).toBeTruthy()
@@ -506,7 +506,7 @@ describe('the panel of the trackers', () => {
     await press('Trackers')
     await press('Trackers')
     expect(screen.queryByRole('region', { name: 'Trackers' })).toBeNull()
-    expect(tabs()).toEqual(['Home', 'How cards are stored', 'Payments', 'PAY-1 Pay by card'])
+    expect(tabs()).toEqual(['Overview', 'How cards are stored', 'Payments', 'PAY-1 Pay by card'])
   })
 
   it('should close every tab of a tracker that is deleted', async () => {
@@ -519,7 +519,7 @@ describe('the panel of the trackers', () => {
     await choose('Delete tracker…')
     await press('Delete tracker')
     await screen.findByRole('heading', { name: 'Checkout speed', level: 1 })
-    expect(tabs()).toEqual(['Home'])
+    expect(tabs()).toEqual(['Overview'])
   })
 })
 
@@ -722,11 +722,11 @@ describe('an item of a tracker', () => {
         name: document_.title
       })
     )
-    expect(tabs()).toEqual(['Home', 'Payments', document_.title])
+    expect(tabs()).toEqual(['Overview', 'Payments', document_.title])
     await press('Details')
     await user.click(within(await screen.findByRole('list', { name: 'Items that link here' })).getByRole('button'))
     expect(await screen.findByRole('heading', { name: 'Ask for the code' })).toBeTruthy()
-    expect(tabs()).toEqual(['Home', 'Payments', document_.title, 'PAY-2 Ask for the code'])
+    expect(tabs()).toEqual(['Overview', 'Payments', document_.title, 'PAY-2 Ask for the code'])
   })
 
   it('should be deleted after a question, and its tab with it', async () => {
@@ -744,7 +744,7 @@ describe('an item of a tracker', () => {
         name: /^Delete/
       })
     )
-    await waitFor(() => expect(tabs()).toEqual(['Home', 'Payments']))
+    await waitFor(() => expect(tabs()).toEqual(['Overview', 'Payments']))
     expect(tickets).toHaveLength(3)
   })
 })

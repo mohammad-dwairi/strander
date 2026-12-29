@@ -7,7 +7,7 @@ import { useFrameModel } from '../model'
 /** The search, in the open project or on Home in the whole workspace. */
 export const WindowSearch: FC = () => {
   const { state, ways } = useFrameModel()
-  const { workspace, places, records, code, codeFiles, asks } = state
+  const { workspace, workspaces, places, records, code, codeFiles, asks } = state
   const { here, project, list } = records
   const { codebase, place } = code
   const { searchFor, setSearchFor, sought, setSought } = asks
@@ -19,6 +19,7 @@ export const WindowSearch: FC = () => {
       place={here}
       placeName={project?.details.name ?? workspace.name}
       projectNames={project ? undefined : new Map(list.map(({ id, details }) => [id, details.name]))}
+      otherWorkspaces={workspaces.filter(({ id }) => id !== workspace.id)}
       code={codebase && place && { codebase: place, name: codebaseName(codebase) }}
       kind={searchFor}
       onKind={setSearchFor}
@@ -39,6 +40,7 @@ export const WindowSearch: FC = () => {
         void codeFiles.goTo(place, path, spot)
       }}
       onOpenRecord={ways.openFound}
+      onOpenWorkspace={ways.goToWorkspace}
       onClose={() => setSearchFor(undefined)}
     />
   )

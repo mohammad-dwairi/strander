@@ -6,9 +6,11 @@ import { type Mark, marksWithin } from '@components/lists'
 import type { FoundFiles } from '@ipc/types/found-files'
 import type { FoundLines } from '@ipc/types/found-lines'
 import type { FoundRecord } from '@ipc/types/found-record'
+import type { Workspace } from '@ipc/types/workspace'
 import { FileIcon, nameOf } from '@records/codebase'
 import { KindIcon } from '@records/item'
 import { KindMark, TrackerIcon } from '@records/tracker'
+import { WorkspaceMark } from '@records/workspace'
 import { marksOf, startNear } from './words'
 
 /** A row of what was found. */
@@ -29,7 +31,31 @@ export interface Result {
   readonly opens: Target
 }
 
-export type Target = { readonly path: string; readonly place?: CodePlace } | { readonly record: FoundRecord }
+export type Target =
+  | { readonly path: string; readonly place?: CodePlace }
+  | { readonly record: FoundRecord }
+  | { readonly workspaceId: string }
+
+/** The other workspaces, by what is typed or all of them, with the keys that lead to each. */
+export const workspaceResults = (
+  workspaces: readonly Workspace[],
+  sought: string,
+  keysOf: (workspace: Workspace) => string | undefined
+): readonly Result[] => {
+  const words = sought.toLowerCase().split(/\s+/)
+  return workspaces
+    .filter(({ name }) => words.every((word) => name.toLowerCase().includes(word)))
+    .map((workspace) => ({
+      id: workspace.id,
+      icon: <WorkspaceMark workspace={workspace} size="small" />,
+      text: workspace.name,
+      marks: marksOf(workspace.name, sought),
+      where: '',
+      whereMarks: [],
+      project: keysOf(workspace),
+      opens: { workspaceId: workspace.id }
+    }))
+}
 
 export const fileResults = (found?: FoundFiles): readonly Result[] =>
   (found?.files ?? []).map(({ path, marks }) => {

@@ -17,9 +17,9 @@ export type FrameState = ReturnType<typeof useFrameState>
 
 /** All that the window knows by itself: where the person is, the records there, the panels, and what is asked. */
 export const useFrameState = (props: FrameProps) => {
-  const { workspace, workspaces, kept, firstId, terminals } = props
+  const { workspace, workspaces, kept, first, terminals } = props
   const now = useNow()
-  const places = usePlaces(workspace.id, kept, firstId)
+  const places = usePlaces(workspace.id, kept, first)
   const { projectId, sides, at } = places
   const scroll = useKeptScroll(
     sides.map((side) => ({

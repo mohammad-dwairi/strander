@@ -56,7 +56,11 @@ export const StatusBar: FC<StatusBarProps> = ({
     .concat(lastSaved ?? [], savedBefore ?? [])
     .map((moment) => Date.parse(moment))
   const path = workspace
-    ? [project?.details.name ?? 'Home', ...(item ? [...within, item.title] : (way ?? (list ? [list] : [])))]
+    ? [
+        workspace.name,
+        ...(project ? [project.details.name] : []),
+        ...(item ? [...within, item.title] : (way ?? (list ? [list] : [])))
+      ]
     : []
   return (
     <footer className={styles.bar}>

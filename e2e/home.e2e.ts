@@ -85,7 +85,7 @@ describe('the home pages of the built app', () => {
     await showContents()
     await $("//*[@role='row'][contains(., 'Release notes')]").click()
     await $('main button[aria-label=More]').click()
-    await choose('Pin to Home')
+    await choose(`Pin to ${workspace}`)
     await reload()
     await enter(workspace)
 

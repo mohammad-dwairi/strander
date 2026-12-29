@@ -17,6 +17,7 @@ import { ProjectList } from './project-list'
 import { Reminders, shownOn, type Sought } from './reminders'
 import { StartHere } from './start-here'
 import { TopOfHome } from './top-of-home'
+import { type WorkspaceActions, Workspaces } from './workspaces'
 
 /** How many items the person can go on with from here. */
 const MOST = 3
@@ -26,6 +27,9 @@ const isEmpty = (list?: readonly unknown[]) => list?.length === 0
 
 export interface HomeProps {
   readonly workspace: Workspace
+  /** The other ones, which Home leads to. */
+  readonly others: readonly Workspace[]
+  readonly toOthers: WorkspaceActions
   readonly now: Date
   /** The projects, the one that was open last first, or nothing until they are read. */
   readonly projects?: readonly Project[]
@@ -47,10 +51,12 @@ export interface HomeProps {
 /**
  * The home page of a workspace: what is announced and pinned there, what the person worked on last, and the projects.
  * Personal is the one that a person starts the day with: it has the day in place of its name, a line to write down what
- * comes to mind, and what they have to think of today. What has nothing to show is not there.
+ * comes to mind, the ways into the other workspaces, and what they have to think of today. What has nothing to show is not there.
  */
 export const Home: FC<HomeProps> = ({
   workspace,
+  others,
+  toOthers,
   now,
   projects,
   items,
@@ -80,7 +86,10 @@ export const Home: FC<HomeProps> = ({
         <Pins workspaceId={workspaceId} projectId={null} projects={projects} onOpen={onOpenPin} />
       </div>
       {isPersonal && (
-        <Capture workspaceId={workspaceId} today={today} items={items} captured={captured} onCapture={onCapture} />
+        <>
+          <Capture workspaceId={workspaceId} today={today} items={items} captured={captured} onCapture={onCapture} />
+          <Workspaces {...toOthers} workspaces={others} />
+        </>
       )}
       {isNew && <StartHere workspace={workspace} onCreateProject={onCreateProject} />}
       {reminders.error && <Banner onRetry={() => void reminders.refetch()}>{errorWords(reminders.error)}</Banner>}

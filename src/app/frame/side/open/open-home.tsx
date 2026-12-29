@@ -11,7 +11,7 @@ import { usePageSide } from '../use-page-side'
 /** The home page of the open project, or Home of the workspace, where a side of the page shows nothing else. */
 export const OpenHome: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen, ways } = useFrameModel()
-  const { workspace, records, now, shown, onShown, tasks, captured, setCaptured } = state
+  const { workspace, workspaces, asks, records, now, shown, onShown, tasks, captured, setCaptured } = state
   const { project, projects, items, own, byRecent } = records
   const { isHome } = usePageSide(side).shown
   if (project && isHome) {
@@ -37,6 +37,13 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
   return (
     <Home
       workspace={workspace}
+      others={workspaces.filter(({ isPersonal }) => !isPersonal)}
+      toOthers={{
+        onEnter: ways.enter,
+        onEnterNewWindow: ways.enterNewWindow,
+        onRename: ways.renameWorkspace,
+        onCreate: () => asks.setDialog('new-workspace')
+      }}
       now={now}
       projects={projects.data && byRecent}
       items={own.data}

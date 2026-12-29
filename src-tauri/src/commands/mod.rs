@@ -36,6 +36,8 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         app::terminals::resize_terminal,
         app::terminals::write_terminal,
         app::windows::end_window,
+        app::windows::find_window,
+        app::windows::note_window,
         app::windows::open_window,
         app::windows::tell_windows,
         app::windows::watch_window,

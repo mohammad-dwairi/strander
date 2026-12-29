@@ -1,4 +1,4 @@
-import type { KeptPlaces } from '@app/places'
+import type { Arrival, KeptPlaces } from '@app/places'
 import type { Shown } from '@ipc/types/shown'
 import type { Workspace } from '@ipc/types/workspace'
 import type { CodeFiles } from '@records/codebase'
@@ -19,12 +19,14 @@ export interface FrameProps extends Typed {
   readonly workspaces: readonly Workspace[]
   /** What was open in each of them. */
   readonly kept: KeptPlaces
-  /** The item of the workspace itself that the person came for. */
-  readonly firstId?: string
+  /** Whether the window is for this workspace alone, so that it does not lead to Home. */
+  readonly isAlone: boolean
+  /** What the person came for. */
+  readonly first?: Arrival
   readonly terminals: Terminals
   /** What the person pressed a notification about, until `onShown`. */
   readonly shown?: Shown
   readonly onShown: () => void
-  /** Goes to another workspace, and there to an item of the workspace itself. */
-  readonly onWorkspace: (id: string, itemId?: string) => void
+  /** Goes to another workspace in this window, where the person left it or to what they come for. */
+  readonly onWorkspace: (id: string, first?: Arrival) => void
 }

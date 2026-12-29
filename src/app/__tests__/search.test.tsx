@@ -62,6 +62,11 @@ let tickets: FoundRecord[]
 
 let codebases: object[]
 
+let workspaces: object[]
+
+/** The windows that were opened. */
+let opened: unknown[]
+
 let searches: RecordSearch[]
 
 let held: Promise<void> | undefined
@@ -90,6 +95,8 @@ beforeEach(() => {
     })
   ]
   codebases = []
+  workspaces = [workspace]
+  opened = []
   searches = []
   held = undefined
   failure = undefined
@@ -97,7 +104,12 @@ beforeEach(() => {
     const { args } = payload as { args: unknown }
     switch (command) {
       case 'list_workspaces':
-        return [workspace]
+        return workspaces
+      case 'open_window':
+        opened.push(args)
+        return null
+      case 'find_window':
+        return false
       case 'list_projects':
         return [project]
       case 'read_last_saved':
@@ -203,7 +215,7 @@ describe('the search in everything', () => {
     await user.keyboard(`${twice}price`)
 
     expect(textsOf(await group('Projects'))).toEqual(['Checkout speedEvery price at once'])
-    expect(textsOf(await group('Plans and documents'))).toEqual(['Ask DanaWhat is the price of itPersonal'])
+    expect(textsOf(await group('Plans and documents'))).toEqual(['Ask DanaWhat is the price of itHome'])
     const [ticket] = textsOf(await group('Trackers'))
     expect(ticket).toBe('PAY-12The price is wrongCheckout speed')
     expect(searches.at(-1)).toEqual({
@@ -212,7 +224,7 @@ describe('the search in everything', () => {
       sought: 'price'
     })
     expect(dialog().queryByRole('radio', { name: /Files/ })).toBeNull()
-    expect(dialog().getByText('In Personal')).toBeTruthy()
+    expect(dialog().getByText('In Home')).toBeTruthy()
     const { violations } = await axe.run(baseElement, {
       rules: { 'color-contrast': { enabled: false } }
     })
@@ -221,6 +233,25 @@ describe('the search in everything', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await screen.findByDisplayValue('Ask Dana')
+  })
+
+  it('should lead to another workspace by its name, in this window or in a new one', async () => {
+    workspaces = [workspace, { ...workspace, id: id('ea5'), name: 'Acme Labs', isPersonal: false }]
+    await start()
+    await user.keyboard(twice)
+    expect(textsOf(await group('Workspaces'))).toEqual(['ALAcme Labs⌃2'])
+    await user.keyboard('lab acm')
+    await group('Workspaces')
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+    await waitFor(() => expect(opened).toEqual([expect.objectContaining({ workspaceId: id('ea5') })]))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await user.keyboard(`${twice}acme`)
+    await group('Workspaces')
+    await user.keyboard('{Enter}')
+    await screen.findByRole('heading', { name: 'Acme Labs', level: 1 })
+    await user.keyboard(`${twice}home`)
+    expect(textsOf(await group('Workspaces'))).toEqual(['Home⇧⌘H'])
   })
 
   it('should go to a project that was found', async () => {

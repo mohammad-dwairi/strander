@@ -70,13 +70,13 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
         </li>
         <li className={styles.choice}>
           <span className={styles.about}>
-            <span className={styles.strong}>Personal</span>
+            <span className={styles.strong}>Home</span>
             <span className={styles.muted}>
               Your own projects, documents, scratches and reminders. You can change this later.
             </span>
           </span>
           <PersonalSwitch
-            label={`${app} can use Personal`}
+            label={`${app} can use Home`}
             isOn={usesPersonal}
             isDisabled={decide.isPending}
             onChange={setUsesPersonal}

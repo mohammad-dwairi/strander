@@ -6,7 +6,7 @@ const FEW = 5
 
 /** What was found of one kind. */
 export interface Group {
-  readonly kind: Exclude<SearchKind, 'all'> | 'projects'
+  readonly kind: Exclude<SearchKind, 'all'> | 'projects' | 'workspaces'
   readonly name: string
   readonly results: readonly Result[]
   /** Whether there are more than these. */
@@ -18,12 +18,13 @@ export interface Group {
 /** A row that opens what was found, or the one that leads to all of its kind. */
 export type Row = Result | { readonly id: string; readonly all: SearchKind }
 
+/** What a person goes to by its name. It has no page with all that was found. */
+const isPlace = (kind: Group['kind']) => kind === 'projects' || kind === 'workspaces'
+
 /** The first ones of a group, with a row that leads to all of them when there are more. */
 export const fewOf = ({ kind, results, isCut }: Group): readonly Row[] => {
   const few = results.slice(0, FEW)
-  return kind === 'projects' || (few.length === results.length && !isCut)
-    ? few
-    : [...few, { id: `all-${kind}`, all: kind }]
+  return isPlace(kind) || (few.length === results.length && !isCut) ? few : [...few, { id: `all-${kind}`, all: kind }]
 }
 
 /** What the row that leads to all of a group says. */
@@ -31,7 +32,7 @@ export const allWords = ({ results, isCut }: Group) => (isCut ? 'Show more' : `S
 
 /** How many there are, in words. */
 export const countWords = ({ kind, results: { length }, isCut }: Group) => {
-  if (length === 0 || kind === 'projects') {
+  if (length === 0 || isPlace(kind)) {
     return ''
   }
   const { one } = searchKinds[kind]

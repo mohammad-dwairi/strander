@@ -1,5 +1,5 @@
 import { mockIPC } from '@tauri-apps/api/mocks'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +13,8 @@ import type { Project } from '@ipc/types/project'
 import type { ProjectChange } from '@ipc/types/project-change'
 import type { ProjectDeletion } from '@ipc/types/project-deletion'
 import type { ProjectsOfWorkspace } from '@ipc/types/projects-of-workspace'
+import type { Reminder } from '@ipc/types/reminder'
+import type { WindowSought } from '@ipc/types/window-sought'
 import type { Workspace } from '@ipc/types/workspace'
 import type { WorkspaceChange } from '@ipc/types/workspace-change'
 
@@ -62,6 +64,15 @@ const garden: Project = {
   details: { name: 'Garden', description: 'Eat our own tomatoes in July' }
 }
 
+const dueReminder = (day: string): Reminder => ({
+  id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e0a',
+  revision: 1,
+  details: { text: 'Call the bank', day, time: null },
+  doneAt: null,
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-01T08:00:00Z'
+})
+
 /** What the core holds, and the failure that the next call of a command meets. */
 let workspaces: Workspace[]
 
@@ -74,6 +85,18 @@ let created: unknown[]
 
 let isFull: boolean
 
+/** The windows that were asked for, and which workspaces have one of their own. */
+let opened: unknown[]
+
+let sought: unknown[]
+
+let noted: unknown[]
+
+let windowsOf: string[]
+
+/** The day of a reminder, when there is one. */
+let dueOn: string | undefined
+
 beforeEach(() => {
   localStorage.clear()
   workspaces = [personal, acme]
@@ -81,6 +104,11 @@ beforeEach(() => {
   failures = {}
   created = []
   isFull = false
+  opened = []
+  sought = []
+  noted = []
+  windowsOf = []
+  dueOn = undefined
   const at = <Kept extends { id: string; revision: number }>(
     list: Kept[],
     kind: string,
@@ -119,8 +147,18 @@ beforeEach(() => {
       case 'list_recent_items':
       case 'list_announcements':
       case 'list_pins':
-      case 'list_reminders':
         return []
+      case 'list_reminders':
+        return dueOn ? [dueReminder(dueOn)] : []
+      case 'open_window':
+        opened.push(args)
+        return null
+      case 'find_window':
+        sought.push(args)
+        return windowsOf.includes((args as WindowSought).workspaceId ?? '')
+      case 'note_window':
+        noted.push(args)
+        return null
       case 'create_item': {
         created.push(args)
         const { id, details } = args as NewItem
@@ -238,7 +276,6 @@ const homeButton = () =>
 /** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
   await user.click(homeButton())
-  await user.click(screen.getByRole('row', { name: 'Home' }))
 }
 
 const openProjects = () =>
@@ -254,11 +291,30 @@ const pickSetting = async (name: string) => {
   await user.click(screen.getByRole('menuitem', { name }))
 }
 
-/** Picks something from the menu of the open workspace. */
-const pickInWorkspaces = async (name: string | RegExp) => {
-  await user.click(screen.getByRole('button', { name: /^Workspace: / }))
-  await user.click(screen.getByRole('menuitem', { name }))
+const workspacesAtHome = async () => within(await main().findByRole('region', { name: 'Workspaces' }))
+
+/** Presses a workspace on Home, which asks in which window it opens. */
+const press = async (name: string) => {
+  const card = await (await workspacesAtHome()).findByRole('button', { name: new RegExp(`${name}$`) })
+  await user.click(card)
+  return within(await screen.findByRole('dialog', { name: `Open ${name}` }))
 }
+
+/** Goes to a workspace from Home, in the same window. */
+const enter = async (name: string) => {
+  await user.click((await press(name)).getByRole('button', { name: /^In this window/ }))
+  await waitFor(() => expect(title()).toBe(name))
+}
+
+/** Begins with the workspace that the window had when Strander ended with several windows. */
+const comeBackTo = async ({ id }: Workspace) => {
+  localStorage.setItem('last-workspace', id)
+  history.replaceState(null, '', '/?window=main&again=yes')
+  render(<App />)
+  await screen.findByRole('listbox', { name: 'Projects' })
+}
+
+afterEach(() => history.replaceState(null, '', '/'))
 
 const title = () => main().getByRole('heading', { level: 1 }).textContent
 
@@ -398,68 +454,164 @@ describe('the keyboard shortcuts', () => {
 })
 
 describe('the first launch', () => {
-  it('should be in Personal, which is there already, with nothing to create or to choose first', async () => {
+  it('should be at Home, which is there already, with nothing to create or to choose first', async () => {
     workspaces = [personal]
     kept = []
     render(<App />)
     await atHome()
 
-    expect(await screen.findByText(/^This is Personal, your own workspace\./)).toBeTruthy()
+    expect(await screen.findByText(/^This is Home, which only you see\./)).toBeTruthy()
     await expectAccessible()
     await user.click(button('Create your first project'))
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy()
   })
 })
 
-describe('the menu of the workspaces', () => {
-  const rows = async () => {
-    await user.click(screen.getByRole('button', { name: /^Workspace: / }))
-    return within(screen.getByRole('menu', { name: /^Workspace: / }))
-      .getAllByRole('menuitem')
-      .map(({ textContent }) => textContent)
-  }
+describe('the workspaces', () => {
+  /** What the bar at the top says of where the window is. */
+  const bar = () => within(screen.getAllByRole('banner')[0])
+  const start = { projectId: null, tabId: null, codebaseId: null }
 
-  it('should lead to another one, which the next launch opens again', async () => {
-    await show('Checkout speed')
-    expect(await rows()).toEqual(['Personal', 'ACAcme', 'New workspace…'])
+  it('should be on Home, and each ask in which window it opens', async () => {
+    await show()
+    expect(bar().getByText('Home').getAttribute('aria-current')).toBe('page')
+    const dialog = await press('Acme')
     await expectAccessible()
-    await user.click(screen.getByRole('menuitem', { name: 'Acme' }))
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await atHome()
+
+    await press('Acme')
+    await user.keyboard('{Enter}')
 
     await waitFor(() => expect(title()).toBe('Acme'))
-    // What is only the person's own is in Personal alone.
+    // Its name is a title there, and not a control.
+    expect(bar().getByText('Acme').closest('button')).toBeNull()
+    // What is only the person's own is at Home alone.
     expect(screen.queryByRole('textbox', { name: 'Write something down' })).toBeNull()
     await screen.findByRole('listbox', { name: 'Projects' })
+    await expectAccessible()
     await openProjects()
     expect(screen.getByRole('menuitem', { name: 'Garden' })).toBeTruthy()
     expect(screen.queryByText('Checkout speed')).toBeNull()
+  })
+
+  it('should open in a new window with ⌘↩, and leave Home as it is', async () => {
+    await show()
+    await press('Acme')
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+
+    await waitFor(() => expect(opened).toEqual([{ ...start, workspaceId: acme.id }]))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await atHome()
+  })
+
+  it('should not ask about one that has a window already, but go there', async () => {
+    windowsOf = [acme.id]
+    await show()
+    await user.click(await (await workspacesAtHome()).findByRole('button', { name: /Acme$/ }))
+
+    await waitFor(() => expect(sought).toEqual([{ workspaceId: acme.id, itemId: null }]))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opened).toEqual([])
+    await atHome()
+  })
+
+  it('should each lead to its page from what is in it, and back Home', async () => {
+    await show()
+    await enter('Acme')
+    await screen.findByRole('listbox', { name: 'Projects' })
+    await goTo('Garden')
+    expect(title()).toBe('Garden')
+
+    await user.click(bar().getByRole('button', { name: 'Acme, go to its page' }))
+    expect(title()).toBe('Acme')
+
+    await goTo('Garden')
+    await user.click(homeButton())
+    await atHome()
+
+    // It begins with its page again, and what was open there still is.
+    await enter('Acme')
+    await openProjects()
+    expect(within(screen.getByRole('group', { name: 'Open projects' })).getByText('Garden')).toBeTruthy()
+  })
+
+  it('should not be where Strander starts, which is always Home', async () => {
+    await show()
+    await enter('Acme')
     cleanup()
 
-    render(<App />)
-    await screen.findByRole('heading', { level: 1, name: 'Acme' })
-    expect(await rows()).toEqual(['Personal', 'ACAcme', 'Rename “Acme”…', 'New workspace…'])
+    await show()
+
+    expect(bar().queryByText('Acme')).toBeNull()
   })
 
-  it('should bring the person back to where they were', async () => {
-    await show('Checkout speed')
-    await pickInWorkspaces('Acme')
+  it('should come back where there were several windows, and not matter when it is gone', async () => {
+    await comeBackTo(acme)
+    expect(title()).toBe('Acme')
+    cleanup()
+
+    await comeBackTo({ ...acme, id: garden.id })
+    await atHome()
+  })
+
+  it('should say with Home when a reminder is due there', async () => {
+    dueOn = '2026-01-01'
+    await show()
+    expect(bar().queryByRole('button', { name: /^Home/ })).toBeNull()
+    await enter('Acme')
+
+    await user.click(await bar().findByRole('button', { name: 'Home, a reminder is due' }))
+    await atHome()
+  })
+
+  it('should each have keys, which ask nothing', async () => {
+    await show()
+    await workspacesAtHome().then((list) => list.findByRole('button', { name: /Acme$/ }))
+    await user.keyboard('{Control>}[Digit2]{/Control}')
     await waitFor(() => expect(title()).toBe('Acme'))
 
-    await pickInWorkspaces('Personal')
-
-    await waitFor(() => expect(title()).toBe('Checkout speed'))
+    await user.keyboard('{Control>}[Digit3]{/Control}')
+    expect(title()).toBe('Acme')
+    await user.keyboard('{Control>}[Digit1]{/Control}')
+    await atHome()
   })
 
-  it('should not matter when the last one is gone: Personal is there', async () => {
-    localStorage.setItem('last-workspace', garden.id)
-    render(<App />)
+  it('should have a menu on Home, to open one in a new window and to rename it', async () => {
+    await show()
+    const card = await (await workspacesAtHome()).findByRole('button', { name: /Acme$/ })
+    fireEvent.contextMenu(card)
+    await user.click(screen.getByRole('menuitem', { name: 'Open in new window' }))
+    await waitFor(() => expect(opened).toHaveLength(1))
 
+    fireEvent.contextMenu(card)
+    await user.click(screen.getByRole('menuitem', { name: 'Rename…' }))
+    await user.clear(field('Name'))
+    await user.type(field('Name'), 'Acme Labs{Enter}')
+    await waitFor(async () => (await workspacesAtHome()).getByRole('button', { name: /Acme Labs$/ }))
     await atHome()
-    expect(screen.getByRole('button', { name: 'Workspace: Personal' })).toBeTruthy()
+  })
+
+  it('should be alone in a window of its own, with no way Home but the keys', async () => {
+    history.replaceState(null, '', `/?window=window-2&workspace=${acme.id}`)
+    render(<App />)
+    await screen.findByRole('listbox', { name: 'Projects' })
+
+    expect(title()).toBe('Acme')
+    expect(noted).toEqual([{ workspaceId: acme.id }])
+    expect(bar().queryByRole('button', { name: /^Home/ })).toBeNull()
+    await expectAccessible()
+
+    await user.keyboard('{Control>}[Digit1]{/Control}')
+    await waitFor(() => expect(opened).toEqual([{ ...start, workspaceId: personal.id }]))
+    expect(sought).toEqual([{ workspaceId: null, itemId: null }])
+    expect(title()).toBe('Acme')
   })
 
   it('should create one beside the others, and go there', async () => {
     await show()
-    await pickInWorkspaces('New workspace…')
+    await user.click((await workspacesAtHome()).getByRole('button', { name: 'New workspace' }))
     await user.keyboard('{Enter}')
     expect(screen.getByText('Give the workspace a name.')).toBeTruthy()
     failures.create_workspace = 'app.internal'
@@ -474,10 +626,8 @@ describe('the menu of the workspaces', () => {
     expect(workspaces).toHaveLength(3)
   })
 
-  it('should say with each thing to create whether it is for the open project or for Personal', async () => {
-    localStorage.setItem('last-workspace', acme.id)
-    render(<App />)
-    await screen.findByRole('listbox', { name: 'Projects' })
+  it('should say with each thing to create whether it is for the open project or for Home', async () => {
+    await comeBackTo(acme)
     await goTo('Garden')
     await user.click(screen.getByRole('button', { name: 'New' }))
 
@@ -493,7 +643,7 @@ describe('the menu of the workspaces', () => {
       'New folder',
       'New announcement'
     ])
-    expect(group('In Personal')).toEqual(['New scratch', 'New reminder'])
+    expect(group('In Home')).toEqual(['New scratch', 'New reminder'])
     await expectAccessible()
     await user.click(screen.getByRole('menuitem', { name: /^New scratch/ }))
 
@@ -501,17 +651,15 @@ describe('the menu of the workspaces', () => {
     await waitFor(() =>
       expect(created).toEqual([expect.objectContaining({ workspaceId: personal.id, projectId: null })])
     )
-    await screen.findByRole('button', { name: 'Workspace: Personal' })
+    await waitFor(() => expect(bar().queryByText('Acme')).toBeNull())
     expect(localStorage.getItem('last-workspace')).toBe(personal.id)
   })
 
-  it('should take a reminder for Personal from anywhere, and leave the person where they are', async () => {
-    localStorage.setItem('last-workspace', acme.id)
-    render(<App />)
-    await screen.findByRole('listbox', { name: 'Projects' })
+  it('should take a reminder for Home from anywhere, and leave the person where they are', async () => {
+    await comeBackTo(acme)
     await user.click(screen.getByRole('button', { name: 'New' }))
     await user.click(screen.getByRole('menuitem', { name: 'New reminder' }))
-    expect(screen.getByText('It will be on Home of Personal.')).toBeTruthy()
+    expect(screen.getByText('It will be on Home.')).toBeTruthy()
     expect(field('Time')).toBeTruthy()
     await expectAccessible()
     await user.type(field('What to think of'), ' Call the bank {Enter}')
@@ -554,9 +702,8 @@ describe('a workspace', () => {
 
   it('should be renamed, also after a change from elsewhere, which is told first', async () => {
     await show()
-    await pickInWorkspaces('Acme')
-    await waitFor(() => expect(title()).toBe('Acme'))
-    await pickInWorkspaces('Rename “Acme”…')
+    await enter('Acme')
+    await pickSetting('Rename workspace…')
     workspaces = [personal, { ...acme, revision: 4 }]
     await user.clear(field('Name'))
     await user.type(field('Name'), 'Acme Labs{Enter}')
@@ -911,11 +1058,10 @@ describe('the projects that are open', () => {
   it('should each have one tab from the second one on, which leads to it', async () => {
     await show()
     expect(screen.queryByRole('navigation', { name: /Open/ })).toBeNull()
-    expect(homeButton().getAttribute('aria-current')).toBe('page')
     await screen.findByRole('listbox', { name: 'Projects' })
     await goTo('Checkout speed')
     expect(screen.queryByRole('navigation', { name: /Open/ })).toBeNull()
-    expect(homeButton().getAttribute('aria-current')).toBeNull()
+    expect(homeButton()).toBeTruthy()
     await openProjects()
     await user.click(screen.getByRole('menuitem', { name: 'Teach consensus' }))
     expect(tabs()).toEqual(['Checkout speed', 'Teach consensus'])
@@ -1105,7 +1251,7 @@ describe('the frame', () => {
       within(screen.getByRole('treegrid', { name }))
         .getAllByRole('row')
         .map(({ textContent }) => textContent)
-    expect(rows()).toEqual(['Home'])
+    expect(rows()).toEqual(['Overview'])
 
     await openProjects()
     await user.click(screen.getByRole('menuitem', { name: 'Checkout speed' }))
@@ -1113,12 +1259,12 @@ describe('the frame', () => {
     await goHome()
 
     await atHome()
-    expect(rows('Personal')).toEqual(['Home'])
+    expect(rows('Home')).toEqual(['Today'])
   })
 
   it('should hide the contents, also at the next launch, and bring them back', async () => {
     await show()
-    const home = () => screen.queryByRole('row', { name: 'Home' })
+    const home = () => screen.queryByRole('row', { name: 'Today' })
     await user.click(screen.getByRole('button', { name: 'Hide contents' }))
     expect(home()).toBeNull()
     cleanup()

@@ -5,6 +5,7 @@ import type { CodePlace } from '@components/code'
 import { useKeys } from '@components/keymap'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { FoundRecord } from '@ipc/types/found-record'
+import type { Workspace } from '@ipc/types/workspace'
 import type { SearchPlace } from '@records/search'
 import type { Target } from '../results'
 import styles from '../results/search-dialog.module.css'
@@ -14,7 +15,7 @@ import { countWords, type Row } from './group'
 import { KindChoice } from './kind-choice'
 import { isOfCode, kindsWith, type SearchKind, searchKinds } from './kinds'
 import { Preview } from './preview'
-import { rowsOf } from './rows-of'
+import { canOpenBeside, rowsOf } from './rows-of'
 import { SearchField } from './search-field'
 import { SearchFooter } from './search-footer'
 import { useGroups } from './use-groups'
@@ -28,6 +29,8 @@ export interface SearchDialogProps {
   readonly placeName: string
   /** The names of the projects by their ids, where all of them are looked through. */
   readonly projectNames?: ReadonlyMap<string, string>
+  /** The workspaces beside this one, which the search leads to by their names. */
+  readonly otherWorkspaces: readonly Workspace[]
   /** The codebase that is open, with its name. */
   readonly code?: {
     readonly codebase: CodebaseOfProject
@@ -41,6 +44,8 @@ export interface SearchDialogProps {
   /** Opens a file, at a place in it when that was found. */
   readonly onOpenFile: (path: string, place?: CodePlace) => void
   readonly onOpenRecord: (record: FoundRecord) => void
+  /** Goes to another workspace, in a window of its own when that is asked for. */
+  readonly onOpenWorkspace: (id: string, isInNew: boolean) => void
   /** Called when the person leaves with Escape or a press beside it. */
   readonly onClose: () => void
 }
@@ -54,6 +59,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   place,
   placeName,
   projectNames,
+  otherWorkspaces,
   code,
   kind,
   onKind,
@@ -61,6 +67,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   onSought,
   onOpenFile,
   onOpenRecord,
+  onOpenWorkspace,
   onClose
 }) => {
   const { ask, nothing } = searchKinds[kind]
@@ -75,6 +82,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     place,
     projectNames,
     codebase: code?.codebase,
+    otherWorkspaces,
     kind,
     sought: sought.trim() && sought
   })
@@ -88,9 +96,13 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     onKind(kind)
     field.current?.focus()
   }
-  const openTarget = (target: Target) =>
-    'record' in target ? onOpenRecord(target.record) : onOpenFile(target.path, target.place)
-  const open = (row: Row) => ('all' in row ? change(row.all) : openTarget(row.opens))
+  const openTarget = (target: Target, isInNew = false) => {
+    if ('workspaceId' in target) {
+      return onOpenWorkspace(target.workspaceId, isInNew)
+    }
+    return 'record' in target ? onOpenRecord(target.record) : onOpenFile(target.path, target.place)
+  }
+  const open = (row: Row, isInNew?: boolean) => ('all' in row ? change(row.all) : openTarget(row.opens, isInNew))
   const openAwaited = useEffectEvent(() => {
     if (target) {
       openTarget(target)
@@ -134,7 +146,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     } else if (event.key === 'Enter') {
       event.preventDefault()
       if (row && isRowSettled) {
-        open(row)
+        open(row, event.metaKey || event.ctrlKey)
       } else if (!isSettled) {
         setAwaited(true)
       }
@@ -182,7 +194,10 @@ export const SearchDialog: FC<SearchDialogProps> = ({
           {code && kind === 'lines' && target && 'path' in target && (
             <Preview codebase={code.codebase} path={target.path} place={target.place!} />
           )}
-          <SearchFooter scope={code && isOfCode(kind) ? code.name : placeName} />
+          <SearchFooter
+            scope={code && isOfCode(kind) ? code.name : placeName}
+            isWorkspace={canOpenBeside(target, otherWorkspaces)}
+          />
         </Dialog>
       </Modal>
     </ModalOverlay>

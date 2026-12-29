@@ -207,7 +207,7 @@ describe('two sides of the page', () => {
   it('should each have tabs of their own, one of them in use', async () => {
     await openBoth()
 
-    expect(left()).toEqual(['Home', 'Raft*'])
+    expect(left()).toEqual(['Overview', 'Raft*'])
     side('left').getByText('Raft.')
     side('right').getByText('Paxos.')
     const { violations } = await axe.run(document.body, {
@@ -223,25 +223,25 @@ describe('two sides of the page', () => {
   it('should open what is pressed on the one in use, unless it is there already', async () => {
     await openBoth()
     await user.click(await row('Raft'))
-    expect([left(), right()]).toEqual([['Home', 'Raft*'], ['Paxos*']])
+    expect([left(), right()]).toEqual([['Overview', 'Raft*'], ['Paxos*']])
     await user.keyboard('{Meta>}w{/Meta}')
     // The home page belongs to the left side, which has it while nothing else is open there.
     await waitFor(() => expect(isSplit()).toBeNull())
-    expect(tabsOf('Tabs')).toEqual(['Home', 'Paxos*'])
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Paxos*'])
   })
 
   it('should close with the last tab, by the key too, and never the window', async () => {
     await openBoth()
     await user.keyboard('{Meta>}w{/Meta}')
     await waitFor(() => expect(isSplit()).toBeNull())
-    expect(tabsOf('Tabs')).toEqual(['Home', 'Raft*'])
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Raft*'])
 
     await pick('Split and move right', 'Raft')
-    await waitFor(() => expect(left()).toEqual(['Home*']))
-    await user.click(screen.getByRole('button', { name: 'Home', current: 'page' }))
+    await waitFor(() => expect(left()).toEqual(['Overview*']))
+    await user.click(screen.getByRole('button', { name: 'Overview', current: 'page' }))
     await user.keyboard('{Meta>}w{/Meta}')
     await waitFor(() => expect(isSplit()).toBeNull())
-    expect(tabsOf('Tabs')).toEqual(['Home', 'Raft*'])
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Raft*'])
     expect(timesClosed).toBe(0)
   })
 
@@ -323,7 +323,7 @@ describe('two sides of the page', () => {
     await user.click(side('left').getByText('Raft.'))
     await user.keyboard('{Meta>}[BracketLeft]{/Meta}')
     await waitFor(() => expect(noted.at(-1)?.recordId).toBe(id('eb2')))
-    expect([left(), right()]).toEqual([['Home', 'Raft*'], ['Paxos*']])
+    expect([left(), right()]).toEqual([['Overview', 'Raft*'], ['Paxos*']])
     await user.keyboard('{Meta>}[BracketRight]{/Meta}')
     await waitFor(() => expect(noted.at(-1)?.recordId).toBe(id('eb1')))
   })
@@ -341,14 +341,14 @@ describe('two sides of the page', () => {
     paxos.focus()
     await user.keyboard('{Shift>}{Enter}{/Shift}')
     await waitFor(() => expect(right()).toEqual(['Paxos*']))
-    expect(left()).toEqual(['Home', 'Raft*'])
+    expect(left()).toEqual(['Overview', 'Raft*'])
   })
 
   it('should become one again, with all tabs', async () => {
     await openBoth()
     await pick('Close the split', 'Raft', 'Tabs at the left')
     await waitFor(() => expect(isSplit()).toBeNull())
-    expect(tabsOf('Tabs')).toEqual(['Home', 'Raft*', 'Paxos'])
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Raft*', 'Paxos'])
   })
 
   it('should be parted by the keys, also for the next launch', async () => {
@@ -373,7 +373,7 @@ describe('two sides of the page', () => {
     await user.click(await row('Letters'))
     await pick('Split and move right', 'Letters')
     await waitFor(() => expect(right()).toEqual(['Letters*']))
-    await user.click(screen.getByRole('row', { name: 'Home' }))
+    await user.click(screen.getByRole('row', { name: 'Today' }))
     await waitFor(() => expect(isSplit()).toBeNull())
     expect(screen.queryByText('Diary.')).toBeNull()
 

@@ -12,7 +12,7 @@ pub(crate) use work::find_place;
 pub(super) use work::{name_of, of_item, of_ticket};
 
 /// What an app is told that asks for something of Personal and may not use it.
-pub(super) const KEPT_BACK: &str = "Personal is the person's own workspace, and they have not let you use it: its projects, documents, scratches \
+pub(super) const KEPT_BACK: &str = "Personal is the person's own workspace, which they see as Home, and they have not let you use it: its projects, documents, scratches \
 and reminders. They can turn it on for you in Strander, under AI access in the menu of the gear. Ask them for it only when what they want needs it.";
 
 /// Where items are: in a project, or in a workspace itself.

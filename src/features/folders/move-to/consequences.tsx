@@ -24,7 +24,7 @@ export const Consequences: FC<ConsequencesProps> = ({ from, to, left, entered })
     <p className={styles.note}>
       {left.id !== entered.id &&
         (entered.isPersonal
-          ? `It leaves ${left.name} and is only yours then. AI apps see it there only if you let them use Personal. `
+          ? `It leaves ${left.name} and is only yours then. AI apps see it there only if you let them use Home. `
           : `It leaves ${left.name} and belongs to ${entered.name} then. ${
               left.isPersonal ? 'The AI apps you allowed can see it there. ' : ''
             }`)}

@@ -157,6 +157,8 @@ import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { TrackersOfProject } from './types/trackers-of-project'
 import type { WindowNews } from './types/window-news'
+import type { WindowOf } from './types/window-of'
+import type { WindowSought } from './types/window-sought'
 import type { WindowStart } from './types/window-start'
 import type { Workspace } from './types/workspace'
 import type { WorkspaceChange } from './types/workspace-change'
@@ -346,6 +348,10 @@ export interface Commands {
   watch_agents: { args: AgentsSince; result: AgentsState }
   /** Ends this window, or closes it as its button does when it is the last one. */
   end_window: { args: Record<string, never>; result: null }
+  /** Says whom this window is for, so that others can lead to it. */
+  note_window: { args: WindowOf; result: null }
+  /** Brings a window to the front, and tells whether there is one. */
+  find_window: { args: WindowSought; result: boolean }
   open_window: { args: WindowStart; result: null }
   /** Has the other windows read their records again. */
   tell_windows: { args: Record<string, never>; result: null }
@@ -504,6 +510,8 @@ export const commandNames = Object.keys({
   undo_change: true,
   watch_agents: true,
   end_window: true,
+  note_window: true,
+  find_window: true,
   open_window: true,
   tell_windows: true,
   read_notifications: true,

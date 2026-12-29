@@ -219,7 +219,6 @@ const homeButton = () =>
 /** Goes to the workspace's home from a project, which stays open. */
 const goHome = async () => {
   await user.click(homeButton())
-  await user.click(screen.getByRole('row', { name: 'Home' }))
 }
 
 const textOf = (id: string) => {
@@ -442,7 +441,7 @@ describe('what is typed', () => {
     await write('Text', 'Then it dies. ')
     expect(main().getByText(/keeps its last name/)).toBeTruthy()
 
-    await user.click(tab('Home')!)
+    await user.click(tab('Overview')!)
 
     await user.click(await screen.findByRole('row', { name: /Raft in/ }))
     await main().findByRole('heading', { level: 1, name: 'Raft in one page' })
@@ -453,7 +452,7 @@ describe('what is typed', () => {
     await show('Raft in one page')
     await write('Text', 'Then it dies. ')
     failures.change_item = 'app.internal'
-    await user.click(tab('Home')!)
+    await user.click(tab('Overview')!)
     await screen.findByText('Not saved: Raft in one page')
 
     await user.click(tab('Raft in one page')!)
@@ -622,7 +621,7 @@ describe('the way back and forward', () => {
     await back()
     await heading('Raft in one page')
     expect(tab('Raft in one page')).toBeTruthy()
-    await openRow('Home')
+    await openRow('Overview')
     await heading('Checkout speed')
     expect(arrow('Forward').disabled).toBe(true)
   })
@@ -750,7 +749,7 @@ describe('what a workspace has of its own', () => {
     await main().findByRole('heading', { level: 1, name: 'Holidays' })
     expect(kept.at(-1)).toMatchObject({ projectId: null })
 
-    await user.click(screen.getByRole('row', { name: 'Home' }))
+    await user.click(screen.getByRole('row', { name: 'Today' }))
     await goTo('Checkout speed')
 
     const documents = await main().findByRole('list', { name: 'Documents' })
@@ -780,7 +779,7 @@ describe('what a workspace has of its own', () => {
     await user.clear(field('Name'))
     await user.type(field('Name'), 'Ideas')
     await waitFor(() => expect(tab('Ideas')).toBeTruthy())
-    await user.click(tab('Home')!)
+    await user.click(tab('Overview')!)
     await user.click(await screen.findByRole('row', { name: 'Ideas' }))
 
     // It is there to write in at once, also when it is opened again.
@@ -802,7 +801,7 @@ describe('what a workspace has of its own', () => {
     await user.click(tab('scratch1')!)
     expect(screen.getByRole('textbox', { name: 'Scratch' })).toBeTruthy()
 
-    await user.click(tab('Home')!)
+    await user.click(tab('Overview')!)
 
     await waitFor(() => expect(scratches()).toEqual([]))
     expect(screen.queryByRole('row', { name: 'scratch1' })).toBeNull()
@@ -883,9 +882,9 @@ describe('what a workspace has of its own', () => {
     await screen.findByRole('textbox', { name: 'Text' })
     failures.change_item = 'app.internal'
     await write('Text', 'July: ')
-    await user.click(tab('Home')!)
-    await user.click(screen.getByRole('button', { name: 'Workspace: Personal' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Studio' }))
+    await goHome()
+    await user.click(await main().findByRole('button', { name: /Studio$/ }))
+    await user.click(await screen.findByRole('button', { name: /^In this window/ }))
 
     await main().findByRole('heading', { level: 1, name: 'Studio' })
     expect(await screen.findByText('Not saved: Holidays')).toBeTruthy()
@@ -961,7 +960,7 @@ describe('a document that is presented', () => {
     expect(screen.queryByRole('menuitem', { name: /^Present/ })).toBeNull()
     await user.keyboard('{Escape}')
 
-    await user.click(tab('Home')!)
+    await user.click(tab('Overview')!)
     await user.click(button(/Raft in one page/))
     for (const isOpen of [true, false]) {
       if (!isOpen) {

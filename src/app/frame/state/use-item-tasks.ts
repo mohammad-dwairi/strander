@@ -40,7 +40,7 @@ export const useItemTasks = ({ writings, codeFiles, ticketWritings }: Typed, { h
     openWindow: (at: Partial<WindowStart>) => {
       // What is typed is there too.
       saveAll()
-      opening.mutate({ ...here, projectId: project?.id ?? null, tabId: null, codebaseId: null, ...at })
+      opening.mutate({ start: { ...here, projectId: project?.id ?? null, tabId: null, codebaseId: null, ...at } })
     },
     /** Forgets what failed. */
     reset: () => {

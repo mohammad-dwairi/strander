@@ -360,12 +360,20 @@ const expectAccessible = async () => {
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([])
 }
 
+/** Begins with the workspace that the window had when Strander ended with several windows. */
+const comeBackToAcme = () => {
+  localStorage.setItem('last-workspace', acme.id)
+  history.replaceState(null, '', '/?window=main&again=yes')
+}
+
+afterEach(() => history.replaceState(null, '', '/'))
+
 describe('Home', () => {
   it('should be titled with the day, and say on the first one what it is for', async () => {
     projects = []
     await show()
 
-    expect(main().getByRole('heading').textContent).toBe('Wednesday, 13 January')
+    expect(main().getByRole('heading', { level: 1 }).textContent).toBe('Wednesday, 13 January')
     expect(main().getByText(/What you need to do today/)).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
     expect(within(activity()!).getByText('What you change will be listed here.')).toBeTruthy()
@@ -378,7 +386,7 @@ describe('Home', () => {
   it("should have the person's own things beside it, and offer what can be created there", async () => {
     recents = [recent('eb1', 'plan', 'My year', null, NOW)]
     await show()
-    const tree = within(screen.getByRole('treegrid', { name: 'Personal' }))
+    const tree = within(screen.getByRole('treegrid', { name: 'Home' }))
     await tree.findByRole('row', { name: 'My year' })
 
     await user.keyboard('{Meta>}n{/Meta}')
@@ -403,7 +411,7 @@ describe('Home', () => {
 
     expect(screen.getByRole('dialog', { name: 'New plan' })).toBeTruthy()
     await user.keyboard('{Escape}')
-    expect(screen.getByRole('treegrid', { name: 'Personal' })).toBeTruthy()
+    expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
 
   it('should list every project in a list of its own, the one opened last first', async () => {
@@ -562,7 +570,7 @@ describe('what comes to mind', () => {
 })
 
 describe('the announcements', () => {
-  beforeEach(() => localStorage.setItem('last-workspace', acme.id))
+  beforeEach(comeBackToAcme)
 
   const all = async () => within(await main().findByRole('region', { name: 'Announcements' }))
   const post = async (title: string) => {
@@ -808,7 +816,7 @@ describe('the reminders', () => {
   })
 
   it('should be in sight with the one that a notification led to, from another workspace too', async () => {
-    localStorage.setItem('last-workspace', acme.id)
+    comeBackToAcme()
     news.shows = { is: 'reminders', id: reminders[1].id }
     render(<App />)
 
@@ -816,7 +824,7 @@ describe('the reminders', () => {
     expect(localStorage.getItem('last-workspace')).toBe(workspace.id)
   })
 
-  it('should come back into sight on Home of Personal only once for each notification', async () => {
+  it('should come back into sight on Home only once for each notification', async () => {
     news.shows = { is: 'reminders', id: null }
     await show()
     await main().findByRole('list', { name: 'Today' })
@@ -865,7 +873,7 @@ describe('what was worked on last', () => {
     await show()
     expect(await inList('Continue')).toEqual([
       'Raft in one pageCheckout speed',
-      'My yearPersonal',
+      'My yearHome',
       'Under 400 msCheckout speed'
     ])
     await expectAccessible()
@@ -889,7 +897,7 @@ describe('what was worked on last', () => {
       '2 November 2026'
     ])
     expect(within(panel.getByRole('list', { name: 'Yesterday' })).getByRole('button').textContent).toBe(
-      'My yearCreated it · Personal · 18:05'
+      'My yearCreated it · Home · 18:05'
     )
     await expectAccessible()
 
