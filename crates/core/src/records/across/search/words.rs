@@ -39,6 +39,15 @@ pub(super) struct Search<'w> {
     by_text: Vec<Found>,
 }
 
+/// What was not found by its name, and can still be by what it says.
+pub(super) struct Unnamed {
+    at: Whereabouts,
+    kind: FoundKind,
+    title: String,
+    /// What it is called, in small letters.
+    named: String,
+}
+
 impl<'w> Search<'w> {
     pub(super) fn new(words: &'w [String], most: usize, hidden: Option<Id>) -> Self {
         Self {
@@ -50,9 +59,21 @@ impl<'w> Search<'w> {
         }
     }
 
-    pub(super) fn look(&mut self, at: Whereabouts, kind: FoundKind, title: String, said: &[&str]) {
-        if self.by_title.len() == self.most || self.hidden == Some(at.workspace()) {
-            return;
+    /// Whether nothing more is kept, whatever comes.
+    pub(super) fn is_full(&self) -> bool {
+        self.by_title.len() == self.most
+    }
+
+    /// Takes what has all the words in what it is called. Anything else is given back while one more can be found by
+    /// what is written in it, for [`Search::look_in`]: so that is read of those alone.
+    pub(super) fn look(
+        &mut self,
+        at: Whereabouts,
+        kind: FoundKind,
+        title: String,
+    ) -> Option<Unnamed> {
+        if self.is_full() || self.hidden == Some(at.workspace()) {
+            return None;
         }
         let named = match &kind {
             FoundKind::Ticket(_, name) => format!("{name} {title}").to_lowercase(),
@@ -66,11 +87,24 @@ impl<'w> Search<'w> {
                 title,
                 excerpt: None,
             });
-            return;
+            return None;
         }
-        if self.by_text.len() == self.most {
-            return;
-        }
+        (self.by_text.len() < self.most).then_some(Unnamed {
+            at,
+            kind,
+            title,
+            named,
+        })
+    }
+
+    /// Takes what has the words that its name lacks in what it says.
+    pub(super) fn look_in(&mut self, unnamed: Unnamed, said: &[&str]) {
+        let Unnamed {
+            at,
+            kind,
+            title,
+            named,
+        } = unnamed;
         let lower: Vec<String> = said.iter().map(|text| text.to_lowercase()).collect();
         let has =
             |word: &String| named.contains(word) || lower.iter().any(|text| text.contains(word));
