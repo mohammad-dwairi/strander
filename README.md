@@ -4,7 +4,7 @@
 
 # Strander
 
-A desktop home for your knowledge and projects.
+**One home for your work, whichever AI you use.**
 
 <p>
   <img alt="macOS" src="https://img.shields.io/badge/macOS-26272b?logo=apple&logoColor=white">
@@ -16,7 +16,17 @@ A desktop home for your knowledge and projects.
 
 </div>
 
-Strander keeps plans, documents, canvases, trackers and code side by side, for you and the AI apps that you allow.
+AI agents made work faster, and scattered it. A decision ends up in one chat, a plan in another, and a diagram in a tool
+that you never open again.
+
+A strander is a machine that winds many strands into one. This one does it for your work:
+
+- **Everything in one place.** Plans, documents, diagrams, trackers and code stand side by side, and look like they belong
+  together.
+- **Your agents work here too.** They read the plan, take a ticket and write down what was decided. You see what they
+  change, and can undo it.
+- **Not another AI app.** Strander has no chat of its own. Keep the agents you like and switch when you want: what you know
+  stays here.
 
 ## Getting started
 
