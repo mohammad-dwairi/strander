@@ -297,7 +297,7 @@ describe('the home of a project', () => {
 
   it('should say why its items cannot be read, and try again', async () => {
     await enter()
-    failures.list_items = 'item.damaged'
+    failures.list_items = 'records.damaged'
     await goTo('Checkout speed')
     expect((await screen.findByRole('alert')).textContent).toContain('Strander left it untouched')
     failures = {}

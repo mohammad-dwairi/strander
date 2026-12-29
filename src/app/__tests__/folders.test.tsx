@@ -308,7 +308,7 @@ describe('the contents', () => {
   })
 
   it('should say why the folders cannot be read, and try again', async () => {
-    failures.list_folders = 'item.damaged'
+    failures.list_folders = 'records.damaged'
     await enter()
     const panel = within(screen.getByRole('region', { name: 'Home' }))
     await panel.findByRole('alert')

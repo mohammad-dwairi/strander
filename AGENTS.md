@@ -97,8 +97,8 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 - **No control without an effect.** A part of the design arrives with what it does, never before.
 - **A test stands beside** what it proves when that needs no app, and in `tests/` when it does. A test of the page is in `__tests__` beside what it proves.
 - **A rule of the linter** that does not fit is turned off in `eslint.config.js`, with the reason beside it, and in the code for one line at most.
-- **Until 1.0.0 no code and no test is there only for old data**, to read, convert or protect it. From 1.0.0 on, a change to whether an existing item is
-  still valid or whole is tested with an item from before it, and the pull request says at its top what happens to existing items.
+- **Until 1.0.0** nothing in the code or the tests is there only to read, convert or protect old data. From then on, a change to whether an
+  existing item is still valid or whole is tested with an item from before it, and the pull request says at its top what happens to existing items.
 - **What a person reads in Strander** has American spelling.
 - **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.
 - **Pull requests only**, with titles as Conventional Commits, merged by squashing.

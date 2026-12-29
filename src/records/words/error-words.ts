@@ -15,8 +15,6 @@ const reasons: Record<string, string> = {
   'item.elsewhere': 'Scratches and reminders are in Home alone.',
   'item.link-to-itself': 'Nothing can be linked to itself.',
   'item.too-many': 'There are 500 of these here already, which is the most. Delete one that you no longer need first.',
-  'item.damaged':
-    'A file with items is damaged, so Strander left it untouched. Restore it from a backup of the items folder, then try again.',
   'item.no-folder': 'A scratch stays outside every folder.',
   'folder.not-found': 'This folder does not exist any more.',
   'folder.changed': 'This folder was renamed after you opened it. Try again if you still want to.',
@@ -60,8 +58,6 @@ const reasons: Record<string, string> = {
   'reminder.not-found': 'This reminder does not exist any more.',
   'reminder.changed': 'This reminder changed after you opened Home. Try again if you still want to.',
   'reminder.too-many': 'There are 500 reminders already, which is the most. Finish or delete one first.',
-  'reminder.damaged':
-    'A file with reminders is damaged, so Strander left it untouched. Restore it from a backup of the reminders folder, then try again.',
   'pin.too-many': 'A home page has 12 pinned things at most. Unpin one that you no longer need there first.',
   'announcement.elsewhere': 'Home has no announcements, because nobody else sees them there.',
   'announcement.not-found': 'This announcement does not exist any more.',

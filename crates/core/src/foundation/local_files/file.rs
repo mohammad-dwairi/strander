@@ -1,7 +1,7 @@
 use std::fs::DirEntry;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 use std::{fs, io};
 
 use atomic_write_file::AtomicWriteFile;
@@ -102,6 +102,7 @@ fn is_older_than(entry: &DirEntry, age: Duration) -> bool {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::time::SystemTime;
 
     use serde::Deserialize;
 

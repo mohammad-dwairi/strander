@@ -12,7 +12,6 @@ use super::tracker::sprint::MOST_SPRINTS;
 use super::tracker::ticket::{
     MOST_ATTACHMENTS, MOST_BYTES, MOST_COMMENTS, MOST_CRITERIA, MOST_TICKETS,
 };
-use crate::foundation::local_files::LocalError;
 
 /// Why something could not be done with the records.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
@@ -169,14 +168,4 @@ pub enum RecordError {
     Damaged(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),
-}
-
-impl From<LocalError> for RecordError {
-    fn from(error: LocalError) -> Self {
-        match error {
-            LocalError::NewerVersion => Self::NewerVersion,
-            LocalError::Damaged(place) => Self::Damaged(place),
-            LocalError::Io(error) => Self::Storage(error.to_string()),
-        }
-    }
 }
