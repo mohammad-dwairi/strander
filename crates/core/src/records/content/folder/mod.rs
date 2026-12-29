@@ -9,9 +9,8 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
-pub(in crate::records) use sorting::deal_out;
 pub(in crate::records) use store::{
-    check, check_name, delete, find, folders, insert, put_folder, remove_all_of, rename, reorder,
+    check, check_name, delete, find, folders, put_folder, remove_all_of, rename, reorder,
 };
 
 /// The most folders a project has.

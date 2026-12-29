@@ -32,8 +32,3 @@ What you wrote since the update is not in it.
 `~/Library/Application Support/io.dwairi.rover/`. It keeps nothing there and never changes that folder. What is written in
 one of the two is not in the other from then on, so do not go on in Rover. Delete the folder once you no longer need it:
 it still has what you delete in Strander.
-
-**JSON files.** A Strander from before the database kept JSON files. The first start with the database reads them into it
-and moves them, unchanged, into the folder `before-database`. To go back to such a Strander, quit, move `strander.db`,
-`strander.db-wal` and `strander.db-shm` elsewhere, and move what is in `before-database` back. What you wrote since is then
-in the database alone.

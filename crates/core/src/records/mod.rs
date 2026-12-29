@@ -57,11 +57,9 @@ pub use tracker::{
     TicketText, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
 };
 
-/// Who keeps files beside the database: the attachments, and the files of an older Strander.
+/// Who keeps files beside the database: the attachments.
 const HOOKS: Hooks = Hooks {
     before_open: tracker::ticket::tidy,
-    fill_new: across::importing::import,
-    opened: across::importing::set_aside,
     changed: tracker::ticket::remove_deleted,
 };
 

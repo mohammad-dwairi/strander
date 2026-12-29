@@ -45,15 +45,6 @@ pub(super) fn open(
     (hooks.before_open)(data_folder);
     fs::create_dir_all(data_folder).map_err(on_disk)?;
     let path = data_folder.join(FILE_NAME);
-    if matches!(fs::exists(&path), Ok(false)) {
-        // What cannot be read is found out in memory, so that it leaves no empty database behind.
-        prepare(
-            &mut Connection::open_in_memory()?,
-            data_folder,
-            steps,
-            hooks,
-        )?;
-    }
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
         | OpenFlags::SQLITE_OPEN_CREATE
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
@@ -71,22 +62,19 @@ pub(super) fn open(
     connection.pragma_update(None, "checkpoint_fullfsync", true)?;
     // What was deleted is written over in the file.
     connection.pragma_update(None, "secure_delete", true)?;
-    prepare(&mut connection, data_folder, steps, hooks)?;
+    prepare(&mut connection, data_folder, steps)?;
     connection.pragma_update(None, "foreign_keys", true)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     changes::forget_old(&transaction)?;
     transaction.commit()?;
-    (hooks.opened)(data_folder);
     Ok(connection)
 }
 
-/// Makes the tables of a new database, with what an older Strander kept in files, or brings those of an older version to
-/// this one, all at once or not at all.
+/// Makes the tables of a new database, or brings those of an older version to this one, all at once or not at all.
 fn prepare(
     connection: &mut Connection,
     data_folder: &Path,
     steps: &[Step],
-    hooks: Hooks,
 ) -> Result<(), RecordError> {
     // Only outside a transaction, and SQLite as it is built here has them on.
     connection.pragma_update(None, "foreign_keys", false)?;
@@ -96,7 +84,6 @@ fn prepare(
     let left = steps_left(found, steps)?;
     if found == 0 {
         transaction.execute_batch(TABLES)?;
-        (hooks.fill_new)(&transaction, data_folder)?;
         update::begin_personal(&transaction)?;
         return finish(transaction, steps);
     }

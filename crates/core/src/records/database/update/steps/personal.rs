@@ -18,7 +18,7 @@ pub(in crate::records::database::update) fn know_personal(
 }
 
 /// Makes Personal and moves the scratches and the reminders into it, one workspace after another, each in its order. It is a
-/// part of a step, and a new database does it too, with what the files of an older Strander had. A later step that changes one
+/// part of a step, and a new database does it too. A later step that changes one
 /// of these tables leaves this as it is and gives new databases a copy that fits them.
 pub(in crate::records::database) fn begin_personal(
     transaction: &Transaction<'_>,

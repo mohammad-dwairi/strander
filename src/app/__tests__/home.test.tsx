@@ -846,7 +846,7 @@ describe('the reminders', () => {
   })
 
   it('should say why they cannot be read, and try again', async () => {
-    failures.list_reminders = 'reminder.damaged'
+    failures.list_reminders = 'records.damaged'
     await show()
     expect((await main().findByRole('alert')).textContent).toContain('Strander left it untouched')
     failures = {}
@@ -929,7 +929,7 @@ describe('what was worked on last', () => {
   })
 
   it('should say why it cannot be read, and try again', async () => {
-    failures.list_recent_items = 'item.damaged'
+    failures.list_recent_items = 'records.damaged'
     await show()
     await user.click(screen.getByRole('button', { name: 'Hide activity' }))
     await main().findByRole('alert')

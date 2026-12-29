@@ -146,8 +146,6 @@ mod tests {
     fn open(data_folder: &Path, steps: &[Step]) -> Result<Connection, RecordError> {
         let hooks = Hooks {
             before_open: |_| {},
-            fill_new: |_, _| Ok(()),
-            opened: |_| {},
             changed: |_, _| {},
         };
         opening::open(data_folder, steps, hooks)

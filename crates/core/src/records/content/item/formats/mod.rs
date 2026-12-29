@@ -109,8 +109,6 @@ mod tests {
         assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
         assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());
         assert!(read(json!({"kind": "document"})).is_err());
-        // What a document was called once, which only the files of an older Strander say.
-        assert!(read(json!({"kind": "note", "text": ""})).is_err());
         assert!(read(json!({"kind": "story", "text": ""})).is_err());
         assert!(read(json!({"text": ""})).is_err());
         // What an item could be until documents had templates.

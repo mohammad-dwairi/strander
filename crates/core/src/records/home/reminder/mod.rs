@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Day, DayTime, Id, Line};
-pub(in crate::records) use store::{delete, find, insert, save};
+pub(in crate::records) use store::{delete, find, save};
 
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;

@@ -10,7 +10,6 @@ export type Workspace = { id: string,
  */
 revision: number, name: string, 
 /**
- * Whether it is Personal. It keeps its name, and scratches and reminders are in it alone. The files of an older Strander
- * do not say it, because there was none.
+ * Whether it is Personal. It keeps its name, and scratches and reminders are in it alone.
  */
 isPersonal: boolean, createdAt: string, updatedAt: string, };
