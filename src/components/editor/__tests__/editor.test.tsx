@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
+import { EditorView } from 'prosemirror-view'
 import { type FC, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -117,6 +118,26 @@ describe('the editor', () => {
     await user.paste('b ')
     expect(change).toHaveBeenLastCalledWith('b a')
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('should go on when all is selected and deleted while the pointer is on the last block', () => {
+    const { change } = show('one\n\ntwo')
+    // Nothing is laid out here, so the pointer is said to be on the second block.
+    const inSecond = vi.spyOn(EditorView.prototype, 'posAtCoords').mockReturnValue({ pos: 6, inside: 5, affinity: 1 })
+    const place = { left: 0, right: 0, top: 0, bottom: 0 }
+    const ofLine = vi.spyOn(EditorView.prototype, 'coordsAtPos').mockReturnValue(place)
+    const handle = () => screen.queryByRole('button', { name: 'Move or change this block' })
+    fireEvent.pointerMove(text())
+    expect(handle()).toBeTruthy()
+
+    fireEvent.keyDown(text(), { key: 'a', ctrlKey: true })
+    fireEvent.keyDown(text(), { key: 'Backspace' })
+
+    expect(change).toHaveBeenLastCalledWith('')
+    expect(text().textContent).toBe('')
+    expect(handle()).toBeNull()
+    inSecond.mockRestore()
+    ofLine.mockRestore()
   })
 
   it('should offer a text that would hold the window to read, or to write as it is', async () => {

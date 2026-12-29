@@ -38,9 +38,12 @@ export const useUnitBeside = (view: EditorView, state: EditorState, isHeld: bool
       page.removeEventListener('pointerleave', leave)
     }
   }, [view, isHeld])
+  const { doc } = state
+  // `nodeAt` throws for a place behind the end, where the block was when the text got much shorter.
+  const isThere = beside && beside.unit.at < doc.content.size && doc.nodeAt(beside.unit.at) === beside.unit.node
   return {
     // What is typed changes the places of the blocks, and takes the handle away until the pointer moves again.
-    beside: beside && state.doc.nodeAt(beside.unit.at) === beside.unit.node ? beside : undefined,
+    beside: isThere ? beside : undefined,
     forget: () => setBeside(undefined)
   }
 }
