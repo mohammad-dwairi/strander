@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Strander",
-  "version": "0.1.0",
   "identifier": "io.dwairi.strander",
   "build": {
     "beforeDevCommand": "pnpm dev",

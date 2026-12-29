@@ -1,0 +1,21 @@
+# The changelog of a release is made of these titles, and one that is not a Conventional Commit would be missing from it.
+name: Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Pull request title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|revert|refactor|deps|build|ci|test|docs|style|chore)(\([^()]+\))?!?: [^ ]'
+          [[ "$TITLE" =~ $pattern ]] || { echo "::error::The title has to be a Conventional Commit, such as 'feat: add the sessions list'."; exit 1; }

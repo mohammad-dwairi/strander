@@ -78,6 +78,7 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 | `search.md` | the search |
 | `ai-apps.md` | what AI apps may do, their actions, skills and access |
 | `notifications.md` | reminders and notifications |
+| `releases.md` | versions, the changelog and the app that people download |
 
 ---
 
@@ -122,7 +123,7 @@ The file of each area has them in full. This is what every change has to know.
 - The environment is read in `strander_core::foundation::config` alone. Launch arguments are not read.
 - A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over.
 - Lockfiles are committed, and installs use them exactly. No package younger than a day is taken. A workflow pins each action to a commit, reads
-  the repository's contents alone and has no secret.
+  the repository's contents alone and has no secret. Only `release.yml` writes: the release and its pull request, in jobs that run no code of the repository.
 
 Ask before adding a new kind of input, an action of AI apps that does more than these, a process, a local server, a secret or a network destination.
 

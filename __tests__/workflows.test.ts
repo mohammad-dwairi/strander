@@ -19,22 +19,37 @@ describe('the workflows', () => {
   it.each(workflows)('should pin every action of $file to a commit, with its tag in a comment', ({ source }) => {
     const uses = source.split('\n').filter((line) => /^\s*(- )?uses:/.test(line))
 
-    expect(uses).not.toHaveLength(0)
     for (const line of uses) {
       expect(line).toMatch(/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\S+$/)
     }
   })
 
-  it.each(workflows)('should let $file read the contents alone, and give it no secret', ({ source }) => {
+  it.each(workflows)('should give $file no secret, and let it write nothing but a release', ({ file, source }) => {
     const workflow = load(source) as {
       permissions?: unknown
       jobs: Record<string, { permissions?: unknown }>
     }
+    const wider = Object.entries(workflow.jobs).filter(([, job]) => job.permissions !== undefined)
 
     expect(workflow.permissions).toEqual({ contents: 'read' })
-    for (const job of Object.values(workflow.jobs)) {
-      expect(job.permissions).toBeUndefined()
-    }
+    expect(Object.fromEntries(wider.map(([name, job]) => [name, job.permissions]))).toEqual(
+      file.endsWith('/release.yml')
+        ? {
+            'release-please': { contents: 'write', issues: 'write', 'pull-requests': 'write' },
+            attach: { contents: 'write' }
+          }
+        : {}
+    )
     expect(source).not.toMatch(/\bsecrets\b/i)
+  })
+
+  // What can write must not run what the lockfiles bring in.
+  it('should run no code of the repository where a release can be written', () => {
+    const release = workflows.find(({ file }) => file.endsWith('/release.yml'))
+    const { jobs } = load(release?.source ?? '') as { jobs: Record<string, { steps: { uses?: string }[] }> }
+
+    for (const name of ['release-please', 'attach']) {
+      expect(jobs[name]?.steps.some(({ uses }) => uses?.startsWith('actions/checkout'))).toBe(false)
+    }
   })
 })
