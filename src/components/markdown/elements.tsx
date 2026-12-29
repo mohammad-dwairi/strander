@@ -7,7 +7,7 @@ import { fileOf, isOwn, linesAt, recordAt } from '@components/links'
 import { type NoteKind, noteKinds } from './boxes'
 import { drawTable } from './drawn-table'
 import { Folded } from './folded'
-import { Address, FileLink, RecordLink } from './links'
+import { Address, FileLink, RecordLink, WebLink } from './links'
 import type { MarkdownProps } from './markdown'
 import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
@@ -53,7 +53,7 @@ const elements: Components = {
     if (href && recordAt(href)) {
       return <RecordLink href={href}>{children}</RecordLink>
     }
-    return <Address to={href}>{children}</Address>
+    return <WebLink to={href}>{children}</WebLink>
   },
   img: ({ src, alt }: Props<'img'>) => <Address to={src}>{alt || 'Image'}</Address>,
   input: ({ checked }: Props<'input'>) => (

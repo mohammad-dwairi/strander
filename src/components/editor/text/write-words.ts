@@ -6,7 +6,7 @@ import { defaultHandlers, type Options } from 'mdast-util-to-markdown'
 import type { Fragment, Mark, Node } from 'prosemirror-model'
 
 import { shownAs } from '@components/links'
-import { ANSWER, lookIn, WALKTHROUGH } from '@components/markdown'
+import { ANSWER, lookIn, WALKTHROUGH, webFormIn } from '@components/markdown'
 import { marks, nodes } from '../schema'
 
 /** An address in a text that is written already, with what follows it up to the next blank. */
@@ -55,7 +55,7 @@ export const options: Options = {
   fences: true,
   listItemIndent: 'one',
   rule: '-',
-  // The comment that says what a quote is stands right above it.
+  // The comment that says what a block is stands right above it.
   join: [
     (one, other) =>
       one.type === 'html' &&
@@ -63,7 +63,9 @@ export const options: Options = {
         ? one.value === ANSWER
         : other.type === 'list'
           ? one.value === WALKTHROUGH
-          : other.type === 'table' && lookIn(one.value))
+          : other.type === 'paragraph'
+            ? webFormIn(one.value)
+            : other.type === 'table' && lookIn(one.value))
         ? 0
         : undefined
   ],

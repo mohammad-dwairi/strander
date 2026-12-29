@@ -5,6 +5,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use strander_core::code::github::GitHub;
+use strander_core::foundation::values::WebAddress;
+use strander_core::web_pages::{WebError, WebPage, WebPages};
 use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
 use wry::WebViewBuilder;
 
@@ -17,6 +19,11 @@ use crate::system::trash::Trash;
 const FILES: &str = "/tmp/strander-e2e-files";
 const CODEBASE: &str = "/tmp/strander-e2e-codebase";
 const GH: &str = "/tmp/strander-e2e-gh/gh";
+/// Where the address is that a browser would have opened.
+const BROWSER: &str = "/tmp/strander-e2e-browser";
+/// The picture that every page has, and how often a site was asked.
+const PICTURE: &str = "/tmp/strander-e2e-web/picture.png";
+const ASKED: &str = "/tmp/strander-e2e-web/asked";
 const TRASH: &str = "/tmp/strander-e2e-trash";
 /// Where the notifications are that would have been drawn.
 const NOTIFICATIONS: &str = "/tmp/strander-e2e-notifications.json";
@@ -35,11 +42,28 @@ pub(crate) fn stand_in<R: Runtime>(
     }));
     app.manage(files());
     app.manage(FileOpener::new(|file| Ok(file.is_file())));
-    app.manage(Browser::new(|_| Ok(true)));
+    app.manage(Browser::new(|address| {
+        std::fs::write(BROWSER, address).map(|()| true)
+    }));
+    app.manage(WebPages::new(web_page));
     app.manage(apps());
     app.manage(Trash::new(set_aside));
     let drawn = Drawn::new(NotificationStanding::Undecided).written_to(NOTIFICATIONS);
     app.manage(Notifications::new(data_folder, drawn));
+}
+
+/// Answers for every site, which no test is to reach.
+fn web_page(address: &WebAddress) -> Result<WebPage, WebError> {
+    let asked = std::fs::read_to_string(ASKED).unwrap_or_default();
+    let _ = std::fs::write(ASKED, format!("{asked}{address}\n"));
+    if address.as_str().ends_with("/private") {
+        return Err(WebError::NoPreview);
+    }
+    Ok(WebPage {
+        title: Some("Raft, <b>explained</b>".to_owned()),
+        summary: Some("One leader takes every change and copies it to the others.".to_owned()),
+        picture: std::fs::read(PICTURE).ok(),
+    })
 }
 
 /// A program of the tests in the place of the person's `gh`.

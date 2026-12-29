@@ -8,6 +8,7 @@ mod id;
 mod list;
 mod text;
 mod way;
+mod web_address;
 mod whole;
 
 pub use commit_id::CommitId;
@@ -19,4 +20,5 @@ pub(crate) use text::turns_direction;
 pub use text::{Line, Text};
 pub use way::Way;
 pub(crate) use way::is_of_git;
+pub use web_address::WebAddress;
 pub use whole::Whole;

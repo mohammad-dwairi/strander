@@ -56,6 +56,11 @@ export const hostileSamples: readonly HostileSample[] = [
   link('a link without a scheme', '//web.invalid/'),
   link('a link to a part of the page', '#root'),
   {
+    name: 'a preview of a page that nobody asked for',
+    text: '<!-- link: preview -->\n[Read more](https://web.invalid/preview)',
+    words: 'Read more (https://web.invalid/preview)'
+  },
+  {
     name: 'a javascript: address in angle brackets',
     text: `<javascript:window.hostile=true>`,
     words: 'javascript:window.hostile=true'

@@ -14,9 +14,9 @@ use crate::records::RecordError;
 pub(super) use steps::begin_personal;
 use steps::{
     know_announcements, know_apps, know_attachments, know_canvases, know_codebases, know_diagrams,
-    know_looks, know_more_colours, know_pages, know_pages_of_html, know_personal, know_pins,
-    know_pull_requests, know_pull_requests_of_tickets, know_reviews, know_times, know_trackers,
-    know_widths, know_worktrees, let_documents_be_presented,
+    know_link_previews, know_looks, know_more_colours, know_pages, know_pages_of_html,
+    know_personal, know_pins, know_pull_requests, know_pull_requests_of_tickets, know_reviews,
+    know_times, know_trackers, know_widths, know_worktrees, let_documents_be_presented,
 };
 
 /// Takes the database from one version to the next. Foreign keys are off meanwhile, so that a table can be made anew, and
@@ -46,6 +46,7 @@ pub(super) const STEPS: &[Step] = &[
     know_personal,
     know_widths,
     know_times,
+    know_link_previews,
 ];
 
 /// The database as it was before the last update. There is one alone, because it also has what was deleted for good since.

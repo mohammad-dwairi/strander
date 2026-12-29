@@ -31,14 +31,16 @@ enum Why {
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
     RunsCode,
+    /// The person alone says when a site is asked, and it is shown to whoever reads the item in Strander.
+    AsksASite,
     /// The page tells the core what is on screen, or what went wrong in it, and the windows are the person's own.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, RunsCode,
-    SpeaksForThePerson, Workspace,
+    AsksASite, ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac,
+    RunsCode, SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -83,6 +85,9 @@ const HAS: &[(&str, Has)] = &[
     ("create_branch", Nothing(HasItsOwnTools)),
     ("create_code_entry", Nothing(HasItsOwnTools)),
     ("delete_code_entry", Nothing(Deletes)),
+    ("get_link_preview", Nothing(AsksASite)),
+    ("open_web_page", Nothing(ReachesTheMac)),
+    ("read_link_preview", Nothing(AsksASite)),
     ("rename_code_entry", Nothing(HasItsOwnTools)),
     ("create_folder", Actions(&["create_folder"])),
     (

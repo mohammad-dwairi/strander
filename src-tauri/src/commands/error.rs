@@ -11,6 +11,7 @@ use strander_core::code::github::{CreateError, GitHubError, SendError};
 use strander_core::foundation::local_files::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
+use strander_core::web_pages::WebError;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -308,6 +309,19 @@ impl From<SendError> for CommandError {
             SendError::Unsure => "review.unsure",
             SendError::GitHub(error) => return error.into(),
             SendError::Record(error) => return error.into(),
+        };
+        Self::user(code, error.to_string())
+    }
+}
+
+impl From<WebError> for CommandError {
+    fn from(error: WebError) -> Self {
+        let code = match error {
+            WebError::Unreachable => "web.unreachable",
+            WebError::TooSlow => "web.too-slow",
+            WebError::NotPublic => "web.not-public",
+            WebError::NoPreview => "web.no-preview",
+            WebError::NoPage => "web.no-page",
         };
         Self::user(code, error.to_string())
     }

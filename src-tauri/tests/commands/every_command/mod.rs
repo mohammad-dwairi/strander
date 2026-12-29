@@ -330,6 +330,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "get_link_preview",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "address": "https://example.com/raft"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "import_page",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "folderId": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -510,6 +515,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "open_web_page",
+        valid_args: r#"{"address": "https://example.com/raft"}"#,
+        fails_with: None,
+    },
+    Command {
         name: "pull_commits",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "kind": "usual"}"#,
         fails_with: Some("workspace.not-found"),
@@ -567,6 +577,11 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "read_last_saved",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_link_preview",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "address": "https://example.com/raft"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

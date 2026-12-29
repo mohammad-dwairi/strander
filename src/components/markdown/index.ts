@@ -12,7 +12,10 @@ export {
   type Step,
   UNANSWERED,
   verdictIn,
-  WALKTHROUGH
+  WALKTHROUGH,
+  webComment,
+  webFormIn,
+  webPartsOf
 } from './boxes'
 export { drawTable } from './drawn-table'
 export { ownLinksIn } from './links'

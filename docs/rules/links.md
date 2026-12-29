@@ -7,6 +7,11 @@ paths:
   - "src/features/live/**"
   - "src/features/search/link-picker/**"
   - "src/records/lookup/**"
+  - "src/records/web-link/**"
+  - "crates/core/src/web_pages/**"
+  - "crates/core/src/records/content/link_preview/**"
+  - "src-tauri/src/commands/content/web_links.rs"
+  - "e2e/web-links.e2e.ts"
 ---
 
 # Links and live parts
@@ -30,3 +35,20 @@ paths:
   of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `record-links.ts`, `live-record.tsx` and `rowOf` in `link-picker/row.ts`.
 - **What a live part of a tracker shows** is chosen by the person in the same menu and stands in the address, `?show=open`, `features/live/record/tracker-parts.ts`. Without it the card is
   in short, and so is one whose view nobody knows. Another kind that gets views says them the same way.
+- **A link of the web** is the same for every site: never add a case for one. In an item it shows its words and its site. Alone in its paragraph, where a live part can be, the person
+  can also have it as a compact card or as a preview, from the same menu. The address of another site is not ours to add to, so a comment in the line above says which:
+  `<!-- link: card -->` or `<!-- link: preview -->`. Without one it is a link, as in every text from before. An AI app can write the comment, and gets no preview by it: the person is asked first.
+- **A preview** is the title, the summary and the picture that a page gives for this, `web_pages/`. The core keeps it with the item, `records/content/link_preview`, and it stays as it was on that day until the person
+  asks again. It is no change of the text, so the changes say nothing of it, and it goes with the item. A copy or a presentation shows the preview that is there and asks for none.
+
+## Security
+
+Promises to the person who uses Strander. Never weaken one to finish a task: stop and ask.
+
+- **A site is asked only when the person presses "Get preview" or "Get the preview again"**, once for each press: never because a text is opened, shown, pasted, copied or written by an app. The box says before that the site
+  sees the internet address of the person.
+- `web_pages/` alone does it. It tells the site nothing of the person, Strander's version or the text, sends no cookie, and takes `https` and `http` alone. It connects to public addresses of the internet only, looked at
+  after the name was resolved, at each redirect and for the picture too, so that no text reaches into a home or company network. The size, the time and the number of redirects are limited. The picture can be on another server than the page.
+- What a page says of itself is text. Its picture is checked to be PNG, JPEG, GIF or WebP and drawn on a canvas from its bytes, so the content policy still loads no image. No code of the page runs.
+- **The browser opens a link of the web** only by a press of the person on that link, in an item, or by "Open in browser" in its menu. `WebAddress` refuses every other scheme and a name or a password in the address. What the log gets is
+  neither the address nor the site.

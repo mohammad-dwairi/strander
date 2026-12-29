@@ -73,6 +73,7 @@ import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
 import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
+import type { LinkPreview } from './types/link-preview'
 import type { LinkedTicket } from './types/linked-ticket'
 import type { MoveElsewhere } from './types/move-elsewhere'
 import type { NewAnnouncement } from './types/new-announcement'
@@ -104,6 +105,7 @@ import type { OpenNow } from './types/open-now'
 import type { OpenTerminal } from './types/open-terminal'
 import type { PageLine } from './types/page-line'
 import type { PageOfGitHub } from './types/page-of-github'
+import type { PageOfWeb } from './types/page-of-web'
 import type { PagePlacing } from './types/page-placing'
 import type { PageToImport } from './types/page-to-import'
 import type { PageToRun } from './types/page-to-run'
@@ -159,6 +161,7 @@ import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { TrackersOfProject } from './types/trackers-of-project'
+import type { WebLinkOfItem } from './types/web-link-of-item'
 import type { WindowNews } from './types/window-news'
 import type { WindowOf } from './types/window-of'
 import type { WindowSought } from './types/window-sought'
@@ -267,7 +270,8 @@ export interface Commands {
   open_attachment: { args: OneAttachment; result: null }
   /** In one of these apps. */
   open_code_file: { args: CodeFileForApp; result: null }
-  /** In the person's browser. */
+  /** In the person's browser, as the two after it. */
+  open_web_page: { args: PageOfWeb; result: null }
   open_gh_page: { args: Record<string, never>; result: null }
   open_on_github: { args: PageOfGitHub; result: null }
   pull_commits: { args: Pull; result: null }
@@ -301,6 +305,10 @@ export interface Commands {
   /** Nothing when the file still is as the page has it. */
   read_code_file: { args: CodeFileRead; result: CodeFile | null }
   read_item: { args: ItemOfPlace; result: Item }
+  /** What the page of a link showed when the person last asked for that. No site is asked. */
+  read_link_preview: { args: WebLinkOfItem; result: LinkPreview | null }
+  /** Asks the site of the link, so it is called only when the person presses for that. */
+  get_link_preview: { args: WebLinkOfItem; result: LinkPreview }
   read_last_saved: { args: SavedInWorkspace; result: LastSaved }
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] }
@@ -396,6 +404,9 @@ export const commandNames = Object.keys({
   list_pull_request_files: true,
   open_code_file: true,
   open_gh_page: true,
+  open_web_page: true,
+  get_link_preview: true,
+  read_link_preview: true,
   open_on_github: true,
   read_pull_request: true,
   read_pull_request_file: true,

@@ -247,7 +247,7 @@ describe('a link that stands alone', () => {
 
     const { type, attrs } = doc.child(1)
     expect(type.name).toBe('live')
-    expect(attrs).toEqual({ href, words: 'Load test', title: 'Why' })
+    expect(attrs).toEqual({ href, words: 'Load test', title: 'Why', as: null })
     expect(createWriter(origins)(doc)).toBe(live)
   })
 
@@ -273,6 +273,62 @@ describe('a link that stands alone', () => {
     })
 
     expect(doc.child(1).type.name).toBe('paragraph')
+  })
+})
+
+describe('a link of the web', () => {
+  const web = 'https://web.invalid/a?b=1'
+
+  it.each([
+    ['preview', 'whole'],
+    ['card', 'card']
+  ])('should be shown as a %s by the comment above it, and stay as it was written', (name, as) => {
+    const text = `Before\n\n<!--Link:  ${name}-->\n[Raft](${web})\n\nAfter`
+    const { doc, origins } = read(text)
+
+    const { type, attrs } = doc.child(1)
+    expect([type.name, attrs]).toEqual(['live', { href: web, words: 'Raft', title: null, as }])
+    expect(doc.childCount).toBe(3)
+    expect(createWriter(origins)(doc)).toBe(text)
+    expect(write(doc)).toBe(`Before\n\n<!-- link: ${name} -->\n[Raft](${web})\n\nAfter`)
+  })
+
+  it('should be one in a step of a walkthrough too, and be read again as it is written', () => {
+    const text = `<!-- walkthrough -->\n1. **Read**\n\n   <!-- link: preview -->\n   [Raft](${web})\n\n   Then go on.`
+    const { doc } = read(text)
+
+    expect(doc.child(0).child(0).child(1).attrs).toMatchObject({ href: web, as: 'whole' })
+    const written = write(doc)
+    expect(written).toContain(`<!-- link: preview -->\n   [Raft](${web})`)
+    expect(read(written).doc.eq(doc)).toBe(true)
+  })
+
+  it('should keep an address that is its own words', () => {
+    const { doc } = read(`<!-- link: card -->\n<${web}>`)
+    expect(doc.child(0).attrs).toMatchObject({ href: web, words: web, as: 'card' })
+    expect(read(write(doc)).doc.eq(doc)).toBe(true)
+  })
+
+  it.each([
+    ['no comment', `[Raft](${web})`, ['paragraph']],
+    ['another comment', `<!-- link: poster -->\n[Raft](${web})`, ['source', 'paragraph']],
+    ['words beside it', `<!-- link: card -->\nSee [Raft](${web})`, ['source', 'paragraph']],
+    ['a link of Strander', `<!-- link: card -->\n[It](${href})`, ['source', 'live']],
+    ['another scheme', '<!-- link: card -->\n[It](file:///etc/passwd)', ['source', 'paragraph']],
+    ['a quote around it', `> <!-- link: card -->\n> [Raft](${web})`, ['blockquote']]
+  ])('should stay a link with %s', (_, text, types) => {
+    const { doc, origins } = read(text)
+
+    expect(doc.children.map(({ type }) => type.name)).toEqual(types)
+    expect(createWriter(origins)(doc)).toBe(text)
+  })
+
+  it('should be a link below its comment in a text that shows none', () => {
+    const text = `<!-- link: card -->\n[Raft](${web})\n\nAfter`
+    const { doc, origins } = open(text, readSyntax(text), { keepsLines: false, hasLive: false })
+
+    expect(doc.children.map(({ type }) => type.name)).toEqual(['source', 'paragraph', 'paragraph'])
+    expect(createWriter(origins)(doc)).toBe(text)
   })
 })
 

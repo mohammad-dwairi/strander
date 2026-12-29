@@ -1,7 +1,8 @@
 import type { BlockContent, Blockquote, Link, List, ListItem, Paragraph, PhrasingContent, RootContent } from 'mdast'
 import type { Node } from 'prosemirror-model'
 
-import { ANSWER, commentOf, SCREEN_BREAK, type TableLook, WALKTHROUGH } from '@components/markdown'
+import type { WebForm } from '@components/links'
+import { ANSWER, commentOf, SCREEN_BREAK, type TableLook, WALKTHROUGH, webComment } from '@components/markdown'
 import { isList, nodes } from '../schema'
 import type { Origin } from './read'
 import { inline, isNothing, paragraph } from './write-words'
@@ -49,6 +50,10 @@ const note = ({ attrs, content }: Node): Blockquote => {
 
 /** A step as the item that it is elsewhere, with its title in a bold line. */
 const step = ({ content }: Node): ListItem => {
+  const signed = (child: Node) => {
+    const sign = child.type === nodes.live ? signAbove(child) : undefined
+    return [...(sign ? [{ type: 'html', value: sign } as const] : []), block(child) as BlockContent]
+  }
   const [title, ...body] = content.content
   const words = inline(title)
   const line: Paragraph = {
@@ -58,10 +63,7 @@ const step = ({ content }: Node): ListItem => {
   return {
     type: 'listItem',
     spread: true,
-    children: [
-      ...(words.length > 0 ? [line] : []),
-      ...body.filter((child) => !isNothing(child)).map((child) => block(child) as BlockContent)
-    ]
+    children: [...(words.length > 0 ? [line] : []), ...body.filter((child) => !isNothing(child)).flatMap(signed)]
   }
 }
 
@@ -159,6 +161,9 @@ export const signAbove = ({ type, attrs }: Node) => {
   }
   if (type === nodes.walkthrough) {
     return WALKTHROUGH
+  }
+  if (type === nodes.live) {
+    return attrs.as ? webComment(attrs.as as WebForm) : undefined
   }
   return attrs.look ? commentOf(attrs.look as TableLook) : undefined
 }

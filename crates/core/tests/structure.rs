@@ -8,7 +8,7 @@ use std::path::Path;
 use strander_structure::{Structure, is_in};
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 39] = [
+const ORDER: [&str; 41] = [
     "foundation/values",
     "foundation/local_files",
     "foundation/config",
@@ -16,6 +16,7 @@ const ORDER: [&str; 39] = [
     "foundation/programs",
     "html_pages",
     "terminals",
+    "web_pages",
     "records/database",
     // Where a record is: in a project, or in a workspace itself.
     "records/places/workspace",
@@ -27,6 +28,7 @@ const ORDER: [&str; 39] = [
     "records/content/order",
     "records/content/folder",
     "records/content/item",
+    "records/content/link_preview",
     "records/home/announcement",
     "records/home/pin",
     "records/home/reminder",
@@ -54,7 +56,7 @@ const ORDER: [&str; 39] = [
 ];
 
 /// The folder that writes each table, with everything that others want to have changed in it.
-const WRITERS: [(&str, &str); 24] = [
+const WRITERS: [(&str, &str); 25] = [
     ("announcements", "records/home/announcement"),
     ("attachments", "records/tracker/ticket/attachment"),
     ("changes", "records/database/changes"),
@@ -64,6 +66,7 @@ const WRITERS: [(&str, &str); 24] = [
     ("deleted_files", "records/tracker/ticket/attachment"),
     ("folders", "records/content/folder"),
     ("items", "records/content/item"),
+    ("link_previews", "records/content/link_preview"),
     ("links", "records/content/link"),
     ("operations", "records/database/changes"),
     ("people", "records/people"),

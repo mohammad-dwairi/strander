@@ -3,6 +3,7 @@
 pub(super) mod folder;
 pub(super) mod item;
 pub(super) mod link;
+pub(super) mod link_preview;
 pub(super) mod order;
 
 pub use folder::{Folder, MOST_FOLDERS};
@@ -12,3 +13,4 @@ pub use item::{
     MOST_ITEMS, Page, PageNode, Paper, Part, PartState, Plan, RecentItem, Scratch, Screens,
     Section, Shape, ShapeNode, Side, TextNode, Width,
 };
+pub use link_preview::{LinkPreview, MOST_PREVIEWS};

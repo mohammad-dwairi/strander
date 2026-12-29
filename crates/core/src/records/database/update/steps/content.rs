@@ -60,3 +60,23 @@ pub(in crate::records::database::update) fn know_widths(
 ) -> Result<(), RecordError> {
     Ok(())
 }
+
+/// An item can keep from now on what the pages showed that its links lead to. Those from before have none, and their texts stay as
+/// they are.
+pub(in crate::records::database::update) fn know_link_previews(
+    transaction: &Transaction<'_>,
+) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "CREATE TABLE link_previews (
+           number INTEGER PRIMARY KEY,
+           item_id TEXT NOT NULL REFERENCES items (id),
+           address TEXT NOT NULL,
+           title TEXT,
+           summary TEXT,
+           picture BLOB,
+           read_at INTEGER NOT NULL,
+           UNIQUE (item_id, address)
+         ) STRICT;",
+    )?;
+    Ok(())
+}
