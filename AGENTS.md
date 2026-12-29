@@ -110,6 +110,8 @@ src/                the page
   styles/           the tokens and the base styles
 ```
 
+`README.md` stays short. `docs/your-data.md` tells a person where their files are and how to copy or restore them: a change to that goes there too.
+
 `e2e/` holds the tests that drive the built app. That build is another app, `src-tauri/tauri.e2e.conf.json`, which keeps its
 files apart from a person's. Each file there passes alone and in any order. The window of that build stays in front, because a
 Mac draws no other, and `src-tauri/src/e2e/unseen.js` gives its page the frames that do not come while another app is in full screen.

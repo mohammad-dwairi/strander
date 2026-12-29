@@ -1,48 +1,50 @@
+<div align="center">
+
+<img src="src-tauri/icons/icon.png" alt="The icon of Strander" width="128">
+
 # Strander
 
-A desktop home for a person's knowledge and projects. Everybody has Home, a workspace
-that is only theirs and has their scratches and reminders, and can have others beside it. A workspace has documents of its own and
-projects, and a project has plans, documents and canvases. Everything in Strander can be worked on by the
-person or by an AI session.
+**One home for your work, whichever AI you use.**
 
-Strander is built with Tauri 2: a Rust core, and a React and TypeScript page in the system webview. It is built for macOS
-first. This version has workspaces and projects, plans, documents and canvases, which can be linked to each other, scratches for what is
-written down in a hurry, and Home, a calm page to start the day with: what comes to mind, what there is to do today, and
-what was worked on last. A terminal at the bottom of the window runs the person's own shell. A project can have the folders of its
-code linked to it, whose files are read and changed beside its plans, with Git: what was changed, commits, branches, pull and push. Every plan has the same sections, and every document the same
-look. A canvas is a board without edges, for cards, pages of light or dark paper, the items themselves, groups around them and lines between them. It
-has diagrams too: flowcharts, UML, tables and sequences, which can be pasted as Mermaid. An announcement stays at the top of a home page until it is deleted, and what is pinned there is always at hand. Strander keeps all of it in files on the Mac, and signs nobody in yet.
+<p>
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-26272b?logo=apple&logoColor=white">
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri_2-24C8D8?logo=tauri&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-B7410E?logo=rust&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+</p>
 
-Read [AGENTS.md](AGENTS.md) before changing anything.
+</div>
 
----
+AI agents made work faster, and scattered it. A decision ends up in one chat, a plan in another, and a diagram in a tool
+that you never open again.
 
-## Running the app
+A strander is a machine that winds many strands into one. This one does it for your work: plans, documents, diagrams,
+trackers and code stand side by side, and look like they belong together.
 
-You need macOS with the Xcode Command Line Tools, the Node version in `.nvmrc` with pnpm, and stable Rust from rustup.
+Your agents work here too. They read the plan, take a ticket and write down what was decided. You see what they change,
+and can undo it.
+
+Strander is not another AI app, and has no chat of its own. Keep the agents you like and switch when you want: what you
+know stays here.
+
+## Getting started
+
+You need macOS with the Xcode Command Line Tools, [Node.js](https://nodejs.org) in the version of [`.nvmrc`](.nvmrc),
+[pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).
 
 ```bash
 pnpm install
-pnpm tauri dev                               # the app, with hot reload for the page
-pnpm tauri build --debug --bundles app       # an app to open: target/debug/bundle/macos/Strander.app
+pnpm tauri dev      # run the app, with hot reload
+pnpm tauri build    # build the release app
 ```
 
-Start it with `STRANDER_PROFILE=<name>` to keep that launch's workspaces apart from your own.
+## Development
 
-To close the window ends nothing: what runs in the terminals goes on, and a click on the icon in the Dock brings the window back. ⌘Q quits, and asks first while a program runs in a terminal.
+```bash
+pnpm check          # formatting, linters, types and tests
+pnpm check:app      # the tests that drive the built app
+```
 
-Everything you keep is in one SQLite database, `strander.db` in `~/Library/Application Support/io.dwairi.strander/`, and the log
-is in `~/Library/Logs/io.dwairi.strander/`. To copy the database, quit Strander and take the whole folder: what was written last
-can still be in the file `strander.db-wal` beside it.
-
-When a new Strander has to change the database, it first copies it to `strander-before-update.db` in the same folder, which
-replaces the copy before. To go back to the Strander that you had, quit, move `strander.db` and the files whose names start with
-it elsewhere, and give the copy the name `strander.db`. What you wrote since the update is not in it.
-
-Strander was called Rover before. When it starts for the first time, it copies the database of Rover, which stays as it was in
-`~/Library/Application Support/io.dwairi.rover/`. What is written in one of the two is not in the other from then on, so
-do not go on in Rover. Delete that folder once you no longer need it: it still has what you delete in Strander.
-
-A Strander from before the database kept JSON files. The first start with the database reads them into it and moves them,
-unchanged, into the folder `before-database`. To go back to such a Strander, quit, move `strander.db` and the files whose names
-start with it elsewhere, and move what is in `before-database` back. What you wrote since is then in the database alone.
+Read [AGENTS.md](AGENTS.md) before you change anything: it has the layout, the conventions and the security rules.
+[Your data](docs/your-data.md) says where Strander keeps its files, and how to copy or restore them.
