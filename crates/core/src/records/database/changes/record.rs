@@ -25,7 +25,7 @@ pub(in crate::records) enum Record {
     Criterion,
     Comment,
     Attachment,
-    /// Between a ticket and a plan, a document or a canvas.
+    /// Between a ticket and an item.
     Reference,
     /// Between a ticket and a pull request on GitHub.
     PullRequest,

@@ -49,7 +49,7 @@ const scratch = {
 const found = (last: string, more: Partial<FoundRecord>): FoundRecord => ({
   id: id(last),
   projectId: project.id,
-  what: { type: 'item', kind: 'plan' },
+  what: { type: 'item', kind: 'document' },
   title: 'A price plan',
   excerpt: null,
   ...more
@@ -217,7 +217,7 @@ describe('the search in everything', () => {
     await user.keyboard(`${twice}price`)
 
     expect(textsOf(await group('Projects'))).toEqual(['Checkout speedEvery price at once'])
-    expect(textsOf(await group('Plans and documents'))).toEqual(['Ask DanaWhat is the price of itHome'])
+    expect(textsOf(await group('Documents'))).toEqual(['Ask DanaWhat is the price of itHome'])
     const [ticket] = textsOf(await group('Trackers'))
     expect(ticket).toBe('PAY-12The price is wrongCheckout speed')
     expect(searches.at(-1)).toEqual({
@@ -286,7 +286,7 @@ describe('the search in everything', () => {
     expect(searches.at(-1)?.projectId).toBe(project.id)
     expect(dialog().queryByRole('group', { name: 'Projects' })).toBeNull()
     expect(dialog().getByText('In Checkout speed')).toBeTruthy()
-    // Past the plan, the ticket, the file and five lines.
+    // Past the document, the ticket, the file and five lines.
     await user.keyboard('{PageDown}')
     expect(dialog().getByRole('option', { selected: true }).textContent).toBe('Show all 7')
     await user.keyboard('{Enter}')

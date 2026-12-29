@@ -20,5 +20,5 @@ plan-to-tickets. This is for the tracker itself.
    true at the end.
 6. A tracker with `uses_sprints` has a backlog, and one sprint runs at a time. Plan one with `plan_sprint` and put tickets into it with
    `change_ticket`. Start one, or end it with `finish_sprint`, only when the person asks for it.
-7. Say something about a ticket with `comment_on_ticket`, and join it with a plan or a document with `link`, and with its pull request
+7. Say something about a ticket with `comment_on_ticket`, and join it with a document with `link`, and with its pull request
    with `link_pull_request`.

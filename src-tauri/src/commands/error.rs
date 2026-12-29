@@ -122,17 +122,9 @@ impl From<RecordError> for CommandError {
             RecordError::FolderNameTaken => "folder.name-taken",
             RecordError::FolderInItself => "folder.in-itself",
             RecordError::TooManyFolders => "folder.too-many",
-            RecordError::ItemsDamaged(place) => {
-                log::error!("The file of a project's items does not parse: {place}");
-                return Self::user("item.damaged", "The file of the items is damaged.");
-            }
             RecordError::ReminderNotFound => "reminder.not-found",
             RecordError::ReminderChanged => "reminder.changed",
             RecordError::TooManyReminders => "reminder.too-many",
-            RecordError::RemindersDamaged(place) => {
-                log::error!("The file of the reminders does not parse: {place}");
-                return Self::user("reminder.damaged", "The file of the reminders is damaged.");
-            }
             RecordError::AnnouncementNotFound => "announcement.not-found",
             RecordError::AnnouncementElsewhere => "announcement.elsewhere",
             RecordError::AnnouncementChanged => "announcement.changed",

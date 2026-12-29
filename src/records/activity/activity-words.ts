@@ -2,7 +2,6 @@ import type { Activity } from '@ipc/types/activity'
 import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
 import type { PinPage } from '@ipc/types/pin-page'
 import type { TakenBack } from '@ipc/types/taken-back'
-import { sectionWords } from '@records/item'
 
 /** The parts of a ticket, as its page names them. */
 const ticketParts: Readonly<Record<string, string>> = {
@@ -30,7 +29,6 @@ const otherParts: Readonly<Record<string, string>> = {
 const takenBack: Readonly<Record<TakenBack, string>> = {
   project: 'a project',
   folder: 'a folder',
-  plan: 'a plan',
   document: 'a document',
   canvas: 'a canvas',
   page: 'a page',
@@ -79,18 +77,11 @@ const partWords = (place: ActivityOfPlace, parts: readonly string[]) => {
     if (names.length > 0 && names.join() !== 'name') {
       return `Changed the ${list.format(names)}`
     }
-  } else if (place.kind === 'plan') {
-    const sections = parts.flatMap((part) =>
-      part === 'title' ? 'the name' : ((sectionWords as Readonly<Record<string, string>>)[part] ?? [])
-    )
-    if (sections.length > 0 && sections.length < 4) {
-      return `Changed ${list.format(sections)}`
-    }
   }
   return parts.length === 1 && parts[0] === 'title' ? 'Renamed it' : 'Changed it'
 }
 
-/** What was done, in a few words: "Changed Steps" or "Moved PAY-12 to Doing". */
+/** What was done, in a few words: "Renamed it" or "Moved PAY-12 to Doing". */
 export const didWords = ({ did, place }: Activity) => {
   const name = place.in === 'ticket' ? place.name : place.in === 'pull-request' ? `#${place.number}` : 'it'
   switch (did.do) {

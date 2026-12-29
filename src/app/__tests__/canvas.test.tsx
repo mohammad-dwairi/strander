@@ -45,7 +45,6 @@ const item = (last: number, details: ItemDetails): Item => ({
   place: last,
   revision: 1,
   details,
-  format: [],
   ...dates
 })
 

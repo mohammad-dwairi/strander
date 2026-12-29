@@ -68,10 +68,6 @@
   color: var(--text-muted);
 }
 
-.row[data-state='written'] > svg {
-  color: var(--accent);
-}
-
 .row[data-hovered] {
   background: var(--bg-row-hover);
 }
@@ -81,11 +77,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.state {
-  flex: none;
-  color: var(--text-muted);
 }
 
 .link {

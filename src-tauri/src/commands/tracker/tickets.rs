@@ -156,7 +156,7 @@ pub struct CommentDeletion {
     revision: u32,
 }
 
-/// Whether a ticket is linked to a plan, a document or a canvas of its project.
+/// Whether a ticket is linked to an item of its project.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]

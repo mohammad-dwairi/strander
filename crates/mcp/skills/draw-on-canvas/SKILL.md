@@ -17,4 +17,4 @@ description: Draw how something works or fits together on a canvas in Strander, 
 6. Change what is there with `change_canvas`, by the ids that `read_item` gives. Do not draw a second one beside an old one that is
    wrong. Use a card or a note for what a shape cannot say, and a group for what belongs together.
 7. Leave the places to Strander. Set `tidy` only on a canvas that you made, because it moves what the person put somewhere.
-8. Link the canvas with the plan or the document that it belongs to with `link`, and call `report_status` with `finished`.
+8. Link the canvas with the document that it belongs to with `link`, and call `report_status` with `finished`.

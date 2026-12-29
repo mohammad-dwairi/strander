@@ -11,7 +11,7 @@ export type ItemTask = 'openBeside' | 'present' | 'rename' | 'copy' | 'delete'
 /** What can be done with the contents, wherever it is asked for. */
 export interface ContentsActions {
   readonly onOpen: (id: string) => void
-  /** Creates a plan, a document or a canvas in what is open, in a folder of it, and a scratch in Personal. */
+  /** Creates a document, a canvas or a page in what is open, in a folder of it, and a scratch in Personal. */
   readonly onCreate: (what: Listed, folder?: Folder) => void
   /** Does something with folders that asks first. */
   readonly onTask: (task: FolderTask) => void

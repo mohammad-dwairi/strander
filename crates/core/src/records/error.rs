@@ -12,7 +12,6 @@ use super::tracker::sprint::MOST_SPRINTS;
 use super::tracker::ticket::{
     MOST_ATTACHMENTS, MOST_BYTES, MOST_COMMENTS, MOST_CRITERIA, MOST_TICKETS,
 };
-use crate::foundation::local_files::LocalError;
 
 /// Why something could not be done with the records.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
@@ -57,16 +56,12 @@ pub enum RecordError {
     AlreadyThere,
     #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
-    #[error("A file of items that an older Strander wrote is damaged: {0}")]
-    ItemsDamaged(String),
     #[error("The reminder does not exist in this workspace.")]
     ReminderNotFound,
     #[error("The reminder was changed since it was read.")]
     ReminderChanged,
     #[error("There are {MOST_REMINDERS} reminders already.")]
     TooManyReminders,
-    #[error("A file of reminders that an older Strander wrote is damaged: {0}")]
-    RemindersDamaged(String),
     #[error("The announcement does not exist there.")]
     AnnouncementNotFound,
     #[error("The announcement was changed since it was read.")]
@@ -177,14 +172,4 @@ pub enum RecordError {
     UpdateFailed(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),
-}
-
-impl From<LocalError> for RecordError {
-    fn from(error: LocalError) -> Self {
-        match error {
-            LocalError::NewerVersion => Self::NewerVersion,
-            LocalError::Damaged(place) => Self::Damaged(place),
-            LocalError::Io(error) => Self::Storage(error.to_string()),
-        }
-    }
 }

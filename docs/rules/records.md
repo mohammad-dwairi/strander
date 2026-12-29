@@ -2,7 +2,6 @@
 paths:
   - "crates/core/src/records/**"
   - "crates/core/tests/records/**"
-  - "crates/core/tests/fixtures/**"
 ---
 
 # The records
@@ -13,21 +12,14 @@ paths:
 - **A list never reads what is written in an item.**
 - **A new version of the database** is a new step at the end of `STEPS` in `records/database/update/`, beside the change of
   `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
-  A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
-  `tests/fixtures/databases`, with the command in `tests/records/database/versions.rs`: every later Strander opens each of them there. A
-  stored one never changes.
-- **From Strander's first release on, a change that affects what people already wrote is tested and highlighted.** That is any
-  change to whether an existing item is still valid, or whether all of it is still there: its shape, its limits, how it is
-  read or how it is written back. A test takes an item from before the change and compares all of its content after it, and
-  the pull request says at its top what happens to existing items. Until that release the rule does not bind.
+  A step that fails leaves everything as it was, and the person is told.
+- **Until 1.0.0 nothing protects what an older Strander kept.** Add no code and no test that only reads, converts or keeps old data, and change the shape of
+  the records directly. From 1.0.0 on, a change to whether an existing item is still valid or whole is tested with an item from
+  before it, whose content is compared after it, and the pull request says at its top what happens to existing items.
 - **Every change is recorded with it**, in the same transaction, by an `Operation` of `records/database/changes/`. Give every new function that
   changes something its own. A move is kept as what it was asked with, and not as places.
 - **Deleted for good means so.** What the changes say of a deleted record goes too, its bytes in `strander.db` are written over, and the file of an attachment is
   removed. All other changes go after 90 days. Only the copy from before an update still has it, until the next one, and the `rover.db` that was copied.
-- **The files of an older Strander** are read into a new database all at once, or the database is not made and the person is
-  told which kind of file is damaged. After that they are moved into the folder `before-database` and never deleted. A
-  `projects.json` without records stays behind, which an older Strander refuses, so that it never begins anew beside the
-  database. `tests/records/across/importing.rs` has a file of every version there was: never change what these say.
 - **Strander was called Rover once.** Without a database it copies `rover.db` out of the folder `io.dwairi.rover` beside its own, and never changes that folder.
 
 ## Security

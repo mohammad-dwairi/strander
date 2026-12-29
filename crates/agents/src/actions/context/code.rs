@@ -38,7 +38,7 @@ pub(super) async fn describe(codebase: &Codebase) -> Value {
     says
 }
 
-/// The address with which a plan or a document links to the file at `way`. `file-links.ts` of the page reads it.
+/// The address with which a document links to the file at `way`. `file-links.ts` of the page reads it.
 fn link_to(codebase: &Codebase, way: &str) -> String {
     let name = codebase.folder.as_path().file_name().unwrap_or_default();
     let place = format!("{}/{way}", name.to_string_lossy());

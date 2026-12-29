@@ -1,4 +1,4 @@
-export { itemDragType, KindIcon, kindWords, latest, newWords, projectKinds, sectionWords } from './kind'
+export { itemDragType, KindIcon, kindWords, latest, newWords, projectKinds, textWord } from './kind'
 export {
   itemsKey,
   readItemsAgain,
@@ -14,16 +14,13 @@ export {
 export { useWriting } from './use-writing'
 export {
   copyName,
-  type DecisionDraft,
   detailsOf,
   type Draft,
-  draftOf,
   emptyDetails,
   isBlank,
   isUnsaved,
   lookOf,
   nextScratchName,
-  type PlanDraft,
   type Writing,
   type Writings
 } from './writing'

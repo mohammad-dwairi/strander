@@ -1,5 +1,4 @@
-//! The files Strander keeps on the Mac beside the database of the records, each a versioned JSON file. Today they are those
-//! in which an older Strander kept the records.
+//! The files Strander keeps on the Mac beside the database of the records, each a versioned JSON file.
 //!
 //! A write replaces the file atomically: a crash or a failed write leaves either the old file or the new one. A file
 //! from a newer version of Strander, or one that does not parse, is refused and left as it is, so nothing a person wrote is
@@ -10,7 +9,7 @@
 mod file;
 mod name;
 
-pub use file::{read, write, written_at};
+pub use file::{read, write};
 pub use name::name_of;
 
 /// Why a file Strander keeps could not be read or written.

@@ -135,7 +135,6 @@ const pairs: readonly Pair[] = [
     ['text-muted', 4.5, [`text-${name}-ground`]]
   ]),
   ['marker', 3, ['bg-panel', 'bg-raised']],
-  ['kind-plan', 3, grounds],
   ['kind-document', 3, grounds],
   ['kind-canvas', 3, grounds],
   ['kind-page', 3, grounds],

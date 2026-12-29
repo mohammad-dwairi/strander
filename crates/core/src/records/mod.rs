@@ -1,5 +1,5 @@
-//! What a person keeps in Strander: workspaces, in each its projects, and in each project its items: plans and documents.
-//! A workspace has items of its own too, the plans and documents that belong to no project and scratches, and reminders. A
+//! What a person keeps in Strander: workspaces, in each its projects, and in each project its items, such as documents.
+//! A workspace has items of its own too, the ones that belong to no project and scratches, and reminders. A
 //! project has trackers beside its items, with its work as tickets. Both have announcements.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
@@ -33,10 +33,10 @@ pub use code::{
     ReviewComment, ReviewSpot,
 };
 pub use content::{
-    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Decision, Document,
-    Folder, GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle,
-    Look, MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, Part, PartState, Plan, RecentItem,
-    Scratch, Screens, Section, Shape, ShapeNode, Side, TextNode, Width,
+    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, Folder,
+    GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle, Look,
+    MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, RecentItem, Scratch, Screens, Shape,
+    ShapeNode, Side, TextNode, Width,
 };
 pub use database::{Actor, AppName};
 use database::{Hooks, Store};
@@ -57,11 +57,9 @@ pub use tracker::{
     TicketText, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
 };
 
-/// Who keeps files beside the database: the attachments, and the files of an older Strander.
+/// Who keeps files beside the database: the attachments.
 const HOOKS: Hooks = Hooks {
     before_open: tracker::ticket::tidy,
-    fill_new: across::importing::import,
-    opened: across::importing::set_aside,
     changed: tracker::ticket::remove_deleted,
 };
 

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// How a plan, a document or a scratch looks, for as much of it as the person chose for this one. What is not there is as
+/// How a document or a scratch looks, for as much of it as the person chose for this one. What is not there is as
 /// they have it on their Mac for all of them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -23,7 +23,7 @@ pub struct Look {
     pub width: Option<Width>,
 }
 
-/// How wide a plan, a document or a scratch is, where its place has the room.
+/// How wide a document or a scratch is, where its place has the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 #[ts(export)]

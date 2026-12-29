@@ -23,7 +23,7 @@ const link: LinkKind = {
   id: 'link',
   name: 'Link',
   icon: 'link',
-  also: 'tracker ticket canvas plan document project file web address live card'
+  also: 'tracker ticket canvas document project file web address live card'
 }
 
 const kinds: readonly Kind[] = [

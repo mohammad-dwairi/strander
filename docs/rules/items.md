@@ -10,7 +10,7 @@ paths:
 
 # Items, folders and the contents
 
-- **All of a kind look the same.** A plan has the same sections in the same order, also the empty ones, and the core says of each whether it is written.
+- **A document asks for no form.** A template writes its headings into an empty one, once. Nothing remembers which it was, so no text is ever checked against one.
 - **A name is given by the person** and never comes from the text. An item whose name is cleared keeps the last one.
 - **A scratch asks for nothing** and is in Personal. It is deleted when the person leaves it without a word in it and without another name.
 - **What changed elsewhere is written over only when the person says so.** What could not be saved stays on screen and is named in the status bar.

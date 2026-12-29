@@ -1,12 +1,8 @@
 import { newSentences } from '@components/sentences'
-import type { Decision } from '@ipc/types/decision'
 import type { TextStates } from '@ipc/types/text-states'
-import { sectionWords } from '@records/item'
+import { textWord } from '@records/item'
 import { canvasParts, nodesOf, text } from './canvas-parts'
 import type { Part } from './part'
-
-const decisionRow = ({ title, why, insteadOf }: Decision) =>
-  [title && `**${title}**`, why && `Why: ${why}`, insteadOf && `Instead of: ${insteadOf}`].filter(Boolean).join('\n\n')
 
 const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
   if (states.of === 'ticket') {
@@ -16,19 +12,6 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
   const { title, content } = states[which]
   const name = text('Name', title)
   switch (content.kind) {
-    case 'plan':
-      return [
-        name,
-        text(sectionWords.goal, content.goal),
-        text(sectionWords.approach, content.approach),
-        {
-          name: sectionWords.decisions,
-          isNumbered: false,
-          rows: content.decisions.map(decisionRow)
-        },
-        { name: sectionWords.steps, isNumbered: true, rows: content.steps },
-        text(sectionWords.openQuestions, content.openQuestions)
-      ]
     case 'canvas':
       return [name, ...canvasParts(content, nodesOf(states))]
     case 'page':
@@ -41,7 +24,7 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
         }
       ]
     default:
-      return [name, text(sectionWords.text, content.text)]
+      return [name, text(textWord, content.text)]
   }
 }
 

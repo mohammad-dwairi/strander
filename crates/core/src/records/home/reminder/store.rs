@@ -187,7 +187,7 @@ fn reminder_at(
     }
 }
 
-pub(in crate::records) fn insert(
+fn insert(
     transaction: &Transaction<'_>,
     workspace: Id,
     reminder: &Reminder,

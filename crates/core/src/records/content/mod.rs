@@ -7,8 +7,7 @@ pub(super) mod order;
 
 pub use folder::{Folder, MOST_FOLDERS};
 pub use item::{
-    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Decision, Document,
-    GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle, Look,
-    MOST_ITEMS, Page, PageNode, Paper, Part, PartState, Plan, RecentItem, Scratch, Screens,
-    Section, Shape, ShapeNode, Side, TextNode, Width,
+    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
+    Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle, Look, MOST_ITEMS, Page,
+    PageNode, Paper, RecentItem, Scratch, Screens, Shape, ShapeNode, Side, TextNode, Width,
 };

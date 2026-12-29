@@ -21,7 +21,6 @@ const version = (text: string, revision = 1): Item => ({
     title: 'Raft',
     content: { kind: 'document', text, screens: 'headings' }
   },
-  format: [{ section: 'text', state: 'written' }],
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'
 })

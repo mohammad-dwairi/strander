@@ -34,7 +34,7 @@ pub type Points = Whole<0, 100>;
 /// The words that a person gave a ticket.
 pub type Labels = List<Line<40>, 20>;
 
-/// Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a plan or a document
+/// Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a document or a canvas
 /// here.
 ///
 /// Its title and its description are written like a text, so a change of these names the revision that it was made on. All
@@ -51,7 +51,7 @@ pub struct Ticket {
     pub comments: Vec<Comment>,
     /// The oldest first.
     pub attachments: Vec<Attachment>,
-    /// The plans, documents and canvases of the project that it is linked to.
+    /// The items of the project that it is linked to.
     #[ts(type = "string[]")]
     pub linked: Vec<Id>,
 }

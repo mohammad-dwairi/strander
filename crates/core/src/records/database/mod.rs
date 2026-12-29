@@ -39,10 +39,6 @@ pub(super) struct Store {
 pub(super) struct Hooks {
     /// Before the database is opened. Each gets the data folder.
     pub(super) before_open: fn(&Path),
-    /// Fills a new database, in the transaction that makes its tables.
-    pub(super) fill_new: fn(&Transaction<'_>, &Path) -> Result<(), RecordError>,
-    /// Once the database is open, with all that `fill_new` wrote.
-    pub(super) opened: fn(&Path),
     /// After each change.
     pub(super) changed: fn(&Connection, &Path),
 }

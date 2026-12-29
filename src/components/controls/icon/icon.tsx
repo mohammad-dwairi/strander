@@ -25,7 +25,6 @@ const paths = {
   announcement: 'M2.5 6.5h2.8L11 3.3v9.4L5.3 9.5H2.5zM5.3 9.5l.8 3.7M13 6.6v2.8',
   pin: 'M6 2.5h4M6.8 2.5v4L4.5 9.3h7L9.2 6.5v-4M8 9.3v4.2',
   'pin-off': 'M6 2.5h4M6.8 2.5v2M9.2 2.5v4l2.3 2.8M6.5 7L4.5 9.3h4.8M8 9.3v4.2M2.5 3l10.5 10.5',
-  plan: 'M3 3.5h10M3 8h10M3 12.5h6',
   document: 'M3.5 2.5h9V10L9 13.5H3.5zM12.5 10H9v3.5',
   canvas: 'M2.5 3h5v4h-5zM8.5 9h5v4h-5zM5 7v4h3.5',
   scratch:

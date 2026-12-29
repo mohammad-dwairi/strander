@@ -18,7 +18,7 @@ pub(crate) struct ReportStatus {
     pub(crate) status: GivenStatus,
     /// What you do or did, in one or two plain sentences.
     pub(crate) summary: String,
-    /// What it is about: the id of a plan or a document, or the name of a ticket, such as PAY-12.
+    /// What it is about: the id of a document, or the name of a ticket, such as PAY-12.
     #[serde(default)]
     pub(crate) about: Option<String>,
 }

@@ -157,7 +157,7 @@ pub(in crate::actions) async fn change(
         Content::Scratch(scratch) => &mut scratch.text,
         _ => {
             return Err(Refusal::new(
-                "This is no document and no scratch. change_plan changes a plan, change_page a page and change_canvas a canvas.",
+                "This is no document and no scratch. change_page changes a page and change_canvas a canvas.",
             ));
         }
     };

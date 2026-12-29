@@ -15,7 +15,7 @@ export interface ItemPageProps {
   readonly writings: Writings
 }
 
-/** A plan, a document or a scratch, which is read and written in the same place and looks the same for both. */
+/** A document or a scratch, which is read and written in the same place and looks the same for both. */
 export const ItemPage: FC<ItemPageProps> = ({ place, writings }) => {
   const fresh = useFreshParts(place.id)
   const { writing, failure, onRetry } = useWriting(place, writings)

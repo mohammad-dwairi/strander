@@ -263,7 +263,7 @@ beforeEach(() => {
         const { id, details } = args as NewItem
         return {
           ...{ id, details, projectId: null, folderId: null, place: 9 },
-          ...{ revision: 1, format: [], ...dates }
+          ...{ revision: 1, ...dates }
         }
       }
       case 'read_item': {
@@ -275,7 +275,7 @@ beforeEach(() => {
             title,
             content: { kind: 'document', text: 'One.', screens: 'headings' }
           },
-          ...{ revision: 1, format: [], ...dates }
+          ...{ revision: 1, ...dates }
         }
       }
       case 'read_notifications':
@@ -386,7 +386,7 @@ describe('Home', () => {
   })
 
   it("should have the person's own things beside it, and offer what can be created there", async () => {
-    recents = [recent('eb1', 'plan', 'My year', null, NOW)]
+    recents = [recent('eb1', 'document', 'My year', null, NOW)]
     await show()
     const tree = within(screen.getByRole('treegrid', { name: 'Home' }))
     await tree.findByRole('row', { name: 'My year' })
@@ -394,7 +394,6 @@ describe('Home', () => {
     await user.keyboard('{Meta>}n{/Meta}')
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
-      'New plan',
       'New document',
       'New canvas',
       'New page from HTML file…',
@@ -409,9 +408,9 @@ describe('Home', () => {
     await user.click(screen.getByRole('button', { name: 'Hide contents' }))
 
     await user.keyboard('{Meta>}n{/Meta}')
-    await choose('New plan')
+    await choose('New document')
 
-    expect(screen.getByRole('dialog', { name: 'New plan' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'New document' })).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
@@ -847,7 +846,7 @@ describe('the reminders', () => {
   })
 
   it('should say why they cannot be read, and try again', async () => {
-    failures.list_reminders = 'reminder.damaged'
+    failures.list_reminders = 'records.damaged'
     await show()
     expect((await main().findByRole('alert')).textContent).toContain('Strander left it untouched')
     failures = {}
@@ -863,8 +862,8 @@ describe('what was worked on last', () => {
     recents = [
       recent('eb1', 'scratch', 'scratch1', null, NOW),
       recent('eb2', 'document', 'Raft in one page', checkout.id, NOW),
-      recent('eb3', 'plan', 'My year', null, new Date(2027, 0, 12, 18, 5)),
-      recent('eb4', 'plan', 'Under 400 ms', checkout.id, new Date(2027, 0, 11, 9)),
+      recent('eb3', 'document', 'My year', null, new Date(2027, 0, 12, 18, 5)),
+      recent('eb4', 'document', 'Under 400 ms', checkout.id, new Date(2027, 0, 11, 9)),
       recent('eb5', 'document', 'Old', checkout.id, new Date(2026, 10, 2, 9))
     ]
   })
@@ -930,7 +929,7 @@ describe('what was worked on last', () => {
   })
 
   it('should say why it cannot be read, and try again', async () => {
-    failures.list_recent_items = 'item.damaged'
+    failures.list_recent_items = 'records.damaged'
     await show()
     await user.click(screen.getByRole('button', { name: 'Hide activity' }))
     await main().findByRole('alert')

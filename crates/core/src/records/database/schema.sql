@@ -56,7 +56,7 @@ CREATE TABLE items (
   title TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  -- The sections of its kind as JSON. The last column, so that a list reads past no text.
+  -- What is written in it as JSON. The last column, so that a list reads past no text.
   content TEXT NOT NULL
 ) STRICT;
 CREATE INDEX items_by_place ON items (workspace_id, project_id);
@@ -289,7 +289,7 @@ CREATE TABLE pins (
   CHECK ((item_id IS NULL) <> (tracker_id IS NULL))
 ) STRICT;
 
--- The plans, documents and canvases that a ticket is linked to.
+-- The items that a ticket is linked to.
 CREATE TABLE ticket_links (
   number INTEGER PRIMARY KEY,
   ticket_id TEXT NOT NULL REFERENCES tickets (id),

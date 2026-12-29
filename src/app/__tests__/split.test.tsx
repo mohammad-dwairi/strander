@@ -47,7 +47,6 @@ const document_ = (last: string, title: string, projectId: string | null): Item 
     title,
     content: { kind: 'document', text: `${title}.`, screens: 'headings' }
   },
-  format: [],
   ...dates
 })
 

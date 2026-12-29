@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line, Text};
-pub(in crate::records) use store::{find, insert, project_at, remove, save};
+pub(in crate::records) use store::{find, project_at, remove, save};
 
 /// The most projects a workspace has, so that its list stays quick to read and to draw.
 pub const MOST_PROJECTS: usize = 500;

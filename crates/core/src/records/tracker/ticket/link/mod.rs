@@ -30,7 +30,7 @@ pub struct LinkedPullRequest {
     pub number: u32,
 }
 
-/// A ticket that is linked to a plan, a document or a canvas, as the page of that one shows it.
+/// A ticket that is linked to an item, as the page of that one shows it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

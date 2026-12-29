@@ -133,10 +133,7 @@ pub(in crate::records) fn project_at(
     }
 }
 
-pub(in crate::records) fn insert(
-    transaction: &Transaction<'_>,
-    project: &Project,
-) -> rusqlite::Result<()> {
+fn insert(transaction: &Transaction<'_>, project: &Project) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO projects
          (id, workspace_id, revision, colour, name, description, created_at, updated_at)

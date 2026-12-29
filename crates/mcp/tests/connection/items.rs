@@ -10,29 +10,31 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "codex-mcp-client").await;
-    let takes = json!({ "project": mac.project, "title": "Faster checkout", "goal": "Under 400 ms",
-        "steps": ["Measure it", "Cache the rates"] });
-    let (plan, ()) = tokio::join!(
-        done(&app, "create_plan", takes),
+    let takes = json!({ "project": mac.project, "title": "Faster checkout",
+        "text": "Under 400 ms\n\n- [ ] Measure it" });
+    let (written, ()) = tokio::join!(
+        done(&app, "create_document", takes),
         allow(&mac.agents, "Codex")
     );
 
     let changed = done(
         &app,
-        "change_plan",
-        json!({ "id": plan["id"], "revision": 1, "goal": "Under 300 ms" }),
+        "change_document",
+        json!({ "id": written["id"], "revision": 1,
+            "replace": [{ "find": "400 ms", "with": "300 ms" }] }),
     );
     assert_eq!(changed.await["revision"], 2);
-    let late = json!({ "id": plan["id"], "revision": 1, "approach": "Cache" });
-    let (is_done, text) = call(&app, "change_plan", late).await;
+    let late = json!({ "id": written["id"], "revision": 1, "text": "Cache" });
+    let (is_done, text) = call(&app, "change_document", late).await;
     assert!(!is_done && text.contains("Read it again"), "{text}");
 
-    let read = done(&app, "read_item", json!({ "id": plan["id"] })).await;
+    let read = done(&app, "read_item", json!({ "id": written["id"] })).await;
     assert_eq!(
-        (&read["goal"], &read["approach"]),
-        (&json!("Under 300 ms"), &json!(""))
+        read["text"],
+        "Under 300 ms
+
+- [ ] Measure it"
     );
-    assert_eq!(read["steps"], json!(["Measure it", "Cache the rates"]));
 
     let activity = mac
         .records

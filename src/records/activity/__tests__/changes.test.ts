@@ -10,30 +10,27 @@ import { blocksOf } from '../blocks'
 import { changedNodes } from '../canvas-parts'
 import { addedBy, changedParts } from '../changed-parts'
 
-const plan = (steps: string[], approach = 'Ask once.'): ItemDetails => ({
-  title: 'Under 400 ms',
-  content: {
-    ...{ kind: 'plan', goal: 'Fast.', approach, decisions: [], steps },
-    openQuestions: ''
-  }
+const goals = (text: string, title = 'Under 400 ms'): ItemDetails => ({
+  title,
+  content: { kind: 'document', text, screens: 'headings' }
 })
 
 it('should give the parts that changed alone, with what is new and what is gone', () => {
   const states = {
     of: 'item' as const,
-    before: plan(['Price', 'Tax']),
-    after: plan(['Price', 'Keep it open', 'Tax'], 'Ask once. Then wait.')
+    before: goals('Price\n\nTax'),
+    after: goals('Price\n\nKeep it open\n\nTax', 'Under 300 ms')
   }
 
   const parts = changedParts(states)
 
-  expect(parts.map(({ name }) => name)).toEqual(['Approach', 'Steps'])
+  expect(parts.map(({ name }) => name)).toEqual(['Name', 'Text'])
   expect(parts[1].before.map(({ isChanged }) => isChanged)).toEqual([false, false])
   expect(parts[1].after.map(({ isChanged }) => isChanged)).toEqual([false, true, false])
   expect(addedBy(states)).toEqual(
     new Map([
-      ['Approach', ['Thenwait']],
-      ['Steps', ['Keepitopen']]
+      ['Name', ['Under300ms']],
+      ['Text', ['Keepitopen']]
     ])
   )
 })
@@ -98,7 +95,7 @@ it('should keep code with blank lines in it whole', () => {
 const did = (id: number, app: string | null, what: Did, of = 'one', undoneBy: number | null = null): Activity => ({
   ...{ id, app, projectId: null, undoneBy, isKept: false },
   at: '2026-12-01T08:00:00Z',
-  place: { in: 'item', id: of, kind: 'plan', title: of },
+  place: { in: 'item', id: of, kind: 'document', title: of },
   did: what
 })
 
@@ -128,8 +125,7 @@ it('should name what was done', () => {
       }
     })
 
-  expect(words({ do: 'change', parts: ['approach', 'steps'] })).toBe('Changed Approach and Steps')
-  expect(words({ do: 'change', parts: ['title'] })).toBe('Changed the name')
+  expect(words({ do: 'change', parts: ['title'] })).toBe('Renamed it')
   expect(ofTicket({ do: 'move-to', column: 'Doing' })).toBe('Moved PAY-12 to Doing')
   expect(ofTicket({ do: 'change', parts: ['due', 'labels'] })).toBe('Changed the due date and labels of PAY-12')
 })

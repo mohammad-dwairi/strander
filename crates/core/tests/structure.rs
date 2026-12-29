@@ -8,7 +8,7 @@ use std::path::Path;
 use strander_structure::{Structure, is_in};
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 39] = [
+const ORDER: [&str; 38] = [
     "foundation/values",
     "foundation/local_files",
     "foundation/config",
@@ -44,7 +44,6 @@ const ORDER: [&str; 39] = [
     "records/across/activity",
     "records/across/pulse",
     "records/across/search",
-    "records/across/importing",
     // Puts the parts of the records together, for what uses them.
     "records",
     "notifications",

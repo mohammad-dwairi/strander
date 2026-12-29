@@ -5,7 +5,7 @@ import type { Criterion } from "./criterion";
 import type { TicketSummary } from "./ticket-summary";
 
 /**
- * Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a plan or a document
+ * Something to do in a tracker. The page calls it an item, and the code a ticket, because an item is a document or a canvas
  * here.
  *
  * Its title and its description are written like a text, so a change of these names the revision that it was made on. All
@@ -25,6 +25,6 @@ comments: Array<Comment>,
  */
 attachments: Array<Attachment>, 
 /**
- * The plans, documents and canvases of the project that it is linked to.
+ * The items of the project that it is linked to.
  */
 linked: string[], };

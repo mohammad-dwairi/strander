@@ -9,9 +9,9 @@ export const searchKinds = {
     nothing: 'Nothing has that.'
   },
   items: {
-    name: 'Plans and documents',
-    ask: 'Words in plans, documents, canvases and pages',
-    nothing: 'No plan, document or canvas has that.',
+    name: 'Documents',
+    ask: 'Words in documents, canvases and pages',
+    nothing: 'No document, canvas or page has that.',
     one: 'item'
   },
   tickets: {

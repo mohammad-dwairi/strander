@@ -61,7 +61,6 @@ const HAS: &[(&str, Has)] = &[
     (
         "change_item",
         Actions(&[
-            "change_plan",
             "change_document",
             "change_canvas",
             "change_page",
@@ -89,7 +88,6 @@ const HAS: &[(&str, Has)] = &[
     (
         "create_item",
         Actions(&[
-            "create_plan",
             "create_document",
             "create_canvas",
             "create_page",

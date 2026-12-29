@@ -1,21 +1,9 @@
 import type { ItemDetails } from '@ipc/types/item-details'
 import type { ItemKind } from '@ipc/types/item-kind'
 
-/** A new item of a kind, in its format and with nothing written in it. */
+/** A new item of a kind, with nothing written in it. */
 export const emptyDetails = (title: string, kind: ItemKind): ItemDetails => {
   switch (kind) {
-    case 'plan':
-      return {
-        title,
-        content: {
-          kind,
-          goal: '',
-          approach: '',
-          decisions: [],
-          steps: [],
-          openQuestions: ''
-        }
-      }
     case 'canvas':
       return {
         title,

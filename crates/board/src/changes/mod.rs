@@ -51,7 +51,7 @@ pub struct NewPart {
     /// What is written on it: Markdown on a card or a page, and the name of a shape or a group.
     #[serde(default)]
     pub text: Option<String>,
-    /// Of an item alone: the id of the plan, document or canvas that it shows.
+    /// Of an item alone: the id of the document, canvas or page that it shows.
     #[serde(default)]
     pub item: Option<String>,
     /// Of a class alone: what kind of class it is, such as "interface".
@@ -174,7 +174,7 @@ pub struct LineChange {
     pub color: Option<PartColor>,
 }
 
-/// What a part is. A card has a short text, a page, which is a sheet of paper, a long one, an item shows a plan, a document or a canvas as it is now, and a
+/// What a part is. A card has a short text, a page, which is a sheet of paper, a long one, an item shows a document, a canvas or a page as it is now, and a
 /// group is a frame around others. All else are the shapes of a diagram.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, JsonSchema, TS)]
 #[serde(rename_all = "snake_case")]

@@ -4,7 +4,7 @@ import type { ItemDeletion } from '@ipc/types/item-deletion'
 import type { ItemDetails } from '@ipc/types/item-details'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import { createWritingsOf, type WritingOf } from '@records/saving'
-import { detailsOf, draftOf } from './draft'
+import { detailsOf } from './draft'
 import { isUntouchedScratch } from './draft-names'
 import type { Draft } from './draft-types'
 
@@ -51,7 +51,7 @@ export const createWritings = (core: Core) => {
   const open = (workspaceId: string, { id, projectId, revision, details }: Item) =>
     writings.open(id, {
       place: { workspaceId, projectId, id },
-      draft: draftOf(details),
+      draft: details,
       saved: details,
       revision,
       isSaving: false,

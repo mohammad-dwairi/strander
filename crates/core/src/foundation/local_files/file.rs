@@ -1,7 +1,7 @@
 use std::fs::DirEntry;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 use std::{fs, io};
 
 use atomic_write_file::AtomicWriteFile;
@@ -43,15 +43,6 @@ pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalError> {
     remove_dead_writes(path);
     stage(path, value)?.commit()?;
     Ok(())
-}
-
-/// When the file at `path` was last written. A missing file gives `None`.
-pub fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
-    match fs::metadata(path).and_then(|file| file.modified()) {
-        Ok(moment) => Ok(Some(moment)),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.into()),
-    }
 }
 
 /// Writes `value` to a temporary file in the folder of `path`. Its `commit` flushes it to the disk, renames it over
@@ -111,6 +102,7 @@ fn is_older_than(entry: &DirEntry, age: Duration) -> bool {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::time::SystemTime;
 
     use serde::Deserialize;
 

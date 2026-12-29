@@ -3,7 +3,7 @@ import type { Column } from "./column";
 import type { TicketSummary } from "./ticket-summary";
 
 /**
- * A ticket that is linked to a plan, a document or a canvas, as the page of that one shows it.
+ * A ticket that is linked to an item, as the page of that one shows it.
  */
 export type LinkedTicket = { trackerId: string, trackerKey: string, 
 /**

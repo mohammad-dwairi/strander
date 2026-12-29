@@ -23,7 +23,7 @@ const call = (command: string, args: object) =>
 describe('an AI app that uses the built app', () => {
   const workspaceId = newId()
   const projectId = newId()
-  const planId = newId()
+  const documentId = newId()
   const name = `Agents ${workspaceId}`
   const app = new AiApp()
   const activity = () => $("section[aria-label='Activity']")
@@ -37,17 +37,11 @@ describe('an AI app that uses the built app', () => {
       ...{ workspaceId, id: projectId },
       details: { name: 'Checkout speed', description: '' }
     })
-    const decision = {
-      title: 'Send receipts after the answer',
-      ...{ why: 'Nobody waits for one.', insteadOf: '' }
-    }
-    const content = {
-      ...{ kind: 'plan', goal: 'Every checkout answers in 400 ms.' },
-      ...{ approach: 'Make the calls once, together.', decisions: [decision] },
-      ...{ steps: ['Price the basket', 'Look up taxes'], openQuestions: '' }
-    }
+    const text =
+      '## Approach\n\nMake the calls once, together.\n\n## Steps\n\n- [ ] Price the basket\n- [ ] Look up taxes'
+    const content = { kind: 'document', text, screens: 'headings' }
     await call('create_item', {
-      ...{ workspaceId, projectId, id: planId, folderId: null },
+      ...{ workspaceId, projectId, id: documentId, folderId: null },
       details: { title: 'Answer in under 400 ms', content }
     })
     await call('turn_agent_access', { isOn: false })
@@ -82,23 +76,22 @@ describe('an AI app that uses the built app', () => {
     await picture('approval')
     await $('button=Allow').click()
 
-    expect(JSON.stringify(await context)).toContain(planId)
+    expect(JSON.stringify(await context)).toContain(documentId)
   })
 
   it('should be seen while it writes, and have that undone', async () => {
-    const plan = await app.do('read_item', { id: planId })
+    const document = await app.do('read_item', { id: documentId })
     await app.do('report_status', {
       ...{ status: 'working', summary: 'Adds the open connection.' },
-      about: planId
+      about: documentId
     })
-    await app.do('change_plan', {
-      ...{ id: planId, revision: plan.revision },
-      approach: 'Make the calls once, together. Keep the connection to the provider open.',
-      steps: ['Price the basket', 'Keep one connection open', 'Look up taxes']
+    await app.do('change_document', {
+      ...{ id: documentId, revision: document.revision },
+      replace: [{ find: '- [ ] Look up taxes', with: '- [ ] Keep one connection open.\n- [ ] Look up taxes' }]
     })
 
-    const written = $("//li[.//textarea][@data-fresh='true']")
-    await expect(written.$('textarea')).toHaveValue('Keep one connection open')
+    const written = $("//main//article//span[contains(@class, 'marked')]")
+    await expect(written).toHaveText('Keep one connection open.')
     await expect($('main article')).toHaveText(expect.stringMatching(/Claude Code, \d\d:\d\d/))
     // An earlier run can have left it open.
     if (!(await activity().isExisting())) {
@@ -107,7 +100,7 @@ describe('an AI app that uses the built app', () => {
     await expect(card()).toHaveText(expect.stringContaining('Working'))
     await picture('working')
     await activity().$('button=Show changes').click()
-    await expect($("(//section[@aria-label='After'])[2]")).toHaveText(expect.stringContaining('Added'))
+    await expect($("//section[@aria-label='After']")).toHaveText(expect.stringContaining('Added'))
     await picture('changes')
     await activity().$('button=Undo').click()
     await expect(activity().$('button=Redo')).toBeDisplayed()

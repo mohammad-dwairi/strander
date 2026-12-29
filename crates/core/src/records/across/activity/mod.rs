@@ -105,7 +105,7 @@ pub enum ActivityOfPlace {
 #[ts(export)]
 pub enum Did {
     Create,
-    /// The parts of it that say something else since: the sections of an item with `title`, or the properties of a ticket with
+    /// The parts of it that say something else since: the fields of an item with `title`, or the properties of a ticket with
     /// `title` and `description`.
     Change {
         parts: Vec<String>,
@@ -181,7 +181,6 @@ pub enum Did {
 pub enum TakenBack {
     Project,
     Folder,
-    Plan,
     Document,
     Canvas,
     Page,
