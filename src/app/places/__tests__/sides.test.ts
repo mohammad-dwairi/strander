@@ -7,8 +7,8 @@ const place = (text: string, at: 0 | 1 = 0): Place => {
   const [first, second] = text.split('|').map((part) => {
     const names = part.trim().split(/\s+/).filter(Boolean)
     return {
-      tabs: names.map((name) => name.replace('*', '')),
-      itemId: names.find((name) => name.endsWith('*'))?.replace('*', '')
+      tabs: names.map((name) => name.replaceAll('*', '')),
+      itemId: names.find((name) => name.endsWith('*'))?.replaceAll('*', '')
     }
   })
   return { sides: [first, second], at }
