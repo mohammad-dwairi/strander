@@ -1,6 +1,12 @@
 # `frozenLockfile` is not set here, because Dependabot could not write the lockfile then. Each install asks for it by its flag.
 # A release younger than a day, in minutes, is not taken: a bad one is mostly found and withdrawn by then.
 minimumReleaseAge: 1440
+# The tools for the tests in `e2e/` ask for versions with known problems. Take a line away when they ask for a better one.
+overrides:
+  # Only `getHTML` and what compares HTML need it, and no test uses them. It has no version yet whose own packages are all fixed.
+  'webdriverio>cheerio': '-'
+  'glob@<14.0.6': ^14.0.6
+  'minimatch@<11.0.8': ^11.0.8
 allowBuilds:
   edgedriver: false
   esbuild: false
