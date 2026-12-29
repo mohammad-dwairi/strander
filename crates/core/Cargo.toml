@@ -34,7 +34,7 @@ tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", features = ["signal"] }
+nix = { version = "0.32", features = ["signal"] }
 # Renames a file only where nothing of the new name is, in one step.
 rustix = { version = "1", features = ["fs"] }
 xattr = "1"
