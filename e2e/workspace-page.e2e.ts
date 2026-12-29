@@ -95,7 +95,7 @@ describe('the page of a workspace in the built app', () => {
     await expect($("//main//*[@role='option'][contains(., 'Checkout')]")).toHaveText(
       expect.stringContaining('2 of 5 tickets done')
     )
-    await expect(part('Activity by day')).toHaveText(expect.stringContaining('by AI apps'))
+    await expect(part('Activity by day')).toHaveText(expect.stringContaining('in 13 weeks'))
     await expect(part('Activity by day').$('[title][data-step="4"]')).toBeDisplayed()
     await expect(part('Tickets finished')).toBeDisplayed()
     await expect(part('Sprint progress')).toHaveText(expect.stringContaining('of 4 left'))
@@ -161,15 +161,15 @@ describe('the page of a workspace in the built app', () => {
   it('should move a part to where the pointer lets go of it', async () => {
     await arrange()
     const before = await order()
-    const from = $('main [data-part=continue]')
+    const from = $('main [data-part=continue] header button[aria-label^=Move]')
     await from.scrollIntoView({ block: 'center' })
     const to = $('main [data-part=needs]')
     const { x, y } = await to.getLocation()
     await browser
       .action('pointer')
-      .move({ origin: from, x: 0, y: -80 })
+      .move({ origin: from })
       .down()
-      .move({ origin: from, x: -20, y: -70, duration: 100 })
+      .move({ origin: from, x: 10, y: 10, duration: 100 })
       .move({ x: Math.round(x) + 20, y: Math.round(y) + 40, duration: 400 })
       .pause(200)
       .up()
