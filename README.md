@@ -25,8 +25,8 @@ trackers and code stand side by side, and look like they belong together.
 Your agents work here too. They read the plan, take a ticket and write down what was decided. You see what they change,
 and can undo it.
 
-It is not another AI app, and has no chat of its own. Keep the agents you like and switch when you want: what you know
-stays here.
+Strander is not another AI app, and has no chat of its own. Keep the agents you like and switch when you want: what you
+know stays here.
 
 ## Getting started
 
