@@ -7,6 +7,7 @@
 **One home for your work, whichever AI you use.**
 
 <p>
+  <a href="https://github.com/mohammad-dwairi/strander/releases/latest"><img alt="The newest version" src="https://img.shields.io/github/v/release/mohammad-dwairi/strander?label=version&labelColor=262b36&color=4143b6"></a>
   <img alt="macOS" src="https://img.shields.io/badge/macOS-26272b?logo=apple&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri_2-24C8D8?logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-B7410E?logo=rust&logoColor=white">
@@ -42,7 +43,7 @@ You need macOS with the Xcode Command Line Tools, [Node.js](https://nodejs.org) 
 [pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm tauri dev      # run the app, with hot reload
 pnpm tauri build    # build the release app
 ```

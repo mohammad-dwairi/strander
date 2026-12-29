@@ -24,6 +24,14 @@ describe('the workflows', () => {
     }
   })
 
+  it.each(workflows)('should install exactly what the lockfile says in $file', ({ source }) => {
+    const installs = source.split('\n').filter((line) => /\bpnpm (i|install)\b/.test(line))
+
+    for (const line of installs) {
+      expect(line).toMatch(/pnpm install --frozen-lockfile$/)
+    }
+  })
+
   it.each(workflows)('should give $file no secret, and let it write nothing but a release', ({ file, source }) => {
     const workflow = load(source) as {
       permissions?: unknown

@@ -35,7 +35,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
-      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:page
       # Each runs also when one before it failed, so that one run tells everything.
@@ -44,4 +44,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: pnpm test:rust
       - if: ${{ !cancelled() }}
-        run: pnpm compile && pnpm test:app
+        # The shell of a Mac, in the place of the old bash that the runner has. That bash runs each line that is pasted.
+        env:
+          SHELL: /bin/zsh
+        run: |
+          touch ~/.zshrc
+          pnpm compile
+          pnpm test:app

@@ -10,7 +10,7 @@ self_named_module_files = "deny"
 
 [dependencies]
 atomic-write-file = "0.3"
-base64 = "0.22"
+base64 = "0.23"
 # The zone of the Mac, which `time` does not read while other threads run.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 encoding_rs = "0.8"
@@ -38,7 +38,7 @@ tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.28", features = ["signal"] }
+nix = { version = "0.31", features = ["signal"] }
 # Renames a file only where nothing of the new name is, in one step.
 rustix = { version = "1", features = ["fs"] }
 xattr = "1"
