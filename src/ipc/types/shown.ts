@@ -3,4 +3,4 @@
 /**
  * What a window is to show, because of a press on a notification or in another window.
  */
-export type Shown = { "is": "reminders", id: string | null, } | { "is": "agents" } | { "is": "home", id: string | null, };
+export type Shown = { "is": "reminders", id: string | null, } | { "is": "agents" } | { "is": "home", id: string | null, } | { "is": "terminal", id: string, };

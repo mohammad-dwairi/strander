@@ -57,7 +57,12 @@ extern "C-unwind" fn should_terminate(
     _: Option<&NSApplication>,
 ) -> NSApplicationTerminateReply {
     let terminals = APP.get().and_then(AppHandle::try_state::<Arc<Terminals>>);
-    let running = terminals.map(|terminals| terminals.running());
+    let running = terminals.map(|terminals| {
+        let running = terminals.running().into_iter();
+        let mut names: Vec<_> = running.map(|one| one.program).collect();
+        names.sort();
+        names
+    });
     let Some(words) = running.and_then(|running| words(&running)) else {
         return NSApplicationTerminateReply::TerminateNow;
     };

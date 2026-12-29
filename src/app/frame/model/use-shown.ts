@@ -5,8 +5,12 @@ import type { FrameModel } from './frame-model'
 
 /** Goes to what the person pressed a notification about, or to what they went to from another window. */
 export const useShown = ({ state, onScreen, ways }: FrameModel) => {
-  const { workspace, isAlone, shown, onShown, onWorkspace, panels, records } = state
+  const { workspace, isAlone, shown, onShown, onWorkspace, panels, records, terminals } = state
   const show = useEffectEvent((shown: Shown) => {
+    if (shown.is === 'terminal') {
+      terminals.goTo(shown.id)
+      return onShown()
+    }
     if (shown.is === 'agents') {
       panels.showActivity(onScreen.sides.isOwnHome, true)
       return onShown()

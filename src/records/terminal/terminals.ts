@@ -74,19 +74,27 @@ export const createTerminals = (): Terminals => {
     })
   }
 
+  const show = () => {
+    if (!hasFocus()) {
+      before = document.activeElement
+    }
+    const shown = current()
+    if (!shown) {
+      return open()
+    }
+    shown.screen.focus()
+    set({ isShown: true })
+  }
+
   return {
     state: () => state,
     subscribe,
-    show: () => {
-      if (!hasFocus()) {
-        before = document.activeElement
+    show,
+    goTo: (id) => {
+      if (isOpen(id)) {
+        set({ currentId: id })
+        show()
       }
-      const shown = current()
-      if (!shown) {
-        return open()
-      }
-      shown.screen.focus()
-      set({ isShown: true })
     },
     hide: () => {
       if (hasFocus()) {

@@ -16,5 +16,9 @@ export const resizeTerminal = (id: string, columns: number, rows: number) =>
 export const closeTerminal = (id: string) =>
   call('close_terminal', { id }).catch(() => logError('A terminal could not be closed'))
 
+/** Shows a terminal in the window that has it, which comes to the front. One that has just closed is nowhere to go to. */
+export const goToTerminal = (id: string) =>
+  call('go_to_terminal', { id }).catch(() => logError('The window of a terminal could not be shown'))
+
 /** Whether a program runs in it. An answer that does not come counts as yes, so that the person is asked. */
 export const isTerminalBusy = (id: string) => call('is_terminal_busy', { id }).catch(() => true)

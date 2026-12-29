@@ -47,6 +47,19 @@
   background: color-mix(in srgb, var(--text-strong) 11%, transparent);
 }
 
+/* As on the way to Home. */
+.switch[data-news]::after {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--running);
+  box-shadow: 0 0 0 2px var(--bg-frame);
+  content: '';
+}
+
 /* At the lower end, as what it opens is at the bottom of the window. */
 .switch[data-at='end'] {
   margin-top: auto;

@@ -9,7 +9,9 @@ import type { Screen, ScreenProps } from '@components/terminal/screen'
 import { noteOtherWindows } from '@ipc/commands'
 import type { Codebase } from '@ipc/types/codebase'
 import type { NewsSince } from '@ipc/types/news-since'
+import type { OpenTerminal } from '@ipc/types/open-terminal'
 import type { Project } from '@ipc/types/project'
+import type { RunningProgram } from '@ipc/types/running-program'
 import type { Tracker } from '@ipc/types/tracker'
 import type { WindowNews } from '@ipc/types/window-news'
 import type { WindowStart } from '@ipc/types/window-start'
@@ -105,8 +107,13 @@ let ended: number
 /** Whether a program runs in every terminal. */
 let isBusy: boolean
 
-/** How many terminals were opened in the core. */
-let terminalsOpened: number
+/** The terminals that were opened in the core. */
+let terminalIds: string[]
+
+let running: RunningProgram[]
+
+/** The terminals of other windows that the person went to. */
+let goneTo: string[]
 
 let news: WindowNews
 
@@ -124,7 +131,9 @@ beforeEach(() => {
   opened = []
   ended = 0
   isBusy = false
-  terminalsOpened = 0
+  terminalIds = []
+  running = []
+  goneTo = []
   news = { version: 1, changes: 0, closings: 0, isAlone: false, shows: null }
   wake = () => {}
   mockIPC(async (command, payload) => {
@@ -156,8 +165,13 @@ beforeEach(() => {
       case 'read_terminal':
         return new Promise(() => {})
       case 'open_terminal':
-        terminalsOpened++
+        terminalIds.push((args as OpenTerminal).id)
         return null
+      case 'list_running_programs':
+        return running
+      case 'go_to_terminal':
+        goneTo.push((args as OpenTerminal).id)
+        return true
       case 'resize_terminal':
       case 'close_terminal':
       case 'note_open':
@@ -406,7 +420,7 @@ describe('a window that failed while it was drawn', () => {
     await showBeside()
     await user.click(screen.getByRole('button', { name: 'Terminal' }))
     await user.click(await screen.findByRole('button', { name: 'New terminal' }))
-    await waitFor(() => expect(terminalsOpened).toBe(2))
+    await waitFor(() => expect(terminalIds).toHaveLength(2))
 
     await fail()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -414,7 +428,7 @@ describe('a window that failed while it was drawn', () => {
     const panel = within(await screen.findByRole('region', { name: 'Terminal' }))
     expect(panel.getByRole('button', { name: 'shop' })).toBeTruthy()
     expect(panel.getByRole('button', { name: 'shop (2)' })).toBeTruthy()
-    expect(terminalsOpened).toBe(2)
+    expect(terminalIds).toHaveLength(2)
   })
 
   it('should ask before it closes with a program in it, also before the person tries again', async () => {
@@ -428,5 +442,81 @@ describe('a window that failed while it was drawn', () => {
 
     await screen.findByRole('alertdialog', { name: 'Close this window?' })
     expect(ended).toBe(0)
+  })
+})
+
+describe('the programs that run in terminals', () => {
+  const program = (id: string, more: Partial<RunningProgram> = {}): RunningProgram => ({
+    id,
+    program: 'claude',
+    folder: 'shop',
+    window: null,
+    ...more
+  })
+  const panel = () => screen.queryByRole('region', { name: 'Terminal' })
+
+  /** Opens terminals and hides them. */
+  const openTerminals = async (count: number) => {
+    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    for (let more = 1; more < count; more++) {
+      await user.click(await screen.findByRole('button', { name: 'New terminal' }))
+    }
+    await waitFor(() => expect(terminalIds).toHaveLength(count))
+    await user.click(screen.getByRole('button', { name: 'Hide terminal' }))
+    expect(panel()).toBe(null)
+  }
+  const soon = { timeout: 4000 }
+
+  it('should be told while the terminal is hidden, and lead to it', async () => {
+    await showBeside()
+    await openTerminals(1)
+    expect(screen.queryByText(/claude/)).toBe(null)
+    running = [program(terminalIds[0])]
+
+    const told = await screen.findByRole('button', { name: 'claude in shop' }, soon)
+    expect(screen.getByRole('button', { name: 'Terminal, a program runs' })).toBeTruthy()
+    await user.click(told)
+
+    expect(panel()).toBeTruthy()
+    running = []
+    await waitFor(() => expect(screen.queryByText('claude in shop')).toBe(null), soon)
+    expect(screen.getByRole('button', { name: 'Terminal' })).toBeTruthy()
+  })
+
+  it('should be listed when there are several, with those of other windows', async () => {
+    await showBeside()
+    await openTerminals(2)
+    const elsewhere = program(shop.id, { program: null, folder: null, window: 'Home' })
+    running = [program(terminalIds[0]), program(terminalIds[1], { program: 'node' }), elsewhere]
+
+    await user.click(await screen.findByRole('button', { name: '3 running' }, soon))
+    const here = within(screen.getByRole('group', { name: 'This window' }))
+    expect(here.getAllByRole('menuitem').map((one) => one.textContent)).toEqual(['claudeshop', 'nodeshop (2)'])
+    await user.click(here.getByRole('menuitem', { name: 'claude' }))
+    await waitFor(() => expect(panel()).toBeTruthy())
+    expect(within(panel()!).getByRole('button', { name: 'shop' }).getAttribute('aria-current')).toBe('true')
+
+    await user.click(screen.getByRole('button', { name: '3 running' }))
+    await user.click(screen.getByRole('menuitem', { name: 'A program' }))
+    await waitFor(() => expect(goneTo).toEqual([shop.id]))
+  })
+
+  it('should mark no terminal of this window when only another one has any', async () => {
+    running = [program(shop.id, { window: 'Garden' })]
+    await showBeside()
+
+    expect(await screen.findByRole('button', { name: 'claude in Garden · shop' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Terminal' })).toBeTruthy()
+  })
+
+  it('should show a terminal that another window leads to, and open none that is closed by now', async () => {
+    await showBeside()
+    await openTerminals(1)
+
+    tell({ shows: { is: 'terminal', id: shop.id } })
+    tell({ shows: { is: 'terminal', id: terminalIds[0] } })
+
+    await waitFor(() => expect(panel()).toBeTruthy())
+    expect(terminalIds).toHaveLength(1)
   })
 })

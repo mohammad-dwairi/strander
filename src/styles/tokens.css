@@ -92,6 +92,7 @@
   --graph-cyan: #5fb9c4;
 
   /* What an app does here: whether it works or waits for the person, and what it has just written. */
+  --running: #7cc28a;
   --agent-working: #7cc28a;
   --agent-asking: #e29a5b;
   --agent-asking-ground: #38312e;
@@ -291,6 +292,7 @@
 
   --marker: #d92d20;
 
+  --running: #1f6e35;
   --agent-working: #1f6e35;
   --agent-asking: #97500f;
   --agent-asking-ground: #faeddf;

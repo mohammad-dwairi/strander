@@ -10,7 +10,7 @@ export interface MenuProps {
   readonly trigger: ReactNode
   readonly children: ReactNode
   /** Where it opens from its button. */
-  readonly placement?: 'bottom start' | 'left bottom'
+  readonly placement?: 'bottom start' | 'left bottom' | 'top end'
   /** For a menu that something else than its button opens too. */
   readonly isOpen?: boolean
   readonly onOpenChange?: (isOpen: boolean) => void

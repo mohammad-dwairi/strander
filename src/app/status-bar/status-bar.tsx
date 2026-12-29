@@ -1,4 +1,4 @@
-import { type FC, Fragment } from 'react'
+import { type FC, Fragment, type ReactNode } from 'react'
 
 import { UnsavedFiles } from '@features/code'
 import { Unsaved } from '@features/items'
@@ -30,6 +30,8 @@ export interface StatusBarProps {
   readonly writings: Writings
   readonly codeFiles: CodeFiles
   readonly ticketWritings: TicketWritings
+  /** The programs that run in the terminals. */
+  readonly running?: ReactNode
   readonly now: Date
 }
 
@@ -46,6 +48,7 @@ export const StatusBar: FC<StatusBarProps> = ({
   writings,
   codeFiles,
   ticketWritings,
+  running,
   now
 }) => {
   const lastSaved = useLastSaved(workspace?.id)
@@ -75,9 +78,10 @@ export const StatusBar: FC<StatusBarProps> = ({
       <Unsaved writings={writings} />
       <UnsavedFiles files={codeFiles} />
       <Unsaved writings={ticketWritings} />
-      {saved.length > 0 && (
-        <span className={styles.saved}>Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}</span>
-      )}
+      <span className={styles.end}>
+        {running}
+        {saved.length > 0 && <span>Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}</span>}
+      </span>
     </footer>
   )
 }

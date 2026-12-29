@@ -203,6 +203,21 @@ describe('the terminal in the built app', () => {
     await browser.waitUntil(async () => (await names()).length === 1)
   })
 
+  it('should be told what runs while the terminal is hidden, and lead back to it', async () => {
+    await type("clear; echo wai''ting; sleep 60")
+    await showsSoon('waiting')
+    await pressKeys()
+    await panel().waitForExist({ reverse: true })
+
+    await $('button=sleep in Server').waitForDisplayed()
+    await expect($("button[aria-label='Terminal, a program runs']")).toBeDisplayed()
+    await $('button=sleep in Server').click()
+
+    await showsSoon('waiting')
+    await browser.keys(['Control', 'c'])
+    await $('button=sleep in Server').waitForExist({ reverse: true })
+  })
+
   it('should ask before it ends a program, and close with its shell', async () => {
     await type("echo go''ing; sleep 60")
     await showsSoon('going')

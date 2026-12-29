@@ -220,6 +220,56 @@ fn is_running(process: &str) -> bool {
     answer.unwrap().status.success()
 }
 
+fn programs(terminals: &Terminals) -> Vec<Option<String>> {
+    let running = terminals.running().into_iter();
+    running.map(|one| one.program).collect()
+}
+
+#[tokio::test]
+async fn should_tell_where_each_program_runs() {
+    let home = tempfile::tempdir().unwrap();
+    let codebase = home.path().join("shop");
+    std::fs::create_dir(&codebase).unwrap();
+    let terminals = terminals(home.path());
+    for (number, window, folder) in [
+        (2, "window-2", None),
+        (1, WINDOW, Some(codebase)),
+        (3, WINDOW, None),
+    ] {
+        (terminals
+            .open(id(number), window, size(80, 24), folder)
+            .await)
+            .unwrap();
+        // The last one only waits at its prompt.
+        let typed = if number == 3 { "" } else { "sleep 60\n" };
+        write(&terminals, id(number), "echo rea\"\"dy\n").await;
+        read_until(&terminals, id(number), "ready").await;
+        write(&terminals, id(number), typed).await;
+    }
+
+    let sleep = || Some("sleep".to_owned());
+    let start = Instant::now();
+    while programs(&terminals) != [sleep(), sleep()] {
+        assert!(start.elapsed() < LONG, "{:?}", terminals.running());
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let places: Vec<_> = (terminals.running().into_iter())
+        .map(|one| (one.id, one.window, one.folder))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (id(1), WINDOW.to_owned(), Some("shop".to_owned())),
+            (id(2), "window-2".to_owned(), None),
+        ]
+    );
+    assert_eq!(terminals.window_of(id(2)).as_deref(), Some("window-2"));
+    terminals.close_all_of("window-2");
+    assert_eq!(terminals.window_of(id(2)), None);
+    terminals.close_all_of(WINDOW);
+}
+
 #[tokio::test]
 async fn should_know_whether_a_program_runs() {
     let folder = tempfile::tempdir().unwrap();
@@ -250,7 +300,7 @@ async fn should_know_whether_a_program_runs() {
         } else {
             Vec::new()
         };
-        while terminals.running() != named {
+        while programs(&terminals) != named {
             assert!(start.elapsed() < LONG, "after {typed:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
         }

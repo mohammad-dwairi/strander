@@ -141,6 +141,7 @@ import type { ReviewCommentDeletion } from './types/review-comment-deletion'
 import type { ReviewSummary } from './types/review-summary'
 import type { ReviewToSend } from './types/review-to-send'
 import type { Rollback } from './types/rollback'
+import type { RunningProgram } from './types/running-program'
 import type { SavedInWorkspace } from './types/saved-in-workspace'
 import type { Sprint } from './types/sprint'
 import type { SprintChange } from './types/sprint-change'
@@ -234,6 +235,8 @@ export interface Commands {
   find_pull_requests: { args: CodebaseOfProject; result: GitHubPlace | null }
   /** What was written in the workspace or in one project of it. */
   find_records: { args: RecordSearch; result: FoundRecords }
+  /** Shows it in the window that has it. Tells whether it is still open. */
+  go_to_terminal: { args: OpenTerminal; result: boolean }
   /** Asks the person for a file of HTML, and gives nothing when they choose none. */
   import_page: { args: PageToImport; result: Item | null }
   is_terminal_busy: { args: OpenTerminal; result: boolean }
@@ -260,6 +263,8 @@ export interface Commands {
   list_projects: { args: ProjectsOfWorkspace; result: Project[] }
   list_recent_items: { args: RecentItems; result: RecentItem[] }
   list_reminders: { args: RemindersOfWorkspace; result: Reminder[] }
+  /** In the terminals of every window. */
+  list_running_programs: { args: Record<string, never>; result: RunningProgram[] }
   list_workspaces: { args: Record<string, never>; result: Workspace[] }
   /** What a link in a text names, or nothing when the workspace has no such record. */
   look_up_record: { args: RecordOfWorkspace; result: FoundRecord | null }
@@ -431,6 +436,7 @@ export const commandNames = Object.keys({
   delete_code_entry: true,
   find_code_files: true,
   find_code_lines: true,
+  go_to_terminal: true,
   import_page: true,
   is_terminal_busy: true,
   link_codebase: true,
@@ -447,6 +453,7 @@ export const commandNames = Object.keys({
   list_projects: true,
   list_recent_items: true,
   list_reminders: true,
+  list_running_programs: true,
   list_workspaces: true,
   look_up_record: true,
   move_folder: true,
