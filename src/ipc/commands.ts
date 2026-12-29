@@ -123,6 +123,8 @@ import type { PullRequestRead } from './types/pull-request-read'
 import type { PullRequestStart } from './types/pull-request-start'
 import type { PullRequestToCreate } from './types/pull-request-to-create'
 import type { PullRequests } from './types/pull-requests'
+import type { Pulse } from './types/pulse'
+import type { PulseOf } from './types/pulse-of'
 import type { RecentItem } from './types/recent-item'
 import type { RecentItems } from './types/recent-items'
 import type { RecordOfWorkspace } from './types/record-of-workspace'
@@ -339,6 +341,7 @@ export interface Commands {
   forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
   list_activity: { args: ActivityIn; result: Activity[] }
+  read_pulse: { args: PulseOf; result: Pulse }
   note_open: { args: OpenNow; result: null }
   /** Nothing when it changed no text. */
   read_change: { args: ChangeRef; result: ChangedText | null }
@@ -504,6 +507,7 @@ export const commandNames = Object.keys({
   allow_personal: true,
   forget_agent: true,
   list_activity: true,
+  read_pulse: true,
   note_open: true,
   read_change: true,
   turn_agent_access: true,

@@ -97,7 +97,7 @@ const cards = ofCanvas.map((name) => `${name}-ground`)
 type Pair = [ink: string, least: number, on: string[]]
 
 const pairs: readonly Pair[] = [
-  ['text-strong', 4.5, [...grounds, ...glows, ...cards]],
+  ['text-strong', 4.5, [...grounds, ...glows, ...cards, 'bg-cover']],
   ['text-default', 4.5, [...grounds, ...glows, ...cards]],
   [
     'text-muted',

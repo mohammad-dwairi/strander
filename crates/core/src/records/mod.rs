@@ -23,8 +23,9 @@ use std::path::Path;
 use tokio::task;
 
 pub use across::{
-    Activity, ActivityOfPlace, ChangedText, Destination, Did, Found, FoundGroup, FoundKind,
-    FoundRecord, FoundRecords, FoundWhat, TakenBack, TextStates, Whereabouts,
+    Activity, ActivityOfPlace, ChangedText, Count, DayOfWork, Destination, Did, Finished, Found,
+    FoundGroup, FoundKind, FoundRecord, FoundRecords, FoundWhat, LateTicket, MOST_DAYS,
+    ProjectProgress, Pulse, RunningSprint, TakenBack, TextStates, Whereabouts,
 };
 pub use code::{
     Codebase, CodebaseFolder, DiffSide, MOST_CODEBASES, MOST_REVIEW_COMMENTS, Review, ReviewAt,

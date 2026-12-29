@@ -4,6 +4,7 @@ import { Home } from '@features/home'
 import { ItemList } from '@features/items'
 import { ProjectHome } from '@features/projects'
 import { projectKinds } from '@records/item'
+import { trackerTabId } from '@records/tracker'
 import { useFrameModel } from '../../model'
 import type { PageSideProps } from '../page-side'
 import { usePageSide } from '../use-page-side'
@@ -11,7 +12,7 @@ import { usePageSide } from '../use-page-side'
 /** The home page of the open project, or Home of the workspace, where a side of the page shows nothing else. */
 export const OpenHome: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen, ways } = useFrameModel()
-  const { workspace, workspaces, asks, records, now, shown, onShown, tasks, captured, setCaptured } = state
+  const { workspace, workspaces, asks, records, now, shown, onShown, tasks, captured, setCaptured, panels } = state
   const { project, projects, items, own, byRecent } = records
   const { isHome } = usePageSide(side).shown
   if (project && isHome) {
@@ -56,6 +57,11 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       onOpenProject={ways.goTo}
       onOpenProjectWindow={(projectId) => tasks.openWindow({ projectId })}
       onCreateProject={() => ways.create('project')}
+      onShowAllProjects={() => ways.showAll('project')}
+      onShowActivity={() => panels.showActivity(true, true)}
+      onOpenTicket={({ projectId, trackerId, id }) =>
+        ways.openElsewhere(trackerTabId({ trackerId, ticketId: id }), projectId)
+      }
     />
   )
 }

@@ -172,6 +172,7 @@ const HAS: &[(&str, Has)] = &[
     ("pull_commits", Nothing(HasItsOwnTools)),
     ("push_commits", Nothing(HasItsOwnTools)),
     ("read_blame", Nothing(HasItsOwnTools)),
+    ("read_pulse", Actions(&["list_changes", "read_tracker"])),
     ("read_board", Actions(&["read_tracker"])),
     ("read_change", Actions(&["read_change"])),
     ("read_code_file", Nothing(HasItsOwnTools)),

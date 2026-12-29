@@ -311,6 +311,8 @@ beforeEach(() => {
         reminders = reminders.filter((one) => one !== gone)
         return null
       }
+      case 'read_pulse':
+        return { days: [], projects: [], sprints: [], late: [] }
       default:
         return undefined
     }

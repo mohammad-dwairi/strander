@@ -373,6 +373,8 @@ beforeEach(() => {
       case 'read_notifications':
       case 'watch_agents':
         return new Promise(() => {})
+      case 'read_pulse':
+        return { days: [], projects: [], sprints: [], late: [] }
       default:
         return []
     }
