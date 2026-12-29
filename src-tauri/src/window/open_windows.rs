@@ -59,6 +59,11 @@ pub enum Shown {
         #[ts(type = "string | null")]
         id: Option<Id>,
     },
+    /// One of its terminals.
+    Terminal {
+        #[ts(type = "string")]
+        id: Id,
+    },
 }
 
 impl WindowNews {

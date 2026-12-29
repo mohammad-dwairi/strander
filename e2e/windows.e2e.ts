@@ -120,6 +120,32 @@ describe('a second window of the built app', () => {
     await expect($("header button[aria-label^='Home']")).toBeDisplayed()
   })
 
+  it('should tell the other one what runs in its terminals, and come to the front with it', async () => {
+    await browser.switchToWindow('window-2')
+    const terminal = () => $('section[aria-label=Terminal]')
+    await $('button[aria-label=Terminal]').click()
+    await terminal().$('.xterm-rows').waitForDisplayed()
+    await browser.keys([...'cat', 'Enter'])
+    const own = $('button=cat in Local')
+    await own.waitForDisplayed()
+    await $("button[aria-label='Hide terminal']").click()
+
+    await browser.switchToWindow('main')
+    const other = $("//footer//button[starts-with(normalize-space(), 'cat in ')][contains(., ' · Local')]")
+    await other.waitForDisplayed()
+    await expect($('button[aria-label=Terminal]')).toBeDisplayed()
+    await picture('program-in-another-window')
+    await other.click()
+
+    await browser.switchToWindow('window-2')
+    await terminal().waitForDisplayed()
+    await browser.keys(['Control', 'd'])
+    await own.waitForExist({ reverse: true })
+    await $("button[aria-label='Close Local']").click()
+    await terminal().waitForExist({ reverse: true })
+    await browser.switchToWindow('main')
+  })
+
   it('should be gone to from Home without a question', async () => {
     await browser.switchToWindow('main')
     await goHome()

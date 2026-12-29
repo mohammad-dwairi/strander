@@ -149,6 +149,8 @@ beforeEach(() => {
           ...{ app: changed.app, at: changed.at },
           states: { of: 'item', before, after }
         }
+      case 'list_running_programs':
+        return []
       default:
         asked.push([command, args])
         return null

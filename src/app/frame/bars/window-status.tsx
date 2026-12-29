@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { listWords } from '@app/contents'
 import { StatusBar } from '@app/status-bar'
+import { RunningPrograms } from '@features/terminal'
 import { codebaseName } from '@records/codebase'
 import { pathTo } from '@records/folder'
 import { useFrameModel } from '../model'
@@ -9,7 +10,7 @@ import { useFrameModel } from '../model'
 /** The bar at the bottom: the way to what is on screen, and whether it is saved. */
 export const WindowStatus: FC = () => {
   const { state, onScreen } = useFrameModel()
-  const { workspace, places, records, code, now, writings, codeFiles, ticketWritings } = state
+  const { workspace, places, records, code, now, writings, codeFiles, ticketWritings, terminals } = state
   const { list, project, own, ofProject, folderList } = records
   const { item, listed, file, tracker, pull } = onScreen.sides.used
   return (
@@ -29,6 +30,7 @@ export const WindowStatus: FC = () => {
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
+      running={<RunningPrograms terminals={terminals} />}
       now={now}
     />
   )

@@ -57,6 +57,19 @@ pub enum TerminalError {
     System(String),
 }
 
+/// A program that runs in a terminal's shell, and would end with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Running {
+    /// The terminal.
+    pub id: Id,
+    /// The label of the window that has it.
+    pub window: String,
+    /// What the program is called, or nothing when the system does not tell.
+    pub program: Option<String>,
+    /// The name of the folder of the codebase that the terminal started in, or nothing for the person's home folder.
+    pub folder: Option<String>,
+}
+
 /// Every terminal that is open.
 pub struct Terminals {
     folder: PathBuf,
@@ -67,6 +80,8 @@ pub struct Terminals {
 struct Open {
     /// The window that shows it.
     window: String,
+    /// The name of the codebase's folder that it started in.
+    folder: Option<String>,
     shell: Arc<Shell>,
 }
 
@@ -107,9 +122,16 @@ impl Terminals {
             }
             // A codebase can be on a disk that is not connected.
             let folder = folder.filter(|folder| folder.is_dir());
-            let folder = folder.as_ref().unwrap_or(&terminals.folder);
-            let shell = Shell::start(folder, terminals.has_locale, size)?;
-            open.insert(id, Open { window, shell });
+            let starts_in = folder.as_ref().unwrap_or(&terminals.folder);
+            let shell = Shell::start(starts_in, terminals.has_locale, size)?;
+            let folder = (folder.as_deref().and_then(Path::file_name))
+                .map(|name| name.to_string_lossy().into_owned());
+            let one = Open {
+                window,
+                folder,
+                shell,
+            };
+            open.insert(id, one);
             log::info!("The terminal {id} opened");
             Ok(())
         })
@@ -163,14 +185,25 @@ impl Terminals {
         blocking(move || Ok(shell.is_busy())).await
     }
 
-    /// The programs that run in the shells of the terminals, by their names, and would end with them. One whose name the system
-    /// does not tell is nothing.
-    pub fn running(&self) -> Vec<Option<String>> {
+    /// The programs that run in the terminals of every window, that of the oldest terminal first.
+    pub fn running(&self) -> Vec<Running> {
         let open = self.lock();
-        let running = open.values().filter(|open| open.shell.is_busy());
-        let mut names: Vec<_> = running.map(|open| open.shell.program()).collect();
-        names.sort();
-        names
+        let mut running: Vec<_> = (open.iter())
+            .filter(|(_, open)| open.shell.is_busy())
+            .map(|(id, open)| Running {
+                id: *id,
+                window: open.window.clone(),
+                program: open.shell.program(),
+                folder: open.folder.clone(),
+            })
+            .collect();
+        running.sort_by_key(|one| one.id);
+        running
+    }
+
+    /// The label of the window that has a terminal, or nothing when it is not open.
+    pub fn window_of(&self, id: Id) -> Option<String> {
+        self.lock().get(&id).map(|open| open.window.clone())
     }
 
     /// Ends the terminal's shell, and what runs in it. A terminal that is not open is closed already.

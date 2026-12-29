@@ -119,6 +119,7 @@ const pairs: readonly Pair[] = [
   ['line-field', 3, ['bg-field', 'bg-raised', 'bg-panel']],
   ['accent', 3, grounds],
   ['under-way', 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],
+  ['running', 3, ['bg-frame', 'bg-raised', 'bg-row-selected']],
   ['agent-working', 4.5, ['bg-frame', 'bg-card']],
   ['agent-working', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
   ['agent-asking', 4.5, ['agent-asking-ground', 'bg-card']],

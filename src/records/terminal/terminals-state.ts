@@ -27,6 +27,8 @@ export interface Terminals {
   readonly subscribe: (listener: () => void) => () => void
   /** Shows them and gives the one on screen the focus. The first time, one is opened. */
   readonly show: () => void
+  /** Shows one of them, unless it is closed by now. */
+  readonly goTo: (id: string) => void
   /** Hides them, and gives the focus back to what had it before. */
   readonly hide: () => void
   readonly hasFocus: () => boolean

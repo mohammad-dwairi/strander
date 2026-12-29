@@ -3,17 +3,18 @@
 
 use std::sync::Arc;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use strander_core::foundation::values::Id;
 use strander_core::records::Records;
 use strander_core::terminals::{Cells, Size, Terminals};
 use tauri::ipc::Response;
-use tauri::{Runtime, State, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, NoArguments};
 use crate::commands::code::CodebaseOfProject;
 use crate::commands::error::CommandError;
+use crate::window;
 
 /// The longest text that is typed at once, in bytes. The page sends a longer one in parts.
 const TYPED: usize = 64 * 1024;
@@ -64,6 +65,21 @@ pub struct TerminalInput {
     #[ts(type = "string")]
     id: Id,
     text: String,
+}
+
+/// A program that runs in a terminal of any window.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct RunningProgram {
+    /// The terminal.
+    #[ts(type = "string")]
+    id: Id,
+    /// What the program is called, or null when the system does not tell.
+    program: Option<String>,
+    /// The name of the codebase's folder that the terminal started in, or null for the person's home folder.
+    folder: Option<String>,
+    /// What the title of the other window is that has the terminal, or null when it is in this one.
+    window: Option<String>,
 }
 
 /// Starts the person's shell on a new terminal, or leaves the one that has the id already.
@@ -136,6 +152,43 @@ pub async fn is_terminal_busy(
 ) -> Result<bool, CommandError> {
     let Checked(args) = args;
     Ok(terminals.is_busy(args.id).await?)
+}
+
+/// The programs that run in the terminals of every window, that of the oldest terminal first.
+#[tauri::command]
+pub async fn list_running_programs<R: Runtime>(
+    window: WebviewWindow<R>,
+    terminals: State<'_, Arc<Terminals>>,
+    args: Checked<NoArguments>,
+) -> Result<Vec<RunningProgram>, CommandError> {
+    let Checked(NoArguments {}) = args;
+    let title_of = |label: &str| {
+        let other = window.get_webview_window(label);
+        other
+            .and_then(|other| other.title().ok())
+            .unwrap_or_default()
+    };
+    let running = terminals.running().into_iter();
+    Ok(running
+        .map(|one| RunningProgram {
+            id: one.id,
+            program: one.program,
+            folder: one.folder,
+            window: (one.window != window.label()).then(|| title_of(&one.window)),
+        })
+        .collect())
+}
+
+/// Brings the window of a terminal to the front, and has its page show the terminal. Tells whether it is still open.
+#[tauri::command]
+pub async fn go_to_terminal<R: Runtime>(
+    app: AppHandle<R>,
+    terminals: State<'_, Arc<Terminals>>,
+    args: Checked<OpenTerminal>,
+) -> Result<bool, CommandError> {
+    let Checked(args) = args;
+    let label = terminals.window_of(args.id);
+    Ok(label.is_some_and(|label| window::go_to_terminal(&app, &label, args.id)))
 }
 
 /// Ends a terminal with everything that runs in it.

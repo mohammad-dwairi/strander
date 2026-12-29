@@ -26,7 +26,7 @@ pub(crate) fn bring_to<R: Runtime>(app: &AppHandle<R>, shown: Shown) {
     super::closing::last_window::bring_back(app);
     let windows: Vec<_> = app.webview_windows().into_values().collect();
     let home = match shown {
-        Shown::Agents => None,
+        Shown::Agents | Shown::Terminal { .. } => None,
         Shown::Reminders { .. } | Shown::Home { .. } => best_of(app, windows_only_for(app, None)),
     };
     let Some(window) = home.or_else(|| best_of(app, windows)) else {
@@ -49,6 +49,16 @@ pub(crate) fn go_to<R: Runtime>(
     if workspace.is_none() {
         (app.state::<Windows>()).show(window.label(), Shown::Home { id: item });
     }
+    to_front(&window);
+    true
+}
+
+/// Brings a window to the front and has its page show one of its terminals. Tells whether the window is there.
+pub(crate) fn go_to_terminal<R: Runtime>(app: &AppHandle<R>, label: &str, id: Id) -> bool {
+    let Some(window) = app.get_webview_window(label) else {
+        return false;
+    };
+    app.state::<Windows>().show(label, Shown::Terminal { id });
     to_front(&window);
     true
 }

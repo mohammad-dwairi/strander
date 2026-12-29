@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 
 import { StripeSwitch } from '@app/shell'
+import { useRunning } from '@records/terminal'
 import { useFrameModel } from '../model'
 import styles from './stripe.module.css'
 
@@ -9,6 +10,7 @@ export const LeftStripe: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { left, switchLeft, switchTerminal, switchGit, isTerminalShown, isGitShown } = state.panels
   const { project } = state.records
+  const isRunning = useRunning().data?.some(({ window }) => window === null)
   const hasGit = project && state.code.git.data
   return (
     <div className={styles.stripe}>
@@ -26,7 +28,14 @@ export const LeftStripe: FC = () => {
         <StripeSwitch name="Commit" icon="commit" isOn={left === 'commit'} onPress={() => switchLeft('commit')} />
       )}
       {onScreen.pulls.button(left === 'pull requests', () => switchLeft('pull requests'))}
-      <StripeSwitch name="Terminal" icon="terminal" isOn={isTerminalShown} onPress={switchTerminal} isAtEnd />
+      <StripeSwitch
+        name="Terminal"
+        icon="terminal"
+        isOn={isTerminalShown}
+        onPress={switchTerminal}
+        news={isRunning ? 'a program runs' : undefined}
+        isAtEnd
+      />
       {hasGit && <StripeSwitch name="Git" icon="branch" isOn={isGitShown} onPress={switchGit} />}
     </div>
   )

@@ -28,7 +28,7 @@ use crate::html_pages;
 use crate::no_network;
 
 pub use address::Start;
-pub(crate) use focus::{bring_to, focused, go_to, is_in_front};
+pub(crate) use focus::{bring_to, focused, go_to, go_to_terminal, is_in_front};
 pub use open_windows::{Shown, WindowNews, Windows};
 
 use address::{address_again, app_origin, is_same_origin};
