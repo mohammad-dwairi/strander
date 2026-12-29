@@ -98,7 +98,7 @@ jobs:
             {
               cat notes.md
               printf '\n## Install\n\n'
-              echo 'For a Mac with Apple silicon: open the `.dmg` and drag Strander into Applications.'
+              echo 'For a Mac with Apple silicon and macOS 14 or newer: open the `.dmg` and drag Strander into Applications.'
               echo
               echo 'Apple has not checked the app, so macOS blocks it the first time. Try to open it once, then press **Open Anyway** in System Settings, under Privacy & Security.'
             } > with-install.md

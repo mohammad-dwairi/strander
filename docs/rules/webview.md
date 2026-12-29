@@ -33,7 +33,7 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   `freezePrototype` is on. A `<style>` added while the app runs applies only with the nonce in the page's
   `csp-nonce` tag.
 - Below that policy, `src-tauri/src/no_network` leads whatever the window sends to the network to a server that is not there, because WebKit can connect without a load. It is not there
-  before macOS 14 and under `tauri dev`. Connections to this Mac itself get around it, so nothing relies on it alone.
+  under `tauri dev`. Connections to this Mac itself get around it, so nothing relies on it alone.
 - The capability grants permissions one by one, names the first window and those beside it, `window-*`, and never lists a `remote` address. Tauri's events are
   not granted.
 - The tests in `e2e/` prove the content policy and the lock on navigation in the built app. On macOS the test server

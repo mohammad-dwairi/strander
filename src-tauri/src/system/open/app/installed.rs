@@ -1,6 +1,5 @@
 //! Asks macOS which apps there are.
 
-use objc2::available;
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSBundle, NSString, NSURL};
@@ -11,10 +10,6 @@ use super::InstalledApp;
 /// The apps that open plain text, and those of `known` that are installed: an IDE does not always say that it opens text. None
 /// of them is a browser, which would run what is in a page.
 pub(super) fn apps<'a>(known: impl Iterator<Item = &'a &'a str>) -> Vec<InstalledApp> {
-    // An older system cannot be asked.
-    if !available!(macos = 12.0) {
-        return Vec::new();
-    }
     autoreleasepool(|_| {
         let system = NSWorkspace::sharedWorkspace();
         let mut found = Vec::new();
