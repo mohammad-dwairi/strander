@@ -1,4 +1,4 @@
-import { isLive, type LivePart } from '@components/links'
+import { isPart, type LivePart, type WebForm } from '@components/links'
 import type { Props } from '../elements'
 import { wordsOf } from './words-of'
 
@@ -9,5 +9,11 @@ export const linkAlone = (node: Props<'p'>['node']): LivePart | undefined => {
     return undefined
   }
   const { href } = link.properties
-  return typeof href === 'string' && isLive(href) ? { href, words: wordsOf(link).trim() } : undefined
+  if (typeof href !== 'string') {
+    return undefined
+  }
+  const { dataWeb } = node!.properties
+  const as = dataWeb as WebForm | undefined
+  const part: LivePart = { href, words: wordsOf(link).trim(), ...(as && { as }) }
+  return isPart(part) ? part : undefined
 }

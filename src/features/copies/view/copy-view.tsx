@@ -42,10 +42,13 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
   const ask = live?.ask
   const drawn: Live | undefined = live && {
     ...live,
-    // Nobody can follow a link to Strander in a copy, so it is only its words.
+    // Nobody can follow a link to Strander in a copy, so it is only its words. One of the web says its whole address.
     names: new Map(),
+    openWeb: undefined,
     draw: (part) =>
-      isIn(part.href) ? (
+      part.as ? (
+        live.draw(part)
+      ) : isIn(part.href) ? (
         <CopiedPart
           href={part.href}
           date={date}

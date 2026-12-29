@@ -39,4 +39,4 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
-  page of `gh`. No link in a text opens it.
+  page of `gh`. No link in what GitHub answers opens it. One in an item does by a press, `links.md`.

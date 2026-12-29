@@ -68,6 +68,7 @@ const COMMANDS: &[&str] = &[
     "link_ticket",
     "list_activity",
     "list_activity_during",
+    "open_web_page",
     "read_pulse",
     "list_announcements",
     "list_apps",

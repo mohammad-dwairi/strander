@@ -104,6 +104,7 @@ import type { OpenNow } from './types/open-now'
 import type { OpenTerminal } from './types/open-terminal'
 import type { PageLine } from './types/page-line'
 import type { PageOfGitHub } from './types/page-of-github'
+import type { PageOfWeb } from './types/page-of-web'
 import type { PagePlacing } from './types/page-placing'
 import type { PageToImport } from './types/page-to-import'
 import type { PageToRun } from './types/page-to-run'
@@ -267,7 +268,8 @@ export interface Commands {
   open_attachment: { args: OneAttachment; result: null }
   /** In one of these apps. */
   open_code_file: { args: CodeFileForApp; result: null }
-  /** In the person's browser. */
+  /** In the person's browser, as the two after it. */
+  open_web_page: { args: PageOfWeb; result: null }
   open_gh_page: { args: Record<string, never>; result: null }
   open_on_github: { args: PageOfGitHub; result: null }
   pull_commits: { args: Pull; result: null }
@@ -396,6 +398,7 @@ export const commandNames = Object.keys({
   list_pull_request_files: true,
   open_code_file: true,
   open_gh_page: true,
+  open_web_page: true,
   open_on_github: true,
   read_pull_request: true,
   read_pull_request_file: true,

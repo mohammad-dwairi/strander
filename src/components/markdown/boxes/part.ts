@@ -1,6 +1,7 @@
 import type { PhrasingContent, RootContent } from 'mdast'
 
 import type { IconName } from '@components/controls'
+import type { WebForm } from '@components/links'
 import type { TableLook } from '../table'
 
 /**
@@ -48,4 +49,6 @@ export interface Part {
   readonly steps?: readonly Step[]
   /** What a table is shown as. */
   readonly look?: TableLook
+  /** What a link of the web is shown as. */
+  readonly as?: WebForm
 }

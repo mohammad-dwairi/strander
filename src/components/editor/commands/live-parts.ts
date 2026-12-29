@@ -1,13 +1,13 @@
 import { type Command, NodeSelection, Selection, TextSelection } from 'prosemirror-state'
 
-import { type Form, isLive, isOwn, type LivePart, shownAs } from '@components/links'
+import { type Form, isLive, isOwn, isPart, type LivePart, shownAs, webAddress } from '@components/links'
 import { isTextLine, marks, nodes } from '../schema'
 import { isOnEmptyLine, stepAt } from '../steps'
 import { linkAlone, linkAt, setLink } from './links'
 
 /** Shows something of Strander where the cursor is, or below that block, and goes on writing under it. */
 export const insertLive =
-  ({ href, words }: LivePart): Command =>
+  ({ href, words, as = null }: LivePart): Command =>
   ({ selection, doc, tr }, dispatch) => {
     const { $from, to } = selection
     const step = stepAt($from)
@@ -15,7 +15,7 @@ export const insertLive =
     const depth = step ? 3 : 1
     const end = $from.depth > 0 ? $from.after(depth) : to
     const start = isOnEmptyLine($from) ? $from.before(depth) : end
-    const live = nodes.live.create({ href, words })
+    const live = nodes.live.create({ href, words, as })
     const next = doc.resolve(end).nodeAfter
     const goesOn = !!next && isTextLine(next.type)
     tr.replaceWith(start, end, goesOn ? live : [live, nodes.paragraph.create()])
@@ -29,16 +29,17 @@ export const showAs =
   (form: Exclude<Form, 'link'>): Command =>
   (state, dispatch) => {
     const link = linkAt(state)
-    if (!link || !isOwn(link.href)) {
+    const isWeb = !!webAddress(link?.href)
+    if (!link || !(isWeb || isOwn(link.href))) {
       return false
     }
     const words = state.doc.textBetween(link.from, link.to).trim()
-    const part = { href: shownAs(link.href, form), words }
+    const part: LivePart = { href: shownAs(link.href, form), words, as: isWeb ? 'card' : null }
     if (!linkAlone(state)) {
       return insertLive(part)(state, dispatch)
     }
     const { $from } = state.selection
-    const live = nodes.live.create(part)
+    const live = nodes.live.create({ ...part, title: link.title })
     const { tr } = state
     tr.replaceWith($from.before(), $from.after(), live)
     tr.setSelection(NodeSelection.create(tr.doc, $from.before()))
@@ -64,14 +65,14 @@ const showAsLink =
     return true
   }
 
-/** Gives the live part at a place another address, which can say that it is a link from now on. */
+/** Gives the live part at a place another address, which can say that it is a link from now on. One of the web keeps its own. */
 export const changePart =
-  (at: number, href: string): Command =>
+  (at: number, href: string, form?: Form): Command =>
   (state, dispatch) => {
     if (state.doc.nodeAt(at)?.type !== nodes.live) {
       return false
     }
-    if (!isLive(href)) {
+    if (webAddress(href) ? form === 'link' : !isLive(href)) {
       return showAsLink(at)(state, dispatch)
     }
     dispatch?.(state.tr.setNodeAttribute(at, 'href', href))
@@ -87,8 +88,10 @@ export const replacePart =
       return false
     }
     const text = (words: string, href: string) => state.schema.text(words, href ? [marks.link.create({ href })] : [])
-    const next = isLive(href)
-      ? nodes.live.create({ href, words })
+    // Another page of the web is shown as the one before was.
+    const as = webAddress(href) ? (node.attrs.as as LivePart['as']) : null
+    const next = isPart({ href, as })
+      ? nodes.live.create({ href, words, as })
       : nodes.paragraph.create(null, text(words || (node.attrs.words as string) || 'Link', href))
     dispatch?.(state.tr.replaceWith(at, at + node.nodeSize, next))
     return true

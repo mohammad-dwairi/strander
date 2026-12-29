@@ -8,7 +8,7 @@ export const linkAt = (state: EditorState) => {
   const { $from, from, to, empty } = state.selection
   const { parent } = $from
   const start = $from.start()
-  let found: { from: number; to: number; href: string } | undefined
+  let found: { from: number; to: number; href: string; title: string | null } | undefined
   parent.forEach((node, offset) => {
     const link = marks.link.isInSet(node.marks)
     const at = start + offset
@@ -17,11 +17,11 @@ export const linkAt = (state: EditorState) => {
     if (!link || !isIn) {
       return
     }
-    const href = link.attrs.href as string
+    const { href, title } = link.attrs as { href: string; title: string | null }
     if (found?.href === href && found.to === at) {
       found.to = end
     } else {
-      found ??= { from: at, to: end, href }
+      found ??= { from: at, to: end, href, title }
     }
   })
   return found

@@ -1,7 +1,7 @@
 import type { Root } from 'mdast'
 import type { Node } from 'prosemirror-model'
 
-import { partsOf } from '@components/markdown'
+import { type Part, partsOf } from '@components/markdown'
 import { nodes } from '../../schema'
 import { blockReader, type ReadOptions } from './blocks'
 import { NoPlace, sourceOf } from './source'
@@ -28,7 +28,11 @@ export const open = (text: string, root: Root, options: ReadOptions): Opened => 
   const { end, written, startOfLines } = source
   const { readPart, keep } = blockReader(source, options)
 
-  const top = partsOf(root, text).map((part) => {
+  const parts = partsOf(root, text).flatMap((part): readonly Part[] =>
+    // Nothing is drawn as what it leads to there, so the comment is a block of its own, which stays.
+    part.as && !options.hasLive ? [{ node: part.comment! }, { node: part.node }] : [part]
+  )
+  const top = parts.map((part) => {
     const { node, comment } = part
     const first = comment ?? node
     const source = text.slice(startOfLines(first), end(node))

@@ -2,7 +2,7 @@ import { type FC, type MouseEvent, type ReactNode, use, useState } from 'react'
 
 import { IconButton } from '@components/controls'
 import { LinkMenu } from '@components/editor'
-import { shownAs } from '@components/links'
+import { shownAs, webAddress } from '@components/links'
 import styles from '../live.module.css'
 import { Controls } from './controls'
 
@@ -16,7 +16,7 @@ interface BoxProps {
 }
 
 export const Box: FC<BoxProps> = ({ label, knot, choices, onOpen, children }) => {
-  const { href, words, onChange, onReplace } = use(Controls)
+  const { href, words, as, onChange, onReplace } = use(Controls)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>()
   const canChoose = onChange !== undefined && onReplace !== undefined
   const openMenu = (event: MouseEvent) => {
@@ -61,8 +61,9 @@ export const Box: FC<BoxProps> = ({ label, knot, choices, onOpen, children }) =>
           at={menuAt}
           href={href}
           words={words}
+          as={as ?? undefined}
           onOpen={onOpen}
-          onShow={(form) => onChange(shownAs(href, form))}
+          onShow={(form) => (webAddress(href) ? onChange(href, form) : onChange(shownAs(href, form)))}
           onReplace={onReplace}
           onClose={() => setMenuAt(undefined)}
         >

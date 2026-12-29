@@ -2,6 +2,7 @@ import type { Blockquote, List, ListItem, Paragraph, PhrasingContent, Root, Root
 
 import { lookIn } from '../table'
 import type { Answer, Fold, Note, NoteKind, Part, Step } from './part'
+import { isWebLink, webFormIn } from './web-link'
 
 export const ANSWER = '<!-- answer -->'
 
@@ -108,6 +109,21 @@ const stepsIn = ({ ordered, start, children }: List) => {
   return ordered && (start ?? 1) === 1 && isPlain ? children.map(stepOf) : undefined
 }
 
+/** A link of the web that is shown as something else by the comment above it. */
+const webPart = (comment: RootContent, node?: RootContent): Part | undefined => {
+  const as = comment.type === 'html' ? webFormIn(comment.value) : undefined
+  return node && as && isWebLink(node) ? { node, comment, as } : undefined
+}
+
+/** The blocks in a step of a walkthrough, where of all that a comment can say only a link of the web is something else. */
+export const webPartsOf = (body: readonly RootContent[]): readonly Part[] =>
+  body.flatMap((node, at) => {
+    if (at > 0 && webPart(body[at - 1], node)) {
+      return []
+    }
+    return webPart(node, body[at + 1]) ?? { node }
+  })
+
 /** What a block is by the comment above it, or nothing when that says nothing of it. */
 const signedPart = (comment: RootContent, node?: RootContent): Part | undefined => {
   if (comment.type !== 'html') {
@@ -125,7 +141,7 @@ const signedPart = (comment: RootContent, node?: RootContent): Part | undefined 
     const steps = stepsIn(node)
     return steps && { node, comment, steps }
   }
-  return undefined
+  return webPart(comment, node)
 }
 
 /** The blocks at the top of a text. Only there is something a note or an answer. */

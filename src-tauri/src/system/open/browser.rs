@@ -1,8 +1,9 @@
-//! The pages of GitHub that the person opens in their own browser. The page can ask for one, and never names an address.
+//! What the person opens in their own browser: a page of GitHub, whose address is made here, and the page of the web that a link in a
+//! text of theirs leads to.
 
 use std::io;
 
-use strander_core::foundation::values::GitHubRepository;
+use strander_core::foundation::values::{GitHubRepository, WebAddress};
 
 use super::hand_over;
 
@@ -36,6 +37,15 @@ impl Browser {
             None => format!("https://github.com/{repository}/pulls"),
         };
         (self.0)(&address)
+    }
+
+    /// Shows a page of the web.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the system cannot be asked.
+    pub fn show_page(&self, address: &WebAddress) -> io::Result<bool> {
+        (self.0)(address.as_str())
     }
 
     /// Shows where to get `gh`.

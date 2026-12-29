@@ -1,6 +1,6 @@
 import { type FC, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { type ChosenLink, fileOf, type Live, LiveContext, recordAt } from '@components/links'
+import { type ChosenLink, fileOf, type Live, LiveContext, recordAt, webAddress } from '@components/links'
 import { LinkPicker, nameOfRecord } from '@features/search'
 import type { Codebase } from '@ipc/types/codebase'
 import type { FoundRecord } from '@ipc/types/found-record'
@@ -8,10 +8,12 @@ import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import { codebaseName } from '@records/codebase'
 import type { Writings } from '@records/item'
 import { useAllLookedUp } from '@records/lookup'
+import { useOpenWebPage } from '@records/web-link'
 import { LiveFile } from './file'
 import { Followed } from './followed'
 import { Controls } from './part'
 import { LiveRecord } from './record'
+import { LiveWeb, NotOpened } from './web'
 
 export interface LivePartsProps {
   /** The item whose text it is. */
@@ -38,6 +40,7 @@ export const LiveParts: FC<LivePartsProps> = ({
     readonly href?: string
     readonly end: (link?: ChosenLink) => void
   }>()
+  const { mutate: openWeb, error: notOpened, reset } = useOpenWebPage()
   const ids = asked.map((href) => recordAt(href)!.id)
   const records = useAllLookedUp(workspaceId, ids)
   const now = useRef({ records, asked, onOpen })
@@ -67,7 +70,16 @@ export const LiveParts: FC<LivePartsProps> = ({
           onOpen(record)
         }
       },
-      draw: ({ href, words }, controls) => {
+      openWeb,
+      draw: ({ href, words, as }, controls) => {
+        const address = webAddress(href)
+        if (address) {
+          return (
+            <Controls value={{ ...controls, href, words, as }}>
+              <LiveWeb address={address} />
+            </Controls>
+          )
+        }
         const record = recordAt(href)
         const file = fileOf(href) ?? ''
         return (
@@ -117,11 +129,12 @@ export const LiveParts: FC<LivePartsProps> = ({
           })
         )
     }),
-    [asked, ask, codebases, projectId, records, workspaceId, writings]
+    [asked, ask, codebases, openWeb, projectId, records, workspaceId, writings]
   )
   return (
     <LiveContext value={live}>
       {children}
+      {notOpened && <NotOpened error={notOpened} onClose={reset} />}
       {choice && (
         <LinkPicker
           place={{ workspaceId, projectId, id }}

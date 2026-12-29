@@ -83,6 +83,7 @@ const HAS: &[(&str, Has)] = &[
     ("create_branch", Nothing(HasItsOwnTools)),
     ("create_code_entry", Nothing(HasItsOwnTools)),
     ("delete_code_entry", Nothing(Deletes)),
+    ("open_web_page", Nothing(ReachesTheMac)),
     ("rename_code_entry", Nothing(HasItsOwnTools)),
     ("create_folder", Actions(&["create_folder"])),
     (

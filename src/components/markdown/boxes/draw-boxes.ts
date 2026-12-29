@@ -1,10 +1,10 @@
 import type { List, ListItem, Paragraph, Root, RootContent, Table } from 'mdast'
 
-import { recordAt } from '@components/links'
+import { recordAt, type WebForm } from '@components/links'
 import { answerIn, isDrawn, type TableLook, type TableWords } from '../table'
 import { factIn, isBoldAlone, verdictIn } from './facts'
 import { type Answer, type Note, noteKinds, type Step } from './part'
-import { partsOf, plainWords, UNANSWERED, words } from './parts-of'
+import { partsOf, plainWords, UNANSWERED, webPartsOf, words } from './parts-of'
 
 /** An element of its own among those that Markdown makes. */
 const element = (hName: string, hProperties: Readonly<Record<string, string>>, children: readonly unknown[]) =>
@@ -148,18 +148,25 @@ const drawnTable = (table: Table, look: TableLook) => {
   return element('figure', { dataLook: look, dataWords: JSON.stringify(words) }, [table])
 }
 
+/** A paragraph that says what the link in it is drawn as. */
+const drawnWebLink = (node: RootContent, as: WebForm) =>
+  ({ ...node, data: { hProperties: { dataWeb: as } } }) as unknown as RootContent
+
 const drawnSteps = (steps: readonly Step[]) =>
   element(
     'ol',
     { dataSteps: '' },
     steps.map(({ title, body }) =>
-      element('li', {}, [...(title.length > 0 ? [element('div', { dataTitle: '' }, title)] : []), ...body])
+      element('li', {}, [
+        ...(title.length > 0 ? [element('div', { dataTitle: '' }, title)] : []),
+        ...webPartsOf(body).map(({ node, as }) => (as ? drawnWebLink(node, as) : node))
+      ])
     )
   )
 
 /** Puts the notes, the answers, the walkthroughs and the looks of the tables of a text into its tree as what they are drawn with. */
 export const drawBoxes = (tree: Root, text: string) => {
-  tree.children = partsOf(tree, text).map(({ node, note, answer, steps, look }) => {
+  tree.children = partsOf(tree, text).map(({ node, note, answer, steps, look, as }) => {
     if (note) {
       return drawnNote(note)
     }
@@ -168,6 +175,9 @@ export const drawBoxes = (tree: Root, text: string) => {
     }
     if (steps) {
       return drawnSteps(steps)
+    }
+    if (as) {
+      return drawnWebLink(node, as)
     }
     return look ? drawnTable(node as Table, look) : node
   }) as RootContent[]

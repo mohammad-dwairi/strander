@@ -45,6 +45,7 @@ const reasons: Record<string, string> = {
   'comment.not-found': 'This comment does not exist any more.',
   'comment.changed': 'This comment changed after you opened it. Try again to keep what you wrote here.',
   'comment.too-many': 'An item has 1000 comments at most.',
+  'web.no-browser': 'No app on your Mac opened this page. Copy the link instead.',
   'page.unreadable': 'Strander could not read this file. Choose another one.',
   'page.too-large': 'A page can have 300,000 characters at most. Pictures inside the file count too.',
   'page.no-text': 'This file has no text that Strander can read. Save it as HTML in UTF-8, then try again.',
