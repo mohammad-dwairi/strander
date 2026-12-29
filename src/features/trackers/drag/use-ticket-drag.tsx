@@ -1,30 +1,14 @@
 import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { track } from '@features/canvas'
-import styles from './use-ticket-drag.module.css'
+import { DragOver } from './drag-over'
+import { createShownDrag } from './shown-drag'
 
 export interface TicketDragOptions {
   /** Whether a drop there would change anything. Where it would not, none is offered. */
   readonly canDrop: (id: string, targetId: string, at: number) => boolean
   /** Puts a ticket into a target, with `at` others before it. */
   readonly onDrop: (id: string, targetId: string, at: number) => void
-}
-
-/** A box on the screen. */
-interface Box {
-  readonly left: number
-  readonly top: number
-  readonly width: number
-  readonly height: number
-}
-
-interface Drag {
-  readonly name: string
-  readonly x: number
-  readonly y: number
-  /** The target under the pointer, and the line where the ticket goes in it. */
-  readonly target?: Box
-  readonly line?: Omit<Box, 'height'>
 }
 
 /** How near to an edge of what scrolls the pointer moves it, and how far at each frame, in pixels. */
@@ -37,7 +21,8 @@ const SCROLL = 12
  * The events are those of the pointer and not of the browser's drag and drop, which the window refuses.
  */
 export const useTicketDrag = (options: TicketDragOptions) => {
-  const [drag, setDrag] = useState<Drag>()
+  // Not a state of the view: the pointer moves many times a second, and only what is drawn over the page follows it.
+  const [shown] = useState(createShownDrag)
   const latest = useRef(options)
   useLayoutEffect(() => {
     latest.current = options
@@ -64,7 +49,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
       const found = placeAt(at, id, scroller)
       const isOffered = found && latest.current.canDrop(id, found.targetId, found.at)
       place = isOffered ? found : undefined
-      setDrag({ name, ...at, ...(isOffered && found) })
+      shown.set({ name, ...at, ...(isOffered && found) })
     }
     const scroll = () => {
       if (!at) {
@@ -79,7 +64,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
       at = undefined
       giveUp.current = undefined
       delete card.dataset.dragged
-      setDrag(undefined)
+      shown.set(undefined)
     }
     giveUp.current = end
     track(down, {
@@ -102,15 +87,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
     })
   }
 
-  const over: ReactNode = drag && (
-    <div aria-hidden className={styles.over}>
-      {drag.target && <div className={styles.target} style={drag.target} />}
-      {drag.line && <div className={styles.line} style={drag.line} />}
-      <div className={styles.name} style={{ left: drag.x, top: drag.y }}>
-        {drag.name}
-      </div>
-    </div>
-  )
+  const over: ReactNode = <DragOver shown={shown} />
 
   return {
     onPointerDown,
