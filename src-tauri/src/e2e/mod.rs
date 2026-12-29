@@ -17,6 +17,8 @@ use crate::system::trash::Trash;
 const FILES: &str = "/tmp/strander-e2e-files";
 const CODEBASE: &str = "/tmp/strander-e2e-codebase";
 const GH: &str = "/tmp/strander-e2e-gh/gh";
+/// Where the address is that a browser would have opened.
+const BROWSER: &str = "/tmp/strander-e2e-browser";
 const TRASH: &str = "/tmp/strander-e2e-trash";
 /// Where the notifications are that would have been drawn.
 const NOTIFICATIONS: &str = "/tmp/strander-e2e-notifications.json";
@@ -35,7 +37,9 @@ pub(crate) fn stand_in<R: Runtime>(
     }));
     app.manage(files());
     app.manage(FileOpener::new(|file| Ok(file.is_file())));
-    app.manage(Browser::new(|_| Ok(true)));
+    app.manage(Browser::new(|address| {
+        std::fs::write(BROWSER, address).map(|()| true)
+    }));
     app.manage(apps());
     app.manage(Trash::new(set_aside));
     let drawn = Drawn::new(NotificationStanding::Undecided).written_to(NOTIFICATIONS);

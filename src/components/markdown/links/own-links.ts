@@ -37,7 +37,7 @@ export const ownLinksIn = (tree: Root) => {
       continue
     }
     const link = node.tagName === 'p' ? linkAlone(node) : undefined
-    if (link) {
+    if (link && isOwn(link.href)) {
       add(alone, node, link)
     } else {
       visit(node)

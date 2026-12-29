@@ -112,6 +112,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         content::items::move_item,
         content::items::read_item,
         content::items::unlink_items,
+        content::web_links::open_web_page,
         home::announcements::change_announcement,
         home::announcements::create_announcement,
         home::announcements::delete_announcement,

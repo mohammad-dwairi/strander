@@ -7,15 +7,16 @@ import { useIsCompact } from './use-is-compact'
 
 export interface PartProps {
   readonly icon: ReactNode
-  /** The name of the colour that its strand has in the cable. */
-  readonly knot: string
+  /** The name of the colour that its strand has in the cable. What is not of Strander has none. */
+  readonly knot?: string
   /** The name of a ticket, before its title. */
   readonly name?: string
   readonly title: string
   readonly fact?: ReactNode
   /** What can be chosen of what it shows, as a section of its menu. */
   readonly choices?: ReactNode
-  readonly onOpen: () => void
+  /** Nothing where nobody can press it. */
+  readonly onOpen?: () => void
   readonly children?: ReactNode
 }
 
@@ -31,10 +32,14 @@ export const Part: FC<PartProps> = ({ icon, knot, name, title, fact, choices, on
         <>
           <div className={styles.head}>
             {icon}
-            <Button className={styles.name} onPress={onOpen}>
-              {name && <span className={styles.key}>{name}</span>}
-              {title}
-            </Button>
+            {onOpen ? (
+              <Button className={styles.name} onPress={onOpen}>
+                {name && <span className={styles.key}>{name}</span>}
+                {title}
+              </Button>
+            ) : (
+              <span className={styles.unpressed}>{title}</span>
+            )}
             <span className={styles.fact}>{fact}</span>
             {options}
           </div>

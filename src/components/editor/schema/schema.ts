@@ -119,7 +119,7 @@ export const schema = new Schema({
     },
     /** A link that stands alone in its paragraph, and is drawn as what it leads to. */
     live: {
-      attrs: { href: {}, words: { default: '' }, title: { default: null } },
+      attrs: { href: {}, words: { default: '' }, title: { default: null }, as: { default: null } },
       group: 'block',
       atom: true,
       toDOM: () => ['div']

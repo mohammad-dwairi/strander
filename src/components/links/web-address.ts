@@ -15,6 +15,22 @@ export const webAddress = (written = ''): string | undefined => {
   }
 }
 
+/** The site of a web address, without what a reader does not need. */
+export const siteOf = (address: string) => new URL(address).host.replace(/^www\./, '')
+
+/** Whether words say a web address in full. */
+const says = (words: string, address: string) => {
+  const plain = (text: string) => text.replace(/^https?:\/\//i, '').replace(/\/$/, '')
+  return plain(words) === plain(address)
+}
+
+/** What is told of a link of the web after its words: the site that it leads to, when they do not say it. */
+export const noteOfWeb = (words: string, address: string) => (says(words, address) ? '' : ` (${siteOf(address)})`)
+
+/** The words of a link of the web, or nothing when they are only its address. */
+export const ownWords = (words: string, address: string) =>
+  says(words, address) ? undefined : words.trim() || undefined
+
 /** The address that a person typed, who rarely types its scheme, or nothing for other words. */
 export const typedAddress = (typed: string): string | undefined => {
   const isWhole = /^https?:\/\//i.test(typed)

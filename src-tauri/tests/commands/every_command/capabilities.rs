@@ -122,6 +122,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-open-gh-page",
         "allow-open-on-github",
         "allow-open-terminal",
+        "allow-open-web-page",
         "allow-open-window",
         "allow-place-page",
         "allow-print-copy",

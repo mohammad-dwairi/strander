@@ -54,7 +54,7 @@ export const Drawn = memo(({ drawing, place, view, level }: DrawnProps) => {
     return <Icon name={drawing.icon} />
   }
   return live?.draw(drawing, {
-    onChange: (href) => view && atPart(view, place, (at) => changePart(at, href)),
+    onChange: (href, form) => view && atPart(view, place, (at) => changePart(at, href, form)),
     onReplace: () =>
       void live.choose(drawing.href).then((link) => {
         if (link && view && !view.isDestroyed) {

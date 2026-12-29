@@ -11,6 +11,7 @@ import {
   type Live,
   noteOf,
   noteOfRecord,
+  noteOfWeb,
   recordAt,
   webAddress
 } from '@components/links'
@@ -100,6 +101,12 @@ const toldOf = ({ href, words }: LinkInText, files?: FileLinks, live?: Live) => 
     return { text: noteOfRecord(words, name), opens: name && { 'data-record': href, title: openWords(name) } }
   }
   const address = webAddress(href)
+  if (address && live?.openWeb) {
+    return {
+      text: noteOfWeb(words, address),
+      opens: { 'data-web': address, title: openWords(`${address} in your browser`) }
+    }
+  }
   return { text: address && address !== words && address !== `${words}/` ? ` (${address})` : '' }
 }
 
@@ -122,7 +129,7 @@ const draw = (doc: Node, files?: FileLinks, live?: Live) => {
     if (text) {
       shown.push(Decoration.widget(to, () => addressOf(text), { side: 1, marks: [], key: text, ignoreSelection: true }))
     }
-    if (live && isOwn(href)) {
+    if (live && (isOwn(href) || webAddress(href))) {
       shown.push(
         Decoration.widget(to, optionsButton, {
           side: 2,
@@ -141,13 +148,20 @@ const draw = (doc: Node, files?: FileLinks, live?: Live) => {
 /** The addresses of the records that the links of a text lead to. */
 export const linkedRecords = (doc: Node) => linksIn(doc).flatMap(({ href }) => (recordAt(href) ? [href] : []))
 
-/** Shows the file or the record of the link that the cursor is in. */
+/** Shows the file or the record of the link that the cursor is in, or opens its page of the web in the browser. */
 export const openLink: Command = (state, dispatch) => {
   const href = linkAt(state)?.href
   const live = liveIn(state)
   if (href && live?.names.get(href)) {
     if (dispatch) {
       live.open(href)
+    }
+    return true
+  }
+  const address = webAddress(href)
+  if (address && live?.openWeb) {
+    if (dispatch) {
+      live.openWeb(address)
     }
     return true
   }
@@ -162,7 +176,7 @@ export const openLink: Command = (state, dispatch) => {
   return true
 }
 
-/** Says where links lead. One to a file of the code or to a record opens it when it is pressed, and no other leads anywhere. */
+/** Says where links lead, and opens that when the person presses one. */
 export const links = new Plugin<Links>({
   key: linksKey,
   state: {
@@ -180,15 +194,17 @@ export const links = new Plugin<Links>({
     decorations: (state) => linksKey.getState(state)?.shown,
     handleClick: (view, _, event) => {
       const isPlain = event.button === 0 && !event.shiftKey
-      const { file, line, record } =
-        (event.target as Element).closest<HTMLElement>('[data-file], [data-record]')?.dataset ?? {}
-      if (!isPlain || !(file || record)) {
+      const { file, line, record, web } =
+        (event.target as Element).closest<HTMLElement>('[data-file], [data-record], [data-web]')?.dataset ?? {}
+      if (!isPlain || !(file || record || web)) {
         return false
       }
       if (file) {
         filesOf(view.state)?.open(file, Number(line) || undefined)
+      } else if (record) {
+        liveIn(view.state)?.open(record)
       } else {
-        liveIn(view.state)?.open(record!)
+        liveIn(view.state)?.openWeb?.(web!)
       }
       return true
     }

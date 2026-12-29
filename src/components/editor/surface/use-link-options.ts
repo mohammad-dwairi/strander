@@ -2,7 +2,7 @@ import { type EditorState, NodeSelection, TextSelection } from 'prosemirror-stat
 import type { EditorView } from 'prosemirror-view'
 import { type KeyboardEvent, type MouseEvent, useState } from 'react'
 
-import { isOwn } from '@components/links'
+import { isOwn, webAddress } from '@components/links'
 import { linkAt } from '../commands'
 import { cellAt } from '../table'
 
@@ -29,7 +29,8 @@ export const useLinkOptions = (view: EditorView | undefined, state: EditorState,
       return
     }
     const { selection } = view.state
-    const isInLink = hasLive && isOwn(linkAt(view.state)?.href)
+    const href = linkAt(view.state)?.href
+    const isInLink = hasLive && (isOwn(href) || !!webAddress(href))
     if (cellAt(selection.$from) && !isInLink) {
       event.preventDefault()
       event.currentTarget.querySelector<HTMLElement>('[data-text-menu] button')?.click()

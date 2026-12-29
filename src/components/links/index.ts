@@ -16,11 +16,13 @@ export {
   formOf,
   isLive,
   isOwn,
+  isPart,
   type Live,
   LiveContext,
   type LiveControls,
   type LivePart,
-  shownAs
+  shownAs,
+  type WebForm
 } from './live'
 export { noteOfRecord, recordAddress, recordAt, type RecordKind } from './record-links'
-export { typedAddress, webAddress } from './web-address'
+export { noteOfWeb, ownWords, siteOf, typedAddress, webAddress } from './web-address'

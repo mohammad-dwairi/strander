@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formOf, isLive, shownAs } from '../live'
+import { formOf, isLive, isPart, shownAs } from '../live'
 
 const item = 'strander://item/0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f'
 
@@ -32,5 +32,12 @@ describe('a link that stays a link', () => {
   it('should leave every other address as it is', () => {
     expect(shownAs('https://web.invalid/', 'link')).toBe('https://web.invalid/')
     expect(isLive('https://web.invalid/')).toBe(false)
+  })
+
+  it('should be drawn as a page of the web only with a form beside it', () => {
+    expect(isPart({ href: 'https://web.invalid/' })).toBe(false)
+    expect(isPart({ href: 'https://web.invalid/', as: 'card' })).toBe(true)
+    expect(isPart({ href: 'https://a@web.invalid/', as: 'card' })).toBe(false)
+    expect(isPart({ href: item })).toBe(true)
   })
 })

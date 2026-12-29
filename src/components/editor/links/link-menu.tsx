@@ -2,7 +2,7 @@ import type { FC, ReactNode } from 'react'
 
 import { copyLink } from '@components/clipboard'
 import { ContextMenu, Icon, MenuItem, MenuLine, MenuSection } from '@components/controls'
-import { type Form, formOf, recordAt, shownAs } from '@components/links'
+import { type Form, formOf, recordAt, shownAs, webAddress } from '@components/links'
 
 export interface LinkMenuProps {
   /** Where its corner is, in the window. */
@@ -11,6 +11,8 @@ export interface LinkMenuProps {
   readonly href: string
   /** What it says. */
   readonly words: string
+  /** What a link of the web is shown as now, which its address does not say. */
+  readonly as?: Form
   /** Whether other words stand around the link, which stays there then: what it leads to is shown below them. */
   readonly isInText?: boolean
   /** Nothing while it leads nowhere. */
@@ -30,11 +32,12 @@ const forms = [
   { form: 'link', name: 'Link', icon: 'text' }
 ] as const
 
-/** What can be done with a link to something of Strander: to open it, and how it is shown in the text. */
+/** What can be done with a link: to open it, and how it is shown in the text. */
 export const LinkMenu: FC<LinkMenuProps> = ({
   at,
   href,
   words,
+  as = 'link',
   isInText = false,
   onOpen,
   onShow,
@@ -44,12 +47,19 @@ export const LinkMenu: FC<LinkMenuProps> = ({
 }) => {
   // There is no more of a ticket to see than its card.
   const isOfTicket = recordAt(href)?.kind === 'ticket'
-  const offered = forms.filter(({ form }) => !(isInText && form === 'link') && !(isOfTicket && form === 'whole'))
-  const now = formOf(href)
+  const isWeb = webAddress(href) !== undefined
+  const hasPreview = !isOfTicket && !isWeb
+  const offered = forms.filter(({ form }) => !(isInText && form === 'link') && (hasPreview || form !== 'whole'))
+  const now = isWeb ? as : formOf(href)
   const form = isOfTicket && now === 'whole' ? 'card' : now
   return (
     <ContextMenu label="Link options" at={at} onClose={onClose}>
-      <MenuItem icon={<Icon name="open" />} name="Open" isDisabled={!onOpen} onAction={onOpen} />
+      <MenuItem
+        icon={<Icon name="open" />}
+        name={isWeb ? 'Open in browser' : 'Open'}
+        isDisabled={!onOpen}
+        onAction={onOpen}
+      />
       <MenuItem icon={<Icon name="pencil" />} name="Change…" onAction={onReplace} />
       <MenuItem icon={<Icon name="copy" />} name="Copy link" onAction={() => copyLink(words, shownAs(href, 'whole'))} />
       {onShow && (

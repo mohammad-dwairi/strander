@@ -25,6 +25,7 @@ time = { version = "0.3", features = ["formatting", "macros", "parsing", "serde-
 tokio = { version = "1", features = ["io-util", "process", "rt", "sync", "time"] }
 # Without the feature every build warns of `try_from`, which does not change the shape of a type.
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
+url = "2.5"
 uuid = { version = "1", features = ["serde", "v7"] }
 
 [dev-dependencies]
