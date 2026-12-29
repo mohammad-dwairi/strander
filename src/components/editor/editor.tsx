@@ -20,6 +20,8 @@ export interface EditorProps {
   readonly keepsLines?: boolean
   /** Whether it can be presented, so that a person may say where a new screen starts. */
   readonly hasScreens?: boolean
+  /** Whether it offers what a document can start with, while nothing is written in it. */
+  readonly hasTemplates?: boolean
   /** Whether it is all of the page, so that a press anywhere below it goes on writing. */
   readonly isPage?: boolean
   /** Whether it is in a small box that can be zoomed: there it has no handles beside its blocks, only their keys. */

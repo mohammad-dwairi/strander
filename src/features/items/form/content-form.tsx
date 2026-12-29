@@ -31,6 +31,7 @@ export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isIn
       maxLength={50_000}
       keepsLines={isScratch}
       hasScreens={!isScratch}
+      hasTemplates={!isScratch && !isInCard}
       isPage={!isInCard}
       isInCard={isInCard}
       autoFocus={wasBlank || isScratch || isInCard}
