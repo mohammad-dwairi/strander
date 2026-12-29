@@ -96,6 +96,28 @@ describe('the page of a workspace in the built app', () => {
     await picture('workspace-page')
   })
 
+  it('should keep every part in its column in the smallest window, with both panels beside it', async () => {
+    const { width, height } = await browser.getWindowSize()
+    await browser.setWindowSize(960, 600)
+    await browser.waitUntil(async () => (await browser.execute(() => window.innerWidth)) <= 960)
+    await expect($(`section[aria-label='${workspace}']`)).toBeDisplayed()
+    await expect($('section[aria-label=Activity]')).toBeDisplayed()
+
+    const [column, ...parts] = await browser.execute(
+      (names) =>
+        ['[role=listbox][aria-label=Projects]', ...names.map((name) => `section[aria-label='${name}']`)].map(
+          (one) => document.querySelector(`main ${one}`)!.getBoundingClientRect().right
+        ),
+      ['Activity by day', 'Tickets finished', 'Sprint 1 of Checkout']
+    )
+    await part('Tickets finished').scrollIntoView({ block: 'center' })
+    await picture('workspace-page-narrow')
+    await browser.setWindowSize(width, height)
+    for (const right of parts) {
+      expect(right).toBeLessThanOrEqual(column + 0.5)
+    }
+  })
+
   it('should show what was done on a day at the right, until the person wants all of it', async () => {
     const panel = () => $('section[aria-label=Activity]')
     await part('Activity by day').$('[role=option]:not([aria-disabled=true])').click()
