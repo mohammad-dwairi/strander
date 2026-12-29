@@ -10,34 +10,20 @@ paths:
 
 # AI apps
 
-- **AI apps**, such as Claude Code, use Strander through its helper, which is a part of its own: `crates/agents`, `crates/mcp`, two files
-  of commands and `features/agents/`. Nothing else depends on it but by `features/agents/work/`, with which a view shows what an app does to its record. A new
-  thing that an app can do is an action in `crates/agents`, and never a command. An app can read what the person sees, and do what they can do
-  by hand. Left out are deletions, workspaces, the settings, which folders and files Strander reaches, and code, Git and terminals, for which it has its own
-  tools. `src-tauri/tests/commands/every_command/agents_in_step.rs` has each command with the action that does the same, or why there is none, and a new command fails
-  there until somebody says it. An app says whether it means a project or the workspace itself, because the oldest workspaces
-  have the id of their first project. It deletes nothing but what it made itself, by undoing
-  that. It undoes its own changes alone, and none that somebody built on since. It names the revision that it read, so it never writes over what is newer. Of code it is only told where it is.
-- **An app and Personal**: to allow an app opens every workspace to it but Personal, which the person opens to each app by itself, `uses_personal` in `access/`.
-  An action of an app without it gets `Records::without_personal`, which knows nothing of Personal, so no action has to think of it. What is asked of Personal by its id is answered as if it were not
-  there, and a list says that it is left out. `crates/mcp/tests/connection/personal_workspace.rs` asks every action for every id there is in it: a new action goes into that test.
-- **An app knows its project from the start**, `actions/beginning/`: the helper says in which folder the app was started, and Strander answers with the
-  project of that codebase, also for a worktree of it, and an overview: its goal, what is announced, the trackers, what is under way and next, and what is written.
-  It is paid for in every session, so all that the helper says stays below the 4,096 characters that Claude Code takes, and it says what was left out. When
-  no project has the folder, or several have it, the app is told that and nothing of a project. `get_context` is what the person has on screen, which can be another project.
-  The first 512 characters say when to look in Strander, because Codex counts on no more of them. What only one kind of action needs stands with that action.
-- **An app and a pull request**: it reads the one that the person has on screen and no other, `actions/pull_requests/`, and drafts comments in the review of the
-  person, under its own name. It says nothing on GitHub: only the person sends a review, says what it comes to and writes its summary. A draft that GitHub would
-  refuse is refused at once, because it would keep the whole review from being sent.
-- **What an app does is what it said to Strander**, and Strander never looks into another program or its settings. It is at work, asks, or finished
-  because it said so, and is quiet when nothing was heard of it for two minutes. Marks of what it wrote stay while it is at work.
-- **Several agents** of one app can work at once, by a connection each or by one that they share, where each gives its name with every action:
-  what "Claude Code (Tester)" did is under that name. One takes a ticket before it works on it, and only one gets it, `claims/`. Who has what is
-  kept nowhere: it ends with the connection, and the column stays. A tracker is read whole, in parts that say what is left, or only what changed.
-- **A skill** is a folder in `crates/mcp/skills` with a `SKILL.md`, which tells an AI app how to do one kind of work with the actions. It is built
-  into the helper, so it is always the one of this Strander. A test fails when it names an action or a field that is not there. An app that knows
-  no skills gets the same texts from `read_guide`, the one tool that the helper answers by itself: it says nothing of the person, so no approval is needed. These are Strander's own.
-  A feature that an app has to know how to use brings its guide with it, in the skill of its area rather than in a new one.
+- **An app can read what the person sees, and do what they can do by hand.** Left out are deletions, workspaces, the settings, which folders and files Strander
+  reaches, and code, Git and terminals, for which it has its own tools. A new thing that an app can do is an action in `crates/agents`, and never a command.
+- **It deletes nothing but what it made itself**, by undoing that. It undoes its own changes alone, and none that somebody built on since. It names the revision
+  that it read, so it never writes over what is newer.
+- **Nothing depends on this part** but by `features/agents/work/`, with which a view shows what an app does to its record.
+- **An app says whether it means a project or the workspace itself**, because the oldest workspaces have the id of their first project.
+- **To allow an app opens every workspace to it but Personal**, which the person opens to each app by itself. A new action goes into
+  `crates/mcp/tests/connection/personal_workspace.rs`, which asks it for every id there is in Personal.
+- **What the helper says at the start is paid for in every session.** It stays below the 4,096 characters that Claude Code takes, and says what was left out. Its
+  first 512 say when to look in Strander, because Codex counts on no more. What only one kind of action needs stands with that action.
+- **On GitHub an app says nothing.** It reads the pull request that the person has on screen and no other, and drafts comments under its own name. Only the
+  person sends a review, says what it comes to and writes its summary.
+- **What an app does is what it said to Strander**, which never looks into another program or its settings.
+- **A feature that an app has to know how to use** brings its guide with it, in the skill of its area rather than in a new one.
 
 ## Security
 
