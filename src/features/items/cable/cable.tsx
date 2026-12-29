@@ -1,4 +1,4 @@
-import { type FC, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type FC, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import styles from './cable.module.css'
 import { strandsOf } from './strands'
@@ -28,11 +28,18 @@ const knotsIn = (around: HTMLElement): readonly Knot[] => {
   })
 }
 
+/** How far before its end a strand begins to have its colour, and has all of it. */
+const COLOURING = [120, 14]
+
+/** The brighter colour that strands have, or else that of what it leads to, such as of a project. */
+const colourOf = ({ colour }: Knot) => `var(--strand-${colour}, var(--${colour}))`
+
 /**
  * The cable down the side of a document, for one that has it: a strand for each thing that the document
- * shows, in the colour of its kind, which goes to where that stands. It says nothing that the text does not.
+ * shows, which goes to where that stands and gets the colour of its kind there. It says nothing that the text does not.
  */
 export const Cable: FC = () => {
+  const id = useId()
   const svg = useRef<SVGSVGElement>(null)
   const [knots, setKnots] = useState<readonly Knot[]>([])
   const [lit, setLit] = useState(-1)
@@ -81,12 +88,31 @@ export const Cable: FC = () => {
   const strands = useMemo(() => strandsOf(knots.map(({ y }) => y)), [knots])
   return (
     <svg ref={svg} aria-hidden data-cable className={styles.cable}>
-      {strands.map(({ strand, d, isBehind }, at) => (
-        <g key={at} data-behind={isBehind || undefined} data-dim={(lit >= 0 && lit !== strand) || undefined}>
-          {!isBehind && <path d={d} className={styles.edge} />}
-          <path d={d} style={{ stroke: `var(--${knots[strand].colour})` }} />
-        </g>
-      ))}
+      <defs>
+        {knots.map((knot, strand) => (
+          <linearGradient
+            key={strand}
+            id={`${id}${strand}`}
+            gradientUnits="userSpaceOnUse"
+            x1={0}
+            y1={knot.y - COLOURING[0]}
+            x2={0}
+            y2={knot.y - COLOURING[1]}
+          >
+            <stop offset={0} stopOpacity={0} style={{ stopColor: colourOf(knot) }} />
+            <stop offset={1} style={{ stopColor: colourOf(knot) }} />
+          </linearGradient>
+        ))}
+      </defs>
+      <g data-dim={lit in knots || undefined} className={styles.all}>
+        {strands.map((d, strand) => (
+          <g key={strand}>
+            <path d={d} className={styles.quiet} />
+            <path d={d} data-strand stroke={`url(#${id}${strand})`} />
+          </g>
+        ))}
+      </g>
+      {lit in knots && <path d={strands[lit]} style={{ stroke: colourOf(knots[lit]) }} />}
     </svg>
   )
 }

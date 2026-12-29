@@ -9,15 +9,11 @@ paths:
 
 # The terminal
 
-- **The terminal** is at the bottom of the window, where it takes turns with Git, under everything between the strips, as in IntelliJ. ⌥F12 or its switch
-  shows it, and ⌥F12 in it hides it. `records/terminal/terminals.ts` holds the terminals above every view: what runs in
-  one goes on while they are hidden, in another project and in another workspace. Each one runs the person's own login
-  shell, in the folder of the codebase that is open in the project on screen, and else in their home folder. A terminal closes when its shell ends, and the last one takes the panel with it. Its
-  name is the person's to change, from the menu of its tab or with ⇧F6 on it, and a program never changes it. Strander asks
-  before it ends a program: in the window when a tab is closed, and in a dialog of the system at every quit on a Mac, `window/closing/quit`, which names what runs. A shell that waits at its prompt ends without a question. To close the last window ends none, and one of several ends its own. No launch opens one, so the page does not keep whether they are shown.
-- **The page asks for what a terminal wrote**, `read_terminal`, and asks again once it has drawn it. So a program that writes
-  without end waits for the page, and nothing piles up. What is typed is sent one command after another, because two at
-  once can come in either order.
+- **What runs in a terminal goes on** while it is hidden, in another project and in another workspace, so the terminals are held above every view.
+- **Strander asks before it ends a program**, and not for a shell that waits at its prompt. To close the last window ends none, and one of several ends its own.
+- **No launch opens a terminal.** A program never changes the name of one: that is the person's.
+- **The page asks for what a terminal wrote**, and asks again once it has drawn it. So a program that writes without end waits for the page, and nothing piles up. What is
+  typed is sent one command after another, because two at once can come in either order.
 
 ## Security
 

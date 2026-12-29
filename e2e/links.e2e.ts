@@ -196,8 +196,8 @@ describe('what a document leads to in the built app', () => {
       browser.execute(() => {
         const cable = document.querySelector('svg[data-cable]')!
         const { top } = cable.getBoundingClientRect()
-        const ends = [...cable.querySelectorAll('path[style]')]
-          .map((path) => / 66 (\S+)$/.exec(path.getAttribute('d')!)?.[1])
+        const ends = [...cable.querySelectorAll('path[data-strand]')]
+          .map((path) => / 76 (\S+)$/.exec(path.getAttribute('d')!)?.[1])
           .flatMap((y) => (y === undefined ? [] : [Number(y)]))
           .sort((one, other) => one - other)
         const cards = [...document.querySelectorAll('main [data-knot]')]

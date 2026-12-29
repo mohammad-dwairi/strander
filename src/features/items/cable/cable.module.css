@@ -5,33 +5,25 @@
   height: 100%;
   overflow: hidden;
   fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 5.5px;
+  stroke-width: 1.75px;
   pointer-events: none;
 }
 
-/* What is in front of another strand has an edge of the ground around it, which tells the two apart. */
-.edge {
-  stroke: var(--bg-panel);
-  stroke-linecap: butt;
-  stroke-width: 8.5px;
+.quiet {
+  stroke: var(--strand);
 }
 
-.cable > g > path:last-child {
+/* They get faint as one, so that none is seen through another where two part. */
+.all {
   transition: opacity 0.15s;
 }
 
-.cable > [data-behind] > path {
-  opacity: 0.55;
-}
-
-.cable > [data-dim] > path:last-child {
-  opacity: 0.3;
+.all[data-dim] {
+  opacity: 0.35;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cable > g > path:last-child {
+  .all {
     transition: none;
   }
 }

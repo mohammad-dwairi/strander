@@ -11,22 +11,15 @@ paths:
 
 # GitHub
 
-- **Pull requests** are in the fourth panel at the left, `features/github/`, and the open one has a tab, `#128`, with what was said, its
-  commits and its files. Strander reads them, and writes a review and a new one alone. It asks GitHub with `gh`, the person's own command-line tool, so it holds no key, and the panel says
-  how to install it and to sign in where that is missing. A codebase names where they are by its remotes: the first one on github.com, `upstream` before
-  `origin`, because in a fork they are there. It is off until the person turns it on for a codebase, `pull_requests_of`, which keeps the repository and
-  not a yes: once the remote leads to another one it is off again.
-- **A review** is written in the diff of a pull request, on a line or on several, and stays in Strander's database until the person sends it,
-  `records/code/review/`. So it is there offline and at the next launch, and nobody else sees it. "Send review…" says what it comes to, and sends
-  all of it as one: a comment, an approval or a request for changes. GitHub takes comments on the lines of a hunk alone, so nothing else offers
-  one, and one commit in a review: what was written on an older commit goes before, in a review of its own. What GitHub refuses stays here with
-  the reason. When the connection broke off, Strander says that it does not know, and never sends again by itself.
-- **A new pull request** is of the branch that is checked out, `code/github/creating/` and `features/github/creating/`. "Create pull request…" is offered after a push, in the menu of the branch, in the panel "Git" and
-  in "Pull requests". The core proposes its title and its text out of the commits, with the repository's own template, and the page the item whose key the branch names, such as `pay-12-faster`: it is linked once
-  the pull request is there, and Strander writes nothing of it to GitHub. The person changes all of it and says whether it is a draft. A branch that is not on GitHub is pushed first, by them. What they typed
-  stays until it is created or the app ends. When the connection broke off, Strander says that it does not know, and never creates one again by itself.
-- **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was
-  read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
+- **GitHub is asked with `gh`**, the person's own command-line tool, so Strander holds no key.
+- **It is off until the person turns it on for a codebase**, which keeps the repository and not a yes: once the remote leads to another one it is off again. Of the remotes
+  `upstream` goes before `origin`, because in a fork the pull requests are there.
+- **GitHub is asked once a minute** while something of it is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was read last
+  stays when it cannot be asked, with the reason.
+- **A review stays in Strander's database until the person sends it**, also offline and at the next launch. GitHub takes comments on the lines of a hunk alone, and one
+  commit in a review. What it refuses stays here with the reason.
+- **A branch that is not on GitHub is pushed first, by the person.** Of an item that is linked to a new pull request, Strander writes nothing to GitHub.
+- **When the connection broke off** while a review or a pull request was sent, Strander says that it does not know, and never sends again by itself.
 
 ## Security
 
