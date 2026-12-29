@@ -53,6 +53,7 @@ export const WindowTitle: FC = () => {
           />
         }
         workspace={workspace}
+        isOnPage={isOwnHome}
         onRenameWorkspace={() => ways.renameWorkspace(workspace.id)}
         onSearch={() => ways.search('all')}
         onCloseProject={() => project && ways.closeProject(project.id)}

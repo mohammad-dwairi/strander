@@ -1,0 +1,179 @@
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
+  gap: 32px 16px;
+  margin-top: 44px;
+}
+
+.numbers:empty {
+  display: none;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  margin-bottom: 8px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 212px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.about {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 28px repeat(13, minmax(0, 16px));
+  grid-template-rows: 16px auto;
+  column-gap: 3px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.month {
+  white-space: nowrap;
+}
+
+.week,
+.weekdays {
+  display: grid;
+  grid-auto-rows: 14px;
+  align-content: start;
+  gap: 3px;
+}
+
+.weekdays {
+  line-height: 14px;
+}
+
+.card i[data-step] {
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--chart-1) var(--strength), var(--line-soft));
+}
+
+.card i[data-step='0'] {
+  --strength: 0%;
+}
+
+.card i[data-step='1'] {
+  --strength: 30%;
+}
+
+.card i[data-step='2'] {
+  --strength: 55%;
+}
+
+.card i[data-step='3'] {
+  --strength: 78%;
+}
+
+.card i[data-step='4'] {
+  --strength: 100%;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.key i {
+  width: 10px;
+  height: 10px;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.legend i + i,
+.legend i:last-of-type {
+  margin-left: 7px;
+}
+
+.card i[data-of='person'] {
+  background: var(--chart-1);
+}
+
+.card i[data-of='apps'] {
+  background: var(--chart-2);
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+/* What is missing to the fullest week stays free above it. */
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.column b {
+  color: var(--text-strong);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.column i {
+  flex-basis: 0;
+  width: 18px;
+  max-height: 100%;
+}
+
+.column b + i {
+  border-radius: 4px 4px 0 0;
+}
+
+.column span {
+  align-self: stretch;
+  height: 20px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-control);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}

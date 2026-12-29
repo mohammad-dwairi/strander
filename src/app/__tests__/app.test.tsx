@@ -840,11 +840,14 @@ describe('a project', () => {
     expect(kept.find(({ id }) => id === teach.id)?.colour).toBe('green')
   })
 
-  it('should have no settings on Home', async () => {
+  it('should have no settings of a project on Home', async () => {
     await show()
     await user.click(screen.getByRole('button', { name: 'Settings' }))
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
+      'Projects',
+      'Activity',
+      'Continue',
       'AI access…',
       'Keyboard shortcuts…',
       'Back and forward arrows',

@@ -5,9 +5,13 @@ mod activity;
 mod deleting;
 pub(super) mod importing;
 mod moving;
+mod pulse;
 mod search;
 mod undo;
 
 pub use activity::{Activity, ActivityOfPlace, ChangedText, Did, TakenBack, TextStates};
 pub use moving::Destination;
+pub use pulse::{
+    Count, DayOfWork, Finished, LateTicket, MOST_DAYS, ProjectProgress, Pulse, RunningSprint,
+};
 pub use search::{Found, FoundGroup, FoundKind, FoundRecord, FoundRecords, FoundWhat, Whereabouts};

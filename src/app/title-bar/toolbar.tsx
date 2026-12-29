@@ -9,7 +9,10 @@ import styles from './title-bar.module.css'
 export interface ToolbarProps
   extends
     ProjectMenuProps,
-    Pick<SettingsMenuProps, 'workspace' | 'onRenameWorkspace' | 'onProjectSettings' | 'onAccess' | 'onKeymap'> {
+    Pick<
+      SettingsMenuProps,
+      'workspace' | 'onRenameWorkspace' | 'isOnPage' | 'onProjectSettings' | 'onAccess' | 'onKeymap'
+    > {
   /** The way to Home, and the workspace that the window is in. */
   readonly place: ReactNode
   /** Goes to where the person was before, or nothing when they were nowhere else. */
@@ -32,6 +35,7 @@ export const Toolbar: FC<ToolbarProps> = ({
   place,
   workspace,
   onRenameWorkspace,
+  isOnPage,
   onSearch,
   onProjectSettings,
   onAccess,
@@ -66,6 +70,7 @@ export const Toolbar: FC<ToolbarProps> = ({
       <SettingsMenu
         workspace={workspace}
         onRenameWorkspace={onRenameWorkspace}
+        isOnPage={isOnPage}
         project={project}
         isOpen={isSettingsOpen}
         onOpenChange={onSettingsOpen}

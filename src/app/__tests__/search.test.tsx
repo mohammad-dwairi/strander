@@ -178,6 +178,8 @@ beforeEach(() => {
           tickets: group(tickets)
         }
       }
+      case 'read_pulse':
+        return { days: [], projects: [], sprints: [], late: [] }
       default:
         return []
     }

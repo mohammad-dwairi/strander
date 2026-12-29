@@ -154,6 +154,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         tracker::trackers::rename_column,
         tracker::trackers::start_sprint,
         workspace::activity::list_activity,
+        workspace::pulse::read_pulse,
         workspace::activity::read_change,
         workspace::activity::undo_change,
         workspace::projects::change_project,

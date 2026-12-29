@@ -1,11 +1,12 @@
-import { type FC, useState } from 'react'
+import type { FC } from 'react'
 import { ListBox, ListBoxItem, ListLayout, Virtualizer } from 'react-aria-components'
 
-import { ContextMenu, Icon, IconButton, MenuItem } from '@components/controls'
+import { IconButton } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import { Mark } from '@records/project'
 import styles from '../home.module.css'
 import own from './project-list.module.css'
+import { useProjectMenu } from './use-project-menu'
 
 export interface ProjectListProps {
   /** All of them, the one that was open last first. */
@@ -23,25 +24,9 @@ const MOST_ROWS = 5.5
 
 /** Every project, in a list that scrolls by itself, so that the page stays as short with hundreds of them. */
 export const ProjectList: FC<ProjectListProps> = ({ projects, onOpen, onOpenWindow, onCreate }) => {
-  /** The project whose menu is open, and where. */
-  const [menu, setMenu] = useState<{
-    readonly id: string
-    readonly at: { readonly x: number; readonly y: number }
-  }>()
-  const ofMenu = projects.find(({ id }) => id === menu?.id)
+  const { onContextMenu, menu } = useProjectMenu(projects, onOpenWindow)
   return (
-    <section
-      className={styles.section}
-      onContextMenu={(event) => {
-        const row = (event.target as Element).closest<HTMLElement>('[role=option]')
-        const id = row?.dataset.key
-        if (!id) {
-          return
-        }
-        event.preventDefault()
-        setMenu({ id, at: { x: event.clientX, y: event.clientY } })
-      }}
-    >
+    <section className={styles.section} onContextMenu={onContextMenu}>
       <header className={own.header}>
         <h2 className={styles.label}>Projects</h2>
         <IconButton icon="plus" label="New project" onPress={onCreate} />
@@ -66,11 +51,7 @@ export const ProjectList: FC<ProjectListProps> = ({ projects, onOpen, onOpenWind
           </ListBox>
         </Virtualizer>
       )}
-      {menu && ofMenu && (
-        <ContextMenu label={`Actions for ${ofMenu.details.name}`} at={menu.at} onClose={() => setMenu(undefined)}>
-          <MenuItem icon={<Icon name="open" />} name="Open in new window" onAction={() => onOpenWindow(menu.id)} />
-        </ContextMenu>
-      )}
+      {menu}
     </section>
   )
 }
