@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.2.0](https://github.com/mohammad-dwairi/strander/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* arrange the parts of Home and of a workspace's page ([#131](https://github.com/mohammad-dwairi/strander/issues/131)) ([0741052](https://github.com/mohammad-dwairi/strander/commit/07410521ad15b5f8c6cf7bb3dbeeab6dcc04fb2a))
+* draw the strands beside a document as fine threads ([#124](https://github.com/mohammad-dwairi/strander/issues/124)) ([8b6bc5b](https://github.com/mohammad-dwairi/strander/commit/8b6bc5b6e15938c44584d396fe791539379716c7))
+* open web links in the browser and show them as cards ([#126](https://github.com/mohammad-dwairi/strander/issues/126)) ([be77e8f](https://github.com/mohammad-dwairi/strander/commit/be77e8f915887fa20b0353da00215c9d9bef4236))
+
+
+### Bug Fixes
+
+* center the text of documents ([#122](https://github.com/mohammad-dwairi/strander/issues/122)) ([2ce62c8](https://github.com/mohammad-dwairi/strander/commit/2ce62c8141986de3c92c5adc42f2568b19669e96))
+* **ci:** compile the app before its unit tests ([#120](https://github.com/mohammad-dwairi/strander/issues/120)) ([964ed23](https://github.com/mohammad-dwairi/strander/commit/964ed238668aca3390ed2b620576bd466bff07f5))
+* keep the terminals and unsaved text when the window fails ([#133](https://github.com/mohammad-dwairi/strander/issues/133)) ([570c2b1](https://github.com/mohammad-dwairi/strander/commit/570c2b1b07bfd48ab13bf5c6a73b283b852c4642))
+* keep the window when all of a document is deleted ([#132](https://github.com/mohammad-dwairi/strander/issues/132)) ([400c771](https://github.com/mohammad-dwairi/strander/commit/400c771dbd6a55d4da96226690f3a2ec717016b1))
+* restart an editor that fails, and not the window ([#135](https://github.com/mohammad-dwairi/strander/issues/135)) ([a634e55](https://github.com/mohammad-dwairi/strander/commit/a634e553a9be19def94974c404f797c4700f5ef7))
+
+
+### Code Refactoring
+
+* write four lines so that code scanning can follow them ([#114](https://github.com/mohammad-dwairi/strander/issues/114)) ([d52e9b2](https://github.com/mohammad-dwairi/strander/commit/d52e9b248ffe02591313c6e9185e84dc6900bfb5))
+
+
+### Dependencies
+
+* bump the crates group with 4 updates ([#118](https://github.com/mohammad-dwairi/strander/issues/118)) ([f2d480f](https://github.com/mohammad-dwairi/strander/commit/f2d480f159b48cdfe7c7519614494fa072c38256))
+* bump the npm group with 2 updates ([#130](https://github.com/mohammad-dwairi/strander/issues/130)) ([26ab21b](https://github.com/mohammad-dwairi/strander/commit/26ab21b4d1c7c065c0f721fdb9e01988fdb437e2))
+
+
+### Build System
+
+* leave TypeScript 7 and the typefaces out of Dependabot's updates ([#127](https://github.com/mohammad-dwairi/strander/issues/127)) ([8a1f32f](https://github.com/mohammad-dwairi/strander/commit/8a1f32f4ec36833e4d6bbd09f26804297dec054f))
+* let Dependabot bring new versions of packages once a week ([#115](https://github.com/mohammad-dwairi/strander/issues/115)) ([2673d68](https://github.com/mohammad-dwairi/strander/commit/2673d687a0e1c54ba84561e75e38a53d3bb8a40c))
+* let Dependabot write the lockfile of the npm packages ([#121](https://github.com/mohammad-dwairi/strander/issues/121)) ([de476ea](https://github.com/mohammad-dwairi/strander/commit/de476ea75a34b3aa1ffdeb3c2db6191cddb142ba))
+
+
+### Continuous Integration
+
+* build a release on an Intel Mac, and let a person build it again ([#125](https://github.com/mohammad-dwairi/strander/issues/125)) ([9df34c2](https://github.com/mohammad-dwairi/strander/commit/9df34c2b3a5378ab4a70fa4c98efdddda7fb37c1))
+* bump Swatinem/rust-cache from 2201cc584a476d1b508be977bbe4b7d1c7a52e9c to d1527c8f67ef9af357290475d4af4b0fab8f12e0 in the actions group ([#117](https://github.com/mohammad-dwairi/strander/issues/117)) ([0afbaaa](https://github.com/mohammad-dwairi/strander/commit/0afbaaacc648944f718e892308b005656927d174))
+* publish a release only once its app is attached ([#134](https://github.com/mohammad-dwairi/strander/issues/134)) ([8967289](https://github.com/mohammad-dwairi/strander/commit/896728938d2d9fd35f0274c0208271c4bddbbecc))
+
+
+### Documentation
+
+* let a release go by the checks of main ([#113](https://github.com/mohammad-dwairi/strander/issues/113)) ([e283829](https://github.com/mohammad-dwairi/strander/commit/e283829f4edd670e4275939eb124de849303bc15))
+* say what goes into the rules for agents, and trim them by it ([#128](https://github.com/mohammad-dwairi/strander/issues/128)) ([4fa8d8c](https://github.com/mohammad-dwairi/strander/commit/4fa8d8ccf5eed635ba9e0b2b1d3ad1df223eed28))
+* show the newest version in the README ([#116](https://github.com/mohammad-dwairi/strander/issues/116)) ([21a20fc](https://github.com/mohammad-dwairi/strander/commit/21a20fc71070241deacf772edcdde9893e39a7c3))
+
 ## 0.1.0 (2026-12-29)
 
 
