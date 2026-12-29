@@ -1,6 +1,6 @@
-# Keeps one pull request open on main with the next version and its changelog. Merging that one makes the release, and
-# the app is built for macOS and attached to it. "Run workflow" builds the app alone and releases nothing, or
-# attaches it to a release that has none.
+# Keeps one pull request open on main with the next version and its changelog. Merging that one makes a draft of
+# the release. The app is built for macOS and attached to it, and only then is it published, because GitHub lets nothing be
+# attached to a published one. "Run workflow" builds the app alone and releases nothing, or finishes such a draft.
 # There is no secret of Apple here, so macOS blocks a downloaded app until its person allows it.
 name: Release
 
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: A release that has no app, such as v0.1.0, to build it and attach it. Empty builds main and attaches nothing.
+        description: The tag of a release that is still a draft, to build its app and publish it. Empty builds main and releases nothing.
         required: false
         type: string
 
@@ -75,8 +75,8 @@ jobs:
           retention-days: 3
 
   # Alone, so that the right to write the release is never where the code of dependencies runs.
-  attach:
-    name: Attach the app to the release
+  publish:
+    name: Publish the release with its app
     needs: [release-please, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.tag || needs.release-please.outputs.release_created == 'true') }}
     runs-on: ubuntu-24.04
@@ -104,3 +104,4 @@ jobs:
             } > with-install.md
             gh release edit "$TAG" --notes-file with-install.md
           fi
+          gh release edit "$TAG" --draft=false --latest

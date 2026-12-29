@@ -20,6 +20,6 @@ paths:
   commit of `main` that it stands on. This is why the rules of `main` on GitHub do not require that check: it would block every release.
 - The app is signed by itself only, with no secret of Apple. macOS blocks a downloaded one until its person allows it, and
   the README says how. An app of a person with a certificate needs the hardened runtime too, and to be notarized.
-- The release is there before its app is built. After a change to how the app is built, start Release by hand on `main` first:
-  it builds the app and releases nothing.
-- When a build of a release fails, run its failed jobs again, or start Release by hand on `main` with the tag of that release. When the code is at fault, fix it in a new release.
+- **A release stays a draft until its app is attached**, because GitHub lets nothing be attached to a published one. When its build
+  fails, run the failed jobs again, or start Release by hand on `main` with its tag. When the code is at fault, fix it in a new release.
+- After a change to how the app is built, start Release by hand on `main` without a tag: it builds the app and releases nothing.
