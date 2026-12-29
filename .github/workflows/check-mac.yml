@@ -44,4 +44,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: pnpm test:rust
       - if: ${{ !cancelled() }}
-        run: pnpm compile && pnpm test:app
+        # The shell of a Mac, in the place of the old bash that the runner has. That bash runs each line that is pasted.
+        env:
+          SHELL: /bin/zsh
+        run: |
+          touch ~/.zshrc
+          pnpm compile
+          pnpm test:app
