@@ -105,13 +105,11 @@ mod tests {
         assert!(read(json!({"kind": "canvas", "nodes": [], "edges": []})).is_ok());
         assert!(read(json!({"kind": "canvas", "nodes": [], "edges": [], "text": ""})).is_err());
         assert!(read(json!({"kind": "canvas", "nodes": []})).is_err());
-        assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
-        assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
+        assert!(read(json!({"kind": "scratch", "text": "", "colour": "red"})).is_err());
+        assert!(read(json!({"kind": "document", "text": "", "colour": "red"})).is_err());
         assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());
         assert!(read(json!({"kind": "document"})).is_err());
         assert!(read(json!({"kind": "story", "text": ""})).is_err());
         assert!(read(json!({"text": ""})).is_err());
-        // What an item could be until documents had templates.
-        assert!(read(json!({"kind": "plan", "goal": "", "approach": "", "decisions": [], "steps": [], "openQuestions": ""})).is_err());
     }
 }

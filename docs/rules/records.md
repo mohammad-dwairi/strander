@@ -2,7 +2,6 @@
 paths:
   - "crates/core/src/records/**"
   - "crates/core/tests/records/**"
-  - "crates/core/tests/fixtures/**"
 ---
 
 # The records
@@ -13,9 +12,7 @@ paths:
 - **A list never reads what is written in an item.**
 - **A new version of the database** is a new step at the end of `STEPS` in `records/database/update/`, beside the change of
   `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
-  A step that fails leaves everything as it was, and the person is told. Then store a database of the new version in
-  `tests/fixtures/databases`, with the command in `tests/records/database/versions.rs`: every later Strander opens each of them there. A
-  stored one never changes.
+  A step that fails leaves everything as it was, and the person is told.
 - **Until 1.0.0 nothing protects what an older Strander kept.** Add no code and no test that only reads, converts or keeps old data, and change the shape of
   the records directly. From 1.0.0 on, a change to whether an existing item is still valid or whole is tested with an item from
   before it, whose content is compared after it, and the pull request says at its top what happens to existing items.
