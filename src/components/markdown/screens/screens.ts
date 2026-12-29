@@ -30,7 +30,7 @@ const wordsOf = (node: RootContent | Element['children'][number]): string => {
 }
 
 /** Whether it is a note in the text for who writes it, which nobody who is shown the text should read. */
-const isComment = (html: string) => html.startsWith('<!--') && html.indexOf('-->') === html.length - 3
+const isComment = (html: string) => html.startsWith('<!--') && html.indexOf('-->') + 3 === html.length
 
 const isFootnotes = (node: RootContent) => isElement(node) && node.properties.dataFootnotes !== undefined
 

@@ -76,7 +76,10 @@ fn should_never_write_a_registered_secret_a_bearer_token_or_a_signed_token() {
 
     let text = text(folder.path());
     for value in [secret, bearer, signed, "/Users/someone"] {
-        assert!(!text.contains(value), "{value} reached the file:\n{text}");
+        assert!(
+            !text.contains(value),
+            "a value to mask reached the file:\n{text}"
+        );
     }
     let messages: Vec<Value> = text
         .lines()
