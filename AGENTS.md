@@ -95,6 +95,7 @@ src-tauri/          the app crate: the window and the commands, and as little el
   Info.plist        what macOS is told of the app beside what Tauri writes: that it is not to be slowed while its window is hidden
   capabilities/     what the window may call
   icons/            the icon of the app: `icon.svg`, and what `pnpm tauri icon` makes of it for each size
+    icon-small.svg  the same without its strands. The sizes 16 and 24 in `icon.icns` and `icon.ico` are made of it
 src/                the page
   app/              the window. `start/` begins it, `frame/` puts its parts together, `places/` is what is open in each project, and beside
                     them are its bars, its panels, the contents and the tabs
