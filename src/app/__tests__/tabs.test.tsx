@@ -160,7 +160,7 @@ const names = (...numbers: readonly number[]) => numbers.map((number) => `Page $
 
 const upTo = (count: number) => Array.from({ length: count }, (_, at) => at)
 
-const shown = () => tabsOf('Tabs').map((name) => name.replace('*', ''))
+const shown = () => tabsOf('Tabs').map((name) => name.replaceAll('*', ''))
 
 describe('the menu of a tab', () => {
   it.each([
