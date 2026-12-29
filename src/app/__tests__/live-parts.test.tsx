@@ -409,12 +409,14 @@ describe('a link that stands alone', () => {
     await open()
     await screen.findByRole('region', { name: 'Payments' })
     const strands = () =>
-      new Set([...document.querySelectorAll('svg[data-cable] path[style]')].map((path) => path.getAttribute('style')))
+      new Set([...document.querySelectorAll('svg[data-cable] stop')].map((stop) => stop.getAttribute('style')))
     expect(document.querySelector('svg[data-cable]')).toBeNull()
 
     act(() => chooseCable(true))
     await waitFor(() =>
-      expect(strands()).toEqual(new Set(['stroke: var(--kind-document);', 'stroke: var(--kind-tracker);']))
+      expect(strands()).toEqual(
+        new Set(['document', 'tracker'].map((kind) => `stop-color: var(--strand-kind-${kind}, var(--kind-${kind}));`))
+      )
     )
     act(() => chooseCable(false))
     expect(document.querySelector('svg[data-cable]')).toBeNull()

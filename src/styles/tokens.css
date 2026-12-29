@@ -36,7 +36,7 @@
   --danger-hover: #b84a35;
   --on-colour: #ffffff;
 
-  /* The icon of each kind of item and of a tracker, and the strand of code in the cable of a document. */
+  /* The icon of each kind of item and of a tracker, and of code that a document shows. */
   --kind-plan: #7fa8ff;
   --kind-document: #d8b56f;
   --kind-canvas: #b99cf0;
@@ -44,6 +44,16 @@
   --kind-scratch: #7cc2a3;
   --kind-tracker: #5fb9c4;
   --kind-code: #e29a5b;
+
+  /* The strands beside a document. Nothing is read from them alone, so they are brighter than the icons. */
+  --strand: #50535d;
+  --strand-kind-plan: #7fa8ff;
+  --strand-kind-document: #f2c46d;
+  --strand-kind-canvas: #b79cff;
+  --strand-kind-page: #ff8fab;
+  --strand-kind-scratch: #7fd6ae;
+  --strand-kind-tracker: #63cbd8;
+  --strand-kind-code: #f2a066;
 
   /* What a program in the terminal means by the name of a colour. */
   --term-black: #000000;
@@ -230,6 +240,15 @@
   --kind-scratch: #2d7f5b;
   --kind-tracker: #217c88;
   --kind-code: #97500f;
+
+  --strand: #bcc0cb;
+  --strand-kind-plan: #3f7af2;
+  --strand-kind-document: #eaae35;
+  --strand-kind-canvas: #9468f0;
+  --strand-kind-page: #e0507e;
+  --strand-kind-scratch: #3aa87a;
+  --strand-kind-tracker: #22aeb0;
+  --strand-kind-code: #ec8640;
 
   --term-red: #c4271f;
   --term-green: #2f7a1f;

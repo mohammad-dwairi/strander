@@ -17,8 +17,8 @@ const pathsOf = (area: string) => {
 describe('AGENTS.md', () => {
   // Every session of an agent pays for it, and a longer one is followed less.
   it('should stay short', () => {
-    expect(root.split('\n').length).toBeLessThanOrEqual(200)
-    expect(root.length).toBeLessThanOrEqual(14_000)
+    expect(root.split('\n').length).toBeLessThanOrEqual(170)
+    expect(root.length).toBeLessThanOrEqual(12_000)
   })
 
   it('should name the file of each area, and none that is not there', () => {
@@ -37,8 +37,17 @@ describe('the rules of an area', () => {
     }
   })
 
+  // Section 6 of AGENTS.md says what belongs in one. Take out what does not, before a limit is raised.
   it.each(areas)('should be short in %s', (area) => {
-    expect(readFileSync(`docs/rules/${area}`, 'utf8').length).toBeLessThanOrEqual(14_000)
+    expect(readFileSync(`docs/rules/${area}`, 'utf8').length).toBeLessThanOrEqual(6_000)
+  })
+
+  // A long one tells how something works. The promises of security are left out, because they have to be whole.
+  it.each(areas)('should be a few sentences each in %s', (area) => {
+    const [rules] = readFileSync(`docs/rules/${area}`, 'utf8').split(/^## Security$|^Promises to the person/m)
+    const long = rules.split(/^(?=- |## )/m).filter((rule) => rule.startsWith('- ') && rule.length > 600)
+
+    expect(long).toEqual([])
   })
 
   it.each(areas)('should be about files that are there in %s', (area) => {
