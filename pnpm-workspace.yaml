@@ -1,4 +1,4 @@
-frozenLockfile: true
+# `frozenLockfile` is not set here, because Dependabot could not write the lockfile then. Each install asks for it by its flag.
 # A release younger than a day, in minutes, is not taken: a bad one is mostly found and withdrawn by then.
 minimumReleaseAge: 1440
 allowBuilds:

@@ -13,7 +13,7 @@ What holds for one area is in a file of `docs/rules/`, listed in section 3.
 Use the Node version in `.nvmrc` with pnpm, and stable Rust from rustup. Run everything from the repository's root.
 
 ```bash
-pnpm install        # exact install from the lockfile
+pnpm install --frozen-lockfile  # exact install from the lockfile
 pnpm check          # formatting, linters, types, every test that needs no window, and a build of the page
 pnpm check:page     # its part for the page
 pnpm check:rust     # its part for the Rust code
