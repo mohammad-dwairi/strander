@@ -86,6 +86,7 @@ export const groups = [
         in: ['everywhere', 'terminal'],
         keys: ['⌘W']
       },
+      reopenTab: { name: 'Reopen the closed tab', in: everywhere, keys: [] },
       splitTab: {
         name: 'Split right, or open the tab on the other side too',
         in: everywhere,

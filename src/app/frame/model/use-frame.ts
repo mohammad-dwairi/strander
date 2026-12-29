@@ -8,6 +8,7 @@ import { useDeletedProject } from './use-deleted-project'
 import { useFrameKeys } from './use-frame-keys'
 import { useShown } from './use-shown'
 import { useStartOfTerminals } from './use-start-of-terminals'
+import { useTabLimit } from './use-tab-limit'
 import { useWindowLook } from './use-window-look'
 
 /** Puts together what the window knows, what it shows by that, and what leads on from there. */
@@ -25,6 +26,7 @@ export const useFrame = (props: FrameProps): FrameModel => {
   useWindowLook(model)
   useDeletedProject(state)
   useShown(model)
+  useTabLimit(model)
   useStartOfTerminals(state)
   return model
 }

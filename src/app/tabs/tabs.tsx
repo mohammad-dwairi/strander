@@ -1,20 +1,13 @@
-import type { FC, ReactNode } from 'react'
+import { type FC, useRef } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Icon, MenuItem, MenuLine, type TabOrderProps, useTabOrder } from '@components/controls'
+import { CloseActions } from './close-actions'
+import { MoreTabs } from './more-tabs'
+import { ShownActions } from './shown-actions'
+import type { Tab } from './tab'
 import styles from './tabs.module.css'
-
-/** The tab of an item, of a file with code, of the page with all of a kind, of a tracker or of one of its tickets. */
-export interface Tab {
-  readonly id: string
-  readonly icon: ReactNode
-  readonly title: string
-  /** What it belongs to, such as the codebase of a file, where the name alone does not say it. */
-  readonly of?: string
-  readonly isDocument?: boolean
-  /** What was done to the file since the last commit, which colours its name. */
-  readonly change?: string
-}
+import { useRoom } from './use-room'
 
 /** A name with more letters than this is still known when its end is cut off. */
 const LONG = 10
@@ -28,6 +21,8 @@ export interface TabsProps {
   readonly tabs: readonly Tab[]
   /** The id of the tab on screen, or nothing for the home page. */
   readonly openId?: string
+  /** The ids of the tabs, the one used last first. */
+  readonly byUse: readonly string[]
   /** Names the row, which can be one of two. */
   readonly label: string
   /** Whether the person is in the other one of two sides. */
@@ -37,7 +32,9 @@ export interface TabsProps {
   /** Goes to the home page, whose tab only the first side has. */
   readonly onHome?: () => void
   readonly onOpen: (id: string) => void
-  readonly onClose: (id: string) => void
+  readonly onClose: (ids: readonly string[]) => void
+  /** Opens the tab again that was closed last. Nothing where none was. */
+  readonly onReopen?: () => void
   /** Opens what a tab shows in another window too. */
   readonly onOpenWindow: (id: string) => void
   /** Puts a tab before another one, or at the end when that is null. */
@@ -57,12 +54,14 @@ export interface TabsProps {
 export const Tabs: FC<TabsProps> = ({
   tabs,
   openId,
+  byUse,
   label,
   isIdle,
   isSplit,
   onHome,
   onOpen,
   onClose,
+  onReopen,
   onOpenWindow,
   onMove,
   onPresent,
@@ -71,22 +70,23 @@ export const Tabs: FC<TabsProps> = ({
   onCloseSplit,
   dropAt
 }) => {
+  const row = useRef<HTMLElement>(null)
+  const hidden = useRoom(row, byUse, openId)
+  const isHidden = ({ id }: Tab) => hidden.includes(id)
   const order = useTabOrder({
-    tabs: tabs.map((tab) => ({ id: tab.id, name: nameOf(tab) })),
+    // A tab moves past those that nobody sees.
+    tabs: tabs.filter((tab) => !isHidden(tab)).map((tab) => ({ id: tab.id, name: nameOf(tab) })),
     onMove,
     dropAt,
-    menuStart: (id) =>
-      tabs.some((tab) => tab.id === id && tab.isDocument) && (
+    menuStart: (id) => {
+      const tab = tabs.find((tab) => tab.id === id)!
+      return (
         <>
-          <MenuItem
-            icon={<Icon name="present" />}
-            name="Present"
-            keysOf={id === openId ? 'present' : undefined}
-            onAction={() => onPresent(id)}
-          />
-          <MenuLine />
+          <CloseActions tabs={tabs} tab={tab} isOpen={id === openId} onClose={onClose} />
+          <ShownActions tab={tab} isOpen={id === openId} onPresent={() => onPresent(id)} />
         </>
-      ),
+      )
+    },
     menuEnd: (id) => (
       <>
         <MenuItem
@@ -117,19 +117,28 @@ export const Tabs: FC<TabsProps> = ({
           keysOf={id === openId ? 'openWindow' : undefined}
           onAction={() => onOpenWindow(id)}
         />
+        <MenuLine />
         <MenuItem
-          icon={<Icon name="close" />}
-          name="Close"
-          keysOf={id === openId ? 'closeTab' : undefined}
-          onAction={() => onClose(id)}
+          icon={<Icon name="undo" />}
+          name="Reopen closed tab"
+          keysOf="reopenTab"
+          isDisabled={!onReopen}
+          onAction={onReopen}
         />
       </>
     )
   })
   return (
-    <nav aria-label={label} data-split={isSplit || undefined} data-idle={isIdle || undefined} className={styles.tabs}>
+    <nav
+      ref={row}
+      data-alone={hidden.length === tabs.length - 1 || undefined}
+      aria-label={label}
+      data-split={isSplit || undefined}
+      data-idle={isIdle || undefined}
+      className={styles.tabs}
+    >
       {onHome && (
-        <span className={styles.tab} data-open={!openId || undefined}>
+        <span className={styles.tab} data-home data-open={!openId || undefined}>
           <Button aria-current={openId ? undefined : 'page'} className={styles.name} onPress={onHome}>
             <Icon name="page" />
             Overview
@@ -145,6 +154,7 @@ export const Tabs: FC<TabsProps> = ({
             data-open={id === openId || undefined}
             data-long={nameOf(tab).length > (of ? LONG_WITH_OF : LONG) || undefined}
             data-of={of && true}
+            data-hidden={isHidden(tab) || undefined}
           >
             <Button
               aria-current={id === openId ? 'page' : undefined}
@@ -157,12 +167,13 @@ export const Tabs: FC<TabsProps> = ({
               </span>
               {of && <span className={styles.of}> · {of}</span>}
             </Button>
-            <Button aria-label={`Close ${nameOf(tab)}`} className={styles.close} onPress={() => onClose(id)}>
+            <Button aria-label={`Close ${nameOf(tab)}`} className={styles.close} onPress={() => onClose([id])}>
               <Icon name="close" />
             </Button>
           </span>
         )
       })}
+      {hidden.length > 0 && <MoreTabs tabs={tabs.filter(isHidden)} onOpen={onOpen} />}
       {order.over}
     </nav>
   )
