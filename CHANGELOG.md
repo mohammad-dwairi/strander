@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.0](https://github.com/mohammad-dwairi/strander/compare/v0.2.0...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* keep at most 20 tabs, and close several from the menu of a tab ([#139](https://github.com/mohammad-dwairi/strander/issues/139)) ([17caa9b](https://github.com/mohammad-dwairi/strander/commit/17caa9b7cf959c3b03efc50ee9da665181b2b4b2))
+* show what runs in the terminals of every window ([#136](https://github.com/mohammad-dwairi/strander/issues/136)) ([2896c63](https://github.com/mohammad-dwairi/strander/commit/2896c634ceac0e937672fe2c08054fcd79374c5d))
+
+
+### Bug Fixes
+
+* keep "Move to" from freezing the window ([#140](https://github.com/mohammad-dwairi/strander/issues/140)) ([4738ea2](https://github.com/mohammad-dwairi/strander/commit/4738ea2d1b7a1db6935786f1bf901d8b9b46ce1d))
+* keep the open folders of a workspace apart from those of its first project ([#141](https://github.com/mohammad-dwairi/strander/issues/141)) ([99ff658](https://github.com/mohammad-dwairi/strander/commit/99ff658b2d25c4a73b7a17a88d018f3d313735c9))
+* open the menu of the right button beside the pointer ([#138](https://github.com/mohammad-dwairi/strander/issues/138)) ([826f812](https://github.com/mohammad-dwairi/strander/commit/826f81293323c7f6e8e5556cbb000b290325888e))
+
+
+### Dependencies
+
+* bump nix from 0.31.4 to 0.32.0 in the crates group ([#129](https://github.com/mohammad-dwairi/strander/issues/129)) ([ade08b3](https://github.com/mohammad-dwairi/strander/commit/ade08b3f97bea9947c182ef6f6cc2267d0e4496c))
+
 ## [0.2.0](https://github.com/mohammad-dwairi/strander/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
