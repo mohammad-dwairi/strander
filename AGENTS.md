@@ -28,7 +28,8 @@ pnpm tauri build    # the release app
 - The gate is `pnpm check` and `pnpm check:app`. Merge a pull request only once "Check on Linux" passed, which runs their
   parts side by side. GitHub does not hold back one that failed. Only the one of a release goes by the checks of `main`.
   They run on a Mac after each merge: fix what fails there in a new pull request.
-- The app of `e2e/` and the Rust tests are compiled in one go, by `pnpm cargo:test`. Another feature or setting for one of them compiles everything twice.
+- The app of `e2e/` and the Rust tests are compiled with the same features, by `pnpm compile`, so that nothing is compiled twice. It makes the app before
+  its unit tests: Tauri lets both write the files of the page to one folder, and at the same time one gets half of a file.
 - Run the tests as an ordinary user: root ignores the read-only folders that some of them need.
 - See a change working in the app too. Say in a pull request what only a person at a Mac can see and nobody has seen there.
 
