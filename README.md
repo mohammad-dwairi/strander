@@ -19,14 +19,24 @@
 AI agents made work faster, and scattered it. A decision ends up in one chat, a plan in another, and a diagram in a tool
 that you never open again.
 
-A strander is a machine that winds many strands into one. This one does it for your work:
+A strander is a machine that winds many strands into one. This one does it for your work.
 
-- **Everything in one place.** Plans, documents, diagrams, trackers and code stand side by side, and look like they belong
-  together.
-- **Your agents work here too.** They read the plan, take a ticket and write down what was decided. You see what they
-  change, and can undo it.
-- **Not another AI app.** Strander has no chat of its own. Keep the agents you like and switch when you want: what you know
-  stays here.
+<table>
+<tr>
+<td width="33%" valign="top">
+<strong>Everything in one place</strong><br><br>
+Plans, documents, diagrams, trackers and code stand side by side, and look like they belong together.
+</td>
+<td width="33%" valign="top">
+<strong>Your agents work here too</strong><br><br>
+They read the plan, take a ticket and write down what was decided. You see what they change, and can undo it.
+</td>
+<td width="33%" valign="top">
+<strong>Not another AI app</strong><br><br>
+Strander has no chat of its own. Keep the agents you like and switch when you want: what you know stays here.
+</td>
+</tr>
+</table>
 
 ## Getting started
 
