@@ -18,10 +18,10 @@ export const ContextMenu: FC<ContextMenuProps> = ({ label, at, onClose, children
     <Button excludeFromTabOrder aria-label={label} className={styles.corner} style={{ left: at.x, top: at.y }} />
     <Popover
       className={styles.popover}
-      placement="bottom start"
-      // Beside the pointer and not under it, so that letting go of the button chooses nothing.
+      // At the right of the pointer, or at its left where the window ends. Never under it, so that letting go of the button
+      // chooses nothing: near the bottom it only moves up.
+      placement="right top"
       offset={2}
-      crossOffset={2}
     >
       <AriaMenu aria-label={label} className={styles.menu} autoFocus="first">
         {children}

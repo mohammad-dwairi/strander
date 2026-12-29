@@ -71,20 +71,21 @@ const paste = (text: string) =>
   }, text)
 
 // The driver's own press with the right button brings no "contextmenu".
-const pressRight = async (name: string) =>
+const pressRight = async (name: string, at?: { readonly x: number; readonly y: number }) =>
   browser.execute(
-    (row) => {
+    (row, at) => {
       const { x, y } = row.getBoundingClientRect()
       row.dispatchEvent(
         new MouseEvent('contextmenu', {
           bubbles: true,
           cancelable: true,
-          clientX: x + 60,
-          clientY: y + 12
+          clientX: at?.x ?? x + 60,
+          clientY: at?.y ?? y + 12
         })
       )
     },
-    (await row(name).getElement()) as unknown as HTMLElement
+    (await row(name).getElement()) as unknown as HTMLElement,
+    at
   )
 
 const workspaceId = newId()
@@ -139,6 +140,29 @@ describe('code in the built app', () => {
     await expect(row('README.md')).toBeDisplayed()
     await expect(row('src')).toBeDisplayed()
     await expect(row('.git')).not.toBeExisting()
+  })
+
+  it('should open the menu of the right button beside the pointer, at its left where the window ends', async () => {
+    const { width, height } = await browser.execute(() => ({ width: innerWidth, height: innerHeight }))
+    const placeAt = async (at: { readonly x: number; readonly y: number }) => {
+      await pressRight('README.md', at)
+      await $('[role=menu]').waitForDisplayed()
+      const place = await browser.execute(() => {
+        const { left, right, top, bottom } = document.querySelector('[role=menu]')!.getBoundingClientRect()
+        return { left, right, top, bottom }
+      })
+      await browser.keys('Escape')
+      await $('[role=menu]').waitForExist({ reverse: true })
+      return place
+    }
+
+    const inside = await placeAt({ x: 100, y: 100 })
+    expect(Math.round(inside.left)).toBe(102)
+    expect(Math.round(inside.top)).toBe(100)
+
+    const atCorner = await placeAt({ x: width - 20, y: height - 20 })
+    expect(Math.round(atCorner.right)).toBe(width - 22)
+    expect(atCorner.bottom).toBeLessThanOrEqual(height)
   })
 
   it('should create a file and a folder from the menu of the right button', async () => {
