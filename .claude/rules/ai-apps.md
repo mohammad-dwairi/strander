@@ -1,0 +1,1 @@
+../../docs/rules/ai-apps.md
