@@ -59,6 +59,6 @@ objc2-uniform-type-identifiers = { version = "0.3", default-features = false, fe
 
 [dev-dependencies]
 strander-structure = { path = "../crates/structure" }
-syn = { version = "2", features = ["full"] }
+syn = { version = "3", features = ["full"] }
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"
