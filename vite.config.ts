@@ -122,6 +122,8 @@ export default defineConfig({
     // Without it a test would read every CSS file as empty.
     css: true,
     setupFiles: ['src/test-setup.ts'],
+    // Tests that open the whole app and many pages take 4 seconds on GitHub's machines, too near to the usual limit of 5.
+    testTimeout: 15_000,
     // The tests of the languages need them as the plugin changes them.
     server: {
       deps: { inline: [/@codemirror\/(language-data|legacy-modes)/] }
