@@ -2,6 +2,7 @@ import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { enter } from './enter'
+import { picture } from './picture'
 import { reload } from './reload'
 
 interface Core {
@@ -31,6 +32,16 @@ const id = newId()
 const other = newId()
 
 const part = (name: string) => $('main').$(`section[aria-label="${name}"]`)
+
+/** How much further the text of the document is from the left of its place than from the right. */
+const asideOf = () =>
+  browser.execute(() => {
+    const page = document.querySelector('main article')!
+    const place = page.parentElement!.getBoundingClientRect()
+    const { left, right } = page.getBoundingClientRect()
+    const { paddingLeft, paddingRight } = getComputedStyle(page)
+    return left + parseFloat(paddingLeft) - place.left - (place.right - right + parseFloat(paddingRight))
+  })
 
 const textOf = async (id: string) => {
   const item = (await call('read_item', { workspaceId, projectId, id })) as {
@@ -216,6 +227,9 @@ describe('what a document leads to in the built app', () => {
         () => getComputedStyle(document.querySelector('main article')!.parentElement!).backgroundImage
       )
     ).toContain('smooth-paper')
+    await picture('document-with-cable')
+    // The room for the cable does not push the text aside.
+    expect(Math.abs(await asideOf())).toBeLessThan(1)
     // The document can be without it, whatever the others have.
     const chooseHere = async (name: string) => {
       await $("main button[aria-label='More']").click()
@@ -262,6 +276,8 @@ describe('what a document leads to in the built app', () => {
         return Math.abs(text - Math.min(room, most)) < 1
       })
       expect((await measured()).isOver).toBe(false)
+      expect(Math.abs(await asideOf())).toBeLessThan(1)
+      await picture(`document-${name.toLowerCase().replace(' ', '-')}`)
     }
     await choose('Default (normal)')
   })
