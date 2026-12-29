@@ -44,7 +44,7 @@ describe('the workflows', () => {
       file.endsWith('/release.yml')
         ? {
             'release-please': { contents: 'write', issues: 'write', 'pull-requests': 'write' },
-            attach: { contents: 'write' }
+            publish: { contents: 'write' }
           }
         : {}
     )
@@ -56,7 +56,7 @@ describe('the workflows', () => {
     const release = workflows.find(({ file }) => file.endsWith('/release.yml'))
     const { jobs } = load(release?.source ?? '') as { jobs: Record<string, { steps: { uses?: string }[] }> }
 
-    for (const name of ['release-please', 'attach']) {
+    for (const name of ['release-please', 'publish']) {
       expect(jobs[name]?.steps.some(({ uses }) => uses?.startsWith('actions/checkout'))).toBe(false)
     }
   })
