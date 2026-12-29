@@ -5,6 +5,7 @@ import axe from 'axe-core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
+import type * as StatusBarModule from '@app/status-bar/status-bar'
 import type { Item } from '@ipc/types/item'
 import type { ItemChange } from '@ipc/types/item-change'
 import type { ItemDeletion } from '@ipc/types/item-deletion'
@@ -14,6 +15,21 @@ import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { NewItem } from '@ipc/types/new-item'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
+
+/** Whether the window cannot be drawn. */
+const drawing = vi.hoisted(() => ({ fails: false }))
+
+vi.mock('@app/status-bar/status-bar', async (original) => {
+  const { StatusBar } = await original<typeof StatusBarModule>()
+  return {
+    StatusBar: (props: StatusBarModule.StatusBarProps) => {
+      if (drawing.fails) {
+        throw new RangeError('What a person wrote')
+      }
+      return <StatusBar {...props} />
+    }
+  }
+})
 
 const dates = {
   createdAt: '2026-12-01T08:00:00Z',
@@ -463,6 +479,23 @@ describe('what is typed', () => {
     await main().findByText('Saved')
     expect(textOf(raft.id)).toContain('Then it dies.')
     expect(screen.queryByText(/^Not saved/)).toBeNull()
+  })
+
+  it('should stay when it cannot be saved and the window fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await show('Raft in one page')
+    failures.change_item = 'app.internal'
+    await write('Text', 'Then it dies. ')
+    await user.click(tab('Overview')!)
+    await screen.findByText('Not saved: Raft in one page')
+    drawing.fails = true
+    await user.click(screen.getByRole('button', { name: 'Contents' }))
+    await screen.findByText(/^Something went wrong in Strander/)
+    drawing.fails = false
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Not saved: Raft in one page')).toBeTruthy()
   })
 
   it('should not go over a change from elsewhere until the person says so', async () => {

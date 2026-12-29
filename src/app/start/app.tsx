@@ -8,7 +8,7 @@ import { FailureLogContext } from '@components/failures'
 import { useKeys } from '@components/keymap'
 import { drawGraph } from '@features/canvas'
 import { closeWindow, logError } from '@records/window'
-import { Window } from './window'
+import { KeptWindow } from './kept-window'
 import { WindowError } from './window-error'
 
 /** The core is on this Mac, so a call never waits for a network, and trying a failed read again changes nothing. */
@@ -34,7 +34,7 @@ export const App: FC = () => {
         <QueryClientProvider client={cache}>
           <GraphContext value={drawGraph}>
             <FailureLogContext value={logError}>
-              <Window />
+              <KeptWindow />
             </FailureLogContext>
           </GraphContext>
         </QueryClientProvider>
