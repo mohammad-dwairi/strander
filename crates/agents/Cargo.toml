@@ -21,7 +21,7 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.28", features = ["user"] }
+nix = { version = "0.31", features = ["user"] }
 
 [dev-dependencies]
 strander-structure = { path = "../structure" }

@@ -43,7 +43,7 @@ You need macOS with the Xcode Command Line Tools, [Node.js](https://nodejs.org) 
 [pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm tauri dev      # run the app, with hot reload
 pnpm tauri build    # build the release app
 ```
