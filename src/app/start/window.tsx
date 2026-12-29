@@ -1,7 +1,7 @@
 import { type FC, useCallback, useEffect, useState } from 'react'
 
 import { Frame } from '@app/frame'
-import { createKeptPlaces, keepLastWorkspace, lastWorkspace } from '@app/places'
+import { type Arrival, createKeptPlaces, keepLastWorkspace, lastWorkspace, onlyWorkspace } from '@app/places'
 import { ApprovalDialog } from '@features/agents'
 import type { Shown } from '@ipc/types/shown'
 import { useWatchAgents } from '@records/agent'
@@ -9,6 +9,7 @@ import { useCreateCodeFiles } from '@records/codebase'
 import { useCreateWritings } from '@records/item'
 import { createTerminals } from '@records/terminal'
 import { useCreateTicketWritings } from '@records/tracker'
+import { useNoteWindow } from '@records/window'
 import { useWorkspaces } from '@records/workspace'
 import { ClosingWindow } from './closing-window'
 import { Entry } from './entry'
@@ -17,20 +18,21 @@ import { beginWindow } from './window-start'
 /** The workspace that is open, and what the person went there for. */
 interface OpenWorkspace {
   readonly id?: string
-  readonly itemId?: string
+  readonly first?: Arrival
 }
 
 /**
- * The window: the workspace that was open last, or else Personal, until the person goes to another one. A window that was
- * opened beside another one begins where the person asked for.
+ * The window: Home, until the person goes to a workspace from there. One that was opened for a workspace has that one alone,
+ * and one that comes back at a launch has what was on its screen.
  */
 export const Window: FC = () => {
   useWatchAgents()
   const workspaces = useWorkspaces()
   const [comesBack] = useState(beginWindow)
   const [open, setOpen] = useState<OpenWorkspace>(() => ({
-    id: lastWorkspace()
+    id: comesBack ? lastWorkspace() : undefined
   }))
+  const [onlyId] = useState(onlyWorkspace)
   // Above all of them, because what could not be saved in one workspace stays when the person goes to another.
   const writings = useCreateWritings()
   const codeFiles = useCreateCodeFiles()
@@ -45,6 +47,8 @@ export const Window: FC = () => {
   const { data } = workspaces
   // One that was open last can be gone.
   const workspace = data?.find(({ id }) => id === open.id) ?? data?.find(({ isPersonal }) => isPersonal)
+  const isAlone = workspace !== undefined && !workspace.isPersonal && workspace.id === onlyId
+  useNoteWindow(workspace && (isAlone ? workspace.id : null))
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
@@ -67,14 +71,15 @@ export const Window: FC = () => {
       workspace={workspace}
       workspaces={data ?? []}
       kept={places}
-      firstId={open.id === workspace.id ? open.itemId : undefined}
+      isAlone={isAlone}
+      first={open.id === workspace.id ? open.first : undefined}
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
       terminals={terminals}
       shown={shown}
       onShown={endShown}
-      onWorkspace={(id, itemId) => {
+      onWorkspace={(id, first) => {
         if (id === workspace.id) {
           return
         }
@@ -82,7 +87,7 @@ export const Window: FC = () => {
         codeFiles.saveAll()
         ticketWritings.saveAll()
         keepLastWorkspace(id)
-        setOpen({ id, itemId })
+        setOpen({ id, first })
       }}
     />
   ) : (

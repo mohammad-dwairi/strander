@@ -4,6 +4,7 @@ export {
   logError,
   useEndWindow,
   useFullScreen,
+  useNoteWindow,
   useOpenWindow,
   useWatchWindow,
   useWholeScreen

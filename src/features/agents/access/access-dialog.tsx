@@ -46,7 +46,7 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
             <p className={styles.muted}>
               {state.allowed.length === 0
                 ? 'No app is allowed yet.'
-                : 'They can use all workspaces, but Personal only if you turn it on.'}
+                : 'They can use all workspaces, but Home only if you turn it on.'}
             </p>
             {state.allowed.length > 0 && (
               <ul aria-label="Allowed apps" className={styles.apps}>
@@ -57,12 +57,12 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
                       <span className={styles.muted}>Allowed {sentenceMoment(allowedAt, now)}</span>
                     </span>
                     <PersonalSwitch
-                      label={`${name} can use Personal`}
+                      label={`${name} can use Home`}
                       isOn={usesPersonal}
                       isDisabled={allow.isPending}
                       onChange={(usesPersonal) => allow.mutate({ app: name, usesPersonal })}
                     >
-                      Personal
+                      Home
                     </PersonalSwitch>
                     <Button
                       aria-label={`Remove ${name}`}

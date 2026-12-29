@@ -20,9 +20,13 @@
 
 .title {
   flex: 1;
+  min-width: 0;
   color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .filter {

@@ -74,7 +74,7 @@ export const NewReminder: FC<NewReminderProps> = ({ personalId, now, isThere, on
         </DayMenu>
       </div>
       <TimeField typed={typed} onType={setTyped} help={help} />
-      {!isThere && <p className={styles.where}>It will be on Home of Personal.</p>}
+      {!isThere && <p className={styles.where}>It will be on Home.</p>}
     </Dialog>
   )
 }

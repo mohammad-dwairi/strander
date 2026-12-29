@@ -90,6 +90,8 @@ const COMMANDS: &[&str] = &[
     "move_folder",
     "move_item",
     "note_open",
+    "note_window",
+    "find_window",
     "open_attachment",
     "open_code_file",
     "open_gh_page",

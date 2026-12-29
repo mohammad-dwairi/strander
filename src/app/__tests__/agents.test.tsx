@@ -201,7 +201,7 @@ describe('an app that asks to use Strander', () => {
     expect(dialog.getByText('Acme and Family, with everything in them.')).toBeTruthy()
     // Nothing of Personal unless the person says so.
     const personal = dialog.getByRole<HTMLInputElement>('switch', {
-      name: 'Claude Code can use Personal'
+      name: 'Claude Code can use Home'
     })
     expect(personal.checked).toBe(false)
     await expectAccessible()
@@ -272,7 +272,7 @@ describe('AI access', () => {
     expect(dialog.getByText(/^claude mcp add --scope user/)).toBeTruthy()
     expect(dialog.getByText('Allowed today at 10:28')).toBeTruthy()
     await expectAccessible()
-    await user.click(dialog.getByRole('switch', { name: 'Claude Code can use Personal' }))
+    await user.click(dialog.getByRole('switch', { name: 'Claude Code can use Home' }))
     expect(askedFor('allow_personal')).toEqual([{ app: 'Claude Code', usesPersonal: true }])
     await user.click(dialog.getByRole('button', { name: 'Remove Claude Code' }))
     expect(askedFor('forget_agent')).toEqual([{ app: 'Claude Code' }])
@@ -409,7 +409,7 @@ describe('an app at work', () => {
 
     await user.click(activityPanel().getByRole('button', { name: /^Drafts.*Created it/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Checkout speed' })).toBeTruthy()
-    await user.click(activityPanel().getByRole('button', { name: /^Personal.*Sorted/ }))
+    await user.click(activityPanel().getByRole('button', { name: /^Home.*Sorted/ }))
     await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Checkout speed' })).toBeNull())
   })
 

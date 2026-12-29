@@ -315,6 +315,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "find_window",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "itemId": null}"#,
+        fails_with: None,
+    },
+    Command {
         name: "finish_sprint",
         valid_args: r#"{"tracker": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f00"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8f10", "nextId": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -467,6 +472,11 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "note_open",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "recordId": null, "codebaseId": null, "file": null, "pullRequest": null}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "note_window",
+        valid_args: r#"{"workspaceId": null}"#,
         fails_with: None,
     },
     Command {

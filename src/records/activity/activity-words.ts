@@ -52,7 +52,7 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
 }
 
 const pageWords: Readonly<Record<PinPage, string>> = {
-  home: 'Home',
+  home: 'the home page',
   project: 'the project’s home'
 }
 

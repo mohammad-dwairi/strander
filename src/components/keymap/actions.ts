@@ -45,12 +45,25 @@ export const groups = [
       },
       back: { name: 'Back', in: everywhere, keys: ['⌘['], repeats: true },
       forward: { name: 'Forward', in: everywhere, keys: ['⌘]'], repeats: true },
-      home: { name: 'Home', in: everywhere, keys: ['⇧⌘H'] },
+      home: { name: 'Home', in: everywhere, keys: ['⇧⌘H', '⌃1'] },
       new: { name: 'New', in: everywhere, keys: ['⌘N'] },
       newScratch: { name: 'New scratch', in: everywhere, keys: ['⇧⌘N'] },
       save: { name: 'Save everything now', in: everywhere, keys: ['⌘S'] },
       settings: { name: 'Settings', in: everywhere, keys: ['⌘,'] },
       keymap: { name: 'Keyboard shortcuts', in: everywhere, keys: [] }
+    }
+  },
+  {
+    name: 'Workspaces',
+    actions: {
+      workspace1: { name: 'First workspace', in: everywhere, keys: ['⌃2'] },
+      workspace2: { name: 'Second workspace', in: everywhere, keys: ['⌃3'] },
+      workspace3: { name: 'Third workspace', in: everywhere, keys: ['⌃4'] },
+      workspace4: { name: 'Fourth workspace', in: everywhere, keys: ['⌃5'] },
+      workspace5: { name: 'Fifth workspace', in: everywhere, keys: ['⌃6'] },
+      workspace6: { name: 'Sixth workspace', in: everywhere, keys: ['⌃7'] },
+      workspace7: { name: 'Seventh workspace', in: everywhere, keys: ['⌃8'] },
+      workspace8: { name: 'Eighth workspace', in: everywhere, keys: ['⌃9'] }
     }
   },
   {
@@ -403,6 +416,18 @@ export interface Action extends ActionWords {
   readonly id: ActionId
   readonly group: string
 }
+
+/** What leads to the workspaces beside Home, in their order. */
+export const workspaceActions = [
+  'workspace1',
+  'workspace2',
+  'workspace3',
+  'workspace4',
+  'workspace5',
+  'workspace6',
+  'workspace7',
+  'workspace8'
+] as const satisfies readonly ActionId[]
 
 export const actions: ReadonlyMap<ActionId, Action> = new Map(
   groups.flatMap(({ name: group, actions }) =>

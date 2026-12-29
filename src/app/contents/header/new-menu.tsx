@@ -23,7 +23,7 @@ export interface NewMenuProps {
   readonly onRemind: () => void
 }
 
-/** All that can be created in what is open, and below it what is always in Personal. */
+/** All that can be created in what is open, and below it what is always in Home. */
 export const NewMenu: FC<NewMenuProps> = ({
   workspace,
   projectName,
@@ -61,7 +61,7 @@ export const NewMenu: FC<NewMenuProps> = ({
             <MenuItem icon={<Icon name="announcement" />} name="New announcement" onAction={onAnnounce} />
           </MenuSection>
           <MenuLine />
-          <MenuSection title="In Personal">{ofPersonal}</MenuSection>
+          <MenuSection title="In Home">{ofPersonal}</MenuSection>
         </>
       )}
     </Menu>

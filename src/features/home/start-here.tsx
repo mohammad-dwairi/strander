@@ -13,7 +13,7 @@ interface StartHereProps {
 export const StartHere: FC<StartHereProps> = ({ workspace: { name, isPersonal }, onCreateProject }) => (
   <p className={styles.start}>
     {isPersonal
-      ? 'This is Personal, your own workspace. What you need to do today and what you worked on last will be here.'
+      ? 'This is Home, which only you see. What you need to do today and what you worked on last will be here.'
       : `Nothing is in ${name} yet. What you worked on last will be here.`}{' '}
     <Button className={styles.link} onPress={onCreateProject}>
       Create your first project

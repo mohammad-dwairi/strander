@@ -131,8 +131,8 @@ export const Tabs: FC<TabsProps> = ({
       {onHome && (
         <span className={styles.tab} data-open={!openId || undefined}>
           <Button aria-current={openId ? undefined : 'page'} className={styles.name} onPress={onHome}>
-            <Icon name="home" />
-            Home
+            <Icon name="page" />
+            Overview
           </Button>
         </span>
       )}

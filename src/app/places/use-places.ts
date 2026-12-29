@@ -22,21 +22,27 @@ import {
 
 export type KeptPlaces = ReturnType<typeof createKeptPlaces>
 
+/** What the person comes to a workspace for: an item that is in none of its projects, or its home page. */
+export interface Arrival {
+  readonly itemId?: string
+}
+
 export type Places = ReturnType<typeof usePlaces>
 
 /**
  * Where the window is in a workspace: the projects that have a tab, and what is open in each of them and in the
- * workspace itself. All of it is open again at the next launch. With `firstId`, the person came for that item of the
- * workspace itself.
+ * workspace itself. All of it is open again at the next launch. With `first`, the person came for that, and else they are
+ * where they left it.
  */
-export const usePlaces = (workspaceId: string, all: KeptPlaces, firstId?: string) => {
+export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival) => {
   const [before] = useState(() => all.of(workspaceId))
   /** The id of the project on screen, or nothing for the workspace itself. */
-  const [projectId, setProjectId] = useState(firstId ? undefined : before.projectId)
+  const [projectId, setProjectId] = useState(first ? undefined : before.projectId)
   const [projectIds, setProjectIds] = useState(before.projectIds)
   const [places, setPlaces] = useState<Readonly<Record<string, Place>>>(() => {
     const { [WORKSPACE]: own = nowhere, ...others } = before.places
-    return { ...others, [WORKSPACE]: firstId ? opened(own, firstId) : own }
+    const there = first?.itemId ? opened(own, first.itemId) : { ...own, isHome: true }
+    return { ...others, [WORKSPACE]: first ? there : own }
   })
   const placeOf = (project = WORKSPACE) => places[project] ?? nowhere
   const [history, setHistory] = useState(before.history)

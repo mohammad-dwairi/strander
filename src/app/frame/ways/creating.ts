@@ -7,16 +7,16 @@ import { idsIn } from '@records/folder'
 import { copyName, detailsOf, emptyDetails, nextScratchName } from '@records/item'
 import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
-import type { Leaving } from './leaving'
+import type { WorkspaceWays } from './workspace-ways'
 
 /** What makes something new, and what the menu of an item does with it. */
 export const creatingOf = (
   state: FrameState,
-  { leave }: Leaving,
-  { openItem, openHere, present }: ItemWays,
+  { openHere, present }: ItemWays,
+  { goToHome }: WorkspaceWays,
   openBeside: (id: string) => void
 ) => {
-  const { workspace, records, tasks, asks, writings, onWorkspace } = state
+  const { records, tasks, asks, writings } = state
   const { here, personalId, ofPersonal, folderList, itemList } = records
   const { newScratch, importing, copying, moving } = tasks
   const createScratch = () => {
@@ -27,13 +27,7 @@ export const creatingOf = (
     newScratch.mutate(
       { workspaceId: personalId, projectId: null, id: newId(), folderId: null, details },
       {
-        onSuccess: ({ id }) => {
-          if (workspace.isPersonal) {
-            return openItem(id)
-          }
-          leave()
-          onWorkspace(personalId, id)
-        }
+        onSuccess: ({ id }) => goToHome(id)
       }
     )
   }

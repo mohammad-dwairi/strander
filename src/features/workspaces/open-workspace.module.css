@@ -1,0 +1,80 @@
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  background: var(--bg-card);
+  text-align: left;
+}
+
+.choice[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.choice[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Windows as they lie on the screen then. */
+.picture {
+  position: relative;
+  height: 112px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--bg-panel);
+}
+
+.picture > i {
+  position: absolute;
+  width: 50%;
+  height: 64%;
+  border: 1.5px solid var(--line-field);
+  border-radius: 6px;
+  background: linear-gradient(var(--bg-frame) 16px, var(--action) 16px) padding-box;
+}
+
+.picture > [data-is='only'] {
+  top: 18%;
+  left: 25%;
+}
+
+.picture > [data-is='behind'] {
+  top: 12%;
+  left: 14%;
+  border-color: var(--line-control);
+  background: var(--bg-frame);
+}
+
+.picture > [data-is='before'] {
+  top: 26%;
+  left: 36%;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.name kbd {
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.about {
+  margin-top: 3px;
+  color: var(--text-muted);
+}

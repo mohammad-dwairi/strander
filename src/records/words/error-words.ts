@@ -1,7 +1,7 @@
 import type { CommandError } from '@ipc/types/command-error'
 
 const reasons: Record<string, string> = {
-  'workspace.personal': 'Personal is always there and keeps its name.',
+  'workspace.personal': 'Home is always there and keeps its name.',
   'workspace.not-found': 'This workspace does not exist any more.',
   'workspace.changed': 'This workspace changed after you opened it. Save again to keep what you wrote here.',
   'workspace.too-many': 'Strander keeps 50 workspaces at most.',
@@ -12,7 +12,7 @@ const reasons: Record<string, string> = {
   'item.changed': 'This changed after you opened it. Try again to keep what you wrote here.',
   'item.other-kind': 'An item stays of the kind it was created as.',
   'item.already-there': 'It is there already.',
-  'item.elsewhere': 'Scratches and reminders are in Personal alone.',
+  'item.elsewhere': 'Scratches and reminders are in Home alone.',
   'item.link-to-itself': 'Nothing can be linked to itself.',
   'item.too-many': 'There are 500 of these here already, which is the most. Delete one that you no longer need first.',
   'item.damaged':
@@ -62,7 +62,7 @@ const reasons: Record<string, string> = {
   'reminder.damaged':
     'A file with reminders is damaged, so Strander left it untouched. Restore it from a backup of the reminders folder, then try again.',
   'pin.too-many': 'A home page has 12 pinned things at most. Unpin one that you no longer need there first.',
-  'announcement.elsewhere': 'Personal has no announcements, because nobody else sees them there.',
+  'announcement.elsewhere': 'Home has no announcements, because nobody else sees them there.',
   'announcement.not-found': 'This announcement does not exist any more.',
   'announcement.changed': 'This announcement changed after you opened it. Save again to keep what you wrote here.',
   'announcement.too-many': 'A home page has 6 announcements at most. Delete one that is no longer needed first.',

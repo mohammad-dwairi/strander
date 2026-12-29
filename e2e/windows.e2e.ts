@@ -1,7 +1,8 @@
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
-import { enter } from './enter'
+import { enter, goHome } from './enter'
+import { picture } from './picture'
 import { reload } from './reload'
 
 interface Core {
@@ -42,6 +43,7 @@ describe('a second window of the built app', () => {
   const itemId = newId()
   const workspace = `Workspace ${workspaceId}`
   const project = `Checkout ${projectId}`
+  const card = () => $(`//section[@aria-label='Workspaces']//button[contains(., '${workspace}')]`)
 
   before(async () => {
     await browser.switchToWindow('main')
@@ -111,11 +113,54 @@ describe('a second window of the built app', () => {
     expect(await browser.getUrl()).toBe(address)
   })
 
+  it('should not lead Home, because it is for its workspace alone', async () => {
+    await browser.switchToWindow('window-2')
+    await expect($("header button[aria-label^='Home']")).not.toExist()
+    await browser.switchToWindow('main')
+    await expect($("header button[aria-label^='Home']")).toBeDisplayed()
+  })
+
+  it('should be gone to from Home without a question', async () => {
+    await browser.switchToWindow('main')
+    await goHome()
+    await picture('home-workspaces')
+    await card().click()
+    await browser.pause(500)
+    await expect($('[role=dialog]')).not.toExist()
+    expect(await browser.getWindowHandles()).toHaveLength(2)
+  })
+
   it('should end alone', async () => {
     await browser.switchToWindow('window-2')
     await call('end_window', {}).catch(() => {})
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1)
     await browser.switchToWindow('main')
-    await expect(text()).toHaveText(expect.stringContaining('and the first'))
+    await expect($("input[aria-label='Write something down']")).toBeDisplayed()
+  })
+
+  it('should be asked for on Home, and have the page of the workspace', async () => {
+    await card().click()
+    await $('[role=dialog]').waitForDisplayed()
+    await picture('open-workspace')
+    await $('[role=dialog]').$("//button[contains(., 'In a new window')]").click()
+    await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
+    const [label] = (await browser.getWindowHandles()).filter((one) => one !== 'main')
+    await browser.switchToWindow(label)
+    await expect(heading()).toHaveText(workspace)
+    await expect($("header button[aria-label^='Home']")).not.toExist()
+    await picture('workspace-alone')
+    await call('end_window', {}).catch(() => {})
+    await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1)
+    await browser.switchToWindow('main')
+
+    await enter(workspace)
+    await picture('workspace-here')
+    await $('main').$(`//*[@role='option'][contains(., '${project}')]`).click()
+    await picture('project-here')
+    await browser.keys(['Shift'])
+    await browser.keys(['Shift'])
+    await $('[role=dialog]').waitForDisplayed()
+    await picture('search-workspaces')
+    await browser.keys('Escape')
   })
 })

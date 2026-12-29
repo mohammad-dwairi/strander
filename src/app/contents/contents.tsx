@@ -158,6 +158,7 @@ export const Contents: FC<ContentsProps> = ({
         <ContentsTree
           listRef={list}
           label={name}
+          isOfHome={workspace.isPersonal && !isOfProject}
           rows={rows}
           scratchRows={scratchRows}
           folders={allFolders}

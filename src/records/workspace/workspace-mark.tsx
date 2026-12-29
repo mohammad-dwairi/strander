@@ -9,10 +9,10 @@ export interface WorkspaceMarkProps {
   readonly size: 'small' | 'medium'
 }
 
-/** What stands for a workspace: a person for Personal, and the initials of any other. */
+/** What stands for a workspace: a house for Home, and the initials of any other. */
 export const WorkspaceMark: FC<WorkspaceMarkProps> = ({ workspace: { name, isPersonal }, size }) => {
   if (!isPersonal) {
     return <Mark name={name} size={size} />
   }
-  return size === 'small' ? <Icon name="person" /> : <LargeIcon name="person" />
+  return size === 'small' ? <Icon name="home" /> : <LargeIcon name="home" />
 }

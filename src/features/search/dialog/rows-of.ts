@@ -1,3 +1,5 @@
+import type { Workspace } from '@ipc/types/workspace'
+import type { Target } from '../results'
 import { fewOf, type Group, type Row } from './group'
 
 /** The groups that have something, with the rows that are shown of each, and the one that is chosen. */
@@ -21,3 +23,9 @@ export const rowsOf = (groups: readonly Group[], isAll: boolean, chosen: number)
     target: row && 'opens' in row ? row.opens : undefined
   }
 }
+
+/** Whether a row leads to a workspace that can have a window of its own, as all but Home. */
+export const canOpenBeside = (target: Target | undefined, workspaces: readonly Workspace[]) =>
+  target !== undefined &&
+  'workspaceId' in target &&
+  workspaces.some(({ id, isPersonal }) => id === target.workspaceId && !isPersonal)

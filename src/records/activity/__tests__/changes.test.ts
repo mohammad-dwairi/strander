@@ -171,7 +171,7 @@ it('should say what was done around the items', () => {
     'Moved it to the top level',
     'Changed the title and text',
     'Pinned it to the project’s home',
-    'Unpinned it from Home',
+    'Unpinned it from the home page',
     'Deleted a document that it had created'
   ])
   expect(

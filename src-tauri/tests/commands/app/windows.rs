@@ -63,6 +63,32 @@ fn should_tell_the_other_windows_of_a_change() {
 }
 
 #[test]
+fn should_lead_to_the_window_of_a_workspace_or_to_home() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app(folder.path());
+    let first = open(&app);
+    let second = open_beside(&app, &first, "window-2");
+    let acme = &start()["workspaceId"];
+    let scratch = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0";
+    let find = |workspace: &Value, item: Value| {
+        let args = json!({ "args": { "workspaceId": workspace, "itemId": item } });
+        call(&second, "find_window", args).unwrap()
+    };
+    assert_eq!(find(acme, Value::Null), false);
+
+    let args = json!({ "args": { "workspaceId": acme } });
+    assert_eq!(call(&second, "note_window", args), Ok(Value::Null));
+
+    assert_eq!(find(acme, Value::Null), true);
+    assert_eq!(news(&second)["shows"], Value::Null);
+    assert_eq!(find(&Value::Null, json!(scratch)), true);
+    assert_eq!(
+        news(&first)["shows"],
+        json!({ "is": "home", "id": scratch })
+    );
+}
+
+#[test]
 fn should_refuse_a_start_that_is_none() {
     let folder = tempfile::tempdir().unwrap();
     let app = app(folder.path());

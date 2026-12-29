@@ -257,12 +257,12 @@ const showProject = async () => {
 describe('the contents', () => {
   it("should have the person's folders and items, and none of Strander's own by kind", async () => {
     await showProject()
-    expect(rows()).toEqual(['1 Home', '1 Payments', '1 Research', '1 Under 400 ms'])
+    expect(rows()).toEqual(['1 Overview', '1 Payments', '1 Research', '1 Under 400 ms'])
 
     await user.click(row('Payments'))
     await user.click(row('API'))
 
-    expect(rows()).toEqual(['1 Home', '1 Payments', '2 API', '3 Errors', '1 Research', '1 Under 400 ms'])
+    expect(rows()).toEqual(['1 Overview', '1 Payments', '2 API', '3 Errors', '1 Research', '1 Under 400 ms'])
     const { violations } = await axe.run(document.body, {
       rules: { 'color-contrast': { enabled: false } }
     })
@@ -288,10 +288,10 @@ describe('the contents', () => {
   it('should show one kind with the folders that lead to it, and all again', async () => {
     await showProject()
     await user.click(screen.getByRole('radio', { name: 'Documents' }))
-    expect(rows()).toEqual(['1 Home', '1 Payments', '2 API', '3 Errors', '1 Research', '2 Raft in one page'])
+    expect(rows()).toEqual(['1 Overview', '1 Payments', '2 API', '3 Errors', '1 Research', '2 Raft in one page'])
 
     await user.click(screen.getByRole('radio', { name: 'Plans' }))
-    expect(rows()).toEqual(['1 Home', '1 Under 400 ms'])
+    expect(rows()).toEqual(['1 Overview', '1 Under 400 ms'])
 
     await user.click(screen.getByRole('radio', { name: 'All' }))
     expect(rows()).toHaveLength(4)
@@ -299,7 +299,7 @@ describe('the contents', () => {
 
   it('should keep scratches in a list of their own, without a folder to go to', async () => {
     await enter()
-    await waitFor(() => expect(rows()).toEqual(['1 Home', '1 Scratches', '2 scratch1']))
+    await waitFor(() => expect(rows()).toEqual(['1 Today', '1 Scratches', '2 scratch1']))
 
     await actionsOf('scratch1')
 
@@ -317,7 +317,7 @@ describe('the contents', () => {
   it('should say why the folders cannot be read, and try again', async () => {
     failures.list_folders = 'item.damaged'
     await enter()
-    const panel = within(screen.getByRole('region', { name: 'Personal' }))
+    const panel = within(screen.getByRole('region', { name: 'Home' }))
     await panel.findByRole('alert')
     failures = {}
 
@@ -412,7 +412,7 @@ describe('a move', () => {
     await choose('Move to…')
 
     await waitFor(() =>
-      expect(places()).toEqual(['Personal', 'CSCheckout speedIt is here', 'Research', 'ACAcme', 'Handbook'])
+      expect(places()).toEqual(['Home', 'CSCheckout speedIt is here', 'Research', 'ACAcme', 'Handbook'])
     )
     const { violations } = await axe.run(document.body, {
       rules: { 'color-contrast': { enabled: false } }
@@ -431,7 +431,7 @@ describe('a move', () => {
 
     expect(
       screen.getByText(
-        /^It leaves Personal and belongs to Acme then\. The AI apps you allowed can see it there\. Its links to what stays behind are removed\.$/
+        /^It leaves Home and belongs to Acme then\. The AI apps you allowed can see it there\. Its links to what stays behind are removed\.$/
       )
     ).toBeTruthy()
     expect(left).toEqual([])
@@ -474,7 +474,7 @@ describe('a move', () => {
 
   it('should be made with the keys, from the row', async () => {
     await showProject()
-    act(() => row('Home').focus())
+    act(() => row('Overview').focus())
     await user.keyboard('{End}{ArrowRight}')
     expect(document.activeElement).toBe(contents().getByRole('button', { name: 'Drag Under 400 ms' }))
     await user.keyboard('{Enter}')
@@ -490,7 +490,7 @@ describe('a move', () => {
 describe('the order', () => {
   it('should be changed with the keys, to a spot between two rows', async () => {
     await showProject()
-    act(() => row('Home').focus())
+    act(() => row('Overview').focus())
     await user.keyboard('{End}{ArrowRight}{Enter}')
     const target = () => document.activeElement?.getAttribute('aria-label')
     await waitFor(() => expect(target()).toMatch(/^(Drop on|Insert)/))
@@ -500,7 +500,7 @@ describe('the order', () => {
     expect(target()).toMatch(/^Insert.*Payments/)
     await user.keyboard('{Enter}')
 
-    await waitFor(() => expect(rows().slice(0, 3)).toEqual(['1 Home', '1 Under 400 ms', '1 Payments']))
+    await waitFor(() => expect(rows().slice(0, 3)).toEqual(['1 Overview', '1 Under 400 ms', '1 Payments']))
     expect(items[0].folderId).toBeNull()
   })
 
@@ -508,7 +508,7 @@ describe('the order', () => {
     await showProject()
     await actionsOf('Payments')
     await choose('Sort by name')
-    fireEvent.contextMenu(row('Home'))
+    fireEvent.contextMenu(row('Overview'))
     await choose('Sort by name')
 
     await waitFor(() => expect(sorted).toEqual([id('ec1'), null]))
@@ -533,7 +533,7 @@ describe('the menu of a row', () => {
     ])
     await user.keyboard('{Escape}')
     // The press of the right button opened nothing.
-    expect(row('Home').getAttribute('aria-selected')).toBe('true')
+    expect(row('Overview').getAttribute('aria-selected')).toBe('true')
 
     fireEvent.contextMenu(screen.getByRole('treegrid').parentElement!)
     await screen.findByRole('menu', { name: 'Contents' })
@@ -577,7 +577,7 @@ describe('the controls of the contents', () => {
     await showProject()
     await press('Expand all')
     expect(rows()).toEqual([
-      '1 Home',
+      '1 Overview',
       '1 Payments',
       '2 API',
       '3 Errors',

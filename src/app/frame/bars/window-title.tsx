@@ -1,7 +1,8 @@
 import type { FC } from 'react'
 
 import { ProjectTabs } from '@app/tabs'
-import { TitleBar, Toolbar } from '@app/title-bar'
+import { TitleBar, Toolbar, WorkspacePlace } from '@app/title-bar'
+import { useIsReminderDue } from '@records/reminder'
 import { useFrameModel } from '../model'
 
 /** How many projects the title bar offers. All of them are on a page of their own. */
@@ -10,8 +11,11 @@ const RECENT = 6
 /** The bar at the top: the open projects, the ways everywhere and what is set for the whole window. */
 export const WindowTitle: FC = () => {
   const { state, onScreen, ways } = useFrameModel()
-  const { places, records, tasks, asks } = state
+  const { workspace, isAlone, now, places, records, tasks, asks } = state
   const { project, openProjects, byRecent } = records
+  const { isOwnHome } = onScreen.sides
+  // On Home itself they are in sight.
+  const isDue = useIsReminderDue(isAlone || workspace.isPersonal ? undefined : records.personalId, now)
   return (
     <TitleBar
       project={project}
@@ -37,7 +41,19 @@ export const WindowTitle: FC = () => {
         onGoTo={ways.goTo}
         onBack={places.back && (() => ways.step(-1))}
         onForward={places.forward && (() => ways.step(1))}
-        onHome={() => (project ? ways.goTo() : ways.goHome())}
+        place={
+          <WorkspacePlace
+            workspace={workspace}
+            isAlone={isAlone}
+            isOnPage={isOwnHome}
+            hasProject={project !== undefined}
+            isDue={isDue}
+            onHome={() => ways.goToHome()}
+            onPage={ways.goToPage}
+          />
+        }
+        workspace={workspace}
+        onRenameWorkspace={() => ways.renameWorkspace(workspace.id)}
         onSearch={() => ways.search('all')}
         onCloseProject={() => project && ways.closeProject(project.id)}
         onOpenWindow={() => tasks.openWindow({})}

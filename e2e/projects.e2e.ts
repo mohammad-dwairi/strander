@@ -43,7 +43,7 @@ describe('projects that are open in the built app', () => {
     for (const name of names) {
       await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
       await expect(title()).toHaveText(name)
-      await $('header button[aria-label=Home]').click()
+      await $("header button[aria-label$='go to its page']").click()
       await expect(title()).toHaveText(workspace)
       expect(await $$('nav').length).toBe(0)
     }

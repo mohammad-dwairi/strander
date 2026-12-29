@@ -18,6 +18,8 @@ import { useRowDrag } from './use-row-drag'
 export interface ContentsTreeProps {
   readonly listRef: RefObject<HTMLDivElement | null>
   readonly label: string
+  /** Whether they are those of Home itself, whose page has the day. */
+  readonly isOfHome: boolean
   readonly rows: readonly Row[]
   readonly scratchRows: readonly Row[]
   readonly folders: readonly Folder[]
@@ -37,6 +39,7 @@ export interface ContentsTreeProps {
 export const ContentsTree: FC<ContentsTreeProps> = ({
   listRef,
   label,
+  isOfHome,
   rows,
   scratchRows,
   folders,
@@ -75,7 +78,12 @@ export const ContentsTree: FC<ContentsTreeProps> = ({
         onExpandedChange={(ids) => setOpen(new Set([...ids].map(String)))}
         dragAndDropHooks={dragAndDropHooks}
       >
-        <FixedRow id={HOME} name="Home" icon={<Icon name="home" />} hasMenu={menuId === HOME} />
+        <FixedRow
+          id={HOME}
+          name={isOfHome ? 'Today' : 'Overview'}
+          icon={<Icon name={isOfHome ? 'home' : 'page'} />}
+          hasMenu={menuId === HOME}
+        />
         {rows.map(drawRow)}
         {scratchRows.length > 0 && (
           <FixedRow

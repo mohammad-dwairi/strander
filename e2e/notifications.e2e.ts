@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
-import { enter } from './enter'
+import { goHome } from './enter'
 import { picture } from './picture'
 
 /** Where this build says what it would have shown, `src-tauri/src/notifications.rs`. */
@@ -25,7 +25,7 @@ describe('the notifications of the built app', () => {
     rmSync(SHOWN, { force: true })
     await browser.switchToWindow('main')
     await browser.setWindowSize(1440, 900)
-    await enter('Personal')
+    await goHome()
   })
 
   it('should tell of a reminder at its time, once, and leave it there', async function () {
@@ -62,7 +62,7 @@ describe('the notifications of the built app', () => {
     if ((await contents.getAttribute('aria-pressed')) !== 'true') {
       await contents.click()
     }
-    await $('section[aria-label=Personal] button[aria-label=New]').click()
+    await $('section[aria-label=Home] button[aria-label=New]').click()
     await choose('New reminder')
     const dialog = $('[role=dialog]')
     await dialog.waitForDisplayed()

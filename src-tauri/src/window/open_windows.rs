@@ -42,7 +42,7 @@ pub struct WindowNews {
     shows: Option<Shown>,
 }
 
-/// What a notification leads to.
+/// What a window is to show, because of a press on a notification or in another window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "is", rename_all = "lowercase")]
 #[ts(export)]
@@ -54,6 +54,11 @@ pub enum Shown {
     },
     /// The AI apps that wait for the person.
     Agents,
+    /// Home, or an item that is there.
+    Home {
+        #[ts(type = "string | null")]
+        id: Option<Id>,
+    },
 }
 
 impl WindowNews {
@@ -81,6 +86,8 @@ struct Open {
     news: watch::Sender<WindowNews>,
     /// When its page got its news last.
     heard: Option<Instant>,
+    /// The workspace that it is for alone. Its page says so, and any other window leads to Home.
+    only: Option<Id>,
 }
 
 /// The label of the first window. The capability names it, and the others by [`BESIDE`].
@@ -160,6 +167,7 @@ impl Windows {
         let window = Open {
             news: watch::Sender::new(WindowNews::FIRST),
             heard: None,
+            only: None,
         };
         open.insert(label.to_owned(), window);
         count(&open);
@@ -230,6 +238,20 @@ impl Windows {
             window.news.send_modify(|news| news.shows = None);
         }
         told
+    }
+
+    /// Keeps which workspace a window is for alone, or that it is for none.
+    pub(crate) fn note(&self, label: &str, only: Option<Id>) {
+        if let Some(window) = self.lock().get_mut(label) {
+            window.only = only;
+        }
+    }
+
+    /// The labels of the windows that are for a workspace alone, or of those that lead to Home.
+    pub(super) fn only_for(&self, workspace: Option<Id>) -> Vec<String> {
+        let open = self.lock();
+        let those = open.iter().filter(|(_, window)| window.only == workspace);
+        those.map(|(label, _)| label.clone()).collect()
     }
 
     /// Has the page of a window show something.
@@ -321,6 +343,20 @@ mod tests {
         assert_eq!(news(&windows, "main").shows, None);
         assert_eq!(news(&windows, "window-2").shows, Some(Shown::Agents));
         assert_eq!(news(&windows, "window-2").shows, None);
+    }
+
+    #[test]
+    fn should_tell_the_window_of_a_workspace_from_those_that_lead_home() {
+        let windows = windows(&["main", "window-2", "window-3"]);
+        let [acme, family] = [Id::new(), Id::new()];
+
+        windows.note("window-2", Some(acme));
+        windows.note("window-3", Some(family));
+        windows.note("window-3", None);
+
+        assert_eq!(windows.only_for(Some(acme)), ["window-2"]);
+        assert_eq!(windows.only_for(None), ["main", "window-3"]);
+        assert!(windows.only_for(Some(family)).is_empty());
     }
 
     #[test]

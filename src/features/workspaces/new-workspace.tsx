@@ -12,7 +12,7 @@ export interface NewWorkspaceProps {
   readonly onClose: () => void
 }
 
-/** Asks for another workspace, beside Personal. */
+/** Asks for another workspace, beside Home. */
 export const NewWorkspace: FC<NewWorkspaceProps> = ({ onCreated, onClose }) => {
   const [id] = useState(() => newId())
   const [name, setName] = useState('')
