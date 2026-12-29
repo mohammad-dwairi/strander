@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
 
 import { Banner } from '@components/controls'
+import { errorKind } from '@components/failures'
 import { logError } from '@records/window'
 import styles from './window-error.module.css'
 
@@ -16,10 +17,9 @@ export class WindowError extends Component<Props, { hasFailed: boolean }> {
     return { hasFailed: true }
   }
 
-  /** Logs the kind of the error and never its message, which can hold what a person wrote. */
+  /** Logs the kind and the place of the error and never its message, which can hold what a person wrote. */
   override componentDidCatch(error: unknown) {
-    const kind = error instanceof Error ? error.name : typeof error
-    logError(`The window could not be drawn: ${kind}`)
+    logError(`The window could not be drawn: ${errorKind(error)}`)
   }
 
   override render() {

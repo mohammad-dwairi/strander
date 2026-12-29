@@ -4,9 +4,10 @@ import { I18nProvider } from 'react-aria-components'
 
 import { useContextMenu, usePressAfterDrag, useRefusedDrops } from '@app/pointer'
 import { GraphContext } from '@components/diagram'
+import { FailureLogContext } from '@components/failures'
 import { useKeys } from '@components/keymap'
 import { drawGraph } from '@features/canvas'
-import { closeWindow } from '@records/window'
+import { closeWindow, logError } from '@records/window'
 import { Window } from './window'
 import { WindowError } from './window-error'
 
@@ -32,7 +33,9 @@ export const App: FC = () => {
       <I18nProvider locale="en-GB">
         <QueryClientProvider client={cache}>
           <GraphContext value={drawGraph}>
-            <Window />
+            <FailureLogContext value={logError}>
+              <Window />
+            </FailureLogContext>
           </GraphContext>
         </QueryClientProvider>
       </I18nProvider>

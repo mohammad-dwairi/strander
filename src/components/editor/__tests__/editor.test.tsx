@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
+import { EditorState } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type FC, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { FailureLogContext } from '@components/failures'
 import { hostileSamples } from '@components/markdown/__tests__/hostile'
 import { Editor, type EditorProps } from '../editor'
 
@@ -34,8 +36,14 @@ const show = (text: string, props: Partial<EditorProps> = {}) => {
       />
     )
   }
-  render(<Page />)
-  return { change, set: (text: string) => set(text) }
+  /** What the log gets. */
+  const log = vi.fn<(line: string) => void>()
+  render(
+    <FailureLogContext value={log}>
+      <Page />
+    </FailureLogContext>
+  )
+  return { change, log, set: (text: string) => set(text) }
 }
 
 const text = () => screen.getByRole('textbox', { name: 'Text' })
@@ -138,6 +146,38 @@ describe('the editor', () => {
     expect(handle()).toBeNull()
     inSecond.mockRestore()
     ofLine.mockRestore()
+  })
+
+  it('should begin anew with what was written when it fails, and log none of it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { log, change } = show('')
+    act(() => text().focus())
+    // The menu of a table asks for its element once it is there.
+    vi.spyOn(EditorView.prototype, 'nodeDOM').mockImplementationOnce(() => {
+      throw new RangeError('What a person wrote')
+    })
+
+    await user.paste('a\tb\nc\td')
+
+    expect(log.mock.calls).toEqual([['An editor could not be drawn: RangeError']])
+    expect(screen.getAllByRole('cell').map(({ textContent }) => textContent)).toContain('d')
+    act(() => text().focus())
+    await user.paste('x')
+    expect(change.mock.lastCall![0]).toContain('x')
+    expect(change.mock.lastCall![0]).toContain('| c')
+  })
+
+  it('should show its text to read when it fails again and again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failing = vi.spyOn(EditorState, 'create').mockImplementation(() => {
+      throw new RangeError('What a person wrote')
+    })
+    const { log } = show('one')
+    failing.mockRestore()
+
+    expect(screen.getByText('one')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Edit as plain text' })).toBeTruthy()
+    expect(log).toHaveBeenCalledTimes(2)
   })
 
   it('should offer a text that would hold the window to read, or to write as it is', async () => {
