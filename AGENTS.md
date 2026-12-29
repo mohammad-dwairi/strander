@@ -4,7 +4,7 @@ Strander is a desktop home for a person's knowledge and projects, built with Tau
 TypeScript page in the system webview. It is built for macOS first.
 
 These rules bind everyone who changes this repository, people and agents alike. This file has what holds for every change.
-What holds for one area is in a file of `.claude/rules/`, listed in section 3.
+What holds for one area is in a file of `docs/rules/`, listed in section 3.
 
 ---
 
@@ -53,10 +53,10 @@ e2e/              the tests that drive the built app, each file alone and in any
 
 ## 3. Rules of an area
 
-**Before you change something in an area, read its file.** Claude Code loads it by itself once it reads a file there. Any
-other tool has to open it. A change can touch several.
+**Before you change something in an area, read its file.** A change can touch several. The `paths` at its top say
+which files it is about. Claude Code loads it by itself with these, by a link in `.claude/rules/`. Any other tool has to open it.
 
-| File in `.claude/rules/` | What it is about |
+| File in `docs/rules/` | What it is about |
 | --- | --- |
 | `rust.md` | the folders of the crates, commands, types and errors that cross to the page |
 | `page.md` | the layers of the page, controls, colours, themes, spaces, icons and keys |
@@ -132,6 +132,7 @@ Ask before adding a new kind of input, an action of AI apps that does more than 
 
 This file is read in every session, so a line in it costs each time. `__tests__/agent-rules.test.ts` holds its size.
 
-- A feature adds its rule to the file of its area, and seldom one here.
+- A feature adds its rule to the file of its area, and seldom one here. A new area gets a file, a line in section 3, and a
+  symbolic link in `.claude/rules/`. An `@` import there would load every area in every session.
 - Write down a decision, a reason or a trap that the code cannot show. Leave out what the code, its comments, a test or a linter says already.
 - Change or remove a rule in the same pull request as what it is about.
