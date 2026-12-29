@@ -12,11 +12,7 @@ export type CanvasEdge = { id: string, fromNode: string, fromSide: Side, fromEnd
 /**
  * It can be empty.
  */
-label: string, 
-/**
- * The first canvases have none of the fields below.
- */
-style: LineStyle, 
+label: string, style: LineStyle, 
 /**
  * What stands at its ends, such as how many of a class there can be. Each can be empty.
  */

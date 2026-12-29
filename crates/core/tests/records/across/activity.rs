@@ -631,7 +631,8 @@ async fn should_find_what_a_canvas_says_and_not_how_it_is_drawn() {
     shape["fields"] = json!([]);
     shape["methods"] = json!([]);
     let line = json!({"id": id(0x53), "fromNode": id(0x51), "fromSide": "right", "fromEnd": "none",
-        "toNode": id(0x52), "toSide": "left", "toEnd": "arrow", "colour": null, "label": "then"});
+        "toNode": id(0x52), "toSide": "left", "toEnd": "arrow", "colour": null, "label": "then",
+        "style": "solid", "fromLabel": "", "toLabel": "", "bends": []});
     let content =
         json!({"kind": "canvas", "nodes": [card, shape], "edges": [line], "background": "dots"});
     let details = from_value(json!({"title": "Flow", "content": content})).unwrap();
@@ -857,7 +858,8 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
 async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
     let (_folder, person, app) = records().await;
     let mine = personal(&person).await;
-    let says = |text: &str| from_value(json!({"text": text, "day": "2027-01-11"})).unwrap();
+    let says =
+        |text: &str| from_value(json!({"text": text, "day": "2027-01-11", "time": null})).unwrap();
     app.create_reminder(mine, id(1), says("Call"))
         .await
         .unwrap();

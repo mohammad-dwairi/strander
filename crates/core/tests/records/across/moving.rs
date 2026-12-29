@@ -17,7 +17,11 @@ fn line(text: &str) -> Line<80> {
 }
 
 fn written(kind: &str, title: &str) -> ItemDetails {
-    from_value(json!({"title": title, "content": {"kind": kind, "text": "What it says"}})).unwrap()
+    let mut content = json!({"kind": kind, "text": "What it says"});
+    if kind == "document" {
+        content["screens"] = "headings".into();
+    }
+    from_value(json!({"title": title, "content": content})).unwrap()
 }
 
 /// Personal, and the workspace Acme with one project.

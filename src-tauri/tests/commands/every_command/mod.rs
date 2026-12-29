@@ -97,7 +97,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "change_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "revision": 1, "details":
-            {"text": "Ask Lena", "day": "2027-01-11"}, "isDone": true}"#,
+            {"text": "Ask Lena", "day": "2027-01-11", "time": null}, "isDone": true}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -186,7 +186,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "create_reminder",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ed0", "details":
-            {"text": "Ask Lena", "day": "2027-01-11"}}"#,
+            {"text": "Ask Lena", "day": "2027-01-11", "time": null}}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

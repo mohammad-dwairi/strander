@@ -9,7 +9,7 @@ use crate::support::id;
 const WORKSPACE: usize = 0xa1;
 
 fn on(day: &str, text: &str) -> ReminderDetails {
-    from_value(json!({"text": text, "day": day})).unwrap()
+    from_value(json!({"text": text, "day": day, "time": null})).unwrap()
 }
 
 async fn records() -> (tempfile::TempDir, Records) {

@@ -18,7 +18,11 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     (mac.records.create_project(mine, project, details).await).unwrap();
     link_code_in(mac, mine, project, &mac.folder.path().join("house")).await;
     let make = async |project: Option<Id>, kind: &str| {
-        let details = json!({ "title": format!("Secret {kind}"), "content": { "kind": kind, "text": "secret" } });
+        let mut content = json!({ "kind": kind, "text": "secret" });
+        if kind == "document" {
+            content["screens"] = "headings".into();
+        }
+        let details = json!({ "title": format!("Secret {kind}"), "content": content });
         let details = serde_json::from_value(details).unwrap();
         let made = mac
             .records
@@ -29,7 +33,7 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
         make(None, "scratch").await,
         make(Some(project), "document").await,
     );
-    let reminder = json!({ "text": "Secret call", "day": "2027-01-11" });
+    let reminder = json!({ "text": "Secret call", "day": "2027-01-11", "time": null });
     let reminder = serde_json::from_value(reminder).unwrap();
     let reminder = mac.records.create_reminder(mine, Id::new(), reminder).await;
     let at = TrackerAt {

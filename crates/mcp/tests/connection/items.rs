@@ -1,7 +1,6 @@
 //! What an app writes: documents, pages and canvases.
 
 use serde_json::{Value, json};
-use strander_core::foundation::values::Id;
 
 use super::support::*;
 

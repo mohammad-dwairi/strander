@@ -5,7 +5,7 @@
  */
 export type AllowedApp = { name: string, allowedAt: string, 
 /**
- * What the approval covers. The first ones did not say it.
+ * What the approval covers.
  */
 covers: number, 
 /**

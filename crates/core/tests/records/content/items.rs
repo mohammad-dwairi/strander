@@ -376,7 +376,9 @@ async fn should_keep_a_canvas_with_its_cards_and_lines() {
              "itemId": id(1)},
         ],
         "edges": [{"id": id(0xc3), "fromNode": card, "fromSide": "right", "fromEnd": "none",
-            "toNode": shown, "toSide": "left", "toEnd": "arrow", "colour": null, "label": "as in"}],
+            "toNode": shown, "toSide": "left", "toEnd": "arrow", "colour": null, "label": "as in",
+            "style": "solid", "fromLabel": "", "toLabel": "", "bends": []}],
+        "background": "dots",
     }}))
     .unwrap();
     create(&records, 1, document("Raft in one page")).await;
