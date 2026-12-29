@@ -13,6 +13,12 @@ updates:
     groups:
       npm:
         patterns: ['*']
+    # typescript-eslint, by which the page is linted, works with no newer one. Take this away when it does.
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # The core has a copy of these files for pages of HTML, and a test compares the two: update both by hand.
+      - dependency-name: '@fontsource/*'
 
   - package-ecosystem: cargo
     directory: /
