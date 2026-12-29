@@ -28,7 +28,15 @@ and can undo it.
 Strander is not another AI app, and has no chat of its own. Keep the agents you like and switch when you want: what you
 know stays here.
 
-## Getting started
+## Install
+
+Download the `.dmg` of the newest version from [Releases](https://github.com/mohammad-dwairi/strander/releases), open it
+and drag Strander into Applications. It needs a Mac with Apple silicon.
+
+Apple has not checked the app, so macOS blocks it the first time. Try to open it once, then press **Open Anyway** in
+System Settings, under Privacy & Security. Strander does not update itself: a newer version is installed the same way.
+
+## Build it yourself
 
 You need macOS with the Xcode Command Line Tools, [Node.js](https://nodejs.org) in the version of [`.nvmrc`](.nvmrc),
 [pnpm](https://pnpm.io) and stable [Rust](https://rustup.rs).

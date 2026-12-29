@@ -5,3 +5,5 @@ src-tauri/gen/
 src/ipc/types/
 # Written by `pnpm board`.
 crates/board/src/engine/board.js
+# release-please writes it on one line.
+.release-please-manifest.json
