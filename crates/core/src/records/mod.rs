@@ -34,9 +34,8 @@ pub use code::{
 pub use content::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Decision, Document,
     Folder, GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle,
-    LinkPreview, Look, MOST_FOLDERS, MOST_ITEMS, MOST_PREVIEWS, Page, PageNode, Paper, Part,
-    PartState, Plan, RecentItem, Scratch, Screens, Section, Shape, ShapeNode, Side, TextNode,
-    Width,
+    Look, MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, Part, PartState, Plan, RecentItem,
+    Scratch, Screens, Section, Shape, ShapeNode, Side, TextNode, Width,
 };
 pub use database::{Actor, AppName};
 use database::{Hooks, Store};

@@ -1,5 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { deflateSync } from 'node:zlib'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
@@ -21,9 +20,7 @@ const call = (command: string, args: object) =>
     args
   )
 
-/** Where the build that is tested has the picture of every page, and writes down what it would have asked and opened. */
-const WEB = '/tmp/strander-e2e-web'
-
+/** Where the build that is tested writes down what it would have opened. */
 const BROWSER = '/tmp/strander-e2e-browser'
 
 const COPIES = '/tmp/strander-e2e-files/saved'
@@ -32,40 +29,12 @@ const workspaceId = newId()
 
 const id = newId()
 
-const table = Array.from({ length: 256 }, (_, sign) =>
-  Array.from({ length: 8 }).reduce<number>((sum) => (sum & 1 ? 0xedb88320 ^ (sum >>> 1) : sum >>> 1), sign)
-)
-
-/** A picture of one colour, as PNG. */
-const png = (width: number, height: number, colour: readonly number[]) => {
-  const number = (value: number) => {
-    const bytes = Buffer.alloc(4)
-    bytes.writeUInt32BE(value >>> 0)
-    return bytes
-  }
-  const part = (name: string, content: Buffer) => {
-    const body = Buffer.concat([Buffer.from(name), content])
-    const sum = body.reduce((sum, byte) => table[(sum ^ byte) & 0xff] ^ (sum >>> 8), 0xffffffff)
-    return Buffer.concat([number(content.length), body, number(~sum)])
-  }
-  const row = Buffer.from([0, ...Array.from({ length: width }, () => colour).flat()])
-  return Buffer.concat([
-    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
-    part('IHDR', Buffer.concat([number(width), number(height), Buffer.from([8, 2, 0, 0, 0])])),
-    part('IDAT', deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
-    part('IEND', Buffer.alloc(0))
-  ])
-}
-
 const textOf = async () => {
   const item = (await call('read_item', { workspaceId, projectId: null, id })) as {
     details: { content: { text: string } }
   }
   return item.details.content.text
 }
-
-/** What the sites were asked for so far. */
-const asked = () => readFile(`${WEB}/asked`, 'utf8').catch(() => '')
 
 const opened = () => readFile(BROWSER, 'utf8').catch(() => '')
 
@@ -78,7 +47,7 @@ const saved = () => $('main').$('span=Saved').waitForDisplayed()
 const written = [
   'Read [Raft](https://raft.example/) first.',
   '[The paper](https://raft.example/paper "In full")',
-  '<!-- link: preview -->\n[A page of ours](https://raft.example/private)',
+  '<!-- link: card -->\n[A page of ours](https://raft.example/private)',
   'The end.'
 ].join('\n\n')
 
@@ -92,11 +61,8 @@ const openAnew = async () => {
 describe('a link of the web in the built app', () => {
   before(async () => {
     await rm(BROWSER, { force: true })
-    await rm(WEB, { recursive: true, force: true })
-    await mkdir(WEB, { recursive: true })
     await mkdir(COPIES, { recursive: true })
     await rm(`${COPIES}/How Raft works.html`, { force: true })
-    await writeFile(`${WEB}/picture.png`, png(480, 252, [47, 98, 208]))
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name: `Web ${workspaceId}` })
     await call('create_item', {
@@ -108,74 +74,48 @@ describe('a link of the web in the built app', () => {
     await part('A page of ours').waitForDisplayed()
   })
 
-  it('should ask no site and open nothing when a document is opened', async () => {
+  it('should open nothing when a document is opened, and change nothing in it', async () => {
     await expect($('main').$('[data-web="https://raft.example/"]')).toHaveText('Raft')
     await expect($('main').$('p*=first.')).toHaveText(expect.stringContaining('(raft.example)'))
-    await expect(part('A page of ours')).toHaveText(expect.stringContaining('Get a preview from raft.example?'))
-    expect(await asked()).toBe('')
+    await expect(part('A page of ours')).toHaveText(expect.stringContaining('raft.example'))
     expect(await opened()).toBe('')
     expect(await textOf()).toBe(written)
-    await picture('web-link-asks')
   })
 
-  it('should open the page in the browser by a press', async () => {
+  it('should open the page in the browser by a press, from a link and from a card', async () => {
     await $('main').$('[data-web="https://raft.example/"]').click()
     await browser.waitUntil(async () => (await opened()) === 'https://raft.example/')
-    expect(await asked()).toBe('')
+    await part('A page of ours').$('button=A page of ours').click()
+    await browser.waitUntil(async () => (await opened()) === 'https://raft.example/private')
   })
 
-  it('should show a card, and a preview once the person asks the site for it', async () => {
+  it('should show a card, and a link again, as the person chooses', async () => {
     await $('main').$('p*=The paper').$("button[aria-label='Link options']").click()
+    await expect($('.//*[@role="menuitem"][contains(., "Preview")]')).not.toExist()
     await choose('Compact card')
-    const paper = part('The paper')
-    await paper.waitForDisplayed()
+    await part('The paper').waitForDisplayed()
     await saved()
     expect(await textOf()).toBe(written.replace('[The paper]', '<!-- link: card -->\n[The paper]'))
-    expect(await asked()).toBe('')
+    await picture('web-link-cards')
 
-    await paper.$("button[aria-label='Link options']").click()
-    await choose('Preview')
-    await paper.$('button=Get preview').waitForDisplayed()
-    expect(await asked()).toBe('')
-    await paper.$('button=Get preview').click()
-    // What a site says is text.
-    await paper.$('canvas').waitForDisplayed()
-    await expect(paper).toHaveText(expect.stringContaining('Raft, <b>explained</b>'))
-    expect(await asked()).toBe('https://raft.example/paper\n')
-    const colour = await browser.execute(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>('main section canvas')!
-      return [canvas.width, canvas.height, ...canvas.getContext('2d')!.getImageData(9, 9, 1, 1).data]
-    })
-    expect(colour).toEqual([480, 252, 47, 98, 208, 255])
-    await saved()
-    expect(await textOf()).toBe(written.replace('[The paper]', '<!-- link: preview -->\n[The paper]'))
-    await picture('web-link-preview')
-  })
-
-  it('should say why a site shows none, and keep the link', async () => {
     const ours = part('A page of ours')
-    await ours.$('button=Get preview').click()
-    await ours.$('[role=alert]').waitForDisplayed()
-    await expect(ours.$('[role=alert]')).toHaveText(expect.stringContaining('needs you to sign in'))
-    await picture('web-link-problem')
-    await ours.$('button=Keep the link').click()
+    await ours.$("button[aria-label='Link options']").click()
+    await $(`.//*[@role="menuitem"][normalize-space(.)="Link"]`).click()
     await ours.waitForExist({ reverse: true })
-    await saved()
-    expect(await textOf()).toContain('\n\n[A page of ours](https://raft.example/private)\n\nThe end.')
+    await browser.waitUntil(async () =>
+      (await textOf()).endsWith('\n\n[A page of ours](https://raft.example/private)\n\nThe end.')
+    )
   })
 
-  it('should still have the preview after a launch, without asking the site again', async () => {
-    const before = await asked()
+  it('should still have the card after a launch', async () => {
     await openAnew()
-    await part('The paper').$('canvas').waitForDisplayed()
-    expect(await asked()).toBe(before)
+    await part('The paper').waitForDisplayed()
   })
 
-  it('should have the preview and the whole addresses in a copy for others', async () => {
+  it('should have the card and the whole addresses in a copy for others', async () => {
     await $('button[aria-label=More]').click()
     await choose('Save a copy')
     const copy = $("[aria-label='The copy']")
-    await copy.$('canvas').waitForDisplayed()
     await expect(copy).toHaveText(expect.stringContaining('Raft (https://raft.example/)'))
     await picture('web-link-copy')
     await $('button=Save web page…').click()
@@ -184,9 +124,7 @@ describe('a link of the web in the built app', () => {
       page = await readFile(`${COPIES}/How Raft works.html`, 'utf8').catch(() => '')
       return page !== ''
     })
-    expect(page).toContain('One leader takes every change')
     expect(page).toContain('https://raft.example/paper')
-    expect(page).toMatch(/<img [^>]*src="data:image\/jpeg;base64,/)
-    expect(page).not.toMatch(/<canvas|<button|<a |src="http/)
+    expect(page).not.toMatch(/<button|<a |src="http/)
   })
 })

@@ -47,8 +47,8 @@ export const isOwn = (href?: string) => recordAt(href) !== undefined || fileOf(h
 /** How a link that stands alone is drawn: as all that is shown of what it leads to, as its name in a card, or as a link. */
 export type Form = 'whole' | 'card' | 'link'
 
-/** The forms of a link of the web that are told beside it. Without one it is a link. */
-export type WebForm = Exclude<Form, 'link'>
+/** The form of a link of the web that is told beside it. Without it, it is a link. */
+export type WebForm = Extract<Form, 'card'>
 
 const AS = /([?&])as=(card|link)(?:&|(?=#|$))/
 

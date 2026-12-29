@@ -15,7 +15,6 @@ use e2e::{github, stand_in as manage_system};
 use {
     notifications::Notifications,
     strander_core::code::github::GitHub,
-    strander_core::web_pages::WebPages,
     system::dialogs::{Files, FolderChoice},
     system::open::{Apps, Browser, FileOpener},
     system::trash::Trash,
@@ -121,7 +120,6 @@ fn manage_system<R: Runtime>(
     app.manage(Files::of_system(app));
     app.manage(FileOpener::of_system());
     app.manage(Browser::of_system());
-    app.manage(WebPages::of_web());
     app.manage(Apps::of_system());
     app.manage(Trash::of_system());
     app.manage(Notifications::of_system(data_folder, app));

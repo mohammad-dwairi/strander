@@ -2,12 +2,12 @@ use rusqlite::Transaction;
 
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::content::{item, link, link_preview};
+use crate::records::content::{item, link};
 use crate::records::database::changes::{Operation, Record};
 use crate::records::home::pin;
 use crate::records::tracker::ticket;
 
-/// Deletes an item with its links, its pins and the previews in it, and what the changes say of it.
+/// Deletes an item with its links and its pins, and what the changes say of it.
 pub(in crate::records::across) fn delete(
     transaction: &Transaction<'_>,
     operation: &Operation<'_>,
@@ -29,6 +29,5 @@ fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
     link::remove_all_of(transaction, id)?;
     ticket::link::remove_all_to(transaction, id)?;
     pin::remove_all_of(transaction, id)?;
-    link_preview::remove_all_of(transaction, id)?;
     item::remove(transaction, id)
 }

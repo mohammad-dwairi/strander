@@ -76,7 +76,7 @@ export const LiveParts: FC<LivePartsProps> = ({
         if (address) {
           return (
             <Controls value={{ ...controls, href, words, as }}>
-              <LiveWeb key={address} link={{ workspaceId, projectId, id, address }} />
+              <LiveWeb address={address} />
             </Controls>
           )
         }
@@ -129,7 +129,7 @@ export const LiveParts: FC<LivePartsProps> = ({
           })
         )
     }),
-    [asked, ask, codebases, id, openWeb, projectId, records, workspaceId, writings]
+    [asked, ask, codebases, openWeb, projectId, records, workspaceId, writings]
   )
   return (
     <LiveContext value={live}>

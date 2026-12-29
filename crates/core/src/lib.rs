@@ -7,4 +7,3 @@ pub mod html_pages;
 pub mod notifications;
 pub mod records;
 pub mod terminals;
-pub mod web_pages;

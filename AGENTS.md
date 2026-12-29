@@ -114,8 +114,7 @@ The file of each area has them in full. This is what every change has to know.
   commands, holds no secret, reads no file and never reaches the network.
 - A command never takes the path of a file or a folder, a program, a variable, a server or an address. The page names what the core
   looks up: an id, a way within a codebase, a branch. The one exception is the address of a link of the web in a text, which `WebAddress` checks.
-- The core reaches the network for three things alone: Git's pull and push, the pull requests that the person turned on, and the page of a link
-  whose preview the person asks for, once for each press.
+- The core reaches the network for two things alone: Git's pull and push, and the pull requests that the person turned on.
 - The person alone, by a press, sends something to GitHub, links a folder, attaches or saves a file, opens another app or the browser, opens a terminal and runs the
   code of a page. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
 - The processes that can be started are the person's shell, Git in a codebase that they linked, `gh`, and the app for a file that they open. Each is

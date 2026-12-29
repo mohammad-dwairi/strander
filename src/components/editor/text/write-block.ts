@@ -1,8 +1,7 @@
 import type { BlockContent, Blockquote, Link, List, ListItem, Paragraph, PhrasingContent, RootContent } from 'mdast'
 import type { Node } from 'prosemirror-model'
 
-import type { WebForm } from '@components/links'
-import { ANSWER, commentOf, SCREEN_BREAK, type TableLook, WALKTHROUGH, webComment } from '@components/markdown'
+import { ANSWER, commentOf, SCREEN_BREAK, type TableLook, WALKTHROUGH, WEB_CARD } from '@components/markdown'
 import { isList, nodes } from '../schema'
 import type { Origin } from './read'
 import { inline, isNothing, paragraph } from './write-words'
@@ -163,7 +162,7 @@ export const signAbove = ({ type, attrs }: Node) => {
     return WALKTHROUGH
   }
   if (type === nodes.live) {
-    return attrs.as ? webComment(attrs.as as WebForm) : undefined
+    return attrs.as ? WEB_CARD : undefined
   }
   return attrs.look ? commentOf(attrs.look as TableLook) : undefined
 }

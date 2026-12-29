@@ -13,7 +13,7 @@ export {
   UNANSWERED,
   verdictIn,
   WALKTHROUGH,
-  webComment,
+  WEB_CARD,
   webFormIn,
   webPartsOf
 } from './boxes'

@@ -279,27 +279,24 @@ describe('a link that stands alone', () => {
 describe('a link of the web', () => {
   const web = 'https://web.invalid/a?b=1'
 
-  it.each([
-    ['preview', 'whole'],
-    ['card', 'card']
-  ])('should be shown as a %s by the comment above it, and stay as it was written', (name, as) => {
-    const text = `Before\n\n<!--Link:  ${name}-->\n[Raft](${web})\n\nAfter`
+  it('should be shown as a card by the comment above it, and stay as it was written', () => {
+    const text = `Before\n\n<!--Link:  card-->\n[Raft](${web})\n\nAfter`
     const { doc, origins } = read(text)
 
     const { type, attrs } = doc.child(1)
-    expect([type.name, attrs]).toEqual(['live', { href: web, words: 'Raft', title: null, as }])
+    expect([type.name, attrs]).toEqual(['live', { href: web, words: 'Raft', title: null, as: 'card' }])
     expect(doc.childCount).toBe(3)
     expect(createWriter(origins)(doc)).toBe(text)
-    expect(write(doc)).toBe(`Before\n\n<!-- link: ${name} -->\n[Raft](${web})\n\nAfter`)
+    expect(write(doc)).toBe(`Before\n\n<!-- link: card -->\n[Raft](${web})\n\nAfter`)
   })
 
   it('should be one in a step of a walkthrough too, and be read again as it is written', () => {
-    const text = `<!-- walkthrough -->\n1. **Read**\n\n   <!-- link: preview -->\n   [Raft](${web})\n\n   Then go on.`
+    const text = `<!-- walkthrough -->\n1. **Read**\n\n   <!-- link: card -->\n   [Raft](${web})\n\n   Then go on.`
     const { doc } = read(text)
 
-    expect(doc.child(0).child(0).child(1).attrs).toMatchObject({ href: web, as: 'whole' })
+    expect(doc.child(0).child(0).child(1).attrs).toMatchObject({ href: web, as: 'card' })
     const written = write(doc)
-    expect(written).toContain(`<!-- link: preview -->\n   [Raft](${web})`)
+    expect(written).toContain(`<!-- link: card -->\n   [Raft](${web})`)
     expect(read(written).doc.eq(doc)).toBe(true)
   })
 

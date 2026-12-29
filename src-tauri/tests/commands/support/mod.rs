@@ -11,7 +11,6 @@ use strander_core::foundation::config::LogLevel;
 use strander_core::foundation::logging::{Masker, PageLimit, Secrets};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
-use strander_core::web_pages::{WebError, WebPage, WebPages};
 use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
 use strander_lib::system::dialogs::{Files, FolderChoice};
 use strander_lib::system::open::{Apps, Browser, FileOpener, InstalledApp};
@@ -90,22 +89,6 @@ fn browser_in(folder: &Path) -> Browser {
     Browser::new(move |address| fs::write(&opened, address).map(|()| true))
 }
 
-/// The web, of which only pages about Raft can be reached. What is asked is written down in `folder`.
-fn web_in(folder: &Path) -> WebPages {
-    let asked = folder.join("asked-site");
-    WebPages::new(move |address| {
-        fs::write(&asked, address.as_str()).unwrap();
-        if !address.as_str().contains("raft") {
-            return Err(WebError::Unreachable);
-        }
-        Ok(WebPage {
-            title: Some("Raft".into()),
-            summary: None,
-            picture: Some(vec![0xff, 0, 7]),
-        })
-    })
-}
-
 /// Two apps, of which one runs what it opens. What they are told to open is written down in `folder`.
 fn apps_in(folder: &Path) -> Apps {
     let opened = folder.join("opened-in-app");
@@ -169,7 +152,6 @@ pub fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<Moc
         }))
         .manage(GitHub::with(folder.join("gh")))
         .manage(browser_in(folder))
-        .manage(web_in(folder))
         .manage(apps_in(folder))
         .manage(Trash::new(into_trash))
         .invoke_handler(strander_lib::commands::handler())

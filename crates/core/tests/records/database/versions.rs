@@ -10,11 +10,10 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, from_value, json, to_value};
-use strander_core::foundation::values::{GitHubRepository, Id, Line, WebAddress};
+use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
     AppName, CodebaseFolder, Colour, PinPage, Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey,
 };
-use strander_core::web_pages::WebPage;
 
 use crate::support::id;
 
@@ -60,8 +59,6 @@ const HAS_LOOKS: u32 = 18;
 const HAS_WIDTHS: u32 = 20;
 /// The first version in which a reminder can have a time.
 const HAS_TIMES: u32 = 21;
-/// The first version that keeps what the page of a link showed.
-const HAS_PREVIEWS: u32 = 22;
 
 fn line(text: &str) -> Line<80> {
     Line::parse(text).unwrap()
@@ -199,38 +196,6 @@ async fn fill(records: &Records) {
     fill_look(records).await;
     fill_width(records).await;
     fill_time(records).await;
-    fill_preview(records).await;
-}
-
-fn web_page() -> WebPage {
-    WebPage {
-        title: Some("In search of an understandable consensus algorithm".into()),
-        summary: None,
-        picture: Some(vec![0xff, 0, 7]),
-    }
-}
-
-fn raft() -> WebAddress {
-    WebAddress::parse("https://raft.github.io/raft.pdf#page=3").unwrap()
-}
-
-async fn fill_preview(records: &Records) {
-    let (acme, project) = (id(ACME), Some(id(PROJECT)));
-    let kept = records.keep_link_preview(acme, project, id(DOCUMENT), raft(), web_page());
-    kept.await.unwrap();
-}
-
-async fn check_preview(records: &Records, is_kept: bool) {
-    let (acme, project) = (id(ACME), Some(id(PROJECT)));
-    let read = records.read_link_preview(acme, project, id(DOCUMENT), raft());
-    let read = read.await.unwrap();
-    assert_eq!(read.is_some(), is_kept);
-    if let Some(read) = read {
-        has(
-            &read,
-            &json!({"title": web_page().title, "summary": null, "picture": "/wAH"}),
-        );
-    }
 }
 
 async fn fill_announcements(records: &Records) {
@@ -575,7 +540,6 @@ async fn check(records: &Records, version: u32) {
         fill_time(records).await;
     }
     assert!(to_do["doneAt"].is_null() && done["doneAt"].is_string());
-    check_preview(records, version >= HAS_PREVIEWS).await;
 
     if version >= HAS_TRACKERS {
         check_tracker(records).await;
@@ -660,7 +624,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_PREVIEWS).await;
+    check(&records, HAS_TIMES).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

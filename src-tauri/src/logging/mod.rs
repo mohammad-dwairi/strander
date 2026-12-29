@@ -3,7 +3,6 @@
 
 use std::path::PathBuf;
 
-use log::LevelFilter;
 use strander_core::foundation::config::LogLevel;
 use strander_core::foundation::logging::{LimitedLog, Masker, line};
 use tauri::{AppHandle, Runtime};
@@ -15,7 +14,7 @@ const FILE_SIZE: u128 = 5_000_000;
 const ROTATED_FILES_KEPT: usize = 4;
 
 /// The log plugin, writing to a file in `folder`, at `level` and above, with every line masked by `masker`. It limits
-/// no lines: [`install`] does. What asks a site for a preview would write its address, which a person wrote, so it writes nothing.
+/// no lines: [`install`] does.
 pub fn builder(folder: PathBuf, level: LogLevel, masker: Masker) -> Builder {
     let file = TargetKind::Folder {
         path: folder,
@@ -26,10 +25,6 @@ pub fn builder(folder: PathBuf, level: LogLevel, masker: Masker) -> Builder {
         .max_file_size(FILE_SIZE)
         .rotation_strategy(RotationStrategy::KeepSome(ROTATED_FILES_KEPT))
         .level(level)
-        .level_for("ureq", LevelFilter::Off)
-        .level_for("ureq_proto", LevelFilter::Off)
-        .level_for("rustls", LevelFilter::Off)
-        .level_for("rustls_platform_verifier", LevelFilter::Off)
         .format(move |out, message, record| {
             let line = line(
                 &masker,

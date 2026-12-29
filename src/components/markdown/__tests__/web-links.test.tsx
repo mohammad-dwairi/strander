@@ -9,7 +9,7 @@ afterEach(cleanup)
 
 const text = [
   'Read [Raft](https://web.invalid/raft).',
-  '<!-- link: preview -->\n[The paper](https://web.invalid/paper)',
+  '<!-- link: card -->\n[The paper](https://web.invalid/paper)',
   '<!-- walkthrough -->\n1. **Look**\n\n   <!-- link: card -->\n   [The code](https://web.invalid/code)'
 ].join('\n\n')
 
@@ -46,7 +46,7 @@ it('should draw what the comment above a link says, also in a step', async () =>
   draw(live(vi.fn()))
 
   expect((await screen.findAllByTestId('part')).map((part) => part.textContent)).toEqual([
-    'whole https://web.invalid/paper',
+    'card https://web.invalid/paper',
     'card https://web.invalid/code'
   ])
 })

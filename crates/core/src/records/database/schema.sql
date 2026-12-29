@@ -289,19 +289,6 @@ CREATE TABLE pins (
   CHECK ((item_id IS NULL) <> (tracker_id IS NULL))
 ) STRICT;
 
--- What the pages of the web showed that links in an item lead to, when the person asked for a preview. A later one has a higher
--- number.
-CREATE TABLE link_previews (
-  number INTEGER PRIMARY KEY,
-  item_id TEXT NOT NULL REFERENCES items (id),
-  address TEXT NOT NULL,
-  title TEXT,
-  summary TEXT,
-  picture BLOB,
-  read_at INTEGER NOT NULL,
-  UNIQUE (item_id, address)
-) STRICT;
-
 -- The plans, documents and canvases that a ticket is linked to.
 CREATE TABLE ticket_links (
   number INTEGER PRIMARY KEY,

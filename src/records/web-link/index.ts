@@ -1,1 +1,1 @@
-export { useGetLinkPreview, useLinkPreview, useOpenWebPage } from './queries'
+export { useOpenWebPage } from './queries'

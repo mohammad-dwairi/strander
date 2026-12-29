@@ -73,7 +73,6 @@ import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
 import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
-import type { LinkPreview } from './types/link-preview'
 import type { LinkedTicket } from './types/linked-ticket'
 import type { MoveElsewhere } from './types/move-elsewhere'
 import type { NewAnnouncement } from './types/new-announcement'
@@ -161,7 +160,6 @@ import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { TrackersOfProject } from './types/trackers-of-project'
-import type { WebLinkOfItem } from './types/web-link-of-item'
 import type { WindowNews } from './types/window-news'
 import type { WindowOf } from './types/window-of'
 import type { WindowSought } from './types/window-sought'
@@ -305,10 +303,6 @@ export interface Commands {
   /** Nothing when the file still is as the page has it. */
   read_code_file: { args: CodeFileRead; result: CodeFile | null }
   read_item: { args: ItemOfPlace; result: Item }
-  /** What the page of a link showed when the person last asked for that. No site is asked. */
-  read_link_preview: { args: WebLinkOfItem; result: LinkPreview | null }
-  /** Asks the site of the link, so it is called only when the person presses for that. */
-  get_link_preview: { args: WebLinkOfItem; result: LinkPreview }
   read_last_saved: { args: SavedInWorkspace; result: LastSaved }
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] }
@@ -405,8 +399,6 @@ export const commandNames = Object.keys({
   open_code_file: true,
   open_gh_page: true,
   open_web_page: true,
-  get_link_preview: true,
-  read_link_preview: true,
   open_on_github: true,
   read_pull_request: true,
   read_pull_request_file: true,

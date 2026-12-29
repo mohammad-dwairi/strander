@@ -156,9 +156,8 @@ of what it leads to.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
   The others are ?show=progress, with how far each epic is, ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
 
-A link to a page of the web works the same for every site. Alone in its paragraph it is a link, and a line above it makes it more:
-<!-- link: card --> a small card with its words and its site, <!-- link: preview --> what the page says of itself, with its picture. Strander asks the site
-for that only when the person presses for it, so take a preview for the few pages that the text is about.
+A link to a page of the web works the same for every site. Alone in its paragraph it is a link, and <!-- link: card --> in the line above it
+makes it a small card with its words and its site.
 
 Use a card where the reader has to see the thing to follow the text, and one for each thing. Never copy tickets, a diagram or code into
 a text when a card can show them: the copy is wrong tomorrow. One good example:

@@ -15,8 +15,6 @@ export interface PartProps {
   readonly fact?: ReactNode
   /** What can be chosen of what it shows, as a section of its menu. */
   readonly choices?: ReactNode
-  /** Whether nothing is shown but what it is, when the address of the link does not say that. */
-  readonly isCompact?: boolean
   /** Nothing where nobody can press it. */
   readonly onOpen?: () => void
   readonly children?: ReactNode
@@ -26,8 +24,8 @@ export interface PartProps {
  * One live part, in a box, so that nobody takes what it shows for the text around it: what it is, with its name that opens
  * it, and what it shows. A press anywhere else opens its menu where the text is written.
  */
-export const Part: FC<PartProps> = ({ icon, knot, name, title, fact, choices, isCompact, onOpen, children }) => {
-  const isCard = useIsCompact()
+export const Part: FC<PartProps> = ({ icon, knot, name, title, fact, choices, onOpen, children }) => {
+  const isCompact = useIsCompact()
   return (
     <Box label={title} knot={knot} onOpen={onOpen} choices={choices}>
       {(options) => (
@@ -40,12 +38,12 @@ export const Part: FC<PartProps> = ({ icon, knot, name, title, fact, choices, is
                 {title}
               </Button>
             ) : (
-              <span className={styles.asks}>{title}</span>
+              <span className={styles.unpressed}>{title}</span>
             )}
             <span className={styles.fact}>{fact}</span>
             {options}
           </div>
-          {!(isCompact ?? isCard) && children}
+          {!isCompact && children}
         </>
       )}
     </Box>

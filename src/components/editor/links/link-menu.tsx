@@ -47,8 +47,9 @@ export const LinkMenu: FC<LinkMenuProps> = ({
 }) => {
   // There is no more of a ticket to see than its card.
   const isOfTicket = recordAt(href)?.kind === 'ticket'
-  const offered = forms.filter(({ form }) => !(isInText && form === 'link') && !(isOfTicket && form === 'whole'))
   const isWeb = webAddress(href) !== undefined
+  const hasPreview = !isOfTicket && !isWeb
+  const offered = forms.filter(({ form }) => !(isInText && form === 'link') && (hasPreview || form !== 'whole'))
   const now = isWeb ? as : formOf(href)
   const form = isOfTicket && now === 'whole' ? 'card' : now
   return (
