@@ -9,14 +9,10 @@ paths:
 
 # Pages of HTML
 
-- **A page of HTML**, `features/pages/`, is made and changed by AI apps, and the person can bring one in that was made elsewhere, with "New page from HTML file…": it is one text of UTF-8 under the name
-  of its file, which Strander reads once and knows nothing of afterwards. What such a page loads from the web is not shown. The person sees one finished thing and never its
-  code, until they choose "Show file" in the menu of the page: there it can be written in too, with the editor of code, and saves itself like any other item. A page has no other way to be written in. It is an item like any other: with a folder, a pin, a place in the search, a line in Activity where a
-  change can be undone, and a card in a document or on a canvas, where it is a picture of itself. The core gives it the tokens and the typefaces of Strander, `html_pages/look/page.css`, so
-  that one without a style looks like a document, in either theme and in the colour of its project. `page-fonts.test.ts` compares the typefaces with those of the app.
-- **The code of a page** runs only in its tab, once the person presses "Run", `features/pages/tab/running-page.tsx`, and until they press "Stop" or leave it. Everywhere else, and before, the page is its still
-  picture, which has to say something by itself. It runs in a view of its own that the system draws above the window, `src-tauri/src/html_pages/run`, so the page of the app hides it while a menu or a dialog is above that place.
-  One page runs at a time in each window, also with two sides, and nothing of it is kept.
+- **The person sees one finished thing and never its code**, until they choose "Show file". There it can be written in too, and nowhere else. What it loads from the web is not shown.
+- **Its code runs only in its tab**, once the person presses "Run", and until they press "Stop" or leave it. Everywhere else the page is its still picture, which has to
+  say something by itself. One page runs at a time in each window, and nothing of it is kept.
+- **The view in which it runs is drawn by the system above the window**, so the page of the app hides it while a menu or a dialog is above that place.
 
 ## Security
 

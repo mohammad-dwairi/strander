@@ -132,11 +132,22 @@ Ask before adding a new kind of input, an action of AI apps that does more than 
 
 ---
 
-## 6. Keeping these rules short
+## 6. What goes into these rules
 
-This file is read in every session, so a line in it costs each time. `__tests__/agent-rules.test.ts` holds its size.
+**By default a change adds no rule.** Write one only when all three hold:
 
-- A feature adds its rule to the file of its area, and seldom one here. A new area gets a file, a line in section 3, and a
-  symbolic link in `.claude/rules/`. An `@` import there would load every area in every session.
-- Write down a decision, a reason or a trap that the code cannot show. Leave out what the code, its comments, a test or a linter says already.
-- Change or remove a rule in the same pull request as what it is about.
+1. Somebody who reads the code could break it in good faith.
+2. No test, type or linter would stop them. When one could, write that instead.
+3. It does harm: to a promise of security, to what people wrote, to a decision of the owner, or by a trap that costs hours.
+
+| Where | What | Such as |
+| --- | --- | --- |
+| Here | what holds for a change anywhere in the repository | "The log never gets what a person wrote." |
+| `docs/rules/` | what holds in one area | "Strander never forces a push." |
+| Neither | how something looks or works, where it is, what was built | "The cable has a strand for each card of the first row." |
+
+- What belongs in neither goes into a comment beside the code or into the pull request.
+- A rule says what must or must never be, and why. It is one or two sentences, and tells nothing of how the feature works.
+- Change or remove a rule in the same pull request as what it is about. A pull request that adds one says which harm it prevents.
+- `__tests__/agent-rules.test.ts` holds the sizes. When it fails, take out what does not belong, and never raise a limit without the word of the owner.
+- A new area gets a file, a line in section 3, and a symbolic link in `.claude/rules/`. An `@` import there would load every area in every session.
