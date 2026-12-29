@@ -1,0 +1,129 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.secondary[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.quiet {
+  margin-left: -8px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.quiet[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-default);
+}
+
+.primary {
+  background: var(--action);
+  color: var(--on-colour);
+}
+
+.primary[data-hovered] {
+  background: var(--action-hover);
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--on-colour);
+}
+
+.danger[data-hovered] {
+  background: var(--danger-hover);
+}
+
+.button[data-pending],
+.button[data-disabled] {
+  opacity: 0.6;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.icon[data-large] {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+
+.icon[data-hovered],
+.icon[aria-expanded='true'] {
+  background: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
+
+/* It lets the glow of the title bar through, which is as light as the ground of what is selected. */
+.icon[aria-current],
+.icon[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
+  color: var(--text-strong);
+}
+
+.icon:has(.count) {
+  gap: 3px;
+  width: auto;
+  padding: 0 7px;
+}
+
+.count {
+  font-size: 12px;
+}
+
+.icon[data-disabled] {
+  opacity: 0.6;
+}
+
+.tooltip {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--line-control);
+  color: var(--text-default);
+  font-size: 12px;
+}
+
+.tooltip[data-placement='bottom'] {
+  margin-top: 6px;
+}
+
+.tooltip[data-placement='top'] {
+  margin-bottom: 6px;
+}
+
+.keys {
+  color: var(--text-muted);
+  font: inherit;
+}

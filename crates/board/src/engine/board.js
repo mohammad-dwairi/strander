@@ -1,63 +1,15 @@
 (function() {
-	// src/components/diagram/source.ts
-	/** Why a text is no diagram, and the line of it that says so. */
-	var DiagramError = class extends Error {
-		line;
-		reason;
-		constructor(line, reason) {
-			super(`Line ${line}: ${reason}`);
-			this.line = line;
-			this.reason = reason;
-		}
-	};
-	var entities = {
-		quot: "\"",
-		amp: "&",
-		lt: "<",
-		gt: ">",
-		nbsp: " "
-	};
-	/** The words of a label, without its quotes and with the signs that Mermaid writes as codes. */
-	function wordsOf(label) {
-		return label.trim().replace(/^"([^]*)"$/, "$1").replace(/^`([^]*)`$/, "$1").replace(/<br\s*\/?>|\\n/gi, "\n").replace(/[#&](\w{1,8});/g, (code, name) => {
-			const number = /^\d+$/.test(name) ? Number(name) : void 0;
-			if (number !== void 0) return number >= 32 && number < 55296 && !(number >= 127 && number < 160) ? String.fromCodePoint(number) : code;
-			return entities[name] ?? code;
-		}).replace(/[^\P{Cc}\n]/gu, " ").trim();
-	}
-	/** The text within a block of code, when the whole text is one, and else the text itself. */
-	var withoutFence = (text) => /^\s*(`{3,}|~{3,})\s*(?:mermaid)?\s*\n([^]*?)\n?\1\s*$/.exec(text)?.[2] ?? text;
-	/** The lines that say something, without comments and settings. */
-	function linesOf$1(text) {
-		const lines = text.split("\n").map((line, index) => ({
-			number: index + 1,
-			text: line.trim()
-		}));
-		const first = lines.findIndex(({ text }) => text);
-		const end = lines[first]?.text === "---" ? lines.findIndex(({ text }, index) => index > first && text === "---") : -1;
-		return lines.slice(end + 1).filter(({ text }) => text && !text.startsWith("%%"));
-	}
-	var headerOf = (text) => linesOf$1(withoutFence(text.slice(0, 5e3)))[0]?.text ?? "";
-	/** Whether a text begins as a sequence diagram, which is drawn whole in a card. */
-	var isSequence = (text) => headerOf(text) === "sequenceDiagram";
-	/** How each diagram begins that is made of shapes and of lines between them. */
-	var graphs = {
-		flowchart: /^(flowchart|graph)(-elk)?(\s|;|$)/,
-		classes: /^classDiagram(-v2)?$/,
-		entities: /^erDiagram$/,
-		states: /^stateDiagram(-v2)?$/
-	};
 	/**
 	* About how wide a text is drawn. It is reckoned and not measured, so that a diagram gets the same layout wherever it is
 	* made.
 	*/
-	function widthOf(text) {
+	var widthOf = (text) => {
 		let width = 0;
 		for (const sign of text) width += /[iljtfr.,:;'|!()[\] ]/.test(sign) ? 4.3 : /[mwMW@%]/.test(sign) ? 11.5 : /[A-Z]/.test(sign) ? 9.1 : sign > "⺀" ? 13 : 7.5;
 		return Math.ceil(width);
-	}
+	};
 	/** The lines of a text that are at most so wide, as it wraps between words. */
-	function linesIn(text, most) {
+	var linesIn = (text, most) => {
 		const lines = [];
 		for (const paragraph of text.split("\n")) {
 			let line = "";
@@ -77,29 +29,490 @@
 			lines.push(line);
 		}
 		return lines;
-	}
+	};
 	/** The size of a text whose lines are at most so wide. */
-	function wrapped(text, most) {
+	var wrapped = (text, most) => {
 		const lines = linesIn(text, most);
 		return {
 			width: Math.max(...lines.map(widthOf)),
 			height: lines.length * 19
 		};
-	}
-	var sides = [
-		"top",
-		"right",
-		"bottom",
-		"left"
-	];
+	};
+	// src/components/diagram-text/sequence/measures.ts
+	/** How far a message to oneself goes out, and down. */
+	var LOOP$1 = {
+		x: 34,
+		y: 22
+	};
+	/** The width of the widest of some lines. */
+	var widest = (lines) => Math.max(0, ...lines.map(widthOf));
+	// src/components/diagram-text/sequence/columns.ts
+	var headOf = ({ name, isActor }) => {
+		const lines = linesIn(name, 160);
+		return {
+			lines,
+			isActor,
+			width: Math.max(96, widest(lines) + 32),
+			height: lines.length * 19 + (isActor ? 46 : 18)
+		};
+	};
+	var spansOf$1 = (steps, at) => steps.flatMap((step) => {
+		if (step.is !== "message" && step.is !== "note") return [];
+		const [from, to] = [at.get(step.from), at.get(step.to)];
+		const width = widest(linesIn(step.text, 260));
+		return [{
+			step,
+			from: Math.min(from, to),
+			to: Math.max(from, to),
+			width
+		}];
+	});
+	/** The room between two neighbours, and beside the first and the last one. */
+	var roomOf = (widths) => {
+		const gaps = widths.slice(1).map((width, index) => (width + widths[index]) / 2 + 28);
+		const room = {
+			gaps,
+			before: widths[0] / 2,
+			after: widths.at(-1) / 2
+		};
+		/** Makes the room between two of them as wide as something there. */
+		const need = (from, to, width) => {
+			const missing = (width - gaps.slice(from, to).reduce((sum, gap) => sum + gap, 0)) / (to - from);
+			if (missing > 0) for (let index = from; index < to; index++) gaps[index] += missing;
+		};
+		const beside = (index, side, width) => {
+			if (side === "right" && index < gaps.length) need(index, index + 1, width);
+			else if (side === "left" && index > 0) need(index - 1, index, width);
+			else if (side === "right") room.after = Math.max(room.after, width);
+			else room.before = Math.max(room.before, width);
+		};
+		return {
+			room,
+			need,
+			beside
+		};
+	};
+	/** Gives everybody who takes part a place, from left to right, with room for what is between them. */
+	var columnsOf = (participants, steps, edge) => {
+		const at = new Map([...participants.keys()].map((id, index) => [id, index]));
+		const heads = [...participants.values()].map(headOf);
+		const { room, need, beside } = roomOf(heads.map(({ width }) => width));
+		for (const { step, from, to, width } of spansOf$1(steps, at).toSorted((a, b) => a.to - a.from - (b.to - b.from))) if (step.is === "message") {
+			if (from === to) beside(from, "right", LOOP$1.x + width + 24);
+			else need(from, to, width + 36);
+		} else if (step.place !== "over") beside(from, step.place, width + 24 + 24);
+		else if (from === to) {
+			beside(from, "left", width / 2 + 12 + 16);
+			beside(from, "right", width / 2 + 12 + 16);
+		} else need(from, to, width);
+		const xs = [edge + room.before];
+		for (const gap of room.gaps) xs.push(xs.at(-1) + gap);
+		return {
+			participants: heads.map((head, index) => ({
+				...head,
+				x: xs[index]
+			})),
+			xOf: (id) => xs[at.get(id)],
+			first: xs[0],
+			right: xs.at(-1) + room.after
+		};
+	};
+	// src/components/diagram-text/source.ts
+	/** Why a text is no diagram, and the line of it that says so. */
+	var DiagramError = class extends Error {
+		line;
+		reason;
+		constructor(line, reason) {
+			super(`Line ${line}: ${reason}`);
+			this.line = line;
+			this.reason = reason;
+		}
+	};
+	var entities = {
+		quot: "\"",
+		amp: "&",
+		lt: "<",
+		gt: ">",
+		nbsp: " "
+	};
+	/** The words of a label, without its quotes and with the signs that Mermaid writes as codes. */
+	var wordsOf = (label) => {
+		return label.trim().replace(/^"([^]*)"$/, "$1").replace(/^`([^]*)`$/, "$1").replace(/<br\s*\/?>|\\n/gi, "\n").replace(/[#&](\w{1,8});/g, (code, name) => {
+			const number = /^\d+$/.test(name) ? Number(name) : void 0;
+			if (number !== void 0) return number >= 32 && number < 55296 && !(number >= 127 && number < 160) ? String.fromCodePoint(number) : code;
+			return entities[name] ?? code;
+		}).replace(/[^\P{Cc}\n]/gu, " ").trim();
+	};
+	/** The text within a block of code, when the whole text is one, and else the text itself. */
+	var withoutFence = (text) => /^\s*(`{3,}|~{3,})\s*(?:mermaid)?\s*\n([^]*?)\n?\1\s*$/.exec(text)?.[2] ?? text;
+	/** The lines that say something, without comments and settings. */
+	var linesOf$1 = (text) => {
+		const lines = text.split("\n").map((line, index) => ({
+			number: index + 1,
+			text: line.trim()
+		}));
+		const first = lines.findIndex(({ text }) => text);
+		const end = lines[first]?.text === "---" ? lines.findIndex(({ text }, index) => index > first && text === "---") : -1;
+		return lines.slice(end + 1).filter(({ text }) => text && !text.startsWith("%%"));
+	};
+	var headerOf = (text) => linesOf$1(withoutFence(text.slice(0, 5e3)))[0]?.text ?? "";
+	/** Whether a text begins as a sequence diagram, which is drawn whole in a card. */
+	var isSequence = (text) => headerOf(text) === "sequenceDiagram";
+	/** How each diagram begins that is made of shapes and of lines between them. */
+	var graphs = {
+		flowchart: /^(flowchart|graph)(-elk)?(\s|;|$)/,
+		classes: /^classDiagram(-v2)?$/,
+		entities: /^erDiagram$/,
+		states: /^stateDiagram(-v2)?$/
+	};
+	// src/components/diagram-text/sequence/read-sequence.ts
+	/** The most messages and other steps that are drawn. */
+	var MOST_STEPS = 500;
+	var MOST_PARTICIPANTS = 50;
+	var arrows = {
+		"->>": {
+			isDashed: false,
+			head: "arrow"
+		},
+		"-->>": {
+			isDashed: true,
+			head: "arrow"
+		},
+		"->": {
+			isDashed: false,
+			head: "none"
+		},
+		"-->": {
+			isDashed: true,
+			head: "none"
+		},
+		"-)": {
+			isDashed: false,
+			head: "open"
+		},
+		"--)": {
+			isDashed: true,
+			head: "open"
+		},
+		"-x": {
+			isDashed: false,
+			head: "cross"
+		},
+		"--x": {
+			isDashed: true,
+			head: "cross"
+		}
+	};
+	var message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/;
+	var read = (text) => {
+		const [header, ...lines] = linesOf$1(withoutFence(text));
+		if (header?.text !== "sequenceDiagram") throw new DiagramError(1, "a sequence begins with “sequenceDiagram”.");
+		const participants = /* @__PURE__ */ new Map();
+		const steps = [];
+		/** What each `end` closes: a frame, or a box around participants, which is not drawn. */
+		const open = [];
+		let isNumbered = false;
+		let count = 0;
+		const who = (id, line) => {
+			const name = id.trim();
+			if (!participants.has(name)) {
+				if (participants.size >= MOST_PARTICIPANTS) throw new DiagramError(line, `there are more than ${MOST_PARTICIPANTS} participants.`);
+				participants.set(name, {
+					name,
+					isActor: false
+				});
+			}
+			return name;
+		};
+		for (const { number, text } of lines) {
+			if (steps.length > MOST_STEPS) throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`);
+			if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) continue;
+			if (/^autonumber\b/.test(text)) {
+				isNumbered = true;
+				continue;
+			}
+			const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? [];
+			if (kind) {
+				who(id, number);
+				participants.set(id.trim(), {
+					name: wordsOf(name ?? id),
+					isActor: kind === "actor"
+				});
+				continue;
+			}
+			if (/^box\b/.test(text)) {
+				open.push("box");
+				continue;
+			}
+			const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? [];
+			if (frame) {
+				if (frame === "rect") open.push("box");
+				else {
+					open.push("frame");
+					steps.push({
+						is: "open",
+						kind: frame,
+						text: wordsOf(label)
+					});
+				}
+				continue;
+			}
+			const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? [];
+			if (other !== void 0) {
+				steps.push({
+					is: "else",
+					text: wordsOf(other)
+				});
+				continue;
+			}
+			if (text === "end") {
+				const closed = open.pop();
+				if (!closed) throw new DiagramError(number, "“end” closes nothing.");
+				if (closed === "frame") steps.push({ is: "close" });
+				continue;
+			}
+			const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? [];
+			if (change) {
+				steps.push({
+					is: change,
+					who: who(active, number)
+				});
+				continue;
+			}
+			const [, place, about, until, words] = /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? [];
+			if (place) {
+				steps.push({
+					is: "note",
+					place: place.toLowerCase().split(" ")[0],
+					from: who(about, number),
+					to: who(until ?? about, number),
+					text: wordsOf(words)
+				});
+				continue;
+			}
+			const [, from, back, arrow, sign, to, says] = message.exec(text) ?? [];
+			if (!arrow) throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`);
+			count++;
+			const sent = wordsOf(says ?? "");
+			const own = {
+				from: who(from, number),
+				to: who(to, number)
+			};
+			steps.push({
+				is: "message",
+				...own,
+				...arrows[arrow],
+				isTwoWay: back !== void 0,
+				text: isNumbered ? `${count}. ${sent}` : sent
+			});
+			if (sign === "+") steps.push({
+				is: "activate",
+				who: own.to
+			});
+			if (sign === "-") steps.push({
+				is: "deactivate",
+				who: own.from
+			});
+		}
+		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `“end” is missing ${open.length === 1 ? "once" : `${open.length} times`}.`);
+		if (participants.size === 0) throw new DiagramError(1, "there is nothing in this diagram.");
+		return {
+			participants,
+			steps
+		};
+	};
+	// src/components/diagram-text/sequence/rows.ts
+	/** Gives everything that happens a place, one after another downwards. */
+	var rowsOf$1 = (steps, { xOf, first, depth, top }) => {
+		let y = top;
+		const active = [];
+		const busy = /* @__PURE__ */ new Map();
+		const messages = [];
+		const notes = [];
+		const frames = [];
+		const open = [];
+		/** Every frame that is open goes around what is drawn in it. */
+		const reach = (from, to) => {
+			for (const frame of open) {
+				frame.from = Math.min(frame.from, from);
+				frame.to = Math.max(frame.to, to);
+			}
+		};
+		const addMessage = ({ text, isDashed, head, isTwoWay, ...ends }) => {
+			const lines = text ? linesIn(text, 260) : [];
+			const from = xOf(ends.from);
+			const to = xOf(ends.to);
+			const isLoop = from === to;
+			y += lines.length * 19 + 6;
+			messages.push({
+				from,
+				to,
+				y,
+				isLoop,
+				lines,
+				isDashed,
+				head,
+				isTwoWay
+			});
+			if (isLoop) reach(from - 20, from + LOOP$1.x + widest(lines) + 20);
+			else reach(Math.min(from, to) - 20, Math.max(from, to) + 20);
+			y += isLoop ? LOOP$1.y + 12 : 14;
+		};
+		const addNote = ({ text, place, ...step }) => {
+			const lines = linesIn(text, 260);
+			const ends = [xOf(step.from), xOf(step.to)];
+			const [from, to] = [Math.min(...ends), Math.max(...ends)];
+			const own = widest(lines) + 24;
+			const width = place === "over" && from !== to ? Math.max(own, to - from + 40) : own;
+			const x = {
+				left: from - 14 - width,
+				right: from + 14,
+				over: (from + to - width) / 2
+			}[place];
+			const height = lines.length * 19 + 14;
+			notes.push({
+				x,
+				y: y + 4,
+				width,
+				height,
+				lines
+			});
+			reach(x - 10, x + width + 10);
+			y += height + 16;
+		};
+		const closeFrame = () => {
+			const { kind, text, parts, level, from, to, y: start } = open.pop();
+			const isEmpty = from > to;
+			const inner = 10 * (depth - level - 1);
+			const x = (isEmpty ? first - 20 : from) - inner;
+			const end = (isEmpty ? first + 60 : to) + inner;
+			const words = [widthOf(kind) + widthOf(text) + 50, ...parts.map(({ text }) => widthOf(text) + 40)];
+			const width = Math.max(end - x, ...words);
+			frames.push({
+				kind,
+				text,
+				parts,
+				x,
+				y: start,
+				width,
+				height: y + 2 - start
+			});
+			reach(x, x + width);
+			y += 14;
+		};
+		const activate = (who) => {
+			const own = busy.get(who) ?? [];
+			own.push({
+				x: xOf(who) + own.length * 5,
+				from: y - 14
+			});
+			busy.set(who, own);
+		};
+		const deactivate = (who) => {
+			const last = busy.get(who)?.pop();
+			if (last) active.push({
+				...last,
+				to: Math.max(y - 14, last.from + 8)
+			});
+		};
+		for (const step of steps) switch (step.is) {
+			case "message":
+				addMessage(step);
+				break;
+			case "note":
+				addNote(step);
+				break;
+			case "open":
+				open.push({
+					kind: step.kind,
+					text: step.text,
+					y: y + 4,
+					level: open.length,
+					parts: [],
+					from: 1e400,
+					to: -1e400
+				});
+				y += 34;
+				break;
+			case "else":
+				open.at(-1)?.parts.push({
+					y: y + 6,
+					text: step.text
+				});
+				y += 32;
+				break;
+			case "close":
+				closeFrame();
+				break;
+			case "activate":
+				activate(step.who);
+				break;
+			case "deactivate": deactivate(step.who);
+		}
+		active.push(...[...busy.values()].flat().map((one) => ({
+			...one,
+			to: y
+		})));
+		return {
+			active,
+			messages,
+			notes,
+			frames,
+			bottom: y
+		};
+	};
+	// src/components/diagram-text/sequence/draw-sequence.ts
+	/** How many frames are in each other at most. */
+	var depthOf = (steps) => steps.reduce((most, step) => {
+		const now = most.now + Number(step.is === "open") - Number(step.is === "close");
+		return {
+			now,
+			most: Math.max(most.most, now)
+		};
+	}, {
+		now: 0,
+		most: 0
+	}).most;
+	/** Reads a sequence and gives everything in it its place: who takes part from left to right, and what happens downwards. */
+	var drawSequence = (text) => {
+		const { participants, steps } = read(text);
+		const depth = depthOf(steps);
+		const edge = depth * 10 + (depth > 0 ? 16 : 1);
+		const columns = columnsOf(participants, steps, edge);
+		const head = Math.max(...columns.participants.map(({ height }) => height)) + 1;
+		const { active, frames, messages, notes, bottom } = rowsOf$1(steps, {
+			...columns,
+			depth,
+			top: head + 14
+		});
+		const ends = [
+			columns.right + edge,
+			...frames.map(({ x, width }) => x + width + 2),
+			...notes.map(({ x, width }) => x + width + 2),
+			...messages.map(({ from, isLoop, lines }) => isLoop ? from + LOOP$1.x + widest(lines) + 12 : 0)
+		];
+		return {
+			width: Math.ceil(Math.max(...ends)),
+			height: Math.ceil(bottom + 14),
+			head,
+			participants: columns.participants,
+			active: active.toSorted((a, b) => a.x - b.x),
+			frames: frames.toReversed(),
+			messages,
+			notes
+		};
+	};
+	// src/records/canvas/changes/change-error.ts
+	/** Why a canvas cannot be changed so, in words for whoever asked. */
+	var ChangeError = class extends Error {};
 	var toGrid = (value) => Math.round(value / 20) * 20;
 	var middleOf = ({ x, y, width, height }) => ({
 		x: x + width / 2,
 		y: y + height / 2
 	});
 	/** The smallest box around all of them, or nothing around none. */
-	function boundsOf(boxes) {
-		if (boxes.length === 0) return void 0;
+	var boundsOf = (boxes) => {
+		if (boxes.length === 0) return;
 		const x = Math.min(...boxes.map((box) => box.x));
 		const y = Math.min(...boxes.map((box) => box.y));
 		const right = Math.max(...boxes.map((box) => box.x + box.width));
@@ -110,7 +523,7 @@
 			width: right - x,
 			height: bottom - y
 		};
-	}
+	};
 	/** The box between two corners, whichever these are. */
 	var boxBetween = (one, other) => ({
 		x: Math.min(one.x, other.x),
@@ -120,8 +533,15 @@
 	});
 	var isWithin = (inner, outer) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 	var doTouch = (one, other) => one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
+	// src/records/canvas/geometry/sides.ts
+	var sides = [
+		"top",
+		"right",
+		"bottom",
+		"left"
+	];
 	/** Where a line meets the side of a box: in its middle, or so far to the right of it or below it. */
-	function pointOn({ x, y, width, height }, side, shift = 0) {
+	var pointOn = ({ x, y, width, height }, side, shift = 0) => {
 		switch (side) {
 			case "top": return {
 				x: x + width / 2 + shift,
@@ -140,15 +560,16 @@
 				y: y + height / 2 + shift
 			};
 		}
-	}
+	};
 	var distance = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
 	/** The two sides that a line between two boxes is shortest on. */
-	function nearestSides(from, to) {
+	var nearestSides = (from, to) => {
 		const pairs = sides.flatMap((one) => sides.map((other) => [one, other]));
 		const length = ([one, other]) => distance(pointOn(from, one), pointOn(to, other));
 		const [one, other] = pairs.reduce((best, pair) => length(pair) < length(best) ? pair : best);
 		return [one, other];
-	}
+	};
+	// src/records/canvas/geometry/curve.ts
 	var away = {
 		top: {
 			x: 0,
@@ -185,12 +606,12 @@
 	});
 	var at$1 = ({ x, y }) => `${x},${y}`;
 	/** How far the two feet of a line are apart that leads back to the side it leaves. */
-	var LOOP$1 = 28;
+	var LOOP = 28;
 	/** The two ends of a line between two boxes. */
-	function endsOf({ fromSide, fromEnd, toSide, toEnd, fromNode, toNode }, fromBox, toBox, shift = {
+	var endsOf = ({ fromSide, fromEnd, toSide, toEnd, fromNode, toNode }, fromBox, toBox, shift = {
 		from: 0,
 		to: 0
-	}) {
+	}) => {
 		const from = {
 			point: pointOn(fromBox, fromSide, shift.from),
 			side: fromSide,
@@ -212,12 +633,12 @@
 			},
 			to: {
 				...to,
-				point: outOf(to, 0, LOOP$1 / 2)
+				point: outOf(to, 0, LOOP / 2)
 			}
 		};
-	}
+	};
 	/** A line that leaves one side and reaches the other straight, and bends softly between them and at each of its bends. */
-	function curveBetween(from, to, bends = []) {
+	var curveBetween = (from, to, bends = []) => {
 		const a = outOf(from, gaps[from.end] ?? 0);
 		const d = outOf(to, gaps[to.end] ?? 0);
 		if (bends.length > 0) {
@@ -261,7 +682,7 @@
 			};
 		}
 		const far = distance(from.point, to.point);
-		const isLoop = from.side === to.side && far <= LOOP$1;
+		const isLoop = from.side === to.side && far <= LOOP;
 		const most = from.side === to.side ? 48 : 160;
 		const reach = isLoop ? 56 : Math.min(most, Math.max(24, far / 2));
 		const b = outOf(from, reach);
@@ -273,8 +694,8 @@
 				y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8
 			}
 		};
-	}
-	// src/features/canvas/shapes.ts
+	};
+	// src/records/canvas/shapes/shapes.ts
 	/** The parts of a flowchart, which can take the place of each other. */
 	var flowShapes = [
 		{
@@ -352,6 +773,7 @@
 	].map(({ id, name }) => [id, name]));
 	/** Whether a shape has rows below its name. */
 	var hasRows = (shape) => shape === "class" || shape === "entity";
+	// src/records/canvas/shapes/fitted.ts
 	/** The room that a shape needs around its name: what is left at its sides, and above and below. */
 	var margins = {
 		terminal: [28, 12],
@@ -368,7 +790,7 @@
 		height: even(height)
 	});
 	/** The size that a shape needs to show all that is written on it. */
-	function fitted({ shape, name, stereotype, fields, methods }) {
+	var fitted = ({ shape, name, stereotype, fields, methods }) => {
 		if (shape === "start" || shape === "end") return size(28, 28);
 		if (shape === "fork") return size(120, 20);
 		if (hasRows(shape)) {
@@ -388,10 +810,29 @@
 		if (shape === "useCase") return size(Math.max(120, text.width * 1.3 + 30), Math.max(56, text.height * 1.4 + 22));
 		const [side, above] = margins[shape] ?? [20, 12];
 		return size(Math.max(shape === "note" ? 80 : 100, text.width + 2 * side), Math.max(44, text.height + 2 * above));
-	}
+	};
 	var MOST_EDGES = 1e3;
 	/** How far from the middle of the board anything can be. */
 	var FARTHEST = 1e6;
+	/** How much is written on a node. */
+	var lengthOf = (node) => {
+		switch (node.type) {
+			case "text":
+			case "page": return node.text.length;
+			case "group": return node.label.length;
+			case "item": return 0;
+			case "shape": return [
+				node.name,
+				node.stereotype,
+				...node.fields,
+				...node.methods
+			].join("").length;
+		}
+	};
+	/** Every text of a canvas, to be counted against the most of it. */
+	var textLength = ({ nodes, edges }) => nodes.reduce((sum, node) => sum + lengthOf(node), edges.reduce((sum, { label, fromLabel, toLabel }) => sum + label.length + fromLabel.length + toLabel.length, 0));
+	var hasRoomFor = (canvas, some) => canvas.nodes.length + some.nodes.length <= 500 && canvas.edges.length + some.edges.length <= 1e3 && textLength(canvas) + textLength(some) <= 2e5;
+	// src/records/canvas/state/new-node.ts
 	var isGroup = (node) => node.type === "group";
 	/** The size that a node has first, and the one that it keeps at least. */
 	var firstSize = {
@@ -432,7 +873,7 @@
 		fields: [],
 		methods: []
 	});
-	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-1e6, value)));
+	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)));
 	var placed = (node, box) => {
 		const whole = {
 			...node,
@@ -446,29 +887,13 @@
 			height: Math.round(whole.height)
 		};
 	};
-	/** How much is written on a node. */
-	function lengthOf(node) {
-		switch (node.type) {
-			case "text":
-			case "page": return node.text.length;
-			case "group": return node.label.length;
-			case "item": return 0;
-			case "shape": return [
-				node.name,
-				node.stereotype,
-				...node.fields,
-				...node.methods
-			].join("").length;
-		}
-	}
-	/** Every text of a canvas, to be counted against the most of it. */
-	var textLength = ({ nodes, edges }) => nodes.reduce((sum, node) => sum + lengthOf(node), edges.reduce((sum, { label, fromLabel, toLabel }) => sum + label.length + fromLabel.length + toLabel.length, 0));
+	// src/records/canvas/state/change-nodes.ts
 	/** The nodes that move together: the chosen ones, and what lies wholly in a chosen group. */
-	function withContents(nodes, ids) {
+	var withContents = (nodes, ids) => {
 		const groups = nodes.filter((node) => isGroup(node) && ids.has(node.id));
 		const inside = nodes.filter((node) => groups.some((group) => group !== node && isWithin(node, group)));
 		return /* @__PURE__ */ new Set([...ids, ...inside.map(({ id }) => id)]);
-	}
+	};
 	var change$1 = (canvas, id, to) => ({
 		...canvas,
 		nodes: canvas.nodes.map((node) => node.id === id ? to(node) : node)
@@ -487,6 +912,18 @@
 			height
 		});
 	};
+	/** Puts nodes above all the others, in the order they have. */
+	var toFront = (canvas, ids) => ({
+		...canvas,
+		nodes: [...canvas.nodes.filter(({ id }) => !ids.has(id)), ...canvas.nodes.filter(({ id }) => ids.has(id))]
+	});
+	/** Takes away nodes and lines, with every line that led to one of the nodes. */
+	var remove = (canvas, ids) => ({
+		...canvas,
+		nodes: canvas.nodes.filter(({ id }) => !ids.has(id)),
+		edges: canvas.edges.filter(({ id, fromNode, toNode }) => !ids.has(id) && !ids.has(fromNode) && !ids.has(toNode))
+	});
+	// src/records/canvas/state/move.ts
 	var shifted = (bends, by) => bends.map(({ x, y }) => ({
 		x: place(x + by.x),
 		y: place(y + by.y)
@@ -508,17 +945,7 @@
 			y: node.y + by.y
 		}) : node)
 	});
-	/** Puts nodes above all the others, in the order they have. */
-	var toFront = (canvas, ids) => ({
-		...canvas,
-		nodes: [...canvas.nodes.filter(({ id }) => !ids.has(id)), ...canvas.nodes.filter(({ id }) => ids.has(id))]
-	});
-	/** Takes away nodes and lines, with every line that led to one of the nodes. */
-	var remove = (canvas, ids) => ({
-		...canvas,
-		nodes: canvas.nodes.filter(({ id }) => !ids.has(id)),
-		edges: canvas.edges.filter(({ id, fromNode, toNode }) => !ids.has(id) && !ids.has(fromNode) && !ids.has(toNode))
-	});
+	// src/records/canvas/state/connect.ts
 	var lineBetween = (id, [fromNode, fromSide], [toNode, toSide]) => ({
 		id,
 		fromNode,
@@ -535,7 +962,7 @@
 		bends: []
 	});
 	/** What a new line between two nodes says first: a reference between two tables, and an association between classes. */
-	function usualEnds(from, to) {
+	var usualEnds = (from, to) => {
 		const are = (shape) => [from, to].every((node) => node?.type === "shape" && node.shape === shape);
 		if (are("entity")) return {
 			fromEnd: "one",
@@ -545,27 +972,10 @@
 			fromEnd: "none",
 			toEnd: are("class") ? "open" : "arrow"
 		};
-	}
-	/** Puts some of a canvas into another one, which has none of its ids. */
-	var join = (canvas, some) => ({
-		...canvas,
-		nodes: [...canvas.nodes, ...some.nodes],
-		edges: [...canvas.edges, ...some.edges]
-	});
-	var hasRoomFor = (canvas, some) => canvas.nodes.length + some.nodes.length <= 500 && canvas.edges.length + some.edges.length <= 1e3 && textLength(canvas) + textLength(some) <= 2e5;
-	/** The box of a group around some nodes, with a margin that keeps its name off them. */
-	function around(nodes) {
-		const bounds = boundsOf(nodes);
-		const top = nodes.some((node) => node.type === "item") ? 40 : 20;
-		return bounds && {
-			x: bounds.x - 20,
-			y: bounds.y - top,
-			width: bounds.width + 40,
-			height: bounds.height + top + 20
-		};
-	}
+	};
+	// src/records/canvas/state/free-spot.ts
 	/** A free spot for a node near a point: another node that was added there before is never covered whole. */
-	function freeSpot(nodes, { x, y }) {
+	var freeSpot = (nodes, { x, y }) => {
 		let spot = {
 			x,
 			y
@@ -575,12 +985,12 @@
 			y: spot.y + 40
 		};
 		return spot;
-	}
+	};
 	/**
 	* Where a box covers nothing, as near to the middle of what is in sight as it can be. Where all of that is taken, it is
 	* the middle. `lines` are boxes that it keeps off too.
 	*/
-	function openSpot(nodes, { width, height }, seen, lines = []) {
+	var openSpot = (nodes, { width, height }, seen, lines = []) => {
 		const middle = {
 			x: seen.x + (seen.width - width) / 2,
 			y: seen.y + (seen.height - height) / 2
@@ -612,7 +1022,25 @@
 			y: toGrid(middle.y)
 		};
 		return isOpen(spot) ? spot : best?.spot ?? freeSpot(nodes, spot);
-	}
+	};
+	// src/records/canvas/state/parts.ts
+	/** Puts some of a canvas into another one, which has none of its ids. */
+	var join = (canvas, some) => ({
+		...canvas,
+		nodes: [...canvas.nodes, ...some.nodes],
+		edges: [...canvas.edges, ...some.edges]
+	});
+	/** The box of a group around some nodes, with a margin that keeps its name off them. */
+	var around = (nodes) => {
+		const bounds = boundsOf(nodes);
+		const top = nodes.some((node) => node.type === "item") ? 40 : 20;
+		return bounds && {
+			x: bounds.x - 20,
+			y: bounds.y - top,
+			width: bounds.width + 40,
+			height: bounds.height + top + 20
+		};
+	};
 	// node_modules/.pnpm/@dagrejs+dagre@3.1.5/node_modules/@dagrejs/dagre/dist/dagre.esm.js
 	var Ce = Object.defineProperty;
 	var Mn = (e, n, t) => n in e ? Ce(e, n, {
@@ -2879,7 +3307,7 @@
 		}), n;
 	}
 	/*! For license information please see dagre.esm.js.LEGAL.txt */
-	// src/features/canvas/layout.ts
+	// src/records/canvas/layout/direction.ts
 	/** The side that a line leaves on its way, and the one it arrives at. */
 	var flow = {
 		TB: ["bottom", "top"],
@@ -2888,7 +3316,7 @@
 		RL: ["left", "right"]
 	};
 	/** The way that most of the lines go already. */
-	function directionOf(edges) {
+	var directionOf = (edges) => {
 		return Object.keys(flow).map((direction) => {
 			const [out, into] = flow[direction];
 			return {
@@ -2896,18 +3324,15 @@
 				count: edges.filter(({ fromSide, toSide }) => fromSide === out && toSide === into).length
 			};
 		}).reduce((most, one) => one.count > most.count ? one : most).direction;
-	}
-	/** The most bends that the core takes for one line. */
-	var MOST_BENDS = 20;
-	/** The room in a group around what is in it. */
-	var MARGIN = 28;
+	};
+	// src/records/canvas/layout/parts.ts
 	/** The innermost group that each node lies in. */
-	function parentsOf(nodes) {
+	var parentsOf = (nodes) => {
 		const groups = nodes.filter(isGroup).toSorted((a, b) => a.width * a.height - b.width * b.height);
 		return new Map(nodes.map((node) => [node.id, groups.find((group) => group !== node && isWithin(node, group) && (!isGroup(node) || node.width * node.height < group.width * group.height))?.id]));
-	}
+	};
 	/** Parts the nodes into those that lines or groups hold together. */
-	function partsOf(nodes, edges, parents) {
+	var partsOf = (nodes, edges, parents) => {
 		const head = new Map(nodes.map(({ id }) => [id, id]));
 		const find = (id) => {
 			let top = id;
@@ -2923,9 +3348,9 @@
 			parts.set(top, [...parts.get(top) ?? [], node]);
 		}
 		return parts;
-	}
+	};
 	/** About how many rows each line goes down, which is what makes a layout take long. */
-	function spansOf(nodes, edges) {
+	var spansOf = (nodes, edges) => {
 		const rows = new Map(nodes.map(({ id }) => [id, 0]));
 		const waiting = new Map(nodes.map(({ id }) => [id, 0]));
 		const out = new Map(nodes.map(({ id }) => [id, []]));
@@ -2949,17 +3374,22 @@
 			}
 		}
 		return new Map(edges.map((edge) => [edge, Math.abs(rows.get(edge.toNode) - rows.get(edge.fromNode))]));
-	}
+	};
 	/** The most rows that all lines of one part may cross. What people draw has some hundreds. */
 	var MOST_ROWS_CROSSED = 3e3;
 	/** The lines that the layout sees to, the short ones first, so that no text can hold the window. The others go straight. */
-	function withinReason(nodes, edges) {
+	var withinReason = (nodes, edges) => {
 		const spans = spansOf(nodes, edges);
 		let left = MOST_ROWS_CROSSED;
 		return new Set(edges.toSorted((a, b) => spans.get(a) - spans.get(b)).filter((edge) => (left -= spans.get(edge)) >= 0));
-	}
+	};
+	// src/records/canvas/layout/arrange-part.ts
+	/** The most bends that the core takes for one line. */
+	var MOST_BENDS = 20;
+	/** The room in a group around what is in it. */
+	var MARGIN = 28;
 	/** Lays out nodes that hang together, from the corner of the board. */
-	function arrangePart(nodes, edges, parents, direction) {
+	var arrangePart = (nodes, edges, parents, direction) => {
 		const graph = new C({
 			compound: true,
 			multigraph: true
@@ -3094,12 +3524,12 @@
 				};
 			})
 		};
-	}
+	};
 	/**
 	* Where a line bends on its way. Beside the nodes that it passes it has two bends, before and after them, and goes
 	* straight between these. Its label is on the one in the middle.
 	*/
-	function bendsOf({ x, y, points }, nodes, isUpright, label) {
+	var bendsOf = ({ x, y, points }, nodes, isUpright, label) => {
 		const near = (one, other) => Math.abs(one - other) < 1;
 		const bends = points.slice(1, -1).flatMap((point) => {
 			if (label && near(point.x, x) && near(point.y, y)) return [point];
@@ -3126,9 +3556,10 @@
 			x: Math.round(x),
 			y: Math.round(y)
 		}));
-	}
+	};
+	// src/records/canvas/layout/layout.ts
 	/** Puts parts beside and below each other, in rows of about the form of a screen. */
-	function pack(boxes) {
+	var pack = (boxes) => {
 		const gap = 80;
 		const area = boxes.reduce((sum, { width, height }) => sum + (width + gap) * (height + gap), 0);
 		const most = Math.max(...boxes.map(({ width }) => width), Math.sqrt(area) * 1.5);
@@ -3149,9 +3580,9 @@
 			high = Math.max(high, height);
 			return spot;
 		});
-	}
+	};
 	/** Lays out whole nodes and the lines between them, each part that hangs together by itself. */
-	function arrangeAll({ nodes, edges }, parents, direction) {
+	var arrangeAll = ({ nodes, edges }, parents, direction) => {
 		const sorted = [...partsOf(nodes, edges, parents).values()].map((nodes) => {
 			const ids = new Set(nodes.map(({ id }) => id));
 			const part = arrangePart(nodes, edges.filter(({ fromNode }) => ids.has(fromNode)), parents, direction);
@@ -3194,13 +3625,13 @@
 			}),
 			edges: edges.map((edge) => lines.get(edge.id))
 		};
-	}
+	};
 	/** Lays out a diagram that has no places yet. `parents` has the group of each node that is in one. */
 	var laidOut = (diagram, parents, direction) => arrangeAll(diagram, parents, direction);
 	/** The nodes that a layout of the chosen ones arranges: those with what is in them, or all when none is chosen. */
 	var arranged = ({ nodes }, ids) => ids.size > 0 ? withContents(nodes, ids) : new Set(nodes.map(({ id }) => id));
 	/** Arranges the chosen nodes anew, or all of them, where they are now. The way of their lines stays. */
-	function tidied(canvas, ids) {
+	var tidied = (canvas, ids) => {
 		const all = arranged(canvas, ids);
 		const some = {
 			nodes: canvas.nodes.filter(({ id }) => all.has(id)),
@@ -3231,10 +3662,400 @@
 				} : edge;
 			})
 		};
-	}
+	};
+	// src/records/canvas/changes/nodes.ts
+	var colourOf = (color) => color === "none" ? null : color;
+	var ends$2 = {
+		none: "none",
+		arrow: "arrow",
+		open: "open",
+		triangle: "triangle",
+		diamond: "diamond",
+		hollow_diamond: "hollowDiamond",
+		one: "one",
+		zero_or_one: "zeroOrOne",
+		one_or_more: "oneOrMore",
+		zero_or_more: "zeroOrMore"
+	};
+	var isPlain = (kind) => [
+		"card",
+		"page",
+		"item",
+		"group"
+	].includes(kind);
+	var shapeOf = (kind) => kind === "table" ? "entity" : kind === "use_case" ? "useCase" : kind;
+	/** The size of a card that shows its text whole, unless it is long: then it scrolls, as one of the person does. */
+	var cardSize = (text) => {
+		const width = text.length > 160 ? 380 : firstSize.text.width;
+		const { height } = wrapped(text, width - 44);
+		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
+		return {
+			width,
+			height: Math.min(600, Math.max(80, high))
+		};
+	};
+	/** What only some shapes have, or why this one has it not. */
+	var rowsOf = (shape, { stereotype, fields, methods }) => {
+		if (fields && !hasRows(shape)) throw new ChangeError("Only a class and a table have `fields`.");
+		if (methods && shape !== "class") throw new ChangeError("Only a class has `methods`.");
+		if (stereotype && shape !== "class") throw new ChangeError("Only a class has a `stereotype`.");
+		return {
+			...stereotype != null && { stereotype },
+			...fields && { fields },
+			...methods && { methods }
+		};
+	};
+	var nodeOf = (part, id) => {
+		const { kind, text } = part;
+		const base = {
+			id,
+			x: 0,
+			y: 0,
+			colour: colourOf(part.color ?? "none")
+		};
+		const words = text ?? "";
+		if (part.around && kind !== "group") throw new ChangeError("Only a group is drawn `around` others.");
+		if (part.paper && kind !== "page") throw new ChangeError("Only a page has `paper`.");
+		if (part.item && kind !== "item") throw new ChangeError("Only a part of the kind “item” shows an `item`.");
+		if (!isPlain(kind)) {
+			const shape = shapeOf(kind);
+			const own = {
+				...emptyShape(shape),
+				name: words,
+				...rowsOf(shape, part)
+			};
+			return {
+				...base,
+				...own,
+				...fitted(own)
+			};
+		}
+		if (part.fields || part.methods || part.stereotype) throw new ChangeError("Only a class and a table have rows.");
+		switch (kind) {
+			case "card": return {
+				type: "text",
+				...base,
+				...cardSize(words),
+				text: words
+			};
+			case "page": return {
+				type: "page",
+				...base,
+				...firstSize.page,
+				paper: part.paper ?? "dark",
+				text: words
+			};
+			case "group": return {
+				type: "group",
+				...base,
+				...firstSize.group,
+				label: words
+			};
+			case "item":
+				if (!part.item) throw new ChangeError("A part of the kind “item” names its `item`.");
+				return {
+					type: "item",
+					...base,
+					...firstSize.item,
+					itemId: part.item
+				};
+		}
+	};
+	var changedNode = (node, to) => {
+		const { text, color } = to;
+		const next = {
+			...node,
+			...color && { colour: colourOf(color) }
+		};
+		if (to.paper) {
+			if (next.type !== "page") throw new ChangeError("Only a page has `paper`.");
+			next.paper = to.paper;
+		}
+		if (next.type === "shape") {
+			const { kind } = to;
+			if (kind && isPlain(kind)) throw new ChangeError("A shape can only become another shape.");
+			const shape = kind ? shapeOf(kind) : next.shape;
+			const isRowed = hasRows(shape);
+			return grown({
+				...next,
+				shape,
+				...text != null && { name: text },
+				...!isRowed && { fields: [] },
+				...shape !== "class" && {
+					methods: [],
+					stereotype: ""
+				},
+				...rowsOf(shape, to)
+			});
+		}
+		if (to.kind) throw new ChangeError("Only a shape can become another one.");
+		if (to.fields || to.methods || to.stereotype) throw new ChangeError("Only a class and a table have rows.");
+		if (text == null) return next;
+		switch (next.type) {
+			case "group": return {
+				...next,
+				label: text
+			};
+			case "item": throw new ChangeError("This part shows an item, whose text is changed there.");
+			default: return {
+				...next,
+				text
+			};
+		}
+	};
+	/** Gives a part the place and the size that were asked for, as a drag of a person does. */
+	var placedAs = (canvas, to) => {
+		const node = canvas.nodes.find(({ id }) => id === to.id);
+		const ids = /* @__PURE__ */ new Set([to.id]);
+		let next = canvas;
+		if (to.x != null || to.y != null) next = move(next, withContents(next.nodes, ids), {
+			x: toGrid(to.x ?? node.x) - node.x,
+			y: toGrid(to.y ?? node.y) - node.y
+		});
+		if (to.width != null || to.height != null) {
+			const least = leastSize(node);
+			next = putNode(next, to.id, {
+				width: Math.max(least.x, toGrid(to.width ?? node.width)),
+				height: Math.max(least.y, toGrid(to.height ?? node.height))
+			});
+		}
+		return to.to_front ? toFront(next, ids) : next;
+	};
+	// src/records/canvas/changes/added/line-words.ts
+	/** What is said of a line, as the canvas keeps it. */
+	var lineWords = (line) => ({
+		...line.label != null && { label: line.label },
+		...line.from_label != null && { fromLabel: line.from_label },
+		...line.to_label != null && { toLabel: line.to_label },
+		...line.from_end && { fromEnd: ends$2[line.from_end] },
+		...line.to_end && { toEnd: ends$2[line.to_end] },
+		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
+		...line.color && { colour: colourOf(line.color) }
+	});
+	// src/records/canvas/changes/added/plan.ts
+	/** Finds out what new parts belong to, by the keys that they were named with, and refuses what makes no sense. */
+	var planOf = (canvas, parts, newId) => {
+		const there = new Map(canvas.nodes.map((node) => [node.id, node]));
+		const keys = /* @__PURE__ */ new Map();
+		for (const { key } of parts) {
+			if (keys.has(key) || there.has(key)) throw new ChangeError(`Two parts have the key “${key}”.`);
+			keys.set(key, newId());
+		}
+		const idOf = (name) => {
+			const id = keys.get(name) ?? (there.has(name) ? name : void 0);
+			if (!id) throw new ChangeError(`“${name}” is neither the key of a new part nor the id of one on this canvas.`);
+			return id;
+		};
+		const nodes = new Map(parts.map((part) => {
+			const id = keys.get(part.key);
+			return [id, nodeOf(part, id)];
+		}));
+		const nodeAt = (id) => nodes.get(id) ?? there.get(id);
+		const parents = /* @__PURE__ */ new Map();
+		/** The groups that are drawn around what is there, once that has its place. */
+		const frames = /* @__PURE__ */ new Map();
+		for (const { key, group, around } of parts) {
+			const id = keys.get(key);
+			if (around?.length) frames.set(id, around.map(idOf));
+			if (group == null) continue;
+			const parent = idOf(group);
+			if (nodeAt(parent)?.type !== "group") throw new ChangeError(`“${group}” is no group.`);
+			parents.set(id, parent);
+		}
+		for (const id of parents.keys()) {
+			let parent = parents.get(id);
+			for (let deep = 0; parent; parent = parents.get(parent)) if (parent === id || ++deep > parts.length) throw new ChangeError("A group cannot be in itself.");
+		}
+		/** What goes into a frame comes to stand beside what it is around. */
+		const besideOf = (id) => {
+			const parent = parents.get(id);
+			if (!parent) return;
+			return frames.has(parent) ? frames.get(parent)[0] : besideOf(parent);
+		};
+		/** The group on the canvas that something goes into, however deep it is in new ones. */
+		const goalOf = (id) => {
+			const parent = parents.get(id);
+			return parent && there.has(parent) ? parent : parent && goalOf(parent);
+		};
+		/** How many groups something is in. */
+		const depthOf = (id) => {
+			const parent = parents.get(id);
+			return parent ? 1 + depthOf(parent) : 0;
+		};
+		return {
+			there,
+			nodes,
+			idOf,
+			nodeAt,
+			parents,
+			frames,
+			besideOf,
+			goalOf,
+			depthOf
+		};
+	};
+	// src/records/canvas/changes/added/put.ts
+	/** Where the lines run, as boxes, one from each point of a line to its next. */
+	var linesOf = ({ nodes, edges }) => {
+		const boxes = new Map(nodes.map((node) => [node.id, node]));
+		return edges.flatMap((edge) => {
+			const { from, to } = endsOf(edge, boxes.get(edge.fromNode), boxes.get(edge.toNode));
+			const between = edge.bends.length ? edge.bends : [curveBetween(from, to).middle];
+			const points = [
+				from.point,
+				...between,
+				to.point
+			];
+			return points.slice(1).map((point, at) => boxBetween(points[at], point));
+		});
+	};
+	/** Where new things go: beside what they are joined to when there is room, and else below everything. */
+	var spotFor = (canvas, box, beside) => {
+		const { nodes } = canvas;
+		const all = boundsOf(nodes);
+		if (!all) return {
+			x: 0,
+			y: 0
+		};
+		if (beside) {
+			const far = {
+				x: box.width + 240,
+				y: box.height + 240
+			};
+			const spot = openSpot(nodes, box, {
+				x: beside.x - far.x,
+				y: beside.y - far.y,
+				width: beside.width + 2 * far.x,
+				height: beside.height + 2 * far.y
+			}, linesOf(canvas));
+			const put = {
+				...box,
+				...spot
+			};
+			if (!nodes.some((node) => doTouch(put, node) && node.type !== "group")) return spot;
+		}
+		return {
+			x: toGrid(all.x),
+			y: toGrid(all.y + all.height) + 80
+		};
+	};
+	/** Puts new things where there is room for them, beside what they are joined to if they can be. */
+	var put = (canvas, some, beside) => {
+		if (some.nodes.length === 0) return canvas;
+		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
+		const box = boundsOf(some.nodes);
+		const spot = spotFor(canvas, box, beside);
+		return join(canvas, move(some, new Set(some.nodes.map(({ id }) => id)), {
+			x: Math.round(spot.x - box.x),
+			y: Math.round(spot.y - box.y)
+		}));
+	};
+	/** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
+	var putInto = (canvas, some, groupId) => {
+		const group = canvas.nodes.find(({ id }) => id === groupId);
+		const inside = canvas.nodes.filter((node) => node !== group && isWithin(node, group));
+		const box = boundsOf(some.nodes);
+		const below = boundsOf(inside);
+		const spot = {
+			x: group.x + 40,
+			y: (below ? below.y + below.height : group.y + 20) + 20
+		};
+		const moved = move(some, new Set(some.nodes.map(({ id }) => id)), {
+			x: Math.round(spot.x - box.x),
+			y: Math.round(spot.y - box.y)
+		});
+		const outer = canvas.nodes.filter((node) => node.type === "group" && node !== group && isWithin(group, node));
+		const to = {
+			...box,
+			...spot
+		};
+		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? {
+			...node,
+			width: Math.max(node.width, to.x + to.width + 40 - node.x),
+			height: Math.max(node.height, to.y + to.height + 40 - node.y)
+		} : node), canvas.nodes);
+		return join({
+			...canvas,
+			nodes: [...nodes]
+		}, moved);
+	};
+	// src/records/canvas/changes/added/added.ts
+	var edgeOf = (line, { idOf, nodeAt }, newId) => {
+		const [from, to] = [idOf(line.from), idOf(line.to)];
+		return {
+			...lineBetween(newId(), [from, "bottom"], [to, "top"]),
+			...usualEnds(nodeAt(from), nodeAt(to)),
+			...lineWords(line)
+		};
+	};
+	/** The new parts by the place that they go to: into a group that is there, or beside everything. */
+	var blocksOf = ({ nodes, frames, goalOf }) => {
+		const blocks = /* @__PURE__ */ new Map();
+		for (const node of nodes.values()) {
+			if (frames.has(node.id)) continue;
+			const at = goalOf(node.id);
+			blocks.set(at, [...blocks.get(at) ?? [], node]);
+		}
+		return blocks;
+	};
+	/** Lays out what goes to one place by itself, and puts it there. */
+	var withBlock = (canvas, own, group, edges, { there, parents, besideOf }) => {
+		const ids = new Set(own.map(({ id }) => id));
+		const between = edges.filter(({ fromNode, toNode }) => ids.has(fromNode) && ids.has(toNode));
+		const inner = new Map(own.map(({ id }) => {
+			const parent = parents.get(id);
+			return [id, parent && ids.has(parent) ? parent : void 0];
+		}));
+		const some = laidOut({
+			nodes: own,
+			edges: between
+		}, inner, "TB");
+		if (group) {
+			if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it.");
+			return putInto(canvas, some, group);
+		}
+		const beside = [...edges.flatMap(({ fromNode, toNode }) => ids.has(fromNode) !== ids.has(toNode) ? [ids.has(fromNode) ? toNode : fromNode] : []), ...own.map(({ id }) => besideOf(id))].find((id) => id && there.has(id));
+		return put(canvas, some, beside ? there.get(beside) : void 0);
+	};
+	/** Draws the new groups around what they are for. */
+	var withFrames = (canvas, { frames, nodes, parents, depthOf }) => [...frames].toSorted(([a], [b]) => depthOf(b) - depthOf(a)).reduce((next, [id, own]) => {
+		const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id);
+		return {
+			...next,
+			nodes: [{
+				...nodes.get(id),
+				...around(inside)
+			}, ...next.nodes]
+		};
+	}, canvas);
+	/** Draws the new lines that are not there yet, from the sides that are nearest to each other. */
+	var withLines = (canvas, edges) => {
+		const known = new Set(canvas.edges.map((edge) => edge.id));
+		const boxes = new Map(canvas.nodes.map((node) => [node.id, node]));
+		const others = edges.flatMap((edge) => {
+			if (known.has(edge.id)) return [];
+			const [from, to] = [boxes.get(edge.fromNode), boxes.get(edge.toNode)];
+			const [fromSide, toSide] = from === to ? ["right", "right"] : nearestSides(from, to);
+			return [{
+				...edge,
+				fromSide,
+				toSide
+			}];
+		});
+		return {
+			...canvas,
+			edges: [...canvas.edges, ...others]
+		};
+	};
+	/** Puts new parts and lines onto a canvas. */
+	var added = (canvas, parts, lines, newId) => {
+		const plan = planOf(canvas, parts, newId);
+		const edges = lines.map((line) => edgeOf(line, plan, newId));
+		return withLines(withFrames([...blocksOf(plan)].reduce((next, [group, own]) => withBlock(next, own, group, edges, plan), canvas), plan), edges);
+	};
 	// \0uuid
 	var v7 = () => globalThis.newId();
-	// src/features/canvas/mermaid/diagram.ts
+	// src/records/canvas/mermaid/diagram.ts
 	var onCanvas = {
 		parts: 500,
 		lines: MOST_EDGES,
@@ -3351,7 +4172,7 @@
 		}
 	};
 	/** The direction that a word of Mermaid says. */
-	function directionFrom(word) {
+	var directionFrom = (word) => {
 		if (word === "TD") return "TB";
 		return [
 			"TB",
@@ -3359,13 +4180,13 @@
 			"LR",
 			"RL"
 		].find((one) => one === word);
-	}
-	// src/features/canvas/mermaid/classes.ts
+	};
+	// src/records/canvas/mermaid/classes.ts
 	var NAME$2 = "(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)";
 	var relation$1 = new RegExp(`^${NAME$2}\\s*(?:"([^"]*)"\\s*)?(<\\||[*<]|o(?=[-.])|\\(\\))?(--|\\.\\.)(\\|>|[*>]|o(?=[\\s"])|\\(\\))?\\s*(?:"([^"]*)"\\s*)?${NAME$2}\\s*(?::\\s*(.*))?$`, "u");
 	var declaration = new RegExp(`^class\\s+${NAME$2}\\s*(?:\\[(.*?)\\])?\\s*(?::::[\\w-]+)?\\s*(?:<<([^>]+)>>)?\\s*(\\{)?\\s*(\\})?$`, "u");
 	var member = new RegExp(`^${NAME$2}\\s*:\\s*(.+)$`, "u");
-	var ends$2 = {
+	var ends$1 = {
 		"<|": "triangle",
 		"|>": "triangle",
 		"*": "diamond",
@@ -3373,11 +4194,11 @@
 		"<": "open",
 		">": "open"
 	};
-	var endOf = (sign) => sign && ends$2[sign] || "none";
+	var endOf = (sign) => sign && ends$1[sign] || "none";
 	/** `List~String~` is `List<String>`. */
 	var generic = (text) => text.replace(/~([^~]*)~/g, "<$1>");
 	var plain = (name) => name.replaceAll("`", "");
-	function readClasses(_header, lines, most) {
+	var readClasses = (_header, lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		/** What is open: the rows of a class, or a namespace. */
 		let open;
@@ -3473,12 +4294,12 @@
 		}
 		if (open) throw new DiagramError(open.line, `the class “${open.id}” has no “}”.`);
 		return diagram.build();
-	}
-	// src/features/canvas/mermaid/entities.ts
+	};
+	// src/records/canvas/mermaid/entities.ts
 	var NAME$1 = "(\"[^\"]+\"|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var relation = new RegExp(`^${NAME$1}\\s*(\\|o|\\|\\||\\}o|\\}\\|)(--|\\.\\.)(o\\||\\|\\||o\\{|\\|\\{)\\s*${NAME$1}\\s*(?::\\s*(.*))?$`, "u");
 	var table = new RegExp(`^${NAME$1}\\s*(?:\\[(.*?)\\])?\\s*(\\{)?\\s*(\\})?$`, "u");
-	var ends$1 = {
+	var ends = {
 		"||": "one",
 		"|o": "zeroOrOne",
 		"o|": "zeroOrOne",
@@ -3487,7 +4308,7 @@
 		"}o": "zeroOrMore",
 		"o{": "zeroOrMore"
 	};
-	function readEntities(_header, lines, most) {
+	var readEntities = (_header, lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		let open;
 		const named = (name, line) => {
@@ -3519,8 +4340,8 @@
 				diagram.relate({
 					from: named(from, number),
 					to: named(to, number),
-					fromEnd: ends$1[left],
-					toEnd: ends$1[right],
+					fromEnd: ends[left],
+					toEnd: ends[right],
 					style: line === ".." ? "dashed" : "solid",
 					label: wordsOf(label ?? "")
 				}, number);
@@ -3537,8 +4358,8 @@
 		}
 		if (open) throw new DiagramError(open.line, `the table “${open.id}” has no “}”.`);
 		return diagram.build();
-	}
-	// src/features/canvas/mermaid/flowchart.ts
+	};
+	// src/records/canvas/mermaid/flowchart/shapes.ts
 	/** The brackets around the words of a part, the longest first, and the shape that they mean. */
 	var brackets = [
 		[
@@ -3642,15 +4463,12 @@
 		doc: "note",
 		document: "note"
 	};
+	// src/records/canvas/mermaid/flowchart/statement.ts
 	var idAtStart = /^[\p{L}\p{N}_]+(?:[-.](?![-.])[\p{L}\p{N}_]+)*/u;
 	/** A line whose words, if it has any, stand after it between bars. */
 	var closedLink = /^([<xo])?(~{3,}|-{2,}[->]|-{2,}[xo](?=\s)|={2,}[=>]|={2,}[xo](?=\s)|-\.+-(?:>|[xo](?=\s))?)/;
 	/** A line that is open for its words, and what closes it after them. */
 	var openLink = /^([<xo])?(--|==|-\.)([^|]+?)(-{2,}[->xo]?|={2,}[=>xo]?|\.+-[>xo]?)(?=[\s\p{L}\p{N}_|]|$)/u;
-	/** What says how something looks or acts and not what it is. A diagram of Strander has one look, and nothing in it acts. */
-	var ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/;
-	/** Splits a line at each `;` that is not in quotes. */
-	var statementsOf = (text) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? [];
 	/** Reads the parts and the lines of a statement from its left to its right. */
 	var Statement = class {
 		#rest;
@@ -3765,7 +4583,12 @@
 			};
 		}
 	};
-	function readFlowchart(header, lines, most) {
+	// src/records/canvas/mermaid/flowchart/flowchart.ts
+	/** What says how something looks or acts and not what it is. A diagram of Strander has one look, and nothing in it acts. */
+	var ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/;
+	/** Splits a line at each `;` that is not in quotes. */
+	var statementsOf = (text) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? [];
+	var readFlowchart = (header, lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
 		const open = [];
@@ -3790,8 +4613,8 @@
 		}
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the subgraph “${open.at(-1)}” has no “end”.`);
 		return diagram.build();
-	}
-	// src/features/canvas/mermaid/states.ts
+	};
+	// src/records/canvas/mermaid/states.ts
 	var NAME = "([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var change = new RegExp(`^(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*-->\\s*(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*(?::\\s*(.*))?$`, "u");
 	var kinds$1 = {
@@ -3799,7 +4622,7 @@
 		fork: "fork",
 		join: "fork"
 	};
-	function readStates(_header, lines, most) {
+	var readStates = (_header, lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		const open = [];
 		let note;
@@ -3898,7 +4721,7 @@
 		if (note) throw new DiagramError(note.line, "a note has no “end note”.");
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the state “${open.at(-1)}” has no “}”.`);
 		return diagram.build();
-	}
+	};
 	var MOST_LINE = 2e3;
 	var kinds = [
 		[graphs.flowchart, readFlowchart],
@@ -3907,7 +4730,7 @@
 		[graphs.states, readStates]
 	];
 	/** Reads a diagram that is written as Mermaid, and lays it out. A text that is none throws a `DiagramError`. */
-	function readDiagram(text, most = onCanvas) {
+	var readDiagram = (text, most = onCanvas) => {
 		const source = withoutFence(text).replace(/\r\n?/g, "\n");
 		if (source.length > 1e5) throw new DiagramError(1, "this text is too long for one diagram.");
 		const [header, ...lines] = linesOf$1(source);
@@ -3921,372 +4744,8 @@
 			number: header.number,
 			text: same
 		}, ...lines] : lines, most);
-	}
-	// src/components/diagram/drawSequence.ts
-	/** The most messages and other steps that are drawn. */
-	var MOST_STEPS = 500;
-	var MOST_PARTICIPANTS = 50;
-	var arrows = {
-		"->>": {
-			isDashed: false,
-			head: "arrow"
-		},
-		"-->>": {
-			isDashed: true,
-			head: "arrow"
-		},
-		"->": {
-			isDashed: false,
-			head: "none"
-		},
-		"-->": {
-			isDashed: true,
-			head: "none"
-		},
-		"-)": {
-			isDashed: false,
-			head: "open"
-		},
-		"--)": {
-			isDashed: true,
-			head: "open"
-		},
-		"-x": {
-			isDashed: false,
-			head: "cross"
-		},
-		"--x": {
-			isDashed: true,
-			head: "cross"
-		}
 	};
-	var message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/;
-	function read(text) {
-		const [header, ...lines] = linesOf$1(withoutFence(text));
-		if (header?.text !== "sequenceDiagram") throw new DiagramError(1, "a sequence begins with “sequenceDiagram”.");
-		const participants = /* @__PURE__ */ new Map();
-		const steps = [];
-		/** What each `end` closes: a frame, or a box around participants, which is not drawn. */
-		const open = [];
-		let isNumbered = false;
-		let count = 0;
-		const who = (id, line) => {
-			const name = id.trim();
-			if (!participants.has(name)) {
-				if (participants.size >= MOST_PARTICIPANTS) throw new DiagramError(line, `there are more than ${MOST_PARTICIPANTS} participants.`);
-				participants.set(name, {
-					name,
-					isActor: false
-				});
-			}
-			return name;
-		};
-		for (const { number, text } of lines) {
-			if (steps.length > MOST_STEPS) throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`);
-			if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) continue;
-			if (/^autonumber\b/.test(text)) {
-				isNumbered = true;
-				continue;
-			}
-			const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? [];
-			if (kind) {
-				who(id, number);
-				participants.set(id.trim(), {
-					name: wordsOf(name ?? id),
-					isActor: kind === "actor"
-				});
-				continue;
-			}
-			if (/^box\b/.test(text)) {
-				open.push("box");
-				continue;
-			}
-			const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? [];
-			if (frame) {
-				if (frame === "rect") open.push("box");
-				else {
-					open.push("frame");
-					steps.push({
-						is: "open",
-						kind: frame,
-						text: wordsOf(label)
-					});
-				}
-				continue;
-			}
-			const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? [];
-			if (other !== void 0) {
-				steps.push({
-					is: "else",
-					text: wordsOf(other)
-				});
-				continue;
-			}
-			if (text === "end") {
-				const closed = open.pop();
-				if (!closed) throw new DiagramError(number, "“end” closes nothing.");
-				if (closed === "frame") steps.push({ is: "close" });
-				continue;
-			}
-			const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? [];
-			if (change) {
-				steps.push({
-					is: change,
-					who: who(active, number)
-				});
-				continue;
-			}
-			const [, place, about, until, words] = /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? [];
-			if (place) {
-				steps.push({
-					is: "note",
-					place: place.toLowerCase().split(" ")[0],
-					from: who(about, number),
-					to: who(until ?? about, number),
-					text: wordsOf(words)
-				});
-				continue;
-			}
-			const [, from, back, arrow, sign, to, says] = message.exec(text) ?? [];
-			if (!arrow) throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`);
-			count++;
-			const sent = wordsOf(says ?? "");
-			const own = {
-				from: who(from, number),
-				to: who(to, number)
-			};
-			steps.push({
-				is: "message",
-				...own,
-				...arrows[arrow],
-				isTwoWay: back !== void 0,
-				text: isNumbered ? `${count}. ${sent}` : sent
-			});
-			if (sign === "+") steps.push({
-				is: "activate",
-				who: own.to
-			});
-			if (sign === "-") steps.push({
-				is: "deactivate",
-				who: own.from
-			});
-		}
-		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `“end” is missing ${open.length === 1 ? "once" : `${open.length} times`}.`);
-		if (participants.size === 0) throw new DiagramError(1, "there is nothing in this diagram.");
-		return {
-			participants,
-			steps
-		};
-	}
-	/** The widest line of a message or a note. */
-	var MOST_WIDTH = 260;
-	var PAD = 12;
-	/** How far a message to oneself goes out, and down. */
-	var LOOP = {
-		x: 34,
-		y: 22
-	};
-	var widest = (lines) => Math.max(0, ...lines.map(widthOf));
-	/** Reads a sequence and gives everything in it its place: who takes part from left to right, and what happens downwards. */
-	function drawSequence(text) {
-		const { participants, steps } = read(text);
-		const order = [...participants.keys()];
-		const at = new Map(order.map((id, index) => [id, index]));
-		const heads = order.map((id) => {
-			const { name, isActor } = participants.get(id);
-			const lines = linesIn(name, 160);
-			return {
-				lines,
-				isActor,
-				width: Math.max(96, widest(lines) + 32),
-				height: lines.length * 19 + (isActor ? 46 : 18)
-			};
-		});
-		const gaps = heads.slice(1).map(({ width }, index) => (width + heads[index].width) / 2 + 28);
-		let before = heads[0].width / 2;
-		let after = heads.at(-1).width / 2;
-		const need = (from, to, width) => {
-			const missing = (width - gaps.slice(from, to).reduce((sum, gap) => sum + gap, 0)) / (to - from);
-			if (missing > 0) for (let index = from; index < to; index++) gaps[index] += missing;
-		};
-		const beside = (index, side, width) => {
-			if (side === "right" && index < gaps.length) need(index, index + 1, width);
-			else if (side === "left" && index > 0) need(index - 1, index, width);
-			else if (side === "right") after = Math.max(after, width);
-			else before = Math.max(before, width);
-		};
-		const spans = steps.flatMap((step) => {
-			if (step.is !== "message" && step.is !== "note") return [];
-			const [from, to] = [at.get(step.from), at.get(step.to)];
-			const width = widest(linesIn(step.text, MOST_WIDTH));
-			return [{
-				step,
-				from: Math.min(from, to),
-				to: Math.max(from, to),
-				width
-			}];
-		});
-		for (const { step, from, to, width } of spans.toSorted((a, b) => a.to - a.from - (b.to - b.from))) if (step.is === "message") {
-			if (from === to) beside(from, "right", LOOP.x + width + 24);
-			else need(from, to, width + 36);
-		} else if (step.place !== "over") beside(from, step.place, width + 24 + 24);
-		else if (from === to) {
-			beside(from, "left", width / 2 + PAD + 16);
-			beside(from, "right", width / 2 + PAD + 16);
-		} else need(from, to, width);
-		const depth = steps.reduce((most, step) => {
-			const now = most.now + Number(step.is === "open") - Number(step.is === "close");
-			return {
-				now,
-				most: Math.max(most.most, now)
-			};
-		}, {
-			now: 0,
-			most: 0
-		}).most;
-		const edge = depth * 10 + (depth > 0 ? 16 : 1);
-		const xs = [edge + before];
-		for (const gap of gaps) xs.push(xs.at(-1) + gap);
-		const right = xs.at(-1) + after;
-		const head = Math.max(...heads.map(({ height }) => height)) + 1;
-		let y = head + 14;
-		const active = [];
-		const busy = /* @__PURE__ */ new Map();
-		const messages = [];
-		const notes = [];
-		const frames = [];
-		const open = [];
-		/** Every frame that is open goes around what is drawn in it. */
-		const reach = (from, to) => {
-			for (const frame of open) {
-				frame.from = Math.min(frame.from, from);
-				frame.to = Math.max(frame.to, to);
-			}
-		};
-		for (const step of steps) switch (step.is) {
-			case "message": {
-				const lines = step.text ? linesIn(step.text, MOST_WIDTH) : [];
-				const from = xs[at.get(step.from)];
-				const to = xs[at.get(step.to)];
-				const isLoop = from === to;
-				y += lines.length * 19 + 6;
-				const { isDashed, head, isTwoWay } = step;
-				messages.push({
-					from,
-					to,
-					y,
-					isLoop,
-					lines,
-					isDashed,
-					head,
-					isTwoWay
-				});
-				if (isLoop) reach(from - 20, from + LOOP.x + widest(lines) + 20);
-				else reach(Math.min(from, to) - 20, Math.max(from, to) + 20);
-				y += isLoop ? LOOP.y + 12 : 14;
-				break;
-			}
-			case "note": {
-				const lines = linesIn(step.text, MOST_WIDTH);
-				const ends = [xs[at.get(step.from)], xs[at.get(step.to)]];
-				const [from, to] = [Math.min(...ends), Math.max(...ends)];
-				const own = widest(lines) + 24;
-				const width = step.place === "over" && from !== to ? Math.max(own, to - from + 40) : own;
-				const x = step.place === "left" ? from - 14 - width : step.place === "right" ? from + 14 : (from + to - width) / 2;
-				const height = lines.length * 19 + 14;
-				notes.push({
-					x,
-					y: y + 4,
-					width,
-					height,
-					lines
-				});
-				reach(x - 10, x + width + 10);
-				y += height + 16;
-				break;
-			}
-			case "open":
-				open.push({
-					kind: step.kind,
-					text: step.text,
-					y: y + 4,
-					level: open.length,
-					parts: [],
-					from: 1e400,
-					to: -1e400
-				});
-				y += 34;
-				break;
-			case "else":
-				open.at(-1)?.parts.push({
-					y: y + 6,
-					text: step.text
-				});
-				y += 32;
-				break;
-			case "close": {
-				const { kind, text, parts, level, from, to, ...frame } = open.pop();
-				const isEmpty = from > to;
-				const left = (isEmpty ? xs[0] - 20 : from) - 10 * (depth - level - 1);
-				const end = (isEmpty ? xs[0] + 60 : to) + 10 * (depth - level - 1);
-				const words = [widthOf(kind) + widthOf(text) + 50, ...parts.map(({ text }) => widthOf(text) + 40)];
-				const width = Math.max(end - left, ...words);
-				frames.push({
-					kind,
-					text,
-					parts,
-					x: left,
-					y: frame.y,
-					width,
-					height: y + 2 - frame.y
-				});
-				reach(left, left + width);
-				y += 14;
-				break;
-			}
-			case "activate": {
-				const own = busy.get(step.who) ?? [];
-				own.push({
-					x: xs[at.get(step.who)] + own.length * 5,
-					from: y - 14
-				});
-				busy.set(step.who, own);
-				break;
-			}
-			case "deactivate": {
-				const last = busy.get(step.who)?.pop();
-				if (last) active.push({
-					...last,
-					to: Math.max(y - 14, last.from + 8)
-				});
-				break;
-			}
-		}
-		for (const left of busy.values()) for (const one of left) active.push({
-			...one,
-			to: y
-		});
-		const ends = [
-			right + edge,
-			...frames.map(({ x, width }) => x + width + 2),
-			...notes.map(({ x, width }) => x + width + 2),
-			...messages.map(({ from, isLoop, lines }) => isLoop ? from + LOOP.x + widest(lines) + 12 : 0)
-		];
-		return {
-			width: Math.ceil(Math.max(...ends)),
-			height: Math.ceil(y + 14),
-			head,
-			participants: heads.map((head, index) => ({
-				...head,
-				x: xs[index]
-			})),
-			active: active.toSorted((a, b) => a.x - b.x),
-			frames: frames.toReversed(),
-			messages,
-			notes
-		};
-	}
-	// src/features/canvas/mermaid/sequenceCard.ts
+	// src/records/canvas/mermaid/sequence-card.ts
 	/** The room that a card has around its text. */
 	var AROUND = {
 		x: 36,
@@ -4294,373 +4753,17 @@
 	};
 	var up = (value) => Math.ceil(value / 20) * 20;
 	/** The text of a card that shows a sequence diagram, and the size that shows it whole. */
-	function sequenceCard(text) {
+	var sequenceCard = (text) => {
 		const { width, height } = drawSequence(text);
 		return {
 			text: `\`\`\`mermaid\n${withoutFence(text).trim()}\n\`\`\``,
 			width: up(width + AROUND.x),
 			height: up(height + AROUND.y)
 		};
-	}
-	// src/features/canvas/changes.ts
-	/** Why a canvas cannot be changed so, in words for whoever asked. */
-	var ChangeError = class extends Error {};
-	var colourOf = (color) => color === "none" ? null : color;
-	var ends = {
-		none: "none",
-		arrow: "arrow",
-		open: "open",
-		triangle: "triangle",
-		diamond: "diamond",
-		hollow_diamond: "hollowDiamond",
-		one: "one",
-		zero_or_one: "zeroOrOne",
-		one_or_more: "oneOrMore",
-		zero_or_more: "zeroOrMore"
 	};
-	var isPlain = (kind) => [
-		"card",
-		"page",
-		"item",
-		"group"
-	].includes(kind);
-	var shapeOf = (kind) => kind === "table" ? "entity" : kind === "use_case" ? "useCase" : kind;
-	/** The size of a card that shows its text whole, unless it is long: then it scrolls, as one of the person does. */
-	function cardSize(text) {
-		const width = text.length > 160 ? 380 : firstSize.text.width;
-		const { height } = wrapped(text, width - 44);
-		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
-		return {
-			width,
-			height: Math.min(600, Math.max(80, high))
-		};
-	}
-	/** What only some shapes have, or why this one has it not. */
-	function rowsOf(shape, { stereotype, fields, methods }) {
-		if (fields && !hasRows(shape)) throw new ChangeError("Only a class and a table have `fields`.");
-		if (methods && shape !== "class") throw new ChangeError("Only a class has `methods`.");
-		if (stereotype && shape !== "class") throw new ChangeError("Only a class has a `stereotype`.");
-		return {
-			...stereotype != null && { stereotype },
-			...fields && { fields },
-			...methods && { methods }
-		};
-	}
-	function nodeOf(part, id) {
-		const { kind, text } = part;
-		const base = {
-			id,
-			x: 0,
-			y: 0,
-			colour: colourOf(part.color ?? "none")
-		};
-		const words = text ?? "";
-		if (part.around && kind !== "group") throw new ChangeError("Only a group is drawn `around` others.");
-		if (part.paper && kind !== "page") throw new ChangeError("Only a page has `paper`.");
-		if (part.item && kind !== "item") throw new ChangeError("Only a part of the kind “item” shows an `item`.");
-		if (!isPlain(kind)) {
-			const shape = shapeOf(kind);
-			const own = {
-				...emptyShape(shape),
-				name: words,
-				...rowsOf(shape, part)
-			};
-			return {
-				...base,
-				...own,
-				...fitted(own)
-			};
-		}
-		if (part.fields || part.methods || part.stereotype) throw new ChangeError("Only a class and a table have rows.");
-		switch (kind) {
-			case "card": return {
-				type: "text",
-				...base,
-				...cardSize(words),
-				text: words
-			};
-			case "page": return {
-				type: "page",
-				...base,
-				...firstSize.page,
-				paper: part.paper ?? "dark",
-				text: words
-			};
-			case "group": return {
-				type: "group",
-				...base,
-				...firstSize.group,
-				label: words
-			};
-			case "item":
-				if (!part.item) throw new ChangeError("A part of the kind “item” names its `item`.");
-				return {
-					type: "item",
-					...base,
-					...firstSize.item,
-					itemId: part.item
-				};
-		}
-	}
-	var lineWords = (line) => ({
-		...line.label != null && { label: line.label },
-		...line.from_label != null && { fromLabel: line.from_label },
-		...line.to_label != null && { toLabel: line.to_label },
-		...line.from_end && { fromEnd: ends[line.from_end] },
-		...line.to_end && { toEnd: ends[line.to_end] },
-		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
-		...line.color && { colour: colourOf(line.color) }
-	});
-	function changedNode(node, to) {
-		const { text, color } = to;
-		const next = {
-			...node,
-			...color && { colour: colourOf(color) }
-		};
-		if (to.paper) {
-			if (next.type !== "page") throw new ChangeError("Only a page has `paper`.");
-			next.paper = to.paper;
-		}
-		if (next.type === "shape") {
-			const { kind } = to;
-			if (kind && isPlain(kind)) throw new ChangeError("A shape can only become another shape.");
-			const shape = kind ? shapeOf(kind) : next.shape;
-			const isRowed = hasRows(shape);
-			return grown({
-				...next,
-				shape,
-				...text != null && { name: text },
-				...!isRowed && { fields: [] },
-				...shape !== "class" && {
-					methods: [],
-					stereotype: ""
-				},
-				...rowsOf(shape, to)
-			});
-		}
-		if (to.kind) throw new ChangeError("Only a shape can become another one.");
-		if (to.fields || to.methods || to.stereotype) throw new ChangeError("Only a class and a table have rows.");
-		if (text == null) return next;
-		switch (next.type) {
-			case "group": return {
-				...next,
-				label: text
-			};
-			case "item": throw new ChangeError("This part shows an item, whose text is changed there.");
-			default: return {
-				...next,
-				text
-			};
-		}
-	}
-	/** Gives a part the place and the size that were asked for, as a drag of a person does. */
-	function placedAs(canvas, to) {
-		const node = canvas.nodes.find(({ id }) => id === to.id);
-		const ids = /* @__PURE__ */ new Set([to.id]);
-		let next = canvas;
-		if (to.x != null || to.y != null) next = move(next, withContents(next.nodes, ids), {
-			x: toGrid(to.x ?? node.x) - node.x,
-			y: toGrid(to.y ?? node.y) - node.y
-		});
-		if (to.width != null || to.height != null) {
-			const least = leastSize(node);
-			next = putNode(next, to.id, {
-				width: Math.max(least.x, toGrid(to.width ?? node.width)),
-				height: Math.max(least.y, toGrid(to.height ?? node.height))
-			});
-		}
-		return to.to_front ? toFront(next, ids) : next;
-	}
-	/** Where the lines run, as boxes, one from each point of a line to its next. */
-	function linesOf({ nodes, edges }) {
-		const boxes = new Map(nodes.map((node) => [node.id, node]));
-		return edges.flatMap((edge) => {
-			const { from, to } = endsOf(edge, boxes.get(edge.fromNode), boxes.get(edge.toNode));
-			const between = edge.bends.length ? edge.bends : [curveBetween(from, to).middle];
-			const points = [
-				from.point,
-				...between,
-				to.point
-			];
-			return points.slice(1).map((point, at) => boxBetween(points[at], point));
-		});
-	}
-	/** Where new things go: beside what they are joined to when there is room, and else below everything. */
-	function spotFor(canvas, box, beside) {
-		const { nodes } = canvas;
-		const all = boundsOf(nodes);
-		if (!all) return {
-			x: 0,
-			y: 0
-		};
-		if (beside) {
-			const far = {
-				x: box.width + 240,
-				y: box.height + 240
-			};
-			const spot = openSpot(nodes, box, {
-				x: beside.x - far.x,
-				y: beside.y - far.y,
-				width: beside.width + 2 * far.x,
-				height: beside.height + 2 * far.y
-			}, linesOf(canvas));
-			const put = {
-				...box,
-				...spot
-			};
-			if (!nodes.some((node) => doTouch(put, node) && node.type !== "group")) return spot;
-		}
-		return {
-			x: toGrid(all.x),
-			y: toGrid(all.y + all.height) + 80
-		};
-	}
-	function put(canvas, some, beside) {
-		if (some.nodes.length === 0) return canvas;
-		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
-		const box = boundsOf(some.nodes);
-		const spot = spotFor(canvas, box, beside);
-		return join(canvas, move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		}));
-	}
-	/** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
-	function putInto(canvas, some, groupId) {
-		const group = canvas.nodes.find(({ id }) => id === groupId);
-		const inside = canvas.nodes.filter((node) => node !== group && isWithin(node, group));
-		const box = boundsOf(some.nodes);
-		const below = boundsOf(inside);
-		const spot = {
-			x: group.x + 40,
-			y: (below ? below.y + below.height : group.y + 20) + 20
-		};
-		const moved = move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		});
-		const outer = canvas.nodes.filter((node) => node.type === "group" && node !== group && isWithin(group, node));
-		const to = {
-			...box,
-			...spot
-		};
-		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? {
-			...node,
-			width: Math.max(node.width, to.x + to.width + 40 - node.x),
-			height: Math.max(node.height, to.y + to.height + 40 - node.y)
-		} : node), canvas.nodes);
-		return join({
-			...canvas,
-			nodes: [...nodes]
-		}, moved);
-	}
-	function added(canvas, parts, lines, newId) {
-		const there = new Map(canvas.nodes.map((node) => [node.id, node]));
-		const keys = /* @__PURE__ */ new Map();
-		for (const { key } of parts) {
-			if (keys.has(key) || there.has(key)) throw new ChangeError(`Two parts have the key “${key}”.`);
-			keys.set(key, newId());
-		}
-		const idOf = (name) => {
-			const id = keys.get(name) ?? (there.has(name) ? name : void 0);
-			if (!id) throw new ChangeError(`“${name}” is neither the key of a new part nor the id of one on this canvas.`);
-			return id;
-		};
-		const nodes = new Map(parts.map((part) => {
-			const id = keys.get(part.key);
-			return [id, nodeOf(part, id)];
-		}));
-		const nodeAt = (id) => nodes.get(id) ?? there.get(id);
-		const parents = /* @__PURE__ */ new Map();
-		/** The groups that are drawn around what is there, once that has its place. */
-		const frames = /* @__PURE__ */ new Map();
-		for (const { key, group, around } of parts) {
-			const id = keys.get(key);
-			if (around?.length) frames.set(id, around.map(idOf));
-			if (group == null) continue;
-			const parent = idOf(group);
-			if (nodeAt(parent)?.type !== "group") throw new ChangeError(`“${group}” is no group.`);
-			parents.set(id, parent);
-		}
-		for (const id of parents.keys()) {
-			let parent = parents.get(id);
-			for (let deep = 0; parent; parent = parents.get(parent)) if (parent === id || ++deep > parts.length) throw new ChangeError("A group cannot be in itself.");
-		}
-		const besideOf = (id) => {
-			const parent = parents.get(id);
-			if (!parent) return void 0;
-			return frames.has(parent) ? frames.get(parent)[0] : besideOf(parent);
-		};
-		const edges = lines.map((line) => {
-			const [from, to] = [idOf(line.from), idOf(line.to)];
-			return {
-				...lineBetween(newId(), [from, "bottom"], [to, "top"]),
-				...usualEnds(nodeAt(from), nodeAt(to)),
-				...lineWords(line)
-			};
-		});
-		const goal = (id) => {
-			const parent = parents.get(id);
-			return parent && there.has(parent) ? parent : parent && goal(parent);
-		};
-		const blocks = /* @__PURE__ */ new Map();
-		for (const node of nodes.values()) {
-			if (frames.has(node.id)) continue;
-			const at = goal(node.id);
-			blocks.set(at, [...blocks.get(at) ?? [], node]);
-		}
-		let next = canvas;
-		for (const [group, own] of blocks) {
-			const ids = new Set(own.map(({ id }) => id));
-			const between = edges.filter(({ fromNode, toNode }) => ids.has(fromNode) && ids.has(toNode));
-			const inner = new Map(own.map(({ id }) => {
-				const parent = parents.get(id);
-				return [id, parent && ids.has(parent) ? parent : void 0];
-			}));
-			const some = laidOut({
-				nodes: own,
-				edges: between
-			}, inner, "TB");
-			if (group) {
-				if (!hasRoomFor(next, some)) throw new ChangeError("This canvas has no room for all of it.");
-				next = putInto(next, some, group);
-				continue;
-			}
-			const beside = [...edges.flatMap(({ fromNode, toNode }) => ids.has(fromNode) !== ids.has(toNode) ? [ids.has(fromNode) ? toNode : fromNode] : []), ...own.map(({ id }) => besideOf(id))].find((id) => id && there.has(id));
-			next = put(next, some, beside ? there.get(beside) : void 0);
-		}
-		const deep = (id) => {
-			const parent = parents.get(id);
-			return parent ? 1 + deep(parent) : 0;
-		};
-		for (const [id, own] of [...frames].toSorted(([a], [b]) => deep(b) - deep(a))) {
-			const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id);
-			next = {
-				...next,
-				nodes: [{
-					...nodes.get(id),
-					...around(inside)
-				}, ...next.nodes]
-			};
-		}
-		const known = new Set(next.edges.map((edge) => edge.id));
-		const boxes = new Map(next.nodes.map((node) => [node.id, node]));
-		const others = edges.flatMap((edge) => {
-			if (known.has(edge.id)) return [];
-			const [from, to] = [boxes.get(edge.fromNode), boxes.get(edge.toNode)];
-			const [fromSide, toSide] = from === to ? ["right", "right"] : nearestSides(from, to);
-			return [{
-				...edge,
-				fromSide,
-				toSide
-			}];
-		});
-		return {
-			...next,
-			edges: [...next.edges, ...others]
-		};
-	}
-	function drawn(canvas, text, newId) {
+	// src/records/canvas/changes/added/drawn.ts
+	/** Puts a diagram that was written as a text onto the canvas. */
+	var drawn = (canvas, text, newId) => {
 		if (!isSequence(text)) return put(canvas, readDiagram(text));
 		return put(canvas, {
 			nodes: [{
@@ -4673,12 +4776,13 @@
 			}],
 			edges: []
 		});
-	}
+	};
+	// src/records/canvas/changes/changes.ts
 	/**
 	* Makes all of these changes to a canvas, for somebody who does not see it: they say what is on it and what belongs
 	* together, and this gives everything its size and its place. What is there and is not named stays as it is.
 	*/
-	function changed(canvas, changes, newId) {
+	var changed = (canvas, changes, newId) => {
 		const parts = new Set(canvas.nodes.map(({ id }) => id));
 		const lines = new Set(canvas.edges.map(({ id }) => id));
 		for (const id of changes.remove) if (!parts.has(id) && !lines.has(id)) throw new ChangeError(`Nothing on this canvas has the id “${id}”.`);
@@ -4704,8 +4808,8 @@
 			background: changes.background
 		};
 		return changes.tidy ? tidied(next, /* @__PURE__ */ new Set()) : next;
-	}
-	// src/features/canvas/forCore.ts
+	};
+	// src/records/canvas/for-core.ts
 	/**
 	* What the core runs of the page, in an engine that knows the language and nothing else: see `crates/board`. `pnpm board`
 	* writes it there with all that it needs.

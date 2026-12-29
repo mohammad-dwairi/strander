@@ -4,11 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "types": [
-      "@wdio/globals/types",
-      "@wdio/mocha-framework",
-      "@wdio/tauri-service"
-    ],
+    "types": ["@wdio/globals/types", "@wdio/mocha-framework", "@wdio/tauri-service"],
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true

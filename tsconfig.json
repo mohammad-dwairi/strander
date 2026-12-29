@@ -12,20 +12,23 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@components/*": ["./src/components/*"],
+      "@features/*": ["./src/features/*"],
+      "@ipc/*": ["./src/ipc/*"],
+      "@records/*": ["./src/records/*"],
+      "@styles/*": ["./src/styles/*"]
+    },
 
     /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true
   },
-  "include": [
-    "src",
-    "vite.config.ts",
-    "vite.board.config.ts",
-    "eslint.config.test.ts",
-    "workflows.test.ts",
-    "dependencies.test.ts",
-    "fileNames.test.ts"
-  ]
+  "include": ["src", "vite.config.ts", "vite.board.config.ts", "__tests__"]
 }

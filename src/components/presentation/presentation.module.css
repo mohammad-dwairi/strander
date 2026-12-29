@@ -1,0 +1,155 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--ground-document);
+}
+
+.modal,
+.dialog,
+.stage {
+  height: 100%;
+  outline: none;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+
+  /* Every size follows the window, so that a small screen and a projector show the same. */
+  font-size: clamp(18px, 2.7vmin, 48px);
+}
+
+/* The pointer goes away with the controls. */
+.stage:not([data-awake]):not([data-tool]),
+.stage:not([data-awake]):not([data-tool]) * {
+  cursor: none;
+}
+
+.stage[data-tool='point'] .scroller,
+.stage[data-tool='point'] .scroller * {
+  cursor: none;
+  user-select: none;
+}
+
+.scroller {
+  height: 100%;
+  overflow: auto;
+}
+
+/* In the middle of the window, and from its top when there is more than fits. */
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 3.4em 8vw;
+}
+
+.content {
+  --heading-font: var(--font-display);
+
+  width: 100%;
+  max-width: 40em;
+  margin: 0 auto;
+}
+
+.title {
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-size: 2.3em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.title:not(:last-child) {
+  margin-bottom: 0.6em;
+}
+
+.content[data-opening] .title {
+  font-size: 2.8em;
+}
+
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--marker);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 0.15em;
+  pointer-events: none;
+}
+
+.ink[data-drawing] {
+  cursor: crosshair;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.dot {
+  position: absolute;
+  top: -0.3em;
+  left: -0.3em;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--marker);
+  box-shadow: 0 0 0.7em 0.2em color-mix(in srgb, var(--marker) 55%, transparent);
+  pointer-events: none;
+}
+
+/* Where the pointer is on the controls, it presses them. */
+.stage:has(.controls:hover) .dot {
+  display: none;
+}
+
+.controls {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.18s;
+}
+
+/* The keyboard finds them too. */
+.stage[data-awake] .controls,
+.controls:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.controls button[data-disabled] {
+  opacity: 0.4;
+}
+
+.count {
+  min-width: 52px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.gap {
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line-control);
+}

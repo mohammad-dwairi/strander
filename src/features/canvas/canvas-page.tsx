@@ -1,0 +1,69 @@
+import type { FC } from 'react'
+
+import { Banner, WritingField } from '@components/controls'
+import { FreshNote, useFreshNodes } from '@features/agents'
+import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import type { ItemSummary } from '@ipc/types/item-summary'
+import { useWriting, type Writings } from '@records/item'
+import { errorWords } from '@records/words'
+import { Board } from './board'
+import styles from './canvas-page.module.css'
+
+export interface CanvasPageProps {
+  readonly place: ItemOfPlace
+  /** Every item of its place. */
+  readonly items: readonly ItemSummary[]
+  readonly writings: Writings
+  readonly onOpen: (itemId: string) => void
+  /** Shows a page of the canvas over the whole screen. */
+  readonly onPresent: (pageId: string) => void
+}
+
+/** A canvas, whose board fills the page under its name. It saves itself as any other item does. */
+export const CanvasPage: FC<CanvasPageProps> = ({ place, items, writings, onOpen, onPresent }) => {
+  const { writing, failure, onRetry } = useWriting(place, writings)
+  const { nodes: fresh, who } = useFreshNodes(place.id)
+  const draft = writing?.draft
+  const content = draft?.content
+  return (
+    <article className={styles.page}>
+      {draft && (
+        <header className={styles.header}>
+          <div role="heading" aria-level={1} aria-label={draft.title.trim() || 'No name'} className={styles.title}>
+            <WritingField
+              label="Name"
+              isLine
+              value={draft.title}
+              onChange={(title) => writings.change(place.id, { ...draft, title })}
+              maxLength={120}
+              placeholder="Name"
+            />
+          </div>
+          <FreshNote part={who === undefined ? undefined : { who }} />
+        </header>
+      )}
+      {failure && (
+        <div className={styles.failure}>
+          <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>
+        </div>
+      )}
+      {draft && content?.kind === 'canvas' && (
+        <Board
+          place={place}
+          canvas={content}
+          fresh={fresh}
+          onChange={({ nodes, edges, background }) =>
+            writings.change(place.id, {
+              ...draft,
+              content: { kind: 'canvas', nodes, edges, background }
+            })
+          }
+          items={items.filter(({ id, kind }) => id !== place.id && kind !== 'scratch')}
+          writings={writings}
+          onOpen={onOpen}
+          onPresent={onPresent}
+        />
+      )}
+    </article>
+  )
+}

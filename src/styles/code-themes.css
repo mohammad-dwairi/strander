@@ -1,0 +1,246 @@
+/*
+ * The colours of code: its words, and the grounds under them. Each theme is there on a dark and on a light ground, and the
+ * one that is not of Strander has the colours that its makers gave it, also where they are fainter than the rest of the
+ * app. `appearance.ts` has the same names.
+ *
+ * GitHub, by GitHub. Dracula, whose light one is called Alucard, by Zeno Rocha and others. One, from Atom, by GitHub.
+ * Solarized, by Ethan Schoonover. Catppuccin, here Mocha and Latte, by Catppuccin. All of them under the MIT licence.
+ */
+
+/* The grounds of what was changed since the last commit. */
+[data-code] {
+  --diff-added: color-mix(in srgb, var(--git-added) 16%, var(--code-ground));
+  --diff-modified: color-mix(in srgb, var(--git-modified) 16%, var(--code-ground));
+  --diff-removed: color-mix(in srgb, var(--git-removed) 16%, var(--code-ground));
+  --diff-blank: color-mix(in srgb, var(--code-text) 5%, var(--code-ground));
+}
+
+[data-code='strander'] {
+  --code-ground: #191a1d;
+  --code-text: #bcbec4;
+  --code-gutter: #868a93;
+  --code-keyword: #cf8e6d;
+  --code-string: #6aab73;
+  --code-escape: #c9a05c;
+  --code-comment: #90949d;
+  --code-number: #2aacb8;
+  --code-function: #56a8f5;
+  --code-annotation: #b3ae60;
+  --code-field: #c77dbb;
+  --code-line: #1f2125;
+  --code-selection: #2b3a5e;
+  --code-match: #2d3038;
+  --code-found: #45401f;
+  --diff-added: #1d2c21;
+  --diff-modified: #1f2839;
+  --diff-removed: #35242a;
+  --diff-blank: #1f2024;
+}
+
+[data-theme='light'][data-code='strander'],
+[data-theme='light'] [data-code='strander'] {
+  --code-ground: #ffffff;
+  --code-text: #1b1d22;
+  --code-gutter: #6b6e77;
+  --code-keyword: #0033b3;
+  --code-string: #0a6b18;
+  --code-escape: #855400;
+  --code-comment: #61646e;
+  --code-number: #1549d1;
+  --code-function: #005b74;
+  --code-annotation: #6a5c00;
+  --code-field: #871094;
+  --code-line: #f4f6fa;
+  --code-selection: #c9dcfb;
+  --code-match: #e4e7ee;
+  --code-found: #ffe9a3;
+  --diff-added: #e6f5e9;
+  --diff-modified: #e7eefb;
+  --diff-removed: #faeae7;
+  --diff-blank: #f3f4f6;
+}
+
+[data-code='github'] {
+  --code-ground: #0d1117;
+  --code-text: #f0f6fc;
+  --code-gutter: #9198a1;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-escape: #a5d6ff;
+  --code-comment: #9198a1;
+  --code-number: #79c0ff;
+  --code-function: #d2a8ff;
+  --code-annotation: #ffa657;
+  --code-field: #79c0ff;
+  --code-line: #151b23;
+  --code-selection: #388bfd66;
+  --code-match: #3fb95033;
+  --code-found: #f2cc6033;
+}
+
+[data-theme='light'][data-code='github'],
+[data-theme='light'] [data-code='github'] {
+  --code-ground: #ffffff;
+  --code-text: #1f2328;
+  --code-gutter: #59636e;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-escape: #0a3069;
+  --code-comment: #59636e;
+  --code-number: #0550ae;
+  --code-function: #6639ba;
+  --code-annotation: #953800;
+  --code-field: #0550ae;
+  --code-line: #f6f8fa;
+  --code-selection: #54aeff66;
+  --code-match: #4ac26b33;
+  --code-found: #fae17d66;
+}
+
+[data-code='dracula'] {
+  --code-ground: #282a36;
+  --code-text: #f8f8f2;
+  --code-gutter: #6272a4;
+  --code-keyword: #ff79c6;
+  --code-string: #f1fa8c;
+  --code-escape: #ff79c6;
+  --code-comment: #6272a4;
+  --code-number: #bd93f9;
+  --code-function: #50fa7b;
+  --code-annotation: #50fa7b;
+  --code-field: #f8f8f2;
+  --code-line: #44475a59;
+  --code-selection: #44475a;
+  --code-match: #8be9fd33;
+  --code-found: #ffffff40;
+}
+
+[data-theme='light'][data-code='dracula'],
+[data-theme='light'] [data-code='dracula'] {
+  --code-ground: #fffbeb;
+  --code-text: #1f1f1f;
+  --code-gutter: #6c664b;
+  --code-keyword: #a3144d;
+  --code-string: #846e15;
+  --code-escape: #a3144d;
+  --code-comment: #6c664b;
+  --code-number: #644ac9;
+  --code-function: #14710a;
+  --code-annotation: #14710a;
+  --code-field: #1f1f1f;
+  --code-line: #6c664b1a;
+  --code-selection: #cfcfde;
+  --code-match: #036a9633;
+  --code-found: #846e1540;
+}
+
+[data-code='one'] {
+  --code-ground: #282c34;
+  --code-text: #abb2bf;
+  --code-gutter: #7f848e;
+  --code-keyword: #c678dd;
+  --code-string: #98c379;
+  --code-escape: #56b6c2;
+  --code-comment: #7f848e;
+  --code-number: #d19a66;
+  --code-function: #61afef;
+  --code-annotation: #d19a66;
+  --code-field: #e06c75;
+  --code-line: #2c313c;
+  --code-selection: #67769660;
+  --code-match: #d2e0ff2f;
+  --code-found: #ffffff22;
+}
+
+[data-theme='light'][data-code='one'],
+[data-theme='light'] [data-code='one'] {
+  --code-ground: #fafafa;
+  --code-text: #383a42;
+  --code-gutter: #9d9d9f;
+  --code-keyword: #a626a4;
+  --code-string: #50a14f;
+  --code-escape: #0184bc;
+  --code-comment: #a0a1a7;
+  --code-number: #986801;
+  --code-function: #4078f2;
+  --code-annotation: #986801;
+  --code-field: #e45649;
+  --code-line: #383a420c;
+  --code-selection: #d4d5da;
+  --code-match: #526fff1f;
+  --code-found: #526fff33;
+}
+
+[data-code='solarized'] {
+  --code-ground: #002b36;
+  --code-text: #839496;
+  --code-gutter: #586e75;
+  --code-keyword: #859900;
+  --code-string: #2aa198;
+  --code-escape: #dc322f;
+  --code-comment: #586e75;
+  --code-number: #d33682;
+  --code-function: #268bd2;
+  --code-annotation: #93a1a1;
+  --code-field: #839496;
+  --code-line: #073642;
+  --code-selection: #274642;
+  --code-match: #004454aa;
+  --code-found: #b5890040;
+}
+
+[data-theme='light'][data-code='solarized'],
+[data-theme='light'] [data-code='solarized'] {
+  --code-ground: #fdf6e3;
+  --code-text: #657b83;
+  --code-gutter: #93a1a1;
+  --code-keyword: #859900;
+  --code-string: #2aa198;
+  --code-escape: #dc322f;
+  --code-comment: #93a1a1;
+  --code-number: #d33682;
+  --code-function: #268bd2;
+  --code-annotation: #93a1a1;
+  --code-field: #657b83;
+  --code-line: #eee8d5;
+  --code-selection: #93a1a14d;
+  --code-match: #93a1a133;
+  --code-found: #b5890040;
+}
+
+[data-code='catppuccin'] {
+  --code-ground: #1e1e2e;
+  --code-text: #cdd6f4;
+  --code-gutter: #7f849c;
+  --code-keyword: #cba6f7;
+  --code-string: #a6e3a1;
+  --code-escape: #f5c2e7;
+  --code-comment: #9399b2;
+  --code-number: #fab387;
+  --code-function: #89b4fa;
+  --code-annotation: #fab387;
+  --code-field: #89b4fa;
+  --code-line: #cdd6f412;
+  --code-selection: #9399b240;
+  --code-match: #9399b233;
+  --code-found: #3e5767;
+}
+
+[data-theme='light'][data-code='catppuccin'],
+[data-theme='light'] [data-code='catppuccin'] {
+  --code-ground: #eff1f5;
+  --code-text: #4c4f69;
+  --code-gutter: #8c8fa1;
+  --code-keyword: #8839ef;
+  --code-string: #40a02b;
+  --code-escape: #ea76cb;
+  --code-comment: #7c7f93;
+  --code-number: #fe640b;
+  --code-function: #1e66f5;
+  --code-annotation: #fe640b;
+  --code-field: #1e66f5;
+  --code-line: #4c4f6912;
+  --code-selection: #7c7f934d;
+  --code-match: #7c7f9333;
+  --code-found: #a9daf0;
+}

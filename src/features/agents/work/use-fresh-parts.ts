@@ -1,0 +1,25 @@
+import { use, useMemo } from 'react'
+
+import { addedBy } from '@records/activity'
+import { momentWords } from '@records/words'
+import { AgentWork, type FreshPart, useFreshChanges } from './agent-work'
+
+/** The same for the whole item, by the name of each part. */
+export const useFreshParts = (id: string): ReadonlyMap<string, FreshPart> => {
+  const { now } = use(AgentWork)
+  const changes = useFreshChanges(id)
+  return useMemo(() => {
+    const parts = new Map<string, FreshPart>()
+    // The last one comes first, so it says who and when.
+    for (const { app, at, states } of changes) {
+      for (const [name, letters] of addedBy(states)) {
+        const { who, letters: known } = parts.get(name) ?? {
+          who: `${app}, ${momentWords(at, now)}`,
+          letters: []
+        }
+        parts.set(name, { who, letters: new Set([...known, ...letters]) })
+      }
+    }
+    return parts
+  }, [changes, now])
+}

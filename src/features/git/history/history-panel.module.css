@@ -1,0 +1,473 @@
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  /* The terminal takes turns with it, and in a low window something is left for what is open. */
+  height: var(--height-git);
+  max-height: 70%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 8px 0 14px;
+}
+
+.title {
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.doing {
+  flex: 1;
+  padding-left: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: 12px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-tab);
+}
+
+.view {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+}
+
+.view[data-selected] {
+  background: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
+
+.view[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.columns {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.branches,
+.commits,
+.worktrees,
+.details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.branches {
+  flex: 0 1 220px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.commits,
+.worktrees {
+  flex: 1 1 0;
+}
+
+.details {
+  flex: 0 1 300px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 8px;
+}
+
+/* A long name gives way, and not the icon before it. */
+.branches [role='gridcell'] > svg {
+  flex: none;
+}
+
+.label {
+  flex: 1;
+  margin: 0;
+  padding-left: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.head {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+[data-selected] .head {
+  color: var(--text-default);
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 320px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-field);
+  color: var(--text-muted);
+}
+
+.search + .search {
+  max-width: 200px;
+  margin-left: 8px;
+}
+
+.search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.search > svg {
+  flex: none;
+}
+
+.find {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 13px;
+  user-select: text;
+}
+
+.find::placeholder {
+  color: var(--text-muted);
+}
+
+.find::-webkit-search-cancel-button {
+  display: none;
+}
+
+.rows,
+.files {
+  flex: 1;
+  min-height: 0;
+  padding-left: 8px;
+}
+
+.files {
+  min-height: 48px;
+}
+
+.list {
+  height: 100%;
+  overflow: auto;
+  outline: none;
+}
+
+.commit,
+.fileRow {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.commit {
+  gap: 12px;
+}
+
+.fileRow {
+  gap: 6px;
+}
+
+.commit[data-hovered],
+.fileRow[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.commit[data-selected],
+.fileRow[data-selected] {
+  background: var(--bg-row-selected);
+}
+
+.commit[data-focus-visible],
+.fileRow[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.graph {
+  flex: none;
+  margin-right: -4px;
+}
+
+.graph path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.graph [data-line='0'] {
+  --line: var(--graph-blue);
+}
+
+.graph [data-line='1'] {
+  --line: var(--graph-yellow);
+}
+
+.graph [data-line='2'] {
+  --line: var(--graph-purple);
+}
+
+.graph [data-line='3'] {
+  --line: var(--graph-green);
+}
+
+.graph [data-line='4'] {
+  --line: var(--graph-orange);
+}
+
+.graph [data-line='5'] {
+  --line: var(--graph-cyan);
+}
+
+.graph circle {
+  fill: var(--line);
+}
+
+.subject,
+.author,
+.name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject {
+  flex: 0 1 auto;
+  min-width: 80px;
+}
+
+.branch {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  gap: 6px;
+  min-width: 80px;
+}
+
+.branch > svg {
+  flex: none;
+}
+
+.branch > .subject {
+  min-width: 0;
+}
+
+.place,
+.last {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  flex: 0 2 140px;
+}
+
+.last {
+  flex: 1 2 0;
+}
+
+.changed {
+  flex: none;
+  width: 84px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.labels {
+  display: flex;
+  flex: 1 2 auto;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.name {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 24px;
+  max-width: 180px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--line-control);
+  border-radius: 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.name[data-current] {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.name > svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.more,
+.author,
+.time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.author {
+  width: 110px;
+}
+
+.time {
+  width: 112px;
+  text-align: right;
+}
+
+.commit[data-selected] :is(.name, .more, .author, .time, .place, .last, .changed) {
+  color: var(--text-default);
+}
+
+.note {
+  padding: 10px 14px;
+  color: var(--text-muted);
+}
+
+.problem {
+  flex: none;
+  padding: 0 8px 8px;
+}
+
+.count {
+  flex: none;
+  margin: 0;
+  padding: 9px 16px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.merge {
+  flex: none;
+  padding: 0 16px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.about {
+  flex: 0 1 auto;
+  max-height: 55%;
+  overflow: auto;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft);
+  outline: none;
+  user-select: text;
+}
+
+.about:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.message {
+  color: var(--text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rest {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.worktrees {
+  padding-top: 6px;
+}
+
+.worktrees .labels {
+  flex: none;
+}
+
+.path {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: flex;
+  flex: none;
+  padding: 0 16px 12px;
+}
+
+.allow {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px;
+}
+
+.allow > h3 {
+  margin: 0 0 6px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.allow > p {
+  margin-bottom: 12px;
+}

@@ -1,65 +1,63 @@
-import { $, $$, browser, expect } from "@wdio/globals";
-import { v7 as newId } from "uuid";
-import { enter } from "./enter";
-import { reload } from "./reload";
+import { $, $$, browser, expect } from '@wdio/globals'
+import { v7 as newId } from 'uuid'
+
+import { enter } from './enter'
+import { reload } from './reload'
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>;
-  };
+    readonly invoke: (command: string, args: object) => Promise<unknown>
+  }
 }
 
 /** Calls a command as the page does. */
 const call = (command: string, args: object) =>
   browser.execute(
-    (command, args) =>
-      (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
+    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
     command,
-    args,
-  );
+    args
+  )
 
-describe("projects that are open in the built app", () => {
-  const workspaceId = newId();
-  const workspace = `Workspace ${workspaceId}`;
-  const names = ["First", "Second"].map((name) => `${name} ${newId()}`);
-  const tab = (name: string) =>
-    $("nav[aria-label='Open projects']").$(`button*=${name}`);
-  const title = () => $("main h1");
+describe('projects that are open in the built app', () => {
+  const workspaceId = newId()
+  const workspace = `Workspace ${workspaceId}`
+  const names = ['First', 'Second'].map((name) => `${name} ${newId()}`)
+  const tab = (name: string) => $("nav[aria-label='Open projects']").$(`button*=${name}`)
+  const title = () => $('main h1')
 
   before(async () => {
-    await browser.switchToWindow("main");
-    await call("create_workspace", { id: workspaceId, name: workspace });
-    for (const name of names)
-      await call("create_project", {
+    await browser.switchToWindow('main')
+    await call('create_workspace', { id: workspaceId, name: workspace })
+    for (const name of names) {
+      await call('create_project', {
         workspaceId,
         id: newId(),
-        details: { name, description: "" },
-      });
-    await reload();
-    await enter(workspace);
-  });
+        details: { name, description: '' }
+      })
+    }
+    await reload()
+    await enter(workspace)
+  })
 
-  it("should each have a tab, and have it again after a new start", async () => {
+  it('should each have a tab, and have it again after a new start', async () => {
     for (const name of names) {
-      await $("main").$(`//*[@role='option'][contains(., '${name}')]`).click();
-      await expect(title()).toHaveText(name);
-      await $("header button[aria-label=Home]").click();
-      await expect(title()).toHaveText(workspace);
-      expect(await $$("nav").length).toBe(0);
+      await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
+      await expect(title()).toHaveText(name)
+      await $('header button[aria-label=Home]').click()
+      await expect(title()).toHaveText(workspace)
+      expect(await $$('nav').length).toBe(0)
     }
 
-    await reload();
-    await enter(workspace);
+    await reload()
+    await enter(workspace)
 
     // Home has no tabs, so the way to them is one of the projects.
-    await $("main")
-      .$(`//*[@role='option'][contains(., '${names[1]}')]`)
-      .click();
-    await tab(names[0]).click();
-    await expect(title()).toHaveText(names[0]);
-    await $(`button[aria-label='Close ${names[0]}']`).click();
-    await expect(title()).toHaveText(names[1]);
+    await $('main').$(`//*[@role='option'][contains(., '${names[1]}')]`).click()
+    await tab(names[0]).click()
+    await expect(title()).toHaveText(names[0])
+    await $(`button[aria-label='Close ${names[0]}']`).click()
+    await expect(title()).toHaveText(names[1])
     // The title bar alone names the one that is left.
-    expect(await $$("nav [aria-label^='Close ']").length).toBe(0);
-  });
-});
+    expect(await $$("nav [aria-label^='Close ']").length).toBe(0)
+  })
+})

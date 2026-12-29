@@ -1,0 +1,65 @@
+import { dayAndMonth, weekday } from '@records/words'
+
+const MIDDAY = 12
+
+/** The day of a moment where the person is, such as "2027-01-11", which is how a reminder has it. */
+export const dayOf = (moment: Date) =>
+  [
+    String(moment.getFullYear()).padStart(4, '0'),
+    String(moment.getMonth() + 1).padStart(2, '0'),
+    String(moment.getDate()).padStart(2, '0')
+  ].join('-')
+
+/** The time of a moment where the person is, such as "09:30", which is how a reminder has it. */
+export const clockOf = (moment: Date) =>
+  [moment.getHours(), moment.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':')
+
+/** The middle of a day, so that no change of the clocks moves it to another. */
+const middleOf = (day: string) => {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date, MIDDAY)
+}
+
+/** The day that is `count` days after another one. */
+export const dayAfter = (day: string, count: number) => {
+  const moment = middleOf(day)
+  moment.setDate(moment.getDate() + count)
+  return dayOf(moment)
+}
+
+const distance = (from: string, to: string) => Math.round((middleOf(to).getTime() - middleOf(from).getTime()) / 864e5)
+
+/** "Today", "Friday" within a week of today, and else "12 January", with the year when it is another. */
+export const dayName = (day: string, today: string) => {
+  const far = distance(today, day)
+  if (far === 0) {
+    return 'Today'
+  }
+  if (far === 1) {
+    return 'Tomorrow'
+  }
+  if (far === -1) {
+    return 'Yesterday'
+  }
+  const moment = middleOf(day)
+  if (Math.abs(far) < 7) {
+    return weekday.format(moment)
+  }
+  const words = dayAndMonth.format(moment)
+  return day.slice(0, 4) === today.slice(0, 4) ? words : `${words} ${moment.getFullYear()}`
+}
+
+/** The day with its time, when it has one: "Today, 09:30". */
+export const dueName = ({ day, time }: { readonly day: string; readonly time?: string | null }, today: string) =>
+  [dayName(day, today), ...(time ? [time] : [])].join(', ')
+
+/** The days that a reminder is mostly for: today, tomorrow, and the next Monday when it is neither. */
+export const nearDays = (today: string) => {
+  const untilMonday = (8 - middleOf(today).getDay()) % 7 || 7
+  const monday = dayAfter(today, untilMonday)
+  return [
+    { day: today, name: 'Today' },
+    { day: dayAfter(today, 1), name: 'Tomorrow' },
+    ...(untilMonday > 1 ? [{ day: monday, name: untilMonday === 7 ? 'Next Monday' : 'Monday' }] : [])
+  ].map((near) => ({ ...near, date: dayAndMonth.format(middleOf(near.day)) }))
+}

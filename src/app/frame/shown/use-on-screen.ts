@@ -1,0 +1,97 @@
+import type { Listed } from '@app/contents'
+import { useAgentSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
+import { useChosenLines } from '@records/codebase'
+import { projectKinds } from '@records/item'
+import type { FrameState } from '../state'
+import { isGone } from './is-gone'
+import { sidesOf } from './sides-of'
+import { tabOf } from './tab-of'
+
+/** What the trackers, the pull requests and the apps ask of the window. */
+export interface OnScreenOptions {
+  readonly onOpen: (id: string) => void
+  readonly onOpenElsewhere: (id?: string, projectId?: string) => void
+  readonly onClose: (ids: readonly string[]) => void
+}
+
+export type OnScreen = ReturnType<typeof useOnScreen>
+
+/** What the page shows by now, on each of its sides, and what the parts of the window have to say of it. */
+export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClose }: OnScreenOptions) => {
+  const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals } = state
+  const { projects, project, itemList } = records
+  const { codebases, codebase, git } = code
+  const trackers = useTrackerSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    tabs: places.tabs,
+    shownIds: places.sides.flatMap((side) => side?.itemId ?? []),
+    openId: places.itemId,
+    items: itemList,
+    codebases: codebases.data,
+    writings: ticketWritings,
+    now,
+    pinsOf: tasks.pinning.menuOf,
+    onOpen,
+    onOpenWindow: (tabId) => tasks.openWindow({ tabId }),
+    onClose
+  })
+  const pulls = usePullRequestSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    codebases: codebases.data,
+    codebase: git.data ? codebase : undefined,
+    branch: git.data?.branch,
+    files: codeFiles,
+    now,
+    tabs: places.tabs,
+    openId: places.itemId,
+    onOpen,
+    onClose,
+    onTerminal: () => terminals.show(),
+    linkedTo: trackers.linkedToPull
+  })
+  // A step leads to nothing that is gone.
+  places.forget((stop) => isGone(stop, records, code, trackers))
+  const sides = sidesOf({ places, records, code, trackers, pulls })
+  const { used, isOwnHome, detailed } = sides
+  const { file } = used
+  const lines = useChosenLines(codeFiles, file ? places.itemId : undefined)
+  const agents = useAgentSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    projects: projects.data,
+    now,
+    open: {
+      recordId: used.item?.id ?? used.tracker.recordId ?? null,
+      codebaseId: codebase?.id ?? null,
+      file:
+        file && !file.commit && file.codebaseId === codebase?.id
+          ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
+          : null,
+      pullRequest: used.pull.open ?? null
+    },
+    isShown: isOwnHome ? panels.isActivityShown : panels.isWorkShown,
+    onShow: (isShown) => panels.showActivity(isOwnHome, isShown),
+    onOpen: onOpenElsewhere
+  })
+  // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
+  const blocked: readonly Listed[] = [
+    ...(records.items.data ? [] : projectKinds),
+    ...(records.ofPersonal.data ? [] : (['scratch'] as const)),
+    ...(projects.data ? [] : (['project'] as const))
+  ]
+  return {
+    trackers,
+    pulls,
+    agents,
+    sides,
+    /** The id of the tab on screen, once it is known what it shows. */
+    openId: used.isKnown || agents.viewOf(places.itemId).isOpen ? places.itemId : undefined,
+    /** The tab with that id, as far as it is known by now. */
+    tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, agents }),
+    areDetailsShown: detailed !== undefined && panels.isDetailsShown && !panels.isWorkShown,
+    /** What nobody can create now. */
+    blocked
+  }
+}

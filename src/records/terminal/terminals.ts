@@ -1,0 +1,126 @@
+import { v7 as newId } from 'uuid'
+
+import { moved } from '@components/controls'
+import { createListeners } from '@components/listeners'
+import { createScreen } from '@components/terminal'
+import type { CommandError } from '@ipc/types/command-error'
+import { connect } from './connect'
+import { freeName } from './free-name'
+import { closeTerminal } from './queries'
+import type { Start, Terminals, TerminalsState } from './terminals-state'
+
+export const createTerminals = (): Terminals => {
+  const { subscribe, tell } = createListeners()
+  let state: TerminalsState = { isShown: false, list: [] }
+  /** What had the focus before the terminals. */
+  let before: Element | null = null
+  let start: Start | undefined
+
+  const set = (change: Partial<TerminalsState>) => {
+    state = { ...state, ...change }
+    tell()
+  }
+  const isOpen = (id: string) => state.list.some((one) => one.id === id)
+  const current = () => state.list.find(({ id }) => id === state.currentId)
+  const hasFocus = () => current()?.screen.hasFocus() ?? false
+
+  /** Takes one out of the list. Its neighbour takes its place, and the focus when it is to go on in the terminals. */
+  const drop = (id: string, keepsFocus: boolean, error?: CommandError) => {
+    const at = state.list.findIndex((one) => one.id === id)
+    if (at < 0) {
+      return
+    }
+    const list = state.list.filter((one) => one.id !== id)
+    const next = id === state.currentId ? (list[at] ?? list.at(-1)) : list.find((one) => one.id === state.currentId)
+    const { screen } = state.list[at]
+    if (keepsFocus && next) {
+      next.screen.focus()
+    }
+    if (keepsFocus && !next && !error) {
+      giveBack()
+    }
+    set({
+      list,
+      currentId: next?.id,
+      error,
+      isShown: state.isShown && (list.length > 0 || error !== undefined)
+    })
+    screen.dispose()
+  }
+
+  const giveBack = () => {
+    if (before instanceof HTMLElement && before.isConnected) {
+      before.focus()
+    }
+    before = null
+  }
+
+  const open = () => {
+    const id = newId()
+    const screen = createScreen(
+      connect(id, start?.codebase, {
+        onBytes: (bytes) => screen.write(bytes),
+        onEnd: (error) => drop(id, id === state.currentId && screen.hasFocus(), error),
+        isOpen: () => isOpen(id)
+      })
+    )
+    screen.focus()
+    const name = freeName(start?.name ?? 'Local', state.list)
+    set({
+      isShown: true,
+      list: [...state.list, { id, name, screen }],
+      currentId: id,
+      error: undefined
+    })
+  }
+
+  return {
+    state: () => state,
+    subscribe,
+    show: () => {
+      if (!hasFocus()) {
+        before = document.activeElement
+      }
+      const shown = current()
+      if (!shown) {
+        return open()
+      }
+      shown.screen.focus()
+      set({ isShown: true })
+    },
+    hide: () => {
+      if (hasFocus()) {
+        giveBack()
+      }
+      set({ isShown: false, error: undefined })
+    },
+    hasFocus,
+    open,
+    startIn: (next) => {
+      start = next
+    },
+    select: (id) => {
+      state.list.find((one) => one.id === id)?.screen.focus()
+      set({ currentId: id })
+    },
+    rename: (id, name) => {
+      set({
+        list: state.list.map((one) => (one.id === id ? { ...one, name } : one))
+      })
+    },
+    move: (id, beforeId) => {
+      const ids = moved(
+        state.list.map((one) => one.id),
+        id,
+        beforeId
+      )
+      set({
+        list: ids.map((id) => state.list.find((one) => one.id === id)!)
+      })
+    },
+    close: (id) => {
+      drop(id, true)
+      void closeTerminal(id)
+    }
+  }
+}

@@ -1,0 +1,58 @@
+import type { FC } from 'react'
+import { Button, TreeItem, TreeItemContent } from 'react-aria-components'
+
+import { Icon } from '@components/controls'
+import { AgentHere } from '@features/agents'
+import type { Row } from '@records/folder'
+import { KindIcon } from '@records/item'
+import styles from '../contents.module.css'
+import { Chevron } from './chevron'
+
+export interface ContentsRowProps {
+  readonly row: Row
+  readonly isOpen: (id: string) => boolean
+  /** The id of the row whose menu is open. */
+  readonly menuId?: string
+  /** Opens the menu of a row below its button. */
+  readonly onMenu: (id: string, button: Element) => void
+}
+
+/** The row of a folder with all that is in it, or of an item. */
+export const ContentsRow: FC<ContentsRowProps> = ({ row, ...shared }) => {
+  const { isOpen, menuId, onMenu } = shared
+  const { id } = row
+  const name = row.folder ? row.folder.name : row.item.title
+  const inner = row.folder ? row.rows : []
+  return (
+    <TreeItem
+      id={id}
+      textValue={name}
+      hasChildItems={inner.length > 0}
+      data-menu={menuId === id || undefined}
+      className={styles.row}
+    >
+      <TreeItemContent>
+        {inner.length > 0 ? <Chevron isOpen={isOpen(id)} /> : <span className={styles.chevron} />}
+        {row.folder ? <Icon name="folder" /> : <KindIcon kind={row.item.kind} />}
+        <span className={styles.name}>{name}</span>
+        {!row.folder && <AgentHere id={id} />}
+        <span className={styles.actions}>
+          <Button slot="drag" aria-label={`Drag ${name}`} className={`${styles.action} ${styles.grip}`}>
+            <Icon name="grip" />
+          </Button>
+          <Button
+            aria-label={`Actions for ${name}`}
+            aria-haspopup="menu"
+            className={styles.action}
+            onPress={({ target }) => onMenu(id, target)}
+          >
+            <Icon name="more" />
+          </Button>
+        </span>
+      </TreeItemContent>
+      {inner.map((row) => (
+        <ContentsRow key={row.id} row={row} {...shared} />
+      ))}
+    </TreeItem>
+  )
+}

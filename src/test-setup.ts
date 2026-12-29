@@ -1,21 +1,23 @@
-import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { clearMocks } from '@tauri-apps/api/mocks'
+import { cleanup } from '@testing-library/react'
+import { afterEach } from 'vitest'
 
 // jsdom lays nothing out, and has no such measure of a range. The editor asks for it to scroll to the cursor.
-if (typeof Range === "function") {
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
-  Range.prototype.getBoundingClientRect = () => new DOMRect();
+if (typeof Range === 'function') {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
 }
 
 // Nor does it scroll or move anything.
-if (typeof Element === "function") {
-  Element.prototype.scrollIntoView = () => {};
-  Element.prototype.animate = () => ({}) as Animation;
+if (typeof Element === 'function') {
+  Element.prototype.scrollIntoView = () => {}
+  Element.prototype.animate = () => ({}) as Animation
 }
 
 afterEach(() => {
-  cleanup();
+  cleanup()
   // Without it, the commands one test mocks would answer the next. A test that runs in Node has no window to clear.
-  if (typeof window === "object") clearMocks();
-});
+  if (typeof window === 'object') {
+    clearMocks()
+  }
+})

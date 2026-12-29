@@ -1,0 +1,172 @@
+import { DiagramError, linesOf, withoutFence, wordsOf } from '../source'
+
+export type Head = 'arrow' | 'open' | 'cross' | 'none'
+
+export type Step =
+  | {
+      readonly is: 'message'
+      readonly from: string
+      readonly to: string
+      readonly text: string
+      readonly isDashed: boolean
+      readonly head: Head
+      readonly isTwoWay: boolean
+    }
+  | {
+      readonly is: 'note'
+      readonly from: string
+      readonly to: string
+      readonly place: 'over' | 'left' | 'right'
+      readonly text: string
+    }
+  | { readonly is: 'open'; readonly kind: string; readonly text: string }
+  | { readonly is: 'else'; readonly text: string }
+  | { readonly is: 'close' }
+  | { readonly is: 'activate' | 'deactivate'; readonly who: string }
+
+export interface Participant {
+  readonly name: string
+  readonly isActor: boolean
+}
+
+/** The most messages and other steps that are drawn. */
+const MOST_STEPS = 500
+
+const MOST_PARTICIPANTS = 50
+
+const arrows: Readonly<Record<string, { readonly isDashed: boolean; readonly head: Head }>> = {
+  '->>': { isDashed: false, head: 'arrow' },
+  '-->>': { isDashed: true, head: 'arrow' },
+  '->': { isDashed: false, head: 'none' },
+  '-->': { isDashed: true, head: 'none' },
+  '-)': { isDashed: false, head: 'open' },
+  '--)': { isDashed: true, head: 'open' },
+  '-x': { isDashed: false, head: 'cross' },
+  '--x': { isDashed: true, head: 'cross' }
+}
+
+const message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/
+
+export const read = (text: string) => {
+  const [header, ...lines] = linesOf(withoutFence(text))
+  if (header?.text !== 'sequenceDiagram') {
+    throw new DiagramError(1, 'a sequence begins with “sequenceDiagram”.')
+  }
+  const participants = new Map<string, Participant>()
+  const steps: Step[] = []
+  /** What each `end` closes: a frame, or a box around participants, which is not drawn. */
+  const open: ('frame' | 'box')[] = []
+  let isNumbered = false
+  let count = 0
+  const who = (id: string, line: number) => {
+    const name = id.trim()
+    if (!participants.has(name)) {
+      if (participants.size >= MOST_PARTICIPANTS) {
+        throw new DiagramError(line, `there are more than ${MOST_PARTICIPANTS} participants.`)
+      }
+      participants.set(name, { name, isActor: false })
+    }
+    return name
+  }
+  for (const { number, text } of lines) {
+    if (steps.length > MOST_STEPS) {
+      throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`)
+    }
+    if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) {
+      continue
+    }
+    if (/^autonumber\b/.test(text)) {
+      isNumbered = true
+      continue
+    }
+    const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? []
+    if (kind) {
+      who(id, number)
+      participants.set(id.trim(), {
+        name: wordsOf(name ?? id),
+        isActor: kind === 'actor'
+      })
+      continue
+    }
+    if (/^box\b/.test(text)) {
+      open.push('box')
+      continue
+    }
+    const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? []
+    if (frame) {
+      // A coloured ground says nothing, and every diagram here has one look.
+      if (frame === 'rect') {
+        open.push('box')
+      } else {
+        open.push('frame')
+        steps.push({ is: 'open', kind: frame, text: wordsOf(label) })
+      }
+      continue
+    }
+    const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? []
+    if (other !== undefined) {
+      steps.push({ is: 'else', text: wordsOf(other) })
+      continue
+    }
+    if (text === 'end') {
+      const closed = open.pop()
+      if (!closed) {
+        throw new DiagramError(number, '“end” closes nothing.')
+      }
+      if (closed === 'frame') {
+        steps.push({ is: 'close' })
+      }
+      continue
+    }
+    const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? []
+    if (change) {
+      steps.push({
+        is: change as 'activate' | 'deactivate',
+        who: who(active, number)
+      })
+      continue
+    }
+    const [, place, about, until, words] =
+      /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? []
+    if (place) {
+      steps.push({
+        is: 'note',
+        place: place.toLowerCase().split(' ')[0] as 'over' | 'left' | 'right',
+        from: who(about, number),
+        to: who(until ?? about, number),
+        text: wordsOf(words)
+      })
+      continue
+    }
+    const [, from, back, arrow, sign, to, says] = message.exec(text) ?? []
+    if (!arrow) {
+      throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`)
+    }
+    count++
+    const sent = wordsOf(says ?? '')
+    const own = { from: who(from, number), to: who(to, number) }
+    steps.push({
+      is: 'message',
+      ...own,
+      ...arrows[arrow],
+      isTwoWay: back !== undefined,
+      text: isNumbered ? `${count}. ${sent}` : sent
+    })
+    if (sign === '+') {
+      steps.push({ is: 'activate', who: own.to })
+    }
+    if (sign === '-') {
+      steps.push({ is: 'deactivate', who: own.from })
+    }
+  }
+  if (open.length > 0) {
+    throw new DiagramError(
+      lines.at(-1)?.number ?? 1,
+      `“end” is missing ${open.length === 1 ? 'once' : `${open.length} times`}.`
+    )
+  }
+  if (participants.size === 0) {
+    throw new DiagramError(1, 'there is nothing in this diagram.')
+  }
+  return { participants, steps }
+}

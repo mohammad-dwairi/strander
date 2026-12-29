@@ -1,0 +1,49 @@
+.body,
+.marks,
+.rule {
+  stroke: var(--line-field);
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.body {
+  fill: var(--bg-raised);
+}
+
+.marks,
+.rule {
+  fill: none;
+}
+
+.rule {
+  stroke-width: 1px;
+}
+
+/* The two dots and the bar of a flow are full. */
+:is([data-shape='start'], [data-shape='fork']) > .body,
+[data-shape='end'] > .marks {
+  fill: var(--text-muted);
+}
+
+[data-shape='component'] > .marks {
+  stroke-width: 1.2px;
+}
+
+.title {
+  fill: color-mix(in srgb, var(--text-muted) 14%, transparent);
+}
+
+.name text {
+  fill: var(--text-strong);
+  font-weight: 600;
+}
+
+.group {
+  fill: color-mix(in srgb, var(--text-muted) 6%, transparent);
+  stroke: var(--line-control);
+  stroke-width: 1.5px;
+}
+
+.ground {
+  fill: var(--diagram-ground, var(--bg-panel));
+}

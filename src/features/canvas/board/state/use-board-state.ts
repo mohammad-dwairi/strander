@@ -1,0 +1,83 @@
+import { useRef, useState } from 'react'
+
+import { boundsOf, type Ids, type Point } from '@records/canvas'
+import type { Tool } from '../../controls'
+import type { BoardProps } from '../board-props'
+import { type Spot, still } from './live'
+import { shownCanvas } from './shown-canvas'
+import { useHistory } from './use-history'
+import { useView } from './use-view'
+
+/** Nothing is selected. */
+export const NONE: Ids = new Set()
+
+/** The text of the board that is written. */
+export interface Editing {
+  readonly id: string
+  /** Where on the screen it was pressed for that. */
+  readonly at?: Point
+  /** The end of the line whose label there is written, and nothing for the label in its middle. */
+  readonly end?: 'from' | 'to'
+}
+
+export type BoardState = ReturnType<typeof useBoardState>
+
+/** All that a board knows while it is on screen, beside the canvas that is kept. */
+export const useBoardState = (props: BoardProps) => {
+  const { place, canvas: saved, onChange, items } = props
+  const board = useRef<HTMLDivElement>(null)
+  /** What the keys do now, which changes nothing on screen. */
+  const isSpace = useRef(false)
+  /** Whether the text that is written has use for the key that was pressed. */
+  const isForText = useRef(false)
+  /** Whether the focus moves by the key for it. */
+  const isTabbing = useRef(false)
+  /** Whether the last thing that was pressed is a key. */
+  const isByKey = useRef(false)
+  /** The same as `isSpace`, for the look of the pointer. */
+  const [isSpaceHeld, setSpaceHeld] = useState(false)
+  const [tool, setTool] = useState<Tool>('select')
+  const [isShapesOpen, setShapesOpen] = useState(false)
+  const [live, setLive] = useState(still)
+  const [chosen, setChosen] = useState(NONE)
+  const [editing, setEditing] = useState<Editing>()
+  const [isDescribing, setDescribing] = useState(false)
+  const [menu, setMenu] = useState<{ at: Point; spot: Spot }>()
+  const [picking, setPicking] = useState<Spot>()
+  /** Whether something was refused because there is no more room. */
+  const [isFull, setFull] = useState(false)
+  const history = useHistory(saved, onChange)
+  const boardView = useView(place.id, board, boundsOf(saved.nodes), isSpace)
+  return {
+    ...props,
+    ...boardView,
+    ...shownCanvas(live.canvas ?? saved, chosen, items, boardView),
+    /** The canvas that is kept, and not what is dragged. */
+    saved,
+    board,
+    isSpace,
+    isForText,
+    isTabbing,
+    isByKey,
+    isSpaceHeld,
+    setSpaceHeld,
+    tool,
+    setTool,
+    isShapesOpen,
+    setShapesOpen,
+    live,
+    setLive,
+    setChosen,
+    editing,
+    setEditing,
+    isDescribing,
+    setDescribing,
+    menu,
+    setMenu,
+    picking,
+    setPicking,
+    isFull,
+    setFull,
+    history
+  }
+}

@@ -1,0 +1,109 @@
+import { type FC, useState } from 'react'
+import { Label, RadioGroup } from 'react-aria-components'
+
+import { Button, Dialog, TextArea } from '@components/controls'
+import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { PullRequestRead } from '@ipc/types/pull-request-read'
+import type { Review } from '@ipc/types/review'
+import type { Verdict } from '@ipc/types/verdict'
+import { draftedWords, goesWords, useOpenOnGitHub, useWriteReview } from '@records/pull-request'
+import { errorWords } from '@records/words'
+import styles from '../github.module.css'
+import { Choice } from './choice'
+import { MOST_LETTERS } from './limits'
+
+export interface SendReviewProps {
+  readonly codebase: CodebaseOfProject
+  readonly pull: PullRequestRead
+  readonly review: Review
+  readonly onClose: () => void
+}
+
+/** What a review comes to and what it says as a whole, before it goes to GitHub. */
+export const SendReview: FC<SendReviewProps> = ({ codebase, pull, review, onClose }) => {
+  const [verdict, setVerdict] = useState<Verdict>('comment')
+  const [summary, setSummary] = useState(review.summary)
+  const { summarize, send } = useWriteReview(codebase, pull.number)
+  const page = useOpenOnGitHub(codebase)
+  const { comments, revision } = review
+  const older = comments.filter(({ commit }) => commit !== pull.head).length
+  const apps = comments.flatMap(({ authorApp }) => authorApp ?? [])
+  const needsWords = verdict === 'requestChanges' || (verdict === 'comment' && comments.length === 0)
+  const isPending = summarize.isPending || send.isPending
+  const error = send.error ?? summarize.error ?? page.error
+
+  /** Keeps what was written, also when it is not sent now. */
+  const keep = async () => {
+    if (summary.trim() !== review.summary) {
+      await summarize.mutateAsync({ revision, summary })
+    }
+  }
+  const close = () => {
+    if (isPending) {
+      return
+    }
+    // They were told already that it cannot be kept.
+    if (summarize.error) {
+      onClose()
+    } else {
+      void keep().then(onClose, () => {})
+    }
+  }
+  const submit = async () => {
+    await keep()
+    await send.mutateAsync({ head: pull.head, verdict })
+    onClose()
+  }
+
+  return (
+    <Dialog
+      title={`Review #${pull.number}`}
+      action="Send to GitHub"
+      isPending={isPending}
+      problem={error ? errorWords(error) : undefined}
+      onSubmit={() => {
+        // The mutation has the reason of a failure.
+        void submit().catch(() => {})
+      }}
+      onClose={close}
+      apart={
+        send.error && (
+          <Button icon="open" onPress={() => page.mutate(pull.number)}>
+            Open on GitHub
+          </Button>
+        )
+      }
+    >
+      <RadioGroup value={verdict} onChange={(verdict) => setVerdict(verdict as Verdict)} className={styles.verdicts}>
+        <Label className={styles.label}>Your review</Label>
+        <Choice value="comment" name="Comment" about="Say something without a decision." />
+        <Choice value="approve" name="Approve" about="It can be merged." isDisabled={pull.isOwn} />
+        <Choice
+          value="requestChanges"
+          name="Request changes"
+          about="Something has to change before it is merged."
+          isDisabled={pull.isOwn}
+        />
+      </RadioGroup>
+      {pull.isOwn && (
+        <p className={styles.small}>You made this pull request, and GitHub lets nobody approve their own.</p>
+      )}
+      <TextArea
+        label={needsWords ? 'Summary' : 'Summary, if you like'}
+        value={summary}
+        onChange={setSummary}
+        validate={(text) =>
+          needsWords && !text.trim()
+            ? verdict === 'comment'
+              ? 'Write what you want to say.'
+              : 'Write what has to change.'
+            : null
+        }
+        maxLength={MOST_LETTERS}
+        rows={4}
+      />
+      <p className={styles.small}>{goesWords(comments.length, older)}</p>
+      {apps.length > 0 && <p className={styles.small}>{draftedWords(apps)}</p>}
+    </Dialog>
+  )
+}

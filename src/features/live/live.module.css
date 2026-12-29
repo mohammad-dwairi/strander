@@ -1,0 +1,286 @@
+/* A box, so that what it shows is not taken for the words of the document. Sizes are in letters, so that a part grows with the text around it when that is presented. */
+.part {
+  /* The headings of what is shown are smaller than those of the document around it. */
+  --heading-size: 17px;
+  --subheading-size: 15px;
+
+  position: relative;
+  margin: 1.2em 0 1.4em;
+  padding: 0 0.9em;
+  border: 1px solid var(--line-control);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  cursor: default;
+  font-size: 1em;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.part[data-can-choose] {
+  cursor: pointer;
+}
+
+.part[data-can-choose]:hover {
+  border-color: var(--line-field);
+}
+
+.part > :last-child:not(.head) {
+  margin-bottom: 0.9em;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.6em;
+}
+
+.head > svg,
+.head > span:first-child {
+  flex: none;
+}
+
+.name {
+  min-width: 0;
+  margin-left: -6px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-strong);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name[data-hovered] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.name[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.key {
+  flex: none;
+  margin-right: 0.5em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.fact {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+.options {
+  display: flex;
+  margin-right: -0.4em;
+  color: var(--text-muted);
+}
+
+.lost {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gone {
+  display: flex;
+  color: var(--text-muted);
+}
+
+.waiting {
+  height: 1.9em;
+  margin: 1.4em 0 1.6em;
+}
+
+.words {
+  max-width: 68ch;
+  margin: 0.4em 0 0;
+}
+
+/* The start of what an item says. All of it is a press away. */
+.item {
+  max-height: 15em;
+  margin-top: 0.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, var(--text-strong) calc(100% - 3em), transparent 100%);
+}
+
+.item:has(> div) {
+  mask-size: 100% 15em;
+  mask-repeat: no-repeat;
+}
+
+.item[data-kind='canvas'] {
+  box-sizing: border-box;
+  height: 17em;
+  max-height: none;
+  padding: 0.8em;
+  border-radius: 10px;
+  background: radial-gradient(circle, var(--line-control) 1px, transparent 1.4px) 0 0 / 18px 18px;
+  mask-image: none;
+}
+
+/* A page is a picture of itself, whose lower edge fades like that of a document. */
+.item[data-kind='page'] {
+  position: relative;
+  height: 24em;
+  max-height: none;
+  border-radius: 10px;
+  mask-size: 100% 24em;
+}
+
+/* Over the frame, which covers whatever lies below it. */
+.item[data-kind='page']::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.progress {
+  height: 6px;
+  margin: 0.6em 0 0.5em;
+  border-radius: 3px;
+  background: var(--line-control);
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--kind-tracker);
+}
+
+/* A list of the text around it is further in. */
+.part .tickets {
+  margin: 0;
+  padding: 0;
+  font-size: 0.93em;
+  list-style: none;
+}
+
+.tickets > li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 2.4em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.tickets > li:first-child {
+  border-top: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rest {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+/* The names have the room that the bars and the numbers leave. */
+.part .epics {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(3em, 32%) auto;
+  gap: 0 0.7em;
+  margin: 0;
+  padding: 0;
+  font-size: 0.93em;
+  list-style: none;
+}
+
+.epics > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 2.4em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.epics > li:first-child {
+  border-top: 0;
+}
+
+.epics .progress {
+  margin: 0;
+}
+
+.count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tickets + .rest {
+  padding-top: 0.6em;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* What was written may not be right any more. */
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  margin-top: 0.4em;
+  color: var(--text-muted);
+  font-size: 0.87em;
+}
+
+.changed > svg {
+  color: var(--canvas-yellow);
+}
+
+.changed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.changed button:hover {
+  text-decoration: underline;
+}
+
+.later {
+  color: var(--text-muted);
+}
+
+.code {
+  display: flex;
+  margin-top: 0.4em;
+  padding: 0.5em 0;
+  border-radius: 10px;
+  background: var(--code-ground);
+  font-size: 0.87em;
+  overflow: hidden;
+
+  --code-size: 1em;
+}

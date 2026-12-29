@@ -1,0 +1,500 @@
+.around {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Nothing scrolls it, also not a card that gets the focus. */
+  overflow: clip;
+  outline: none;
+  background-image: radial-gradient(circle at center, var(--line-control) 1px, transparent 1.2px);
+  touch-action: none;
+}
+
+.board[data-tool='hand'] {
+  cursor: grab;
+}
+
+.board:is([data-tool='make'], [data-tool='line']) {
+  cursor: crosshair;
+}
+
+.board[data-panning] {
+  cursor: grabbing;
+}
+
+/* Nothing on the board answers the pointer meanwhile: it takes all of it along, or draws over it. */
+.board:is([data-tool='hand'], [data-tool='make']) .world,
+.board:is([data-tool='hand'], [data-tool='make']) .world * {
+  pointer-events: none !important;
+}
+
+.board[data-tool='line'] .node * {
+  cursor: crosshair !important;
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.node {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 8px;
+  outline: none;
+}
+
+.node:not([data-type='group'], [data-type='shape'], [data-type='page']) {
+  border: 1.5px solid var(--ink, var(--line-control));
+  background: var(--tint, var(--bg-raised));
+  box-shadow: var(--shadow-card);
+}
+
+.node[data-type='shape'][data-selected]:not([data-colour]) {
+  --ink: var(--accent);
+}
+
+.node[data-selected]:not([data-type='group'], [data-type='shape'], [data-type='page']) {
+  border-color: var(--ink, var(--accent));
+  box-shadow:
+    0 0 0 1.5px var(--ink, var(--accent)),
+    var(--shadow-card);
+}
+
+.node[data-type='group'] {
+  z-index: 0 !important;
+  border: 1.5px solid var(--ink, var(--line-control));
+  background: color-mix(in srgb, var(--ink, var(--text-muted)) 6%, transparent);
+}
+
+.node[data-type='group'][data-selected] {
+  border-color: var(--ink, var(--accent));
+  box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
+}
+
+/* An app at work has just added or changed it. The ring leaves room for the one of what is selected. */
+.node[data-agent] {
+  outline: 2px solid var(--agent-line);
+  outline-offset: 4px;
+}
+
+.content {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 16px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+/* It is the frame of a diagram that it shows. */
+.node[data-type='text'] {
+  --diagram-room: 0;
+  --diagram-line: transparent;
+  --diagram-ground: var(--tint, var(--bg-raised));
+}
+
+.content[data-scrolls] {
+  overflow: auto;
+}
+
+.node[data-type='page'] {
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1.5px var(--ink, transparent),
+    var(--shadow-page);
+}
+
+.node[data-type='page'][data-selected] {
+  box-shadow:
+    0 0 0 2px var(--ink, var(--accent)),
+    var(--shadow-page);
+}
+
+/* A sheet, with the grain of paper in its ground. The picture has light and dark grains, so it is for any colour. */
+.content[data-paper] {
+  padding: 64px 64px 96px;
+  border-radius: 3px;
+  background: url('./paper.png') 0 0 / 340px var(--bg-panel);
+  color: var(--text-default);
+}
+
+/* While it is written, a press anywhere on it goes on with the text. */
+.node[data-editing][data-type='page'],
+.node[data-editing] .content[data-paper] {
+  display: flex;
+  flex-direction: column;
+}
+
+.node[data-editing] .content[data-paper] {
+  flex: 1;
+  height: auto;
+  padding-bottom: 0;
+}
+
+/* A card moves by any part of it. Its words can be selected while it is written. */
+.node:not([data-editing]) .content :global(.selectable) {
+  cursor: default;
+  user-select: none;
+}
+
+.node[data-editing]:is([data-type='text'], [data-type='page']) .content {
+  overflow: visible;
+}
+
+.gone {
+  color: var(--text-muted);
+}
+
+/* The name of what a card shows, above it and out of its way. */
+.name {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding-bottom: 5px;
+  color: var(--text-muted);
+}
+
+.name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node[data-selected] > .name {
+  color: var(--text-default);
+}
+
+.groupLabel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--ink, var(--bg-row-selected));
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-colour] > .groupLabel {
+  color: var(--bg-panel);
+}
+
+.node[data-editing] > .groupLabel {
+  min-width: 90px;
+}
+
+.handle {
+  position: absolute;
+}
+
+.handle[data-handle='n'],
+.handle[data-handle='s'] {
+  right: 0;
+  left: 0;
+  height: calc(10px / var(--scale));
+  cursor: ns-resize;
+}
+
+.handle[data-handle='e'],
+.handle[data-handle='w'] {
+  top: 0;
+  bottom: 0;
+  width: calc(10px / var(--scale));
+  cursor: ew-resize;
+}
+
+.handle:is([data-handle='nw'], [data-handle='ne'], [data-handle='se'], [data-handle='sw']) {
+  width: calc(14px / var(--scale));
+  height: calc(14px / var(--scale));
+}
+
+.handle[data-handle^='n'] {
+  top: calc(-6px / var(--scale));
+}
+
+.handle[data-handle^='s'] {
+  bottom: calc(-6px / var(--scale));
+}
+
+.handle[data-handle$='e'] {
+  right: calc(-6px / var(--scale));
+}
+
+.handle[data-handle$='w'] {
+  left: calc(-6px / var(--scale));
+}
+
+.handle:is([data-handle='nw'], [data-handle='se']) {
+  cursor: nwse-resize;
+}
+
+.handle:is([data-handle='ne'], [data-handle='sw']) {
+  cursor: nesw-resize;
+}
+
+/* Where a line starts. The part around it takes the pointer too. */
+.dot {
+  position: absolute;
+  width: calc(12px / var(--scale));
+  height: calc(12px / var(--scale));
+  border: calc(5px / var(--scale)) solid transparent;
+  border-radius: 50%;
+  background: var(--ink, var(--accent));
+  background-clip: padding-box;
+  cursor: crosshair;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.dot[data-dot='top'] {
+  top: 0;
+  left: 50%;
+}
+
+.dot[data-dot='right'] {
+  top: 50%;
+  left: 100%;
+}
+
+.dot[data-dot='bottom'] {
+  top: 100%;
+  left: 50%;
+}
+
+.dot[data-dot='left'] {
+  top: 50%;
+  left: 0;
+}
+
+.node:hover > .dot,
+.dot[data-target] {
+  opacity: 1;
+}
+
+.dot:hover,
+.dot[data-target] {
+  width: calc(15px / var(--scale));
+  height: calc(15px / var(--scale));
+}
+
+.lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.line {
+  outline: none;
+}
+
+.stroke,
+.reach {
+  fill: none;
+  stroke: var(--ink, var(--line-field));
+  stroke-width: 2px;
+}
+
+.stroke[data-style='dashed'] {
+  stroke-dasharray: 7 5;
+}
+
+.head {
+  --drawn: var(--ink, var(--line-field));
+
+  fill: var(--drawn);
+}
+
+.head:is([data-look='hollow'], [data-look='lines']) {
+  fill: var(--bg-panel);
+  stroke: var(--drawn);
+  stroke-linejoin: round;
+  stroke-width: 1.75px;
+}
+
+.head[data-look='lines'] {
+  fill: none;
+}
+
+.reach {
+  stroke: transparent;
+  stroke-width: calc(16px / var(--scale));
+  pointer-events: stroke;
+}
+
+.line:hover .stroke {
+  stroke-width: 3px;
+}
+
+.line[data-selected] .stroke {
+  stroke: var(--ink, var(--accent));
+  stroke-width: 3px;
+}
+
+.line[data-selected] .head {
+  --drawn: var(--ink, var(--accent));
+}
+
+.end {
+  r: calc(6px / var(--scale));
+  fill: var(--ink, var(--accent));
+  cursor: crosshair;
+  opacity: 0;
+  pointer-events: all;
+}
+
+.line:hover .end,
+.line[data-selected] .end {
+  opacity: 1;
+}
+
+.lineLabel {
+  position: absolute;
+  z-index: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 220px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--bg-panel);
+  color: var(--ink, var(--text-default));
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.lineLabel[data-editing] {
+  z-index: 1000;
+  min-width: 90px;
+  box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
+}
+
+.endLabel {
+  position: absolute;
+  z-index: 0;
+  padding: 0 4px;
+  color: var(--ink, var(--text-muted));
+  white-space: nowrap;
+}
+
+.endLabel[data-side='top'] {
+  transform: translate(calc(-100% - 6px), calc(-100% - 6px));
+}
+
+.endLabel[data-side='top'][data-back] {
+  transform: translate(6px, calc(-100% - 6px));
+}
+
+.endLabel[data-side='bottom'] {
+  transform: translate(calc(-100% - 6px), 6px);
+}
+
+.endLabel[data-side='bottom'][data-back] {
+  transform: translate(6px, 6px);
+}
+
+.endLabel[data-side='right'] {
+  transform: translate(6px, calc(-100% - 6px));
+}
+
+.endLabel[data-side='right'][data-back] {
+  transform: translate(6px, 6px);
+}
+
+.endLabel[data-side='left'] {
+  transform: translate(calc(-100% - 6px), calc(-100% - 6px));
+}
+
+.endLabel[data-side='left'][data-back] {
+  transform: translate(calc(-100% - 6px), 6px);
+}
+
+.endLabel[data-editing] {
+  z-index: 1000;
+  min-width: 60px;
+  border-radius: 5px;
+  background: var(--bg-panel);
+  box-shadow: 0 0 0 1.5px var(--ink, var(--accent));
+}
+
+.frame {
+  position: absolute;
+  z-index: 1000;
+  border: calc(1px / var(--scale)) solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+
+.guide {
+  position: absolute;
+  z-index: 1000;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.guide[data-axis='x'] {
+  width: calc(1px / var(--scale));
+}
+
+.guide[data-axis='y'] {
+  height: calc(1px / var(--scale));
+}
+
+.hint,
+.full {
+  position: absolute;
+  left: 50%;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.hint {
+  top: 45%;
+}
+
+.tip {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: 7px;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tip:empty {
+  display: none;
+}
+
+.full {
+  bottom: 64px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--bg-raised);
+  color: var(--text-default);
+}

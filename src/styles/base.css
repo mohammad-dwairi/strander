@@ -1,25 +1,25 @@
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/bricolage-grotesque/600.css";
-@import "@fontsource/bricolage-grotesque/700.css";
-@import "./tokens.css";
-@import "./codeThemes.css";
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/bricolage-grotesque/600.css';
+@import '@fontsource/bricolage-grotesque/700.css';
+@import './tokens.css';
+@import './code-themes.css';
 
 :root {
   color-scheme: dark;
   /* The names and the headings of what a person writes. Everything else is in Inter. */
-  --font-display: "Bricolage Grotesque", Inter, -apple-system, sans-serif;
+  --font-display: 'Bricolage Grotesque', Inter, -apple-system, sans-serif;
   /* What a document is written on. */
   --ground-document: var(--bg-panel);
 }
 
 /* Smooth paper: a fine tooth and a few soft fibers, which show the ground through, so they are for either theme. */
 [data-texture] {
-  --ground-document: url("./smoothPaper.png") 0 0 / 256px var(--bg-panel);
+  --ground-document: url('./smooth-paper.png') 0 0 / 256px var(--bg-panel);
 }
 
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
@@ -49,59 +49,59 @@ body {
 }
 
 /* What was changed since the last commit is named and marked in one colour. */
-[data-change="added"] {
+[data-change='added'] {
   --change: var(--git-added);
 }
 
-[data-change="modified"] {
+[data-change='modified'] {
   --change: var(--git-modified);
 }
 
-[data-change="removed"] {
+[data-change='removed'] {
   --change: var(--git-removed);
 }
 
-[data-change="conflicted"] {
+[data-change='conflicted'] {
   --change: var(--git-conflicted);
 }
 
-[data-change="ignored"] {
+[data-change='ignored'] {
   --change: var(--git-ignored);
 }
 
 /* What has a colour of a canvas is drawn in it, and its ground too. */
-[data-colour="red"] {
+[data-colour='red'] {
   --ink: var(--canvas-red);
   --tint: var(--canvas-red-ground);
 }
 
-[data-colour="orange"] {
+[data-colour='orange'] {
   --ink: var(--canvas-orange);
   --tint: var(--canvas-orange-ground);
 }
 
-[data-colour="yellow"] {
+[data-colour='yellow'] {
   --ink: var(--canvas-yellow);
   --tint: var(--canvas-yellow-ground);
 }
 
-[data-colour="green"] {
+[data-colour='green'] {
   --ink: var(--canvas-green);
   --tint: var(--canvas-green-ground);
 }
 
-[data-colour="cyan"] {
+[data-colour='cyan'] {
   --ink: var(--canvas-cyan);
   --tint: var(--canvas-cyan-ground);
 }
 
-[data-colour="purple"] {
+[data-colour='purple'] {
   --ink: var(--canvas-purple);
   --tint: var(--canvas-purple-ground);
 }
 
 /* What is drawn on paper has the colours of ink on it, in the names that it uses anywhere else. */
-[data-paper="light"] {
+[data-paper='light'] {
   color-scheme: light;
 
   --bg-panel: var(--paper-light);
@@ -126,7 +126,7 @@ body {
   --canvas-yellow-ground: var(--paper-light-note);
 }
 
-[data-paper="dark"] {
+[data-paper='dark'] {
   color-scheme: dark;
 
   --bg-panel: var(--paper-dark);

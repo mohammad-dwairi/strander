@@ -1,0 +1,53 @@
+/* As large as in IntelliJ: 40 to press, 30 that light up, and an icon of 20. */
+.switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.switch::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: 7px;
+  content: '';
+}
+
+.switch > * {
+  position: relative;
+}
+
+.switch:focus-visible {
+  outline: none;
+}
+
+.switch:focus-visible::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* These let the glow through, which is as light as the grounds of the frame. */
+.switch:hover::before {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
+}
+
+.switch[aria-pressed='true'],
+.switch[aria-expanded='true'] {
+  color: var(--text-strong);
+}
+
+.switch[aria-pressed='true']::before,
+.switch[aria-expanded='true']::before {
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
+}
+
+/* At the lower end, as what it opens is at the bottom of the window. */
+.switch[data-at='end'] {
+  margin-top: auto;
+}

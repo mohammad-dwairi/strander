@@ -1,0 +1,81 @@
+.kind,
+.tracker {
+  display: flex;
+  flex: none;
+}
+
+.tracker {
+  color: var(--kind-tracker);
+}
+
+.kind[data-ticket='story'] {
+  color: var(--canvas-green);
+}
+
+.kind[data-ticket='task'],
+.kind[data-ticket='subtask'] {
+  color: var(--under-way);
+}
+
+.kind[data-ticket='bug'] {
+  color: var(--canvas-red);
+}
+
+.kind[data-ticket='epic'] {
+  color: var(--canvas-purple);
+}
+
+.priority {
+  flex: none;
+  fill: var(--line-control);
+}
+
+.priority[data-priority='urgent'] [data-lit] {
+  fill: var(--canvas-red);
+}
+
+.priority[data-priority='high'] [data-lit] {
+  fill: var(--canvas-orange);
+}
+
+.priority[data-priority='medium'] [data-lit] {
+  fill: var(--canvas-yellow);
+}
+
+.priority[data-priority='low'] [data-lit] {
+  fill: var(--text-muted);
+}
+
+.points {
+  box-sizing: border-box;
+  flex: none;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--bg-row-selected);
+  color: var(--text-default);
+  font-size: 11px;
+  text-align: center;
+}
+
+.state {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.state[data-meaning='doing'] {
+  color: var(--under-way);
+}
+
+.state[data-meaning='done'] {
+  color: var(--canvas-green);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ink, var(--line-field));
+}

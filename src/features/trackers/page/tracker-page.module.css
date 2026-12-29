@@ -1,0 +1,203 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.name {
+  min-width: 0;
+  margin-right: 6px;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-tab);
+}
+
+.view {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+}
+
+.view[data-selected] {
+  background: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
+
+.view[data-focus-visible],
+.lanes[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  /* It takes what the others leave, so that a narrow window shortens it before the name of the tracker. */
+  flex: 1 0 80px;
+  min-width: 0;
+  max-width: 150px;
+  margin-left: auto;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-muted);
+}
+
+.find:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.find svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.typed {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-strong);
+  user-select: text;
+}
+
+.typed::placeholder {
+  color: var(--text-muted);
+}
+
+.typed::-webkit-search-cancel-button {
+  display: none;
+}
+
+.lanes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.lanes[data-hovered],
+.lanes[aria-expanded='true'] {
+  background: var(--bg-button-hover);
+}
+
+.lanes svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.lanesName {
+  @container (width < 760px) {
+    display: none;
+  }
+}
+
+.failure {
+  flex: none;
+  padding: 10px 14px 0;
+}
+
+.sprint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.sprint button {
+  color: var(--text-default);
+}
+
+.sprint > span {
+  flex: none;
+}
+
+.sprintName {
+  flex: none;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sprint > .goal {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  flex: none;
+  fill: var(--bg-row-selected);
+}
+
+.progress [data-meaning='done'] {
+  fill: var(--canvas-green);
+}
+
+.none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: auto;
+  padding: 20px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.none h2 {
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.none button {
+  margin-top: 8px;
+}
