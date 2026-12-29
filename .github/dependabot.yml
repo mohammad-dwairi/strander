@@ -1,0 +1,35 @@
+# Once a week, one pull request for each kind of package with what is new in it. A title is a Conventional Commit, as title.yml asks.
+# Dependabot leaves out what is younger than three days by itself. It does not wait with a fix for a known security problem,
+# and Cargo has no check of the age as pnpm does: merge such a fix of a crate only when its version is a day old.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      npm:
+        patterns: ['*']
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      crates:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
