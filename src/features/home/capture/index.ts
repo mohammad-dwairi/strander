@@ -1,1 +1,2 @@
-export { Capture, type Captured, nothingCaptured } from './capture'
+export { Capture } from './capture'
+export { type Captured, nothingCaptured } from './captured'

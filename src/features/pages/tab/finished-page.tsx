@@ -1,12 +1,13 @@
 import { type FC, useId, useState, useSyncExternalStore } from 'react'
 
-import { Banner, Button } from '@components/controls'
+import { Banner } from '@components/controls'
 import { createListeners } from '@components/listeners'
 import { useItem } from '@records/item'
 import { errorWords } from '@records/words'
 import { PageFrame } from '../frame'
 import type { PageTabProps } from './page-tab'
 import styles from './page-tab.module.css'
+import { RunBar } from './run-bar'
 import { RunningPage } from './running-page'
 
 /** The tab whose page runs. There is one at most, and the same page can be on both sides. */
@@ -43,20 +44,14 @@ export const FinishedPage: FC<Pick<PageTabProps, 'place'>> = ({ place }) => {
       {item && content?.kind === 'page' && (
         <>
           {hasCode(content.html) && (
-            <div className={styles.code}>
-              <p>{isRunning ? 'The code of this page is running.' : 'This page has code in it.'}</p>
-              <Button
-                kind={isRunning ? 'secondary' : 'primary'}
-                onPress={() => {
-                  if (!isRunning) {
-                    letRun(id)
-                  }
-                  setStarted(isRunning ? undefined : html)
-                }}
-              >
-                {isRunning ? 'Stop' : 'Run'}
-              </Button>
-            </div>
+            <RunBar
+              isRunning={isRunning}
+              onRun={() => {
+                letRun(id)
+                setStarted(html)
+              }}
+              onStop={() => setStarted(undefined)}
+            />
           )}
           <div className={styles.shown}>
             <Shown place={place} title={item.details.title} revision={item.revision} />

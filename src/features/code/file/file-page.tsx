@@ -1,28 +1,15 @@
-import { type FC, useEffect, useMemo, useState } from 'react'
+import { type FC, useEffect, useState } from 'react'
 
-import { copyLink } from '@components/clipboard'
-import {
-  afterClosing,
-  type Blamed,
-  type BlamedLine,
-  ChangePopover,
-  type CodeMenu,
-  CodeView,
-  type Point,
-  type ShownChange,
-  TextItems
-} from '@components/code'
-import { Banner, ContextMenu, Icon, MenuItem, MenuLine } from '@components/controls'
-import { fileAddress, withLines } from '@components/links'
-import type { Blame } from '@ipc/types/blame'
+import { ChangePopover, type CodeMenu, CodeView, type Point, type ShownChange } from '@components/code'
+import { Banner } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import { codebaseName, type CodeFiles, codeTabId, nameOf, useApps, useCodebases, useOpenFile } from '@records/codebase'
-import { shortHash, useBlame, useCommitted, useGitState } from '@records/git'
-import { errorWords, exactMoment, shortDay } from '@records/words'
-import { BlameItem } from './blame-item'
+import { type CodeFiles, codeTabId, nameOf, useApps, useCodebases, useOpenFile } from '@records/codebase'
+import { useCommitted, useGitState } from '@records/git'
+import { errorWords } from '@records/words'
 import styles from './file-page.module.css'
 import { FileProblem } from './file-problem'
-import { OpenItems } from './open-items'
+import { MenuOfCode } from './menu-of-code'
+import { useBlamed } from './use-blamed'
 
 export interface FilePageProps {
   readonly codebase: CodebaseOfProject
@@ -47,14 +34,7 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
   const editor = file?.editor
   useEffect(() => editor?.compare(before ?? undefined), [editor, before])
 
-  const hasBlame = file?.hasBlame === true && before != null
-  const blame = useBlame(codebase, path, hasBlame ? head : undefined)
-  const blamed = useMemo(() => blame.data && blamedLines(blame.data), [blame.data])
-  useEffect(
-    // The room for it is there at once.
-    () => editor?.blame(hasBlame ? (blamed ?? []) : undefined),
-    [editor, hasBlame, blamed]
-  )
+  const blame = useBlamed(codebase, path, file, head, before)
 
   const [shown, setShown] = useState<{ change: ShownChange; at: Point }>()
   const [menu, setMenu] = useState<CodeMenu>()
@@ -62,12 +42,11 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
   const { data: codebases = [] } = useCodebases(codebase.workspaceId, codebase.projectId)
   const of = codebases.find(({ id }) => id === codebase.id)
   const closeMenu = () => setMenu(undefined)
-  const { change, text } = menu ?? {}
 
   return (
     <article aria-label={nameOf(path)} className={styles.page}>
       <FileProblem id={id} files={files} />
-      {hasBlame && blame.error && (
+      {blame.error && (
         <div className={styles.note}>
           <Banner onRetry={() => void blame.refetch()}>{errorWords(blame.error)}</Banner>
         </div>
@@ -77,9 +56,9 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
           You can read this file here and not change it: it is locked, or its lines do not all end the same way.
         </p>
       )}
-      {file?.editor && (
+      {editor && (
         <CodeView
-          editor={file.editor}
+          editor={editor}
           beside={{
             onChange: (change, at) => setShown({ change, at }),
             onMenu: setMenu,
@@ -95,57 +74,21 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
       {shown && (
         <ChangePopover name={nameOf(path)} {...shown} onShowDiff={onShowDiff} onClose={() => setShown(undefined)} />
       )}
-      {menu && (text || before != null) && (
-        <ContextMenu label={text ? 'Code' : 'Beside the lines'} at={menu.at} onClose={closeMenu}>
-          {text && <TextItems text={text} onClose={closeMenu} />}
-          {text && of && (
-            <MenuItem
-              icon={<Icon name="link" />}
-              name={text.lines.from === text.lines.to ? 'Copy link to this line' : 'Copy link to these lines'}
-              onAction={afterClosing(closeMenu, () =>
-                copyLink(
-                  nameOf(path),
-                  withLines(fileAddress(`${codebaseName(of)}/${path}`), {
-                    ...text.lines,
-                    // Only what is committed can be compared with later.
-                    commit: head && before != null && text.isSameAs(before) ? head : undefined
-                  })
-                )
-              )}
-            />
-          )}
-          {text && before != null && <MenuLine />}
-          {change?.rollBack && (
-            <MenuItem
-              icon={<Icon name="rollback" />}
-              name="Rollback"
-              keysOf="rollbackLines"
-              onAction={change.rollBack}
-            />
-          )}
-          {change && <MenuItem icon={<Icon name="diff" />} name="Show diff" onAction={onShowDiff} />}
-          {before != null && <BlameItem id={id} files={files} />}
-          {text && apps.length > 0 && <MenuLine />}
-          {text && <OpenItems onOpenIn={onOpenIn} />}
-        </ContextMenu>
+      {menu && (menu.text || before != null) && (
+        <MenuOfCode
+          id={id}
+          files={files}
+          path={path}
+          menu={menu}
+          head={head}
+          before={before}
+          onShowDiff={onShowDiff}
+          onOpenIn={onOpenIn}
+          codebase={of}
+          hasApps={apps.length > 0}
+          onClose={closeMenu}
+        />
       )}
     </article>
   )
-}
-
-/** The commit of each line, in the words that stand beside it. */
-const blamedLines = ({ commits, parts }: Blame): Blamed => {
-  const words = commits.map(({ id, author, authoredAt, subject }) => ({
-    commit: id,
-    author,
-    date: authoredAt ? shortDay(authoredAt) : '',
-    details: [subject, `${shortHash(id)}, ${author}${authoredAt ? `, ${exactMoment(authoredAt)}` : ''}`].join('\n')
-  }))
-  const lines: BlamedLine[] = []
-  for (const { commit, from, count } of parts) {
-    for (let line = from; line < from + count; line++) {
-      lines[line - 1] = words[commit]!
-    }
-  }
-  return lines
 }

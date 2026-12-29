@@ -1,28 +1,19 @@
 import type { FC, ReactNode } from 'react'
-import { Button as RowButton } from 'react-aria-components'
 import { v7 as newId } from 'uuid'
 
-import { Banner, WritingField } from '@components/controls'
-import { Editor } from '@components/editor'
+import { Banner } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
-import {
-  KindMark,
-  StateWord,
-  type TicketTask,
-  type TicketWritings,
-  useTicketTask,
-  useTicketWriting,
-  type Work
-} from '@records/tracker'
+import { type TicketTask, type TicketWritings, useTicketTask, useTicketWriting, type Work } from '@records/tracker'
 import { errorWords } from '@records/words'
 import { Attachments } from './attachments'
 import { Comments } from './comments'
 import { Criteria } from './criteria'
+import { EpicItems } from './epic-items'
 import { Heading } from './heading'
-import { MOST_TITLE } from './limits'
-import { doneOf, Subtasks } from './subtasks'
+import { Subtasks } from './subtasks'
 import styles from './ticket-body.module.css'
+import { TicketText } from './ticket-text'
 
 export interface TicketBodyProps {
   readonly tracker: TrackerAt
@@ -61,64 +52,11 @@ export const TicketBody: FC<TicketBodyProps> = ({
   return (
     <div className={styles.body} data-beside={isBeside || undefined}>
       {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}
-      {writing && (
-        <>
-          <div
-            role="heading"
-            aria-level={isBeside ? 3 : 1}
-            aria-label={writing.draft.title.trim() || 'No title'}
-            className={styles.title}
-          >
-            <WritingField
-              label="Title"
-              isLine
-              value={writing.draft.title}
-              onChange={(title) => writings.change(id, { title })}
-              maxLength={MOST_TITLE}
-              placeholder="Title"
-            />
-          </div>
-          {!writing.draft.title.trim() && (
-            <p role="status" className={styles.nothing}>
-              It keeps its last title until you give it another.
-            </p>
-          )}
-          <div className={styles.description}>
-            <Editor
-              label="Description"
-              text={writing.draft.description}
-              onChange={(description) => writings.change(id, { description })}
-              level={3}
-              placeholder="Describe it"
-              maxLength={100_000}
-              isInCard={isBeside}
-            />
-          </div>
-        </>
-      )}
+      {writing && <TicketText id={id} draft={writing.draft} writings={writings} isBeside={isBeside} />}
       {children}
       {task.error && <Banner>{errorWords(task.error)}</Banner>}
       {ticket && kind !== 'epic' && <Criteria criteria={ticket.criteria} onTask={run} />}
-      {kind === 'epic' && (
-        <section aria-label="Items">
-          <Heading note={parts.length > 0 ? doneOf(work, parts) : undefined}>Items</Heading>
-          {parts.length === 0 && (
-            <p className={styles.nothing}>Nothing is in this epic yet. An item names its epic among its properties.</p>
-          )}
-          <ul className={styles.items}>
-            {parts.map((part) => (
-              <li key={part.id}>
-                <RowButton className={styles.item} onPress={() => onOpen(part.id)}>
-                  <KindMark kind={part.kind} />
-                  <span className={styles.key}>{work.keyOf(part)}</span>
-                  <span className={styles.name}>{part.title}</span>
-                  <StateWord {...work.columnOf(part)} />
-                </RowButton>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {kind === 'epic' && <EpicItems work={work} parts={parts} onOpen={onOpen} />}
       {kind !== 'epic' && kind !== 'subtask' && (
         <Subtasks
           work={work}

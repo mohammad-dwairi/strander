@@ -64,8 +64,9 @@ export default defineConfig(
       'prefer-arrow-callback': 'error',
       'arrow-body-style': 'error',
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
-      // The ways through one function. What has more of them does several things.
-      complexity: ['error', 35],
+      // The ways through one function. What has more of them does several things. A `switch` counts once, because one line
+      // for each case is a list and no way through.
+      complexity: ['error', { max: 15, variant: 'modified' }],
       'max-depth': ['error', 4],
       'max-params': ['error', 6],
       'simple-import-sort/imports': [

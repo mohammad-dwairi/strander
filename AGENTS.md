@@ -137,6 +137,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   is in the same one by a relative way. No imports go in a circle.
 - **A file of the page** has one component or one task, a name in kebab case and at most 200 lines, but for a table of everything of its kind, such as `ipc/commands.ts`.
   Functions are arrow functions, and a component is `export const Name: FC<NameProps>`. What a view does without drawing goes into a hook or a plain function beside it.
+  A function has 15 ways through it at most, which `complexity` counts: a part of a view that has its own conditions is a component beside it.
 - **A worker has no window**, so nothing that it imports may ask for one, not even another line of the same front door. `structure.test.ts` follows its imports.
 - **A rule of the linter** that does not fit is turned off in `eslint.config.js`, with the reason beside it, and in the code for one line at most.
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
@@ -344,7 +345,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   to, as that is now, `features/live/`. In a sentence, a list or a quote it is a link. It stands in a box, so that nobody takes what it shows for the text
   around it. Its name opens what it leads to, and a press anywhere else on it its menu, `components/editor/links/link-menu.tsx`: to open it, to change or copy the link, and to show it as a preview, a compact card,
   `?as=card`, or a link, `?as=link`. A link in a sentence has the same menu behind the small mark after it, and shows below the sentence what is chosen there. ⇧F10 opens either. In a part no link acts and no other part is drawn, so that two documents can lead to each other. Only the text
-  of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `record-links.ts`, `live-record.tsx` and `rowOf` in `link-picker.tsx`.
+  of a plan, a document or a scratch has them, also while it is presented. A new kind of record goes into `record-links.ts`, `live-record.tsx` and `rowOf` in `link-picker/row.ts`.
 - **What a live part of a tracker shows** is chosen by the person in the same menu and stands in the address, `?show=open`, `features/live/record/tracker-parts.ts`. Without it the card is
   in short, and so is one whose view nobody knows. Another kind that gets views says them the same way.
 - **The look of a document**: its name and its headings are in Bricolage Grotesque, `--font-display`, and everything else in the window is in Inter. Whoever draws a text gives it
@@ -422,7 +423,7 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
 - **GitHub is asked once a minute** while the panel, a pull request or a tracker with a linked one is on screen, by "Refresh", and once after a push, because it answers each person only so often. What was
   read last stays when it cannot be asked, with the reason. A list, a talk or files that are longer than what was read say so.
 - **The menu of code**, `components/code/menu/`, opens with the right button and with ⇧F10, in a file and on both sides of a diff, in the place of the Mac's own. It has what the editor does
-  by keys already, and what is about the line only where it applies: a new action goes into `file-page.tsx` or `diff-view.tsx`. The press puts the cursor there, unless it is on what is selected. "Paste" is the
+  by keys already, and what is about the line only where it applies: a new action goes into `menu-of-code.tsx` or `diff-view.tsx`. The press puts the cursor there, unless it is on what is selected. "Paste" is the
   web view's own command, so macOS asks once more, with a "Paste" of its own, before the page gets what another app copied. That stays: no command gives the page the clipboard.
 - **What a commit changed in a file** has a tab too, named by the short hash, with the file before the commit and after it. A commit never
   changes, so it is read once.

@@ -1,7 +1,6 @@
 import { type FC, useState } from 'react'
-import { Button } from 'react-aria-components'
 
-import { Banner, Button as TextButton, Buttons, Icon, IconButton, Menu, MenuItem, MenuLine } from '@components/controls'
+import { Banner } from '@components/controls'
 import { GitBar, GitError, type PullRequestOffer } from '@features/git'
 import type { Codebase } from '@ipc/types/codebase'
 import type { CommandError } from '@ipc/types/command-error'
@@ -10,7 +9,8 @@ import { coloursOf, useGitState } from '@records/git'
 import { errorWords } from '@records/words'
 import type { CodeTarget, NewCodePlace } from '../dialogs'
 import styles from './code-panel.module.css'
-import { NewCodeItems } from './new-code-items'
+import { CodePanelHeader } from './code-panel-header'
+import { NoCodebase } from './no-codebase'
 import { Files, NONE } from './tree'
 
 export interface CodePanelProps {
@@ -85,75 +85,26 @@ export const CodePanel: FC<CodePanelProps> = ({
   const git = useGitState(place)
   return (
     <section aria-label="Code" className={styles.panel}>
-      <header className={styles.header}>
-        {codebase ? (
-          <Menu
-            label="Codebases"
-            trigger={
-              <Button className={styles.picker}>
-                <span className={styles.name}>{codebaseName(codebase)}</span>
-                <Icon name="chevron-down" />
-              </Button>
-            }
-          >
-            {codebases?.map((one) => (
-              <MenuItem
-                key={one.id}
-                id={one.id}
-                icon={<Icon name="code" />}
-                name={codebaseName(one)}
-                isCurrent={one === codebase}
-                onAction={() => onCodebase(one.id)}
-              />
-            ))}
-            <MenuLine />
-            <MenuItem
-              icon={<Icon name="open" />}
-              name={`Open “${codebaseName(codebase)}” in new window`}
-              onAction={() => onOpenWindow(codebase.id)}
-            />
-            <MenuItem icon={<Icon name="link" />} name="Link a codebase…" onAction={onLink} />
-            <MenuItem
-              icon={<Icon name="link-off" />}
-              name={`Unlink “${codebaseName(codebase)}”…`}
-              onAction={() => onUnlink(codebase)}
-            />
-          </Menu>
-        ) : (
-          <h2 className={styles.title}>Code</h2>
-        )}
-        {codebase && (
-          <>
-            <Menu label="New" trigger={<IconButton icon="plus" label="New file or folder" />}>
-              <NewCodeItems folder="" onCreate={onCreate} />
-            </Menu>
-            <IconButton icon="find" label="Find text in the code" keysOf="findInCode" onPress={onFind} />
-            <IconButton
-              icon="target"
-              label="Show the open file"
-              isDisabled={openPath === undefined}
-              onPress={() => setAsked(asked + 1)}
-            />
-            <IconButton icon="collapse" label="Collapse all" onPress={() => onOpenFolders(codebase.id, () => NONE)} />
-          </>
-        )}
-        <IconButton icon="minus" label="Hide code" onPress={onHide} />
-      </header>
+      <CodePanelHeader
+        codebase={codebase}
+        codebases={codebases}
+        onCodebase={onCodebase}
+        onOpenWindow={onOpenWindow}
+        onLink={onLink}
+        onUnlink={onUnlink}
+        onCreate={onCreate}
+        onFind={onFind}
+        openPath={openPath}
+        onOpenFolders={onOpenFolders}
+        onShowOpen={() => setAsked(asked + 1)}
+        onHide={onHide}
+      />
       {error && (
         <div className={styles.problem}>
           <Banner onRetry={onRetry}>{errorWords(error)}</Banner>
         </div>
       )}
-      {codebases?.length === 0 && (
-        <div className={styles.nothing}>
-          <p>Link the folder of your code to read and change it beside your plans and documents.</p>
-          <Buttons>
-            <TextButton kind="primary" onPress={onLink}>
-              Link a codebase…
-            </TextButton>
-          </Buttons>
-        </div>
-      )}
+      {codebases?.length === 0 && <NoCodebase onLink={onLink} />}
       {place && git.data && (
         <GitBar
           key={`git-${place.id}`}

@@ -2,23 +2,14 @@ import { type FC, type SyntheticEvent, useEffect, useRef, useState } from 'react
 import { Button, Form, Input, TextField } from 'react-aria-components'
 import { v7 as newId } from 'uuid'
 
-import { Banner, DayMenu, MenuItem } from '@components/controls'
+import { Banner } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { nextScratchName, useCreateItem } from '@records/item'
-import { dueName, nearDays, useCreateReminder } from '@records/reminder'
+import { dueName, useCreateReminder } from '@records/reminder'
 import { errorWords } from '@records/words'
 import styles from './capture.module.css'
-
-/** What is typed and not kept yet. */
-export interface Captured {
-  readonly text: string
-  /** The day to be reminded on, or nothing for a scratch. */
-  readonly day?: string
-  /** The time of that day, or none. */
-  readonly time?: string | null
-}
-
-export const nothingCaptured: Captured = { text: '' }
+import { type Captured, nothingCaptured } from './captured'
+import { DayChoice } from './day-choice'
 
 /** The most that a reminder takes, and that the name of a scratch does, as the core has it. */
 const MOST = 300
@@ -124,26 +115,14 @@ export const Capture: FC<CaptureProps> = ({ workspaceId, today, items, captured,
         </TextField>
         {line && (
           <>
-            <DayMenu
-              label={day ? `Remind me: ${dueName({ day, time }, today)}, change the day` : 'Remind me'}
-              tone={day ? 'set' : undefined}
-              days={nearDays(today)}
-              first={today}
-              chosen={day}
-              onChoose={(day) => {
-                type({ day })
-                // After the menu gave the focus back to its button.
-                requestAnimationFrame(() => input.current?.focus())
-              }}
+            <DayChoice
+              day={day}
               time={time}
-              onChooseTime={(time) => {
-                type({ day: day ?? today, time })
-                requestAnimationFrame(() => input.current?.focus())
-              }}
-              more={day && <MenuItem name="No reminder" onAction={() => type({ day: undefined, time: null })} />}
-            >
-              {day ? dueName({ day, time }, today) : 'Remind me'}
-            </DayMenu>
+              today={today}
+              onChange={type}
+              // After the menu gave the focus back to its button.
+              onChosen={() => requestAnimationFrame(() => input.current?.focus())}
+            />
             <Button type="submit" isDisabled={!canKeep} className={styles.keep}>
               {day ? 'Reminder' : 'Scratch'} <span aria-hidden>↵</span>
             </Button>

@@ -224,74 +224,81 @@
 			}
 			return name;
 		};
-		for (const { number, text } of lines) {
-			if (steps.length > MOST_STEPS) throw new DiagramError(number, `there are more than ${MOST_STEPS} steps.`);
-			if (/^(title|acc\w+|links?|properties|destroy)\b/.test(text)) continue;
-			if (/^autonumber\b/.test(text)) {
-				isNumbered = true;
-				continue;
-			}
+		const readIgnored = ({ text }) => /^(title|acc\w+|links?|properties|destroy)\b/.test(text);
+		const readNumbering = ({ text }) => {
+			const isNumbering = /^autonumber\b/.test(text);
+			isNumbered ||= isNumbering;
+			return isNumbering;
+		};
+		const readParticipant = ({ number, text }) => {
 			const [, kind, id, name] = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text) ?? [];
-			if (kind) {
-				who(id, number);
-				participants.set(id.trim(), {
-					name: wordsOf(name ?? id),
-					isActor: kind === "actor"
-				});
-				continue;
-			}
-			if (/^box\b/.test(text)) {
-				open.push("box");
-				continue;
-			}
+			if (!kind) return false;
+			who(id, number);
+			participants.set(id.trim(), {
+				name: wordsOf(name ?? id),
+				isActor: kind === "actor"
+			});
+			return true;
+		};
+		const readBox = ({ text }) => {
+			const isBox = /^box\b/.test(text);
+			if (isBox) open.push("box");
+			return isBox;
+		};
+		const readFrame = ({ text }) => {
 			const [, frame, label] = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/.exec(text) ?? [];
-			if (frame) {
-				if (frame === "rect") open.push("box");
-				else {
-					open.push("frame");
-					steps.push({
-						is: "open",
-						kind: frame,
-						text: wordsOf(label)
-					});
-				}
-				continue;
+			if (!frame) return false;
+			if (frame === "rect") open.push("box");
+			else {
+				open.push("frame");
+				steps.push({
+					is: "open",
+					kind: frame,
+					text: wordsOf(label)
+				});
 			}
+			return true;
+		};
+		const readElse = ({ text }) => {
 			const [, other] = /^(?:else|and|option)\b\s*(.*)$/.exec(text) ?? [];
-			if (other !== void 0) {
-				steps.push({
-					is: "else",
-					text: wordsOf(other)
-				});
-				continue;
-			}
-			if (text === "end") {
-				const closed = open.pop();
-				if (!closed) throw new DiagramError(number, "“end” closes nothing.");
-				if (closed === "frame") steps.push({ is: "close" });
-				continue;
-			}
+			if (other === void 0) return false;
+			steps.push({
+				is: "else",
+				text: wordsOf(other)
+			});
+			return true;
+		};
+		const readEnd = ({ number, text }) => {
+			if (text !== "end") return false;
+			const closed = open.pop();
+			if (!closed) throw new DiagramError(number, "“end” closes nothing.");
+			if (closed === "frame") steps.push({ is: "close" });
+			return true;
+		};
+		const readActivation = ({ number, text }) => {
 			const [, change, active] = /^(activate|deactivate)\s+(.+)$/.exec(text) ?? [];
-			if (change) {
-				steps.push({
-					is: change,
-					who: who(active, number)
-				});
-				continue;
-			}
+			if (!change) return false;
+			steps.push({
+				is: change,
+				who: who(active, number)
+			});
+			return true;
+		};
+		const readNote = ({ number, text }) => {
 			const [, place, about, until, words] = /^note\s+(over|left of|right of)\s+([^:,]+)(?:,\s*([^:]+))?:\s*(.*)$/i.exec(text) ?? [];
-			if (place) {
-				steps.push({
-					is: "note",
-					place: place.toLowerCase().split(" ")[0],
-					from: who(about, number),
-					to: who(until ?? about, number),
-					text: wordsOf(words)
-				});
-				continue;
-			}
+			if (!place) return false;
+			steps.push({
+				is: "note",
+				place: place.toLowerCase().split(" ")[0],
+				from: who(about, number),
+				to: who(until ?? about, number),
+				text: wordsOf(words)
+			});
+			return true;
+		};
+		const readMessage = ({ number, text }) => {
 			const [, from, back, arrow, sign, to, says] = message.exec(text) ?? [];
-			if (!arrow) throw new DiagramError(number, `“${text.slice(0, 40)}” is no message and no note.`);
+			if (!arrow) return false;
 			count++;
 			const sent = wordsOf(says ?? "");
 			const own = {
@@ -313,6 +320,23 @@
 				is: "deactivate",
 				who: own.from
 			});
+			return true;
+		};
+		const readers = [
+			readIgnored,
+			readNumbering,
+			readParticipant,
+			readBox,
+			readFrame,
+			readElse,
+			readEnd,
+			readActivation,
+			readNote,
+			readMessage
+		];
+		for (const line of lines) {
+			if (steps.length > MOST_STEPS) throw new DiagramError(line.number, `there are more than ${MOST_STEPS} steps.`);
+			if (!readers.some((readLine) => readLine(line))) throw new DiagramError(line.number, `“${line.text.slice(0, 40)}” is no message and no note.`);
 		}
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `“end” is missing ${open.length === 1 ? "once" : `${open.length} times`}.`);
 		if (participants.size === 0) throw new DiagramError(1, "there is nothing in this diagram.");
@@ -3663,7 +3687,7 @@
 			})
 		};
 	};
-	// src/records/canvas/changes/nodes.ts
+	// src/records/canvas/changes/part-kinds.ts
 	var colourOf = (color) => color === "none" ? null : color;
 	var ends$2 = {
 		none: "none",
@@ -3677,6 +3701,7 @@
 		one_or_more: "oneOrMore",
 		zero_or_more: "zeroOrMore"
 	};
+	/** Whether a part is no shape of a diagram. */
 	var isPlain = (kind) => [
 		"card",
 		"page",
@@ -3684,16 +3709,6 @@
 		"group"
 	].includes(kind);
 	var shapeOf = (kind) => kind === "table" ? "entity" : kind === "use_case" ? "useCase" : kind;
-	/** The size of a card that shows its text whole, unless it is long: then it scrolls, as one of the person does. */
-	var cardSize = (text) => {
-		const width = text.length > 160 ? 380 : firstSize.text.width;
-		const { height } = wrapped(text, width - 44);
-		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
-		return {
-			width,
-			height: Math.min(600, Math.max(80, high))
-		};
-	};
 	/** What only some shapes have, or why this one has it not. */
 	var rowsOf = (shape, { stereotype, fields, methods }) => {
 		if (fields && !hasRows(shape)) throw new ChangeError("Only a class and a table have `fields`.");
@@ -3705,6 +3720,39 @@
 			...methods && { methods }
 		};
 	};
+	/** Refuses the rows of a class or a table for any other part. */
+	var refuseRows = ({ fields, methods, stereotype }) => {
+		if (fields || methods || stereotype) throw new ChangeError("Only a class and a table have rows.");
+	};
+	// src/records/canvas/changes/added/line-words.ts
+	/** What is said of a line, as the canvas keeps it. */
+	var lineWords = (line) => ({
+		...line.label != null && { label: line.label },
+		...line.from_label != null && { fromLabel: line.from_label },
+		...line.to_label != null && { toLabel: line.to_label },
+		...line.from_end && { fromEnd: ends$2[line.from_end] },
+		...line.to_end && { toEnd: ends$2[line.to_end] },
+		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
+		...line.color && { colour: colourOf(line.color) }
+	});
+	// src/records/canvas/changes/new-node.ts
+	/** The size of a card that shows its text whole, unless it is long: then it scrolls, as one of the person does. */
+	var cardSize = (text) => {
+		const width = text.length > 160 ? 380 : firstSize.text.width;
+		const { height } = wrapped(text, width - 44);
+		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
+		return {
+			width,
+			height: Math.min(600, Math.max(80, high))
+		};
+	};
+	/** Refuses what only a part of another kind has. */
+	var refuseOfOthers = ({ kind, around, paper, item }) => {
+		if (around && kind !== "group") throw new ChangeError("Only a group is drawn `around` others.");
+		if (paper && kind !== "page") throw new ChangeError("Only a page has `paper`.");
+		if (item && kind !== "item") throw new ChangeError("Only a part of the kind “item” shows an `item`.");
+	};
+	/** A part that is new on a canvas, at no place yet. */
 	var nodeOf = (part, id) => {
 		const { kind, text } = part;
 		const base = {
@@ -3714,9 +3762,7 @@
 			colour: colourOf(part.color ?? "none")
 		};
 		const words = text ?? "";
-		if (part.around && kind !== "group") throw new ChangeError("Only a group is drawn `around` others.");
-		if (part.paper && kind !== "page") throw new ChangeError("Only a page has `paper`.");
-		if (part.item && kind !== "item") throw new ChangeError("Only a part of the kind “item” shows an `item`.");
+		refuseOfOthers(part);
 		if (!isPlain(kind)) {
 			const shape = shapeOf(kind);
 			const own = {
@@ -3730,7 +3776,7 @@
 				...fitted(own)
 			};
 		}
-		if (part.fields || part.methods || part.stereotype) throw new ChangeError("Only a class and a table have rows.");
+		refuseRows(part);
 		switch (kind) {
 			case "card": return {
 				type: "text",
@@ -3761,77 +3807,6 @@
 				};
 		}
 	};
-	var changedNode = (node, to) => {
-		const { text, color } = to;
-		const next = {
-			...node,
-			...color && { colour: colourOf(color) }
-		};
-		if (to.paper) {
-			if (next.type !== "page") throw new ChangeError("Only a page has `paper`.");
-			next.paper = to.paper;
-		}
-		if (next.type === "shape") {
-			const { kind } = to;
-			if (kind && isPlain(kind)) throw new ChangeError("A shape can only become another shape.");
-			const shape = kind ? shapeOf(kind) : next.shape;
-			const isRowed = hasRows(shape);
-			return grown({
-				...next,
-				shape,
-				...text != null && { name: text },
-				...!isRowed && { fields: [] },
-				...shape !== "class" && {
-					methods: [],
-					stereotype: ""
-				},
-				...rowsOf(shape, to)
-			});
-		}
-		if (to.kind) throw new ChangeError("Only a shape can become another one.");
-		if (to.fields || to.methods || to.stereotype) throw new ChangeError("Only a class and a table have rows.");
-		if (text == null) return next;
-		switch (next.type) {
-			case "group": return {
-				...next,
-				label: text
-			};
-			case "item": throw new ChangeError("This part shows an item, whose text is changed there.");
-			default: return {
-				...next,
-				text
-			};
-		}
-	};
-	/** Gives a part the place and the size that were asked for, as a drag of a person does. */
-	var placedAs = (canvas, to) => {
-		const node = canvas.nodes.find(({ id }) => id === to.id);
-		const ids = /* @__PURE__ */ new Set([to.id]);
-		let next = canvas;
-		if (to.x != null || to.y != null) next = move(next, withContents(next.nodes, ids), {
-			x: toGrid(to.x ?? node.x) - node.x,
-			y: toGrid(to.y ?? node.y) - node.y
-		});
-		if (to.width != null || to.height != null) {
-			const least = leastSize(node);
-			next = putNode(next, to.id, {
-				width: Math.max(least.x, toGrid(to.width ?? node.width)),
-				height: Math.max(least.y, toGrid(to.height ?? node.height))
-			});
-		}
-		return to.to_front ? toFront(next, ids) : next;
-	};
-	// src/records/canvas/changes/added/line-words.ts
-	/** What is said of a line, as the canvas keeps it. */
-	var lineWords = (line) => ({
-		...line.label != null && { label: line.label },
-		...line.from_label != null && { fromLabel: line.from_label },
-		...line.to_label != null && { toLabel: line.to_label },
-		...line.from_end && { fromEnd: ends$2[line.from_end] },
-		...line.to_end && { toEnd: ends$2[line.to_end] },
-		...line.dashed != null && { style: line.dashed ? "dashed" : "solid" },
-		...line.color && { colour: colourOf(line.color) }
-	});
 	// src/records/canvas/changes/added/plan.ts
 	/** Finds out what new parts belong to, by the keys that they were named with, and refuses what makes no sense. */
 	var planOf = (canvas, parts, newId) => {
@@ -4171,6 +4146,10 @@
 			}, parents, this.direction);
 		}
 	};
+	/** Gives each line to the first reader that knows it, and says of one that none knows what it is not. */
+	var readLines = (lines, readers, isNot) => {
+		for (const line of lines) if (!readers.some((read) => read(line))) throw new DiagramError(line.number, `“${line.text.slice(0, 40)}” is ${isNot}`);
+	};
 	/** The direction that a word of Mermaid says. */
 	var directionFrom = (word) => {
 		if (word === "TD") return "TB";
@@ -4220,78 +4199,98 @@
 			const row = generic(wordsOf(text)).replace(/[$*]$/, "");
 			if (row) diagram.row(id, row.includes("(") ? "methods" : "fields", row, line);
 		};
-		for (const { number, text } of lines) {
-			if (open) {
-				if (text === "}") open = void 0;
-				else add(open.id, text, number);
-				continue;
-			}
-			if (text === "}" && space !== void 0) {
-				space = void 0;
-				continue;
-			}
-			if (/^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text)) continue;
+		const readWithinClass = ({ number, text }) => {
+			if (!open) return false;
+			if (text === "}") open = void 0;
+			else add(open.id, text, number);
+			return true;
+		};
+		const readEndOfSpace = ({ text }) => {
+			const isEnd = text === "}" && space !== void 0;
+			if (isEnd) space = void 0;
+			return isEnd;
+		};
+		const readIgnored = ({ text }) => /^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text);
+		const readDirection = ({ text }) => {
 			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) {
-				diagram.direction = directionFrom(way) ?? diagram.direction;
-				continue;
-			}
+			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
+			return way !== void 0;
+		};
+		const readSpace = ({ text }) => {
 			const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? [];
-			if (within) {
-				space = `namespace ${within}`;
-				diagram.group(space, within);
-				continue;
-			}
+			if (!within) return false;
+			space = `namespace ${within}`;
+			diagram.group(space, within);
+			return true;
+		};
+		const readNote = ({ number, text }) => {
 			const [, noted, words] = /^note\s+(?:for\s+(\S+)\s+)?(".*")$/.exec(text) ?? [];
-			if (words) {
-				const id = `note ${++notes}`;
-				diagram.part(id, {
-					shape: "note",
-					name: wordsOf(words)
-				}, number);
-				if (noted) diagram.relate({
-					from: id,
-					to: named(noted, number),
-					style: "dashed"
-				}, number);
-				continue;
-			}
+			if (!words) return false;
+			const id = `note ${++notes}`;
+			diagram.part(id, {
+				shape: "note",
+				name: wordsOf(words)
+			}, number);
+			if (noted) diagram.relate({
+				from: id,
+				to: named(noted, number),
+				style: "dashed"
+			}, number);
+			return true;
+		};
+		const readDeclared = ({ number, text }) => {
 			const declared = declaration.exec(text);
-			if (declared) {
-				const [, name, label, stereotype, opens, closes] = declared;
-				const id = named(name, number);
-				if (label) diagram.part(id, { name: wordsOf(label) });
-				if (stereotype) diagram.part(id, { stereotype: stereotype.trim() });
-				if (opens && !closes) open = {
-					id,
-					line: number
-				};
-				continue;
-			}
+			if (!declared) return false;
+			const [, name, label, stereotype, opens, closes] = declared;
+			const id = named(name, number);
+			if (label) diagram.part(id, { name: wordsOf(label) });
+			if (stereotype) diagram.part(id, { stereotype: stereotype.trim() });
+			if (opens && !closes) open = {
+				id,
+				line: number
+			};
+			return true;
+		};
+		const readStereotype = ({ number, text }) => {
 			const [, stereotype, of] = /^<<(.+?)>>\s*(\S+)$/.exec(text) ?? [];
-			if (stereotype) {
-				diagram.part(named(of, number), { stereotype: stereotype.trim() });
-				continue;
-			}
+			if (!stereotype) return false;
+			diagram.part(named(of, number), { stereotype: stereotype.trim() });
+			return true;
+		};
+		const readRelation = ({ number, text }) => {
 			const related = relation$1.exec(text);
-			if (related) {
-				const [, from, fromLabel, left, line, right, toLabel, to, label] = related;
-				diagram.relate({
-					from: named(from, number),
-					to: named(to, number),
-					fromEnd: endOf(left),
-					toEnd: endOf(right),
-					style: line === ".." ? "dashed" : "solid",
-					label: wordsOf(label ?? ""),
-					fromLabel,
-					toLabel
-				}, number);
-				continue;
-			}
+			if (!related) return false;
+			const [, from, fromLabel, left, line, right, toLabel, to, label] = related;
+			diagram.relate({
+				from: named(from, number),
+				to: named(to, number),
+				fromEnd: endOf(left),
+				toEnd: endOf(right),
+				style: line === ".." ? "dashed" : "solid",
+				label: wordsOf(label ?? ""),
+				fromLabel,
+				toLabel
+			}, number);
+			return true;
+		};
+		const readMember = ({ number, text }) => {
 			const [, owner, row] = member.exec(text) ?? [];
-			if (!owner) throw new DiagramError(number, `“${text.slice(0, 40)}” is no class, no row of one and no relation.`);
+			if (!owner) return false;
 			add(named(owner, number), row, number);
-		}
+			return true;
+		};
+		readLines(lines, [
+			readWithinClass,
+			readEndOfSpace,
+			readIgnored,
+			readDirection,
+			readSpace,
+			readNote,
+			readDeclared,
+			readStereotype,
+			readRelation,
+			readMember
+		], "no class, no row of one and no relation.");
 		if (open) throw new DiagramError(open.line, `the class “${open.id}” has no “}”.`);
 		return diagram.build();
 	};
@@ -4316,46 +4315,56 @@
 			if (!diagram.has(id)) diagram.part(id, { shape: "entity" }, line);
 			return id;
 		};
-		for (const { number, text } of lines) {
-			if (open) {
-				if (text === "}") {
-					open = void 0;
-					continue;
-				}
-				const [, type, name, keys] = /^(\S+)\s+(\S+)\s*((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?\s*(?:"[^"]*")?$/.exec(text) ?? [];
-				if (!type) throw new DiagramError(number, `“${text.slice(0, 40)}” is no column: write its type, then its name.`);
-				const row = `${name}: ${type}${keys ? `  ${keys.replace(/\s*,\s*/g, ", ")}` : ""}`;
-				diagram.row(open.id, "fields", row, number);
-				continue;
+		const readWithinTable = ({ number, text }) => {
+			if (!open) return false;
+			if (text === "}") {
+				open = void 0;
+				return true;
 			}
-			if (/^(style|classDef|class|acc\w+)\b/.test(text)) continue;
+			const [, type, name, keys] = /^(\S+)\s+(\S+)\s*((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?\s*(?:"[^"]*")?$/.exec(text) ?? [];
+			if (!type) throw new DiagramError(number, `“${text.slice(0, 40)}” is no column: write its type, then its name.`);
+			const row = `${name}: ${type}${keys ? `  ${keys.replace(/\s*,\s*/g, ", ")}` : ""}`;
+			diagram.row(open.id, "fields", row, number);
+			return true;
+		};
+		const readIgnored = ({ text }) => /^(style|classDef|class|acc\w+)\b/.test(text);
+		const readDirection = ({ text }) => {
 			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) {
-				diagram.direction = directionFrom(way) ?? diagram.direction;
-				continue;
-			}
+			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
+			return way !== void 0;
+		};
+		const readRelation = ({ number, text }) => {
 			const related = relation.exec(text);
-			if (related) {
-				const [, from, left, line, right, to, label] = related;
-				diagram.relate({
-					from: named(from, number),
-					to: named(to, number),
-					fromEnd: ends[left],
-					toEnd: ends[right],
-					style: line === ".." ? "dashed" : "solid",
-					label: wordsOf(label ?? "")
-				}, number);
-				continue;
-			}
+			if (!related) return false;
+			const [, from, left, line, right, to, label] = related;
+			diagram.relate({
+				from: named(from, number),
+				to: named(to, number),
+				fromEnd: ends[left],
+				toEnd: ends[right],
+				style: line === ".." ? "dashed" : "solid",
+				label: wordsOf(label ?? "")
+			}, number);
+			return true;
+		};
+		const readTable = ({ number, text }) => {
 			const [, name, alias, opens, closes] = table.exec(text) ?? [];
-			if (!name) throw new DiagramError(number, `“${text.slice(0, 40)}” is no table and no relation.`);
+			if (!name) return false;
 			const id = named(name, number);
 			if (alias) diagram.part(id, { name: wordsOf(alias) });
 			if (opens && !closes) open = {
 				id,
 				line: number
 			};
-		}
+			return true;
+		};
+		readLines(lines, [
+			readWithinTable,
+			readIgnored,
+			readDirection,
+			readRelation,
+			readTable
+		], "no table and no relation.");
 		if (open) throw new DiagramError(open.line, `the table “${open.id}” has no “}”.`);
 		return diagram.build();
 	};
@@ -4592,25 +4601,29 @@
 		const diagram = new DiagramBuilder(most);
 		diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
 		const open = [];
-		for (const { number, text: whole } of lines) for (const text of statementsOf(whole)) {
-			if (!text || ignored.test(text)) continue;
-			if (/^end$/i.test(text)) {
-				if (!open.pop()) throw new DiagramError(number, "“end” closes no subgraph.");
-				continue;
-			}
-			const [, head] = /^subgraph\b\s*(.*)$/.exec(text) ?? [];
-			if (head === void 0) {
-				new Statement({
-					number,
-					text
-				}, diagram, open.at(-1)).read();
-				continue;
-			}
+		const openGroup = (head, number) => {
 			const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? [];
 			const own = id ?? (wordsOf(head) || `subgraph ${number}`);
 			diagram.group(own, wordsOf(title ?? head), open.at(-1));
 			open.push(own);
-		}
+		};
+		const closeGroup = (number) => {
+			if (!open.pop()) throw new DiagramError(number, "“end” closes no subgraph.");
+		};
+		const read = ({ number, text }) => {
+			if (!text || ignored.test(text)) return;
+			if (/^end$/i.test(text)) return closeGroup(number);
+			const [, head] = /^subgraph\b\s*(.*)$/.exec(text) ?? [];
+			if (head === void 0) new Statement({
+				number,
+				text
+			}, diagram, open.at(-1)).read();
+			else openGroup(head, number);
+		};
+		for (const { number, text: whole } of lines) statementsOf(whole).forEach((text) => read({
+			number,
+			text
+		}));
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the subgraph “${open.at(-1)}” has no “end”.`);
 		return diagram.build();
 	};
@@ -4659,65 +4672,81 @@
 				style: "dashed"
 			}, line);
 		};
-		for (const { number, text } of lines) {
-			if (note) {
-				if (/^end note$/.test(text)) {
-					addNote(note.id, note.words.join("\n"), number);
-					note = void 0;
-				} else note.words.push(text);
-				continue;
-			}
-			if (text === "--" || /^(classDef|class|style|hide|scale|acc\w+)\b/.test(text)) continue;
-			if (text === "}") {
-				if (!open.pop()) throw new DiagramError(number, "“}” closes no state.");
-				continue;
-			}
+		const readWithinNote = ({ number, text }) => {
+			if (!note) return false;
+			if (/^end note$/.test(text)) {
+				addNote(note.id, note.words.join("\n"), number);
+				note = void 0;
+			} else note.words.push(text);
+			return true;
+		};
+		const readIgnored = ({ text }) => text === "--" || /^(classDef|class|style|hide|scale|acc\w+)\b/.test(text);
+		const readClosing = ({ number, text }) => {
+			if (text !== "}") return false;
+			if (!open.pop()) throw new DiagramError(number, "“}” closes no state.");
+			return true;
+		};
+		const readDirection = ({ text }) => {
 			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) {
-				if (open.length === 0) diagram.direction = directionFrom(way) ?? diagram.direction;
-				continue;
-			}
+			if (way && open.length === 0) diagram.direction = directionFrom(way) ?? diagram.direction;
+			return way !== void 0;
+		};
+		const readNote = ({ number, text }) => {
 			const [, about, words] = /^note\s+(?:left|right)\s+of\s+(\S+)\s*(?::\s*(.*))?$/.exec(text) ?? [];
-			if (about) {
-				if (words) addNote(about, words, number);
-				else note = {
-					id: about,
-					line: number,
-					words: []
-				};
-				continue;
-			}
+			if (!about) return false;
+			if (words) addNote(about, words, number);
+			else note = {
+				id: about,
+				line: number,
+				words: []
+			};
+			return true;
+		};
+		const readChange = ({ number, text }) => {
 			const changed = change.exec(text);
-			if (changed) {
-				const [, from, to, label] = changed;
-				diagram.relate({
-					from: from ? named(from, number) : dot("start", number),
-					to: to ? named(to, number) : dot("end", number),
-					toEnd: "arrow",
-					label: wordsOf(label ?? "")
-				}, number);
-				continue;
-			}
+			if (!changed) return false;
+			const [, from, to, label] = changed;
+			diagram.relate({
+				from: from ? named(from, number) : dot("start", number),
+				to: to ? named(to, number) : dot("end", number),
+				toEnd: "arrow",
+				label: wordsOf(label ?? "")
+			}, number);
+			return true;
+		};
+		const readDeclared = ({ number, text }) => {
 			const [, title, alias, kind, opens] = /^state\s+(?:("[^"]*")\s+as\s+)?([^\s{<]+)\s*(?:<<(\w+)>>)?\s*(\{)?$/.exec(text) ?? [];
-			if (alias) {
-				if (opens) {
-					diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1));
-					open.push(alias);
-				} else {
-					named(alias, number);
-					if (title) diagram.part(alias, { name: wordsOf(title) });
-					if (kind) diagram.part(alias, {
-						shape: kinds$1[kind] ?? "state",
-						name: ""
-					});
-				}
-				continue;
+			if (!alias) return false;
+			if (opens) {
+				diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1));
+				open.push(alias);
+				return true;
 			}
+			named(alias, number);
+			if (title) diagram.part(alias, { name: wordsOf(title) });
+			if (kind) diagram.part(alias, {
+				shape: kinds$1[kind] ?? "state",
+				name: ""
+			});
+			return true;
+		};
+		const readState = ({ number, text }) => {
 			const [, id, description] = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, "u").exec(text) ?? [];
-			if (!id) throw new DiagramError(number, `“${text.slice(0, 40)}” is no state and no change of one.`);
+			if (!id) return false;
 			named(id, number);
 			if (description) diagram.part(id, { name: wordsOf(description) });
-		}
+			return true;
+		};
+		readLines(lines, [
+			readWithinNote,
+			readIgnored,
+			readClosing,
+			readDirection,
+			readNote,
+			readChange,
+			readDeclared,
+			readState
+		], "no state and no change of one.");
 		if (note) throw new DiagramError(note.line, "a note has no “end note”.");
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the state “${open.at(-1)}” has no “}”.`);
 		return diagram.build();
@@ -4776,6 +4805,70 @@
 			}],
 			edges: []
 		});
+	};
+	// src/records/canvas/changes/changed-node.ts
+	var changedShape = (node, to) => {
+		const { kind, text } = to;
+		if (kind && isPlain(kind)) throw new ChangeError("A shape can only become another shape.");
+		const shape = kind ? shapeOf(kind) : node.shape;
+		const isRowed = hasRows(shape);
+		return grown({
+			...node,
+			shape,
+			...text != null && { name: text },
+			...!isRowed && { fields: [] },
+			...shape !== "class" && {
+				methods: [],
+				stereotype: ""
+			},
+			...rowsOf(shape, to)
+		});
+	};
+	/** A part with other words, another colour or another kind. */
+	var changedNode = (node, to) => {
+		const { text, color } = to;
+		const next = {
+			...node,
+			...color && { colour: colourOf(color) }
+		};
+		if (to.paper) {
+			if (next.type !== "page") throw new ChangeError("Only a page has `paper`.");
+			next.paper = to.paper;
+		}
+		if (next.type === "shape") return changedShape(next, to);
+		if (to.kind) throw new ChangeError("Only a shape can become another one.");
+		refuseRows(to);
+		if (text == null) return next;
+		switch (next.type) {
+			case "group": return {
+				...next,
+				label: text
+			};
+			case "item": throw new ChangeError("This part shows an item, whose text is changed there.");
+			default: return {
+				...next,
+				text
+			};
+		}
+	};
+	// src/records/canvas/changes/placed-as.ts
+	/** Gives a part the place and the size that were asked for, as a drag of a person does. */
+	var placedAs = (canvas, to) => {
+		const node = canvas.nodes.find(({ id }) => id === to.id);
+		const ids = /* @__PURE__ */ new Set([to.id]);
+		let next = canvas;
+		if (to.x != null || to.y != null) next = move(next, withContents(next.nodes, ids), {
+			x: toGrid(to.x ?? node.x) - node.x,
+			y: toGrid(to.y ?? node.y) - node.y
+		});
+		if (to.width != null || to.height != null) {
+			const least = leastSize(node);
+			next = putNode(next, to.id, {
+				width: Math.max(least.x, toGrid(to.width ?? node.width)),
+				height: Math.max(least.y, toGrid(to.height ?? node.height))
+			});
+		}
+		return to.to_front ? toFront(next, ids) : next;
 	};
 	// src/records/canvas/changes/changes.ts
 	/**

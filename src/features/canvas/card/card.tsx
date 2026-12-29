@@ -3,16 +3,12 @@ import { memo } from 'react'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Side } from '@ipc/types/side'
-import { KindIcon, type Writings } from '@records/item'
+import type { Writings } from '@records/item'
 import styles from '../board/board.module.css'
+import { CardContent } from './card-content'
 import type { CardEditing } from './card-editing'
-import { GroupLabel } from './group-label'
 import { Handles } from './handles'
-import { ItemContent } from './item-content'
-import { ItemWriting } from './item-writing'
 import { nameOf } from './name-of'
-import { ShapeContent } from './shape-content'
-import { TextContent } from './text-content'
 
 export interface CardProps {
   readonly node: CanvasNode
@@ -62,32 +58,15 @@ export const Card = memo(
           zIndex: editing ? 1000 : level
         }}
       >
-        {type === 'item' && (
-          <div className={styles.name}>
-            {item && <KindIcon kind={item.kind} />}
-            <span>{item?.title}</span>
-          </div>
-        )}
-        {type === 'group' && (node.label || editing) && <GroupLabel label={node.label} editing={editing} />}
-        {type === 'shape' && <ShapeContent node={node} isDrawn={isDrawn} editing={editing} />}
-        {type === 'page' && (
-          <div className={styles.content} data-paper={node.paper} data-scrolls={(isAlone && !isGrowing) || undefined}>
-            {isDrawn && <TextContent text={node.text} isSheet editing={editing} />}
-          </div>
-        )}
-        {(type === 'text' || type === 'item') && isDrawn && (
-          <div className={styles.content} data-scrolls={(isAlone && !isGrowing) || undefined}>
-            {type === 'text' && <TextContent text={node.text} editing={editing} />}
-            {type === 'item' &&
-              (!item ? (
-                <p className={styles.gone}>What this card showed was deleted.</p>
-              ) : editing ? (
-                <ItemWriting place={{ ...place, id: item.id }} writings={writings} />
-              ) : (
-                <ItemContent place={{ ...place, id: item.id }} writings={writings} />
-              ))}
-          </div>
-        )}
+        <CardContent
+          node={node}
+          item={item}
+          place={place}
+          writings={writings}
+          isAlone={isAlone}
+          isDrawn={isDrawn}
+          editing={editing}
+        />
         {!editing && <Handles target={target} />}
       </div>
     )

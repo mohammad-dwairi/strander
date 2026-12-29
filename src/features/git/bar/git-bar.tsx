@@ -1,7 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Icon, IconButton, Menu, MenuItem } from '@components/controls'
+import { IconButton } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitState } from '@ipc/types/git-state'
 import type { CodeFiles } from '@records/codebase'
@@ -9,8 +9,8 @@ import { type ChangeColour, countsOf, useGitTasks } from '@records/git'
 import styles from '../git.module.css'
 import { GitProblem } from '../problem'
 import { AllBranches } from './all-branches'
+import { BranchMenu } from './branch-menu'
 import { NewBranch } from './new-branch'
-import { Recent } from './recent'
 
 /** What the bar offers of the pull requests of a codebase, where these are turned on. */
 export interface PullRequestOffer {
@@ -29,6 +29,9 @@ export interface GitBarProps {
   readonly pulls?: PullRequestOffer
 }
 
+/** What is checked out, in words. */
+const checkedOut = ({ branch, head }: GitState) => branch ?? head?.slice(0, 7) ?? 'No branch'
+
 /** The branch of a codebase, what goes to and comes from its remote, and how much was changed since the last commit. */
 export const GitBar: FC<GitBarProps> = ({ codebase, state, files, onCommit, pulls }) => {
   const tasks = useGitTasks(codebase, files)
@@ -36,51 +39,22 @@ export const GitBar: FC<GitBarProps> = ({ codebase, state, files, onCommit, pull
   const isBusy = tasks.current !== undefined
   const counts = countsOf(state.changes)
   const { branch, upstream, ahead, behind } = state
-  const name = branch ?? state.head?.slice(0, 7) ?? 'No branch'
+  const name = checkedOut(state)
   return (
     <div className={styles.bar}>
       <div className={styles.controls}>
-        <Menu
-          label="Branches"
-          trigger={
-            <Button aria-label={`Branch ${name}`} className={styles.branch}>
-              <Icon name="branch" />
-              <span className={styles.name}>{name}</span>
-              <Icon name="chevron-down" />
-            </Button>
-          }
-        >
-          <Recent
-            codebase={codebase}
-            current={branch}
-            isBusy={isBusy}
-            onSwitch={(name) => void tasks.run({ do: 'switch', name })}
-            onAll={() => setDialog('all')}
-          />
-          <MenuItem
-            icon={<Icon name="plus" />}
-            name="New branch…"
-            isDisabled={isBusy}
-            onAction={() => setDialog('new')}
-          />
-          <MenuItem
-            icon={<Icon name="fetch" />}
-            name="Fetch"
-            isDisabled={isBusy}
-            onAction={() => void tasks.run({ do: 'fetch' })}
-          />
-          {pulls && branch && (
-            <MenuItem
-              icon={<Icon name="pull-request" />}
-              name="Create pull request…"
-              isDisabled={isBusy}
-              onAction={pulls.onCreate}
-            />
-          )}
-        </Menu>
+        <BranchMenu
+          codebase={codebase}
+          current={branch}
+          name={name}
+          tasks={tasks}
+          onAll={() => setDialog('all')}
+          onNew={() => setDialog('new')}
+          onCreatePull={branch ? pulls?.onCreate : undefined}
+        />
         <IconButton
           icon="pull"
-          label={`Pull${behind ? ` ${commits(behind)}` : ''}${upstream ? ` from ${upstream}` : ''}`}
+          label={['Pull', commits(behind), upstream && `from ${upstream}`].filter(Boolean).join(' ')}
           count={behind || undefined}
           keysOf="pull"
           isDisabled={isBusy}
@@ -88,7 +62,7 @@ export const GitBar: FC<GitBarProps> = ({ codebase, state, files, onCommit, pull
         />
         <IconButton
           icon="push"
-          label={`Push${ahead ? ` ${commits(ahead)}` : ''}${upstream ? ` to ${upstream}` : ''}`}
+          label={['Push', commits(ahead), upstream && `to ${upstream}`].filter(Boolean).join(' ')}
           count={ahead || undefined}
           keysOf="push"
           isDisabled={isBusy}
@@ -134,7 +108,7 @@ const countWords = (colour: ChangeColour, count: number) =>
       ? 'deleted'
       : colour
 
-const commits = (count: number) => (count === 1 ? '1 commit' : `${count} commits`)
+const commits = (count: number) => count > 0 && (count === 1 ? '1 commit' : `${count} commits`)
 
 const doing = {
   commit: 'Committing…',

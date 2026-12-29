@@ -1,12 +1,12 @@
-import { type FC, useMemo, useState } from 'react'
+import type { FC } from 'react'
 
-import { type DiffRollback, DiffView } from '@components/code'
+import { DiffView } from '@components/code'
 import { Button, Buttons } from '@components/controls'
 import { GitError, gitStyles as styles } from '@features/git'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import { type CodeFiles, codeTabId, nameOf, useOpenFile } from '@records/codebase'
-import { useCommitted, useGitState } from '@records/git'
+import { type CodeFiles, nameOf } from '@records/codebase'
 import { FileProblem } from '../file'
+import { useChanges } from './use-changes'
 
 export interface ChangesPageProps {
   readonly codebase: CodebaseOfProject
@@ -21,38 +21,11 @@ export interface ChangesPageProps {
  * text like any other: it is saved on the state that was read, and can be undone here and there.
  */
 export const ChangesPage: FC<ChangesPageProps> = ({ codebase, path, files, onOpen }) => {
-  const id = codeTabId({ codebaseId: codebase.id, path })
-  const state = useGitState(codebase)
-  const change = state.data?.changes.find((change) => change.path === path)
-  const isGone = change?.kind === 'removed'
-  const { data: before, error: unread } = useCommitted(codebase, path, state.data?.head)
-  const file = useOpenFile(files, codebase, path, state.data != null && !isGone)
-  const text = file?.editor?.text()
-  const now = useMemo(() => text?.toString(), [text])
-  /** Whether something was put back here, which can be the last change that there was. */
-  const [hasRolledBack, setRolledBack] = useState(false)
-  // A file that is not in the last commit has nothing to go back to.
-  const canRollBack = before != null && !isGone && file?.canWrite === true
-  const rollback = useMemo<DiffRollback | undefined>(
-    () =>
-      canRollBack
-        ? {
-            onRollback: (next, seen) => {
-              setRolledBack(true)
-              files.rewrite(id, seen, next)
-            },
-            onUndo: () => files.undo(id),
-            onRedo: () => files.redo(id)
-          }
-        : undefined,
-    [canRollBack, files, id]
+  const { id, before, now, isGone, rollback, hasRolledBack, error, isRead, isUnchanged } = useChanges(
+    codebase,
+    path,
+    files
   )
-  const error = state.error ?? unread ?? (isGone || file?.editor ? undefined : file?.error)
-  // Before the first commit there is nothing to read.
-  const isRead = state.data && (before !== undefined || !state.data.head) && (now !== undefined || isGone)
-  const isSame = !isGone && now === (before ?? '')
-  // Git is asked every two seconds, and the text is newer than what it says.
-  const isUnchanged = isSame ? hasRolledBack || !change : !change && !rollback
   return (
     <article aria-label={`Changes in ${nameOf(path)}`} className={styles.page}>
       {error ? (

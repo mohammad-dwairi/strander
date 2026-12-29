@@ -2,19 +2,19 @@ import { type FC, type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, 
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
 
 import type { CodePlace } from '@components/code'
-import { Banner } from '@components/controls'
 import { useKeys } from '@components/keymap'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { SearchPlace } from '@records/search'
-import { errorWords } from '@records/words'
 import type { Target } from '../results'
 import styles from '../results/search-dialog.module.css'
+import { FoundNothing } from './found-nothing'
 import { FoundRows } from './found-rows'
-import { countWords, fewOf, type Row } from './group'
+import { countWords, type Row } from './group'
 import { KindChoice } from './kind-choice'
 import { isOfCode, kindsWith, type SearchKind, searchKinds } from './kinds'
 import { Preview } from './preview'
+import { rowsOf } from './rows-of'
 import { SearchField } from './search-field'
 import { SearchFooter } from './search-footer'
 import { useGroups } from './use-groups'
@@ -79,19 +79,8 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     sought: sought.trim() && sought
   })
   const isAll = kind === 'all'
-  const shown = groups
-    .filter(({ results }) => results.length > 0)
-    .map((group) => ({ ...group, rows: isAll ? fewOf(group) : group.results }))
-  const rows: readonly Row[] = shown.flatMap(({ rows }) => rows)
-  const at = Math.min(chosen, rows.length - 1)
-  const row = rows.at(at)
-  const chosenKind = shown.find(({ rows }) => row && rows.includes(row))?.kind
+  const { shown, count, at, row, isRowSettled, target } = rowsOf(groups, isAll, chosen)
   const isSettled = groups.every(({ isSettled }) => isSettled)
-  // What comes later stands below, so a row stays once everything above it is there.
-  const isRowSettled =
-    row !== undefined &&
-    groups.slice(0, groups.findIndex(({ kind }) => kind === chosenKind) + 1).every(({ isSettled }) => isSettled)
-  const target = row && 'opens' in row ? row.opens : undefined
 
   const change = (kind: SearchKind) => {
     setChosen(0)
@@ -141,7 +130,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     }
     if (step) {
       event.preventDefault()
-      setChosen(Math.max(0, Math.min(at + step, rows.length - 1)))
+      setChosen(Math.max(0, Math.min(at + step, count - 1)))
     } else if (event.key === 'Enter') {
       event.preventDefault()
       if (row && isRowSettled) {
@@ -177,23 +166,19 @@ export const SearchDialog: FC<SearchDialogProps> = ({
             }}
             onKeyDown={onKeyDown}
             listId={listId}
-            hasRows={rows.length > 0}
+            hasRows={count > 0}
             chosenId={row && `${listId}-${at}`}
             count={isSettled && !isAll && groups[0] ? countWords(groups[0]) : undefined}
           />
           <FoundRows id={listId} kind={kind} shown={shown} at={at} onChoose={setChosen} onOpen={open} />
-          {error && (
-            <div className={styles.note}>
-              <Banner onRetry={retry}>{errorWords(error)}</Banner>
-            </div>
-          )}
-          {groups.length > 0 && isSettled && !error && rows.length === 0 && (
-            <p className={styles.nothing}>
-              {groups.some(({ isCut }) => isCut)
-                ? `${nothing} Only the first 500,000 files were looked through.`
-                : nothing}
-            </p>
-          )}
+          <FoundNothing
+            groups={groups}
+            isSettled={isSettled}
+            count={count}
+            nothing={nothing}
+            error={error}
+            onRetry={retry}
+          />
           {code && kind === 'lines' && target && 'path' in target && (
             <Preview codebase={code.codebase} path={target.path} place={target.place!} />
           )}
