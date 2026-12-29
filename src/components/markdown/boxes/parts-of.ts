@@ -1,4 +1,4 @@
-import type { Blockquote, List, ListItem, Paragraph, PhrasingContent, Root } from 'mdast'
+import type { Blockquote, List, ListItem, Paragraph, PhrasingContent, Root, RootContent } from 'mdast'
 
 import { lookIn } from '../table'
 import type { Answer, Fold, Note, NoteKind, Part, Step } from './part'
@@ -108,20 +108,34 @@ const stepsIn = ({ ordered, start, children }: List) => {
   return ordered && (start ?? 1) === 1 && isPlain ? children.map(stepOf) : undefined
 }
 
+/** What a block is by the comment above it, or nothing when that says nothing of it. */
+const signedPart = (comment: RootContent, node?: RootContent): Part | undefined => {
+  if (comment.type !== 'html') {
+    return undefined
+  }
+  const sign = comment.value.trim()
+  if (node?.type === 'blockquote' && isAnswerSign(sign)) {
+    return { node, comment, answer: answerOf(node) }
+  }
+  if (node?.type === 'table') {
+    const look = lookIn(comment.value)
+    return look && { node, comment, look }
+  }
+  if (node?.type === 'list' && isWalkthroughSign(sign)) {
+    const steps = stepsIn(node)
+    return steps && { node, comment, steps }
+  }
+  return undefined
+}
+
 /** The blocks at the top of a text. Only there is something a note or an answer. */
 export const partsOf = ({ children }: Root, text: string): readonly Part[] => {
   const parts: Part[] = []
   for (let at = 0; at < children.length; at += 1) {
     const node = children[at]
-    const next = children[at + 1]
-    if (node.type === 'html' && isAnswerSign(node.value.trim()) && next?.type === 'blockquote') {
-      parts.push({ node: next, comment: node, answer: answerOf(next) })
-      at += 1
-    } else if (node.type === 'html' && next?.type === 'table' && lookIn(node.value)) {
-      parts.push({ node: next, comment: node, look: lookIn(node.value) })
-      at += 1
-    } else if (node.type === 'html' && isWalkthroughSign(node.value.trim()) && next?.type === 'list' && stepsIn(next)) {
-      parts.push({ node: next, comment: node, steps: stepsIn(next) })
+    const signed = signedPart(node, children[at + 1])
+    if (signed) {
+      parts.push(signed)
       at += 1
     } else {
       parts.push({

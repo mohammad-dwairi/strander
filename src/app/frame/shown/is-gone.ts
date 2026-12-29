@@ -7,15 +7,29 @@ import { pullRequestTabAt } from '@records/pull-request'
 import { trackerTabAt } from '@records/tracker'
 import type { OpenCode, OpenRecords } from '../state'
 
+/** Whether the codebase of a tab is not linked any more, or that of a pull request does not show these any more. */
+const isCodebaseGone = ({ codebases }: OpenCode, codebaseId: string, isOfPull: boolean) => {
+  const linked = codebases.data?.find(({ id }) => id === codebaseId)
+  return codebases.data !== undefined && (!linked || (isOfPull && !linked.pullRequestsOf))
+}
+
+/** Whether what a tab shows is gone, of the project that is on screen or of the workspace itself. */
+const isTabGone = (itemId: string, { data }: OpenRecords['own'], code: OpenCode, trackers: TrackerSpace) => {
+  if (trackerTabAt(itemId)) {
+    return trackers.isGone(itemId)
+  }
+  const pull = pullRequestTabAt(itemId)
+  const codebaseId = pull?.codebaseId ?? codeTabAt(itemId)?.codebaseId
+  if (codebaseId) {
+    return isCodebaseGone(code, codebaseId, pull !== undefined)
+  }
+  return data !== undefined && !data.some(({ id }) => id === itemId)
+}
+
 /**
  * Whether what a step leads to is gone. What is in a project is known while it is on screen, where it is deleted too.
  */
-export const isGone = (
-  { projectId, itemId }: Stop,
-  records: OpenRecords,
-  { codebases }: OpenCode,
-  trackers: TrackerSpace
-) => {
+export const isGone = ({ projectId, itemId }: Stop, records: OpenRecords, code: OpenCode, trackers: TrackerSpace) => {
   const { projects, list, project, ofProject, own } = records
   if (projectId && projects.data && !list.some(({ id }) => id === projectId)) {
     return true
@@ -26,15 +40,5 @@ export const isGone = (
   if (projectId && projectId !== project?.id) {
     return false
   }
-  if (trackerTabAt(itemId)) {
-    return trackers.isGone(itemId)
-  }
-  const pull = pullRequestTabAt(itemId)
-  const codebaseId = pull?.codebaseId ?? codeTabAt(itemId)?.codebaseId
-  if (codebaseId) {
-    const linked = codebases.data?.find(({ id }) => id === codebaseId)
-    return codebases.data !== undefined && (!linked || (pull !== undefined && !linked.pullRequestsOf))
-  }
-  const { data } = projectId ? ofProject : own
-  return data !== undefined && !data.some(({ id }) => id === itemId)
+  return isTabGone(itemId, projectId ? ofProject : own, code, trackers)
 }

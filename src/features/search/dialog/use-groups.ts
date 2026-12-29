@@ -24,6 +24,10 @@ export interface Sought {
 
 const NONE: FoundGroup = { records: [], isCut: false }
 
+/** Whether what was asked for is there, and not only what was found before it. */
+const isThere = (asked: { readonly data: unknown; readonly error: unknown; readonly isPlaceholderData: boolean }) =>
+  asked.error !== null || (asked.data !== undefined && !asked.isPlaceholderData)
+
 /** What was found of the chosen kind, or of each one, in the order that they are listed in: what is quick to find first. */
 export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sought) => {
   const isAll = kind === 'all'
@@ -31,15 +35,10 @@ export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sough
   const asks = (one: SearchKind) => (sought && (isAll || kind === one) ? sought : undefined)
   const records = useFoundRecords(place, asks('items') ?? asks('tickets'))
   const files = useFoundCode<FoundFiles>('find_code_files', codebase, asks('files'))
-  const lines = useFoundCode<FoundLines>(
-    'find_code_lines',
-    codebase,
-    sought.trim().length >= LEAST_OF_LINES ? asks('lines') : undefined
-  )
+  const soughtInLines = sought.trim().length >= LEAST_OF_LINES ? asks('lines') : undefined
+  const lines = useFoundCode<FoundLines>('find_code_lines', codebase, soughtInLines)
   const placeOf = ({ what, projectId }: FoundRecord) =>
     projectNames && what.type !== 'project' ? (projectId ? projectNames.get(projectId) : workspaceName) : undefined
-  const isThere = ({ data, error, isPlaceholderData }: typeof records) =>
-    error !== null || (data !== undefined && !isPlaceholderData)
   const ofRecords = (kind: 'projects' | 'items' | 'tickets', name: string): Group => {
     const { records: found, isCut } = records.data?.[kind] ?? NONE
     return {
@@ -50,6 +49,13 @@ export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sough
       isSettled: isThere(records)
     }
   }
+  const ofCode = (kind: 'files' | 'lines', found: typeof files | typeof lines, results: Group['results']): Group => ({
+    kind,
+    name: searchKinds[kind].name,
+    results,
+    isCut: found.data?.isCut ?? false,
+    isSettled: isThere(found)
+  })
   const groups: Group[] = []
   if (isAll && sought) {
     groups.push(ofRecords('projects', 'Projects'))
@@ -61,22 +67,10 @@ export const useGroups = ({ place, projectNames, codebase, kind, sought }: Sough
     groups.push(ofRecords('tickets', searchKinds.tickets.name))
   }
   if (codebase && asks('files')) {
-    groups.push({
-      kind: 'files',
-      name: searchKinds.files.name,
-      results: fileResults(files.data),
-      isCut: files.data?.isCut ?? false,
-      isSettled: files.error !== null || (files.data !== undefined && !files.isPlaceholderData)
-    })
+    groups.push(ofCode('files', files, fileResults(files.data)))
   }
-  if (codebase && asks('lines') && sought.trim().length >= LEAST_OF_LINES) {
-    groups.push({
-      kind: 'lines',
-      name: searchKinds.lines.name,
-      results: lineResults(lines.data),
-      isCut: lines.data?.isCut ?? false,
-      isSettled: lines.error !== null || (lines.data !== undefined && !lines.isPlaceholderData)
-    })
+  if (codebase && soughtInLines) {
+    groups.push(ofCode('lines', lines, lineResults(lines.data)))
   }
   const failed = [records, files, lines].filter(({ error }) => error)
   return {

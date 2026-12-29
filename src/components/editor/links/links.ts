@@ -30,9 +30,17 @@ const linksKey = new PluginKey<Links>('links')
 
 const filesOf = (state: EditorState) => linksKey.getState(state)?.files
 
-/** Every link, with its words and where it is. */
+/** A link, with its words and where it is. */
+interface LinkInText {
+  readonly from: number
+  to: number
+  readonly href: string
+  words: string
+}
+
+/** Every link of a text. */
 const linksIn = (doc: Node) => {
-  const all: { from: number; to: number; href: string; words: string }[] = []
+  const all: LinkInText[] = []
   doc.descendants((node, at, parent, place) => {
     const link = marks.link.isInSet(node.marks)
     if (!link) {
@@ -76,54 +84,43 @@ const openWords = (name: string) => {
   return `Open ${name}${keys ? ` (${keys})` : ''}`
 }
 
+/** What is told of a link after its words, and what a press on them reads where it leads somewhere. */
+const toldOf = ({ href, words }: LinkInText, files?: FileLinks, live?: Live) => {
+  const file = fileOf(href)
+  if (file) {
+    const state = files?.states.get(file)
+    const line = String(linesAt(href)?.from ?? '')
+    return {
+      text: noteOf(file, words, state),
+      opens: state === 'there' && { 'data-file': file, 'data-line': line, title: openWords(file) }
+    }
+  }
+  if (recordAt(href)) {
+    const name = live?.names.get(href)
+    return { text: noteOfRecord(words, name), opens: name && { 'data-record': href, title: openWords(name) } }
+  }
+  const address = webAddress(href)
+  return { text: address && address !== words && address !== `${words}/` ? ` (${address})` : '' }
+}
+
+const addressOf = (text: string) => {
+  const element = document.createElement('span')
+  element.className = styles.address
+  element.textContent = text
+  return element
+}
+
 /** Where links lead to, after their words, as in a text that is only read. */
 const draw = (doc: Node, files?: FileLinks, live?: Live) => {
   const shown: Decoration[] = []
-  for (const { from, to, href, words } of linksIn(doc)) {
-    const file = fileOf(href)
-    const address = webAddress(href)
-    let text = ''
-    if (file) {
-      const state = files?.states.get(file)
-      text = noteOf(file, words, state)
-      if (state === 'there') {
-        shown.push(
-          Decoration.inline(from, to, {
-            class: styles.file,
-            'data-file': file,
-            'data-line': String(linesAt(href)?.from ?? ''),
-            title: openWords(file)
-          })
-        )
-      }
-    } else if (recordAt(href)) {
-      const name = live?.names.get(href)
-      text = noteOfRecord(words, name)
-      if (name) {
-        shown.push(
-          Decoration.inline(from, to, {
-            class: styles.file,
-            'data-record': href,
-            title: openWords(name)
-          })
-        )
-      }
-    } else if (address && address !== words && address !== `${words}/`) {
-      text = ` (${address})`
+  for (const link of linksIn(doc)) {
+    const { from, to, href } = link
+    const { text, opens } = toldOf(link, files, live)
+    if (opens) {
+      shown.push(Decoration.inline(from, to, { class: styles.file, ...opens }))
     }
     if (text) {
-      shown.push(
-        Decoration.widget(
-          to,
-          () => {
-            const element = document.createElement('span')
-            element.className = styles.address
-            element.textContent = text
-            return element
-          },
-          { side: 1, marks: [], key: text, ignoreSelection: true }
-        )
-      )
+      shown.push(Decoration.widget(to, () => addressOf(text), { side: 1, marks: [], key: text, ignoreSelection: true }))
     }
     if (live && isOwn(href)) {
       shown.push(

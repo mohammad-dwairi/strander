@@ -12,27 +12,35 @@ export const readFlowchart = (header: string, lines: readonly TextLine[], most: 
   const diagram = new DiagramBuilder(most)
   diagram.direction = directionFrom(header.split(/\s+/)[1] ?? '') ?? 'TB'
   const open: string[] = []
-  for (const { number, text: whole } of lines) {
-    for (const text of statementsOf(whole)) {
-      if (!text || ignored.test(text)) {
-        continue
-      }
-      if (/^end$/i.test(text)) {
-        if (!open.pop()) {
-          throw new DiagramError(number, '“end” closes no subgraph.')
-        }
-        continue
-      }
-      const [, head] = /^subgraph\b\s*(.*)$/.exec(text) ?? []
-      if (head === undefined) {
-        new Statement({ number, text }, diagram, open.at(-1)).read()
-        continue
-      }
-      const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? []
-      const own = id ?? (wordsOf(head) || `subgraph ${number}`)
-      diagram.group(own, wordsOf(title ?? head), open.at(-1))
-      open.push(own)
+
+  const openGroup = (head: string, number: number) => {
+    const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? []
+    const own = id ?? (wordsOf(head) || `subgraph ${number}`)
+    diagram.group(own, wordsOf(title ?? head), open.at(-1))
+    open.push(own)
+  }
+  const closeGroup = (number: number) => {
+    if (!open.pop()) {
+      throw new DiagramError(number, '“end” closes no subgraph.')
     }
+  }
+  const read = ({ number, text }: TextLine) => {
+    if (!text || ignored.test(text)) {
+      return
+    }
+    if (/^end$/i.test(text)) {
+      return closeGroup(number)
+    }
+    const [, head] = /^subgraph\b\s*(.*)$/.exec(text) ?? []
+    if (head === undefined) {
+      new Statement({ number, text }, diagram, open.at(-1)).read()
+    } else {
+      openGroup(head, number)
+    }
+  }
+
+  for (const { number, text: whole } of lines) {
+    statementsOf(whole).forEach((text) => read({ number, text }))
   }
   if (open.length > 0) {
     throw new DiagramError(lines.at(-1)?.number ?? 1, `the subgraph “${open.at(-1)}” has no “end”.`)

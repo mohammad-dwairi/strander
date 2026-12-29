@@ -1,7 +1,11 @@
 import { startOf, TicketBeside, TicketDetails } from '@features/trackers'
 import { OpenTracker } from './open-tracker'
-import { placeAt } from './place-at'
+import { placeAt, type PlaceInTrackers } from './place-at'
 import type { OpenTrackers } from './use-open-trackers'
+
+/** The way to what is on screen, from the tracker. */
+const wayTo = ({ isOpen, work, ticket }: PlaceInTrackers) =>
+  isOpen && work ? [work.tracker.details.name, ...(ticket ? [`${work.keyOf(ticket)} ${ticket.title}`] : [])] : undefined
 
 /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
 export const viewOf = (space: OpenTrackers, id?: string) => {
@@ -16,10 +20,7 @@ export const viewOf = (space: OpenTrackers, id?: string) => {
     /** Asks for a new item of the tracker on screen, or nothing while none is. */
     onNew: isOpen && work ? () => newTicket('task', isPage ? [] : startOf(work, view)) : undefined,
     /** The way to what is on screen, from the tracker. */
-    way:
-      isOpen && work
-        ? [work.tracker.details.name, ...(ticket ? [`${work.keyOf(ticket)} ${ticket.title}`] : [])]
-        : undefined,
+    way: wayTo(at),
 
     page: isOpen && <OpenTracker space={space} at={at} />,
 

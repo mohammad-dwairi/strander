@@ -1,6 +1,6 @@
 import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
 import type { Shape } from '@ipc/types/shape'
-import { DiagramBuilder, directionFrom, type Most } from './diagram'
+import { DiagramBuilder, directionFrom, type LineReader, type Most, readLines } from './diagram'
 
 const NAME = '([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)'
 
@@ -41,82 +41,110 @@ export const readStates = (_header: string, lines: readonly TextLine[], most: Mo
     diagram.relate({ from: id, to: named(about, line), style: 'dashed' }, line)
   }
 
-  for (const { number, text } of lines) {
-    if (note) {
-      if (/^end note$/.test(text)) {
-        addNote(note.id, note.words.join('\n'), number)
-        note = undefined
-      } else {
-        note.words.push(text)
-      }
-      continue
+  const readWithinNote: LineReader = ({ number, text }) => {
+    if (!note) {
+      return false
     }
-    // Two dashes part what goes on at the same time, which the lines say already.
-    if (text === '--' || /^(classDef|class|style|hide|scale|acc\w+)\b/.test(text)) {
-      continue
+    if (/^end note$/.test(text)) {
+      addNote(note.id, note.words.join('\n'), number)
+      note = undefined
+    } else {
+      note.words.push(text)
     }
-    if (text === '}') {
-      if (!open.pop()) {
-        throw new DiagramError(number, '“}” closes no state.')
-      }
-      continue
+    return true
+  }
+
+  // Two dashes part what goes on at the same time, which the lines say already.
+  const readIgnored: LineReader = ({ text }) =>
+    text === '--' || /^(classDef|class|style|hide|scale|acc\w+)\b/.test(text)
+
+  const readClosing: LineReader = ({ number, text }) => {
+    if (text !== '}') {
+      return false
     }
+    if (!open.pop()) {
+      throw new DiagramError(number, '“}” closes no state.')
+    }
+    return true
+  }
+
+  const readDirection: LineReader = ({ text }) => {
     const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
-    if (way) {
-      if (open.length === 0) {
-        diagram.direction = directionFrom(way) ?? diagram.direction
-      }
-      continue
+    if (way && open.length === 0) {
+      diagram.direction = directionFrom(way) ?? diagram.direction
     }
+    return way !== undefined
+  }
+
+  const readNote: LineReader = ({ number, text }) => {
     const [, about, words] = /^note\s+(?:left|right)\s+of\s+(\S+)\s*(?::\s*(.*))?$/.exec(text) ?? []
-    if (about) {
-      if (words) {
-        addNote(about, words, number)
-      } else {
-        note = { id: about, line: number, words: [] }
-      }
-      continue
+    if (!about) {
+      return false
     }
+    if (words) {
+      addNote(about, words, number)
+    } else {
+      note = { id: about, line: number, words: [] }
+    }
+    return true
+  }
+
+  const readChange: LineReader = ({ number, text }) => {
     const changed = change.exec(text)
-    if (changed) {
-      const [, from, to, label] = changed
-      diagram.relate(
-        {
-          from: from ? named(from, number) : dot('start', number),
-          to: to ? named(to, number) : dot('end', number),
-          toEnd: 'arrow',
-          label: wordsOf(label ?? '')
-        },
-        number
-      )
-      continue
+    if (!changed) {
+      return false
     }
+    const [, from, to, label] = changed
+    diagram.relate(
+      {
+        from: from ? named(from, number) : dot('start', number),
+        to: to ? named(to, number) : dot('end', number),
+        toEnd: 'arrow',
+        label: wordsOf(label ?? '')
+      },
+      number
+    )
+    return true
+  }
+
+  const readDeclared: LineReader = ({ number, text }) => {
     const [, title, alias, kind, opens] =
       /^state\s+(?:("[^"]*")\s+as\s+)?([^\s{<]+)\s*(?:<<(\w+)>>)?\s*(\{)?$/.exec(text) ?? []
-    if (alias) {
-      if (opens) {
-        diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1))
-        open.push(alias)
-      } else {
-        named(alias, number)
-        if (title) {
-          diagram.part(alias, { name: wordsOf(title) })
-        }
-        if (kind) {
-          diagram.part(alias, { shape: kinds[kind] ?? 'state', name: '' })
-        }
-      }
-      continue
+    if (!alias) {
+      return false
     }
+    if (opens) {
+      diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1))
+      open.push(alias)
+      return true
+    }
+    named(alias, number)
+    if (title) {
+      diagram.part(alias, { name: wordsOf(title) })
+    }
+    if (kind) {
+      diagram.part(alias, { shape: kinds[kind] ?? 'state', name: '' })
+    }
+    return true
+  }
+
+  const readState: LineReader = ({ number, text }) => {
     const [, id, description] = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, 'u').exec(text) ?? []
     if (!id) {
-      throw new DiagramError(number, `“${text.slice(0, 40)}” is no state and no change of one.`)
+      return false
     }
     named(id, number)
     if (description) {
       diagram.part(id, { name: wordsOf(description) })
     }
+    return true
   }
+
+  readLines(
+    lines,
+    [readWithinNote, readIgnored, readClosing, readDirection, readNote, readChange, readDeclared, readState],
+    'no state and no change of one.'
+  )
   if (note) {
     throw new DiagramError(note.line, 'a note has no “end note”.')
   }

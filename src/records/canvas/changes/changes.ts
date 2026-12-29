@@ -4,7 +4,8 @@ import { tidied } from '../layout'
 import { change, remove } from '../state'
 import { added, drawn, lineWords } from './added'
 import { ChangeError } from './change-error'
-import { changedNode, placedAs } from './nodes'
+import { changedNode } from './changed-node'
+import { placedAs } from './placed-as'
 
 /**
  * Makes all of these changes to a canvas, for somebody who does not see it: they say what is on it and what belongs
