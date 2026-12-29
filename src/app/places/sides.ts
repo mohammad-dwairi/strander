@@ -15,6 +15,8 @@ export interface Place {
   readonly at: 0 | 1
   /** Whether Home covers both. It is a page of its own, so what is open under it stays as it was. */
   readonly isHome?: boolean
+  /** The ids of the tabs in the order that the person used them, the last one first. One that is missing was not used yet. */
+  readonly used?: readonly string[]
 }
 
 /** The texts of a list that was read, and none when it is no list. */
@@ -35,7 +37,7 @@ export const placeFrom = (read: unknown): Place | undefined => {
   if (typeof read !== 'object' || read === null) {
     return undefined
   }
-  const { sides, at, isHome } = read as Partial<Record<keyof Place, unknown>>
+  const { sides, at, isHome, used } = read as Partial<Record<keyof Place, unknown>>
   if (!Array.isArray(sides)) {
     return undefined
   }
@@ -48,7 +50,8 @@ export const placeFrom = (read: unknown): Place | undefined => {
   return {
     sides: hasSecond ? [first, second] : [first],
     at: hasSecond && at === 1 ? 1 : 0,
-    isHome: isHome === true
+    isHome: isHome === true,
+    used: textsIn(used)
   }
 }
 
@@ -190,7 +193,8 @@ export const renamed = (place: Place, nameOf: (id: string) => string): Place => 
   const [first, second] = place.sides
   return {
     ...place,
-    sides: second ? [inSide(first), inSide(second)] : [inSide(first)]
+    sides: second ? [inSide(first), inSide(second)] : [inSide(first)],
+    used: place.used?.map(nameOf)
   }
 }
 

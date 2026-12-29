@@ -43,7 +43,8 @@ interface Spot {
 /** How near to the row a drop has to be, over and under it. */
 export const NEAR = 40
 
-const tabsIn = (row: Element) => [...row.querySelectorAll<HTMLElement>('[data-tab]')]
+/** The tabs that are in sight. One that finds no room in its row has no place that a drop could be near to. */
+const tabsIn = (row: Element) => [...row.querySelectorAll<HTMLElement>('[data-tab]:not([data-hidden])')]
 
 /** Where a drop at a point goes to, or nothing when it is far from the row or would change nothing. */
 export const spotAt = (

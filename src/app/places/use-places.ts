@@ -19,6 +19,10 @@ import {
   sideFor,
   tabsIn
 } from './sides'
+import { byUse, tooMany, withUse } from './used'
+
+/** How many closed tabs of a project can be opened again. */
+const MOST_CLOSED = 50
 
 export type KeptPlaces = ReturnType<typeof createKeptPlaces>
 
@@ -46,6 +50,9 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
   })
   const placeOf = (project = WORKSPACE) => places[project] ?? nowhere
   const [history, setHistory] = useState(before.history)
+  /** What the person closed, by the project that it was open in, the last one first. */
+  const [shut, setShut] = useState<Readonly<Record<string, readonly string[]>>>({})
+  const shutHere = shut[projectId ?? WORKSPACE] ?? []
   const { restored } = before
   const place = placeOf(projectId)
   const here: Stop = { projectId, itemId: itemIn(place) }
@@ -66,7 +73,8 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
   )
   const change = (project = WORKSPACE, by: (place: Place) => Place) =>
     setPlaces((places) => {
-      const place = by(places[project] ?? nowhere)
+      const before = places[project] ?? nowhere
+      const place = withUse(by(before), before)
       // Home covers both sides, so none of the two is there for it alone.
       const isForHome = project === WORKSPACE && place.sides[0].itemId === undefined
       return { ...places, [project]: isForHome ? joined(place, 0) : place }
@@ -183,7 +191,22 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
      * or to the home page, and a side without any tab is closed.
      * Gives the id of the item that comes on screen in the side in use, if another one does.
      */
-    closeItems: (ids: readonly string[], at?: 0 | 1) => changeHere((place) => closed(place, ids, at)),
+    closeItems: (ids: readonly string[], at?: 0 | 1) => {
+      setShut((shut) => {
+        const before = (shut[projectId ?? WORKSPACE] ?? []).filter((id) => !ids.includes(id))
+        return { ...shut, [projectId ?? WORKSPACE]: [...ids.toReversed(), ...before].slice(0, MOST_CLOSED) }
+      })
+      return changeHere((place) => closed(place, ids, at))
+    },
+
+    /** What was closed here last, and is neither open again nor gone. */
+    lastClosed: (isGone: (id: string) => boolean) => shutHere.find((id) => !tabsIn(place).includes(id) && !isGone(id)),
+
+    /** The tabs of a side, the one used last first. */
+    byUse: (at: 0 | 1) => byUse(place, place.sides[at] ?? { tabs: [] }),
+
+    /** The tabs that a side has too many of, without those that are held. */
+    tooMany: (at: 0 | 1, isHeld: (id: string) => boolean) => tooMany(place, place.sides[at] ?? { tabs: [] }, isHeld),
 
     /**
      * Closes tabs whose files the person deleted, wherever they are, so that no step leads to them either.
@@ -192,6 +215,7 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
     closeGone: (isGone: (id?: string) => boolean) => {
       const next = closed(place, tabsIn(place).filter(isGone))
       setPlaces({ ...places, [projectId ?? WORKSPACE]: next })
+      setShut({ ...shut, [projectId ?? WORKSPACE]: shutHere.filter((id) => !isGone(id)) })
       const itemId = itemIn(next)
       const now = { projectId, itemId }
       setHistory(without(isSamePlace(here, now) ? history : goneTo(history, now), (stop) => isGone(stop.itemId)))
@@ -201,6 +225,7 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
     /** Gives tabs of what is on screen other ids, because what they show has another name. */
     renameItems: (nameOf: (id: string) => string) => {
       change(projectId, (place) => renamed(place, nameOf))
+      setShut({ ...shut, [projectId ?? WORKSPACE]: shutHere.map(nameOf) })
       setHistory(({ stops, at }) => ({
         stops: stops.map((stop) => (stop.itemId ? { ...stop, itemId: nameOf(stop.itemId) } : stop)),
         at

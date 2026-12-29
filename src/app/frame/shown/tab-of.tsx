@@ -36,7 +36,9 @@ const codeTabOf = (id: string, file: CodeTab, tabs: readonly string[], code: Ope
     change:
       file.codebaseId === codebase?.id && !file.commit && !file.worktree
         ? namesColour(colours, ignored, file.path)
-        : undefined
+        : undefined,
+    // What a commit or a worktree has of a file is no file of this folder.
+    path: file.commit || file.worktree ? undefined : { full: `${its.folder}/${file.path}`, short: file.path }
   }
 }
 

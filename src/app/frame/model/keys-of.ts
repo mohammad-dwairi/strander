@@ -16,6 +16,7 @@ const tabKeys = ({ state, onScreen, ways }: Omit<FrameModel, 'isCovered'>): KeyA
       openWindow: () => state.tasks.openWindow({ tabId: openId ?? null })
     }),
     ...(openId ? { closeTab: () => ways.closeItem(openId) } : isSplit && { closeTab: () => ways.closeSide(at) }),
+    ...(!isOwnHome && ways.reopenTab && { reopenTab: () => ways.reopenTab?.() }),
     ...(openId && {
       splitTab: () => ways.openBeside(openId),
       ...(ways.canMoveAcross && { moveTab: () => ways.moveAcross(openId, at) })
