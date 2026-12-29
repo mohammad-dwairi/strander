@@ -8,7 +8,7 @@ use std::path::Path;
 use strander_structure::{Structure, is_in};
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 39] = [
+const ORDER: [&str; 38] = [
     "foundation/values",
     "foundation/local_files",
     "foundation/config",
@@ -44,7 +44,6 @@ const ORDER: [&str; 39] = [
     "records/across/activity",
     "records/across/pulse",
     "records/across/search",
-    "records/across/importing",
     // Puts the parts of the records together, for what uses them.
     "records",
     "notifications",
@@ -84,9 +83,6 @@ const WRITERS: [(&str, &str); 24] = [
 /// Where folders and items stand is one row of places for both, so what says it is written here for both.
 const PLACES: (&str, [&str; 2]) = ("records/content/order", ["folders", "items"]);
 
-/// Brings a database of an older version to this one, and writes whatever that takes.
-const UPDATE: &str = "records/database/update";
-
 /// The names of the records everywhere: their error, and the type whose functions each folder adds to.
 const EVERYWHERE: [&str; 2] = ["records/RecordError", "records/Records"];
 
@@ -121,9 +117,6 @@ fn written_by(code: &str) -> BTreeSet<&str> {
 fn should_let_one_folder_write_each_table() {
     let writers = BTreeMap::from(WRITERS);
     for (path, code) in structure().sources() {
-        if is_in(path, UPDATE) {
-            continue;
-        }
         for table in written_by(code) {
             let writer = writers
                 .get(table)

@@ -539,7 +539,7 @@ async fn should_keep_a_review_until_it_is_sent_and_nothing_of_it_after_that() {
     (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
     assert_eq!(records.read_review(elsewhere).await.unwrap().comments, []);
     drop(records);
-    let database = fs::read(folder.path().join("strander.db")).unwrap();
+    let database = fs::read(folder.path().join("records.db")).unwrap();
     let secret = b"secret_summary";
     assert!(!database.windows(secret.len()).any(|some| some == secret));
 }

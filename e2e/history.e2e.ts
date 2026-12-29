@@ -55,6 +55,7 @@ describe('the way back and forward in the built app', () => {
           title,
           content: {
             kind: 'document',
+            screens: 'headings',
             text: Array.from({ length: count }, (_, at) => `Line ${at}.`).join('\n\n')
           }
         }

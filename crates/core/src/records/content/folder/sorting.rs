@@ -1,6 +1,6 @@
 /// Deals out the places of some rows among them again, by name and the folders first. Each row says whether it is an
 /// item, its name and its place.
-pub(in crate::records) fn deal_out(mut rows: Vec<(bool, &str, &mut u32)>) {
+pub(super) fn deal_out(mut rows: Vec<(bool, &str, &mut u32)>) {
     let mut places: Vec<_> = rows.iter().map(|(.., place)| **place).collect();
     places.sort_unstable();
     rows.sort_by_cached_key(|(is_item, name, _)| (*is_item, natural(name)));

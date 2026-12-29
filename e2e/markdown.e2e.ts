@@ -46,7 +46,7 @@ describe('a hostile document in the built app', () => {
       folderId: null,
       details: {
         title: 'Hostile document',
-        content: { kind: 'document', text }
+        content: { kind: 'document', text, screens: 'headings' }
       }
     })
     await reload()

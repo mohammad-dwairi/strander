@@ -56,11 +56,6 @@ mod tests {
             other => panic!("{other:?} is no document"),
         };
 
-        assert_eq!(
-            read(json!({"kind": "document", "text": ""})),
-            Screens::Headings,
-            "one that was saved before"
-        );
         for screens in [Screens::Headings, Screens::AllHeadings, Screens::Breaks] {
             let content = json!({"kind": "document", "text": "", "screens": screens});
             assert_eq!(read(content), screens);
@@ -77,7 +72,7 @@ mod tests {
                 let read: Content = from_value(content.clone()).unwrap();
                 serde_json::to_value(read).unwrap()
             };
-            assert_eq!(same(&content), content, "one that was saved before");
+            assert_eq!(same(&content), content);
             for look in [
                 json!({"texture": true}),
                 json!({"texture": false, "cable": true}),
@@ -100,20 +95,22 @@ mod tests {
     #[test]
     fn should_refuse_what_the_format_of_the_kind_does_not_have() {
         let read = |content| from_value::<Content>(content);
-        assert!(read(json!({"kind": "document", "text": ""})).is_ok());
+        assert!(read(json!({"kind": "document", "text": "", "screens": "headings"})).is_ok());
+        assert!(read(json!({"kind": "document", "text": ""})).is_err());
         assert!(read(json!({"kind": "scratch", "text": ""})).is_ok());
-        assert!(read(json!({"kind": "canvas", "nodes": [], "edges": []})).is_ok());
-        assert!(read(json!({"kind": "canvas", "nodes": [], "edges": [], "text": ""})).is_err());
-        assert!(read(json!({"kind": "canvas", "nodes": []})).is_err());
+        assert!(
+            read(json!({"kind": "canvas", "nodes": [], "edges": [], "background": "dots"})).is_ok()
+        );
+        assert!(read(json!({"kind": "canvas", "nodes": [], "edges": [], "background": "dots", "text": ""})).is_err());
+        assert!(read(json!({"kind": "canvas", "nodes": [], "background": "dots"})).is_err());
         assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
-        assert!(read(json!({"kind": "document", "text": "", "goal": "None"})).is_err());
+        assert!(
+            read(json!({"kind": "document", "text": "", "screens": "headings", "goal": "None"}))
+                .is_err()
+        );
         assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());
         assert!(read(json!({"kind": "document"})).is_err());
-        // What a document was called once, which only the files of an older Strander say.
-        assert!(read(json!({"kind": "note", "text": ""})).is_err());
-        assert!(read(json!({"kind": "story", "text": ""})).is_err());
         assert!(read(json!({"text": ""})).is_err());
-        // What an item could be until documents had templates.
-        assert!(read(json!({"kind": "plan", "goal": "", "approach": "", "decisions": [], "steps": [], "openQuestions": ""})).is_err());
+        assert!(read(json!({"kind": "note", "text": ""})).is_err());
     }
 }

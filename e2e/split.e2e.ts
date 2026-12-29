@@ -87,6 +87,7 @@ describe('two sides of the page in the built app', () => {
           title,
           content: {
             kind: 'document',
+            screens: 'headings',
             text: Array.from({ length: count }, (_, at) => `Line ${at}.`).join('\n\n')
           }
         }

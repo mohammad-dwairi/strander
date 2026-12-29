@@ -51,18 +51,16 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
 }
 
 #[tokio::test]
-async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
-    // Strander gave the first workspace of an older person the id of their first project.
-    let id = Id::new();
-    let mac = mac_with(id, id).await;
+async fn should_tell_a_workspace_itself_from_its_project() {
+    let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    let in_project = json!({ "project": id, "title": "Story", "text": "A lighthouse." });
+    let in_project = json!({ "project": mac.project, "title": "Story", "text": "A lighthouse." });
     tokio::join!(
         done(&app, "create_document", in_project),
         allow(&mac.agents, "Claude Code")
     );
-    let handbook = json!({ "workspace": id, "title": "Handbook", "text": "Ours." });
+    let handbook = json!({ "workspace": mac.workspace, "title": "Handbook", "text": "Ours." });
     let handbook = done(&app, "create_document", handbook).await;
 
     let titles = |contents: &Value| -> Vec<String> {
@@ -71,12 +69,15 @@ async fn should_tell_a_workspace_from_its_project_with_the_same_id() {
             .map(|item| item["title"].as_str().unwrap().to_owned())
             .collect()
     };
-    let project = done(&app, "list_contents", json!({ "project": id })).await;
+    let project = done(&app, "list_contents", json!({ "project": mac.project })).await;
     assert_eq!(titles(&project), ["Story"]);
-    let itself = done(&app, "list_contents", json!({ "workspace": id })).await;
+    let itself = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
     assert_eq!(titles(&itself), ["Handbook"]);
 
-    for unclear in [json!({}), json!({ "project": id, "workspace": id })] {
+    for unclear in [
+        json!({}),
+        json!({ "project": mac.project, "workspace": mac.workspace }),
+    ] {
         let (is_done, text) = call(&app, "list_contents", unclear).await;
         assert!(!is_done && text.contains("either"), "{text}");
     }

@@ -142,7 +142,7 @@ async fn should_take_back_what_an_app_created_while_nobody_else_wrote_in_it() {
     let (_folder, person, app) = records().await;
     let project = Some(id(PROJECT));
     let text = |text: &str| -> ItemDetails {
-        from_value(json!({"title": "Notes", "content": {"kind": "document", "text": text}}))
+        from_value(json!({"title": "Notes", "content": {"kind": "document", "text": text, "screens": "headings"}}))
             .unwrap()
     };
     for new in [2, 3] {
@@ -285,7 +285,7 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
 
 /// The change that was made last, also one that is not told.
 async fn last_change(records: &Records, marker: usize) -> u32 {
-    let details = json!({"title": "Marker", "content": {"kind": "document", "text": ""}});
+    let details = json!({"title": "Marker", "content": {"kind": "document", "text": "", "screens": "headings"}});
     let project = Some(id(PROJECT));
     let details = from_value(details).unwrap();
     let created = records.create_item(id(WORKSPACE), project, id(marker), None, details);
@@ -523,7 +523,7 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
     let (_folder, person, _) = records().await;
     let at = tracker(&person).await;
     let own = |title: &str, text: &str| {
-        let content = json!({"kind": "document", "text": text});
+        let content = json!({"kind": "document", "text": text, "screens": "headings"});
         from_value::<ItemDetails>(json!({"title": title, "content": content})).unwrap()
     };
     let of_workspace = person.create_item(
@@ -576,7 +576,7 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
 async fn should_look_up_what_a_link_names_in_its_own_workspace_alone() {
     let (_folder, person, _) = records().await;
     let at = tracker(&person).await;
-    let content = json!({"kind": "document", "text": ""});
+    let content = json!({"kind": "document", "text": "", "screens": "headings"});
     let details = from_value(json!({"title": "Notes", "content": content})).unwrap();
     let project = Some(id(PROJECT));
     let made = person.create_item(id(WORKSPACE), project, id(4), None, details);
@@ -717,8 +717,9 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     let into = vec![from_value(json!({"name": "sprint", "value": sprint})).unwrap()];
     (person.arrange_ticket(at, id(11), into, None).await).unwrap();
     for (new, title) in [(2, "Beta"), (3, "Alpha")] {
-        let details =
-            from_value(json!({"title": title, "content": {"kind": "document", "text": ""}}));
+        let details = from_value(
+            json!({"title": title, "content": {"kind": "document", "text": "", "screens": "headings"}}),
+        );
         let details = details.unwrap();
         (person
             .create_item(workspace, project, id(new), None, details)

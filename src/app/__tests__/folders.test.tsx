@@ -48,12 +48,6 @@ const project = {
   ...dates
 }
 
-/** The first project of an older Strander, whose id the workspace around it got. */
-const oldest = {
-  ...project,
-  ...{ id: acme.id, workspaceId: acme.id, details: { name: 'Oldest', description: '' } }
-}
-
 /** Each new one stands after the ones before it. */
 let count = 0
 
@@ -84,8 +78,6 @@ let items: ItemSummary[]
 
 let own: ItemSummary[]
 
-let ofAcme: (typeof project)[]
-
 let failures: Record<string, string>
 
 /** The folders that were sorted, or null for the top level. */
@@ -108,7 +100,6 @@ beforeEach(() => {
     item('eb3', 'document', 'Errors', 'ec2')
   ]
   own = [item('eb8', 'scratch', 'scratch1')]
-  ofAcme = []
   failures = {}
   sorted = []
   left = []
@@ -124,7 +115,7 @@ beforeEach(() => {
       case 'list_workspaces':
         return [workspace, acme]
       case 'list_projects':
-        return isOfAcme ? ofAcme : [project]
+        return isOfAcme ? [] : [project]
       case 'list_recent_items':
       case 'list_announcements':
       case 'list_pins':
@@ -450,20 +441,6 @@ describe('a move', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Tabs' })).queryByRole('button', { name: 'Raft in one page' })
     ).toBeNull()
-  })
-
-  it('should tell a workspace from the project that has the same id', async () => {
-    ofAcme = [oldest]
-    await showProject()
-    await actionsOf('Research')
-    await choose('Move to…')
-    await user.click(await screen.findByRole('option', { name: 'Oldest' }))
-    expect(places().slice(-3)).toEqual(['ACAcme', 'Handbook', 'OLOldest'])
-    await user.click(screen.getByRole('button', { name: 'Move to Oldest' }))
-
-    await waitFor(() =>
-      expect(left.map(({ to }) => to)).toEqual([{ workspaceId: acme.id, projectId: oldest.id, folderId: null }])
-    )
   })
 
   it('should stay, with the reason, when it cannot leave', async () => {

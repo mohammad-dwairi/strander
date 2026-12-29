@@ -227,7 +227,7 @@ async fn should_refuse_one_project_too_many() {
 #[tokio::test]
 async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that_takes_its_place() {
     let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("strander.db");
+    let path = folder.path().join("records.db");
     let text = "This was a database once, and now it is something else. ".repeat(99);
     fs::write(&path, &text).unwrap();
     let records = Records::new(folder.path());
@@ -245,7 +245,7 @@ async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that
 async fn should_refuse_a_database_that_a_newer_strander_wrote_and_leave_it_as_it_is() {
     let (folder, records) = records().await;
     drop(records);
-    let path = folder.path().join("strander.db");
+    let path = folder.path().join("records.db");
     let database = rusqlite::Connection::open(&path).unwrap();
     database.pragma_update(None, "user_version", 99).unwrap();
     database.close().unwrap();
@@ -262,7 +262,7 @@ async fn should_refuse_a_record_that_does_not_parse_without_telling_what_it_says
     let (folder, records) = records().await;
     let created = records.create_project(acme(), id(1), details("Checkout speed"));
     created.await.expect("it is created");
-    let database = rusqlite::Connection::open(folder.path().join("strander.db")).unwrap();
+    let database = rusqlite::Connection::open(folder.path().join("records.db")).unwrap();
     (database.execute("UPDATE projects SET colour = 'a secret'", [])).unwrap();
 
     let result = records.list_projects(acme()).await;
@@ -294,57 +294,4 @@ async fn should_wait_for_another_process_and_see_what_it_wrote() {
 
     assert_eq!(names(&records, acme()).await.len(), 40);
     assert_eq!(names(&other, acme()).await.len(), 40);
-}
-
-/// A folder with what Rover kept, as it is when Rover was ended from outside: the last change is in the `-wal` file alone.
-fn of_rover(records: &tempfile::TempDir) -> tempfile::TempDir {
-    let folder = tempfile::tempdir().unwrap();
-    for end in ["", "-wal"] {
-        let (from, to) = (format!("strander.db{end}"), format!("rover.db{end}"));
-        fs::copy(records.path().join(from), folder.path().join(to)).unwrap();
-    }
-    folder
-}
-
-#[tokio::test]
-async fn should_copy_what_rover_kept_once_and_leave_it_there() {
-    let (written, records) = records().await;
-    let created = records.create_project(acme(), id(1), details("Checkout speed"));
-    created.await.expect("it is created");
-    let former = of_rover(&written);
-    let main_file = fs::read(former.path().join("rover.db")).unwrap();
-    assert!(!String::from_utf8_lossy(&main_file).contains("Checkout speed"));
-    let folder = tempfile::tempdir().unwrap();
-    let data = folder.path().join("profiles/new");
-
-    let records = Records::new_or_from(&data, former.path());
-
-    assert_eq!(names(&records, acme()).await, ["Checkout speed"]);
-    let created = records.create_project(acme(), id(2), details("Only in Strander"));
-    created.await.expect("it is created");
-    let database = rusqlite::Connection::open(former.path().join("rover.db")).unwrap();
-    let kept = database.query_row("SELECT count(*) FROM projects", [], |row| row.get(0));
-    assert_eq!(kept, Ok(1));
-    (database.execute("UPDATE projects SET name = 'Only in Rover'", [])).unwrap();
-    drop(records);
-    let next_launch = Records::new_or_from(&data, former.path());
-    let names = names(&next_launch, acme()).await;
-    assert_eq!(names.len(), 2);
-    assert!(!names.contains(&"Only in Rover".to_owned()), "{names:?}");
-}
-
-#[tokio::test]
-async fn should_begin_anew_without_rover_and_make_nothing_when_its_database_is_damaged() {
-    let (folder, former) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    let nothing = Records::new_or_from(&folder.path().join("a"), &former.path().join("none"));
-    assert_eq!(nothing.list_workspaces().await.unwrap().len(), 1);
-    fs::write(former.path().join("rover.db"), "no database ".repeat(99)).unwrap();
-
-    let data = folder.path().join("b");
-    let result = Records::new_or_from(&data, former.path())
-        .list_workspaces()
-        .await;
-
-    assert!(matches!(result, Err(RecordError::Damaged(_))), "{result:?}");
-    assert!(!data.join("strander.db").exists());
 }

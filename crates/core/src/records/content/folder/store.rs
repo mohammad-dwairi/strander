@@ -331,11 +331,7 @@ fn is_within(folders: &[Folder], inner: Option<Id>, outer: Id) -> bool {
     false
 }
 
-pub(in crate::records) fn insert(
-    transaction: &Transaction<'_>,
-    at: Place,
-    folder: &Folder,
-) -> rusqlite::Result<()> {
+fn insert(transaction: &Transaction<'_>, at: Place, folder: &Folder) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO folders
          (id, workspace_id, project_id, parent_id, place, revision, name, created_at, updated_at)

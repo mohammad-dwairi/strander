@@ -339,11 +339,7 @@ pub(in crate::records) fn kind_of(
         .ok_or(RecordError::ItemNotFound)
 }
 
-pub(in crate::records) fn insert(
-    transaction: &Transaction<'_>,
-    workspace: Id,
-    item: &Item,
-) -> rusqlite::Result<()> {
+fn insert(transaction: &Transaction<'_>, workspace: Id, item: &Item) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO items (id, workspace_id, project_id, folder_id, place, revision, kind, title,
          created_at, updated_at, content)

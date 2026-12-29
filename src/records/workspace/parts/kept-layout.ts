@@ -4,10 +4,7 @@ import { createListeners } from '@components/listeners'
 import type { PageLayout } from './layout'
 import { alwaysStays, firstParts, type PartId, partSizes, type PlacedPart } from './parts'
 
-/**
- * The ids of the parts that are off the page, for each workspace, on this Mac. Strander 0.1.0 kept what a person hid in
- * the same way, so that stays off.
- */
+/** The ids of the parts that are off the page, for each workspace, on this Mac. */
 const OFF = 'hidden-parts'
 
 /** The parts on it in their order, each as its id and its size. */

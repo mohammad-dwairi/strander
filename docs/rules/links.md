@@ -22,7 +22,7 @@ paths:
 - **A live part shows what it leads to as that is now**, in a box, so that nobody takes it for the text around it. In one no link acts and no other part is drawn, so that two
   documents can lead to each other. How it is shown stands in its address, and one that nobody knows is drawn as without it.
 - **A link of the web is the same for every site.** Never add a case for one. That it is shown as a card stands in a comment in the line above, because the address of another site is
-  not ours to add to. One without it is a link, as in every text from before.
+  not ours to add to. One without it is a link.
 
 ## Security
 

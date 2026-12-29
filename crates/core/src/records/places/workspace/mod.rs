@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
-pub(in crate::records) use store::{check, check_personal, insert, note_saved};
+pub(in crate::records) use store::{begin_personal, check, check_personal, note_saved};
 
 /// The most workspaces Strander keeps.
 pub const MOST_WORKSPACES: usize = 50;
@@ -25,9 +25,7 @@ pub struct Workspace {
     pub revision: u32,
     #[ts(type = "string")]
     pub name: Line<80>,
-    /// Whether it is Personal. It keeps its name, and scratches and reminders are in it alone. The files of an older Strander
-    /// do not say it, because there was none.
-    #[serde(default)]
+    /// Whether it is Personal. It keeps its name, and scratches and reminders are in it alone.
     pub is_personal: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]

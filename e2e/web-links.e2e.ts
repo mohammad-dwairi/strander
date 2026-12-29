@@ -67,7 +67,7 @@ describe('a link of the web in the built app', () => {
     await call('create_workspace', { id: workspaceId, name: `Web ${workspaceId}` })
     await call('create_item', {
       ...{ workspaceId, projectId: null, id, folderId: null },
-      details: { title: 'How Raft works', content: { kind: 'document', text: written } }
+      details: { title: 'How Raft works', content: { kind: 'document', text: written, screens: 'headings' } }
     })
     await browser.execute(() => localStorage.clear())
     await openAnew()

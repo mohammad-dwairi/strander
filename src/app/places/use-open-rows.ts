@@ -25,8 +25,7 @@ const keep = (placeId: string, open: ReadonlySet<string>) => {
 
 /** The ids of the folders that are open in the contents of a project, or of a workspace itself, also at the next launch. */
 export const useOpenRows = (workspaceId: string, projectId?: string) => {
-  // The workspace that an older Strander's projects were put into has the id of one of them.
-  const placeId = projectId === workspaceId ? `project-${projectId}` : (projectId ?? workspaceId)
+  const placeId = projectId ?? workspaceId
   const [all, setAll] = useState<Record<string, ReadonlySet<string>>>({})
   const open = all[placeId] ?? read(placeId)
   const setOpen = (ids: ReadonlySet<string>) => {

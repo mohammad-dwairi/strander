@@ -16,7 +16,7 @@ fn goals(text: &str) -> Value {
 }
 
 fn document() -> Value {
-    json!({"title": "Raft in one page", "content": {"kind": "document", "text": "One leader."}})
+    json!({"title": "Raft in one page", "content": {"kind": "document", "text": "One leader.", "screens": "headings"}})
 }
 
 /// The arguments of a command on something in the project.

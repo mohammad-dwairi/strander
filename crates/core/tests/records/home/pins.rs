@@ -36,8 +36,7 @@ async fn records(count: usize) -> (tempfile::TempDir, Records) {
 }
 
 async fn document(records: &Records, project: Option<Id>, one: usize) {
-    let details =
-        json!({"title": format!("Document {one}"), "content": {"kind": "document", "text": ""}});
+    let details = json!({"title": format!("Document {one}"), "content": {"kind": "document", "text": "", "screens": "headings"}});
     let details = from_value(details).unwrap();
     (records
         .create_item(id(WORKSPACE), project, id(one), None, details)

@@ -12,8 +12,6 @@ paths:
 # Home, workspaces and projects
 
 - **A record of another workspace is not found.** Every one but a workspace is reached only through the id of its workspace.
-- **The oldest workspaces have the id of their first project.** What holds both, such as a list or a map, never tells them apart by the id alone: two rows with one key
-  freeze the window in a release.
 - **Personal is only the person's.** It cannot be renamed, deleted or shared, and there is never a second one. What is for the person alone is there and nowhere else: the scratches and the
   reminders. The person sees it as Home, and the core and the AI apps call it Personal.
 - **A workspace is entered from Home**, and to press one always asks in which window it opens. There is no switcher.

@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Day, DayTime, Id, Line};
-pub(in crate::records) use store::{delete, find, insert, save};
+pub(in crate::records) use store::{delete, find, save};
 
 /// The most reminders a workspace has, with the ones that are done.
 pub const MOST_REMINDERS: usize = 500;
@@ -46,8 +46,8 @@ pub struct ReminderDetails {
     /// The day it is for, such as `2027-01-11`.
     #[ts(type = "string")]
     pub day: Day,
-    /// The time of that day, such as `09:30`, or nothing when any will do. One from before there were times has none.
-    #[serde(default)]
+    /// The time of that day, such as `09:30`, or nothing when any will do.
+    #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     pub time: Option<DayTime>,
 }

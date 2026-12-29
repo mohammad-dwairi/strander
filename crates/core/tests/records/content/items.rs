@@ -12,7 +12,7 @@ const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
 
 fn document(title: &str) -> ItemDetails {
-    from_value(json!({"title": title, "content": {"kind": "document", "text": "One leader."}}))
+    from_value(json!({"title": title, "content": {"kind": "document", "text": "One leader.", "screens": "headings"}}))
         .unwrap()
 }
 

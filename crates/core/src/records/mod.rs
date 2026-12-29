@@ -57,11 +57,10 @@ pub use tracker::{
     TicketText, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
 };
 
-/// Who keeps files beside the database: the attachments, and the files of an older Strander.
+/// What the database does not do itself: the files of the attachments beside it, and Personal, which everybody has.
 const HOOKS: Hooks = Hooks {
     before_open: tracker::ticket::tidy,
-    fill_new: across::importing::import,
-    opened: across::importing::set_aside,
+    fill_new: places::workspace::begin_personal,
     changed: tracker::ticket::remove_deleted,
 };
 
@@ -72,7 +71,7 @@ pub struct Records(Store);
 impl Records {
     /// The records kept in `data_folder`, which the first call creates. Nothing is read until then.
     pub fn new(data_folder: &Path) -> Self {
-        Self(Store::new(data_folder, None, HOOKS))
+        Self(Store::new(data_folder, HOOKS))
     }
 
     /// The same records for an app that the person let use Strander. What it changes is kept as its own doing.
@@ -85,12 +84,6 @@ impl Records {
     /// [`Records::whereabouts`] or [`Records::list_workspaces`].
     pub fn without_personal(&self) -> Self {
         Self(self.0.without_personal())
-    }
-
-    /// The same, but when there are none yet the first call copies those that Strander kept in `former_folder` while it was
-    /// called Rover.
-    pub fn new_or_from(data_folder: &Path, former_folder: &Path) -> Self {
-        Self(Store::new(data_folder, Some(former_folder), HOOKS))
     }
 
     /// Runs `work` on the blocking pool, because it waits for the disk.

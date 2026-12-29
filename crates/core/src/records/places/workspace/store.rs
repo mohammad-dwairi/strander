@@ -56,7 +56,7 @@ impl Store {
                 created_at: now,
                 updated_at: now,
             };
-            insert(transaction, &workspace, None)?;
+            insert(transaction, &workspace)?;
             Operation::begin(transaction, id, None, now)?.created(
                 Record::Workspace,
                 id,
@@ -134,6 +134,20 @@ pub(in crate::records) fn check(transaction: &Transaction<'_>, id: Id) -> Result
     }
 }
 
+/// Makes Personal in a new database.
+pub(in crate::records) fn begin_personal(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    let now = OffsetDateTime::now_utc();
+    let personal = Workspace {
+        id: Id::new(),
+        revision: 1,
+        name: Line::parse("Personal").expect("it breaks no rule"),
+        is_personal: true,
+        created_at: now,
+        updated_at: now,
+    };
+    Ok(insert(transaction, &personal)?)
+}
+
 /// The workspace Personal, which is always there.
 fn personal(transaction: &Transaction<'_>) -> rusqlite::Result<Id> {
     transaction
@@ -160,21 +174,16 @@ fn find(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<Worksp
         .optional()
 }
 
-pub(in crate::records) fn insert(
-    transaction: &Transaction<'_>,
-    workspace: &Workspace,
-    saved_at: Option<OffsetDateTime>,
-) -> rusqlite::Result<()> {
+fn insert(transaction: &Transaction<'_>, workspace: &Workspace) -> rusqlite::Result<()> {
     transaction.execute(
-        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, saved_at, is_personal)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, is_personal)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             workspace.id,
             workspace.revision,
             workspace.name,
             Moment(workspace.created_at),
             Moment(workspace.updated_at),
-            saved_at.map(Moment),
             workspace.is_personal
         ],
     )?;

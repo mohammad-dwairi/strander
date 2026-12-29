@@ -10,7 +10,6 @@ import { WorkspaceMark } from '@records/workspace'
 
 /** Somewhere that a thing can go. */
 export interface Place {
-  /** Its own among all places: the workspace that an older Strander's projects were put into has the id of one of them. */
   readonly id: string
   readonly to: Destination
   readonly name: string
@@ -62,7 +61,7 @@ export const placesIn = (
       })
     const own: Place = {
       ...top,
-      id: projectId ?? `workspace ${workspaceId}`,
+      id: projectId ?? workspaceId,
       to: { workspaceId, projectId, folderId: null },
       depth: 0,
       isHere: isTop

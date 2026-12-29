@@ -9,9 +9,8 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
-pub(in crate::records) use sorting::deal_out;
 pub(in crate::records) use store::{
-    check, check_name, delete, find, folders, insert, put_folder, remove_all_of, rename, reorder,
+    check, check_name, delete, find, folders, put_folder, remove_all_of, rename, reorder,
 };
 
 /// The most folders a project has.
@@ -29,7 +28,6 @@ pub struct Folder {
     #[ts(type = "string | null")]
     pub parent_id: Option<Id>,
     /// Where it stands among what is beside it, folders and items alike: the lowest comes first. It counts nothing.
-    #[serde(default)]
     pub place: u32,
     /// Counts the changes of the name, from 1. A change names the revision it was made on.
     pub revision: u32,

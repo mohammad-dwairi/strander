@@ -1,13 +1,13 @@
-//! The database of every record, `strander.db` in the data folder: SQLite, in the app itself. Each function here is one
+//! The database of every record, `records.db` in the data folder: SQLite, in the app itself. Each function here is one
 //! transaction, so that a change and what [`changes`] says of it are both there or neither is, whatever happens to
 //! the app meanwhile. Another process can read and write it at the same time.
 //!
-//! What cannot be read is refused and stays as it is, and so does what a newer Strander wrote.
+//! What cannot be read is refused and stays as it is, and so does what a newer Strander wrote. What an older one wrote is
+//! set aside, and a new database begins.
 
 pub(super) mod changes;
 pub(super) mod columns;
-pub(super) mod opening;
-mod update;
+mod opening;
 
 use std::io;
 use std::ops::Deref;
@@ -18,15 +18,13 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use crate::records::RecordError;
 pub use changes::{Actor, AppName};
-use opening::{open, take_over};
+use opening::{VERSION, open};
 
 /// The database, which the first call opens, for somebody who reads and changes it. The calls of this process run one at a
 /// time, and each blocks on the disk. Clones share the database.
 #[derive(Debug, Clone)]
 pub(super) struct Store {
     pub(super) data_folder: PathBuf,
-    /// Where Strander kept the database while it was called Rover.
-    former_folder: Option<PathBuf>,
     hooks: Hooks,
     connection: Arc<Mutex<Option<Connection>>>,
     actor: Actor,
@@ -40,9 +38,7 @@ pub(super) struct Hooks {
     /// Before the database is opened. Each gets the data folder.
     pub(super) before_open: fn(&Path),
     /// Fills a new database, in the transaction that makes its tables.
-    pub(super) fill_new: fn(&Transaction<'_>, &Path) -> Result<(), RecordError>,
-    /// Once the database is open, with all that `fill_new` wrote.
-    pub(super) opened: fn(&Path),
+    pub(super) fill_new: fn(&Transaction<'_>) -> Result<(), RecordError>,
     /// After each change.
     pub(super) changed: fn(&Connection, &Path),
 }
@@ -62,10 +58,9 @@ impl<'t> Deref for Writing<'t> {
 }
 
 impl Store {
-    pub(super) fn new(data_folder: &Path, former_folder: Option<&Path>, hooks: Hooks) -> Self {
+    pub(super) fn new(data_folder: &Path, hooks: Hooks) -> Self {
         Self {
             data_folder: data_folder.to_owned(),
-            former_folder: former_folder.map(Path::to_owned),
             hooks,
             connection: Arc::new(Mutex::new(None)),
             actor: Actor::Person,
@@ -124,12 +119,7 @@ impl Store {
         let mut kept = (self.connection.lock()).unwrap_or_else(PoisonError::into_inner);
         let connection = match &mut *kept {
             Some(connection) => connection,
-            None => {
-                if let Some(former) = &self.former_folder {
-                    take_over(former, &self.data_folder)?;
-                }
-                kept.insert(open(&self.data_folder, update::STEPS, self.hooks)?)
-            }
+            None => kept.insert(open(&self.data_folder, VERSION, self.hooks)?),
         };
         let done = (|| {
             let transaction = connection.transaction_with_behavior(behavior)?;

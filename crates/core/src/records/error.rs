@@ -57,16 +57,12 @@ pub enum RecordError {
     AlreadyThere,
     #[error("There are {MOST_ITEMS} items in this place already.")]
     TooManyItems,
-    #[error("A file of items that an older Strander wrote is damaged: {0}")]
-    ItemsDamaged(String),
     #[error("The reminder does not exist in this workspace.")]
     ReminderNotFound,
     #[error("The reminder was changed since it was read.")]
     ReminderChanged,
     #[error("There are {MOST_REMINDERS} reminders already.")]
     TooManyReminders,
-    #[error("A file of reminders that an older Strander wrote is damaged: {0}")]
-    RemindersDamaged(String),
     #[error("The announcement does not exist there.")]
     AnnouncementNotFound,
     #[error("The announcement was changed since it was read.")]
@@ -171,10 +167,6 @@ pub enum RecordError {
     NewerVersion,
     #[error("The records are damaged: {0}")]
     Damaged(String),
-    #[error(
-        "The records could not be brought to this version of Strander, and are as they were: {0}"
-    )]
-    UpdateFailed(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),
 }

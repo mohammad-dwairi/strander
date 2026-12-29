@@ -100,14 +100,17 @@ describe('what a document leads to in the built app', () => {
     await make(flowId, 'The flow', {
       kind: 'canvas',
       nodes: [card('Basket', 0), card('Paid', 320)],
-      edges: []
+      edges: [],
+      background: 'dots'
     })
     await make(other, 'Load test', {
       kind: 'document',
+      screens: 'headings',
       text: `It held for an hour.\n\n[How it works](strander://item/${id})`
     })
     await make(id, 'How it works', {
       kind: 'document',
+      screens: 'headings',
       text: [
         `Read [the test](strander://item/${other}) first.`,
         `[Payments](strander://tracker/${boardId})`,

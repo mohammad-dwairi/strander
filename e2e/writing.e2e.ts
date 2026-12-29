@@ -41,7 +41,7 @@ describe('a document that is written in the built app', () => {
       folderId: null,
       details: {
         title: 'Written document',
-        content: { kind: 'document', text }
+        content: { kind: 'document', text, screens: 'headings' }
       }
     })
     await reload()

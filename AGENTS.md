@@ -64,7 +64,7 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 | `rust.md` | the folders of the crates, commands, types and errors that cross to the page |
 | `page.md` | the layers of the page, controls, colours, themes, spaces, icons and keys |
 | `webview.md` | the locks of the window: content policy, capability, network, `e2e` server |
-| `records.md` | the database, its versions, changes, deleting, the files of an older Strander |
+| `records.md` | the database, its versions, changes, deleting |
 | `workspaces.md` | Home, Personal, workspaces and their page, projects, Activity, announcements, pins |
 | `windows.md` | several windows, tabs, the two sides, back and forward, closing and quitting |
 | `items.md` | items, folders, the contents, order, moving, scratches, saving |
@@ -97,8 +97,8 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 - **No control without an effect.** A part of the design arrives with what it does, never before.
 - **A test stands beside** what it proves when that needs no app, and in `tests/` when it does. A test of the page is in `__tests__` beside what it proves.
 - **A rule of the linter** that does not fit is turned off in `eslint.config.js`, with the reason beside it, and in the code for one line at most.
-- **From Strander's first release on**, a change to whether an existing item is still valid or whole is tested with an item from before it, and
-  the pull request says at its top what happens to existing items.
+- **Until 1.0.0 no code and no test is there only for old data**, to read, convert or protect it. From 1.0.0 on, a change to whether an existing item is
+  still valid or whole is tested with an item from before it, and the pull request says at its top what happens to existing items.
 - **What a person reads in Strander** has American spelling.
 - **Text** in code, commits and pull requests stands alone: it never refers to a plan or a tracker kept elsewhere.
 - **Pull requests only**, with titles as Conventional Commits, merged by squashing.

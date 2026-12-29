@@ -53,7 +53,7 @@ describe('the keyboard shortcuts in the built app', () => {
       folderId: null,
       details: {
         title: 'Raft',
-        content: { kind: 'document', text: 'One leader.' }
+        content: { kind: 'document', text: 'One leader.', screens: 'headings' }
       }
     })
     await browser.execute(() => localStorage.clear())

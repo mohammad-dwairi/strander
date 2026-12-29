@@ -45,15 +45,6 @@ pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), LocalError> {
     Ok(())
 }
 
-/// When the file at `path` was last written. A missing file gives `None`.
-pub fn written_at(path: &Path) -> Result<Option<SystemTime>, LocalError> {
-    match fs::metadata(path).and_then(|file| file.modified()) {
-        Ok(moment) => Ok(Some(moment)),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.into()),
-    }
-}
-
 /// Writes `value` to a temporary file in the folder of `path`. Its `commit` flushes it to the disk, renames it over
 /// `path` and flushes the folder; dropping it removes the temporary file.
 fn stage<T: Serialize>(path: &Path, value: &T) -> io::Result<AtomicWriteFile> {

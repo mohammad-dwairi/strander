@@ -117,7 +117,7 @@ describe('code in the built app', () => {
       folderId: null,
       details: {
         title: 'How prices are made',
-        content: { kind: 'document', text: `See [Checkout.java](${link}).` }
+        content: { kind: 'document', text: `See [Checkout.java](${link}).`, screens: 'headings' }
       }
     })
     // No app was chosen here yet, also when these tests ran before.
@@ -559,7 +559,7 @@ describe('code in the built app', () => {
       folderId: null,
       details: {
         title: 'How it counts',
-        content: { kind: 'document', text: textAt(commit(), 'L2-L3') }
+        content: { kind: 'document', text: textAt(commit(), 'L2-L3'), screens: 'headings' }
       }
     })
     await reload()

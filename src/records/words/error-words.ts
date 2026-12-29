@@ -159,8 +159,6 @@ const reasons: Record<string, string> = {
   'records.newer-version': 'A newer version of Strander saved your workspaces. Update Strander to open them.',
   'records.damaged':
     'The file with your workspaces is damaged or missing, so Strander left it untouched. Restore the folder io.dwairi.strander from a backup, then try again.',
-  'records.update-failed':
-    'This version of Strander could not take over your workspaces, so it left them as they were. Make sure that there is space on the disk, then try again. If it fails again, go back to the version of Strander that you had before.',
   'change.not-found': 'What was changed there is gone, so it cannot be undone any more.',
   'change.undone': 'This was undone already.',
   'change.changed-since': 'This was changed again since, so undoing it would lose something newer. Change it by hand.',

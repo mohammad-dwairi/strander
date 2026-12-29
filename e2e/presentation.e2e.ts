@@ -50,8 +50,7 @@ describe('a document that is presented in the built app', () => {
       folderId: null,
       details: {
         title: 'Presented document',
-        // As it was saved before a document said where a new screen starts.
-        content: { kind: 'document', text }
+        content: { kind: 'document', text, screens: 'headings' }
       }
     })
     await reload()

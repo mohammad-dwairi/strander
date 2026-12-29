@@ -43,6 +43,7 @@ describe('the search over everything in the built app', () => {
         title: 'How writes are taken',
         content: {
           kind: 'document',
+          screens: 'headings',
           text: 'One leader takes every <b>write</b>.'
         }
       }

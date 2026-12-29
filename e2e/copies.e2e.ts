@@ -87,10 +87,12 @@ describe('a copy for others in the built app', () => {
     await make(ids.flow, 'The flow', {
       kind: 'canvas',
       nodes: [card('Basket', 0), card('Paid', 320)],
-      edges: []
+      edges: [],
+      background: 'dots'
     })
     await make(ids.other, 'Load test', {
       kind: 'document',
+      screens: 'headings',
       text: 'It held for an hour.\n\n- Twice\n- As many'
     })
     await make(ids.page, 'Numbers', {
@@ -99,6 +101,7 @@ describe('a copy for others in the built app', () => {
     })
     await make(newId(), 'How it works', {
       kind: 'document',
+      screens: 'headings',
       text: [
         `Read [the test](strander://item/${ids.other}) first, **please**.`,
         `[Payments](strander://tracker/${boardId})`,
