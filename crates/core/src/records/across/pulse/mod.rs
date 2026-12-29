@@ -9,6 +9,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Day, Id, Line};
+use crate::records::database::changes::AppName;
 use crate::records::tracker::sprint::SprintDays;
 use crate::records::tracker::ticket::TicketKind;
 
@@ -18,7 +19,12 @@ pub const MOST_DAYS: usize = 91;
 /// How many tickets that are late are named.
 const MOST_LATE: usize = 5;
 
+/// How many of the tickets that were finished are named, and of those that are under way in a sprint.
+const MOST_FINISHED: usize = 5;
+const MOST_UNDER_WAY: usize = 2;
+
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Pulse {
     /// One for each day that was asked for, in the same order.
@@ -29,6 +35,26 @@ pub struct Pulse {
     pub sprints: Vec<RunningSprint>,
     /// The tickets that are not done although their day is over or is today, the oldest day first, and at most a few.
     pub late: Vec<LateTicket>,
+    /// How many are late in all.
+    pub late_count: u32,
+    /// Where something was done on those days, the place with the most changes first.
+    pub places: Vec<PlaceOfWork>,
+    /// The tickets that were finished last, the last one first, and at most a few.
+    pub last_finished: Vec<FinishedTicket>,
+}
+
+/// How much was done in a project, or in the workspace itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlaceOfWork {
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+    pub changes: u32,
+    /// When the last of them was made.
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    pub at: OffsetDateTime,
 }
 
 /// What was done on a day.
@@ -74,6 +100,8 @@ pub struct RunningSprint {
     pub tickets: u32,
     /// When each one that is done was finished, or nothing where that is not known any more.
     pub finished: Vec<Finished>,
+    /// The tickets that somebody works on, and at most a few.
+    pub under_way: Vec<NamedTicket>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -84,10 +112,11 @@ pub struct Finished {
     pub at: Option<OffsetDateTime>,
 }
 
+/// A ticket, with what leads to it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct LateTicket {
+pub struct NamedTicket {
     #[ts(type = "string")]
     pub project_id: Id,
     #[ts(type = "string")]
@@ -99,6 +128,26 @@ pub struct LateTicket {
     pub name: String,
     #[ts(type = "string")]
     pub title: Line<200>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct LateTicket {
+    #[serde(flatten)]
+    pub ticket: NamedTicket,
     #[ts(type = "string")]
     pub due: Day,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct FinishedTicket {
+    #[serde(flatten)]
+    pub ticket: NamedTicket,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    pub at: OffsetDateTime,
+    /// The app that finished it, or nothing for the person.
+    #[ts(type = "string | null")]
+    pub app: Option<AppName>,
 }

@@ -41,10 +41,16 @@ describe('the page of a workspace in the built app', () => {
   ]
   const part = (name: string) => $(`main section[aria-label='${name}']`)
   const cards = () => $$('main [role=listbox][aria-label=Projects] [role=option]')
-  const toggle = async (name: string) => {
+  const press = (name: string) => $(`main button[aria-label='${name}']`).click()
+  const arrange = async () => {
     await $('button[aria-label=Settings]').click()
-    await $(`//*[@role='menuitem'][. = '${name}']`).click()
+    await $("//*[@role='menuitem'][. = 'Arrange this page…']").click()
   }
+  const done = () => $('main').$('button=Done').click()
+  const order = () =>
+    browser.execute(() =>
+      [...document.querySelectorAll<HTMLElement>('main [data-part]')].map(({ dataset }) => dataset.part)
+    )
 
   before(async () => {
     await browser.switchToWindow('main')
@@ -89,10 +95,11 @@ describe('the page of a workspace in the built app', () => {
     await expect($("//main//*[@role='option'][contains(., 'Checkout')]")).toHaveText(
       expect.stringContaining('2 of 5 tickets done')
     )
-    await expect(part('Activity by day')).toHaveText(expect.stringContaining('in 13 weeks'))
+    await expect(part('Activity by day')).toHaveText(expect.stringContaining('by AI apps'))
     await expect(part('Activity by day').$('[title][data-step="4"]')).toBeDisplayed()
     await expect(part('Tickets finished')).toBeDisplayed()
-    await expect(part('Sprint 1 of Checkout')).toHaveText(expect.stringContaining('2 of 4 tickets done'))
+    await expect(part('Sprint progress')).toHaveText(expect.stringContaining('of 4 left'))
+    await expect(part('Sprint progress')).toHaveText(expect.stringContaining('Sprint 1 of Checkout'))
     await picture('workspace-page')
   })
 
@@ -108,7 +115,7 @@ describe('the page of a workspace in the built app', () => {
         ['[role=listbox][aria-label=Projects]', ...names.map((name) => `section[aria-label='${name}']`)].map(
           (one) => document.querySelector(`main ${one}`)!.getBoundingClientRect().right
         ),
-      ['Activity by day', 'Tickets finished', 'Sprint 1 of Checkout']
+      ['Activity by day', 'Tickets finished', 'Sprint progress']
     )
     await part('Tickets finished').scrollIntoView({ block: 'center' })
     await picture('workspace-page-narrow')
@@ -130,17 +137,49 @@ describe('the page of a workspace in the built app', () => {
     await expect(part('Activity by day').$('[aria-selected=true]')).not.toExist()
   })
 
-  it('should hide a part from the menu of the gear, also after a new start, until it is shown again', async () => {
-    await toggle('Activity')
+  it('should keep how the person arranged it, also after a new start, and what is off the page', async () => {
+    await arrange()
+    await press('Take Activity off this page')
+    await $('main [data-part=projects] [aria-label=Medium]').click()
+    await picture('workspace-page-arranging')
+    await done()
     await expect(part('Activity by day')).not.toExist()
 
     await reload()
     await enter(workspace)
-    await expect(part('Tickets finished')).toBeDisplayed()
+    await expect($('main [data-part=projects][data-size=medium]')).toBeDisplayed()
     await expect(part('Activity by day')).not.toExist()
 
-    await toggle('Activity')
+    await arrange()
+    await press('Put Activity back on this page')
+    await $('main').$('button=Reset').click()
+    await done()
+    await expect($('main [data-part=projects][data-size=large]')).toBeDisplayed()
     await expect(part('Activity by day')).toBeDisplayed()
+  })
+
+  it('should move a part to where the pointer lets go of it', async () => {
+    await arrange()
+    const before = await order()
+    const from = $('main [data-part=continue]')
+    await from.scrollIntoView({ block: 'center' })
+    const to = $('main [data-part=needs]')
+    const { x, y } = await to.getLocation()
+    await browser
+      .action('pointer')
+      .move({ origin: from, x: 0, y: -80 })
+      .down()
+      .move({ origin: from, x: -20, y: -70, duration: 100 })
+      .move({ x: Math.round(x) + 20, y: Math.round(y) + 40, duration: 400 })
+      .pause(200)
+      .up()
+      .perform()
+
+    await browser.waitUntil(async () => (await order()).indexOf('continue') < (await order()).indexOf('needs'))
+    expect(await order()).toHaveLength(before.length)
+    await $('main').$('button=Reset').click()
+    await browser.waitUntil(async () => (await order()).join() === before.join())
+    await done()
   })
 
   it('should lead to a ticket whose day is over', async () => {

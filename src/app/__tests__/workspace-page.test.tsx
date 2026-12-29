@@ -64,7 +64,7 @@ beforeEach(() => {
   askedDays = []
   pulse = {
     days: Array.from({ length: DAYS }, () => ({ changes: nothing, finished: nothing })),
-    ...{ projects: [], sprints: [], late: [] }
+    ...{ projects: [], sprints: [], late: [], lateCount: 0, places: [], lastFinished: [] }
   }
   let isWatched = false
   mockIPC((command, payload) => {
@@ -120,9 +120,25 @@ const show = async () => {
 
 const part = (name: string) => main().queryByRole('region', { name })
 
-const toggle = async (name: string) => {
+/** The parts of the page and their sizes, in their order. */
+const parts = () =>
+  [...document.querySelectorAll<HTMLElement>('main [data-part]')].map(
+    ({ dataset: { part, size } }) => `${part} ${size}`
+  )
+
+const arrange = async () => {
   await user.click(screen.getByRole('button', { name: 'Settings' }))
-  await user.click(screen.getByRole('menuitem', { name }))
+  await user.click(screen.getByRole('menuitem', { name: 'Arrange this page…' }))
+}
+
+const bar = () => within(main().getByRole('group', { name: 'Arrange this page' }))
+
+const press = (name: string) => user.click(main().getByRole('button', { name }))
+
+const expectAccessible = async () => {
+  // jsdom lays nothing out, so contrast is checked on the tokens instead.
+  const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([])
 }
 
 it('should show the projects as cards, each with what it is about and how far it is', async () => {
@@ -131,7 +147,7 @@ it('should show the projects as cards, each with what it is about and how far it
   pulse.sprints = [
     {
       ...{ projectId: projects[0].id, trackerId: id('b1'), number: 4, tickets: 4 },
-      ...{ days: { first: '2027-01-04', last: '2027-01-15' }, finished: [{ at: null }] }
+      ...{ days: { first: '2027-01-04', last: '2027-01-15' }, finished: [{ at: null }], underWay: [] }
     }
   ]
   await show()
@@ -153,10 +169,8 @@ it('should ask for thirteen weeks from a Monday, and draw what was done and fini
   expect(askedFor[0].days[0]).toBe(new Date(2026, 9, 19).toISOString())
   expect(within(part('Activity by day')!).getByText('9 changes, 3 by AI apps in 13 weeks')).toBeTruthy()
   expect(main().getByTitle('13 Jan: 9 changes, 3 by AI apps').dataset.step).toBe('4')
-  expect(main().getByRole('img', { name: '3 tickets finished in eight weeks, 1 by you and 2 by AI apps' })).toBeTruthy()
-  // jsdom lays nothing out, so contrast is checked on the tokens instead.
-  const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
-  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([])
+  expect(main().getByRole('img', { name: /^3 tickets finished in 8 weeks/ })).toBeTruthy()
+  await expectAccessible()
 })
 
 it('should show what was done on a day beside the page, with the keys too, and lead back to everything', async () => {
@@ -235,19 +249,115 @@ it('should lead to what waits for the person: a question of an app here, and a l
   await screen.findByRole('navigation', { name: 'Tabs' })
 })
 
-it('should hide a part from the menu of the gear, for this workspace alone, until it is shown again', async () => {
+const START = [
+  ...['projects large', 'needs medium', 'continue small', 'activity small'],
+  ...['finished small', 'sprints small', 'pins large']
+]
+
+it('should be arranged from the menu of the gear, and keep that for this workspace alone', async () => {
+  await show()
+  await arrange()
+
+  expect(parts()).toEqual(START)
+  // Nothing of a part can be pressed meanwhile, and one that is empty says so.
+  expect(within(part('Projects')!).getByRole('listbox', { hidden: true }).closest('[inert]')).toBeTruthy()
+  expect(within(part('Pinned')!).getByText('It is here once it has something to show.')).toBeTruthy()
+  await expectAccessible()
+
+  const sizes = within(main().getByRole('radiogroup', { name: 'Size of Projects' }))
+  await user.click(sizes.getByRole('radio', { name: 'Small' }))
+  await press('Take Continue off this page')
+  screen.getByRole('button', { name: 'Move Projects with the arrow keys' }).focus()
+  await user.keyboard('{ArrowRight}')
+
+  expect(parts().slice(0, 3)).toEqual(['needs medium', 'projects small', 'activity small'])
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Projects with the arrow keys')
+  expect(screen.getByText('Projects is 2 of 6')).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem('hidden-parts')!)).toEqual({ [acme.id]: ['continue'] })
+  expect(localStorage.getItem('page-parts')).toMatch(new RegExp(`^{"${acme.id}":[^{}]*}$`))
+
+  await user.click(bar().getByRole('button', { name: 'Done' }))
+
+  expect(main().queryByRole('group', { name: 'Arrange this page' })).toBeNull()
+  expect(parts()).toEqual(['projects small'])
+})
+
+it('should get a part back from the bar, small and at the end, or be as it was at the start', async () => {
+  await show()
+  await arrange()
+  await press('Take Projects off this page')
+  expect(bar().getByText('Not on this page')).toBeTruthy()
+
+  await press('Put Projects back on this page')
+
+  expect(parts()).toEqual([...START.slice(1), 'projects small'])
+  expect(localStorage.getItem('hidden-parts')).toBe('{}')
+
+  await user.click(bar().getByRole('button', { name: 'Reset' }))
+
+  expect(parts()).toEqual(START)
+})
+
+it.each(['small', 'medium', 'large'] as const)('should be there for everyone when each part is %s', async (size) => {
+  const ticket = (last: string, name: string, title: string) => ({
+    ...{ projectId: projects[0].id, trackerId: id('b1'), id: id(last), kind: 'task' as const, name, title }
+  })
+  pulse = {
+    days: pulse.days.map(() => ({ changes: { person: 2, apps: 1 }, finished: { person: 1, apps: 0 } })),
+    projects: [{ projectId: projects[0].id, tickets: 8, done: 5 }],
+    sprints: [
+      {
+        ...{ projectId: projects[0].id, trackerId: id('b1'), number: 4, tickets: 4 },
+        ...{ days: { first: '2027-01-04', last: '2027-01-15' }, finished: [{ at: '2027-01-05T10:00:00Z' }] },
+        underWay: [ticket('d1', 'PAY-1', 'Split a payment')]
+      }
+    ],
+    ...{ late: [{ ...ticket('d2', 'PAY-2', 'Paid twice'), due: '2027-01-12' }], lateCount: 1 },
+    places: [
+      { projectId: projects[0].id, changes: 200, at: NOW.toISOString() },
+      { projectId: null, changes: 61, at: NOW.toISOString() }
+    ],
+    lastFinished: [{ ...ticket('d3', 'PAY-3', 'Price it once'), at: NOW.toISOString(), app: 'Claude Code' }]
+  }
+  localStorage.setItem('page-parts', JSON.stringify({ [acme.id]: START.map((one) => [one.split(' ')[0], size]) }))
+  await show()
+  await waitFor(() => expect(parts()).toHaveLength(5))
+
+  await expectAccessible()
+  const isThere = (words: string) => main().queryByText(words) !== null
+  // Each size has something that the smaller ones have not.
+  expect(isThere('by you')).toBe(size !== 'small')
+  for (const words of ['Waiting for your answer', 'Where', 'PAY-1 Split a payment', 'PAY-3 Price it once']) {
+    expect(isThere(words), words).toBe(size === 'large')
+  }
+})
+
+it('should leave off what a person hid in 0.1.0, and offer it in the bar', async () => {
+  localStorage.setItem('hidden-parts', JSON.stringify({ [acme.id]: ['activity', 'pins'] }))
+  await show()
+  await arrange()
+
+  expect(parts()).toEqual(START.filter((one) => !/^(activity|pins)/.test(one)))
+  expect(bar().getByRole('button', { name: 'Put Activity back on this page' })).toBeTruthy()
+  expect(bar().getByRole('button', { name: 'Put Pinned back on this page' })).toBeTruthy()
+})
+
+it('should give a part its size with the right button', async () => {
   await show()
   await main().findByRole('listbox', { name: 'Projects' })
+  const open = () => user.pointer({ keys: '[MouseRight]', target: part('Projects')! })
+  await open()
+  const menu = within(await screen.findByRole('menu'))
+  expect(menu.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
+    ...['Small', 'Medium', 'Large', 'Take off this page', 'Arrange this page…']
+  ])
+  await user.click(menu.getByRole('menuitem', { name: 'Medium' }))
+  expect(parts()).toEqual(['projects medium'])
 
-  await toggle('Projects')
+  await open()
+  await user.click(await screen.findByRole('menuitem', { name: 'Take off this page' }))
 
-  expect(main().queryByRole('listbox', { name: 'Projects' })).toBeNull()
-  expect(JSON.parse(localStorage.getItem('hidden-parts')!)).toEqual({ [acme.id]: ['projects'] })
-
-  await toggle('Projects')
-
-  expect(main().getByRole('listbox', { name: 'Projects' })).toBeTruthy()
-  expect(localStorage.getItem('hidden-parts')).toBe('{}')
+  expect(parts()).toEqual([])
 })
 
 it('should show everything when what was kept of the hidden parts is no good', async () => {

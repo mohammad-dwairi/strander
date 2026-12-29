@@ -1,0 +1,4 @@
+.asking {
+  display: flex;
+  color: var(--agent-asking);
+}

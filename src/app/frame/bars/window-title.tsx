@@ -54,6 +54,7 @@ export const WindowTitle: FC = () => {
         }
         workspace={workspace}
         isOnPage={isOwnHome}
+        onArrangePage={() => state.setArranging(true)}
         onRenameWorkspace={() => ways.renameWorkspace(workspace.id)}
         onSearch={() => ways.search('all')}
         onCloseProject={() => project && ways.closeProject(project.id)}

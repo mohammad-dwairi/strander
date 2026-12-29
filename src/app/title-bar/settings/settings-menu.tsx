@@ -6,14 +6,15 @@ import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import { DocumentChoices } from './document-choices'
 import { NotificationChoices } from './notification-choices'
-import { PageChoices } from './page-choices'
 import { ThemeChoices } from './theme-choices'
 
 export interface SettingsMenuProps {
   readonly workspace: Workspace
   readonly onRenameWorkspace: () => void
-  /** Whether the page of the workspace is on screen, whose parts can be hidden. */
+  /** Whether the page of the workspace is on screen. */
   readonly isOnPage: boolean
+  /** Begins to move the parts of that page. */
+  readonly onArrangePage: () => void
   /** The project on screen, or nothing for Home. */
   readonly project?: Project
   /** Whether it is open, which a key opens too. */
@@ -32,6 +33,7 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
   workspace,
   onRenameWorkspace,
   isOnPage,
+  onArrangePage,
   project,
   isOpen,
   onOpenChange,
@@ -52,7 +54,11 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
           <MenuItem icon={<Icon name="pencil" />} name="Rename workspace…" onAction={onRenameWorkspace} />
         </MenuSection>
       )}
-      {isOnPage && <PageChoices workspace={workspace} />}
+      {isOnPage && (
+        <MenuSection title="This page">
+          <MenuItem icon={<Icon name="tidy" />} name="Arrange this page…" onAction={onArrangePage} />
+        </MenuSection>
+      )}
       {project && (
         <MenuSection title={`Project: ${project.details.name}`}>
           <MenuItem icon={<Icon name="gear" />} name="Project settings…" onAction={onProjectSettings} />

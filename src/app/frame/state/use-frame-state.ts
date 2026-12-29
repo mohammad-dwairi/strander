@@ -36,6 +36,8 @@ export const useFrameState = (props: FrameProps) => {
   const pageFiles = usePageFiles()
   /** What is typed on Home and not kept yet. */
   const [captured, setCaptured] = useState(nothingCaptured)
+  /** Whether the parts of the page of the workspace are moved now. */
+  const [isArranging, setArranging] = useState(false)
   const records = useOpenRecords(workspace, workspaces, places)
   const { project } = records
   const code = useOpenCode(workspace.id, project?.id)
@@ -54,6 +56,8 @@ export const useFrameState = (props: FrameProps) => {
     pageFiles,
     captured,
     setCaptured,
+    isArranging,
+    setArranging,
     records,
     code,
     panels,

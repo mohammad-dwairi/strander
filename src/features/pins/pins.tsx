@@ -1,31 +1,24 @@
-import { type FC, useState } from 'react'
+import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Banner, ContextMenu, Icon, MenuItem } from '@components/controls'
+import { Banner, Icon } from '@components/controls'
 import type { Pin } from '@ipc/types/pin'
-import type { PinsOfPlace } from '@ipc/types/pins-of-place'
-import type { Project } from '@ipc/types/project'
-import { usePins, useSetPin } from '@records/pin'
+import { usePins } from '@records/pin'
 import { errorWords } from '@records/words'
-import { usePlaceOf, useWorkspaceName } from '@records/workspace'
-import { PinItems } from './pin-items'
 import { PinnedIcon } from './pinned-icon'
 import styles from './pins.module.css'
+import { usePinMenu } from './use-pin-menu'
 
-export interface PinsProps extends PinsOfPlace {
-  /** On Home, the projects that name where each is, or nothing until they are read. */
-  readonly projects?: readonly Project[]
+export interface PinsProps {
+  readonly workspaceId: string
+  readonly projectId: string
   readonly onOpen: (pin: Pin) => void
 }
 
-/** What the person pinned to a home page, that of a project or Home without one. Nothing is drawn where there is none. */
-export const Pins: FC<PinsProps> = ({ workspaceId, projectId, projects, onOpen }) => {
+/** What the person pinned to the home page of a project. Nothing is drawn where there is none. */
+export const Pins: FC<PinsProps> = ({ workspaceId, projectId, onOpen }) => {
   const { data: pins = [], error, refetch } = usePins({ workspaceId, projectId })
-  const placeOf = usePlaceOf(workspaceId, projects)
-  const set = useSetPin()
-  const workspaceName = useWorkspaceName(workspaceId) ?? ''
-  const [menu, setMenu] = useState<{ pin: Pin; x: number; y: number }>()
-  const page = projectId ? 'project' : 'home'
+  const { openMenu, menu } = usePinMenu(workspaceId, 'project', onOpen)
   if (error) {
     return <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>
   }
@@ -40,43 +33,15 @@ export const Pins: FC<PinsProps> = ({ workspaceId, projectId, projects, onOpen }
       </h2>
       <ul aria-label="Pinned" className={styles.pins}>
         {pins.map((pin) => (
-          <li
-            key={pin.id}
-            onContextMenu={(event) => {
-              event.preventDefault()
-              setMenu({ pin, x: event.clientX, y: event.clientY })
-            }}
-          >
+          <li key={pin.id} onContextMenu={(event) => openMenu(event, pin)}>
             <Button className={styles.pin} onPress={() => onOpen(pin)}>
               <PinnedIcon pin={pin} />
-              <span className={styles.words}>
-                <span className={styles.title}>{pin.title}</span>
-                {!projectId && <span className={styles.place}>{placeOf(pin)}</span>}
-              </span>
+              <span className={styles.title}>{pin.title}</span>
             </Button>
           </li>
         ))}
       </ul>
-      {set.error && <Banner>{errorWords(set.error)}</Banner>}
-      {menu && (
-        <ContextMenu label={`Actions for ${menu.pin.title}`} at={menu} onClose={() => setMenu(undefined)}>
-          <MenuItem icon={<PinnedIcon pin={menu.pin} />} name="Open" onAction={() => onOpen(menu.pin)} />
-          <PinItems
-            workspaceName={workspaceName}
-            pages={[page]}
-            isPinned={() => true}
-            onPin={(page, isPinned) =>
-              set.mutate({
-                workspaceId,
-                projectId: menu.pin.projectId,
-                id: menu.pin.id,
-                page,
-                isPinned
-              })
-            }
-          />
-        </ContextMenu>
-      )}
+      {menu}
     </section>
   )
 }

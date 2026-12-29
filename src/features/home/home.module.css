@@ -1,5 +1,9 @@
 .page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   box-sizing: border-box;
+  width: 100%;
   max-width: 1040px;
   margin: 0 auto;
   padding: clamp(32px, 8vh, 96px) 40px 64px;
@@ -16,6 +20,10 @@
 
 /* What is beside each other follows from the width of the page, which can have another side. */
 .wide {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
   container-type: inline-size;
 }
 
@@ -23,16 +31,8 @@
   padding-top: 28px;
 }
 
-.pins:not(:empty) {
-  margin-bottom: 32px;
-}
-
-.below .pins:not(:empty) {
-  margin: 32px 0 0;
-}
-
 .start {
-  margin-top: 44px;
+  margin-bottom: 36px;
   color: var(--text-muted);
   font-size: 15px;
   line-height: 1.6;
@@ -51,56 +51,6 @@
   text-underline-offset: 3px;
 }
 
-.section {
-  margin-top: 44px;
-}
-
-.label {
-  margin-bottom: 8px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-}
-
-.name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-default);
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.place {
-  flex: none;
-  max-width: 40%;
-  margin-left: auto;
-  overflow: hidden;
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row[data-hovered] .name,
 .link[data-hovered] {
   color: var(--text-strong);
 }

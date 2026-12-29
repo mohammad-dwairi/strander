@@ -27,13 +27,12 @@ paths:
 - **An icon at the left changes the panel beside it, and nothing else.** What is open stays open until the person opens
   something else, and to open something leaves the panel as it is.
 - **Always in sight is what a person uses often.** What is done seldom to an item, such as to delete it, is
-  in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, as is what the page of a workspace shows, and
+  in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, as is what arranges the page of a workspace, and
   nowhere else: no page, list or tab offers to edit or to delete a project. Most people of an organisation will only read
   one, so its page has to make sense without. Before a project is deleted, the person types its name.
 - **Every list can be long, and a person may see only a part of it.** A workspace can be a whole organisation, with
   hundreds of projects. So the contents, a menu and a project's home page show the few that the person needs now and lead
-  to a page with all, `components/lists/list-page/`, which is searched by typing. A list on Home that has them all keeps its
-  height and draws the rows in sight alone. A choice among records is searched too. The
+  to a page with all, `components/lists/list-page/`, which is searched by typing. A choice among records is searched too. The
   projects are never listed in the contents. These have every item of what is open, because a person looks for one where
   they put it, and draw the rows in sight alone. Show and count only what the core gave.
   There are no teams, roles or permissions yet: add no control or empty place for them.

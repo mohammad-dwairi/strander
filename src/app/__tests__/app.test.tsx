@@ -845,9 +845,7 @@ describe('a project', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }))
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
-      'Projects',
-      'Activity',
-      'Continue',
+      'Arrange this page…',
       'AI access…',
       'Keyboard shortcuts…',
       'Back and forward arrows',

@@ -1,64 +1,49 @@
-.numbers {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 296px), 1fr));
-  gap: 32px 16px;
-  margin-top: 44px;
-}
-
-.numbers:empty {
-  display: none;
-}
-
-.part {
+.small {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.title {
-  margin-bottom: 8px;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-height: 212px;
-  padding: 14px 16px;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  background: var(--bg-card);
-}
-
-.about {
-  display: flex;
   justify-content: space-between;
-  margin-bottom: 12px;
-  color: var(--text-muted);
-  font-size: 12px;
+}
+
+/* A drawing, and what it says beside it. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 40px;
+}
+
+@container (width >= 560px) {
+  .beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .beside[data-size='large'] {
+    align-items: start;
+  }
 }
 
 .tiles {
+  --height: 14px;
+
   display: flex;
   color: var(--text-muted);
   font-size: 11px;
 }
 
+.beside[data-size='large'] .tiles {
+  --height: 22px;
+
+  margin-top: 12px;
+}
+
 .weekdays {
   display: grid;
   flex: none;
-  grid-auto-rows: 14px;
+  grid-auto-rows: var(--height);
   gap: 3px;
   width: 31px;
   padding-top: 16px;
-  line-height: 14px;
+  line-height: var(--height);
 }
 
 .weeks {
@@ -69,7 +54,7 @@
 .months,
 .days {
   display: grid;
-  grid-template-columns: repeat(13, minmax(0, 16px));
+  grid-template-columns: repeat(13, minmax(0, 1fr));
   column-gap: 3px;
 }
 
@@ -78,9 +63,13 @@
   white-space: nowrap;
 }
 
+.months > span {
+  min-width: 0;
+}
+
 .days {
   grid-auto-flow: column;
-  grid-template-rows: repeat(7, 14px);
+  grid-template-rows: repeat(7, var(--height));
   row-gap: 3px;
   outline: none;
 }
@@ -107,28 +96,28 @@
   box-shadow: 0 0 0 1.5px var(--text-muted);
 }
 
-.card i[data-step] {
+i[data-step] {
   border-radius: 3px;
   background: color-mix(in oklab, var(--chart-1) var(--strength), var(--line-soft));
 }
 
-.card i[data-step='0'] {
+i[data-step='0'] {
   --strength: 0%;
 }
 
-.card i[data-step='1'] {
+i[data-step='1'] {
   --strength: 30%;
 }
 
-.card i[data-step='2'] {
+i[data-step='2'] {
   --strength: 55%;
 }
 
-.card i[data-step='3'] {
+i[data-step='3'] {
   --strength: 78%;
 }
 
-.card i[data-step='4'] {
+i[data-step='4'] {
   --strength: 100%;
 }
 
@@ -137,8 +126,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
-  margin-top: auto;
-  padding-top: 10px;
+  margin-top: 12px;
   color: var(--text-muted);
   font-size: 11px;
 }
@@ -146,6 +134,98 @@
 .key i {
   width: 10px;
   height: 10px;
+}
+
+i[data-of='person'] {
+  background: var(--chart-1);
+}
+
+i[data-of='apps'] {
+  background: var(--chart-2);
+}
+
+.told {
+  display: grid;
+  gap: 10px;
+}
+
+.who > p {
+  color: var(--text-strong);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.who > p > span {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.share {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
+}
+
+.share i {
+  flex-basis: 0;
+  border-radius: 3px;
+}
+
+.where {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  list-style: none;
+}
+
+.where > li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 32px;
+  gap: 10px;
+  align-items: center;
+}
+
+.where > li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where i {
+  display: block;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.where b {
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.about {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.about > b {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .legend {
@@ -160,32 +240,41 @@
   border-radius: 2px;
 }
 
-.legend i + i,
 .legend i:last-of-type {
   margin-left: 7px;
 }
 
-.card i[data-of='person'] {
-  background: var(--chart-1);
+.chart {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-.card i[data-of='apps'] {
-  background: var(--chart-2);
+.tall .chart {
+  height: 290px;
 }
 
 .columns {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.columns[data-bare] {
+  flex: none;
+  gap: 4px;
+  height: 70px;
 }
 
 /* What is missing to the fullest week stays free above it. */
 .column {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
+  min-width: 0;
 }
 
 .column b {
@@ -196,21 +285,87 @@
 
 .column i {
   flex-basis: 0;
-  width: 18px;
-  max-height: 100%;
+  width: 60%;
+  max-width: 22px;
+  min-height: 2px;
+  border-radius: 2px;
 }
 
-.column b + i {
-  border-radius: 4px 4px 0 0;
+.columns[data-bare] .column i {
+  width: 100%;
+  max-width: none;
 }
 
 .column span {
+  display: flex;
+  flex: none;
   align-self: stretch;
-  height: 20px;
-  padding-top: 6px;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 22px;
+  padding-top: 4px;
   border-top: 1px solid var(--line-control);
   color: var(--text-muted);
   font-size: 11px;
-  text-align: center;
   white-space: nowrap;
+}
+
+.sprints[data-size='medium'] {
+  display: flex;
+  gap: 28px;
+}
+
+.about + .sprints {
+  margin-top: 14px;
+}
+
+.sprint {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sprint > [role='img'] {
+  position: relative;
+  flex: 1;
+  min-height: 60px;
+  margin: 8px 0 4px;
+  border-bottom: 1px solid var(--line-control);
+}
+
+.about + .sprints .sprint > [role='img'] {
+  flex: none;
+  height: 110px;
+}
+
+.sprint svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.sprint path {
+  fill: none;
+  stroke: var(--chart-2);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.sprint path[data-of='left'] {
+  stroke: var(--chart-1);
+}
+
+/* What the pointer finds of a day. */
+.sprint i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.sprint + h3 {
+  margin-top: 16px;
 }

@@ -3,7 +3,7 @@
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{Day, Line};
 use strander_core::records::{
-    AppName, Pulse, RecordError, Records, TicketSpot, Tracker, TrackerAt, TrackerKey,
+    AppName, ColumnMeaning, Pulse, RecordError, Records, TicketSpot, Tracker, TrackerAt, TrackerKey,
 };
 use time::{Duration, OffsetDateTime};
 
@@ -91,6 +91,17 @@ async fn should_count_what_was_finished_and_by_whom_once_for_each_ticket() {
         to_value(&pulse.projects).unwrap(),
         json!([{"projectId": id(PROJECT), "tickets": 4, "done": 3}])
     );
+    let last: Vec<_> = (pulse.last_finished.iter())
+        .map(|one| (one.ticket.name.as_str(), one.app.as_ref().map(Line::as_str)))
+        .collect();
+    assert_eq!(
+        last,
+        [
+            ("PAY-3", Some("Claude Code")),
+            ("PAY-2", Some("Claude Code")),
+            ("PAY-1", None)
+        ]
+    );
 }
 
 #[tokio::test]
@@ -105,8 +116,9 @@ async fn should_have_what_is_late_and_the_sprints_that_run() {
     put(&records, 4, &tracker, done).await;
 
     let late = pulse(&records).await.late;
-    let names: Vec<_> = late.iter().map(|ticket| ticket.name.as_str()).collect();
+    let names: Vec<_> = late.iter().map(|late| late.ticket.name.as_str()).collect();
     assert_eq!(names, ["PAY-2", "PAY-1"]);
+    assert_eq!(pulse(&records).await.late_count, 2);
     assert_eq!(pulse(&records).await.sprints, []);
 
     let sprint = records.read_board(AT()).await.unwrap().sprints.remove(0);
@@ -125,6 +137,38 @@ async fn should_have_what_is_late_and_the_sprints_that_run() {
     assert_eq!((sprints[0].sprint_number, sprints[0].tickets), (1, 2));
     assert_eq!(sprints[0].finished.len(), 1);
     assert!(sprints[0].finished[0].at.is_some());
+    assert_eq!(sprints[0].under_way, []);
+
+    let doing = (tracker.columns.iter()).position(|column| column.meaning == ColumnMeaning::Doing);
+    put(&records, 2, &tracker, doing.unwrap()).await;
+
+    let sprints = pulse(&records).await.sprints;
+    let names: Vec<_> = (sprints[0].under_way.iter())
+        .map(|ticket| ticket.name.as_str())
+        .collect();
+    assert_eq!(names, ["PAY-2"]);
+}
+
+#[tokio::test]
+async fn should_say_where_something_was_done_but_for_a_project_that_is_gone() {
+    let (_folder, records, _tracker) = records().await;
+    create(&records, 1, "task", json!([])).await;
+    let gone = id(0xb2);
+    let details = from_value(json!({"name": "Old", "description": ""})).unwrap();
+    let project = records.create_project(id(WORKSPACE), gone, details);
+    let project = project.await.unwrap();
+
+    let places = pulse(&records).await.places;
+    let ids: Vec<_> = places.iter().map(|place| place.project_id).collect();
+    assert!(ids.contains(&Some(id(PROJECT))) && ids.contains(&Some(gone)));
+    assert_eq!(ids[0], Some(id(PROJECT)));
+    assert!(places[0].changes > places.last().unwrap().changes);
+
+    let deletion = records.delete_project(id(WORKSPACE), gone, project.revision);
+    deletion.await.unwrap();
+
+    let places = pulse(&records).await.places;
+    assert!(places.iter().all(|place| place.project_id != Some(gone)));
 }
 
 #[tokio::test]

@@ -1,11 +1,13 @@
 import { type FC, useState } from 'react'
-import { Button } from 'react-aria-components'
 
-import { ContextMenu, Icon, IconButton, MenuItem } from '@components/controls'
+import { ContextMenu, Icon, MenuItem } from '@components/controls'
+import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import { Mark } from '@records/project'
-import styles from '../home.module.css'
-import own from './workspaces.module.css'
+import type { PartSize } from '@records/workspace'
+import { Row } from '../cards'
+import cards from '../cards/cards.module.css'
+import { WorkspaceCard } from './workspace-card'
 
 /** What a person can do with the workspaces from Home. */
 export interface WorkspaceActions {
@@ -16,20 +18,55 @@ export interface WorkspaceActions {
   readonly onCreate: () => void
 }
 
-interface WorkspacesProps extends WorkspaceActions {
+interface WorkspacesProps extends Omit<WorkspaceActions, 'onCreate'> {
+  readonly size: PartSize
   /** All of them but Home. */
   readonly workspaces: readonly Workspace[]
+  readonly now: Date
+  /** Puts the projects of a workspace that were open last first. */
+  readonly recentFirst: (workspaceId: string, projects: readonly Project[]) => readonly Project[]
 }
 
-/** The ways into the workspaces. */
-export const Workspaces: FC<WorkspacesProps> = ({ workspaces, onEnter, onEnterNewWindow, onRename, onCreate }) => {
+/** The ways into the workspaces: their names, with what waits there, and with the projects that were open last. */
+export const Workspaces: FC<WorkspacesProps> = ({
+  size,
+  workspaces,
+  now,
+  recentFirst,
+  onEnter,
+  onEnterNewWindow,
+  onRename
+}) => {
   /** The workspace whose menu is open, and where. */
   const [menu, setMenu] = useState<{ readonly id: string; readonly at: { readonly x: number; readonly y: number } }>()
   const ofMenu = workspaces.find(({ id }) => id === menu?.id)
+  if (workspaces.length === 0) {
+    return (
+      <div data-size="small" className={`${cards.card} ${cards.glance}`}>
+        <p className={cards.about}>There is only Home yet.</p>
+      </div>
+    )
+  }
+  const all = workspaces.map((workspace) => (
+    <li key={workspace.id} data-id={workspace.id}>
+      {size === 'small' ? (
+        <Row
+          icon={<Mark name={workspace.name} size="medium" />}
+          name={workspace.name}
+          onPress={() => onEnter(workspace.id)}
+        />
+      ) : (
+        <WorkspaceCard
+          workspace={workspace}
+          now={now}
+          recentFirst={size === 'large' ? recentFirst : undefined}
+          onEnter={() => onEnter(workspace.id)}
+        />
+      )}
+    </li>
+  ))
   return (
-    <section
-      aria-label="Workspaces"
-      className={styles.section}
+    <div
       onContextMenu={(event) => {
         const id = (event.target as Element).closest('li')?.dataset.id
         if (id) {
@@ -38,20 +75,15 @@ export const Workspaces: FC<WorkspacesProps> = ({ workspaces, onEnter, onEnterNe
         }
       }}
     >
-      <header className={own.header}>
-        <h2 className={styles.label}>Workspaces</h2>
-        <IconButton icon="plus" label="New workspace" onPress={onCreate} />
-      </header>
-      {workspaces.length > 0 && (
-        <ul className={own.cards}>
-          {workspaces.map(({ id, name }) => (
-            <li key={id} data-id={id}>
-              <Button className={own.card} onPress={() => onEnter(id)}>
-                <Mark name={name} size="large" />
-                <span className={own.name}>{name}</span>
-              </Button>
-            </li>
-          ))}
+      {size === 'small' ? (
+        <div data-size={size} className={cards.card}>
+          <ul aria-label="Workspaces" className={cards.list}>
+            {all}
+          </ul>
+        </div>
+      ) : (
+        <ul aria-label="Workspaces" data-size={size} className={cards.grid}>
+          {all}
         </ul>
       )}
       {menu && ofMenu && (
@@ -60,6 +92,6 @@ export const Workspaces: FC<WorkspacesProps> = ({ workspaces, onEnter, onEnterNe
           <MenuItem icon={<Icon name="pencil" />} name="Rename…" onAction={() => onRename(menu.id)} />
         </ContextMenu>
       )}
-    </section>
+    </div>
   )
 }
