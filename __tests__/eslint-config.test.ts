@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
 
@@ -23,6 +23,9 @@ const VIEW = 'src/features/projects/index.ts'
 const FRAME = 'src/app/start/app.tsx'
 
 const COMMANDS = 'src/ipc/commands.ts'
+
+// The first text waits for every plugin and for the types of the whole page, which takes a slow machine long.
+beforeAll(() => broken(FRAME, ''), 60_000)
 
 describe('the import rules', () => {
   it.each([

@@ -25,10 +25,9 @@ pnpm tauri dev      # the app, with hot reload
 pnpm tauri build    # the release app
 ```
 
-- The gate is `pnpm check` and `pnpm check:app`. A pull request merges only when both pass on Linux.
+- The gate is `pnpm check` and `pnpm check:app`. A pull request merges only when both pass on Linux and on a Mac.
 - Run the tests as an ordinary user: root ignores the read-only folders that some of them need.
-- See a change working in the app too. No pull request starts a Mac, because its minutes cost much more: a person does, with
-  "Run workflow" of Check on GitHub. Say in a pull request what only a Mac can show and nobody has seen there.
+- See a change working in the app too. Say in a pull request what only a person at a Mac can see and nobody has seen there.
 
 ---
 
