@@ -1,7 +1,26 @@
-.list {
-  margin: 0;
+.card {
+  display: flex;
+  flex-direction: column;
   padding: 0;
-  list-style: none;
+}
+
+.card > p:first-child {
+  padding: 14px 16px 6px;
+}
+
+/* What there is no room for is a little further down. */
+.lists {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 16px;
+  overflow: auto;
+}
+
+.large {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .row {
@@ -19,7 +38,7 @@
   min-height: 40px;
   border-radius: 6px;
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .check[data-focus-visible] {
@@ -78,20 +97,36 @@
   opacity: 1;
 }
 
-.later {
-  height: 40px;
-  padding: 0 0 0 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.later[data-hovered] {
-  color: var(--text-strong);
-}
-
 .silence {
   margin: 4px 0 0 28px;
   color: var(--text-muted);
+}
+
+/* Where there is little room for the words, the day stands below them. */
+.card[data-size='small'] .row,
+.large .row {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding-bottom: 6px;
+}
+
+.card[data-size='small'] .check,
+.large .check {
+  width: 100%;
+  min-height: 30px;
+}
+
+.card[data-size='small'] .row > :last-child,
+.large .row > :last-child {
+  margin-left: 28px;
+}
+
+.card[data-size='small'] .row [data-tone='waiting'],
+.large .row [data-tone='waiting'] {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  background: var(--bg-card);
 }

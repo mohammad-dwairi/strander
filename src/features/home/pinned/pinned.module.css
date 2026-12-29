@@ -1,0 +1,44 @@
+.pins[data-size='medium'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pins[data-size='large'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+}
+
+.pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+}
+
+.picture {
+  flex: none;
+  box-sizing: border-box;
+  height: 150px;
+  padding: 18px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-panel);
+}
+
+.named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.named > :first-child {
+  flex: none;
+}
+
+.named > :last-child {
+  min-width: 0;
+}
+
+.pins .named > :last-child > :first-child {
+  display: block;
+  white-space: nowrap;
+}

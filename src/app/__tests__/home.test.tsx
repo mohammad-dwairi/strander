@@ -312,7 +312,7 @@ beforeEach(() => {
         return null
       }
       case 'read_pulse':
-        return { days: [], projects: [], sprints: [], late: [] }
+        return { days: [], projects: [], sprints: [], late: [], lateCount: 0, places: [], lastFinished: [] }
       default:
         return undefined
     }
@@ -416,7 +416,7 @@ describe('Home', () => {
     expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
 
-  it('should list every project in a list of its own, the one opened last first', async () => {
+  it('should show six projects, the one opened last first, and lead to all of them', async () => {
     projects = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
@@ -425,13 +425,13 @@ describe('Home', () => {
     localStorage.setItem(`recent-projects-${workspace.id}`, JSON.stringify([projects[7].id]))
     await show()
     const list = within(main().getByRole('listbox', { name: 'Projects' }))
-    expect(list.getAllByRole('option')).toHaveLength(300)
+    expect(list.getAllByRole('option')).toHaveLength(6)
     expect(list.getAllByRole('option')[0].textContent).toBe('P7Project 7')
     await expectAccessible()
 
-    await user.click(list.getByRole('option', { name: 'Project 200' }))
+    await user.click(button('All 300 projects'))
 
-    await main().findByRole('heading', { level: 1, name: 'Project 200' })
+    await main().findByRole('heading', { level: 1, name: 'Projects' })
   })
 })
 
@@ -735,14 +735,12 @@ describe('the reminders', () => {
     ]
   })
 
-  it('should be those of today, with what is late and what was done, and the later ones behind a line', async () => {
+  it('should be those of today, with what is late and what was done, and the later ones below them', async () => {
     await show()
 
     expect(await inList('Today')).toEqual(['Book the roomMonday', 'Answer OmarToday', 'Call the bankToday'])
     expect(check('Call the bank').checked).toBe(true)
     expect(main().queryByText('Buy a cake')).toBeNull()
-    expect(main().queryByText('Review the budget')).toBeNull()
-    await user.click(button('1 later'))
     expect(await inList('Later')).toEqual(['Review the budget28 January'])
     await expectAccessible()
   })
@@ -764,7 +762,7 @@ describe('the reminders', () => {
     await main().findByRole('checkbox', { name: 'Book the room' })
     await user.click(button(/change the day of “Book the room”/))
     await choose(/Tomorrow/)
-    await main().findByRole('button', { name: '2 later' })
+    await waitFor(async () => expect(await inList('Later')).toHaveLength(2))
     expect(reminders[2].details.day).toBe(TOMORROW)
     expect(await inList('Today')).toHaveLength(2)
 
@@ -874,9 +872,9 @@ describe('what was worked on last', () => {
   it('should have three to go on with, which open in their project', async () => {
     await show()
     expect(await inList('Continue')).toEqual([
-      'Raft in one pageCheckout speed',
-      'My yearHome',
-      'Under 400 msCheckout speed'
+      'Raft in one pageCheckout speed · 09:30One.',
+      'My yearHome · 12 JanuaryOne.',
+      'Under 400 msCheckout speed · 11 JanuaryOne.'
     ])
     await expectAccessible()
 

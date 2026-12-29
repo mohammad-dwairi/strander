@@ -1,7 +1,7 @@
-import type { FC } from 'react'
+import { type FC, useEffect, useEffectEvent } from 'react'
 
 import type { ItemSummary } from '@ipc/types/item-summary'
-import type { LateTicket } from '@ipc/types/late-ticket'
+import type { NamedTicket } from '@ipc/types/named-ticket'
 import type { Pin } from '@ipc/types/pin'
 import type { Project } from '@ipc/types/project'
 import type { RecentItem } from '@ipc/types/recent-item'
@@ -39,9 +39,18 @@ export interface HomeProps {
   /** The day whose activity is on screen, when the person chose one. */
   readonly day?: string
   readonly onDay: (day?: string) => void
-  readonly onOpenTicket: (ticket: LateTicket) => void
+  readonly onOpenTicket: (ticket: NamedTicket) => void
+  /** Puts the projects of a workspace that were open last first. */
+  readonly recentFirst: (workspaceId: string, projects: readonly Project[]) => readonly Project[]
+  /** Whether the person moves the parts of the page now. */
+  readonly isArranging: boolean
+  readonly onArrange: (isArranging: boolean) => void
 }
 
 /** The page of a workspace. That of Personal is Home, which a person starts the day with. */
-export const Home: FC<HomeProps> = (props) =>
-  props.workspace.isPersonal ? <PersonalPage {...props} /> : <WorkspacePage {...props} />
+export const Home: FC<HomeProps> = (props) => {
+  const end = useEffectEvent(() => props.onArrange(false))
+  // Whoever leaves the page is done with it.
+  useEffect(() => () => end(), [])
+  return props.workspace.isPersonal ? <PersonalPage {...props} /> : <WorkspacePage {...props} />
+}

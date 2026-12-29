@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { recentFirst, recentProjects } from '@app/places'
 import { Home } from '@features/home'
 import { ItemList } from '@features/items'
 import { ProjectHome } from '@features/projects'
@@ -12,7 +13,21 @@ import { usePageSide } from '../use-page-side'
 /** The home page of the open project, or Home of the workspace, where a side of the page shows nothing else. */
 export const OpenHome: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen, ways } = useFrameModel()
-  const { workspace, workspaces, asks, records, now, shown, onShown, tasks, captured, setCaptured, panels } = state
+  const {
+    workspace,
+    workspaces,
+    asks,
+    records,
+    now,
+    shown,
+    onShown,
+    tasks,
+    captured,
+    setCaptured,
+    panels,
+    isArranging,
+    setArranging
+  } = state
   const { project, projects, items, own, byRecent } = records
   const { isHome } = usePageSide(side).shown
   if (project && isHome) {
@@ -64,6 +79,9 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       onOpenTicket={({ projectId, trackerId, id }) =>
         ways.openElsewhere(trackerTabId({ trackerId, ticketId: id }), projectId)
       }
+      recentFirst={(workspaceId, projects) => recentFirst(projects, recentProjects(workspaceId))}
+      isArranging={isArranging}
+      onArrange={setArranging}
     />
   )
 }

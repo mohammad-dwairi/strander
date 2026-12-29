@@ -1,56 +1,51 @@
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.header > h2 {
-  margin: 0;
-}
-
-/* The sign of the button ends where the column does, and not its ground. */
-.header > button {
-  margin-right: -7px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .card {
   display: flex;
+  flex-direction: column;
+}
+
+.card[data-large] {
+  min-height: 230px;
+}
+
+.named {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
-  box-sizing: border-box;
   width: 100%;
-  padding: 14px;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  outline: none;
-  background: var(--bg-card);
-  text-align: left;
 }
 
-.card[data-hovered] {
-  background: var(--bg-button-hover);
+.card[data-large] .named {
+  flex: none;
+  margin-bottom: 18px;
 }
 
-.card[data-focus-visible] {
-  box-shadow: 0 0 0 2px var(--accent);
+.words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
 }
 
 .name {
-  min-width: 0;
   overflow: hidden;
   color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.projects {
+  display: block;
+}
+
+.projects > :first-child {
+  display: block;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
 }

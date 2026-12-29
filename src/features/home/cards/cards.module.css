@@ -1,0 +1,334 @@
+/* What the parts of the page are drawn with. A small and a medium one are as high as each other, so that they stand in
+ * one row, and have what goes beyond that in a list that scrolls. */
+.card,
+.press {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.card[data-size='small'],
+.card[data-size='medium'],
+.press[data-size='small'] {
+  height: 176px;
+}
+
+.card[data-size='large'] {
+  min-height: 230px;
+}
+
+.press {
+  width: 100%;
+  outline: none;
+  color: inherit;
+  text-align: left;
+}
+
+.press[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.press[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* A list fills its card up to the edge, so that what is under the pointer does too. */
+.list {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  list-style: none;
+}
+
+.card > .list:only-child,
+.scrolled {
+  height: calc(100% + 28px);
+  margin: -14px -16px;
+  padding: 6px 0;
+  overflow: auto;
+}
+
+/* What does not fill the card is spread over it. */
+.card > .list:only-child::before,
+.card > .list:only-child::after {
+  flex: 1;
+  content: '';
+}
+
+.row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 3px 16px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  text-align: left;
+}
+
+.row[data-stacked] {
+  min-height: 48px;
+}
+
+.row > svg,
+.row > :first-child:not(.words) {
+  flex: none;
+}
+
+.row[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.row[data-focus-visible] {
+  background: var(--bg-row-selected);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+}
+
+.row[data-stacked] .words {
+  display: grid;
+  gap: 1px;
+}
+
+.name,
+.place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.place {
+  flex: none;
+  max-width: 45%;
+  color: var(--text-muted);
+}
+
+.row[data-stacked] .place {
+  max-width: none;
+  font-size: 12px;
+}
+
+/* In a group the rows stand in line with its title. */
+.groups .row {
+  padding: 3px 0;
+}
+
+.groups .name {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+@container (width >= 560px) {
+  .groups {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+.heading {
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  margin-top: 10px;
+  color: var(--text-muted);
+}
+
+.more {
+  padding: 6px 16px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.groups .more {
+  padding: 6px 0;
+}
+
+/* One number, and what comes next below it. */
+.glance {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.number {
+  flex: none;
+  color: var(--text-strong);
+  font-size: 44px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.number > span {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.next {
+  display: grid;
+  gap: 2px;
+}
+
+.next .name {
+  display: -webkit-box;
+  line-height: 1.35;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.about {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A mark or an icon before a name that is the title of a card. */
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.title > :first-child {
+  flex: none;
+}
+
+.title > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glance .title {
+  align-items: flex-start;
+}
+
+.glance .title > :last-child {
+  display: -webkit-box;
+  line-height: 1.35;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Cards beside each other within a part. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  list-style: none;
+}
+
+.grid[data-size='medium'] {
+  grid-auto-rows: minmax(83px, 1fr);
+  gap: 10px;
+  height: 176px;
+  border-radius: 10px;
+  overflow: auto;
+}
+
+.grid > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* How much of something is done. */
+.bar {
+  display: block;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line-soft);
+}
+
+.bar > b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.picture {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  color: var(--text-muted);
+}
+
+.picture i {
+  display: block;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 2px;
+  background: var(--line-control);
+}
+
+.picture i:first-child {
+  height: 8px;
+  margin: 0 0 14px;
+  background: var(--text-muted);
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 110px;
+}

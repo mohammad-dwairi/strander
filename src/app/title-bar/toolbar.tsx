@@ -11,7 +11,7 @@ export interface ToolbarProps
     ProjectMenuProps,
     Pick<
       SettingsMenuProps,
-      'workspace' | 'onRenameWorkspace' | 'isOnPage' | 'onProjectSettings' | 'onAccess' | 'onKeymap'
+      'workspace' | 'onRenameWorkspace' | 'isOnPage' | 'onArrangePage' | 'onProjectSettings' | 'onAccess' | 'onKeymap'
     > {
   /** The way to Home, and the workspace that the window is in. */
   readonly place: ReactNode
@@ -36,6 +36,7 @@ export const Toolbar: FC<ToolbarProps> = ({
   workspace,
   onRenameWorkspace,
   isOnPage,
+  onArrangePage,
   onSearch,
   onProjectSettings,
   onAccess,
@@ -71,6 +72,7 @@ export const Toolbar: FC<ToolbarProps> = ({
         workspace={workspace}
         onRenameWorkspace={onRenameWorkspace}
         isOnPage={isOnPage}
+        onArrangePage={onArrangePage}
         project={project}
         isOpen={isSettingsOpen}
         onOpenChange={onSettingsOpen}

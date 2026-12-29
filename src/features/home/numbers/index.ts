@@ -1,2 +1,3 @@
-export { ActivityTiles } from './activity-tiles'
-export { Numbers } from './numbers'
+export { Activity } from './activity'
+export { Finished } from './finished'
+export { Sprints } from './sprints'

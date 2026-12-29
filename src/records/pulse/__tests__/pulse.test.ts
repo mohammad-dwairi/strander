@@ -31,6 +31,7 @@ describe('what is left of a sprint', () => {
     number: 4,
     days: { first: '2026-12-21', last: '2026-12-24' },
     tickets: 4,
+    underWay: [],
     finished: [{ at: null }, { at: new Date(2026, 11, 22, 23, 30).toISOString() }]
   }
 

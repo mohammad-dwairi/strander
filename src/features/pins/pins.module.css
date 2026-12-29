@@ -35,24 +35,10 @@
   background: var(--bg-button-hover);
 }
 
-.words {
+.title {
   min-width: 0;
-}
-
-.title,
-.place {
-  display: block;
   overflow: hidden;
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.title {
-  color: var(--text-strong);
-}
-
-.place {
-  margin-top: 1px;
-  color: var(--text-muted);
-  font-size: 12px;
 }
