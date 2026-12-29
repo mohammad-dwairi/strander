@@ -1,11 +1,11 @@
 ---
 paths:
   - "src/features/{workspaces,home,activity,announcements,pins,projects}/**"
-  - "src/records/{workspace,project,activity,announcement,pin}/**"
+  - "src/records/{workspace,project,pulse,activity,announcement,pin}/**"
   - "src/app/title-bar/**"
   - "src/app/frame/ways/**"
   - "crates/core/src/records/{places,home}/**"
-  - "crates/core/src/records/across/activity/**"
+  - "crates/core/src/records/across/{activity,pulse}/**"
   - "src-tauri/src/commands/{workspace,home}/**"
 ---
 
@@ -13,7 +13,7 @@ paths:
 
 - **A workspace is a tenant.** Every other record is in exactly one, and is reached only through the id of its workspace:
   a record of another workspace is not found. A project has a home page, and so has the workspace itself. From one launch to the
-  next the page keeps the widths of the panels and whether the contents and Activity are shown, and of records their ids
+  next the page keeps the widths of the panels, whether the contents and Activity are shown and which parts of the page of a workspace are hidden, and of records their ids
   alone: that of the workspace that a window was in, those of the projects that were open last in each, those of all that has a tab, and that of the
   codebase that is open in each project. The id of a file is its way in its codebase.
 - **Personal** is a workspace that everybody has, `Workspace::is_personal`, and that is only theirs. It has documents and
@@ -25,13 +25,20 @@ paths:
   reminder is due. For who knows them, ⌃1 leads Home and ⌃2 to ⌃9 to the workspaces in their order, and the search finds one by its name. Neither asks. A workspace begins with its page, and what is open in it stays so while the person is in another one, until they quit.
 - **A window of a workspace** is for that one alone, `isAlone`: it has no icon of Home and never shows another workspace. What leads elsewhere from it, such as those keys or a new scratch, leads to the window that
   has it, or opens one. The page tells the core whom its window is for, `note_window`, and `find_window` goes to one. `app/frame/ways/workspace-ways.ts` has all ways between workspaces.
-- **The page of a workspace**, `features/home/`, stays calm: one column. That of Personal is Home, to start a day with. It has the day, what
-  is pinned, a line to write down what comes to mind, the other workspaces, the reminders, the three items that were worked on last, and every
-  project in a list that scrolls by itself, the one opened last first. In any other workspace its name stands at the top, then the announcements, what is
-  pinned, the last three items and the projects. A part with nothing in it is not drawn, and neither
+- **The page of a workspace**, `features/home/`, stays calm. That of Personal is Home, `personal-page.tsx`, to start a day with, in one column. It has the day, what
+  is pinned, a line to write down what comes to mind, the other workspaces, the reminders, the three items that were worked on last, the activity, and every
+  project in a list that scrolls by itself, the one opened last first. Any other workspace has `workspace-page.tsx`, which is livelier: its name and the announcements on a cover, the six projects that were opened last
+  as cards, what is pinned, what needs the person, how the work goes in tiles and charts, and the last three items. A part with nothing in it is not drawn, and neither
   are the tabs: the page of a workspace has nothing to do with them, and what is open stays open meanwhile. At its left the contents, under the name of the
   workspace, have what is in no project. At its right Activity has the items that were changed last in the whole workspace.
   Both can be hidden. Never add a count, a card or a control that repeats one of the bars.
+- **The person hides what they do not want** of that page, in the menu of the gear while it is on screen, "Shown on this page". `records/workspace/parts/` lists the parts and keeps the hidden ones for each
+  workspace on this Mac. A new part goes in there. What Home is for, the line to write in, the workspaces and the reminders, always stays, and nothing can be moved.
+- **How the work goes** is counted by the core out of what is kept anyway, `records/across/pulse/`, and nobody writes it: what was done on each day of the last 13 weeks, the tickets that were finished, the
+  running sprints, how far each project is, and what is late. The page says when each day began, so a day is that of the Mac. Changes are kept for 90 days, so nothing goes further back. What was taken back does not
+  count. The person and AI apps are told apart, and never by colour alone. It is for the person to see how things stand and never to compare people: add no goal, streak or ranking.
+- **What needs the person** on the page of a workspace is what an AI app asks there and the tickets whose day has come. A press leads to it. Everything else that happened is in Activity alone.
+- **The cable on the cover** has a strand for each card of the first row, in the colour of its project. It is decoration like that of a document, and is there only where three cards stand beside each other.
 - **A new project is made in the workspace**, never from inside a project: from Home, or from the page with all projects. The
   "+" of the contents, which ⌘N opens too, offers what can be created in what is open. Outside of Personal it has that under the name of the
   place, and below it, under "In Home", a scratch and a reminder. The title bar has none.

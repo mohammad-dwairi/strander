@@ -1,0 +1,111 @@
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  outline: none;
+}
+
+@container (width >= 520px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 720px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  outline: none;
+  background: var(--bg-card);
+}
+
+.card[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.card[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.name > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about {
+  display: -webkit-box;
+  margin: 10px 0 14px;
+  overflow: hidden;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.progress {
+  margin-top: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.progress i {
+  display: block;
+  height: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line-soft);
+}
+
+.progress b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.more {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px -8px 0;
+}
+
+.more > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+}
+
+.more > button[data-hovered],
+.more > button[data-focus-visible] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}

@@ -1,29 +1,16 @@
 import type { FC } from 'react'
 
-import { Banner } from '@components/controls'
-import { Pins } from '@features/pins'
 import type { ItemSummary } from '@ipc/types/item-summary'
+import type { LateTicket } from '@ipc/types/late-ticket'
 import type { Pin } from '@ipc/types/pin'
 import type { Project } from '@ipc/types/project'
 import type { RecentItem } from '@ipc/types/recent-item'
 import type { Workspace } from '@ipc/types/workspace'
-import { dayOf, useRecentItems, useReminders } from '@records/reminder'
-import { errorWords } from '@records/words'
-import { usePlaceOf } from '@records/workspace'
-import { Capture, type Captured } from './capture'
-import { Continue } from './continue'
-import styles from './home.module.css'
-import { ProjectList } from './project-list'
-import { Reminders, shownOn, type Sought } from './reminders'
-import { StartHere } from './start-here'
-import { TopOfHome } from './top-of-home'
-import { type WorkspaceActions, Workspaces } from './workspaces'
-
-/** How many items the person can go on with from here. */
-const MOST = 3
-
-/** Whether a list is read and has nothing in it. */
-const isEmpty = (list?: readonly unknown[]) => list?.length === 0
+import type { Captured } from './capture'
+import { PersonalPage } from './personal-page'
+import type { Sought } from './reminders'
+import { WorkspacePage } from './workspace-page'
+import type { WorkspaceActions } from './workspaces'
 
 export interface HomeProps {
   readonly workspace: Workspace
@@ -46,66 +33,12 @@ export interface HomeProps {
   /** Opens a project in another window. */
   readonly onOpenProjectWindow: (id: string) => void
   readonly onCreateProject: () => void
+  readonly onShowAllProjects: () => void
+  /** Shows what AI apps do and ask. */
+  readonly onShowActivity: () => void
+  readonly onOpenTicket: (ticket: LateTicket) => void
 }
 
-/**
- * The home page of a workspace: what is announced and pinned there, what the person worked on last, and the projects.
- * Personal is the one that a person starts the day with: it has the day in place of its name, a line to write down what
- * comes to mind, the ways into the other workspaces, and what they have to think of today. What has nothing to show is not there.
- */
-export const Home: FC<HomeProps> = ({
-  workspace,
-  others,
-  toOthers,
-  now,
-  projects,
-  items,
-  captured,
-  onCapture,
-  sought,
-  onFound,
-  onOpen,
-  onOpenPin,
-  onOpenProject,
-  onOpenProjectWindow,
-  onCreateProject
-}) => {
-  const { id: workspaceId, isPersonal } = workspace
-  const reminders = useReminders(isPersonal ? workspaceId : undefined)
-  const recent = useRecentItems(workspaceId)
-  const placeOf = usePlaceOf(workspaceId, projects)
-  const today = dayOf(now)
-  const shown = shownOn(today, reminders.data ?? [])
-  // The sidebar has the scratches, which are seldom gone on with.
-  const last = (recent.data ?? []).filter(({ item }) => item.kind !== 'scratch').slice(0, MOST)
-  const isNew = isEmpty(recent.data) && (!isPersonal || isEmpty(reminders.data)) && isEmpty(projects)
-  return (
-    <div className={styles.page}>
-      <TopOfHome workspace={workspace} now={now} />
-      <div className={styles.pins}>
-        <Pins workspaceId={workspaceId} projectId={null} projects={projects} onOpen={onOpenPin} />
-      </div>
-      {isPersonal && (
-        <>
-          <Capture workspaceId={workspaceId} today={today} items={items} captured={captured} onCapture={onCapture} />
-          <Workspaces {...toOthers} workspaces={others} />
-        </>
-      )}
-      {isNew && <StartHere workspace={workspace} onCreateProject={onCreateProject} />}
-      {reminders.error && <Banner onRetry={() => void reminders.refetch()}>{errorWords(reminders.error)}</Banner>}
-      {shown.length > 0 && (
-        <Reminders workspaceId={workspaceId} reminders={shown} today={today} sought={sought} onFound={onFound} />
-      )}
-      {recent.error && <Banner onRetry={() => void recent.refetch()}>{errorWords(recent.error)}</Banner>}
-      {last.length > 0 && <Continue items={last} placeOf={placeOf} onOpen={onOpen} />}
-      {projects && !isNew && (
-        <ProjectList
-          projects={projects}
-          onOpen={onOpenProject}
-          onOpenWindow={onOpenProjectWindow}
-          onCreate={onCreateProject}
-        />
-      )}
-    </div>
-  )
-}
+/** The page of a workspace. That of Personal is Home, which a person starts the day with. */
+export const Home: FC<HomeProps> = (props) =>
+  props.workspace.isPersonal ? <PersonalPage {...props} /> : <WorkspacePage {...props} />

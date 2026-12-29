@@ -4,7 +4,7 @@ import { Button } from 'react-aria-components'
 import type { RecentItem } from '@ipc/types/recent-item'
 import styles from './home.module.css'
 
-interface ContinueProps {
+export interface ContinueProps {
   readonly items: readonly RecentItem[]
   readonly placeOf: (item: RecentItem) => string | undefined
   readonly onOpen: (item: RecentItem) => void

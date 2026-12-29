@@ -7,6 +7,8 @@
   /* The window behind the panels, the panels, and what lies over them. */
   --bg-frame: #26272b;
   --bg-panel: #191a1d;
+  /* Behind the name of a workspace, at the top of its page. */
+  --bg-cover: #262d43;
   --bg-raised: #212328;
   --bg-field: #191a1d;
   --bg-tab: #25272c;
@@ -196,6 +198,8 @@
 :root[data-theme='light'] {
   --bg-frame: #e9eaee;
   --bg-panel: #ffffff;
+  /* Behind the name of a workspace, at the top of its page. */
+  --bg-cover: #dee3f1;
   --bg-raised: #f7f8fa;
   --bg-field: #ffffff;
   --bg-tab: #eceef2;

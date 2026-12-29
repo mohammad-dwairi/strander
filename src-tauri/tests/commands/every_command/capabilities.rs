@@ -139,6 +139,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-read-notifications",
         "allow-read-pull-request",
         "allow-read-pull-request-file",
+        "allow-read-pulse",
         "allow-read-review",
         "allow-read-terminal",
         "allow-read-ticket",

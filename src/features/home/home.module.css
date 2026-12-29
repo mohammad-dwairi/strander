@@ -14,22 +14,21 @@
   line-height: 1.2;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 28px;
+/* What is beside each other follows from the width of the page, which can have another side. */
+.wide {
+  container-type: inline-size;
 }
 
-.header .title {
-  min-width: 0;
-  margin-bottom: 0;
-  overflow-wrap: anywhere;
+.below {
+  padding-top: 28px;
 }
 
-.announcements:not(:empty),
 .pins:not(:empty) {
   margin-bottom: 32px;
+}
+
+.below .pins:not(:empty) {
+  margin: 32px 0 0;
 }
 
 .start {
