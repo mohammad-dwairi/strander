@@ -43,7 +43,7 @@ export const useFrameState = (props: FrameProps) => {
   const code = useOpenCode(workspace.id, project?.id)
   const panels = usePanels({ hasProject: project !== undefined, hasGit: code.git.data != null, terminals })
   const tasks = useItemTasks(props, records)
-  const rows = useOpenRows(project?.id ?? workspace.id)
+  const rows = useOpenRows(workspace.id, project?.id)
   return {
     ...props,
     now,
