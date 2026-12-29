@@ -1,0 +1,40 @@
+import { useCallback, useEffect, useState } from 'react'
+
+import type { Shown } from '@ipc/types/shown'
+import { useCreateCodeFiles } from '@records/codebase'
+import { useCreateWritings } from '@records/item'
+import { createTerminals } from '@records/terminal'
+import { useCreateTicketWritings } from '@records/tracker'
+
+export type KeptOfWindow = Omit<ReturnType<typeof useKeptOfWindow>, 'onShow'>
+
+/**
+ * What only this window has and nobody could bring back: what is typed and not saved, and the terminals with the programs
+ * in them. It is kept above every workspace, and above what can fail while it is drawn.
+ */
+export const useKeptOfWindow = () => {
+  const writings = useCreateWritings()
+  const codeFiles = useCreateCodeFiles()
+  const ticketWritings = useCreateTicketWritings()
+  const [terminals] = useState(createTerminals)
+  /** What a notification leads to, until it is in sight. */
+  const [shown, setShown] = useState<Shown>()
+  const onShown = useCallback(() => setShown(undefined), [])
+
+  // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
+  useEffect(() => {
+    const saveAll = () => {
+      writings.saveAll()
+      codeFiles.saveAll()
+      ticketWritings.saveAll()
+    }
+    window.addEventListener('blur', saveAll)
+    window.addEventListener('pagehide', saveAll)
+    return () => {
+      window.removeEventListener('blur', saveAll)
+      window.removeEventListener('pagehide', saveAll)
+    }
+  }, [writings, codeFiles, ticketWritings])
+
+  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow: setShown }
+}
