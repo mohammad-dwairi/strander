@@ -1,6 +1,6 @@
 import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
 import type { LineEnd } from '@ipc/types/line-end'
-import { DiagramBuilder, directionFrom, type Most } from './diagram'
+import { DiagramBuilder, directionFrom, type LineReader, type Most, readLines } from './diagram'
 
 const NAME = '(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)'
 
@@ -60,86 +60,134 @@ export const readClasses = (_header: string, lines: readonly TextLine[], most: M
     }
   }
 
-  for (const { number, text } of lines) {
-    if (open) {
-      if (text === '}') {
-        open = undefined
-      } else {
-        add(open.id, text, number)
-      }
-      continue
+  const readWithinClass: LineReader = ({ number, text }) => {
+    if (!open) {
+      return false
     }
-    if (text === '}' && space !== undefined) {
+    if (text === '}') {
+      open = undefined
+    } else {
+      add(open.id, text, number)
+    }
+    return true
+  }
+
+  const readEndOfSpace: LineReader = ({ text }) => {
+    const isEnd = text === '}' && space !== undefined
+    if (isEnd) {
       space = undefined
-      continue
     }
-    if (/^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text)) {
-      continue
-    }
+    return isEnd
+  }
+
+  const readIgnored: LineReader = ({ text }) => /^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text)
+
+  const readDirection: LineReader = ({ text }) => {
     const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
     if (way) {
       diagram.direction = directionFrom(way) ?? diagram.direction
-      continue
     }
+    return way !== undefined
+  }
+
+  const readSpace: LineReader = ({ text }) => {
     const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? []
-    if (within) {
-      space = `namespace ${within}`
-      diagram.group(space, within)
-      continue
+    if (!within) {
+      return false
     }
+    space = `namespace ${within}`
+    diagram.group(space, within)
+    return true
+  }
+
+  const readNote: LineReader = ({ number, text }) => {
     const [, noted, words] = /^note\s+(?:for\s+(\S+)\s+)?(".*")$/.exec(text) ?? []
-    if (words) {
-      const id = `note ${++notes}`
-      diagram.part(id, { shape: 'note', name: wordsOf(words) }, number)
-      if (noted) {
-        diagram.relate({ from: id, to: named(noted, number), style: 'dashed' }, number)
-      }
-      continue
+    if (!words) {
+      return false
     }
+    const id = `note ${++notes}`
+    diagram.part(id, { shape: 'note', name: wordsOf(words) }, number)
+    if (noted) {
+      diagram.relate({ from: id, to: named(noted, number), style: 'dashed' }, number)
+    }
+    return true
+  }
+
+  const readDeclared: LineReader = ({ number, text }) => {
     const declared = declaration.exec(text)
-    if (declared) {
-      const [, name, label, stereotype, opens, closes] = declared
-      const id = named(name, number)
-      if (label) {
-        diagram.part(id, { name: wordsOf(label) })
-      }
-      if (stereotype) {
-        diagram.part(id, { stereotype: stereotype.trim() })
-      }
-      if (opens && !closes) {
-        open = { id, line: number }
-      }
-      continue
+    if (!declared) {
+      return false
     }
-    const [, stereotype, of] = /^<<(.+?)>>\s*(\S+)$/.exec(text) ?? []
+    const [, name, label, stereotype, opens, closes] = declared
+    const id = named(name, number)
+    if (label) {
+      diagram.part(id, { name: wordsOf(label) })
+    }
     if (stereotype) {
-      diagram.part(named(of, number), { stereotype: stereotype.trim() })
-      continue
+      diagram.part(id, { stereotype: stereotype.trim() })
     }
+    if (opens && !closes) {
+      open = { id, line: number }
+    }
+    return true
+  }
+
+  const readStereotype: LineReader = ({ number, text }) => {
+    const [, stereotype, of] = /^<<(.+?)>>\s*(\S+)$/.exec(text) ?? []
+    if (!stereotype) {
+      return false
+    }
+    diagram.part(named(of, number), { stereotype: stereotype.trim() })
+    return true
+  }
+
+  const readRelation: LineReader = ({ number, text }) => {
     const related = relation.exec(text)
-    if (related) {
-      const [, from, fromLabel, left, line, right, toLabel, to, label] = related
-      diagram.relate(
-        {
-          from: named(from, number),
-          to: named(to, number),
-          fromEnd: endOf(left),
-          toEnd: endOf(right),
-          style: line === '..' ? 'dashed' : 'solid',
-          label: wordsOf(label ?? ''),
-          fromLabel,
-          toLabel
-        },
-        number
-      )
-      continue
+    if (!related) {
+      return false
     }
+    const [, from, fromLabel, left, line, right, toLabel, to, label] = related
+    diagram.relate(
+      {
+        from: named(from, number),
+        to: named(to, number),
+        fromEnd: endOf(left),
+        toEnd: endOf(right),
+        style: line === '..' ? 'dashed' : 'solid',
+        label: wordsOf(label ?? ''),
+        fromLabel,
+        toLabel
+      },
+      number
+    )
+    return true
+  }
+
+  const readMember: LineReader = ({ number, text }) => {
     const [, owner, row] = member.exec(text) ?? []
     if (!owner) {
-      throw new DiagramError(number, `“${text.slice(0, 40)}” is no class, no row of one and no relation.`)
+      return false
     }
     add(named(owner, number), row, number)
+    return true
   }
+
+  readLines(
+    lines,
+    [
+      readWithinClass,
+      readEndOfSpace,
+      readIgnored,
+      readDirection,
+      readSpace,
+      readNote,
+      readDeclared,
+      readStereotype,
+      readRelation,
+      readMember
+    ],
+    'no class, no row of one and no relation.'
+  )
   if (open) {
     throw new DiagramError(open.line, `the class “${open.id}” has no “}”.`)
   }

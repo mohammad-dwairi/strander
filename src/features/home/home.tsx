@@ -1,25 +1,28 @@
 import type { FC } from 'react'
-import { Button } from 'react-aria-components'
 
 import { Banner } from '@components/controls'
-import { Announcements } from '@features/announcements'
 import { Pins } from '@features/pins'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Pin } from '@ipc/types/pin'
 import type { Project } from '@ipc/types/project'
 import type { RecentItem } from '@ipc/types/recent-item'
 import type { Workspace } from '@ipc/types/workspace'
-import { Mark } from '@records/project'
 import { dayOf, useRecentItems, useReminders } from '@records/reminder'
-import { dayWords, errorWords } from '@records/words'
+import { errorWords } from '@records/words'
 import { usePlaceOf } from '@records/workspace'
 import { Capture, type Captured } from './capture'
+import { Continue } from './continue'
 import styles from './home.module.css'
 import { ProjectList } from './project-list'
 import { Reminders, shownOn, type Sought } from './reminders'
+import { StartHere } from './start-here'
+import { TopOfHome } from './top-of-home'
 
 /** How many items the person can go on with from here. */
 const MOST = 3
+
+/** Whether a list is read and has nothing in it. */
+const isEmpty = (list?: readonly unknown[]) => list?.length === 0
 
 export interface HomeProps {
   readonly workspace: Workspace
@@ -61,7 +64,7 @@ export const Home: FC<HomeProps> = ({
   onOpenProjectWindow,
   onCreateProject
 }) => {
-  const { id: workspaceId, name, isPersonal } = workspace
+  const { id: workspaceId, isPersonal } = workspace
   const reminders = useReminders(isPersonal ? workspaceId : undefined)
   const recent = useRecentItems(workspaceId)
   const placeOf = usePlaceOf(workspaceId, projects)
@@ -69,58 +72,23 @@ export const Home: FC<HomeProps> = ({
   const shown = shownOn(today, reminders.data ?? [])
   // The sidebar has the scratches, which are seldom gone on with.
   const last = (recent.data ?? []).filter(({ item }) => item.kind !== 'scratch').slice(0, MOST)
-  const isNew = recent.data?.length === 0 && (!isPersonal || reminders.data?.length === 0) && projects?.length === 0
+  const isNew = isEmpty(recent.data) && (!isPersonal || isEmpty(reminders.data)) && isEmpty(projects)
   return (
     <div className={styles.page}>
-      {isPersonal ? (
-        <h1 className={styles.title}>{dayWords(now)}</h1>
-      ) : (
-        <>
-          <header className={styles.header}>
-            <Mark name={name} size="large" />
-            <h1 className={`selectable ${styles.title}`}>{name}</h1>
-          </header>
-          <div className={styles.announcements}>
-            <Announcements workspaceId={workspaceId} projectId={null} now={now} />
-          </div>
-        </>
-      )}
+      <TopOfHome workspace={workspace} now={now} />
       <div className={styles.pins}>
         <Pins workspaceId={workspaceId} projectId={null} projects={projects} onOpen={onOpenPin} />
       </div>
       {isPersonal && (
         <Capture workspaceId={workspaceId} today={today} items={items} captured={captured} onCapture={onCapture} />
       )}
-      {isNew && (
-        <p className={styles.start}>
-          {isPersonal
-            ? 'This is Personal, your own workspace. What you need to do today and what you worked on last will be here.'
-            : `Nothing is in ${name} yet. What you worked on last will be here.`}{' '}
-          <Button className={styles.link} onPress={onCreateProject}>
-            Create your first project
-          </Button>
-        </p>
-      )}
+      {isNew && <StartHere workspace={workspace} onCreateProject={onCreateProject} />}
       {reminders.error && <Banner onRetry={() => void reminders.refetch()}>{errorWords(reminders.error)}</Banner>}
       {shown.length > 0 && (
         <Reminders workspaceId={workspaceId} reminders={shown} today={today} sought={sought} onFound={onFound} />
       )}
       {recent.error && <Banner onRetry={() => void recent.refetch()}>{errorWords(recent.error)}</Banner>}
-      {last.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.label}>Continue</h2>
-          <ul aria-label="Continue" className={styles.list}>
-            {last.map((one) => (
-              <li key={one.item.id}>
-                <Button className={styles.row} onPress={() => onOpen(one)}>
-                  <span className={styles.name}>{one.item.title}</span>
-                  <span className={styles.place}>{placeOf(one)}</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {last.length > 0 && <Continue items={last} placeOf={placeOf} onOpen={onOpen} />}
       {projects && !isNew && (
         <ProjectList
           projects={projects}

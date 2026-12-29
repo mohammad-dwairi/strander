@@ -6,12 +6,13 @@ import type { FoundRecord } from '@ipc/types/found-record'
 import type { TrackerAt } from '@ipc/types/tracker-at'
 import { KindIcon, type Writings } from '@records/item'
 import { useLookedUp } from '@records/lookup'
-import { Mark, useProjects } from '@records/project'
+import { useProjects } from '@records/project'
 import { KindMark } from '@records/tracker'
 import { errorWords } from '@records/words'
-import { useWorkspaceName } from '@records/workspace'
+import { usePlaceOf } from '@records/workspace'
 import styles from '../live.module.css'
 import { Nothing, Part, type PartProps } from '../part'
+import { LiveProject } from './live-project'
 import { LiveTicket } from './live-ticket'
 import { LiveTracker } from './live-tracker'
 
@@ -32,7 +33,7 @@ export interface LiveRecordProps {
 export const LiveRecord: FC<LiveRecordProps> = ({ workspaceId, projectId, id, href, words, writings, onOpen }) => {
   const { data: record, error } = useLookedUp({ workspaceId, id })
   const projects = useProjects(workspaceId)
-  const workspaceName = useWorkspaceName(workspaceId)
+  const placeOf = usePlaceOf(workspaceId, projects.data)
   if (error) {
     return <Nothing words={words}>{errorWords(error)}</Nothing>
   }
@@ -42,32 +43,18 @@ export const LiveRecord: FC<LiveRecordProps> = ({ workspaceId, projectId, id, hr
   if (record === null) {
     return <Nothing words={words}>This is not in the workspace any more.</Nothing>
   }
-  const { what, title } = record
+  const { what } = record
+  // Where it is says something only when that is somewhere else.
+  const isElsewhere = what.type !== 'project' && record.projectId !== projectId
   const at = {
     ...record,
     workspaceId,
     onOpen: () => onOpen(record),
-    // Where it is says something only when that is somewhere else.
-    fact:
-      what.type !== 'project' && record.projectId !== projectId
-        ? record.projectId
-          ? projects.data?.find((one) => one.id === record.projectId)?.details.name
-          : workspaceName
-        : undefined
+    fact: isElsewhere ? placeOf(record) : undefined
   }
   switch (what.type) {
-    case 'project': {
-      const project = projects.data?.find((one) => one.id === id)
-      return (
-        <Part
-          {...at}
-          knot={`mark-${project?.colour ?? 'workspace'}`}
-          icon={<Mark name={project?.details.name ?? title} colour={project?.colour} size="small" />}
-        >
-          {project?.details.description && <p className={styles.words}>{project.details.description}</p>}
-        </Part>
-      )
-    }
+    case 'project':
+      return <LiveProject {...at} project={projects.data?.find((one) => one.id === id)} />
     case 'tracker':
       return <LiveTracker {...at} href={href} tracker={{ workspaceId, projectId: record.projectId!, id }} />
     case 'ticket':

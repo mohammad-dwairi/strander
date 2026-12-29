@@ -1,33 +1,19 @@
-import { type FC, type ReactNode, useState } from 'react'
+import { type FC, useState } from 'react'
 
-import { Icon } from '@components/controls'
-import {
-  type ChosenLink,
-  fileAddress,
-  nameOfFile,
-  recordAddress,
-  type RecordKind,
-  typedAddress,
-  webAddress
-} from '@components/links'
+import { type ChosenLink, typedAddress, webAddress } from '@components/links'
 import { PickDialog } from '@components/lists'
 import type { Codebase } from '@ipc/types/codebase'
+import type { CommandError } from '@ipc/types/command-error'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { codebaseName, FileIcon, nameOf } from '@records/codebase'
-import { KindIcon, useItems } from '@records/item'
 import { useProjects } from '@records/project'
-import { useFoundFiles, useFoundRecords } from '@records/search'
-import { TrackerIcon, useTrackers } from '@records/tracker'
 import { errorWords } from '@records/words'
 import { useWorkspaceName } from '@records/workspace'
-import { iconOf } from '../results'
-
-/** How many files are listed. More letters find the others. */
-const FILES = 50
-
-/** How many items are offered before anything is typed. */
-const RECENT = 6
+import { fileRows } from './file-rows'
+import { noLinkRow, webRow } from './own-rows'
+import { recordRows } from './record-rows'
+import { useNear } from './use-near'
+import { useSought } from './use-sought'
 
 export interface LinkPickerProps {
   /** The item that the link is in. */
@@ -40,23 +26,15 @@ export interface LinkPickerProps {
   readonly onClose: () => void
 }
 
-interface Row extends ChosenLink {
-  readonly id: string
-  readonly name: string
-  readonly note?: string
-  readonly icon: ReactNode
+const nothingWords = (sought: string, isLooking: boolean, error?: CommandError | null) => {
+  if (error) {
+    return errorWords(error)
+  }
+  if (isLooking) {
+    return 'Looking…'
+  }
+  return sought ? 'Nothing has that.' : 'Type a name or paste an address.'
 }
-
-/** What a record is called in a text. A ticket is known by its name, as in `PAY-12`. */
-export const nameOfRecord = ({ what, title }: FoundRecord) => (what.type === 'ticket' ? what.name : title)
-
-const rowOf = (kind: RecordKind, id: string, words: string, icon: ReactNode): Row => ({
-  id,
-  name: words,
-  words,
-  icon,
-  href: recordAddress({ kind, id })
-})
 
 /**
  * Finds what a text is to link to: everything that was written in the workspace, what is in the project of the item
@@ -67,15 +45,7 @@ export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick
   const before = webAddress(href) ? href! : ''
   const [typed, setTyped] = useState(before)
   const sought = typed.trim()
-  // Nothing in Strander is called like an address with its scheme.
-  const isAddress = /^(https?:\/\/|www\.)/i.test(sought)
-  const looked = isAddress ? '' : sought
-  const records = useFoundRecords({ workspaceId, projectId: null }, looked || undefined)
-  const files = useFoundFiles(
-    { workspaceId, projectId: projectId ?? '' },
-    codebases,
-    codebases.length > 0 ? looked : ''
-  )
+  const { isAddress, records, files, isLooking, error } = useSought(place, codebases, sought)
   const near = useNear(place)
   const projects = useProjects(workspaceId)
   const workspaceName = useWorkspaceName(workspaceId)
@@ -86,80 +56,17 @@ export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick
     }
     return record.projectId ? projects.data?.find(({ id }) => id === record.projectId)?.details.name : workspaceName
   }
-  const { projects: found, items, tickets } = (looked && records.data) || {}
-  const all = [found, items, tickets].flatMap((group) => group?.records ?? []).filter(({ id }) => id !== place.id)
-  const isNear = (record: FoundRecord) => record.projectId === projectId
-  const ofRecords = [...all.filter(isNear), ...all.filter((record) => !isNear(record))].map((record): Row => {
-    const { id, what, title } = record
-    const words = nameOfRecord(record)
-    return {
-      ...rowOf(what.type, id, words, iconOf(what)),
-      name: what.type === 'ticket' ? `${words} ${title}` : title,
-      note: placeOf(record)
-    }
-  })
-  const ofFiles = ((looked && files.data) || []).slice(0, FILES).map(({ codebase, path }): Row => {
-    const file = `${codebaseName(codebase)}/${path}`
-    // Which codebase it is in is worth a word only where there are several.
-    const way = codebases.length > 1 ? file : path
-    return {
-      id: `${codebase.id}/${path}`,
-      name: nameOf(path),
-      words: nameOfFile(file),
-      note: way.slice(0, Math.max(0, way.lastIndexOf('/'))),
-      icon: <FileIcon name={nameOf(path)} />,
-      href: fileAddress(file)
-    }
-  })
   const address = typedAddress(sought)
-  const web: Row[] = address
-    ? [
-        {
-          id: 'web',
-          name: address,
-          words: address,
-          note: 'Web address',
-          icon: <Icon name="link" />,
-          href: address
-        }
-      ]
-    : []
-  const none: Row[] =
-    href && sought === before
-      ? [
-          {
-            id: 'none',
-            name: 'Remove the link',
-            words: '',
-            icon: <Icon name="link-off" />,
-            href: ''
-          }
-        ]
-      : []
+  const web = address ? [webRow(address)] : []
   const rows = [
     ...(isAddress ? web : []),
     ...(sought ? [] : near),
-    ...ofRecords,
-    ...ofFiles,
+    ...recordRows(records, projectId, placeOf),
+    ...fileRows(files, codebases.length > 1),
     // `shop.com` can be a file too, and is an address when nothing has that name.
     ...(isAddress ? [] : web),
-    ...none
+    ...(href && sought === before ? [noLinkRow] : [])
   ]
-  const isLooking =
-    looked !== '' &&
-    [records, ...(codebases.length > 0 ? [files] : [])].some(
-      ({ data, error, isPlaceholderData }) => !error && (data === undefined || isPlaceholderData)
-    )
-  const nothing = () => {
-    const error = records.error ?? files.error
-    if (error) {
-      return errorWords(error)
-    }
-    if (isLooking) {
-      return 'Looking…'
-    }
-    return sought ? 'Nothing has that.' : 'Type a name or paste an address.'
-  }
   return (
     <PickDialog
       title={href ? 'Change the link' : 'Link to'}
@@ -168,7 +75,7 @@ export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick
       rows={rows}
       isLooking={isLooking}
       onType={setTyped}
-      noMatch={nothing()}
+      noMatch={nothingWords(sought, isLooking, error)}
       onPick={(id) => {
         const { href, words } = rows.find((row) => row.id === id)!
         onPick({ href, words })
@@ -176,18 +83,4 @@ export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick
       onClose={onClose}
     />
   )
-}
-
-/** What is beside the item and is most likely meant: its trackers, and the items that were changed last. */
-const useNear = ({ workspaceId, projectId, id }: ItemOfPlace) => {
-  const trackers = useTrackers(workspaceId, projectId ?? undefined)
-  const items = useItems(workspaceId, projectId)
-  return [
-    ...(trackers.data ?? []).map(({ tracker: { id, details } }) => rowOf('tracker', id, details.name, <TrackerIcon />)),
-    ...(items.data ?? [])
-      .filter((item) => item.id !== id)
-      .sort((one, other) => other.updatedAt.localeCompare(one.updatedAt))
-      .slice(0, RECENT)
-      .map(({ id, title, kind }) => rowOf('item', id, title, <KindIcon kind={kind} />))
-  ]
 }

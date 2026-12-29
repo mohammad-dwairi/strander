@@ -79,6 +79,17 @@ export const createReader = (
     editor.goTo(place)
   }
 
+  /** The disk has a file as it was, so what stood in the way of it is over. */
+  const passOver = (id: string, { error, isUnsaved }: OpenFile) => {
+    if (!error || !passing.includes(error.code)) {
+      return
+    }
+    update(id, { error: undefined })
+    if (isUnsaved) {
+      void save(id)
+    }
+  }
+
   /** Reads a file again, unless a save is under way, which would make what is read old. */
   const check = async (id: string) => {
     const before = get(id)
@@ -95,13 +106,7 @@ export const createReader = (
         return
       }
       if (!read) {
-        // The file is back as it was, so what stood in the way is over.
-        if (file.error && passing.includes(file.error.code)) {
-          update(id, { error: undefined })
-          if (file.isUnsaved) {
-            void save(id)
-          }
-        }
+        passOver(id, file)
       } else if (file.isUnsaved) {
         update(id, { error: changed })
       } else {

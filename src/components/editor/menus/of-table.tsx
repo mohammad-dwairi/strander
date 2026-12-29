@@ -3,7 +3,6 @@ import type { EditorView } from 'prosemirror-view'
 import { type FC, useLayoutEffect, useRef } from 'react'
 
 import { Icon, IconButton, type IconName, Menu, MenuItem, MenuLine } from '@components/controls'
-import type { TableLook } from '@components/markdown'
 import styles from '../editor.module.css'
 import {
   addColumn,
@@ -18,6 +17,10 @@ import {
 } from '../table'
 import { focusText, scaleOf } from '../view'
 import { ShowAs } from './show-as'
+
+/** Whether the column of the cell is an option of a comparison that has a name. */
+const isOption = ({ table, column }: CellPlace) =>
+  table.attrs.look === 'comparison' && column > 0 && table.child(0).child(column).childCount > 0
 
 interface OfTableProps {
   readonly view: EditorView
@@ -55,7 +58,6 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
 
   const { table, row, column } = place
   const width = table.child(0).childCount
-  const look = table.attrs.look as TableLook | null
   const isTop = view.state.doc.nodeAt(place.at) === table && view.state.doc.resolve(place.at).depth === 0
   const run = (command: Command) => {
     command(view.state, view.dispatch)
@@ -71,11 +73,9 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
         trigger={<IconButton label="Table options" icon="more" />}
       >
         {isTop && <ShowAs place={place} run={run} />}
-        {look === 'comparison' &&
-          column > 0 &&
-          table.child(0).child(column).childCount > 0 &&
+        {isOption(place) &&
           item(column === chosenIn(table) ? 'Take back this choice' : 'Choose this option', 'check', chooseColumn)}
-        {(isTop || look) && <MenuLine />}
+        {(isTop || table.attrs.look) && <MenuLine />}
         {row > 0 && item('Add row above', 'up', addRow(0))}
         {item('Add row below', 'down', addRow(1))}
         {item('Add column before', 'left', addColumn(0))}

@@ -1,14 +1,13 @@
 import { type FC, type ReactNode, useState } from 'react'
 import { v7 as newId } from 'uuid'
 
-import { Banner, Button } from '@components/controls'
+import { Banner } from '@components/controls'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
 import type { LinkedPulls } from '@records/pull-request'
 import { dayOf } from '@records/reminder'
 import {
-  found,
   isBoard,
   type TicketTask,
   type TrackerView,
@@ -20,8 +19,8 @@ import {
 } from '@records/tracker'
 import { errorWords } from '@records/words'
 import { BacklogView } from '../backlog'
-import { BoardView } from '../board'
-import { SprintBar } from './sprint-bar'
+import { NoSprint } from './no-sprint'
+import { ShownBoard } from './shown-board'
 import { startOf } from './start-of'
 import { type Ask, TrackerDialogs } from './tracker-dialogs'
 import { TrackerHeader } from './tracker-header'
@@ -99,13 +98,7 @@ export const TrackerPage: FC<TrackerPageProps> = ({
     onOpenTab,
     onDelete
   }
-  const onBoard = found(
-    work,
-    usesSprints ? work.work.filter(({ sprintId }) => running && sprintId === running.id) : work.work,
-    view.find
-  )
   const hasBoard = !usesSprints || running !== undefined
-  const isNothingFound = view.find.trim() !== '' && onBoard.length === 0
 
   return (
     <div className={styles.page}>
@@ -139,37 +132,17 @@ export const TrackerPage: FC<TrackerPageProps> = ({
           <Banner>{errorWords(error)}</Banner>
         </div>
       )}
-      {showsBoard && usesSprints && running && (
-        <SprintBar
-          sprint={running}
-          work={work}
-          today={today}
-          onFinish={() => setAsk({ do: 'finish', sprint: running })}
-        />
-      )}
-      {showsBoard && !hasBoard && (
-        <div className={styles.none}>
-          <h2>No sprint is running</h2>
-          <p>Plan one in the backlog and start it. Its items then stand here.</p>
-          <Button onPress={() => show('lists')}>Open the backlog</Button>
-        </div>
-      )}
-      {showsBoard && hasBoard && isNothingFound && (
-        <p role="status" className={styles.none}>
-          Nothing here has these words.
-        </p>
-      )}
-      {showsBoard && hasBoard && !isNothingFound && (
-        <BoardView
+      {showsBoard && !hasBoard && <NoSprint onOpenBacklog={() => show('lists')} />}
+      {showsBoard && hasBoard && (
+        <ShownBoard
           {...shared}
-          tickets={onBoard}
+          view={view}
+          onView={onView}
           pulls={pulls}
-          lanes={view.lanes}
-          closed={view.closed}
-          onClosed={(closed) => onView({ closed })}
           isRenaming={isRenaming}
           onRenamed={() => setRenaming(false)}
           onRename={(id, name) => rename.mutate({ tracker: at, id, name })}
+          onFinish={(sprint) => setAsk({ do: 'finish', sprint })}
         />
       )}
       {!showsBoard && (

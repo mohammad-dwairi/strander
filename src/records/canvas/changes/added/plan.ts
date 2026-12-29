@@ -1,7 +1,7 @@
 import type { Canvas } from '@ipc/types/canvas'
 import type { NewPart } from '@ipc/types/new-part'
 import { ChangeError } from '../change-error'
-import { nodeOf } from '../nodes'
+import { nodeOf } from '../new-node'
 
 /** Finds out what new parts belong to, by the keys that they were named with, and refuses what makes no sense. */
 export const planOf = (canvas: Canvas, parts: readonly NewPart[], newId: () => string) => {

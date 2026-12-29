@@ -16,8 +16,9 @@ export const useNewPullRequest = (
   const { link } = useLinkPullRequest(codebase)
   const is = start.data
   const said = is?.is === 'ready' ? is : undefined
-  const title = draft.title ?? said?.title ?? ''
-  const text = draft.text ?? said?.text ?? ''
+  const proposed = said ?? { title: '', text: '' }
+  const title = draft.title ?? proposed.title
+  const text = draft.text ?? proposed.text
   const tickets = useTicketRows(codebase, [branch ?? '', title, text])
   const ticket = draft.ticket === undefined ? tickets.named : (draft.ticket ?? undefined)
   const change = (change: PullRequestDraft) => onDraft({ ...draft, ...change })
@@ -42,5 +43,20 @@ export const useNewPullRequest = (
     return number
   }
 
-  return { start, said, title, text, tickets, ticket, create, link, change, submit }
+  return {
+    start,
+    said,
+    title,
+    text,
+    tickets,
+    ticket,
+    change,
+    submit,
+    /** The number that it got, once it is there. */
+    made: create.data?.number,
+    isSending: create.isPending || link.isPending,
+    // Once it is there, nothing is left of the doubt.
+    error: is?.is === 'open' ? null : create.error,
+    linkError: link.error
+  }
 }

@@ -1,10 +1,11 @@
 import type { Listed } from '@app/contents'
 import { useAgentSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
+import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
 import { projectKinds } from '@records/item'
 import type { FrameState } from '../state'
 import { isGone } from './is-gone'
-import { sidesOf } from './sides-of'
+import { type PageSide, sidesOf } from './sides-of'
 import { tabOf } from './tab-of'
 
 /** What the trackers, the pull requests and the apps ask of the window. */
@@ -13,6 +14,28 @@ export interface OnScreenOptions {
   readonly onOpenElsewhere: (id?: string, projectId?: string) => void
   readonly onClose: (ids: readonly string[]) => void
 }
+
+/** What AI apps are told is on screen. */
+const toldOf = (
+  { item, tracker, file, pull }: PageSide,
+  codebaseId: string | undefined,
+  lines: ReturnType<typeof useChosenLines>
+): Pick<OpenNow, 'recordId' | 'codebaseId' | 'file' | 'pullRequest'> => ({
+  recordId: item?.id ?? tracker.recordId ?? null,
+  codebaseId: codebaseId ?? null,
+  file:
+    file && !file.commit && file.codebaseId === codebaseId
+      ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
+      : null,
+  pullRequest: pull.open ?? null
+})
+
+/** What nobody can create while the list it goes into cannot be read: the core would refuse it too. */
+const blockedBy = ({ items, ofPersonal, projects }: FrameState['records']): readonly Listed[] => [
+  ...(items.data ? [] : projectKinds),
+  ...(ofPersonal.data ? [] : (['scratch'] as const)),
+  ...(projects.data ? [] : (['project'] as const))
+]
 
 export type OnScreen = ReturnType<typeof useOnScreen>
 
@@ -55,32 +78,17 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
   places.forget((stop) => isGone(stop, records, code, trackers))
   const sides = sidesOf({ places, records, code, trackers, pulls })
   const { used, isOwnHome, detailed } = sides
-  const { file } = used
-  const lines = useChosenLines(codeFiles, file ? places.itemId : undefined)
+  const lines = useChosenLines(codeFiles, used.file && places.itemId)
   const agents = useAgentSpace({
     workspaceId: workspace.id,
     projectId: project?.id,
     projects: projects.data,
     now,
-    open: {
-      recordId: used.item?.id ?? used.tracker.recordId ?? null,
-      codebaseId: codebase?.id ?? null,
-      file:
-        file && !file.commit && file.codebaseId === codebase?.id
-          ? { path: file.path, lines: lines ? [lines[0], lines[1]] : null }
-          : null,
-      pullRequest: used.pull.open ?? null
-    },
+    open: toldOf(used, codebase?.id, lines),
     isShown: isOwnHome ? panels.isActivityShown : panels.isWorkShown,
     onShow: (isShown) => panels.showActivity(isOwnHome, isShown),
     onOpen: onOpenElsewhere
   })
-  // Nothing is created while the list it goes into cannot be read: the core would refuse it too.
-  const blocked: readonly Listed[] = [
-    ...(records.items.data ? [] : projectKinds),
-    ...(records.ofPersonal.data ? [] : (['scratch'] as const)),
-    ...(projects.data ? [] : (['project'] as const))
-  ]
   return {
     trackers,
     pulls,
@@ -92,6 +100,6 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, agents }),
     areDetailsShown: detailed !== undefined && panels.isDetailsShown && !panels.isWorkShown,
     /** What nobody can create now. */
-    blocked
+    blocked: blockedBy(records)
   }
 }

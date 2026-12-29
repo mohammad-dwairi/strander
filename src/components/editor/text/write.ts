@@ -9,6 +9,31 @@ import { isNothing, options } from './write-words'
 
 const isSame = (one?: Node, other?: Node) => one === other || (!!one && !!other && one.eq(other))
 
+/** A block that was written, with what it was read from when it is written as it was. */
+interface Written {
+  readonly node: Node
+  readonly text: string
+  readonly origin?: Origin
+}
+
+/** Whether a block stands behind the one that it stood behind when it was read. */
+const doesFollow = (node: Node, before?: Written) => !!before?.origin && isSame(before.origin.next, node)
+
+/** The sign of the list before, when a list with the same sign would become one with it. */
+const signBefore = (node: Node, before?: Written) =>
+  isOneList(before?.node, node) ? bulletOf(listIn(before!.text)) : undefined
+
+/** Whether a block can be written as it was read, between those that stand beside it by now. */
+const canStay = (node: Node, origin: Origin, before?: Written, next?: Node) => {
+  const follows = doesFollow(node, before)
+  const isBetweenTheSame = (follows || !before) && (!next || isSame(origin.next, next))
+  if (!isBetweenTheSame && !isFree(node, origin)) {
+    return false
+  }
+  const sign = signBefore(node, before)
+  return follows || !sign || bulletOf(origin.source) !== sign
+}
+
 /**
  * Writes what is in the editor as Markdown. A block that nobody changed is written as it was, and a new one always in
  * the same signs.
@@ -55,25 +80,18 @@ export const createWriter = (origins: ReadonlyMap<Node, Origin>) => {
   return (doc: Node): string => {
     const blocks = doc.content.content.filter((node) => !isNothing(node))
     let written = ''
-    let before: { node: Node; text: string; origin?: Origin } | undefined
+    let before: Written | undefined
     blocks.forEach((node, place) => {
       const next = blocks[place + 1]
-      const origin = originOf(node)
-      const follows = !!before?.origin && isSame(before.origin.next, node)
-      const signBefore = isOneList(before?.node, node) ? bulletOf(listIn(before!.text)) : undefined
-      const isFollowed = !next || isSame(origin?.next, next)
-      const canStay =
-        origin &&
-        (isFree(node, origin) || ((follows || !before) && isFollowed)) &&
-        (follows || !signBefore || bulletOf(origin.source) !== signBefore)
+      const read = originOf(node)
+      const origin = read && canStay(node, read, before, next) ? read : undefined
       const nextOrigin = next && isList(next) ? originOf(next) : undefined
-      const text = canStay ? origin.source : make(node, signBefore, bulletOf(nextOrigin?.source))
-      const isAsBefore = follows && canStay && before?.origin
+      const text = origin ? origin.source : make(node, signBefore(node, before), bulletOf(nextOrigin?.source))
       if (before) {
-        written += isAsBefore ? before.origin!.gap || '\n\n' : '\n\n'
+        written += (origin && doesFollow(node, before) && before.origin!.gap) || '\n\n'
       }
       written += text
-      before = { node, text, origin: canStay ? origin : undefined }
+      before = { node, text, origin }
     })
     return written
   }

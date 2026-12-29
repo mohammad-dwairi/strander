@@ -34,6 +34,24 @@ export interface Followed {
   readonly lines: readonly ShownLine[]
 }
 
+/** Where the part of a text from `start` to `end` begins and ends once the text was changed. */
+const movedBy = (changes: ReturnType<typeof exactly>, start: number, end: number) => {
+  let moved = 0
+  let first: number | undefined
+  let behind: number | undefined
+  for (const { fromA, toA, fromB, toB } of changes) {
+    // What was put right before the first line, or behind the last one, is not one of them.
+    if (first === undefined && start < toA) {
+      first = start < fromA ? start + moved : fromB
+    }
+    if (behind === undefined && end <= toA) {
+      behind = end <= fromA ? end + moved : toB
+    }
+    moved = toB - toA
+  }
+  return { first: first ?? start + moved, behind: behind ?? end + moved }
+}
+
 /** Finds lines of an earlier text in what it is by now, wherever they went, and says whether they are still the same. */
 export const followLines = (before: string, now: string, { from, to }: LineRange): Followed | undefined => {
   const [a, b] = [read(before), read(now)]
@@ -42,27 +60,7 @@ export const followLines = (before: string, now: string, { from, to }: LineRange
   }
   const start = a.line(from).from
   const end = a.line(Math.min(to, a.lines)).to + 1
-  const changes = exactly(Chunk.build(a, b, COMPARING), a, b)
-  let [moved, first, behind] = [0, -1, -1]
-  for (const { fromA, toA, fromB, toB } of changes) {
-    // What was put right before the first line, or behind the last one, is not one of them.
-    if (first < 0 && start < toA) {
-      first = start < fromA ? start + moved : fromB
-    }
-    if (behind < 0 && end <= fromA) {
-      behind = end + moved
-    }
-    if (behind < 0 && end <= toA) {
-      behind = toB
-    }
-    moved = toB - toA
-  }
-  if (first < 0) {
-    first = start + moved
-  }
-  if (behind < 0) {
-    behind = end + moved
-  }
+  const { first, behind } = movedBy(exactly(Chunk.build(a, b, COMPARING), a, b), start, end)
 
   const old = a.sliceString(start, end - 1)
   const isGone = behind <= first

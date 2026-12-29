@@ -1,6 +1,6 @@
 import { v7 as newId } from 'uuid'
 
-import { DiagramError } from '@components/diagram-text'
+import { DiagramError, type TextLine } from '@components/diagram-text'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { LineEnd } from '@ipc/types/line-end'
@@ -167,6 +167,18 @@ export class DiagramBuilder {
       ]
     })
     return laidOut({ nodes, edges }, parents, this.direction)
+  }
+}
+
+/** What reads one kind of line, and says whether the line was of that kind. */
+export type LineReader = (line: TextLine) => boolean
+
+/** Gives each line to the first reader that knows it, and says of one that none knows what it is not. */
+export const readLines = (lines: readonly TextLine[], readers: readonly LineReader[], isNot: string) => {
+  for (const line of lines) {
+    if (!readers.some((read) => read(line))) {
+      throw new DiagramError(line.number, `“${line.text.slice(0, 40)}” is ${isNot}`)
+    }
   }
 }
 

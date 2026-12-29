@@ -1,7 +1,6 @@
 import { type FC, type ReactNode, useState } from 'react'
-import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 
-import { Banner, Button, IconButton } from '@components/controls'
+import { Banner } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { type PullRequestView, useOpenOnGitHub, usePullRequest, useReview } from '@records/pull-request'
 import { errorWords } from '@records/words'
@@ -9,6 +8,7 @@ import styles from '../github.module.css'
 import { GitHubProblem } from '../problem'
 import { SendReview } from '../review'
 import { Commits } from './commits'
+import { PullRequestBar } from './pull-request-bar'
 import { PullRequestFiles } from './pull-request-files'
 import { PullRequestOverview, type ReviewProps } from './pull-request-overview'
 
@@ -51,42 +51,20 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
       }),
     onStop: (id) => onView({ ...view, writing: others(id) })
   }
-  const notSent = review?.comments.length ?? 0
   const again = () => void refetch()
   return (
     <article aria-label={`Pull request #${number}`} className={styles.page}>
-      <div className={styles.bar}>
-        <ToggleButtonGroup
-          aria-label="Part of the pull request"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[view.part]}
-          onSelectionChange={([part]) => onView({ ...view, part: part as PullRequestView['part'] })}
-          className={styles.parts}
-        >
-          <ToggleButton id="overview" className={styles.part}>
-            Overview
-          </ToggleButton>
-          <ToggleButton id="commits" className={styles.part}>
-            Commits
-          </ToggleButton>
-          <ToggleButton id="files" className={styles.part}>
-            Files
-            {data && <span className={styles.count}>{data.fileCount}</span>}
-          </ToggleButton>
-        </ToggleButtonGroup>
-        <p role="status" className={styles.doing}>
-          {!data && !error && 'Asking GitHub…'}
-          {notSent > 0 && (notSent === 1 ? '1 comment not sent' : `${notSent} comments not sent`)}
-        </p>
-        {data?.state === 'open' && review && (
-          <Button kind="primary" onPress={() => setSending(true)}>
-            Send review…
-          </Button>
-        )}
-        <IconButton icon="fetch" label="Refresh" isDisabled={isFetching} onPress={again} />
-        <IconButton icon="open" label="Open on GitHub" onPress={() => page.mutate(number)} />
-      </div>
+      <PullRequestBar
+        pull={data}
+        review={review}
+        part={view.part}
+        onPart={(part) => onView({ ...view, part })}
+        isWaiting={!data && !error}
+        isFetching={isFetching}
+        onSend={() => setSending(true)}
+        onAgain={again}
+        onGitHub={() => page.mutate(number)}
+      />
       {[page.error, reviewError].map(
         (error, index) =>
           error && (

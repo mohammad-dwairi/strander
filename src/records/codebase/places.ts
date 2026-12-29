@@ -45,13 +45,24 @@ export interface CodeTab extends CodePlace {
 /** Whether a tab has the file itself, which is written there, and not what was changed in it. */
 export const isPlainFile = ({ isChanges, commit, worktree }: CodeTab) => !isChanges && !commit && !worktree
 
+/** What the id of a tab says before it names a file, and how long that is. */
+const startOf = (id: string) => {
+  if (id.startsWith(CHANGES)) {
+    return { length: CHANGES.length, isChanges: true }
+  }
+  const [ofCommit, commit] = COMMIT.exec(id) ?? []
+  if (ofCommit) {
+    return { length: ofCommit.length, isChanges: false, commit }
+  }
+  const [ofWorktree, worktree, name] = WORKTREE.exec(id) ?? []
+  return { length: ofWorktree?.length ?? 0, isChanges: false, worktree, name }
+}
+
 /** The file whose tab has that id, or nothing for a tab of anything else. */
-export const codeTabAt = (id?: string): CodeTab | undefined => {
-  const isChanges = id?.startsWith(CHANGES) ?? false
-  const [start, commit] = (id && COMMIT.exec(id)) || []
-  const [first, worktree, name] = (id && WORKTREE.exec(id)) || []
-  const own = id?.slice(isChanges ? CHANGES.length : ((start ?? first)?.length ?? 0))
-  if (!own?.startsWith(PREFIX)) {
+export const codeTabAt = (id = ''): CodeTab | undefined => {
+  const { length, isChanges, commit, worktree, name = '' } = startOf(id)
+  const own = id.slice(length)
+  if (!own.startsWith(PREFIX)) {
     return undefined
   }
   const slash = own.indexOf('/')

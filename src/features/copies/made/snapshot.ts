@@ -6,6 +6,26 @@ const KEPT = /^(class|style|role|aria-label|aria-hidden|open|start|colspan|rowsp
 
 const IN_SVG = 'svg, svg *'
 
+/** Whether an attribute of an element says something in a copy. */
+const isKept = (name: string, isFrame: boolean, isDrawing: boolean) =>
+  KEPT.test(name) ||
+  // In its own tab a page can be scrolled, and so it can in a copy.
+  (name.startsWith('data-') && !/^data-(copied|picture)$/.test(name)) ||
+  (isFrame && name === 'src') ||
+  (isDrawing && !/^(on|id$|href|xlink)/i.test(name))
+
+/** The words of a control, without what acts in it. */
+const wordsOfControl = (control: Element) => {
+  const text = document.createElement(control.matches('div, pre') ? 'div' : 'span')
+  for (const { name, value } of control.attributes) {
+    if (KEPT.test(name) || name.startsWith('data-')) {
+      text.setAttribute(name, value)
+    }
+  }
+  text.append(...control.childNodes)
+  return text
+}
+
 /** What the window drew, as HTML that stands by itself, and the rules of style that it needs. */
 export const snapshotOf = (drawn: Element) => {
   const copy = drawn.cloneNode(true) as Element
@@ -13,14 +33,7 @@ export const snapshotOf = (drawn: Element) => {
     own.remove()
   }
   for (const control of copy.querySelectorAll(CONTROLS)) {
-    const text = document.createElement(control.matches('div, pre') ? 'div' : 'span')
-    for (const { name, value } of control.attributes) {
-      if (KEPT.test(name) || name.startsWith('data-')) {
-        text.setAttribute(name, value)
-      }
-    }
-    text.append(...control.childNodes)
-    control.replaceWith(text)
+    control.replaceWith(wordsOfControl(control))
   }
   // The icon of a file is a picture beside the app, which is not in the copy.
   for (const picture of copy.querySelectorAll('img')) {
@@ -30,13 +43,7 @@ export const snapshotOf = (drawn: Element) => {
     const isFrame = element.tagName === 'IFRAME'
     const isDrawing = element.matches(IN_SVG)
     for (const { name } of [...element.attributes]) {
-      const isKept =
-        KEPT.test(name) ||
-        // In its own tab a page can be scrolled, and so it can in a copy.
-        (name.startsWith('data-') && !/^data-(copied|picture)$/.test(name)) ||
-        (isFrame && name === 'src') ||
-        (isDrawing && !/^(on|id$|href|xlink)/i.test(name))
-      if (!isKept) {
+      if (!isKept(name, isFrame, isDrawing)) {
         element.removeAttribute(name)
       }
     }

@@ -1,8 +1,8 @@
 import { type FC, useState } from 'react'
 
-import { IconButton } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { Commit } from '@ipc/types/commit'
+import type { GitState } from '@ipc/types/git-state'
 import {
   type GitTasks,
   type HistoryView,
@@ -13,8 +13,7 @@ import {
   useSettled
 } from '@records/git'
 import { NewBranch } from '../bar'
-import { GitProblem } from '../problem'
-import { BranchList } from './branch-list'
+import { BranchesColumn } from './branches-column'
 import { CommitDetails } from './commit-details'
 import { CommitList } from './commit-list'
 import styles from './history-panel.module.css'
@@ -30,6 +29,14 @@ export interface CommitsViewProps {
   readonly onCreatePull?: () => void
 }
 
+/** What a new branch starts at: a commit, or what is checked out. */
+const startWords = (commit: Commit | null, state?: GitState | null) => {
+  if (commit) {
+    return `${shortHash(commit.id)}, “${commit.subject}”`
+  }
+  return state?.branch ?? (state?.head ? shortHash(state.head) : 'No branch')
+}
+
 /** The branches of a codebase, their commits, and what each of these changed. */
 export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onView, now, onOpen, onCreatePull }) => {
   const { data: state } = useGitState(codebase)
@@ -42,32 +49,15 @@ export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onVie
   return (
     <>
       <div className={styles.columns}>
-        <section aria-label="Branches" className={styles.branches}>
-          <header className={styles.top}>
-            <h3 className={styles.label}>Branches</h3>
-            <IconButton
-              icon="fetch"
-              label="Fetch"
-              isDisabled={isBusy}
-              onPress={() => void tasks.run({ do: 'fetch' })}
-            />
-            <IconButton icon="plus" label="New branch…" isDisabled={isBusy} onPress={() => setNewAt(null)} />
-            {onCreatePull && state?.branch && (
-              <IconButton icon="pull-request" label="Create pull request…" isDisabled={isBusy} onPress={onCreatePull} />
-            )}
-          </header>
-          {tasks.failed?.task.do === 'fetch' && (
-            <div className={styles.problem}>
-              <GitProblem tasks={tasks} />
-            </div>
-          )}
-          <BranchList
-            branches={branches.data}
-            current={state?.branch}
-            chosen={view.branch}
-            onChoose={(branch) => onView({ ...view, branch })}
-          />
-        </section>
+        <BranchesColumn
+          branches={branches.data}
+          current={state?.branch}
+          chosen={view.branch}
+          onChoose={(branch) => onView({ ...view, branch })}
+          tasks={tasks}
+          onNew={() => setNewAt(null)}
+          onCreatePull={onCreatePull}
+        />
         <CommitList
           codebase={codebase}
           view={view}
@@ -79,16 +69,7 @@ export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onVie
         <CommitDetails codebase={codebase} commit={view.commit && commit} onOpen={onOpen} />
       </div>
       {newAt !== undefined && (
-        <NewBranch
-          at={newAt?.id}
-          from={
-            newAt
-              ? `${shortHash(newAt.id)}, “${newAt.subject}”`
-              : (state?.branch ?? (state?.head ? shortHash(state.head) : 'No branch'))
-          }
-          tasks={tasks}
-          onClose={() => setNewAt(undefined)}
-        />
+        <NewBranch at={newAt?.id} from={startWords(newAt, state)} tasks={tasks} onClose={() => setNewAt(undefined)} />
       )}
     </>
   )

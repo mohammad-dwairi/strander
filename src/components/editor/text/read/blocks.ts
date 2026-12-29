@@ -1,4 +1,4 @@
-import type { ListItem, Node as Syntax, RootContent, Table } from 'mdast'
+import type { List, ListItem, Node as Syntax, Paragraph, RootContent, Table } from 'mdast'
 import type { Node } from 'prosemirror-model'
 
 import {
@@ -57,27 +57,30 @@ export const blockReader = (source: Source, { keepsLines, hasLive }: ReadOptions
     )
   }
 
+  const paragraph = (node: Paragraph, isInside: boolean, isInStep: boolean) => {
+    const isTop = !isInside || isInStep
+    const alone = hasLive && isTop ? livePartOf(node) : undefined
+    return alone ?? nodes.paragraph.create(null, inline(node.children, [], isInside))
+  }
+
+  const list = ({ ordered, start, spread, children }: List) => {
+    const isLoose = (spread ?? false) || children.some(({ spread }) => spread)
+    const items = children.map(item)
+    return ordered
+      ? nodes.ordered_list.create({ isLoose, start: start ?? 1 }, items)
+      : nodes.bullet_list.create({ isLoose }, items)
+  }
+
   const block = (node: RootContent, isInside: boolean, isInStep = false): Node => {
     switch (node.type) {
-      case 'paragraph': {
-        const isTop = !isInside || isInStep
-        const alone = hasLive && isTop ? livePartOf(node) : undefined
-        if (alone) {
-          return alone
-        }
-        return nodes.paragraph.create(null, inline(node.children, [], isInside))
-      }
+      case 'paragraph':
+        return paragraph(node, isInside, isInStep)
       case 'heading':
         return nodes.heading.create({ level: node.depth }, inline(node.children, [], isInside))
       case 'blockquote':
         return nodes.blockquote.create(null, blocks(node.children, true))
-      case 'list': {
-        const isLoose = (node.spread ?? false) || node.children.some(({ spread }) => spread)
-        const items = node.children.map(item)
-        return node.ordered
-          ? nodes.ordered_list.create({ isLoose, start: node.start ?? 1 }, items)
-          : nodes.bullet_list.create({ isLoose }, items)
-      }
+      case 'list':
+        return list(node)
       case 'code':
         return nodes.code_block.create(
           { language: node.lang ?? null, meta: node.meta ?? null },

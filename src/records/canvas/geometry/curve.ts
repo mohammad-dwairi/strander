@@ -1,8 +1,7 @@
-import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { LineEnd } from '@ipc/types/line-end'
 import type { Side } from '@ipc/types/side'
-import { type Box, middleOf, type Point } from './box'
+import type { Box, Point } from './box'
 import { distance, pointOn } from './sides'
 
 const away: Record<Side, Point> = {
@@ -91,67 +90,6 @@ export const goesBack = (
   const other = ends[end === 'from' ? 'to' : 'from'].point
   const next = bends.at(end === 'from' ? 0 : -1) ?? other
   return side === 'top' || side === 'bottom' ? next.x < point.x : next.y < point.y
-}
-
-const NO_SHIFT: Shift = { from: 0, to: 0 }
-
-/**
- * How the ends of lines are moved that meet a class or a table on one side, by the id of the line. There each end says
- * something, so none may lie on another, in the order in which they come. Lines of inheritance meet in one point, as UML
- * draws them.
- */
-export const shiftsOf = ({ nodes, edges }: Pick<Canvas, 'nodes' | 'edges'>): ReadonlyMap<string, Shift> => {
-  const boxes = new Map(nodes.map((node) => [node.id, node]))
-  const sides = new Map<string, { edge: CanvasEdge; end: keyof Shift; toward: number; sign: string }[]>()
-  for (const edge of edges) {
-    for (const end of ['from', 'to'] as const) {
-      const isFrom = end === 'from'
-      const box = boxes.get(isFrom ? edge.fromNode : edge.toNode)
-      const other = boxes.get(isFrom ? edge.toNode : edge.fromNode)
-      if (box?.type !== 'shape' || !other || other === box) {
-        continue
-      }
-      if (box.shape !== 'class' && box.shape !== 'entity') {
-        continue
-      }
-      const side = isFrom ? edge.fromSide : edge.toSide
-      const next = edge.bends.at(isFrom ? 0 : -1) ?? middleOf(other)
-      const key = `${box.id} ${side}`
-      const sign = isFrom ? edge.fromEnd : edge.toEnd
-      sides.set(key, [
-        ...(sides.get(key) ?? []),
-        {
-          edge,
-          end,
-          toward: side === 'top' || side === 'bottom' ? next.x : next.y,
-          sign: sign === 'triangle' ? sign : `${edge.id} ${end}`
-        }
-      ])
-    }
-  }
-  const shifts = new Map<string, Shift>()
-  for (const [key, ends] of sides) {
-    const places = new Map<string, number[]>()
-    for (const { sign, toward } of ends) {
-      places.set(sign, [...(places.get(sign) ?? []), toward])
-    }
-    if (places.size < 2) {
-      continue
-    }
-    const mean = (of: number[]) => of.reduce((sum, one) => sum + one, 0) / of.length
-    const order = [...places].toSorted(([, one], [, other]) => mean(one) - mean(other)).map(([sign]) => sign)
-    const [id, side] = key.split(' ')
-    const { width, height } = boxes.get(id)!
-    const room = side === 'top' || side === 'bottom' ? width : height
-    const step = Math.min(48, room / (order.length + 0.5))
-    for (const { edge, end, sign } of ends) {
-      shifts.set(edge.id, {
-        ...(shifts.get(edge.id) ?? NO_SHIFT),
-        [end]: (order.indexOf(sign) - (order.length - 1) / 2) * step
-      })
-    }
-  }
-  return shifts
 }
 
 /** A line that leaves one side and reaches the other straight, and bends softly between them and at each of its bends. */

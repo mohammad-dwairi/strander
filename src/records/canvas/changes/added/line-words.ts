@@ -1,7 +1,7 @@
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { LineChange } from '@ipc/types/line-change'
 import type { NewLine } from '@ipc/types/new-line'
-import { colourOf, ends } from '../nodes'
+import { colourOf, ends } from '../part-kinds'
 
 /** What is said of a line, as the canvas keeps it. */
 export const lineWords = (line: NewLine | LineChange): Partial<CanvasEdge> => ({

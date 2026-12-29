@@ -1,0 +1,58 @@
+import type { FC } from 'react'
+import { Button } from 'react-aria-components'
+
+import { Icon, Menu, MenuItem } from '@components/controls'
+import type { GitTasks } from '@records/git'
+import styles from '../git.module.css'
+import type { BranchesProps } from './git-bar'
+import { Recent } from './recent'
+
+interface BranchMenuProps extends BranchesProps {
+  /** What is checked out, in words. */
+  readonly name: string
+  readonly tasks: GitTasks
+  readonly onAll: () => void
+  readonly onNew: () => void
+  /** Nothing where no pull request can be created. */
+  readonly onCreatePull?: () => void
+}
+
+/** What is checked out, with what can be done with the branches. */
+export const BranchMenu: FC<BranchMenuProps> = ({ codebase, current, name, tasks, onAll, onNew, onCreatePull }) => {
+  const isBusy = tasks.current !== undefined
+  return (
+    <Menu
+      label="Branches"
+      trigger={
+        <Button aria-label={`Branch ${name}`} className={styles.branch}>
+          <Icon name="branch" />
+          <span className={styles.name}>{name}</span>
+          <Icon name="chevron-down" />
+        </Button>
+      }
+    >
+      <Recent
+        codebase={codebase}
+        current={current}
+        isBusy={isBusy}
+        onSwitch={(name) => void tasks.run({ do: 'switch', name })}
+        onAll={onAll}
+      />
+      <MenuItem icon={<Icon name="plus" />} name="New branch…" isDisabled={isBusy} onAction={onNew} />
+      <MenuItem
+        icon={<Icon name="fetch" />}
+        name="Fetch"
+        isDisabled={isBusy}
+        onAction={() => void tasks.run({ do: 'fetch' })}
+      />
+      {onCreatePull && (
+        <MenuItem
+          icon={<Icon name="pull-request" />}
+          name="Create pull request…"
+          isDisabled={isBusy}
+          onAction={onCreatePull}
+        />
+      )}
+    </Menu>
+  )
+}

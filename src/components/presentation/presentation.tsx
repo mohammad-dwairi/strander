@@ -1,11 +1,12 @@
 import { type FC, useMemo, useState } from 'react'
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
 
-import { MarkdownTree, screensOf, Source, useTree } from '@components/markdown'
+import { screensOf, useTree } from '@components/markdown'
 import type { Screens } from '@ipc/types/screens'
 import { Controls, type Tool } from './controls'
 import { Ink } from './ink'
 import styles from './presentation.module.css'
+import { ScreenContent } from './screen-content'
 import { useKeysOfPresentation } from './use-keys-of-presentation'
 import { usePlace } from './use-place'
 import { usePointer } from './use-pointer'
@@ -41,7 +42,6 @@ export const Presentation: FC<PresentationProps> = ({ title, text, screens, hasT
   const { dot, isAwake, onPointerMove } = usePointer(tool)
   useKeysOfPresentation({ at, count, goTo, move, toggle, clear, undo })
 
-  const screen = all?.[at]
   return (
     <ModalOverlay
       isOpen
@@ -63,14 +63,7 @@ export const Presentation: FC<PresentationProps> = ({ title, text, screens, hasT
           >
             <div key={at} ref={scroller} className={styles.scroller}>
               <div className={styles.paper}>
-                <div
-                  className={styles.content}
-                  data-opening={(screen?.title && screen.tree.children.length === 0) || undefined}
-                >
-                  {screen?.title && <h1 className={`selectable ${styles.title}`}>{screen.title}</h1>}
-                  {screen && screen.tree.children.length > 0 && <MarkdownTree tree={screen.tree} level={2} isLarge />}
-                  {tree === 'refused' && <Source text={text} />}
-                </div>
+                <ScreenContent screen={all?.[at]} source={tree === 'refused' ? text : undefined} />
                 <Ink strokes={strokes} onChange={setStrokes} isDrawing={tool === 'draw'} />
               </div>
             </div>

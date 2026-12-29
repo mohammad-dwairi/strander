@@ -1,11 +1,9 @@
 import { type FC, type ReactNode, useSyncExternalStore } from 'react'
 
-import { useAppearance, widths } from '@components/appearance'
-import { ContextMenu, Icon, MenuItem, MenuLine, MenuSection, MoreMenu, Submenu } from '@components/controls'
-import type { Look } from '@ipc/types/look'
-import type { Screens } from '@ipc/types/screens'
-import { type Draft, isUnsaved, lookOf, type Writing, type Writings } from '@records/item'
+import { ContextMenu, Icon, MenuItem, MoreMenu } from '@components/controls'
+import { isUnsaved, type Writing, type Writings } from '@records/item'
 import styles from './item-actions.module.css'
+import { ShowItems } from './show-items'
 
 export interface ItemActionsProps {
   readonly id: string
@@ -26,33 +24,6 @@ export interface ItemActionsProps {
   readonly onMenuClose: () => void
 }
 
-/** Where a new screen starts when a document is presented, beside the breaks that the person made. */
-const screenWords: Record<Screens, string> = {
-  headings: 'Headings',
-  'all-headings': 'Headings and small headings',
-  breaks: 'Screen breaks only'
-}
-
-const switches = [
-  { value: true, name: 'On' },
-  { value: false, name: 'Off' }
-] as const
-
-/** What the person chooses of the look of one document. */
-const looks = [
-  { of: 'texture', name: 'Paper texture', choices: switches },
-  { of: 'cable', name: 'Cable to what it shows', choices: switches },
-  {
-    of: 'width',
-    name: 'Width',
-    choices: widths.map(({ id, name }) => ({ value: id, name }))
-  }
-] as const satisfies readonly {
-  of: keyof Look
-  name: string
-  choices: readonly { value: Look[keyof Look]; name: string }[]
-}[]
-
 /** What can be done with the open item, and whether what is typed in it is saved. */
 export const ItemActions: FC<ItemActionsProps> = ({
   id,
@@ -66,73 +37,10 @@ export const ItemActions: FC<ItemActionsProps> = ({
   menuAt,
   onMenuClose
 }) => {
-  const all = useSyncExternalStore(writings.subscribe, writings.all)
-  const writing = all.get(id)
-  const draft = writing?.draft
-  const content = draft?.content
-  const { hasTexture, hasCable, width } = useAppearance()
-  const defaults = { texture: hasTexture, cable: hasCable, width }
-  const look = content && lookOf(content)
-  const chooseLook = (of: keyof Look, value: Look[keyof Look]) =>
-    writings.change(id, {
-      ...draft!,
-      content: { ...content!, look: { ...look, [of]: value } }
-    } as Draft)
+  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(id)
   const items = (
     <>
-      {onPresent && <MenuItem icon={<Icon name="present" />} name="Present" keysOf="present" onAction={onPresent} />}
-      {onPresent && content?.kind === 'document' && (
-        <Submenu icon={<Icon name="screen-break" />} name="New screen at">
-          {(Object.keys(screenWords) as Screens[]).map((screens) => (
-            <MenuItem
-              key={screens}
-              name={screenWords[screens]}
-              isCurrent={screens === content.screens}
-              onAction={() =>
-                writings.change(id, {
-                  ...draft!,
-                  content: { ...content, screens }
-                })
-              }
-            />
-          ))}
-        </Submenu>
-      )}
-      {look && (
-        <Submenu icon={<Icon name="palette" />} name="Look">
-          {looks.map(({ of, name, choices }) => {
-            const usual = choices.find(({ value }) => value === defaults[of])!
-            return (
-              <MenuSection key={of} title={name}>
-                {[
-                  {
-                    value: undefined,
-                    name: `Default (${usual.name.toLowerCase()})`
-                  },
-                  ...choices
-                ].map(({ value, name }) => (
-                  <MenuItem
-                    key={name}
-                    id={`${of} ${String(value)}`}
-                    name={name}
-                    isCurrent={value === look[of]}
-                    onAction={() => chooseLook(of, value)}
-                  />
-                ))}
-              </MenuSection>
-            )
-          })}
-        </Submenu>
-      )}
-      {file && (
-        <MenuItem
-          icon={<Icon name="code" />}
-          name={file.isShown ? 'Hide file' : 'Show file'}
-          onAction={file.onToggle}
-        />
-      )}
-      {onCopyOut && <MenuItem icon={<Icon name="download" />} name="Save a copy…" onAction={onCopyOut} />}
-      {(onPresent || look || onCopyOut || file) && <MenuLine />}
+      <ShowItems id={id} writings={writings} onPresent={onPresent} onCopyOut={onCopyOut} file={file} />
       {onMove && <MenuItem icon={<Icon name="move" />} name="Move to…" onAction={onMove} />}
       {pins}
       <MenuItem icon={<Icon name="trash" />} name="Delete" onAction={onDelete} />
