@@ -190,13 +190,15 @@ fn look_in_projects(
          WHERE ?1 IS NULL OR workspace_id = ?1 ORDER BY updated_at DESC",
     )?;
     let mut rows = projects.query([workspace])?;
-    while let Some(row) = rows.next()? {
+    while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Project {
             workspace: row.get(0)?,
             id: row.get(1)?,
         };
-        let description: String = row.get(3)?;
-        search.look(at, FoundKind::Project, row.get(2)?, &[&description]);
+        if let Some(unnamed) = search.look(at, FoundKind::Project, row.get(2)?) {
+            let description: String = row.get(3)?;
+            search.look_in(unnamed, &[&description]);
+        }
     }
     Ok(())
 }
@@ -207,15 +209,22 @@ fn look_in_items(
     project: Option<Id>,
     search: &mut Search<'_>,
 ) -> Result<(), RecordError> {
+    // Without what they say, which would all be read to put them in order.
     let mut items = transaction.prepare_cached(
-        "SELECT workspace_id, project_id, id, kind, title, content FROM items
+        "SELECT workspace_id, project_id, id, kind, title FROM items
          WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
          ORDER BY updated_at DESC",
     )?;
+    let mut said_by = transaction.prepare_cached("SELECT content FROM items WHERE id = ?1")?;
     let mut rows = items.query([workspace, project])?;
-    while let Some(row) = rows.next()? {
-        let (Word(kind), Json(content)) = (row.get(3)?, row.get(5)?);
-        let content: Value = content;
+    while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
+        let Word(kind) = row.get(3)?;
+        let id: Id = row.get(2)?;
+        // What an item says is read only where its name does not have the words.
+        let Some(unnamed) = search.look(item_at(row)?, FoundKind::Item(kind), row.get(4)?) else {
+            continue;
+        };
+        let Json(content): Json<Value> = said_by.query_row([id], |row| row.get(0))?;
         let mut said = Vec::new();
         // The words of a page stand between its elements.
         let page = content["html"].as_str().map(html_pages::words);
@@ -223,7 +232,7 @@ fn look_in_items(
             Some(words) => said.push(words.as_str()),
             None => texts_of(&content, &mut said),
         }
-        search.look(item_at(row)?, FoundKind::Item(kind), row.get(4)?, &said);
+        search.look_in(unnamed, &said);
     }
     Ok(())
 }
@@ -241,23 +250,30 @@ fn look_in_trackers(
          ORDER BY updated_at DESC",
     )?;
     let mut rows = trackers.query([workspace, project])?;
-    while let Some(row) = rows.next()? {
+    while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Tracker(tracker_at(row)?);
-        search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?, &[]);
+        if let Some(unnamed) = search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?) {
+            search.look_in(unnamed, &[]);
+        }
     }
     let mut tickets = transaction.prepare_cached(
-        "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title, description,
+        "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title,
            format('%s-%d', key, ticket_number)
          FROM tickets JOIN trackers ON trackers.id = tracker_id
          WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
          ORDER BY tickets.updated_at DESC",
     )?;
+    let mut said_by =
+        transaction.prepare_cached("SELECT description FROM tickets WHERE id = ?1")?;
     let mut rows = tickets.query([workspace, project])?;
-    while let Some(row) = rows.next()? {
+    while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let Word(kind) = row.get(4)?;
-        let description: String = row.get(6)?;
-        let kind = FoundKind::Ticket(kind, row.get(7)?);
-        search.look(ticket_at(row)?, kind, row.get(5)?, &[&description]);
+        let kind = FoundKind::Ticket(kind, row.get(6)?);
+        let id: Id = row.get(3)?;
+        if let Some(unnamed) = search.look(ticket_at(row)?, kind, row.get(5)?) {
+            let description: String = said_by.query_row([id], |row| row.get(0))?;
+            search.look_in(unnamed, &[&description]);
+        }
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 import type { Command } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import { type FC, use } from 'react'
+import { memo, use } from 'react'
 
 import { Icon } from '@components/controls'
 import { Diagram } from '@components/diagram'
@@ -35,8 +35,11 @@ const atPart = (view: EditorView, place: HTMLElement, command: (at: number) => C
   view.focus()
 }
 
-/** What the page draws in a place of the text. */
-export const Drawn: FC<DrawnProps> = ({ drawing, place, view, level }) => {
+/**
+ * What the page draws in a place of the text. The text around it changes with every key, and it is drawn again only when
+ * it changed itself: one can be a whole document or a tracker.
+ */
+export const Drawn = memo(({ drawing, place, view, level }: DrawnProps) => {
   const live = use(LiveContext)
   if (typeof drawing === 'string') {
     return <Markdown text={drawing} level={level} />
@@ -59,4 +62,4 @@ export const Drawn: FC<DrawnProps> = ({ drawing, place, view, level }) => {
         }
       })
   })
-}
+})
