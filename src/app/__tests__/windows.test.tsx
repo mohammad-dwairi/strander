@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
+import type * as StatusBarModule from '@app/status-bar/status-bar'
 import type { Screen, ScreenProps } from '@components/terminal/screen'
 import { noteOtherWindows } from '@ipc/commands'
 import type { Codebase } from '@ipc/types/codebase'
@@ -28,6 +29,21 @@ vi.mock('@components/terminal/screen', () => ({
     dispose: () => {}
   })
 }))
+
+/** Whether the window cannot be drawn. */
+const drawing = vi.hoisted(() => ({ fails: false }))
+
+vi.mock('@app/status-bar/status-bar', async (original) => {
+  const { StatusBar } = await original<typeof StatusBarModule>()
+  return {
+    StatusBar: (props: StatusBarModule.StatusBarProps) => {
+      if (drawing.fails) {
+        throw new RangeError('What a person wrote')
+      }
+      return <StatusBar {...props} />
+    }
+  }
+})
 
 const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
@@ -89,6 +105,9 @@ let ended: number
 /** Whether a program runs in every terminal. */
 let isBusy: boolean
 
+/** How many terminals were opened in the core. */
+let terminalsOpened: number
+
 let news: WindowNews
 
 let wake: () => void
@@ -105,6 +124,7 @@ beforeEach(() => {
   opened = []
   ended = 0
   isBusy = false
+  terminalsOpened = 0
   news = { version: 1, changes: 0, closings: 0, isAlone: false, shows: null }
   wake = () => {}
   mockIPC(async (command, payload) => {
@@ -136,6 +156,8 @@ beforeEach(() => {
       case 'read_terminal':
         return new Promise(() => {})
       case 'open_terminal':
+        terminalsOpened++
+        return null
       case 'resize_terminal':
       case 'close_terminal':
       case 'note_open':
@@ -367,5 +389,44 @@ describe('to close one of several windows', () => {
     await question()
     await user.click(screen.getByRole('button', { name: 'Close window' }))
     await waitFor(() => expect(ended).toBe(1))
+  })
+})
+
+describe('a window that failed while it was drawn', () => {
+  /** Has the window fail at its next change. */
+  const fail = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    drawing.fails = true
+    await user.click(screen.getByRole('button', { name: 'Contents' }))
+    await screen.findByText(/^Something went wrong in Strander/)
+    drawing.fails = false
+  }
+
+  it('should have its terminals as before once the person tries again, and open none', async () => {
+    await showBeside()
+    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    await user.click(await screen.findByRole('button', { name: 'New terminal' }))
+    await waitFor(() => expect(terminalsOpened).toBe(2))
+
+    await fail()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    const panel = within(await screen.findByRole('region', { name: 'Terminal' }))
+    expect(panel.getByRole('button', { name: 'shop' })).toBeTruthy()
+    expect(panel.getByRole('button', { name: 'shop (2)' })).toBeTruthy()
+    expect(terminalsOpened).toBe(2)
+  })
+
+  it('should ask before it closes with a program in it, also before the person tries again', async () => {
+    await showBeside()
+    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    await screen.findByRole('region', { name: 'Terminal' })
+    isBusy = true
+    await fail()
+
+    tell({ closings: 1 })
+
+    await screen.findByRole('alertdialog', { name: 'Close this window?' })
+    expect(ended).toBe(0)
   })
 })

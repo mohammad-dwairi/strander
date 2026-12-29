@@ -7,7 +7,7 @@ import { GraphContext } from '@components/diagram'
 import { useKeys } from '@components/keymap'
 import { drawGraph } from '@features/canvas'
 import { closeWindow } from '@records/window'
-import { Window } from './window'
+import { KeptWindow } from './kept-window'
 import { WindowError } from './window-error'
 
 /** The core is on this Mac, so a call never waits for a network, and trying a failed read again changes nothing. */
@@ -32,7 +32,7 @@ export const App: FC = () => {
       <I18nProvider locale="en-GB">
         <QueryClientProvider client={cache}>
           <GraphContext value={drawGraph}>
-            <Window />
+            <KeptWindow />
           </GraphContext>
         </QueryClientProvider>
       </I18nProvider>
