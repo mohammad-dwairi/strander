@@ -103,14 +103,14 @@ mod tests {
         );
         assert!(read(json!({"kind": "canvas", "nodes": [], "edges": [], "background": "dots", "text": ""})).is_err());
         assert!(read(json!({"kind": "canvas", "nodes": [], "background": "dots"})).is_err());
-        assert!(read(json!({"kind": "scratch", "text": "", "goal": "None"})).is_err());
+        assert!(read(json!({"kind": "scratch", "text": "", "colour": "red"})).is_err());
         assert!(
-            read(json!({"kind": "document", "text": "", "screens": "headings", "goal": "None"}))
+            read(json!({"kind": "document", "text": "", "screens": "headings", "colour": "red"}))
                 .is_err()
         );
         assert!(read(json!({"kind": "document", "text": "", "screens": "slides"})).is_err());
         assert!(read(json!({"kind": "document"})).is_err());
         assert!(read(json!({"text": ""})).is_err());
-        assert!(read(json!({"kind": "note", "text": ""})).is_err());
+        assert!(read(json!({"kind": "story", "text": ""})).is_err());
     }
 }
