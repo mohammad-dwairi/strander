@@ -143,7 +143,7 @@ jobs:
       - run: tar --zstd -xf app.tar.zst
       - run: xvfb-run --auto-servernum pnpm test:app --shard=${{ matrix.part }}/4
 
-  # The one that the rules of main ask for. A job that was skipped would count as passed there, also after one before it
+  # The one that a pull request waits for. A job that was skipped would count as passed, also after one before it
   # failed, so this one always runs and looks at them all.
   linux:
     name: Check on Linux
