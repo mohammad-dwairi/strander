@@ -1,5 +1,5 @@
-# Runs every test on Linux and on a Mac, at each push to a pull request and to main. A pull request merges only when both
-# pass: the rules of main name each check by the name of its job, so change the two together.
+# Runs every test on Linux and on a Mac, at each push to a pull request and to main. A pull request waits for Linux alone,
+# because GitHub can take long to find a free Mac. What fails on a Mac is fixed after the merge if it was seen only then.
 name: Check
 
 on:
