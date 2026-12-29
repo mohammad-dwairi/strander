@@ -25,10 +25,11 @@ pnpm tauri dev      # the app, with hot reload
 pnpm tauri build    # the release app
 ```
 
-- The gate is `pnpm check` and `pnpm check:app`. A pull request merges only when both pass on Linux.
+- The gate is `pnpm check` and `pnpm check:app`. A pull request merges only when "Check on Linux" passes, which runs their
+  parts side by side. They run on a Mac after each merge: fix what fails there in a new pull request.
+- The app of `e2e/` and the Rust tests are compiled in one go, by `pnpm cargo:test`. Another feature or setting for one of them compiles everything twice.
 - Run the tests as an ordinary user: root ignores the read-only folders that some of them need.
-- See a change working in the app too. No pull request starts a Mac, because its minutes cost much more: a person does, with
-  "Run workflow" of Check on GitHub. Say in a pull request what only a Mac can show and nobody has seen there.
+- See a change working in the app too. Say in a pull request what only a person at a Mac can see and nobody has seen there.
 
 ---
 
