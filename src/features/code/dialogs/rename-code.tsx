@@ -36,7 +36,7 @@ export const RenameCode: FC<RenameCodeProps> = ({ place, files, path, isFolder, 
     >
       <TextField
         label="Name"
-        help="Links to it in your plans and documents keep the old name. Code that names it stays as it is too."
+        help="Links to it in your documents keep the old name. Code that names it stays as it is too."
         value={name}
         onChange={setName}
         validate={(name) => (name.includes('/') ? 'A name has no slash.' : problemOf(name.trim(), what))}

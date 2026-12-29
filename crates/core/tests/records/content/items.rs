@@ -16,11 +16,9 @@ fn document(title: &str) -> ItemDetails {
         .unwrap()
 }
 
-fn plan(title: &str) -> ItemDetails {
+fn page(title: &str) -> ItemDetails {
     from_value(
-        json!({"title": title, "content": {"kind": "plan", "goal": "Under 400 ms", "approach": "",
-        "decisions": [{"title": "Send receipts later", "why": "Nobody waits", "insteadOf": ""}],
-        "steps": ["Keep the connection warm"], "openQuestions": ""}}),
+        json!({"title": title, "content": {"kind": "page", "html": "<h1>Under 400 ms</h1>"}}),
     )
     .unwrap()
 }
@@ -55,10 +53,10 @@ async fn list(records: &Records) -> Vec<ItemSummary> {
 }
 
 #[tokio::test]
-async fn should_keep_plans_and_documents_for_the_next_launch() {
+async fn should_keep_pages_and_documents_for_the_next_launch() {
     let (folder, records) = records().await;
     assert_eq!(list(&records).await, []);
-    let first = create(&records, 1, plan("Under 400 ms")).await;
+    let first = create(&records, 1, page("Under 400 ms")).await;
     create(&records, 2, document("Raft in one page")).await;
 
     let records = Records::new(folder.path());
@@ -69,7 +67,7 @@ async fn should_keep_plans_and_documents_for_the_next_launch() {
     assert_eq!(
         kinds,
         [
-            (id(1), ItemKind::Plan, "Under 400 ms".into()),
+            (id(1), ItemKind::Page, "Under 400 ms".into()),
             (id(2), ItemKind::Document, "Raft in one page".into())
         ]
     );
@@ -107,7 +105,7 @@ async fn should_change_an_item_only_at_its_revision_and_within_its_kind() {
         Err(RecordError::ItemChanged)
     );
     assert_eq!(
-        change(2, plan("After")).await,
+        change(2, page("After")).await,
         Err(RecordError::ItemOfOtherKind)
     );
     let read = records
@@ -217,7 +215,7 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
 
     let first = create(None, 1, scratch.clone()).await.unwrap();
     create(None, 2, document("Holidays")).await.unwrap();
-    create(None, 5, plan("Learn Raft")).await.unwrap();
+    create(None, 5, page("Learn Raft")).await.unwrap();
     create(project, 3, document("Raft in one page"))
         .await
         .unwrap();
@@ -235,7 +233,7 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
         .collect();
     assert_eq!(
         kinds,
-        [ItemKind::Scratch, ItemKind::Document, ItemKind::Plan]
+        [ItemKind::Scratch, ItemKind::Document, ItemKind::Page]
     );
     assert_eq!(first.project_id, None);
     assert_eq!(records.read_item(mine, None, id(1)).await, Ok(first));

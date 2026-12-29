@@ -9,8 +9,8 @@ mod trackers;
 
 pub(super) use code::{know_codebases, know_pull_requests, know_reviews, know_worktrees};
 pub(super) use content::{
-    know_canvases, know_diagrams, know_looks, know_more_colours, know_pages, know_pages_of_html,
-    know_widths, let_documents_be_presented,
+    drop_plans, know_canvases, know_diagrams, know_looks, know_more_colours, know_pages,
+    know_pages_of_html, know_widths, let_documents_be_presented,
 };
 pub(super) use home::{know_announcements, know_pins, know_times};
 pub(super) use people::know_apps;

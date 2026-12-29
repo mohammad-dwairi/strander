@@ -107,7 +107,6 @@ beforeEach(() => {
         return (args as ItemOfPlace).id === page.id
           ? {
               ...page,
-              format: [],
               details: {
                 title: 'Load times',
                 content: { kind: 'page', html }
@@ -115,7 +114,6 @@ beforeEach(() => {
             }
           : {
               ...notes,
-              format: [],
               details: {
                 title: 'Notes',
                 content: {
@@ -196,7 +194,6 @@ describe('a page of HTML', () => {
         ...page,
         id,
         details,
-        format: [],
         revision: revision + 1
       })
     }
@@ -255,7 +252,7 @@ describe('a page of HTML', () => {
       if (answer === 'nothing') {
         return null
       }
-      imported = { ...made, format: [], details }
+      imported = { ...made, details }
       return imported
     }
     const press = async () => {

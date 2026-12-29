@@ -491,7 +491,7 @@ async fn should_keep_criteria_and_comments_one_by_one() {
 }
 
 #[tokio::test]
-async fn should_link_a_ticket_to_a_plan_until_one_of_them_goes() {
+async fn should_link_a_ticket_to_an_item_until_one_of_them_goes() {
     let (_folder, records, _) = records(false).await;
     let here = at(TRACKER);
     for new in [1, 2] {

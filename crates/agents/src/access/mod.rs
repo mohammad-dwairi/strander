@@ -175,8 +175,6 @@ mod tests {
                 "read_items",
                 "read_tracker",
                 "read_ticket",
-                "create_plan",
-                "change_plan",
                 "create_document",
                 "create_scratch",
                 "change_document",

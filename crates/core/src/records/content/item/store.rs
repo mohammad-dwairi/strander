@@ -140,7 +140,6 @@ impl Store {
                 folder_id: folder,
                 place: place_for(transaction, at, folder, None)?,
                 revision: 1,
-                format: details.content.format(),
                 details,
                 created_at: now,
                 updated_at: now,
@@ -241,7 +240,6 @@ pub(in crate::records) fn save(
 ) -> Result<Item, RecordError> {
     let after = Item {
         revision: before.revision + 1,
-        format: details.content.format(),
         details,
         updated_at: operation.at,
         ..before.clone()
@@ -395,7 +393,6 @@ fn item_of(row: &Row<'_>) -> rusqlite::Result<Item> {
         folder_id: row.get("folder_id")?,
         place: row.get("place")?,
         revision: row.get("revision")?,
-        format: details.content.format(),
         details,
         created_at,
         updated_at,

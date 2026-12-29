@@ -179,9 +179,8 @@ async fn should_take_over_everything_and_keep_the_files_in_a_folder_of_their_own
             file["folders"]
         );
         let items = records.list_items(workspace, project).await.unwrap();
-        assert_eq!(items.len(), 2);
-        assert_eq!(items[0].linked, [id(12)]);
-        assert_eq!(items[1].linked, [id(11)]);
+        assert_eq!(items.len(), 1, "a plan stays in its file alone");
+        assert_eq!(items[0].linked, []);
         for (item, was) in items.iter().zip(file["items"].as_array().unwrap()) {
             let whole = json!(
                 records

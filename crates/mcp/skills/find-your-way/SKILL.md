@@ -5,14 +5,14 @@ description: Learn what a project in Strander is about and find what was decided
 
 # Find your way in Strander
 
-A workspace has projects. A project has plans, documents and canvases in folders, trackers with tickets, and the folders of its
+A workspace has projects. A project has documents and canvases in folders, trackers with tickets, and the folders of its
 code. What is in no project is in the workspace itself. One workspace is called Personal, which the
 person sees as Home. It is theirs alone and has their scratches and reminders, and you see it only when they let you.
 
 1. Know your project. You are told of it when you start. If not, `list_projects` has the folders of the code of each: yours is the
    one that you work in, or that yours is a part or a worktree of. What `get_context` says is only what the person looks at.
 2. See what is there with `list_contents`. What is announced and pinned matters most to the person.
-3. Read what your work depends on, all at once with `read_items`: the plans first, because they say what was decided and why, then
+3. Read what your work depends on, all at once with `read_items`: the plans and decisions first, because they say what was decided and why, then
    the documents that the names point to. Go on with what is in `not_read`. Read the whole project only when the task is about
    all of it.
 4. Read a tracker with `read_tracker`. Without `with_details` it is short: who does what, and what is next. `read_ticket` has all of

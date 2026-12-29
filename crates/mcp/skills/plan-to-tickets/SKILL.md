@@ -1,6 +1,6 @@
 ---
 name: plan-to-tickets
-description: Turn a plan or a document in Strander into tickets on a tracker, such as epics, stories and tasks with acceptance criteria. Use when the person asks to break a plan down, to fill a board or to create tickets from it.
+description: Turn a plan or another document in Strander into tickets on a tracker, such as epics, stories and tasks with acceptance criteria. Use when the person asks to break a plan down, to fill a board or to create tickets from it.
 ---
 
 # Turn a plan into tickets

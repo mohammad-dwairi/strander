@@ -1,4 +1,4 @@
-/** What a link to a record of Strander can lead to. A plan, a document, a canvas, a page of HTML and a scratch are items. */
+/** What a link to a record of Strander can lead to. A document, a canvas, a page of HTML and a scratch are items. */
 const kinds = ['tracker', 'ticket', 'item', 'project'] as const
 
 export type RecordKind = (typeof kinds)[number]

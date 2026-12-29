@@ -12,7 +12,7 @@ export interface LinkedTicketsProps {
   readonly onOpen: (trackerId: string, ticketId: string) => void
 }
 
-/** The items of trackers that link to a plan, a document or a canvas, and how far each is. */
+/** The items of trackers that link to an item, and how far each is. */
 export const LinkedTickets: FC<LinkedTicketsProps> = ({ onOpen, ...of }) => {
   const { data } = useLinkedTickets(of.workspaceId, of.projectId, of.itemId)
   if (!data || data.length === 0) {

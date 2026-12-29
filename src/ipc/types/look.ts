@@ -2,7 +2,7 @@
 import type { Width } from "./width";
 
 /**
- * How a plan, a document or a scratch looks, for as much of it as the person chose for this one. What is not there is as
+ * How a document or a scratch looks, for as much of it as the person chose for this one. What is not there is as
  * they have it on their Mac for all of them.
  */
 export type Look = { 

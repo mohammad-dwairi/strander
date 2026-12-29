@@ -16,7 +16,7 @@ key: string, kind: PartKind,
  */
 text: string | null, 
 /**
- * Of an item alone: the id of the plan, document or canvas that it shows.
+ * Of an item alone: the id of the document, canvas or page that it shows.
  */
 item: string | null, 
 /**

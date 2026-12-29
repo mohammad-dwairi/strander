@@ -3,7 +3,7 @@
 /// What an AI is told of Strander before it does anything there, in this order: these, where it begins, the rules, and the overview
 /// of its project. Codex counts on the first 512 characters alone, so they say when to look there and where to begin. Claude
 /// Code takes 4,096.
-pub(super) const WHAT_IT_IS: &str = "Strander is the desktop app in which the person keeps their projects: plans, documents, and trackers \
+pub(super) const WHAT_IT_IS: &str = "Strander is the desktop app in which the person keeps their projects: documents, and trackers \
 with tickets such as PAY-12. What was decided about the code that you work on can be there and not in the code, so look before \
 you plan or change something, also when nobody names Strander.\n";
 

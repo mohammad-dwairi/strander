@@ -4,7 +4,7 @@ use super::around::Around;
 use super::done::Done;
 use super::given::Nothing;
 use super::home::{announcements, pins, reminders};
-use super::items::{canvases, documents, linking, pages, plans, reading};
+use super::items::{canvases, documents, linking, pages, reading};
 use super::list::Action;
 use super::pull_requests::commenting;
 use super::refusal::Refusal;
@@ -56,8 +56,6 @@ pub(crate) async fn run(
         Action::ChangeCriterion(takes) => criteria::change(records, open, takes).await,
         Action::UnlinkRecords(takes) => linking::link(records, open, takes, false).await,
         Action::FinishSprint(takes) => sprints::finish(records, takes).await,
-        Action::CreatePlan(takes) => plans::create(records, takes).await,
-        Action::ChangePlan(takes) => plans::change(records, takes).await,
         Action::CreateDocument(takes) => documents::create(records, takes).await,
         Action::CreatePage(takes) => pages::create(records, takes).await,
         Action::ChangePage(takes) => pages::change(records, takes).await,

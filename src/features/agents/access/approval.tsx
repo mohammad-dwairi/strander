@@ -97,9 +97,9 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
         <div>
           <dt>It can read and change what is there</dt>
           <dd>
-            Projects and folders, plans, documents, canvases, pages, trackers with their items and sprints,
-            announcements, links to pull requests, pins, and comments in your reviews of pull requests. Each change is
-            in Activity, where you can undo it. What it reads goes to the company behind its AI.
+            Projects and folders, documents, canvases, pages, trackers with their items and sprints, announcements,
+            links to pull requests, pins, and comments in your reviews of pull requests. Each change is in Activity,
+            where you can undo it. What it reads goes to the company behind its AI.
           </dd>
         </div>
         <div>

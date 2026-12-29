@@ -164,7 +164,7 @@ beforeEach(() => {
         const { id, details } = args as NewItem
         const at = { projectId: null, folderId: null, place: 1, revision: 1 }
         const { createdAt, updatedAt } = acme
-        return { id, details, ...at, format: [], createdAt, updatedAt }
+        return { id, details, ...at, createdAt, updatedAt }
       }
       case 'create_reminder':
         created.push(args)
@@ -636,7 +636,6 @@ describe('the workspaces', () => {
         .getAllByRole('menuitem')
         .map(({ textContent }) => textContent)
     expect(group('In Garden')).toEqual([
-      'New plan',
       'New document',
       'New canvas',
       'New page from HTML file…',
@@ -1189,7 +1188,6 @@ describe('the projects that are open', () => {
         .getAllByRole('menuitem')
         .map(({ textContent }) => textContent)
     ).toEqual([
-      'New plan',
       'New document',
       'New canvas',
       'New page from HTML file…',

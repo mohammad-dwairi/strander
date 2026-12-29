@@ -82,6 +82,7 @@ impl Document {
         if file["version"].as_u64() < Some(version(project)) {
             name_documents(&mut file);
         }
+        leave_out_plans(&mut file);
         let mut document: Self = serde_json::from_value(file).map_err(LocalError::damaged)?;
         if !document.is_whole() {
             return Err(LocalError::Damaged(
@@ -106,7 +107,6 @@ impl Document {
                 folder_id: item.folder_id,
                 place: item.place,
                 revision: item.revision,
-                format: item.details.content.format(),
                 details: item.details,
                 created_at: item.created_at,
                 updated_at: item.updated_at,
@@ -160,6 +160,16 @@ impl Document {
             && self.folders.iter().all(|f| is_reached(f.parent_id))
             && (self.items.iter())
                 .all(|item| item.folder_id.is_none_or(|id| parents.contains_key(&id)))
+    }
+}
+
+/// A plan was a kind of item until documents had templates. None is taken over: it stays in its file alone.
+fn leave_out_plans(file: &mut Value) {
+    if let Some(items) = file.get_mut("items").and_then(Value::as_array_mut) {
+        items.retain(|item| {
+            item.pointer("/details/content/kind")
+                .is_none_or(|kind| kind != "plan")
+        });
     }
 }
 

@@ -1,4 +1,4 @@
-//! The items of each project and of each workspace itself: plans, documents, canvases, pages and scratches.
+//! The items of each project and of each workspace itself: documents, canvases, pages and scratches.
 
 mod formats;
 mod operations;
@@ -10,9 +10,9 @@ use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
 pub use formats::{
-    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Decision, Document,
-    GroupNode, ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Part, PartState, Plan,
-    Scratch, Screens, Section, Shape, ShapeNode, Side, TextNode, Width,
+    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
+    ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
+    Side, TextNode, Width,
 };
 pub(in crate::records) use store::{
     find, ids_of, insert, item_at, kept, kind_of, put_item, remove, save,
@@ -39,8 +39,6 @@ pub struct Item {
     /// Counts the changes, from 1. A change names the revision it was made on.
     pub revision: u32,
     pub details: ItemDetails,
-    /// Each section of the format of its kind, in order, and whether it is there.
-    pub format: Vec<Part>,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub created_at: OffsetDateTime,
@@ -88,7 +86,6 @@ pub struct RecentItem {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum ItemKind {
-    Plan,
     Document,
     Canvas,
     Page,
@@ -109,7 +106,7 @@ impl ItemKind {
     /// Whether a project has items of this kind, or else a workspace itself, which is Personal or another one.
     pub(in crate::records) fn is_in(self, project: Option<Id>, is_personal: bool) -> bool {
         match self {
-            Self::Plan | Self::Document | Self::Canvas | Self::Page => true,
+            Self::Document | Self::Canvas | Self::Page => true,
             Self::Scratch => is_personal && project.is_none(),
         }
     }

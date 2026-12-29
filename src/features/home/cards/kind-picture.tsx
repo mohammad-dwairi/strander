@@ -8,7 +8,7 @@ interface KindPictureProps {
 }
 
 /** How long the lines of a text are, in parts of a hundred. */
-const lines = { long: [62, 96, 88, 92, 54, 90, 70], short: [62, 40, 92, 84, 36, 88, 60] }
+const lines = [62, 96, 88, 92, 54, 90, 70]
 
 /** What a kind of thing looks like from far away. It shows nothing of what is in it. */
 export const KindPicture: FC<KindPictureProps> = ({ kind }) => {
@@ -44,7 +44,7 @@ export const KindPicture: FC<KindPictureProps> = ({ kind }) => {
   }
   return (
     <span aria-hidden className={styles.picture}>
-      {(kind === 'plan' ? lines.short : lines.long).map((width, at) => (
+      {lines.map((width, at) => (
         <i key={at} style={{ width: `${width}%` }} />
       ))}
     </span>

@@ -33,7 +33,6 @@ pub struct Pin {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum PinnedKind {
-    Plan,
     Document,
     Canvas,
     Page,

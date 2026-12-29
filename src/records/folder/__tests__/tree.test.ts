@@ -52,7 +52,7 @@ describe('the tree', () => {
     const items = [
       { ...item('Document 10', null), place: 0 },
       item('Document 9', null),
-      item('Timeouts', 'Errors', 'plan')
+      item('Timeouts', 'Errors', 'canvas')
     ]
 
     expect(names(treeOf(folders, items))).toEqual([
@@ -64,9 +64,9 @@ describe('the tree', () => {
   })
 
   it('should keep of a kind only the items and the folders that lead to one', () => {
-    const items = [item('Raft', 'Research'), item('Timeouts', 'Errors', 'plan'), item('Move', null, 'plan')]
+    const items = [item('Raft', 'Research'), item('Timeouts', 'Errors', 'canvas'), item('Move', null, 'canvas')]
 
-    expect(names(treeOf(folders, items, 'plan'))).toEqual([['Payments', ['API', ['Errors', 'Timeouts']]], 'Move'])
+    expect(names(treeOf(folders, items, 'canvas'))).toEqual([['Payments', ['API', ['Errors', 'Timeouts']]], 'Move'])
   })
 
   it('should never lose an item whose folder is gone', () => {

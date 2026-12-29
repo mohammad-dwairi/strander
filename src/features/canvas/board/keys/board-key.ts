@@ -16,10 +16,6 @@ const pressInText = (event: KeyboardEvent, { state, doing }: BoardModel) => {
   if (!isDone || state.isForText.current) {
     return
   }
-  const isPlan = isLine && state.byId.get(state.editing?.id ?? '')?.type === 'item'
-  if (key === 'Enter' && isPlan) {
-    return
-  }
   event.preventDefault()
   doing.stopEditing()
 }

@@ -66,29 +66,18 @@ const item = (last: number, details: ItemDetails): Item => ({
   place: last,
   revision: 1,
   details,
-  format:
-    details.content.kind !== 'plan'
-      ? [{ section: 'text', state: 'written' }]
-      : [
-          { section: 'goal', state: 'written' },
-          { section: 'approach', state: 'empty' },
-          { section: 'decisions', state: 'unfinished' },
-          { section: 'steps', state: 'written' },
-          { section: 'openQuestions', state: 'empty' }
-        ],
   ...dates
 })
 
-const plan = item(1, {
+const goals = item(1, {
   title: 'Under 400 ms',
-  content: {
-    kind: 'plan',
-    goal: 'Answer in **400 ms**.',
-    approach: '',
-    decisions: [{ title: 'Send receipts later', why: 'Nobody waits.', insteadOf: '' }],
-    steps: ['Keep the connection warm', 'Price the basket once'],
-    openQuestions: ''
-  }
+  content: { kind: 'document', text: 'Answer in **400 ms**.', screens: 'headings' }
+})
+
+/** Of the same name, for what is so for a document alone. */
+const board = item(1, {
+  title: 'Under 400 ms',
+  content: { kind: 'canvas', nodes: [], edges: [], background: 'dots' }
 })
 
 const raft = item(2, {
@@ -115,7 +104,7 @@ let timesClosed: number
 
 beforeEach(() => {
   localStorage.clear()
-  kept = [plan, raft]
+  kept = [goals, raft]
   links = []
   changes = []
   failures = {}
@@ -216,8 +205,6 @@ const button = (name: string | RegExp) => main().getByRole('button', { name })
 
 const field = (name: string) => screen.getByRole('textbox', { name })
 
-const valueOf = (name: string) => (field(name) as HTMLTextAreaElement).value
-
 /** Writes at the start of an editor, which is where its cursor is at first. */
 const write = async (name: string, text: string) => {
   await user.click(field(name))
@@ -279,7 +266,7 @@ const show = async (title?: string) => {
   if (!title) {
     return
   }
-  await user.click(title === plan.details.title ? row : button(new RegExp(title)))
+  await user.click(title === goals.details.title ? row : button(new RegExp(title)))
   await main().findByRole('heading', { level: 1, name: title })
 }
 
@@ -291,20 +278,20 @@ const expectAccessible = async (within = document.body) => {
 }
 
 describe('the home of a project', () => {
-  it('should list its plans and its documents, and say when there are none', async () => {
+  it('should list its items by their kind, and say when there are none', async () => {
     await show()
 
     const names = (list: string) =>
       within(main().getByRole('list', { name: list }))
         .getAllByRole('button')
         .map(({ textContent }) => textContent)
-    expect(names('Plans')).toEqual([expect.stringContaining('Under 400 ms')])
-    expect(names('Documents')).toEqual([expect.stringContaining('Raft in one page')])
+    expect(names('Documents')).toHaveLength(2)
+    expect(names('Documents')).toContainEqual(expect.stringContaining('Raft in one page'))
     await expectAccessible()
 
     await goHome()
     await goTo('Teach consensus')
-    await main().findByText('No plans yet.')
+    await main().findByText('No canvases yet.')
     expect(main().getByText('No documents yet.')).toBeTruthy()
   })
 
@@ -321,47 +308,23 @@ describe('the home of a project', () => {
   })
 })
 
-describe('a plan', () => {
-  it('should have every section of the format in order, also the empty ones', async () => {
-    await show('Under 400 ms')
-
-    const headings = main().getAllByRole('heading', { level: 2 })
-    expect(headings.map(({ textContent }) => textContent)).toEqual([
-      'Goal',
-      'Approach',
-      'Decisions',
-      'Steps',
-      'Open questions'
-    ])
-    expect(field('Approach').textContent).toBe('')
-    expect(main().getByText('400 ms').tagName).toBe('STRONG')
-    expect(valueOf('Why')).toBe('Nobody waits.')
-    await user.click(screen.getByRole('button', { name: 'Details' }))
-    const format = screen.getByText('Plan format').parentElement!
-    expect(
-      within(format)
-        .getAllByRole('listitem')
-        .map(({ textContent }) => textContent)
-    ).toEqual(['Goal', 'ApproachEmpty', 'DecisionsUnfinished', 'Steps', 'Open questionsEmpty'])
-    await expectAccessible()
-  })
-
+describe('a document', () => {
   it('should be created with a title, and be there to write at once', async () => {
     await show()
-    await user.click(button('New plan'))
-    await user.click(screen.getByRole('button', { name: 'Create plan' }))
-    expect(screen.getByText('Give the plan a name.')).toBeTruthy()
+    await user.click(button('New document'))
+    await user.click(screen.getByRole('button', { name: 'Create document' }))
+    expect(screen.getByText('Give the document a name.')).toBeTruthy()
 
     await user.type(field('Name'), 'Rollout{Enter}')
 
-    const goal = await screen.findByRole('textbox', { name: 'Goal' })
-    await waitFor(() => expect(document.activeElement).toBe(goal))
+    const text = await screen.findByRole('textbox', { name: 'Text' })
+    await waitFor(() => expect(document.activeElement).toBe(text))
     await user.paste('Everyone has it.')
     await main().findByText('Saved')
     await expectAccessible()
     expect(kept.at(-1)!.details).toMatchObject({
       title: 'Rollout',
-      content: { goal: 'Everyone has it.' }
+      content: { text: 'Everyone has it.' }
     })
   })
 
@@ -375,25 +338,9 @@ describe('a plan', () => {
     await waitFor(() => expect(document.activeElement).toBe(text))
   })
 
-  it('should take decisions and steps by keyboard, and leave out blank ones', async () => {
-    await show('Under 400 ms')
-    await user.click(field('Step 1'))
-    await user.keyboard('{Enter}Measure it{Enter}')
-    await user.click(button('Add a decision'))
-    await user.click(button('Add a decision'))
-    const decision = within(screen.getByRole('listitem', { name: 'Decision 2' }))
-    await user.type(decision.getByRole('textbox', { name: 'Why' }), 'It is simple')
-
-    await main().findByText('Saved')
-    expect(textOf(plan.id)).toMatchObject({
-      steps: ['Keep the connection warm', 'Measure it', 'Price the basket once'],
-      decisions: [{ title: 'Send receipts later' }, { title: null, why: 'It is simple', insteadOf: '' }]
-    })
-  })
-
   it('should leave the focus in a field that the person has gone to meanwhile', async () => {
     kept = [
-      plan,
+      goals,
       {
         ...raft,
         details: {
@@ -413,20 +360,6 @@ describe('a plan', () => {
     act(() => frames.forEach((frame) => frame(0)))
 
     expect(document.activeElement).toBe(field('Name'))
-  })
-
-  it('should take an empty step away with Backspace, and go to the one before', async () => {
-    await show('Under 400 ms')
-    await user.clear(field('Step 2'))
-
-    await user.keyboard('{Backspace}')
-
-    expect(screen.queryByRole('textbox', { name: 'Step 2' })).toBeNull()
-    expect(document.activeElement).toBe(field('Step 1'))
-    await main().findByText('Saved')
-    expect(textOf(plan.id)).toMatchObject({
-      steps: ['Keep the connection warm']
-    })
   })
 })
 
@@ -500,7 +433,7 @@ describe('what is typed', () => {
 
   it('should not go over a change from elsewhere until the person says so', async () => {
     await show('Raft in one page')
-    kept = [plan, { ...raft, revision: 7 }]
+    kept = [goals, { ...raft, revision: 7 }]
     await write('Text', 'Then it dies. ')
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('changed after you opened it')
@@ -757,7 +690,7 @@ describe('the items around the open one', () => {
     await user.click(within(dialog).getByRole('button', { name: /Delete/ }))
 
     await screen.findByRole('heading', { level: 1, name: 'Checkout speed' })
-    expect(kept).toEqual([plan])
+    expect(kept).toEqual([goals])
     expect(screen.queryByText('Raft in one page')).toBeNull()
   })
 })
@@ -786,7 +719,8 @@ describe('what a workspace has of its own', () => {
     await goTo('Checkout speed')
 
     const documents = await main().findByRole('list', { name: 'Documents' })
-    expect(within(documents).getAllByRole('button')).toHaveLength(1)
+    expect(within(documents).getAllByRole('button')).toHaveLength(2)
+    expect(within(documents).queryByText('Holidays')).toBeNull()
     expect(tab('Holidays')).toBeNull()
     expect(screen.queryByRole('row', { name: 'Holidays' })).toBeNull()
     await goHome()
@@ -796,7 +730,7 @@ describe('what a workspace has of its own', () => {
   })
 
   it('should take a scratch without a question, under a name of its own that can be changed', async () => {
-    kept = [plan, raft, own(3, 'scratch1')]
+    kept = [goals, raft, own(3, 'scratch1')]
     await show()
     await user.click(screen.getByRole('button', { name: 'New' }))
     await user.click(screen.getByRole('menuitem', { name: 'New scratch' }))
@@ -936,7 +870,7 @@ describe('a document that is presented', () => {
   const place = () => screen.getByRole('status', { name: /^Screen/ })
 
   it('should open over the window from its keys, and give the page back', async () => {
-    kept = [plan, long]
+    kept = [goals, long]
     await show('Raft in one page')
     await screen.findByRole('textbox', { name: 'Text' })
 
@@ -957,7 +891,7 @@ describe('a document that is presented', () => {
   })
 
   it('should keep with it where a new screen starts, and present what is typed by now', async () => {
-    kept = [plan, long]
+    kept = [goals, long]
     await show('Raft in one page')
     await screen.findByRole('textbox', { name: 'Text' })
     await write('Text', 'Now ')
@@ -984,6 +918,7 @@ describe('a document that is presented', () => {
   })
 
   it('should be offered under the right button on its page and on its tab', async () => {
+    kept = [board, raft]
     await show('Under 400 ms')
     await user.pointer({
       keys: '[MouseRight]',
@@ -1022,6 +957,7 @@ describe('a document that is presented', () => {
   })
 
   it('should be offered for a document alone', async () => {
+    kept = [board, raft]
     await show('Under 400 ms')
     await user.click(button('More'))
 

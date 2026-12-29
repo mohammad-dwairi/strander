@@ -153,7 +153,7 @@ async fn change_on(
     let Item { mut details, .. } = item;
     let Content::Canvas(canvas) = details.content else {
         return Err(Refusal::new(
-            "This is no canvas. change_plan changes a plan and change_document a document.",
+            "This is no canvas. change_document changes a document and change_page a page.",
         ));
     };
     let shown = (changes.add_parts.iter()).filter_map(|part| part.item.as_deref());
@@ -164,7 +164,7 @@ async fn change_on(
             let id = places::id("item", shown)?;
             if id == at.id || !items.iter().any(|item| item.id == id) {
                 return Err(Refusal(format!(
-                    "A canvas shows the plans, documents and other canvases of its own project, and {id} is none of them."
+                    "A canvas shows the documents, pages and other canvases of its own project, and {id} is none of them."
                 )));
             }
         }

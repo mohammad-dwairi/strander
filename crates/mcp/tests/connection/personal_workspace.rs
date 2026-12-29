@@ -128,7 +128,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             json!({ "title": "New", "text": "" }),
             "workspace",
         ),
-        ("create_plan", json!({ "title": "New" }), "project"),
         ("create_canvas", json!({ "title": "New" }), "workspace"),
         (
             "create_page",

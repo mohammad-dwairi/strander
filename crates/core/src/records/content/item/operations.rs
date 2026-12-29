@@ -69,7 +69,7 @@ impl Records {
             .await
     }
 
-    /// Replaces what the item `id` says, when it still is at `revision`. A plan stays a plan, and a document a document.
+    /// Replaces what the item `id` says, when it still is at `revision`. A document stays a document, and a canvas a canvas.
     ///
     /// # Errors
     ///

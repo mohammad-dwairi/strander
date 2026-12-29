@@ -60,3 +60,20 @@ pub(in crate::records::database::update) fn know_widths(
 ) -> Result<(), RecordError> {
     Ok(())
 }
+
+/// A plan is no kind of item any more. Those that exist are deleted for good, as the person would delete them: with their
+/// links and pins, and with all that the changes say of them. A canvas that showed one shows that it is gone.
+pub(in crate::records::database::update) fn drop_plans(
+    transaction: &Transaction<'_>,
+) -> Result<(), RecordError> {
+    transaction.execute_batch(
+        "UPDATE changes SET before = NULL, after = NULL WHERE record = 'item'
+           AND (record_id IN (SELECT id FROM items WHERE kind = 'plan') OR after ->> '$.kind' = 'plan');
+         DELETE FROM links WHERE one IN (SELECT id FROM items WHERE kind = 'plan')
+           OR other IN (SELECT id FROM items WHERE kind = 'plan');
+         DELETE FROM ticket_links WHERE item_id IN (SELECT id FROM items WHERE kind = 'plan');
+         DELETE FROM pins WHERE item_id IN (SELECT id FROM items WHERE kind = 'plan');
+         DELETE FROM items WHERE kind = 'plan';",
+    )?;
+    Ok(())
+}

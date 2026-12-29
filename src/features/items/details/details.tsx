@@ -2,11 +2,10 @@ import type { FC, ReactNode } from 'react'
 
 import { Banner, IconButton } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import { kindWords, useChangeLink, useItem } from '@records/item'
+import { useChangeLink } from '@records/item'
 import { errorWords } from '@records/words'
 import { LinkPicker } from '../link-picker'
 import styles from './details.module.css'
-import { FormatRow } from './format-row'
 import { LinkedItems } from './linked-items'
 
 export interface DetailsProps {
@@ -21,10 +20,9 @@ export interface DetailsProps {
   readonly children?: ReactNode
 }
 
-/** What is known of the open item: whether it has each section of its format, and what it is linked to. */
+/** What the open item is linked to, both ways. */
 export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items, onOpen, onHide, children }) => {
   const place = { workspaceId, projectId, id: item.id }
-  const whole = useItem(place)
   const link = useChangeLink()
   const linked = items.filter(({ id }) => item.linked.includes(id))
   // A scratch goes as easily as it came, so nothing is linked to one.
@@ -37,17 +35,6 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
         <IconButton icon="minus" label="Hide details" onPress={onHide} />
       </header>
       <div className={styles.content}>
-        {/* A page of HTML has no format for the person to fill in. */}
-        {item.kind !== 'page' && (
-          <section>
-            <h3 className={styles.label}>{kindWords[item.kind].format}</h3>
-            <ul className={styles.list}>
-              {whole.data?.format.map((part) => (
-                <FormatRow key={part.section} {...part} />
-              ))}
-            </ul>
-          </section>
-        )}
         <section>
           <h3 className={styles.label}>Linked here</h3>
           {linked.length > 0 && (

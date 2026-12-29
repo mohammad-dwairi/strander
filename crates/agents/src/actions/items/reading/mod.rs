@@ -19,14 +19,14 @@ const LONGEST_READ: usize = 44_000;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItem {
-    /// The id of a plan, a document, a canvas or a scratch.
+    /// The id of a document, a canvas or a scratch.
     pub(in crate::actions) id: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItems {
-    /// The ids of plans, documents, canvases and scratches, 100 at most.
+    /// The ids of documents, canvases and scratches, 100 at most.
     pub(in crate::actions) ids: Vec<String>,
 }
 
@@ -104,16 +104,6 @@ fn describe(item: &Item) -> Value {
         "changed": moment(item.updated_at),
     });
     match content {
-        Content::Plan(plan) => {
-            says["goal"] = json!(plan.goal);
-            says["approach"] = json!(plan.approach);
-            let decisions = plan.decisions.as_slice().iter().map(|decision| {
-                json!({ "title": decision.title, "why": decision.why, "instead_of": decision.instead_of })
-            });
-            says["decisions"] = decisions.collect();
-            says["steps"] = json!(plan.steps);
-            says["open_questions"] = json!(plan.open_questions);
-        }
         Content::Document(document) => {
             says["text"] = json!(document.text);
             says["screens"] = json!(match document.screens {

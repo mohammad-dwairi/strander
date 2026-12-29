@@ -8,15 +8,11 @@ use crate::support::{app, app_with, call, files_chosen, logged, open, personal};
 
 const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const PROJECT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
-const PLAN: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0";
+const GOALS: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0";
 const DOCUMENT: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1";
 
-fn plan(goal: &str) -> Value {
-    json!({"title": "Under 400 ms", "content": {
-        "kind": "plan", "goal": goal, "approach": "Ask once.",
-        "decisions": [{"title": "Send receipts later", "why": "Nobody waits", "insteadOf": ""}],
-        "steps": ["Keep the connection warm"], "openQuestions": "",
-    }})
+fn goals(text: &str) -> Value {
+    json!({"title": "Under 400 ms", "content": {"kind": "document", "text": text, "screens": "headings"}})
 }
 
 fn document() -> Value {
@@ -49,40 +45,30 @@ fn should_create_change_link_list_and_delete_items() {
 
     let created = call(
         "create_item",
-        json!({"id": PLAN, "folderId": null, "details": plan("")}),
+        json!({"id": GOALS, "folderId": null, "details": goals("")}),
     )
     .unwrap();
-    assert_eq!(created["details"], plan(""));
-    assert_eq!(
-        created["format"],
-        json!([
-            {"section": "goal", "state": "empty"},
-            {"section": "approach", "state": "written"},
-            {"section": "decisions", "state": "written"},
-            {"section": "steps", "state": "written"},
-            {"section": "openQuestions", "state": "empty"},
-        ])
-    );
+    assert_eq!(created["details"], goals(""));
     call(
         "create_item",
         json!({"id": DOCUMENT, "folderId": null, "details": document()}),
     )
     .unwrap();
-    let change = json!({"id": PLAN, "revision": 1, "details": plan("Under 400 ms")});
+    let change = json!({"id": GOALS, "revision": 1, "details": goals("Under 400 ms")});
     let changed = call("change_item", change.clone()).unwrap();
     assert_eq!(changed["revision"], 2);
-    assert_eq!(call("read_item", json!({"id": PLAN})), Ok(changed));
+    assert_eq!(call("read_item", json!({"id": GOALS})), Ok(changed));
     assert_eq!(
         call("change_item", change).unwrap_err()["code"],
         "item.changed"
     );
 
-    let link = json!({"id": PLAN, "otherId": DOCUMENT});
+    let link = json!({"id": GOALS, "otherId": DOCUMENT});
     assert_eq!(call("link_items", link.clone()), Ok(Value::Null));
     let list = call("list_items", json!({})).unwrap();
-    assert_eq!(list[0]["kind"], "plan");
+    assert_eq!(list[0]["kind"], "document");
     assert_eq!(list[0]["linked"], json!([DOCUMENT]));
-    assert_eq!(list[1]["linked"], json!([PLAN]));
+    assert_eq!(list[1]["linked"], json!([GOALS]));
     assert_eq!(call("unlink_items", link), Ok(Value::Null));
 
     let deletion = json!({"id": DOCUMENT, "revision": 1});
@@ -115,13 +101,13 @@ fn should_reach_the_workspace_itself_only_when_the_page_says_so() {
 }
 
 #[test]
-fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
+fn should_refuse_what_its_kind_does_not_have_and_create_nothing() {
     let folder = tempfile::tempdir().unwrap();
     let app = app(folder.path());
     let window = open(&app);
     with_project(&window);
     let with = |pointer: &str, value: Value| {
-        let mut details = plan("Under 400 ms");
+        let mut details = goals("Under 400 ms");
         *details.pointer_mut(pointer).unwrap() = value;
         details
     };
@@ -130,11 +116,9 @@ fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
     for details in [
         with("/title", json!(" ")),
         with("/title", json!("x".repeat(121))),
-        with("/content/kind", json!("document")),
-        with("/content/goal", json!("x".repeat(10_001))),
-        with("/content/steps", json!(["One\nTwo"])),
-        with("/content/steps", json!(vec!["Step"; 101])),
-        with("/content/decisions/0", json!({"title": "No reason"})),
+        with("/content/kind", json!("plan")),
+        with("/content/text", json!("x".repeat(50_001))),
+        with("/content/screens", json!("slides")),
         styled,
     ] {
         let args = at(json!({"id": DOCUMENT, "folderId": null, "details": details}));
@@ -150,7 +134,7 @@ fn should_refuse_what_is_not_in_the_house_format_and_create_nothing() {
 fn should_make_a_page_of_the_file_that_the_person_chooses() {
     let disk = tempfile::tempdir().unwrap();
     let file = disk.path().join("private-prices.html");
-    let new = json!({"id": PLAN, "folderId": null});
+    let new = json!({"id": GOALS, "folderId": null});
     let import = |file: &std::path::Path| {
         let data = tempfile::tempdir().unwrap();
         let app = app_with(data.path(), None, files_chosen(vec![file.into()], None));
@@ -187,9 +171,9 @@ fn should_make_no_page_without_a_file_and_take_no_path_from_the_page() {
     let window = open(&app);
     with_project(&window);
 
-    let new = json!({"id": PLAN, "folderId": null});
+    let new = json!({"id": GOALS, "folderId": null});
     assert_eq!(call(&window, "import_page", at(new)), Ok(Value::Null));
-    let named = json!({"id": PLAN, "folderId": null, "path": "/etc/hosts"});
+    let named = json!({"id": GOALS, "folderId": null, "path": "/etc/hosts"});
     let refused = call(&window, "import_page", at(named)).unwrap_err();
     assert_eq!(refused["code"], "arguments.invalid");
 }

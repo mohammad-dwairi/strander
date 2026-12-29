@@ -4,13 +4,13 @@ use crate::records::RecordError;
 use crate::records::content::item::ItemDetails;
 use crate::records::database::changes::read;
 
-/// What an item says, part by part: its title and the sections of its kind. Each part can change and go back by itself.
+/// What an item says, part by part: its title and the fields of its kind. Each part can change and go back by itself.
 pub(in crate::records::across) fn parts_of_item(kept: &Value) -> Map<String, Value> {
     let mut parts = Map::new();
     let details = &kept["details"];
     parts.insert("title".into(), details["title"].clone());
-    if let Some(sections) = details["content"].as_object() {
-        parts.extend((sections.clone().into_iter()).filter(|(name, _)| name != "kind"));
+    if let Some(fields) = details["content"].as_object() {
+        parts.extend((fields.clone().into_iter()).filter(|(name, _)| name != "kind"));
     }
     parts
 }

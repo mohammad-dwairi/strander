@@ -37,7 +37,6 @@
   --on-colour: #ffffff;
 
   /* The icon of each kind of item and of a tracker, and of code that a document shows. */
-  --kind-plan: #7fa8ff;
   --kind-document: #d8b56f;
   --kind-canvas: #b99cf0;
   --kind-page: #f08ba4;
@@ -47,7 +46,6 @@
 
   /* The strands beside a document. Nothing is read from them alone, so they are brighter than the icons. */
   --strand: #50535d;
-  --strand-kind-plan: #7fa8ff;
   --strand-kind-document: #f2c46d;
   --strand-kind-canvas: #b79cff;
   --strand-kind-page: #ff8fab;
@@ -234,7 +232,6 @@
   --action-hover: #315abc;
   --danger-hover: #9c3826;
 
-  --kind-plan: #2f62d0;
   --kind-document: #8f670f;
   --kind-canvas: #7a4fd0;
   --kind-page: #b5305a;
@@ -243,7 +240,6 @@
   --kind-code: #97500f;
 
   --strand: #bcc0cb;
-  --strand-kind-plan: #3f7af2;
   --strand-kind-document: #eaae35;
   --strand-kind-canvas: #9468f0;
   --strand-kind-page: #e0507e;

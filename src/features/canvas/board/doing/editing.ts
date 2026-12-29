@@ -19,8 +19,7 @@ export const editingOf = (state: BoardState, { commit, focusPart }: Growing) => 
     if (node?.type !== 'item') {
       return true
     }
-    const kind = itemOf(node)?.kind
-    return kind === 'plan' || kind === 'document'
+    return itemOf(node)?.kind === 'document'
   }
   return {
     canEdit,

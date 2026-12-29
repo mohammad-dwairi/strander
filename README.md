@@ -20,7 +20,7 @@
 AI agents made work faster, and scattered it. A decision ends up in one chat, a plan in another, and a diagram in a tool
 that you never open again.
 
-A strander is a machine that winds many strands into one. This one does it for your work: plans, documents, diagrams,
+A strander is a machine that winds many strands into one. This one does it for your work: documents, diagrams,
 trackers and code stand side by side, and look like they belong together.
 
 Your agents work here too. They read the plan, take a ticket and write down what was decided. You see what they change,

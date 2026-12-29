@@ -103,7 +103,7 @@ beforeEach(() => {
   localStorage.clear()
   folders = [folder('ec1', 'Payments'), folder('ec2', 'API', 'ec1'), folder('ec3', 'Research')]
   items = [
-    item('eb1', 'plan', 'Under 400 ms'),
+    item('eb1', 'canvas', 'Under 400 ms'),
     item('eb2', 'document', 'Raft in one page', 'ec3'),
     item('eb3', 'document', 'Errors', 'ec2')
   ]
@@ -150,16 +150,7 @@ beforeEach(() => {
         }
         const kind = known?.kind ?? details.content.kind
         const content =
-          kind === 'plan'
-            ? {
-                kind,
-                goal: '',
-                approach: '',
-                decisions: [],
-                steps: [],
-                openQuestions: ''
-              }
-            : { kind, text: 'One leader.' }
+          kind === 'canvas' ? { kind, nodes: [], edges: [], background: 'dots' } : { kind, text: 'One leader.' }
         return {
           id,
           projectId: isOfProject ?? null,
@@ -167,7 +158,6 @@ beforeEach(() => {
           place: known?.place ?? items.at(-1)!.place,
           revision: 1,
           details: { title: known?.title ?? details.title, content },
-          format: [],
           ...dates
         }
       }
@@ -212,7 +202,7 @@ beforeEach(() => {
         const { id, details, revision } = args as ItemChange
         const { title } = details
         items = items.map((i) => (i.id === id ? { ...i, title } : i))
-        const next = { revision: revision + 1, format: [], ...dates }
+        const next = { revision: revision + 1, ...dates }
         return { id, projectId: project.id, folderId: null, details, ...next }
       }
       case 'delete_folder': {
@@ -302,7 +292,7 @@ describe('the contents', () => {
     await user.click(screen.getByRole('radio', { name: 'Documents' }))
     expect(rows()).toEqual(['1 Overview', '1 Payments', '2 API', '3 Errors', '1 Research', '2 Raft in one page'])
 
-    await user.click(screen.getByRole('radio', { name: 'Plans' }))
+    await user.click(screen.getByRole('radio', { name: 'Canvases' }))
     expect(rows()).toEqual(['1 Overview', '1 Under 400 ms'])
 
     await user.click(screen.getByRole('radio', { name: 'All' }))
@@ -623,7 +613,7 @@ describe('the controls of the contents', () => {
     await user.click(main().getByRole('button', { name: /Errors/ }))
     await waitFor(() => expect(rows()).toContain('3 Errors'))
     await press('Collapse all')
-    await user.click(screen.getByRole('radio', { name: 'Plans' }))
+    await user.click(screen.getByRole('radio', { name: 'Canvases' }))
 
     await press(show)
 
@@ -634,7 +624,6 @@ describe('the controls of the contents', () => {
     await showProject()
     await press('New')
     expect(actions()).toEqual([
-      'New plan',
       'New document',
       'New canvas',
       'New page from HTML file…',

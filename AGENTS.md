@@ -90,7 +90,7 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 - **A folder is one concept**, in the Rust code and in the page. Others use it only by its front door, `mod.rs` or `index.ts`, and folders depend
   in one direction. The tests of the structure hold it and say what is wrong. A new folder gets its place there.
 - **A rule is checked once**, by the type that is read.
-- **The words of the code**: an item of a tracker is a *ticket*, and an *item* is a plan, a document, a canvas, a page or a scratch. *Personal* is
+- **The words of the code**: an item of a tracker is a *ticket*, and an *item* is a document, a canvas, a page or a scratch. *Personal* is
   the workspace that is only the person's, which they see as *Home*. Never call what is in no project "personal".
 - **A workspace is a tenant.** Every record but it is in exactly one and is reached only through its id.
 - **There are no teams, roles or permissions yet.** Add no control or empty place for them.

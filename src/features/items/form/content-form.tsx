@@ -2,10 +2,9 @@ import { type FC, useState } from 'react'
 
 import { Editor } from '@components/editor'
 import { FreshNote } from '@features/agents'
-import { isBlank, sectionWords } from '@records/item'
+import { isBlank, textWord } from '@records/item'
 import styles from '../page/item-page.module.css'
 import type { ItemFormProps } from './item-form'
-import { PlanForm } from './plan-form'
 
 export interface ContentFormProps extends ItemFormProps {
   /** Whether it is in a card of a canvas, where there is less room. */
@@ -20,22 +19,11 @@ export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isIn
   if (content.kind === 'canvas' || content.kind === 'page') {
     return null
   }
-  if (content.kind === 'plan') {
-    return (
-      <PlanForm
-        plan={content}
-        fresh={fresh}
-        wasBlank={wasBlank}
-        isInCard={isInCard}
-        onChange={(content) => onChange({ ...draft, content })}
-      />
-    )
-  }
   const isScratch = content.kind === 'scratch'
-  const written = fresh?.get(sectionWords.text)
+  const written = fresh?.get(textWord)
   const editor = (
     <Editor
-      label={isScratch ? 'Scratch' : sectionWords.text}
+      label={isScratch ? 'Scratch' : textWord}
       text={content.text}
       onChange={(text) => onChange({ ...draft, content: { ...content, text } })}
       level={2}

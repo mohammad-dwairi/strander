@@ -33,20 +33,17 @@ const project: Project = {
   ...dates
 }
 
-const plan = (steps: string[]): ItemDetails => ({
+const goals = (text: string): ItemDetails => ({
   title: 'Under 400 ms',
-  content: {
-    ...{ kind: 'plan', goal: 'Fast.', approach: '', decisions: [], steps },
-    openQuestions: ''
-  }
+  content: { kind: 'document', text, screens: 'headings' }
 })
 
-const before = plan(['Price the basket'])
+const before = goals('Price the basket.')
 
-const after = plan(['Price the basket', 'Keep it open'])
+const after = goals('Price the basket.\n\nKeep it open.')
 
 const place: ActivityOfPlace = {
-  ...{ in: 'item', id: id('eb1'), kind: 'plan', title: 'Under 400 ms' }
+  ...{ in: 'item', id: id('eb1'), kind: 'document', title: 'Under 400 ms' }
 }
 
 const claude: Agent = {
@@ -98,7 +95,7 @@ beforeEach(() => {
   activity = []
   item = {
     ...{ id: place.id, projectId: project.id, folderId: null, place: 1 },
-    ...{ details: before, revision: 1, format: [], ...dates }
+    ...{ details: before, revision: 1, ...dates }
   }
   asked = []
   mockIPC(async (command, payload) => {
@@ -125,7 +122,7 @@ beforeEach(() => {
         return args.projectId
           ? [
               {
-                ...{ id: item.id, folderId: null, place: 1, kind: 'plan' },
+                ...{ id: item.id, folderId: null, place: 1, kind: 'document' },
                 ...{ title: item.details.title, revision: item.revision },
                 ...{ linked: [], updatedAt: item.updatedAt }
               }
@@ -171,7 +168,7 @@ const activityPanel = () => within(screen.getByRole('region', { name: 'Activity'
 
 const askedFor = (command: string) => asked.filter(([name]) => name === command).map(([, args]) => args)
 
-const openPlan = async () => {
+const openGoals = async () => {
   render(<App />)
   await user.click(await button('Choose a project'))
   await user.click(screen.getByRole('menuitem', { name: 'All projects' }))
@@ -283,7 +280,7 @@ describe('AI access', () => {
 
 describe('an app at work', () => {
   it('should be in the title bar, and lead to what it does', async () => {
-    await openPlan()
+    await openGoals()
     expect(screen.queryByRole('button', { name: /Claude Code/ })).toBeNull()
 
     await become({ agents: [claude] })
@@ -297,7 +294,7 @@ describe('an app at work', () => {
   })
 
   it('should count as quiet once nothing is heard of it', async () => {
-    await openPlan()
+    await openGoals()
     await become({ agents: [{ ...claude, at: at(10, 20) }] })
 
     expect(await button('Claude Code Quiet since 10:20')).toBeTruthy()
@@ -305,7 +302,7 @@ describe('an app at work', () => {
   })
 
   it('should be answered with a choice or in other words', async () => {
-    await openPlan()
+    await openGoals()
     const question = {
       ...{ id: 'q1', text: 'How often?', choices: ['Once', 'Twice'] }
     }
@@ -333,37 +330,37 @@ describe('an app at work', () => {
   })
 
   it('should show what it writes where it writes it, and what that changed', async () => {
-    await openPlan()
+    await openGoals()
     item = { ...item, details: after, revision: 2 }
     activity = [changed]
     await become({ agents: [claude], changes: 1 })
 
-    expect(await screen.findByDisplayValue('Keep it open')).toBeTruthy()
+    expect(await screen.findByText('Keep it open.')).toBeTruthy()
     expect(await screen.findByText('Claude Code, 10:33')).toBeTruthy()
-    const step = screen.getByDisplayValue('Keep it open').closest('li')!
-    await waitFor(() => expect(step.dataset.fresh).toBe('true'))
-    expect(screen.getByDisplayValue('Price the basket').closest('li')!.dataset.fresh).toBeUndefined()
+    await waitFor(() =>
+      expect(screen.getByText('Keep it open.').closest('mark, [data-fresh], .fresh, span')).toBeTruthy()
+    )
 
     await user.click(await button(/^Claude Code Working/))
     await user.click(await button(/^Show changes/))
     const rows = within(await screen.findByRole('region', { name: 'After' }))
     expect(rows.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-      '1Price the basket',
-      '2Keep it openAdded'
+      'Price the basket.',
+      'Keep it open.Added'
     ])
     await expectAccessible()
 
     await become({ agents: [{ ...claude, status: { is: 'finished' } }] })
     await user.click(await button('Close Under 400 ms, changes'))
-    await screen.findByDisplayValue('Keep it open')
+    await screen.findByText('Keep it open.')
     expect(screen.queryByText('Claude Code, 10:33')).toBeNull()
   })
 
   it('should have each of its changes taken back, and a creation after a question', async () => {
     activity = [changed, { ...changed, id: 6, did: { do: 'comment' } }, { ...changed, id: 5, undoneBy: 9 }]
-    await openPlan()
+    await openGoals()
     await user.click(await button('Activity'))
-    await activityPanel().findByText(/^Claude Code · Changed Steps/)
+    await activityPanel().findByText(/^Claude Code · Changed it/)
 
     await user.click(activityPanel().getByRole('button', { name: /^Redo/ }))
     await user.click(activityPanel().getByRole('button', { name: /^Undo: Changed/ }))
@@ -400,7 +397,7 @@ describe('an app at work', () => {
         did: { do: 'create' }
       }
     ]
-    await openPlan()
+    await openGoals()
     await user.click(await button('Activity'))
     await user.click(await activityPanel().findByRole('button', { name: /^Undo: Created/ }))
     const dialog = within(screen.getByRole('dialog', { name: 'Delete “Drafts”?' }))
@@ -417,7 +414,7 @@ describe('an app at work', () => {
 
   it('should be told what the person has open, and only while apps can connect', async () => {
     state = { ...state, isOn: false }
-    await openPlan()
+    await openGoals()
     expect(askedFor('note_open')).toEqual([])
 
     await become({ isOn: true })

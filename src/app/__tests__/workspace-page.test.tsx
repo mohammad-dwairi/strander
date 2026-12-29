@@ -180,7 +180,7 @@ it('should show what was done on a day beside the page, with the keys too, and l
   ofDay = [
     {
       ...{ id: 4, app: null, projectId: projects[0].id, did: { do: 'create' }, undoneBy: null, isKept: false },
-      place: { in: 'item', id: id('f1'), kind: 'plan', title: 'Under 400 ms' },
+      place: { in: 'item', id: id('f1'), kind: 'document', title: 'Under 400 ms' },
       at: new Date(2027, 0, 6, 11).toISOString()
     }
   ]

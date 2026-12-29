@@ -5,22 +5,23 @@ description: Turn a conversation, an idea or a problem into a plan in Strander t
 
 # Plan the work
 
-A plan in Strander has five sections, always the same: goal, approach, decisions, steps and open questions. It is written for
-the person, who reads it once and decides.
+A plan in Strander is a document, with the headings of the template that the person has for one: Goal, Approach, Decisions, Steps
+and Open questions. It is written for the person, who reads it once and decides.
 
 1. Find the project with `list_projects`: the one with the folder that you work in. If none has it, `get_context` says which one
    the person has open.
-2. Look for what is there already with `search`. If a plan for this exists, change it with `change_plan` instead of writing a
-   second one.
+2. Look for what is there already with `search`. If a plan for this exists, change it with `change_document` instead of
+   writing a second one.
 3. Read what the plan depends on: the documents and tickets that you found, and the code in the folder that `get_context`
    names, with your own tools.
 4. If the answer to one question changes the whole plan, ask it with `ask_person`, and offer choices. Put smaller unknowns into
    the open questions.
-5. Write it with `create_plan`:
+5. Write it with `create_document`, with a heading of ## for each of these. Leave out one that has nothing to say:
    - **Goal**: what is true for the person or their users once this is done. No solution yet.
    - **Approach**: the way there, in a few sentences.
    - **Decisions**: each with its reason, and with what was not chosen. Leave out what was never in doubt.
-   - **Steps**: each one line that begins with a verb and can be checked when it is done.
+   - **Steps**: a task list with - [ ], in the order in which they are done. Each is one line that begins with a verb and can be
+     checked when it is done. Tick one once it is.
    - **Open questions**: only what the person has to answer.
 
    Where it is about a file of the code, link the name of the file with an address such as

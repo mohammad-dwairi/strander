@@ -3,10 +3,9 @@ import { type FC, useSyncExternalStore } from 'react'
 import { Markdown } from '@components/markdown'
 import { PageFrame } from '@features/pages'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { draftOf, useItem, type Writings } from '@records/item'
+import { useItem, type Writings } from '@records/item'
 import { errorWords } from '@records/words'
 import styles from './item-content.module.css'
-import { PlanText } from './plan-text'
 import { SmallBoard } from './small-board'
 
 export interface ItemContentProps {
@@ -20,7 +19,7 @@ export interface ItemContentProps {
 export const ItemContent: FC<ItemContentProps> = ({ place, writings, hasWords = false }) => {
   const { data: item, error } = useItem(place)
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(place.id)
-  const draft = writing?.draft ?? (item && draftOf(item.details))
+  const draft = writing?.draft ?? item?.details
   if (!draft) {
     return error && <p className={styles.nothing}>{errorWords(error)}</p>
   }
@@ -30,9 +29,6 @@ export const ItemContent: FC<ItemContentProps> = ({ place, writings, hasWords = 
   }
   if (content.kind === 'page') {
     return item && <PageFrame place={place} title={item.details.title} revision={item.revision} isPicture />
-  }
-  if (content.kind === 'plan') {
-    return <PlanText plan={content} />
   }
   return content.text ? (
     <Markdown text={content.text} level={2} />

@@ -31,8 +31,6 @@ const paragraphsOf = (node: Nodes): readonly string[] => {
 
 const textOf = (content: Content) => {
   switch (content.kind) {
-    case 'plan':
-      return [content.goal, content.approach, ...content.steps, content.openQuestions].join('\n\n')
     case 'document':
     case 'scratch':
       return content.text

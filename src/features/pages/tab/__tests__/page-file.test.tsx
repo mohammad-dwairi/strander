@@ -17,7 +17,6 @@ const itemOf = (html: string, revision: number): Item => ({
   place: 1,
   revision,
   details: { title: 'Load times', content: { kind: 'page', html } },
-  format: [],
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'
 })

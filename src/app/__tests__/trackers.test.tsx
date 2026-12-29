@@ -365,7 +365,6 @@ beforeEach(() => {
             title: document_.title,
             content: { kind: 'document', text: '', screens: 'headings' }
           },
-          format: [{ section: 'text', state: 'empty' }],
           ...dates
         }
     }

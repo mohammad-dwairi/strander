@@ -3,10 +3,6 @@
   flex: none;
 }
 
-.icon[data-kind='plan'] svg {
-  color: var(--kind-plan);
-}
-
 .icon[data-kind='document'] svg {
   color: var(--kind-document);
 }

@@ -21,7 +21,8 @@ const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/data
 const ACME: usize = 0xa1;
 const PRIVATE: usize = 0xa2;
 const PROJECT: usize = 0xb1;
-const PLAN: usize = 11;
+/// A document, which was a plan while there were any.
+const GOALS: usize = 11;
 const DOCUMENT: usize = 12;
 const SCRATCH: usize = 13;
 const PAGE: usize = 14;
@@ -59,6 +60,8 @@ const HAS_LOOKS: u32 = 18;
 const HAS_WIDTHS: u32 = 20;
 /// The first version in which a reminder can have a time.
 const HAS_TIMES: u32 = 21;
+/// The first version without plans.
+const HAS_NO_PLANS: u32 = 22;
 
 fn line(text: &str) -> Line<80> {
     Line::parse(text).unwrap()
@@ -68,10 +71,8 @@ fn details<T: DeserializeOwned>(json: Value) -> T {
     from_value(json).unwrap()
 }
 
-fn plan() -> Value {
-    json!({"title": "Under 400 ms", "content": {"kind": "plan", "goal": "Nobody waits", "approach": "",
-        "decisions": [{"title": "Send receipts later", "why": "They are slow", "insteadOf": ""}],
-        "steps": ["Keep the connection warm", "Measure"], "openQuestions": "Which bank?"}})
+fn goals() -> Value {
+    json!({"title": "Under 400 ms", "content": {"kind": "document", "text": "Nobody waits", "screens": "headings"}})
 }
 
 /// Version 1 does not say where a new screen starts, and is read with what a new document has.
@@ -138,6 +139,31 @@ async fn fill_time(records: &Records) {
     change.await.unwrap();
 }
 
+async fn fill_goals(records: &Records) {
+    let (acme, project) = (id(ACME), Some(id(PROJECT)));
+    let item = records.create_item(acme, project, id(GOALS), Some(id(INNER)), details(goals()));
+    item.await.unwrap();
+}
+
+/// A plan is gone with its links from all that was linked to it, and nothing else is.
+async fn check_no_plans(records: &Records, version: u32) {
+    let (acme, project) = (id(ACME), Some(id(PROJECT)));
+    let items = records.list_items(acme, project).await.unwrap();
+    assert_eq!(items.len(), 1);
+    has(&items[0], &json!({"id": id(DOCUMENT), "linked": []}));
+    let done = records.list_activity(acme, None, 100).await.unwrap();
+    assert!(!to_value(done).unwrap().to_string().contains("Under 400 ms"));
+    fill_goals(records).await;
+    let linked = records.link_items(acme, project, id(DOCUMENT), id(GOALS));
+    linked.await.unwrap();
+    if version >= HAS_TRACKERS {
+        let story = records.read_ticket(tracker(), id(STORY)).await.unwrap();
+        assert_eq!(story.linked, []);
+        let linked = records.link_ticket(tracker(), id(STORY), id(GOALS), true);
+        linked.await.unwrap();
+    }
+}
+
 /// One thing of every kind, and a change of most kinds.
 async fn fill(records: &Records) {
     let (acme, project) = (id(ACME), Some(id(PROJECT)));
@@ -157,8 +183,7 @@ async fn fill(records: &Records) {
     folder.await.unwrap();
     let folder = records.create_folder(acme, project, id(INNER), Some(id(OUTER)), line("Old"));
     folder.await.unwrap();
-    let item = records.create_item(acme, project, id(PLAN), Some(id(INNER)), details(plan()));
-    item.await.unwrap();
+    fill_goals(records).await;
     let item = records.create_item(acme, project, id(DOCUMENT), None, details(document("")));
     item.await.unwrap();
     let text = details(document("# One leader\n\nIt is \"elected\"."));
@@ -168,7 +193,7 @@ async fn fill(records: &Records) {
     let item = records.create_item(mine, None, id(SCRATCH), None, details(scratch()));
     item.await.unwrap();
     (records
-        .link_items(acme, project, id(DOCUMENT), id(PLAN))
+        .link_items(acme, project, id(DOCUMENT), id(GOALS))
         .await)
         .unwrap();
     // Before the folder, which was there first.
@@ -321,7 +346,7 @@ async fn fill_tracker(records: &Records) {
     done.await.unwrap();
     let said = details(json!("96 ms 🎉"));
     (records.add_comment(at, id(STORY), id(61), said).await).unwrap();
-    (records.link_ticket(at, id(STORY), id(PLAN), true).await).unwrap();
+    (records.link_ticket(at, id(STORY), id(GOALS), true).await).unwrap();
     let plan =
         details(json!({"goal": "Pay", "days": {"first": "2027-01-04", "last": "2027-01-17"}}));
     (records.start_sprint(at, sprint, 1, plan).await).unwrap();
@@ -348,7 +373,7 @@ async fn check_by_app(records: &Records) {
         .map(|comment| comment.author_app.as_ref().map(AppName::as_str))
         .collect();
     assert_eq!(authors, [None, Some("Claude Code")]);
-    let done = records.list_activity(id(ACME), None, 3).await.unwrap();
+    let done = records.list_activity(id(ACME), None, 9).await.unwrap();
     let app = AppName::parse("Claude Code").ok();
     assert!(done.iter().any(|one| one.app == app));
 }
@@ -383,7 +408,7 @@ async fn check_tracker(records: &Records) {
     );
     has(
         &story,
-        &json!({"description": "Ask *once*.", "linked": [id(PLAN)],
+        &json!({"description": "Ask *once*.", "linked": [id(GOALS)],
             "criteria": [{"id": id(51), "text": "One request", "isDone": true}]}),
     );
     assert_eq!(story["comments"][0]["text"], "96 ms 🎉");
@@ -484,17 +509,20 @@ async fn check(records: &Records, version: u32) {
         &json!({"name": "Old", "parentId": id(OUTER)}),
     );
 
+    if version < HAS_NO_PLANS {
+        check_no_plans(records, version).await;
+    }
     let items = records.list_items(acme, project).await.unwrap();
     assert_eq!(items.len(), 2);
-    for (of, linked) in [(PLAN, DOCUMENT), (DOCUMENT, PLAN)] {
+    for (of, linked) in [(GOALS, DOCUMENT), (DOCUMENT, GOALS)] {
         let item = items.iter().find(|item| item.id == id(of)).unwrap();
         has(item, &json!({"linked": [id(linked)]}));
     }
     let read = async |of, item| records.read_item(acme, of, id(item)).await.unwrap();
-    let written = read(project, PLAN).await;
+    let written = read(project, GOALS).await;
     has(
         &written,
-        &json!({"details": plan(), "folderId": id(INNER), "revision": 1}),
+        &json!({"details": goals(), "folderId": id(INNER), "revision": 1}),
     );
     let written = read(project, DOCUMENT).await;
     let text = document("# One leader\n\nIt is \"elected\".");
@@ -624,7 +652,7 @@ async fn store_the_database_of_this_version() {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     fill(&records).await;
-    check(&records, HAS_TIMES).await;
+    check(&records, HAS_NO_PLANS).await;
     // The last one to close it puts everything into the one file.
     drop(records);
     assert!(!folder.path().join("strander.db-wal").exists());

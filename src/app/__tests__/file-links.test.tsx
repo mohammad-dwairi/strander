@@ -91,7 +91,6 @@ beforeEach(() => {
       case 'read_item':
         return {
           ...item,
-          format: [],
           details: {
             title: 'Prices',
             content: { kind: 'document', text, screens: 'headings' }
@@ -100,7 +99,7 @@ beforeEach(() => {
       case 'change_item': {
         const change = args as ItemChange
         saved.push(change)
-        return { ...item, format: [], revision: 2, details: change.details }
+        return { ...item, revision: 2, details: change.details }
       }
       case 'check_code_files':
         return (args as CodeFilePlaces).paths.map((path) => files.includes(path))

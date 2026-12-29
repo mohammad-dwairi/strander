@@ -2,6 +2,6 @@
 import type { TrackerAt } from "./tracker-at";
 
 /**
- * Whether a ticket is linked to a plan, a document or a canvas of its project.
+ * Whether a ticket is linked to an item of its project.
  */
 export type TicketLink = { tracker: TrackerAt, ticketId: string, itemId: string, isLinked: boolean, };

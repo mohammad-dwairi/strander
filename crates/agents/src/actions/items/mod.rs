@@ -4,7 +4,6 @@ pub(super) mod canvases;
 pub(super) mod documents;
 pub(super) mod linking;
 pub(super) mod pages;
-pub(super) mod plans;
 pub(super) mod reading;
 mod replacing;
 mod saving;

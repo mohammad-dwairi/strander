@@ -2,10 +2,9 @@
 import type { Canvas } from "./canvas";
 import type { Document } from "./document";
 import type { Page } from "./page";
-import type { Plan } from "./plan";
 import type { Scratch } from "./scratch";
 
 /**
- * The sections of an item, by its kind.
+ * What is written in an item, by its kind.
  */
-export type Content = { "kind": "plan" } & Plan | { "kind": "document" } & Document | { "kind": "canvas" } & Canvas | { "kind": "page" } & Page | { "kind": "scratch" } & Scratch;
+export type Content = { "kind": "document" } & Document | { "kind": "canvas" } & Canvas | { "kind": "page" } & Page | { "kind": "scratch" } & Scratch;

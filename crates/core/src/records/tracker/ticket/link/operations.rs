@@ -7,7 +7,7 @@ use crate::records::tracker::board::TrackerAt;
 use crate::records::tracker::ticket::Ticket;
 
 impl Records {
-    /// Links a ticket to a plan, a document or a canvas of its project, or takes the link away.
+    /// Links a ticket to an item of its project, or takes the link away.
     ///
     /// # Errors
     ///

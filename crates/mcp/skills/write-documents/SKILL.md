@@ -1,12 +1,12 @@
 ---
 name: write-documents
-description: Write or change a document, a plan, a scratch or a page of HTML in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, or a report with a layout of its own.
+description: Write or change a document, a scratch or a page of HTML in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, or a report with a layout of its own.
 ---
 
 # Write in Strander
 
-Choose what it is. A plan says what is to be done, always in the same sections: the skill plan-the-work has more on it. A document
-explains or records something. A canvas shows how things fit together. A page of HTML is a finished thing to look at: see below. A scratch is a quick note of the person alone.
+Choose what it is. A document explains or records something. A plan is one too:
+the skill plan-the-work has the headings of it. A canvas shows how things fit together. A page of HTML is a finished thing to look at: see below. A scratch is a quick note of the person alone.
 
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
@@ -144,7 +144,7 @@ Take it for how a request goes through the code, for a change that others should
 
 ## Show what is in Strander
 
-A link can lead to what is kept there: strander://item/ID for a plan, a document or a canvas, strander://tracker/ID,
+A link can lead to what is kept there: strander://item/ID for a document, a canvas or a page, strander://tracker/ID,
 strander://ticket/ID and strander://project/ID. An ID is one that you read there and never made up. The words of the link are the name
 of what it leads to.
 

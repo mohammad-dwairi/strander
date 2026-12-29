@@ -29,7 +29,6 @@ export const newItems = (props: CreateItemsProps, isWhole = false): ReactNode =>
   const name = (one: string) => (isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1))
   return (
     <>
-      {newItem('plan', name(newWords('plan')), props)}
       {newItem('document', name(newWords('document')), props)}
       {newItem('canvas', name(newWords('canvas')), props)}
       {newItem('page', name(newWords('page')), props)}

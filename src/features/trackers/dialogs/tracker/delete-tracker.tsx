@@ -24,8 +24,8 @@ export const DeleteTracker: FC<TrackerDialogProps & { readonly onDeleted: () => 
       onClose={onClose}
     >
       <p>
-        The tracker is deleted with all of its items, their comments and files, and its sprints. The plans, documents
-        and canvases that they are linked to stay. This can’t be undone.
+        The tracker is deleted with all of its items, their comments and files, and its sprints. The documents and
+        canvases that they are linked to stay. This can’t be undone.
       </p>
     </Dialog>
   )

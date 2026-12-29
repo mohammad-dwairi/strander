@@ -7,7 +7,7 @@ import type { LinkedPulls } from '@records/pull-request'
 import { PullOfTicket } from './pull-of-ticket'
 
 export interface LinkedHereProps {
-  /** The plans, documents and canvases of the project. */
+  /** The items of the project. */
   readonly items: readonly ItemSummary[]
   /** The ids of the ones that are linked, once they are read. */
   readonly linkedIds?: readonly string[]
@@ -18,7 +18,7 @@ export interface LinkedHereProps {
   readonly onOpenItem: (id: string) => void
 }
 
-/** The plans, documents, canvases and pull requests that a ticket is linked to. */
+/** The items and pull requests that a ticket is linked to. */
 export const LinkedHere: FC<LinkedHereProps> = ({
   items,
   linkedIds,
@@ -43,10 +43,10 @@ export const LinkedHere: FC<LinkedHereProps> = ({
         </ul>
       )}
       {others.length > 0 ? (
-        <LinkPicker label="Link a plan, document or canvas" items={others} onPick={(id) => onLink(id, true)} />
+        <LinkPicker label="Link a document, canvas or page" items={others} onPick={(id) => onLink(id, true)} />
       ) : (
         linked.length + pullRequests.length === 0 && (
-          <p className={details.nothing}>There is no plan, document or canvas here to link to yet.</p>
+          <p className={details.nothing}>There is no document, canvas or page here to link to yet.</p>
         )
       )}
     </section>

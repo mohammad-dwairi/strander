@@ -26,14 +26,14 @@ export interface TicketPropertiesProps {
   readonly work: Work
   readonly summary: TicketSummary
   readonly now: Date
-  /** The plans, documents and canvases of the project. */
+  /** The items of the project. */
   readonly items: readonly ItemSummary[]
   readonly onOpen: (ticketId: string) => void
   readonly onOpenItem: (id: string) => void
   readonly pulls: LinkedPulls
 }
 
-/** The choices about a ticket, each with a menu, and the plans, documents and canvases that it is linked to. */
+/** The choices about a ticket, each with a menu, and the items that it is linked to. */
 export const TicketProperties: FC<TicketPropertiesProps> = ({
   tracker,
   work,

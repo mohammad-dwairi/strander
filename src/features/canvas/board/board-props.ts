@@ -13,7 +13,7 @@ export interface BoardProps {
   /** The nodes that an AI app at work has just added or changed. */
   readonly fresh: ReadonlySet<string>
   readonly onChange: (canvas: Canvas) => void
-  /** What a card can show: every plan, document and canvas of the place. */
+  /** What a card can show: every document, canvas and page of the place. */
   readonly items: readonly ItemSummary[]
   readonly writings: Writings
   readonly onOpen: (itemId: string) => void

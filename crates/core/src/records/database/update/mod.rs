@@ -13,10 +13,10 @@ use super::opening::{FILE_NAME, WAIT};
 use crate::records::RecordError;
 pub(super) use steps::begin_personal;
 use steps::{
-    know_announcements, know_apps, know_attachments, know_canvases, know_codebases, know_diagrams,
-    know_looks, know_more_colours, know_pages, know_pages_of_html, know_personal, know_pins,
-    know_pull_requests, know_pull_requests_of_tickets, know_reviews, know_times, know_trackers,
-    know_widths, know_worktrees, let_documents_be_presented,
+    drop_plans, know_announcements, know_apps, know_attachments, know_canvases, know_codebases,
+    know_diagrams, know_looks, know_more_colours, know_pages, know_pages_of_html, know_personal,
+    know_pins, know_pull_requests, know_pull_requests_of_tickets, know_reviews, know_times,
+    know_trackers, know_widths, know_worktrees, let_documents_be_presented,
 };
 
 /// Takes the database from one version to the next. Foreign keys are off meanwhile, so that a table can be made anew, and
@@ -46,6 +46,7 @@ pub(super) const STEPS: &[Step] = &[
     know_personal,
     know_widths,
     know_times,
+    drop_plans,
 ];
 
 /// The database as it was before the last update. There is one alone, because it also has what was deleted for good since.
@@ -269,7 +270,8 @@ mod tests {
         let others = count(&old, elsewhere);
         drop(old);
 
-        let new = open(folder.path(), STEPS).unwrap();
+        // Up to the last one before plans went.
+        let new = open(folder.path(), &STEPS[..20]).unwrap();
 
         let of_personal = |of: &str| {
             count(
@@ -300,6 +302,51 @@ mod tests {
         );
         assert!(of_personal(strangers) > 0);
         assert_eq!(of_personal(&strangers.replace("WHERE (", "WHERE NOT (")), 0);
+    }
+
+    /// The plan of every fixture is linked to a document and to a ticket. Here it is pinned too, and an app took another one back.
+    #[test]
+    fn should_delete_plans_with_all_that_leads_to_them_and_leave_everything_else() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::copy(fixture(21), folder.path().join(FILE_NAME)).unwrap();
+        let old = at(&folder, FILE_NAME);
+        let one = |database: &Connection, sql: &str| -> i64 {
+            database.query_row(sql, [], |row| row.get(0)).unwrap()
+        };
+        old.execute_batch(
+            r#"INSERT INTO pins (item_id, is_on_home) SELECT id, 1 FROM items WHERE kind = 'plan';
+               INSERT INTO changes (operation_id, record, record_id, action, after)
+                 SELECT max(id), 'item', 'gone', 'delete', '{"kind":"plan"}' FROM operations;
+               UPDATE operations SET at = unixepoch() * 1000000000;"#,
+        )
+        .unwrap();
+        let plan: String = (old.query_row("SELECT id FROM items WHERE kind = 'plan'", [], |row| {
+            row.get(0)
+        }))
+        .unwrap();
+        let said = format!(
+            "SELECT count(*) FROM changes WHERE record = 'item' AND coalesce(before, after) IS NOT NULL
+             AND (record_id = '{plan}' OR record_id = 'gone')"
+        );
+        assert!(one(&old, &said) >= 2);
+        let rest: Vec<_> = (items(&old).into_iter())
+            .filter(|(_, content)| content["kind"] != "plan")
+            .collect();
+        let pins = one(&old, "SELECT count(*) FROM pins");
+        drop(old);
+
+        let new = open(folder.path(), STEPS).unwrap();
+
+        assert_eq!(items(&new), rest, "every other item is as it was");
+        assert_eq!(one(&new, &said), 0);
+        assert_eq!(one(&new, "SELECT count(*) FROM links"), 0);
+        assert_eq!(one(&new, "SELECT count(*) FROM ticket_links"), 0);
+        assert_eq!(one(&new, "SELECT count(*) FROM pins"), pins - 1);
+        let copied = one(
+            &at(&folder, COPY),
+            "SELECT count(*) FROM items WHERE kind = 'plan'",
+        );
+        assert_eq!(copied, 1, "the copy from before still has it");
     }
 
     #[test]

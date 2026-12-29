@@ -11,17 +11,15 @@ use crate::support::id;
 
 const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
-const PLAN: usize = 1;
+const GOALS: usize = 1;
 
-fn plan(approach: &str, steps: &[&str]) -> ItemDetails {
-    from_value(
-        json!({"title": "Under 400 ms", "content": {"kind": "plan", "goal": "Nobody waits",
-        "approach": approach, "decisions": [], "steps": steps, "openQuestions": ""}}),
-    )
-    .unwrap()
+/// Of two parts that change by themselves: what it says, and where its screens start.
+fn goals(text: &str, screens: &str) -> ItemDetails {
+    from_value(json!({"title": "Under 400 ms", "content": {"kind": "document", "text": text, "screens": screens}}))
+        .unwrap()
 }
 
-/// The records of a workspace with one project and a plan in it, for the person and for an app.
+/// The records of a workspace with one project and a document in it, for the person and for an app.
 async fn records() -> (tempfile::TempDir, Records, Records) {
     let folder = tempfile::tempdir().unwrap();
     let person = Records::new(folder.path());
@@ -35,9 +33,9 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     let created = person.create_item(
         id(WORKSPACE),
         Some(id(PROJECT)),
-        id(PLAN),
+        id(GOALS),
         None,
-        plan("", &["Measure"]),
+        goals("", "headings"),
     );
     created.await.unwrap();
     let app = person.for_app(AppName::parse("Claude Code").unwrap());
@@ -51,13 +49,13 @@ async fn personal(records: &Records) -> Id {
 
 async fn change(records: &Records, revision: u32, details: ItemDetails) {
     let project = Some(id(PROJECT));
-    let changed = records.change_item(id(WORKSPACE), project, id(PLAN), revision, details);
+    let changed = records.change_item(id(WORKSPACE), project, id(GOALS), revision, details);
     changed.await.unwrap();
 }
 
 async fn written(records: &Records) -> (u32, ItemDetails) {
     let project = Some(id(PROJECT));
-    let item = records.read_item(id(WORKSPACE), project, id(PLAN)).await;
+    let item = records.read_item(id(WORKSPACE), project, id(GOALS)).await;
     let item = item.unwrap();
     (item.revision, item.details)
 }
@@ -83,27 +81,27 @@ fn told(all: &[Activity]) -> Vec<(Option<&str>, Value)> {
 #[tokio::test]
 async fn should_tell_each_change_of_an_app_apart_and_take_back_one_of_them() {
     let (_folder, person, app) = records().await;
-    change(&app, 1, plan("Ask once", &["Measure"])).await;
-    change(&app, 2, plan("Ask once", &["Measure", "Ship"])).await;
+    change(&app, 1, goals("Ask once", "headings")).await;
+    change(&app, 2, goals("Ask once", "breaks")).await;
 
     let all = activity(&person).await;
     let claude = Some("Claude Code");
     assert_eq!(
         told(&all),
         [
-            (claude, json!({"do": "change", "parts": ["steps"]})),
-            (claude, json!({"do": "change", "parts": ["approach"]})),
+            (claude, json!({"do": "change", "parts": ["screens"]})),
+            (claude, json!({"do": "change", "parts": ["text"]})),
             (None, json!({"do": "create"})),
         ]
     );
     let changed = person.read_change(id(WORKSPACE), all[1].id).await.unwrap();
     let states = to_value(changed.unwrap().states).unwrap();
-    assert_eq!(states["before"]["content"]["approach"], "");
-    assert_eq!(states["after"]["content"]["approach"], "Ask once");
+    assert_eq!(states["before"]["content"]["text"], "");
+    assert_eq!(states["after"]["content"]["text"], "Ask once");
 
     // The earlier one goes back, and the later one stays.
     (person.undo_change(id(WORKSPACE), all[1].id).await).unwrap();
-    assert_eq!(written(&person).await, (4, plan("", &["Measure", "Ship"])));
+    assert_eq!(written(&person).await, (4, goals("", "breaks")));
     let after = activity(&person).await;
     assert_eq!(after.len(), 3, "the undoing is told with what it undid");
     let undoing = after[1].undone_by.expect("it is undone");
@@ -113,24 +111,21 @@ async fn should_tell_each_change_of_an_app_apart_and_take_back_one_of_them() {
 
     // To undo that does it again.
     (person.undo_change(id(WORKSPACE), undoing).await).unwrap();
-    assert_eq!(
-        written(&person).await.1,
-        plan("Ask once", &["Measure", "Ship"])
-    );
+    assert_eq!(written(&person).await.1, goals("Ask once", "breaks"));
     assert_eq!(activity(&person).await[1].undone_by, None);
     (person.undo_change(id(WORKSPACE), all[1].id).await).unwrap();
-    assert_eq!(written(&person).await.1, plan("", &["Measure", "Ship"]));
+    assert_eq!(written(&person).await.1, goals("", "breaks"));
 }
 
 #[tokio::test]
 async fn should_never_take_back_over_what_somebody_wrote_since() {
     let (_folder, person, app) = records().await;
-    change(&app, 1, plan("Ask once", &["Measure"])).await;
-    change(&person, 2, plan("Ask once, at night", &["Measure"])).await;
+    change(&app, 1, goals("Ask once", "headings")).await;
+    change(&person, 2, goals("Ask once, at night", "headings")).await;
     let all = activity(&person).await;
     assert_eq!(
         told(&all)[0],
-        (None, json!({"do": "change", "parts": ["approach"]}))
+        (None, json!({"do": "change", "parts": ["text"]}))
     );
 
     let undone = person.undo_change(id(WORKSPACE), all[1].id).await;
@@ -138,7 +133,7 @@ async fn should_never_take_back_over_what_somebody_wrote_since() {
     assert_eq!(undone, Err(RecordError::ChangedSince));
     assert_eq!(
         written(&person).await,
-        (3, plan("Ask once, at night", &["Measure"]))
+        (3, goals("Ask once, at night", "headings"))
     );
 }
 
@@ -242,7 +237,7 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
         ticket.comments[0].author_app,
         AppName::parse("Claude Code").ok()
     );
-    (app.link_ticket(at, id(12), id(PLAN), true).await).unwrap();
+    (app.link_ticket(at, id(12), id(GOALS), true).await).unwrap();
 
     let done = activity(&person).await;
     let done: Vec<_> = done.iter().filter(|one| one.app.is_some()).collect();
@@ -462,7 +457,7 @@ async fn should_leave_a_ticket_of_an_app_with_something_of_the_person_in_it() {
 #[tokio::test]
 async fn should_keep_the_activity_of_a_workspace_to_itself() {
     let (_folder, person, app) = records().await;
-    change(&app, 1, plan("Ask once", &[])).await;
+    change(&app, 1, goals("Ask once", "headings")).await;
     let name = Line::parse("Private").unwrap();
     (person.create_workspace(id(0xa2), name).await).unwrap();
     let one = activity(&person).await[0].id;
@@ -484,7 +479,7 @@ async fn should_find_records_by_their_words_and_their_ids() {
     change(
         &person,
         1,
-        plan("Die Übertragung bleibt offen", &["Price it"]),
+        goals("Die Übertragung bleibt offen\n\nPrice it", "headings"),
     )
     .await;
     let find = async |text: &str| {
@@ -495,7 +490,7 @@ async fn should_find_records_by_their_words_and_their_ids() {
             .collect::<Vec<_>>()
     };
 
-    let excerpt = Some("Die Übertragung bleibt offen".to_owned());
+    let excerpt = Some("Die Übertragung bleibt offen Price it".to_owned());
     assert_eq!(
         find("übertragung 400").await,
         [("Under 400 ms".to_owned(), excerpt)]
@@ -504,7 +499,7 @@ async fn should_find_records_by_their_words_and_their_ids() {
     let price = find("price").await;
     assert_eq!(price.len(), 3);
     assert_eq!(price[2].0, "Under 400 ms", "the names come first");
-    assert_eq!(find("openQuestions").await, []);
+    assert_eq!(find("headings").await, []);
     let all = person.search(Line::parse("price").unwrap(), 2).await;
     assert_eq!(all.unwrap().len(), 2);
     let projects = person.search(Line::parse("checkout").unwrap(), 9).await;
@@ -518,9 +513,9 @@ async fn should_find_records_by_their_words_and_their_ids() {
     let whole = Whereabouts::Item {
         workspace: id(WORKSPACE),
         project: Some(id(PROJECT)),
-        id: id(PLAN),
+        id: id(GOALS),
     };
-    assert_eq!(person.whereabouts(id(PLAN)).await, Ok(Some(whole)));
+    assert_eq!(person.whereabouts(id(GOALS)).await, Ok(Some(whole)));
 }
 
 #[tokio::test]
@@ -750,7 +745,7 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     step!(app.move_item(workspace, project, id(3), Some(id(0xe1)), None));
     step!(app.sort_folder(workspace, project, Some(id(0xe1))));
     step!(app.change_folder(workspace, project, id(0xe1), 1, line("Old notes")));
-    step!(app.move_folder(workspace, project, id(0xe1), None, Some(id(PLAN))));
+    step!(app.move_folder(workspace, project, id(0xe1), None, Some(id(GOALS))));
     step!(app.change_announcement(workspace, project, id(0xd2), 1, freeze("Monday")));
     step!(app.create_announcement(workspace, project, id(0xd3), freeze("")));
     step!(app.set_pin(workspace, project, id(2), PinPage::Home, true));
@@ -838,14 +833,14 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
         .await
         .unwrap();
     let project = Some(id(0xb2));
-    let new = app.create_item(workspace, project, id(50), None, plan("", &[]));
+    let new = app.create_item(workspace, project, id(50), None, goals("", "headings"));
     new.await.unwrap();
     let all = activity_of_workspace(&person).await;
     let made = all
         .iter()
         .find(|one| to_value(&one.place).unwrap()["in"] == "project");
     let made = made.unwrap().id;
-    let changed = person.change_item(workspace, project, id(50), 1, plan("Mine", &[]));
+    let changed = person.change_item(workspace, project, id(50), 1, goals("Mine", "headings"));
     changed.await.unwrap();
     let kept = person.undo_change(workspace, made).await;
     assert_eq!(kept, Err(RecordError::ChangedSince));
@@ -906,7 +901,7 @@ async fn should_keep_personal_from_whoever_may_not_use_it() {
     (person.create_project(mine, id(0xb2), details).await).unwrap();
     let of_house = Some(id(0xb2));
     (person
-        .create_item(mine, of_house, id(2), None, plan("Under", &[]))
+        .create_item(mine, of_house, id(2), None, goals("Under", "headings"))
         .await)
         .unwrap();
     let at = TrackerAt {
