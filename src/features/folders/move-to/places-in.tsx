@@ -10,6 +10,7 @@ import { WorkspaceMark } from '@records/workspace'
 
 /** Somewhere that a thing can go. */
 export interface Place {
+  /** Its own among all places, whatever they are: two rows with one id would freeze the window. */
   readonly id: string
   readonly to: Destination
   readonly name: string
@@ -61,7 +62,7 @@ export const placesIn = (
       })
     const own: Place = {
       ...top,
-      id: projectId ?? workspaceId,
+      id: projectId ?? `workspace ${workspaceId}`,
       to: { workspaceId, projectId, folderId: null },
       depth: 0,
       isHere: isTop
