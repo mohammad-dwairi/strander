@@ -36,6 +36,9 @@ export interface HomeProps {
   readonly onShowAllProjects: () => void
   /** Shows what AI apps do and ask. */
   readonly onShowActivity: () => void
+  /** The day whose activity is on screen, when the person chose one. */
+  readonly day?: string
+  readonly onDay: (day?: string) => void
   readonly onOpenTicket: (ticket: LateTicket) => void
 }
 

@@ -1,13 +1,7 @@
 import type { Count } from '@ipc/types/count'
-import { dayAfter } from '@records/reminder'
+import { dayAfter, startOf } from '@records/reminder'
 
 const WEEKS = 13
-
-const [year, month, date] = [0, 5, 8]
-
-/** The first moment of a day where the person is. */
-const startOf = (day: string) =>
-  new Date(Number(day.slice(year, 4)), Number(day.slice(month, 7)) - 1, Number(day.slice(date)))
 
 /** The days of the last 13 weeks, from a Monday on until today. */
 export const pulseDays = (today: string): readonly string[] => {

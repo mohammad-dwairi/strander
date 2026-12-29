@@ -56,7 +56,7 @@ export const PersonalPage: FC<HomeProps> = ({ workspace, others, toOthers, now, 
       <LastItems recent={recent} isHidden={hidden.has('continue')} placeOf={placeOf} onOpen={props.onOpen} />
       {pulse && !hidden.has('activity') && (
         <div className={styles.section}>
-          <ActivityTiles days={pulse.days} today={today} />
+          <ActivityTiles days={pulse.days} today={today} chosen={props.day} onChoose={props.onDay} />
         </div>
       )}
       {projects && !isNew && !hidden.has('projects') && (

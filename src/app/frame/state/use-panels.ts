@@ -34,6 +34,8 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
   const [hasRoom] = useState(() => window.innerWidth >= 1180)
   const [isDetailsShown, setDetailsShown] = useState(hasRoom)
   const [isActivityShown, setActivityShown] = usePanelShown('activity', hasRoom)
+  /** The day whose activity the page of the workspace shows alone. */
+  const [activityDay, setActivityDay] = useState<string>()
   // Everywhere else Activity takes turns with the details, and is there once the person asks for it.
   const [isWorkShown, setWorkShown] = usePanelShown('work', false)
   const sizes = {
@@ -51,7 +53,12 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     setGitOpen(false)
   }
   const isGitShown = isGitOpen && !terminal.isShown && hasGit
-  const showActivity = (isOfHome: boolean, isShown: boolean) => (isOfHome ? setActivityShown : setWorkShown)(isShown)
+  const showActivity = (isOfHome: boolean, isShown: boolean) => {
+    if (isOfHome) {
+      setActivityDay(undefined)
+    }
+    ;(isOfHome ? setActivityShown : setWorkShown)(isShown)
+  }
   return {
     left,
     showLeft,
@@ -79,6 +86,12 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     isWorkShown,
     /** Shows or hides Activity: that of Home, or the one that takes turns with the details. */
     showActivity,
+    activityDay,
+    /** Shows what was done on one day, or without one what was done last. */
+    showDay: (day?: string) => {
+      setActivityShown(true)
+      setActivityDay(day)
+    },
     /** Shows or hides the details, which take the place of Activity. */
     showDetails: (isShown: boolean) => {
       setDetailsShown(isShown)

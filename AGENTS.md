@@ -170,7 +170,8 @@ case alone, such as `Board.tsx` and `board.ts`, because a Mac takes one for the 
   workspace on this Mac. A new part goes in there. What Home is for, the line to write in, the workspaces and the reminders, always stays, and nothing can be moved.
 - **How the work goes** is counted by the core out of what is kept anyway, `records/across/pulse/`, and nobody writes it: what was done on each day of the last 13 weeks, the tickets that were finished, the
   running sprints, how far each project is, and what is late. The page says when each day began, so a day is that of the Mac. Changes are kept for 90 days, so nothing goes further back. What was taken back does not
-  count. The person and AI apps are told apart, and never by colour alone. It is for the person to see how things stand and never to compare people: add no goal, streak or ranking.
+  count. The person and AI apps are told apart, and never by colour alone. A press on a day shows that day in Activity at the right,
+  and never in a panel of its own, `showDay` in `use-panels.ts`, until the person wants all of it or hides that. The list has what Activity always has, so it says that small steps are only counted. It is for the person to see how things stand and never to compare people: add no goal, streak or ranking.
 - **What needs the person** on the page of a workspace is what an AI app asks there and the tickets whose day has come. A press leads to it. Everything else that happened is in Activity alone.
 - **The cable on the cover** has a strand for each card of the first row, in the colour of its project. It is decoration like that of a document, and is there only where three cards stand beside each other.
 - **Activity** has what was done last, `features/activity/`, by the person and by AI apps, and is at the right: on Home that of the whole

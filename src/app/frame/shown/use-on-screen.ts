@@ -85,6 +85,8 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     projects: projects.data,
     now,
     open: toldOf(used, codebase?.id, lines),
+    day: isOwnHome ? panels.activityDay : undefined,
+    onAllDays: () => panels.showDay(undefined),
     isShown: isOwnHome ? panels.isActivityShown : panels.isWorkShown,
     onShow: (isShown) => panels.showActivity(isOwnHome, isShown),
     onOpen: onOpenElsewhere

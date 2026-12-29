@@ -3,4 +3,11 @@ export { changedNodes } from './canvas-parts'
 export { addedBy, changedParts, type Row } from './changed-parts'
 export { PlaceIcon } from './place-icon'
 export { changeTabAt, changeTabId } from './places'
-export { readRecordsAgain, useActivity, useChangedText, useChangedTexts, useUndoChange } from './queries'
+export {
+  readRecordsAgain,
+  useActivity,
+  useActivityOfDay,
+  useChangedText,
+  useChangedTexts,
+  useUndoChange
+} from './queries'

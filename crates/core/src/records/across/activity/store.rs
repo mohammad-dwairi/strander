@@ -1,5 +1,8 @@
+use std::ops::Range;
+
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde_json::{Map, Value};
+use time::OffsetDateTime;
 
 use super::words::told;
 use super::{Activity, ActivityOfPlace, ChangedText, Did, TextStates};
@@ -10,7 +13,7 @@ use crate::records::database::Store;
 use crate::records::database::changes::{
     Action, Kept, Record, SELECT, changes_of, kept_of, read, undone_by, value,
 };
-use crate::records::database::columns::Word;
+use crate::records::database::columns::{Moment, Word};
 use crate::records::places::{project, workspace};
 use crate::records::tracker::ticket::TicketText;
 use crate::records::tracker::{board, sprint};
@@ -20,6 +23,7 @@ impl Store {
         &self,
         workspace: Id,
         project: Option<Id>,
+        during: Option<Range<OffsetDateTime>>,
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
         self.read(|transaction| {
@@ -31,7 +35,8 @@ impl Store {
             }
             // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
-                "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2) AND (undoes IS NULL
+                "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)
+                 AND (?3 IS NULL OR at >= ?3 AND at < ?4) AND (undoes IS NULL
                  AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
                  AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
                    AND other.number <> changes.number
@@ -46,8 +51,9 @@ impl Store {
                    AND made.record_id = changes.record_id AND made.action = 'create'))
                  ORDER BY operation_id DESC"
             ))?;
+            let (from, until) = during.map(|Range { start, end }| (Moment(start), Moment(end))).unzip();
             let mut done = Vec::new();
-            for kept in kept.query_map(params![workspace, project], kept_of)? {
+            for kept in kept.query_map(params![workspace, project, from, until], kept_of)? {
                 if let Some(activity) = activity_of(transaction, kept?)? {
                     done.push(activity);
                 }

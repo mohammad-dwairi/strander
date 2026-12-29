@@ -90,6 +90,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-link-pull-request",
         "allow-link-ticket",
         "allow-list-activity",
+        "allow-list-activity-during",
         "allow-list-announcements",
         "allow-list-apps",
         "allow-list-branches",

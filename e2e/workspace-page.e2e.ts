@@ -89,24 +89,36 @@ describe('the page of a workspace in the built app', () => {
     await expect($("//main//*[@role='option'][contains(., 'Checkout')]")).toHaveText(
       expect.stringContaining('2 of 5 tickets done')
     )
-    await expect(part('Activity')).toHaveText(expect.stringContaining('in 13 weeks'))
-    await expect(part('Activity').$('[title][data-step="4"]')).toBeDisplayed()
+    await expect(part('Activity by day')).toHaveText(expect.stringContaining('in 13 weeks'))
+    await expect(part('Activity by day').$('[title][data-step="4"]')).toBeDisplayed()
     await expect(part('Tickets finished')).toBeDisplayed()
     await expect(part('Sprint 1 of Checkout')).toHaveText(expect.stringContaining('2 of 4 tickets done'))
     await picture('workspace-page')
   })
 
+  it('should show what was done on a day at the right, until the person wants all of it', async () => {
+    const panel = () => $('section[aria-label=Activity]')
+    await part('Activity by day').$('[role=option]:not([aria-disabled=true])').click()
+    await expect(panel()).toHaveText(expect.stringContaining('Only today'))
+    await expect(panel()).toHaveText(expect.stringContaining('Send receipts'))
+    await expect(part('Activity by day').$('[aria-selected=true]')).toExist()
+    await picture('activity-of-a-day')
+
+    await panel().$('button=Show all').click()
+    await expect(part('Activity by day').$('[aria-selected=true]')).not.toExist()
+  })
+
   it('should hide a part from the menu of the gear, also after a new start, until it is shown again', async () => {
     await toggle('Activity')
-    await expect(part('Activity')).not.toExist()
+    await expect(part('Activity by day')).not.toExist()
 
     await reload()
     await enter(workspace)
     await expect(part('Tickets finished')).toBeDisplayed()
-    await expect(part('Activity')).not.toExist()
+    await expect(part('Activity by day')).not.toExist()
 
     await toggle('Activity')
-    await expect(part('Activity')).toBeDisplayed()
+    await expect(part('Activity by day')).toBeDisplayed()
   })
 
   it('should lead to a ticket whose day is over', async () => {

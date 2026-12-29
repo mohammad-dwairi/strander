@@ -57,7 +57,16 @@ export const WorkspacePage: FC<HomeProps> = ({ workspace, now, projects, ...prop
             onOpenTicket={props.onOpenTicket}
           />
         )}
-        {pulse && <Numbers pulse={pulse} projects={projects} today={today} hidden={hidden} />}
+        {pulse && (
+          <Numbers
+            pulse={pulse}
+            projects={projects}
+            today={today}
+            hidden={hidden}
+            day={props.day}
+            onDay={props.onDay}
+          />
+        )}
         <LastItems recent={recent} isHidden={hidden.has('continue')} placeOf={placeOf} onOpen={props.onOpen} />
       </div>
     </div>

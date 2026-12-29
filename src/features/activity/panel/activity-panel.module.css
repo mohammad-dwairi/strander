@@ -120,3 +120,12 @@
 .action[data-disabled] {
   opacity: 0.6;
 }
+
+.only {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 6px;
+  color: var(--text-strong);
+}

@@ -4,6 +4,7 @@ use serde::Deserialize;
 use strander_core::foundation::values::Id;
 use strander_core::records::{Activity, ChangedText, Records};
 use tauri::State;
+use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::commands::arguments::Checked;
@@ -11,6 +12,29 @@ use crate::commands::error::CommandError;
 
 /// How much of what was done is listed.
 const MOST: usize = 100;
+
+/// From one moment until just before another.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct During {
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    from: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    until: OffsetDateTime,
+}
+
+/// The workspace whose activity is read during some time.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ActivityDuring {
+    #[ts(type = "string")]
+    workspace_id: Id,
+    during: During,
+}
 
 /// The workspace, or one project of it, whose activity is read.
 #[derive(Debug, Deserialize, TS)]
@@ -42,6 +66,21 @@ pub async fn list_activity(
     let Checked(args) = args;
     Ok(records
         .list_activity(args.workspace_id, args.project_id, MOST)
+        .await?)
+}
+
+/// What was done during a day of the person, the last first.
+#[tauri::command]
+pub async fn list_activity_during(
+    records: State<'_, Records>,
+    args: Checked<ActivityDuring>,
+) -> Result<Vec<Activity>, CommandError> {
+    let Checked(ActivityDuring {
+        workspace_id,
+        during: During { from, until },
+    }) = args;
+    Ok(records
+        .list_activity_during(workspace_id, from..until, MOST)
         .await?)
 }
 
