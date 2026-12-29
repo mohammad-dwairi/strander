@@ -17,7 +17,6 @@ A desktop home for your knowledge and projects.
 </div>
 
 Strander keeps plans, documents, canvases, trackers and code side by side, for you and the AI apps that you allow.
-What you write is kept on your Mac, and there is no account.
 
 ## Getting started
 
