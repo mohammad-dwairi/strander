@@ -1,3 +1,4 @@
+export { AnswerView } from './answer-view'
 export { DiagramView, type DrawnDiagram } from './diagram-view'
 export { type DrawIn, DrawnBlock } from './drawn-block'
 export { NoteView } from './note-view'

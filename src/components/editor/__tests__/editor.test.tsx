@@ -148,6 +148,32 @@ describe('the editor', () => {
     ofLine.mockRestore()
   })
 
+  it('should make another kind of the block whose words are selected', async () => {
+    const place = { left: 0, right: 0, top: 0, bottom: 0 }
+    const ofLine = vi.spyOn(EditorView.prototype, 'coordsAtPos').mockReturnValue(place)
+    const { change } = show('one')
+    act(() => text().focus())
+    document.getSelection()!.selectAllChildren(screen.getByText('one'))
+    act(() => void document.dispatchEvent(new Event('selectionchange')))
+
+    await user.click(await screen.findByRole('button', { name: 'Turn into, now Text' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Heading' }))
+
+    expect(change).toHaveBeenLastCalledWith('## one')
+    ofLine.mockRestore()
+  })
+
+  it('should delete the table that the cursor is in', async () => {
+    const { change } = show('')
+    act(() => text().focus())
+    await user.paste('a\tb\nc\td')
+
+    await user.click(screen.getByRole('button', { name: 'Table options' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete table' }))
+
+    expect(change).toHaveBeenLastCalledWith('')
+  })
+
   it('should begin anew with what was written when it fails, and log none of it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { log, change } = show('')
@@ -201,6 +227,8 @@ describe('the editor', () => {
         .filter(({ className }) => className !== 'ProseMirror-separator')
         // The drawing of a diagram, and not what is in it.
         .filter((one) => !one.matches('[data-diagram] > svg'))
+        // The sign of an answer that is still open.
+        .filter((one) => !one.matches('[data-answer] > span > svg'))
         // The menu of a table, which has nothing of the text.
         .filter((one) => !one.closest('[data-text-menu]'))
         .map(({ outerHTML }) => outerHTML)

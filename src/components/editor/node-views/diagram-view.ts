@@ -18,6 +18,9 @@ export class DiagramView extends DrawnBlock<DrawnDiagram> {
     this.place.className = styles.diagram
     const code = document.createElement('pre')
     code.append(this.contentDOM)
+    if (node.attrs.language) {
+      code.dataset.language = node.attrs.language as string
+    }
     this.dom.append(this.place, code)
     this.show()
   }

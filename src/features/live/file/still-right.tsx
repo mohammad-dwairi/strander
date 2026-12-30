@@ -1,6 +1,7 @@
 import { type FC, use } from 'react'
 
 import type { LineRange } from '@components/code'
+import { Button } from '@components/controls'
 import { withLines } from '@components/links'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useGitState } from '@records/git'
@@ -24,9 +25,5 @@ export const StillRight: FC<StillRightProps> = ({ codebase, path, now }) => {
   if (isCut || changes.some((change) => change.path === path)) {
     return <span className={styles.later}>Not committed yet</span>
   }
-  return (
-    <button type="button" onClick={() => onChange(withLines(href, { ...now, commit: head }))}>
-      The text is still right
-    </button>
-  )
+  return <Button onPress={() => onChange(withLines(href, { ...now, commit: head }))}>The text is still right</Button>
 }

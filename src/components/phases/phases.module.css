@@ -7,7 +7,7 @@
 .axis,
 .track {
   position: relative;
-  margin-left: 16.7em;
+  margin-left: 15em;
 }
 
 .axis {
@@ -36,36 +36,41 @@
 
 .phase > :first-child {
   box-sizing: border-box;
-  width: 15.5em;
-  padding: 0.65em 0;
+  width: 13.3333em;
+  min-height: 3.4667em;
+  padding: 0.4667em 0;
 }
 
 .name {
   color: var(--text-strong);
+  font-size: 0.8667em;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.4615;
 }
 
 .says {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.8em;
-  margin-top: 0.15em;
   color: var(--text-muted);
-  font-size: 0.87em;
-  line-height: 1.45;
+  font-size: 0.8em;
+  line-height: 1.5833;
 }
 
 .says b {
   display: flex;
   align-items: center;
-  gap: 0.25em;
-  font-weight: 500;
+  gap: 0.4167em;
+  font-weight: 400;
+}
+
+.phase[data-state] b {
+  color: var(--says);
 }
 
 .says b svg {
-  width: 1.1em;
-  height: 1.1em;
+  width: 1.3333em;
+  height: 1.3333em;
 }
 
 .says button {
@@ -81,18 +86,6 @@
   color: var(--accent);
 }
 
-.phase[data-state='done'] b {
-  color: var(--done);
-}
-
-.phase[data-state='late'] b {
-  color: var(--text-danger);
-}
-
-.phase[data-state='now'] b {
-  color: var(--accent);
-}
-
 .track {
   position: absolute;
   inset: 0;
@@ -103,27 +96,41 @@
   top: 0;
   bottom: 0;
   border-left: 1.5px solid var(--text-strong);
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .span {
   position: absolute;
-  top: calc(50% - 0.5em);
+  top: calc(50% - 0.4667em);
   overflow: hidden;
   min-width: 3px;
-  height: 1em;
-  border-radius: 0.3em;
-  background: color-mix(in srgb, var(--accent) 28%, var(--bg-panel));
+  height: 0.9333em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--says, var(--text-muted)) 28%, var(--bg-panel));
 }
 
 .span i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--says, var(--text-muted));
 }
 
-.phase[data-state='late'] .span {
-  background: color-mix(in srgb, var(--text-danger) 30%, var(--bg-panel));
+/* One that is done is full, also when no tracker says how far it is. */
+.phase[data-state='done'] .span {
+  background: var(--says);
+}
+
+/* The same colours as everywhere else, in every project. */
+.phase[data-state='done'] {
+  --says: var(--done);
+}
+
+.phase[data-state='now'] {
+  --says: var(--under-way);
+}
+
+.phase[data-state='late'] {
+  --says: var(--text-danger);
 }
 
 @container (width < 34em) {

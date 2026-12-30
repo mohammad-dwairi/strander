@@ -1,7 +1,9 @@
 import { HighlightStyle } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 
-/** The colours of the language, as `code-themes.css` names them. */
+import styles from './colours.module.css'
+
+/** What each word of a language is, wherever code is shown. */
 export const colours = HighlightStyle.define([
   {
     tag: [
@@ -16,21 +18,20 @@ export const colours = HighlightStyle.define([
       tags.tagName,
       tags.standard(tags.typeName)
     ],
-    color: 'var(--code-keyword)'
+    class: styles.keyword
   },
   {
     tag: [tags.string, tags.special(tags.string), tags.attributeValue],
-    color: 'var(--code-string)'
+    class: styles.string
   },
   {
     tag: [tags.escape, tags.regexp, tags.character, tags.inserted],
-    color: 'var(--code-escape)'
+    class: styles.escape
   },
-  { tag: tags.number, color: 'var(--code-number)' },
+  { tag: tags.number, class: styles.number },
   {
     tag: tags.comment,
-    color: 'var(--code-comment)',
-    fontStyle: 'italic'
+    class: styles.comment
   },
   {
     tag: [
@@ -41,22 +42,21 @@ export const colours = HighlightStyle.define([
       tags.url,
       tags.link
     ],
-    color: 'var(--code-function)'
+    class: styles.function
   },
   {
     tag: [tags.meta, tags.annotation, tags.attributeName],
-    color: 'var(--code-annotation)'
+    class: styles.annotation
   },
   {
     tag: [tags.propertyName, tags.constant(tags.variableName)],
-    color: 'var(--code-field)'
+    class: styles.field
   },
   {
     tag: [tags.heading, tags.strong],
-    color: 'var(--text-strong)',
-    fontWeight: '600'
+    class: styles.strong
   },
-  { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: [tags.invalid, tags.deleted], color: 'var(--text-danger)' }
+  { tag: tags.emphasis, class: styles.emphasis },
+  { tag: tags.strikethrough, class: styles.gone },
+  { tag: [tags.invalid, tags.deleted], class: styles.wrong }
 ])

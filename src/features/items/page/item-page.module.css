@@ -10,20 +10,21 @@
 /* What is written on it has the headings of a document, which `markdown.module.css` takes. */
 .page {
   --heading-font: var(--font-display);
-  --heading-size: 25px;
-  --subheading-size: 19px;
+  --heading-size: 24px;
+  --subheading-size: 18px;
+  --heading-weight: 700;
   --column: 680px;
 
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
   box-sizing: border-box;
   min-width: 0;
   max-width: calc(var(--column) + 80px);
   margin: 0 auto;
-  padding: 40px 40px 0;
+  padding: 36px 40px 0;
 }
 
 /* It gets as wide as its place at most, so in a narrow one all of them are the same. */
@@ -56,7 +57,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
 }
 
 /* A text that is all of the page goes on to its lower edge. */
@@ -67,21 +68,22 @@
 .title {
   color: var(--text-strong);
   font-family: var(--font-display);
-  font-size: clamp(29px, 6cqi, 42px);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- the name of a document, at every width */
+  font-size: 36px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.06;
+  line-height: 42px;
   overflow-wrap: anywhere;
 }
 
 /* A scratch asks for nothing, and its name is seldom one that somebody gave it. */
 .page[data-kind='scratch'] .title {
   font-size: 28px;
-  line-height: 1.2;
+  line-height: 34px;
 }
 
 .fresh {
-  margin-bottom: -16px;
+  margin-bottom: -6px;
 }
 
 .hint {

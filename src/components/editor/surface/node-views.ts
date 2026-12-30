@@ -3,7 +3,7 @@ import type { EditorProps, EditorView } from 'prosemirror-view'
 
 import type { Level } from '../kinds'
 import { LiveView } from '../links'
-import { DiagramView, NoteView, SourceView } from '../node-views'
+import { AnswerView, DiagramView, NoteView, SourceView } from '../node-views'
 import { TableView } from '../table'
 import type { Draw } from './use-drawings'
 
@@ -26,6 +26,7 @@ export const nodeViewsFor = (level: Level, definitions: string, draw: Draw): Edi
     return { dom, contentDOM: dom }
   },
   live: (node) => new LiveView(node, draw),
+  answer: (node) => new AnswerView(node, (place, icon) => draw(place, icon && { icon })),
   note: (node) => new NoteView(node, (place, icon) => draw(place, icon && { icon })),
   table: (node, view, getPos) => new TableView(node, draw, () => enter(view, getPos)),
   code_block: (node, view, getPos) => new DiagramView(node, draw, () => enter(view, getPos)),

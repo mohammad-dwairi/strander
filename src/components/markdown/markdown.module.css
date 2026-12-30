@@ -1,6 +1,7 @@
+/* Every size is one of the letters, so a text that is smaller or larger than a document has the same look. */
 .text {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--text-size, 15px);
+  line-height: var(--text-height, 1.6667);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 
@@ -8,113 +9,209 @@
   font-variant-ligatures: none;
 }
 
-.text :is(p, ul, ol, blockquote, pre, h2, h3, hr) {
-  margin: 0 0 12px;
+.text ::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.text :is(p, ul, ol, blockquote, pre) {
+  margin: 0 0 0.9333em;
+}
+
+.text strong {
+  color: var(--text-strong);
+  font-weight: 600;
 }
 
 /* Whoever draws a text says how its headings look, where they have more room than in a panel. */
 .text :is(h2, h3) {
   color: var(--text-strong);
   font-family: var(--heading-font, inherit);
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: var(--heading-weight, 600);
 }
 
 .text h2 {
-  margin-bottom: 6px;
-  font-size: var(--heading-size, 17px);
+  margin: 0 0 0.3333em;
+  font-size: var(--heading-size, 1.2em);
+  letter-spacing: -0.01em;
+  line-height: 1.2917;
 }
 
 .text h3 {
-  margin-bottom: 4px;
-  font-size: var(--subheading-size, 15px);
+  margin: 0 0 0.2222em;
+  font-size: var(--subheading-size, 1.0667em);
+  line-height: 1.3889;
 }
 
-.text h2:not(:first-child) {
-  margin-top: 26px;
-}
-
-.text h3:not(:first-child) {
-  margin-top: 18px;
+.text :is(h2, h3):not(:first-child) {
+  margin-top: 1.3333em;
 }
 
 .text > :last-child,
-.text :is(li, blockquote, section:where([data-answer])) > :last-child {
+.text :is(li, blockquote, section:where([data-answer]), section:where([data-answer]) > div) > :last-child {
   margin-bottom: 0;
 }
 
+/* The marks stand in the middle of a column of 16, 10 before the words. */
+@counter-style point {
+  system: cyclic;
+  symbols: '•';
+  suffix: '\2003';
+}
+
+@counter-style dash {
+  system: cyclic;
+  symbols: '–';
+  suffix: '\2003';
+}
+
+@counter-style count {
+  system: extends decimal;
+  suffix: '\2003';
+}
+
 .text :is(ul, ol) {
-  padding-left: 22px;
+  padding-left: 1.7333em;
+}
+
+.text ul {
+  list-style: point;
+}
+
+.text ul ul {
+  list-style: dash;
+}
+
+.text ol {
+  list-style: count;
+}
+
+.text li::marker {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .text li:not(:first-child) {
-  margin-top: 4px;
+  margin-top: 0.2667em;
 }
 
 .text li > :is(ul, ol) {
-  margin: 4px 0 0;
+  margin: 0;
 }
 
 .text :global(.task-list-item) {
+  position: relative;
   list-style: none;
 }
 
-/* The mark stands where a bullet would, on the first line of its task. */
+/* The box stands where a bullet would, on the first line of its task. */
 .task {
-  display: inline-block;
+  position: absolute;
+  top: 0.3em;
+  left: -1.7333em;
   box-sizing: border-box;
-  width: 13px;
-  height: 13px;
-  margin: 0 6px 0 -19px;
-  border: 1.5px solid var(--line-field);
-  border-radius: 3px;
-  vertical-align: -1px;
+  width: 1.0667em;
+  height: 1.0667em;
+  border-radius: 0.2em;
+  box-shadow: inset 0 0 0 1px var(--line-field);
 }
 
 .task[data-checked] {
-  border-color: var(--accent);
-  background: var(--accent);
+  background: var(--action);
+  box-shadow: none;
+}
+
+.task[data-checked]::after {
+  position: absolute;
+  top: 0.18em;
+  left: 0.36em;
+  width: 0.25em;
+  height: 0.48em;
+  border: solid var(--on-colour);
+  border-width: 0 0.1em 0.1em 0;
+  content: '';
+  transform: rotate(42deg);
+}
+
+.text li:has(> .task[data-checked], > p > .task[data-checked]) {
+  color: var(--text-muted);
+}
+
+.text li:has(> .task[data-checked], > p > .task[data-checked]) > :is(ul, ol) {
+  color: var(--text-default);
 }
 
 .text blockquote {
-  padding-left: 14px;
-  border-left: 3px solid var(--line-control);
+  position: relative;
+  padding-left: 2em;
+}
+
+.text blockquote::before {
+  position: absolute;
+  top: 0.2em;
+  bottom: 0;
+  left: 0.5467em;
+  width: 1.6px;
+  border-radius: 1px;
+  background: linear-gradient(var(--line-field), color-mix(in srgb, var(--line-field) 35%, var(--strand)));
+  content: '';
 }
 
 .text hr {
-  margin: 18px 0;
+  margin: 1.4667em 0;
   border: 0;
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line-control);
 }
 
 .text :is(code, pre) {
-  border-radius: 6px;
-  background: var(--bg-raised);
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 13px;
+  font-size: 0.8667em;
 }
 
 .text code {
-  padding: 2px 5px;
+  padding: 0.0769em 0.3846em;
+  border-radius: 0.2308em;
+  background: color-mix(in srgb, var(--text-strong) 8%, transparent);
+  color: var(--text-strong);
 }
 
 /* A long line of code wraps: a block that scrolled would be a stop of its own for the keyboard. */
 .text pre {
-  padding: 12px 14px;
-  border-radius: 9px;
-  line-height: 1.55;
+  padding: 0.9231em 1.2308em;
+  border-radius: 0.6923em;
+  background: var(--bg-raised);
+  line-height: 1.5385;
   white-space: pre-wrap;
 }
 
 .text pre code {
   padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 1em;
+}
+
+/* The colours of Strander are made for the ground of the box. Those of others keep their own ground. */
+:global([data-code]:not([data-code='strander'])) .text pre[data-language] {
+  background: var(--code-ground);
+  color: var(--code-text);
+}
+
+/* A sheet of paper and a card of a canvas have grounds that no theme of code is made for. */
+:global(:is([data-paper], [data-colour])) .text pre[data-language] {
+  background: var(--bg-raised);
+  color: inherit;
+}
+
+:global(:is([data-paper], [data-colour])) .text pre[data-language] span {
+  color: inherit;
 }
 
 .table {
   max-width: 100%;
-  margin-bottom: 12px;
+  margin-bottom: 0.9333em;
+  padding: 0.1333em 0.9333em;
   overflow-x: auto;
-  border-radius: 9px;
+  border-radius: 0.6em;
   box-shadow: inset 0 0 0 1px var(--line-soft);
   overflow-wrap: normal;
 }
@@ -122,32 +219,49 @@
 .table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.8667em;
+  line-height: 1.5385;
 }
 
 .table :is(th, td) {
-  padding: 7px 12px;
+  padding: 0.6154em 0.9231em 0.6154em 0;
+  border-bottom: 1px solid var(--line-soft);
   text-align: start;
 }
 
 .table th {
+  padding-block: 0.5385em;
+  border-color: var(--line-control);
   color: var(--text-muted);
   font-weight: 500;
 }
 
-.table td {
-  border-top: 1px solid var(--line-soft);
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.table td:first-child {
+  color: var(--text-strong);
+}
+
+.table [data-align='right'],
+.table [style*='right'] {
+  font-variant-numeric: tabular-nums;
 }
 
 .file {
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--text-strong);
   font: inherit;
   text-align: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--text-muted);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -156,135 +270,53 @@
   color: var(--text-muted);
 }
 
-/* A text that is read from afar has the same look, with every size in letters and more between the headings and the rest. */
+/* A text that is read from afar. Its lines are nearer to each other, and its headings larger. */
 .text[data-large] {
-  font-size: 1em;
-  line-height: 1.5;
-}
+  --heading-size: 1.5556em;
+  --subheading-size: 1.2em;
 
-.text[data-large] :is(p, ul, ol, blockquote, pre, h2, h3, hr),
-.text[data-large] .table {
-  margin-bottom: 0.8em;
+  font-size: 1em;
+  line-height: 1.5556;
 }
 
 .text[data-large] h2 {
-  margin-bottom: 0.6em;
-  font-size: 1.65em;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-}
-
-.text[data-large] h3 {
-  margin-bottom: 0.45em;
-  font-size: 1.2em;
-}
-
-.text[data-large] h2:not(:first-child) {
-  margin-top: 1.1em;
-}
-
-.text[data-large] h3:not(:first-child) {
-  margin-top: 1.4em;
-}
-
-.text[data-large] > :last-child,
-.text[data-large] :is(li, blockquote, section:where([data-answer])) > :last-child {
-  margin-bottom: 0;
-}
-
-.text[data-large] :is(ul, ol) {
-  padding-left: 1.3em;
-}
-
-.text[data-large] li:not(:first-child),
-.text[data-large] li > :is(ul, ol) {
-  margin-top: 0.4em;
-}
-
-.text[data-large] .task {
-  width: 0.8em;
-  height: 0.8em;
-  margin: 0 0.4em 0 -1.2em;
-  border-width: 0.09em;
-  border-radius: 0.22em;
-  vertical-align: -0.06em;
-}
-
-.text[data-large] blockquote {
-  padding-left: 0.9em;
-  border-left-width: 0.16em;
-}
-
-.text[data-large] hr {
-  margin: 1.2em 0;
-}
-
-.text[data-large] :is(code, pre) {
-  border-radius: 0.3em;
-  font-size: 0.84em;
-}
-
-.text[data-large] code {
-  padding: 0.12em 0.32em;
-}
-
-.text[data-large] pre {
-  padding: 0.9em 1.1em;
-  border-radius: 0.5em;
-}
-
-.text[data-large] pre code {
-  padding: 0;
-  font-size: 1em;
-}
-
-.text[data-large] .table {
-  border-radius: 0.4em;
-}
-
-.text[data-large] .table table {
-  font-size: 0.84em;
-}
-
-.text[data-large] .table :is(th, td) {
-  padding: 0.55em 0.95em;
+  margin-bottom: 0.4286em;
+  line-height: 1.2143;
 }
 
 .text figure {
-  margin: 1.2em 0;
-}
-
-.text figure:first-child {
-  margin-top: 0;
+  margin: 0 0 0.9333em;
 }
 
 /* Options beside each other, without the box of a table, so that the chosen one is what stands out. */
 .text .table[data-comparison] {
-  margin-block: 1.2em;
+  padding: 0;
   border-radius: 0;
   box-shadow: none;
 }
 
 .table[data-comparison] table {
   min-width: 29em;
-  font-size: 0.93em;
-  line-height: 1.45;
 }
 
 .text .table[data-comparison] :is(th, td) {
-  padding: 0.7em 0.9em;
+  padding-left: 0.9231em;
   vertical-align: top;
 }
 
 .text .table[data-comparison] th {
   color: var(--text-strong);
-  font: 600 1.12em/1.25 var(--font-display);
+  font: 700 1.1538em/1.6667 var(--font-display);
+  padding-inline: 0.8em;
   vertical-align: bottom;
 }
 
 .text .table[data-comparison] :is(th, td):first-child {
-  width: 27%;
   padding-left: 0;
+}
+
+.table[data-comparison] tr:last-child > td {
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .table[data-comparison] td:first-child {
@@ -292,43 +324,40 @@
 }
 
 .table[data-comparison] [data-chosen] {
-  background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--text-strong);
 }
 
 .table[data-comparison] th[data-chosen] {
-  border-radius: 0.7em 0.7em 0 0;
-}
-
-.table[data-comparison] tr:last-child td[data-chosen] {
-  border-radius: 0 0 0.7em 0.7em;
+  border-top: 2px solid var(--accent);
 }
 
 .table[data-comparison] th[data-chosen]::before {
   display: block;
-  margin-bottom: 0.35em;
   color: var(--accent);
   content: '✓ Chosen';
   font:
-    600 0.8em/1.2 Inter,
+    500 0.8em/1.6667 Inter,
     sans-serif;
 }
 
 /* The word says the same as its sign. */
 .text [data-says] {
-  color: var(--text-strong);
-  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .text [data-says]::before {
   display: inline-block;
-  width: 1.3em;
-  color: var(--text-muted);
+  width: 1.4615em;
   content: '✕';
 }
 
+.text [data-says='yes'] {
+  color: var(--text-strong);
+}
+
 .text [data-says='yes']::before {
-  color: var(--accent);
+  color: var(--done);
   content: '✓';
 }
 
@@ -336,13 +365,9 @@
   content: '–';
 }
 
-/* Notes and answers stand out a little more than the text around them. Every size follows the letters. */
+/* Notes and answers stand in a box of what they mean. */
 .text :is([data-note], [data-answer]) {
-  margin: 0 0 1.2em;
-}
-
-.text :is([data-note], [data-answer]):not(:first-child) {
-  margin-top: 1.2em;
+  margin: 0 0 0.9333em;
 }
 
 .text :is([data-note], [data-answer]) :is(p, ul, ol, pre, blockquote):last-child {
@@ -351,9 +376,9 @@
 
 .text aside[data-note] {
   display: flex;
-  gap: 0.7em;
-  padding: 0.9em 1.1em;
-  border-radius: 0.7em;
+  gap: 0.6667em;
+  padding: 0.8em 1.0667em;
+  border-radius: 0.6em;
   background: var(--bg-raised);
   box-shadow: inset 0 0 0 1px var(--line-soft);
 }
@@ -361,10 +386,6 @@
 .text aside[data-note] > div {
   flex: 1;
   min-width: 0;
-}
-
-.text aside:not([data-fold]) > div > [data-title] {
-  margin-bottom: 0.2em;
 }
 
 .text [data-title] {
@@ -377,34 +398,46 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 1.6em;
+  height: 1.6667em;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 .sign > svg {
-  width: 1.15em;
-  height: 1.15em;
+  width: 1.0667em;
+  height: 1.0667em;
 }
 
-.text [data-note='tip'] > .sign {
-  color: var(--tip);
+.text [data-note='important'] > .sign {
+  color: var(--accent);
 }
 
-.text aside:is([data-note='warning'], [data-note='caution']) {
-  background: var(--canvas-yellow-ground);
+.text [data-note='tip'] {
+  --means: var(--tip);
+}
+
+.text [data-note='warning'] {
+  --means: var(--waiting);
+}
+
+.text [data-note='caution'] {
+  --means: var(--text-danger);
+}
+
+.text aside:is([data-note='tip'], [data-note='warning'], [data-note='caution']) {
+  background: color-mix(in srgb, var(--means) 13%, var(--bg-panel));
   box-shadow: none;
 }
 
-.text :is([data-note='warning'], [data-note='caution']) > .sign {
-  color: var(--canvas-yellow);
+.text :is([data-note='tip'], [data-note='warning'], [data-note='caution']) > .sign {
+  color: var(--means);
 }
 
 /* One that is folded is a line between two others, so that several below each other are a list. */
 .text [data-note][data-fold] {
-  gap: 0.5em;
+  gap: 0.5333em;
   padding: 0;
   border-block: 1px solid var(--line-soft);
   border-radius: 0;
@@ -413,17 +446,17 @@
 }
 
 .text [data-note][data-fold] + [data-note][data-fold] {
-  margin-top: calc(-1.2em - 1px);
+  margin-top: calc(-0.9333em - 1px);
 }
 
 .text [data-fold] :is(summary, div > [data-title]) {
-  padding: 0.55em 0;
   margin: 0;
+  padding: 0.4667em 0;
 }
 
 .text [data-fold] > summary {
   display: flex;
-  gap: 0.5em;
+  gap: 0.5333em;
   cursor: pointer;
   list-style: none;
 }
@@ -432,7 +465,8 @@
   display: none;
 }
 
-.text [data-fold] .sign {
+.text [data-fold] > .sign,
+.text [data-fold] > summary > .sign {
   color: var(--text-muted);
 }
 
@@ -444,52 +478,75 @@
   transform: rotate(90deg);
 }
 
+.text details[open] > summary {
+  padding-bottom: 0;
+}
+
 .text details > div {
-  padding: 0 0 1em 1.65em;
+  padding: 0 0 0.4667em 1.6em;
 }
 
 .text [data-answer] {
-  padding: 1.35em 1.5em;
-  border-radius: 0.8em;
+  position: relative;
+  padding: 1.2em 1.3333em;
+  border-radius: 0.6em;
   background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
 }
 
+/* It waits for somebody. */
 .text [data-answer='open'] {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--line-control);
 }
 
-.text [data-answer] [data-title] {
-  margin-bottom: 0.35em;
+.text [data-answer] > .sign {
+  position: absolute;
+  top: 1.2em;
+  color: var(--waiting);
+}
+
+.text [data-answer='given'] > .sign {
+  display: none;
+}
+
+.text [data-answer='open'] [data-title] {
+  padding-left: 1.6em;
 }
 
 .text [data-verdict] {
   display: block;
-  margin-bottom: 0.18em;
+  margin: 0.0714em 0 0.2143em;
   color: var(--text-strong);
   font-family: var(--font-display);
-  font-size: 2.7em;
+  font-size: 1.8667em;
   font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  letter-spacing: -0.015em;
+  line-height: 1.2143;
   text-wrap: balance;
 }
 
 .text [data-unanswered] {
+  margin-top: 0.1111em;
   color: var(--text-muted);
   font-family: var(--font-display);
-  font-size: 1.67em;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.3889;
+  padding-bottom: 0.3333em;
+}
+
+.text :has(+ [data-facts]) {
+  margin-bottom: 0;
 }
 
 .text ul[data-facts] {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3em 1.8em;
-  margin-top: 1.1em;
+  gap: 0.1538em 1.8462em;
+  margin-top: 0.6154em;
   padding: 0;
-  font-size: 0.87em;
+  font-size: 0.8667em;
+  line-height: 1.5385;
   list-style: none;
 }
 
@@ -534,7 +591,7 @@
 
 /* Steps that are read one after another, with a line that leads from each number to the next one. */
 .text ol[data-steps] {
-  margin: 1.6em 0;
+  margin: 1.8667em 0;
   padding: 0;
   container-type: inline-size;
   counter-reset: step;
@@ -545,55 +602,53 @@
   margin-top: 0;
 }
 
+.text :is(h2, h3) + ol[data-steps] {
+  margin-top: 0.9333em;
+}
+
 .text ol[data-steps]:last-child {
   margin-bottom: 0;
 }
 
 .text ol[data-steps] > li {
   position: relative;
-  padding-left: 2.7em;
+  min-height: 1.7333em;
+  padding-left: 2.5333em;
   counter-increment: step;
 }
 
 .text ol[data-steps] > li:not(:first-child) {
-  margin-top: 1.7em;
+  margin-top: 1.0667em;
 }
 
 .text ol[data-steps] > li::before {
   position: absolute;
-  top: -0.05em;
+  top: 0;
   left: 0;
-  width: 1.75em;
+  width: 2em;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--accent) 55%, var(--strand));
   color: var(--accent);
   content: counter(step);
+  font-size: 0.8667em;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  line-height: 1.75em;
+  line-height: 2em;
   text-align: center;
 }
 
 .text ol[data-steps] > li:not(:last-child)::after {
   position: absolute;
-  top: 2.1em;
-  bottom: -1.35em;
-  left: 0.875em;
-  width: 1px;
-  background: var(--line-control);
+  top: 2.1333em;
+  bottom: -1.0667em;
+  left: calc(0.8667em - 0.8px);
+  width: 1.6px;
+  background: var(--strand);
   content: '';
 }
 
-.text ol[data-steps] > li > [data-title] {
-  margin-bottom: 0.3em;
-}
-
-.text ol[data-steps] > li > [data-title]:last-child {
-  margin-bottom: 0;
-}
-
 .text ol[data-steps] > li > :is(p, ul, ol) {
-  margin: 0 0 0.8em;
+  margin: 0 0 0.6667em;
 }
 
 .text ol[data-steps] > li > :is(p, ul, ol):last-child {
