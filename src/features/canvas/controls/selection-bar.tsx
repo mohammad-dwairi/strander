@@ -10,7 +10,7 @@ import styles from './controls.module.css'
 const ABOVE = 43
 
 /** Half of the widest bar, which stays whole at the edges of the board. */
-const HALF = 142
+const HALF = 148
 
 export interface SelectionBarProps {
   /** The middle of what is selected, and its upper edge. */
@@ -62,6 +62,7 @@ export const SelectionBar: FC<SelectionBarProps> = ({ left, top, width, on }) =>
       )}
       {nodes.length > 1 && (
         <>
+          <span className={styles.line} />
           <Menu label="Align" trigger={<IconButton icon="align" label="Align" />}>
             {alignments.map(({ id, name }) => (
               <MenuItem key={id} name={name} onAction={() => on.onChange(align(canvas, selected, id))} />

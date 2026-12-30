@@ -80,8 +80,12 @@
 }
 
 /* The line that is drawn ends here when it is let go. */
-.node[data-landing] {
+.node[data-landing]:not([data-type='shape']) {
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+.node[data-landing][data-type='shape'] {
+  --ink: var(--accent);
 }
 
 .node[data-type='group'] {
@@ -116,6 +120,9 @@
 }
 
 .content {
+  --text-size: 13px;
+  --text-height: 20px;
+
   box-sizing: border-box;
   height: 100%;
   padding: 12px 16px;
@@ -154,6 +161,7 @@
   --subheading-size: 18px;
   --heading-weight: 700;
   --text-size: 15px;
+  --text-height: 25px;
 
   padding: 44px;
   border-radius: 3px;
@@ -328,15 +336,18 @@
   left: 0;
 }
 
-.node:hover > .dot,
-.dot[data-target] {
+.node:hover > .dot {
   opacity: 1;
 }
 
-.dot:hover,
-.dot[data-target] {
+.dot:hover {
   width: calc(12px / var(--scale));
   height: calc(12px / var(--scale));
+}
+
+/* The head of the line that is drawn is there instead. */
+.node[data-landing] > .dot {
+  opacity: 0;
 }
 
 .lines {

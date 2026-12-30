@@ -46,6 +46,8 @@ export const SmallBoard: FC<SmallBoardProps> = ({ canvas: { nodes, edges }, plac
       role="img"
       aria-label={`${nodes.length} cards and groups`}
       className={styles.board}
+      // It is never larger than it is on its own board.
+      style={{ maxWidth: all.width + 2 * margin }}
       viewBox={[all.x - margin, all.y - margin, all.width + 2 * margin, all.height + 2 * margin].join(' ')}
     >
       {nodes
