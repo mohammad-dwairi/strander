@@ -26,7 +26,7 @@ pub(crate) fn bring_to<R: Runtime>(app: &AppHandle<R>, shown: Shown) {
     super::closing::last_window::bring_back(app);
     let windows: Vec<_> = app.webview_windows().into_values().collect();
     let home = match shown {
-        Shown::Agents | Shown::Terminal { .. } => None,
+        Shown::Agents | Shown::Update | Shown::Terminal { .. } => None,
         Shown::Reminders { .. } | Shown::Home { .. } => best_of(app, windows_only_for(app, None)),
     };
     let Some(window) = home.or_else(|| best_of(app, windows)) else {

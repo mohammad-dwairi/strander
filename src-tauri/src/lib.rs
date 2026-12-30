@@ -18,6 +18,7 @@ use {
     system::dialogs::{Files, FolderChoice},
     system::open::{Apps, Browser, FileOpener},
     system::trash::Trash,
+    updates::Updates,
 };
 
 #[cfg(all(feature = "e2e", not(debug_assertions)))]
@@ -35,6 +36,7 @@ pub mod logging;
 mod no_network;
 pub mod notifications;
 pub mod system;
+pub mod updates;
 pub mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -47,6 +49,9 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(PageLimit::default())
         .plugin(window::position::plugin(&config));
+
+    #[cfg(not(feature = "e2e"))]
+    let builder = builder.plugin(updates::plugin());
 
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -119,6 +124,7 @@ fn manage_system<R: Runtime>(
     app.manage(Browser::of_system());
     app.manage(Apps::of_system());
     app.manage(Trash::of_system());
+    app.manage(Updates::from_github(app));
     app.manage(Notifications::of_system(data_folder, app));
 }
 

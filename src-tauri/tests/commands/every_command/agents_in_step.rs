@@ -35,12 +35,14 @@ enum Why {
     IsInTheText,
     /// The page tells the core what is on screen, or what went wrong in it, and the windows are the person's own.
     IsOfThePage,
+    /// The person alone says which version of Strander runs.
+    ReplacesStrander,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
     ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsInTheText, IsOfThePage,
-    ReachesTheMac, RunsCode, SpeaksForThePerson, Workspace,
+    ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -77,6 +79,7 @@ const HAS: &[(&str, Has)] = &[
     ("change_tracker", Actions(&["change_tracker"])),
     ("change_workspace", Nothing(Workspace)),
     ("check_code_files", Nothing(HasItsOwnTools)),
+    ("check_update", Nothing(ReplacesStrander)),
     ("choose_notifications", Nothing(IsOfThePage)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),
@@ -127,6 +130,7 @@ const HAS: &[(&str, Has)] = &[
     ("forget_agent", Nothing(DecidesOnApps)),
     ("go_to_terminal", Nothing(IsOfThePage)),
     ("import_page", Nothing(ReachesTheMac)),
+    ("install_update", Nothing(ReplacesStrander)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
     ("link_pull_request", Actions(&["link_pull_request"])),
@@ -200,6 +204,7 @@ const HAS: &[(&str, Has)] = &[
     ("read_worktree_file", Nothing(HasItsOwnTools)),
     ("rename_column", Actions(&["change_tracker"])),
     ("resize_terminal", Nothing(HasItsOwnTools)),
+    ("restart_app", Nothing(ReplacesStrander)),
     ("rollback_files", Nothing(HasItsOwnTools)),
     ("run_page", Nothing(RunsCode)),
     ("save_attachment", Nothing(ReachesTheMac)),

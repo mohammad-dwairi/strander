@@ -42,6 +42,7 @@ ts-rs = { version = "12", features = ["serde-json-impl"] }
 # The view that runs the code of a page of HTML. Tauri has the same one, and knows nothing of this view.
 wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }
 uuid = { version = "1", features = ["v4"] }
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 
 # Ends the process of such a view. Tauri has the same one.
 [target.'cfg(target_os = "linux")'.dependencies]

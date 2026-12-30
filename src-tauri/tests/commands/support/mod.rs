@@ -15,6 +15,7 @@ use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
 use strander_lib::system::dialogs::{Files, FolderChoice};
 use strander_lib::system::open::{Apps, Browser, FileOpener, InstalledApp};
 use strander_lib::system::trash::Trash;
+use strander_lib::updates::{Release, Updates};
 use strander_lib::window;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
@@ -119,6 +120,20 @@ fn into_trash(path: &Path) -> std::io::Result<()> {
 }
 
 pub fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<MockRuntime> {
+    app_of(folder, chosen, files, None)
+}
+
+/// The app for which GitHub has `release`.
+pub fn app_before(folder: &Path, release: Release) -> App<MockRuntime> {
+    app_of(folder, None, files_chosen(vec![], None), Some(release))
+}
+
+fn app_of(
+    folder: &Path,
+    chosen: Option<PathBuf>,
+    files: Files,
+    release: Option<Release>,
+) -> App<MockRuntime> {
     log_folder();
     let records = Records::new(folder);
     let drawn = Drawn::new(NotificationStanding::Undecided);
@@ -154,6 +169,9 @@ pub fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<Moc
         .manage(browser_in(folder))
         .manage(apps_in(folder))
         .manage(Trash::new(into_trash))
+        .manage(Updates::new("0.6.0".into(), move || {
+            Box::pin(std::future::ready(Ok(release.clone())))
+        }))
         .invoke_handler(strander_lib::commands::handler())
         .build(strander_lib::context())
         .expect("the app builds")

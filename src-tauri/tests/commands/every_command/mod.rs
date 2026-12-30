@@ -131,6 +131,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "check_update",
+        valid_args: r#"{}"#,
+        fails_with: None,
+    },
+    Command {
         name: "choose_notifications",
         valid_args: r#"{"reminders": true, "agents": false}"#,
         fails_with: None,
@@ -338,6 +343,11 @@ pub const COMMANDS: &[Command] = &[
         name: "import_page",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "folderId": null}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "install_update",
+        valid_args: r#"{"version": "9.9.9"}"#,
+        fails_with: Some("update.changed"),
     },
     Command {
         name: "link_codebase",
@@ -679,6 +689,11 @@ pub const COMMANDS: &[Command] = &[
         name: "resize_terminal",
         valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24}"#,
         fails_with: Some("terminal.not-found"),
+    },
+    Command {
+        name: "restart_app",
+        valid_args: r#"{}"#,
+        fails_with: Some("update.nothing"),
     },
     Command {
         name: "rollback_files",

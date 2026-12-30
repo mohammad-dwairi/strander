@@ -115,11 +115,12 @@ The file of each area has them in full. This is what every change has to know.
 - A command never takes the path of a file or a folder, a program, a variable, a server or an address. The page names what the core
   looks up: an id, a way within a codebase, a branch. The two exceptions stand in a text: the address of a link of the web,
   which `WebAddress` checks, and that of an image of a pull request, which `ImageAddress` lets lead to GitHub's own servers alone.
-- The core reaches the network for two things alone: Git's pull and push, and the pull requests that the person turned on, with their images.
+- The core reaches the network for three things alone: Git's pull and push, the pull requests that the person turned on, with their images, and the
+  releases of Strander on GitHub when the person checks for updates. It installs only what the owner's key signed, for the version that it is called.
 - The person alone, by a press, sends something to GitHub, links a folder, attaches or saves a file, opens another app or the browser, opens a terminal, adds
-  Strander to an AI app there and runs the code of a page. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
+  Strander to an AI app there, runs the code of a page, and checks for an update, installs it and restarts. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
 - The processes that can be started are the person's shell, Git in a codebase that they linked, `gh`, and the app for a file that they open. Each is
-  started in one place, which decides every argument.
+  started in one place, which decides every argument. Tauri's updater starts what puts an update in place, and Strander again.
 - Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page. Of the
   tags in a text of GitHub, the few in `components/markdown/github/` become elements of ours.
 - The content policy, `freezePrototype`, the locks on a window and what seals a page of HTML are never loosened for a feature.
@@ -129,6 +130,7 @@ The file of each area has them in full. This is what every change has to know.
 - A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over.
 - Lockfiles are committed, and installs use them exactly. No package younger than a day is taken. A workflow pins each action to a commit, reads
   the repository's contents alone and has no secret. Only `release.yml` writes: the release and its pull request, in jobs that run no code of the repository.
+  It alone has a secret too, the key of the updates, in the one step that signs.
 
 Ask before adding a new kind of input, an action of AI apps that does more than these, a process, a local server, a secret or a network destination.
 

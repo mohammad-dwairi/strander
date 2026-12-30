@@ -170,6 +170,15 @@ const reasons: Record<string, string> = {
     'No app on your Mac opened the extension. Install Claude Desktop, then try again, or save the file and add it there by hand.',
   'agents.no-door':
     'Strander could not open its connection for apps. Quit Strander, open it again, then try once more.',
+  'update.unreachable':
+    'GitHub did not answer, or has no version for you to install. Check your connection, then try again.',
+  'update.refused':
+    'What GitHub has is not signed as a version of Strander, so nothing was installed. Try again later, or look at the releases on GitHub.',
+  'update.not-installed':
+    'The new version could not be installed, and you still have this one. Make sure that Strander is in your Applications folder, then try again.',
+  'update.changed': 'There is another version by now. Close this and check again.',
+  'update.under-way': 'This version is being installed already.',
+  'update.nothing': 'No new version is installed yet. Close this and check again.',
   'arguments.invalid': 'Strander did not accept what you wrote. Check each field and try again.'
 }
 

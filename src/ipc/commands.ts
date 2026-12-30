@@ -163,6 +163,8 @@ import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { TrackersOfProject } from './types/trackers-of-project'
+import type { UpdateState } from './types/update-state'
+import type { VersionToInstall } from './types/version-to-install'
 import type { WindowNews } from './types/window-news'
 import type { WindowOf } from './types/window-of'
 import type { WindowSought } from './types/window-sought'
@@ -374,6 +376,12 @@ export interface Commands {
   open_window: { args: WindowStart; result: null }
   /** Has the other windows read their records again. */
   tell_windows: { args: Record<string, never>; result: null }
+  /** Asks GitHub for a newer version, or says how far one is that is being installed. */
+  check_update: { args: Record<string, never>; result: UpdateState }
+  /** Answers once it is installed. */
+  install_update: { args: VersionToInstall; result: UpdateState }
+  /** Ends every window and starts the version that was installed. */
+  restart_app: { args: Record<string, never>; result: null }
   read_notifications: {
     args: Record<string, never>
     result: NotificationsState
@@ -541,6 +549,9 @@ export const commandNames = Object.keys({
   find_window: true,
   open_window: true,
   tell_windows: true,
+  check_update: true,
+  install_update: true,
+  restart_app: true,
   read_notifications: true,
   choose_notifications: true,
   watch_window: true
@@ -548,7 +559,7 @@ export const commandNames = Object.keys({
 
 /** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
 const quiet =
-  /^(check|end|fetch|find|is|list|look|note|open|place|print|read|resize|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/
+  /^(check|end|fetch|find|install|is|list|look|note|open|place|print|read|resize|restart|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/
 
 export const changesNothing = (name: CommandName) => quiet.test(name)
 

@@ -3,13 +3,14 @@
 use strander_structure::Structure;
 
 /// Each folder, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 8] = [
+const ORDER: [&str; 9] = [
     "logging",
     "no_network",
     "html_pages",
     "window",
     "system",
     "notifications",
+    "updates",
     "commands",
     // The tests drive the built app with it. It stands for the system, so what is below asks it too, in that build alone.
     "e2e",

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Icon } from '@components/controls'
 import { type CodeFiles, FileIcon, nameOf } from '@records/codebase'
 import { isUnsaved, KindIcon, type Writings } from '@records/item'
-import { programsIn, type Terminals } from '@records/terminal'
+import { listRunning, programsIn, type Terminals } from '@records/terminal'
 import { isTicketUnsaved, type TicketWritings } from '@records/tracker'
 
 export interface Typed {
@@ -28,6 +28,8 @@ export interface Lost {
   /** The tickets with a comment that was not sent. */
   readonly comments: readonly LostThing[]
 }
+
+export const countOf = ({ running, unsaved, comments }: Lost) => running.length + unsaved.length + comments.length
 
 export const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly LostThing[] => [
   ...[...writings.all()]
@@ -55,6 +57,22 @@ export const runningIn = async (terminals: Terminals): Promise<readonly LostThin
     name: program ?? 'A program',
     place: list.find((one) => one.id === id)?.name
   }))
+}
+
+/** The same of every window, for when all of them end. One of another window has the title of that in place of its terminal's name. */
+export const runningInAll = async (terminals: Terminals): Promise<readonly LostThing[]> => {
+  const here = await runningIn(terminals)
+  const all = await listRunning().catch(() => [])
+  const elsewhere = all.filter(({ window }) => window !== null)
+  return [
+    ...here,
+    ...elsewhere.map(({ id, program, window }) => ({
+      id,
+      icon: <Icon name="terminal" />,
+      name: program ?? 'A program',
+      place: window ?? undefined
+    }))
+  ]
 }
 
 export const commentsIn = ({ ticketWritings }: Typed): readonly LostThing[] =>

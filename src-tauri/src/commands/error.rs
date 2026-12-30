@@ -14,6 +14,8 @@ use strander_core::terminals::TerminalError;
 use ts_rs::TS;
 use uuid::Uuid;
 
+use crate::updates::UpdateError;
+
 /// The longest message an input error repeats, in characters. A refused value can be large, and the message is
 /// only for the log and a fallback.
 const INPUT_MESSAGE_LIMIT: usize = 300;
@@ -320,6 +322,20 @@ impl From<TerminalError> for CommandError {
             TerminalError::TooMany => "terminal.too-many",
             TerminalError::FolderMissing => "codebase.folder-missing",
             TerminalError::System(_) => return Self::internal(error),
+        };
+        Self::user(code, error.to_string())
+    }
+}
+
+impl From<UpdateError> for CommandError {
+    fn from(error: UpdateError) -> Self {
+        let code = match error {
+            UpdateError::Unreachable => "update.unreachable",
+            UpdateError::Refused => "update.refused",
+            UpdateError::NotInstalled => "update.not-installed",
+            UpdateError::Changed => "update.changed",
+            UpdateError::UnderWay => "update.under-way",
+            UpdateError::Nothing => "update.nothing",
         };
         Self::user(code, error.to_string())
     }

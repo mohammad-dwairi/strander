@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import type { ShownInFrame } from '@app/frame'
 import type { Shown } from '@ipc/types/shown'
 import { useCreateCodeFiles } from '@records/codebase'
 import { useCreateWritings } from '@records/item'
 import { createTerminals } from '@records/terminal'
 import { useCreateTicketWritings } from '@records/tracker'
 
-export type KeptOfWindow = Omit<ReturnType<typeof useKeptOfWindow>, 'onShow'>
+export type KeptOfWindow = Omit<ReturnType<typeof useKeptOfWindow>, 'onShow' | 'isUpdating' | 'endUpdating'>
 
 /**
  * What only this window has and nobody could bring back: what is typed and not saved, and the terminals with the programs
@@ -18,8 +19,11 @@ export const useKeptOfWindow = () => {
   const ticketWritings = useCreateTicketWritings()
   const [terminals] = useState(createTerminals)
   /** What a notification leads to, until it is in sight. */
-  const [shown, setShown] = useState<Shown>()
+  const [shown, setShown] = useState<ShownInFrame>()
+  const [isUpdating, setUpdating] = useState(false)
   const onShown = useCallback(() => setShown(undefined), [])
+  const onShow = (shown: Shown) => (shown.is === 'update' ? setUpdating(true) : setShown(shown))
+  const endUpdating = () => setUpdating(false)
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
@@ -36,5 +40,5 @@ export const useKeptOfWindow = () => {
     }
   }, [writings, codeFiles, ticketWritings])
 
-  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow: setShown }
+  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow, isUpdating, endUpdating }
 }

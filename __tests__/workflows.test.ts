@@ -32,7 +32,7 @@ describe('the workflows', () => {
     }
   })
 
-  it.each(workflows)('should give $file no secret, and let it write nothing but a release', ({ file, source }) => {
+  it.each(workflows)('should let $file write nothing but a release', ({ file, source }) => {
     const workflow = load(source) as {
       permissions?: unknown
       jobs: Record<string, { permissions?: unknown }>
@@ -48,8 +48,27 @@ describe('the workflows', () => {
           }
         : {}
     )
-    expect(source).not.toMatch(/\bsecrets\b/i)
   })
+
+  // The key makes an installed Strander take an update. It is in one step, which runs Tauri's own tool and nothing else, and in an
+  // environment that GitHub opens to main alone.
+  it.each(workflows)(
+    'should give $file no secret but the key of the updates, where it signs one',
+    ({ file, source }) => {
+      const { jobs } = load(source) as { jobs: Record<string, { environment?: string; steps?: { run?: string }[] }> }
+      const has = (part: unknown) => /\bsecrets\b/i.test(JSON.stringify(part))
+      const steps = Object.entries(jobs).flatMap(([name, { steps = [] }]) =>
+        steps.filter(has).map(({ run }) => ({ name, environment: jobs[name]?.environment, run }))
+      )
+
+      expect(steps).toEqual(
+        file.endsWith('/release.yml')
+          ? [{ name: 'sign', environment: 'release', run: expect.stringMatching(/^pnpm tauri signer sign [^\n;&|]*$/) }]
+          : []
+      )
+      expect(source.match(/\bsecrets\./g) ?? []).toHaveLength(steps.length * 2)
+    }
+  )
 
   // What can write must not run what the lockfiles bring in.
   it('should run no code of the repository where a release can be written', () => {

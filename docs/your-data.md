@@ -17,7 +17,8 @@ Quit Strander and copy the whole folder. The database alone is not enough: what 
 
 ## After an update
 
-Until version 1.0.0 a new Strander does not read what an older one kept in another way. When the database has changed, it sets
+Strander installs a newer version when you ask it to, with **Check for Updates…** in its menu, and says there when that version
+begins with an empty database. Until version 1.0.0 a new Strander does not read what an older one kept in another way. When the database has changed, it sets
 the old one aside as `strander-version-<number>-<moment>.db` in the same folder and begins with an empty one. Delete that file
 once you no longer need it: it still has what you delete in Strander. To go back, quit Strander, move `strander.db`,
 `strander.db-wal` and `strander.db-shm` elsewhere, give the old one its name, `strander.db`, and open the Strander that wrote it.

@@ -22,6 +22,6 @@ closings: number,
  */
 isAlone: boolean, 
 /**
- * What the person pressed a notification about, which this window is to show. It is told once.
+ * What the person asked for outside of this window, such as by a notification, which this window is to show. It is told once.
  */
 shows: Shown | null, };
