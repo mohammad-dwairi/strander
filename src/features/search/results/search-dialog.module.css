@@ -29,25 +29,27 @@
   display: flex;
   flex: none;
   gap: 2px;
-  padding: 8px 8px 0;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .kind {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 28px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 9px;
   border: 0;
   border-radius: 6px;
   outline: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .kind[data-hovered] {
   background: var(--bg-row-hover);
+  color: var(--text-strong);
 }
 
 .kind[data-selected] {
@@ -72,10 +74,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  height: 46px;
+  gap: 10px;
+  height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--line-control);
   color: var(--text-muted);
 }
 
@@ -213,7 +214,7 @@
   flex: 0 1 220px;
   flex-direction: column;
   min-height: 90px;
-  border-top: 1px solid var(--line-control);
+  border-top: 1px solid var(--line-soft);
   background: var(--code-ground);
 }
 
@@ -232,10 +233,10 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
-  height: 32px;
+  gap: 16px;
+  height: 34px;
   padding: 0 16px;
-  border-top: 1px solid var(--line-control);
+  border-top: 1px solid var(--line-soft);
   color: var(--text-muted);
   font-size: 12px;
 }

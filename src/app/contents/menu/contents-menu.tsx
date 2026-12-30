@@ -11,6 +11,8 @@ import { newItems, newScratch } from './new-items'
 
 export interface ContentsMenuProps {
   readonly target: MenuTarget
+  /** Whether it has only what can be created in the folder. */
+  readonly isNew?: boolean
   readonly at: { readonly x: number; readonly y: number }
   readonly folders?: readonly Folder[]
   readonly blocked: readonly Listed[]
@@ -21,7 +23,7 @@ export interface ContentsMenuProps {
 }
 
 /** The menu of a row, or of the contents as a whole: beside the pointer, or below the row's button. */
-export const ContentsMenu: FC<ContentsMenuProps> = ({ target, at, onFold, onClose, ...place }) => {
+export const ContentsMenu: FC<ContentsMenuProps> = ({ target, isNew = false, at, onFold, onClose, ...place }) => {
   const { folders, on } = place
   const create = (folder?: Folder) => (
     <Submenu icon={<Icon name="plus" />} name="New">
@@ -69,6 +71,9 @@ export const ContentsMenu: FC<ContentsMenuProps> = ({ target, at, onFold, onClos
   if ('folder' in target) {
     const { folder } = target
     const { id, name } = folder
+    if (isNew) {
+      return menu(`New in ${name}`, newItems({ ...place, folder }, true))
+    }
     return menu(
       `Actions for ${name}`,
       <>

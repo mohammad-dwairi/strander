@@ -19,7 +19,8 @@ export const MoreTabs: FC<MoreTabsProps> = ({ tabs, onOpen }) => {
       label={label}
       trigger={
         <Button aria-label={label} className={styles.more}>
-          <Icon name="chevron-down" />+{tabs.length}
+          +{tabs.length}
+          <Icon name="chevron-down" />
         </Button>
       }
     >

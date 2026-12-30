@@ -43,7 +43,7 @@
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 8px;
+  padding: 0 7px;
   border: 0;
   border-radius: 6px;
   outline: none;
@@ -54,6 +54,7 @@
 
 .choice[data-hovered] {
   background: var(--bg-row-hover);
+  color: var(--text-strong);
 }
 
 .choice[data-selected] {
@@ -71,9 +72,27 @@
 }
 
 .rows {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 0 0 8px 8px;
+}
+
+/* In the middle of the room below the rows of Strander's own. */
+.nothing {
+  position: absolute;
+  inset: 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.nothing > button {
+  pointer-events: auto;
 }
 
 /* Its padding would not move the rows, which have a place of their own each. */
@@ -107,11 +126,6 @@
 .row [role='gridcell'] > svg,
 .chevron svg {
   color: var(--text-muted);
-}
-
-.row[data-fixed][aria-level='1'] {
-  color: var(--text-strong);
-  font-weight: 600;
 }
 
 .row[data-hovered],
@@ -172,6 +186,7 @@
   overflow: hidden;
   border-radius: 6px;
   background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
   color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;

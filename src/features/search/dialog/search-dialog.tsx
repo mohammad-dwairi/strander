@@ -166,7 +166,6 @@ export const SearchDialog: FC<SearchDialogProps> = ({
     >
       <Modal className={styles.modal}>
         <Dialog aria-label="Search" className={styles.dialog}>
-          <KindChoice kinds={kinds} kind={kind} onKind={change} />
           <SearchField
             ref={field}
             ask={ask}
@@ -182,6 +181,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
             chosenId={row && `${listId}-${at}`}
             count={isSettled && !isAll && groups[0] ? countWords(groups[0]) : undefined}
           />
+          <KindChoice kinds={kinds} kind={kind} onKind={change} />
           <FoundRows id={listId} kind={kind} shown={shown} at={at} onChoose={setChosen} onOpen={open} />
           <FoundNothing
             groups={groups}

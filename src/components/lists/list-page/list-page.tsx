@@ -10,6 +10,7 @@ import {
   Virtualizer
 } from 'react-aria-components'
 
+import { Icon } from '@components/controls'
 import styles from './list-page.module.css'
 
 export interface ListPageRow {
@@ -89,11 +90,12 @@ export const ListPage: FC<ListPageProps> = ({ title, rows, isTall = false, find,
           }}
         >
           <div className={styles.search} onKeyDownCapture={openFirst}>
-            <SearchField aria-label={find}>
+            <SearchField aria-label={find} className={styles.field}>
+              <Icon name="find" />
               <Input ref={search} placeholder={find} className={styles.find} />
             </SearchField>
           </div>
-          <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: isTall ? 56 : 36 }}>
+          <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: isTall ? 48 : 36 }}>
             <ListBox
               ref={list}
               aria-label={title}

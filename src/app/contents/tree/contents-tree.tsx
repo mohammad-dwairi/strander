@@ -8,7 +8,7 @@ import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Movable, Row, Spot } from '@records/folder'
 import { KindIcon, kindWords } from '@records/item'
 import styles from '../contents.module.css'
-import { ContentsRow } from './contents-row'
+import { ContentsRow, type OpenRowMenu } from './contents-row'
 import { FixedRow } from './fixed-row'
 import { FIRST, HOME } from './fixed-rows'
 import { ROW_HEIGHT, RowLayout } from './row-layout'
@@ -29,7 +29,7 @@ export interface ContentsTreeProps {
   readonly openId?: string
   /** The id of the row whose menu is open. */
   readonly menuId?: string
-  readonly onMenu: (id: string, button: Element) => void
+  readonly onMenu: OpenRowMenu
   readonly onHome: () => void
   readonly onOpen: (id: string) => void
   readonly onMove: (what: Movable, spot: Spot) => void

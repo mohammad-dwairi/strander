@@ -10,6 +10,8 @@ import { taskOf } from './task-of'
 /** A menu that is open, and the row it is about. */
 interface OpenMenu {
   readonly id?: string
+  /** Whether it has only what can be created in the folder. */
+  readonly isNew?: boolean
   readonly at: { readonly x: number; readonly y: number }
 }
 
@@ -44,9 +46,9 @@ export const useRowMenu = (
     /** The menu that is open, with what it is about. */
     menu,
     target: menu && targetOf(menu.id, folders, items),
-    openMenu: (id: string, button: Element) => {
+    openMenu: (id: string, button: Element, isNew = false) => {
       const { left, bottom } = button.getBoundingClientRect()
-      setMenu({ id, at: { x: left, y: bottom } })
+      setMenu({ id, isNew, at: { x: left, y: bottom } })
     },
     closeMenu: () => setMenu(undefined),
     onContextMenu: (event: MouseEvent) => {

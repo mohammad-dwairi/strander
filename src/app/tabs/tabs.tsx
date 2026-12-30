@@ -136,7 +136,7 @@ export const Tabs: FC<TabsProps> = ({
       ref={row}
       data-alone={hidden.length === tabs.length - 1 || undefined}
       aria-label={label}
-      data-split={isSplit || undefined}
+
       data-idle={isIdle || undefined}
       className={styles.tabs}
     >

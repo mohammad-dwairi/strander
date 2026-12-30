@@ -383,6 +383,33 @@ describe('a folder', () => {
 
     await waitFor(() => expect(rows()).toContain('2 Timeouts'))
   })
+
+  it('should offer at once what can be created in it', async () => {
+    await showProject()
+
+    await user.click(contents().getByRole('button', { name: 'New in Payments' }))
+
+    expect(actions()).toEqual(['New document', 'New canvas', 'New page from HTML file…', 'New folder'])
+    await choose('New document')
+    screen.getByRole('heading', { name: 'New document in “Payments”' })
+  })
+})
+
+describe('contents with nothing in them', () => {
+  it('should offer what can be created', async () => {
+    folders = []
+    items = []
+    await enter()
+    await main().findByRole('listbox', { name: 'Projects' })
+    await user.click(screen.getByRole('button', { name: 'Choose a project' }))
+    await choose('Checkout speed')
+    await screen.findByText('Nothing here yet.')
+
+    await user.click(screen.getByRole('button', { name: 'New item' }))
+    await choose('New document')
+
+    screen.getByRole('heading', { name: /^New document/ })
+  })
 })
 
 describe('a move', () => {
