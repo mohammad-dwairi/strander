@@ -33,12 +33,13 @@ const hasOneOf = (block: Node, letters: ReadonlySet<string>) =>
 const listsAround = (place: ResolvedPos) =>
   Array.from({ length: place.depth + 1 }, (_, depth) => place.node(depth)).filter(isList).length
 
-const note = ({ words, title }: Marked) => {
+const note = ({ words, title }: Marked, isAlone: boolean) => {
   const shown = document.createElement('span')
   shown.className = styles.wrote
   shown.contentEditable = 'false'
   shown.textContent = words
   shown.title = title
+  shown.toggleAttribute('data-alone', isAlone)
   return shown
 }
 
@@ -60,7 +61,9 @@ const draw = (doc: Node, marked?: Marked) => {
       return
     }
     if (notedAt !== undefined) {
-      shown.push(Decoration.widget(notedAt, () => note(marked), { side: 1, ignoreSelection: true, key: marked.title }))
+      const isAlone = notedAt === 0
+      const options = { side: 1, ignoreSelection: true, key: marked.title }
+      shown.push(Decoration.widget(notedAt, () => note(marked, isAlone), options))
       notedAt = undefined
     }
     shown.push(

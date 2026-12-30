@@ -610,7 +610,7 @@
   white-space: nowrap;
 }
 
-.wrote:first-child {
+.wrote[data-alone] {
   display: table;
   margin: 0 0 10px;
 }
