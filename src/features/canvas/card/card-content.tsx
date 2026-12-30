@@ -27,7 +27,7 @@ export const CardContent: FC<CardContentProps> = ({ node, item, place, writings,
             <Icon name="sheet" />
             <span>Sheet</span>
           </div>
-          <div className={styles.content} data-paper={node.paper} data-scrolls={scrolls}>
+          <div className={styles.content} data-paper={node.paper} data-texture data-scrolls={scrolls}>
             {isDrawn && <TextContent text={node.text} isSheet editing={editing} />}
           </div>
         </>

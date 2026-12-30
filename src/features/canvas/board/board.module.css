@@ -154,7 +154,7 @@
     var(--shadow-page);
 }
 
-/* A sheet, with the grain of paper in its ground. The picture has light and dark grains, so it is for any colour. */
+/* A sheet, always on the smooth paper that documents have when the person wants it: `data-texture` gives it that. */
 .content[data-paper] {
   --heading-font: var(--font-display);
   --heading-size: 24px;
@@ -165,7 +165,7 @@
 
   padding: 44px;
   border-radius: 3px;
-  background: url('./paper.png') 0 0 / 256px var(--bg-panel);
+  background: var(--ground-document);
   color: var(--text-default);
 }
 
