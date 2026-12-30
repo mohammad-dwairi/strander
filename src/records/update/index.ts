@@ -1,1 +1,1 @@
-export { useInstallUpdate, useKnownUpdate, useRestartApp, useUpdate } from './queries'
+export { useCheckUpdate, useInstallUpdate, useKnownUpdate, useRestartApp, useUpdate } from './queries'

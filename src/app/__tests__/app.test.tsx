@@ -910,7 +910,7 @@ describe('a project', () => {
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
       'Arrange this page…',
-      'Check for updates…',
+      'Check for updates',
       'AI access…',
       'Keyboard shortcuts…',
       'Back and forward arrows',
@@ -932,6 +932,23 @@ describe('a project', () => {
 
     expect((await screen.findByRole('dialog')).textContent).toContain('0.7.0')
     expect(looks).toBe(1)
+  })
+
+  it('should look for a newer Strander in the menu itself, and lead to it once there is one', async () => {
+    failures = { check_update: 'update.unreachable' }
+    await show()
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Check for updates' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'No answer from GitHub, try again' }))
+    const newest = await screen.findByRole('menuitem', { name: 'Strander 0.6.0 is up to date' })
+    expect(looks).toBe(1)
+    expect(screen.queryByRole('dialog', { name: /Strander/ })).toBeNull()
+
+    update = { ...update, found: { version: '0.7.0', notes: '', startsEmpty: false } }
+    await user.click(newest)
+    await user.click(await screen.findByRole('menuitem', { name: 'Update to Strander 0.7.0…' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Strander 0.7.0 is available' })).toBeTruthy()
   })
 
   it('should say in the menu how far a newer Strander is', async () => {

@@ -9,7 +9,8 @@ import styles from '../title-bar.module.css'
 import { DocumentChoices } from './document-choices'
 import { NotificationChoices } from './notification-choices'
 import { ThemeChoices } from './theme-choices'
-import { updateWords } from './update-words'
+import { UpdateItem } from './update-item'
+import { updateNews } from './update-news'
 
 export interface SettingsMenuProps {
   readonly workspace: Workspace
@@ -48,18 +49,18 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
   onKeymap
 }) => {
   const { hasArrows } = useAppearance()
-  const update = updateWords(useKnownUpdate())
+  const isNews = updateNews(useKnownUpdate())?.isNews ?? false
   return (
     <Menu
       label="Settings"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       trigger={
-        <span className={styles.way} data-dot={update.isNews || undefined}>
+        <span className={styles.way} data-dot={isNews || undefined}>
           <IconButton
             icon="gear"
             isLarge
-            label={update.isNews ? 'Settings, an update is there' : 'Settings'}
+            label={isNews ? 'Settings, an update is there' : 'Settings'}
             keysOf="settings"
           />
         </span>
@@ -81,7 +82,7 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
         </MenuSection>
       )}
       <MenuSection title="On this Mac">
-        <MenuItem icon={<Icon name="download" />} name={update.name} onAction={onUpdate} />
+        <UpdateItem onUpdate={onUpdate} />
         <MenuItem icon={<Icon name="agent" />} name="AI access…" onAction={onAccess} />
         <MenuItem icon={<Icon name="keyboard" />} name="Keyboard shortcuts…" keysOf="keymap" onAction={onKeymap} />
         <MenuItem
