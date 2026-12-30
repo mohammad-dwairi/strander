@@ -6,6 +6,7 @@ import { itemToMove } from '@records/folder'
 import { useFrameModel } from '../../model'
 import type { PageSideProps } from '../page-side'
 import { usePageSide } from '../use-page-side'
+import { PageTheme } from './page-theme'
 
 /** What can be done with the item that a side of the page shows. */
 export const OpenItemActions: FC<PageSideProps> = ({ side }) => {
@@ -38,6 +39,11 @@ export const OpenItemActions: FC<PageSideProps> = ({ side }) => {
           : undefined
       }
       menuAt={isUsed ? asks.menuAt : undefined}
+      beside={
+        kind === 'page' && !pageFiles.isShown(side, id) ? (
+          <PageTheme isTurned={pageFiles.isTurned(id)} onTurn={() => pageFiles.turn(id)} />
+        ) : undefined
+      }
       onMenuClose={() => asks.setMenuAt(undefined)}
     />
   )

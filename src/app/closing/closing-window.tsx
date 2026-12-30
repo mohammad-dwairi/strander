@@ -2,43 +2,20 @@ import { type FC, useState } from 'react'
 
 import { Dialog } from '@components/controls'
 import type { Shown } from '@ipc/types/shown'
-import { type CodeFiles, nameOf } from '@records/codebase'
-import { isUnsaved, type Writings } from '@records/item'
-import { isTerminalBusy, type Terminals } from '@records/terminal'
-import { isTicketUnsaved, type TicketWritings } from '@records/tracker'
+import type { Terminals } from '@records/terminal'
 import { useEndWindow, useWatchWindow } from '@records/window'
 import { errorWords } from '@records/words'
+import { commentsIn, type Lost, runningIn, type Typed, unsavedIn } from './lost'
+import { LostWords } from './lost-words'
 
 /** How long a save can take until the person is asked whether to wait for it, in milliseconds. */
 const LONGEST_SAVE = 3000
-
-interface Typed {
-  readonly writings: Writings
-  readonly codeFiles: CodeFiles
-  readonly ticketWritings: TicketWritings
-}
 
 export interface ClosingWindowProps extends Typed {
   readonly terminals: Terminals
   /** Shows what the person pressed a notification about. */
   readonly onShow: (shown: Shown) => void
 }
-
-/** What ends with the window. */
-interface Lost {
-  /** The names of what could not be saved. */
-  readonly unsaved: readonly string[]
-  /** The names of the terminals in which a program runs. */
-  readonly busy: readonly string[]
-  /** Whether a comment is typed that was not sent. */
-  readonly hasComment: boolean
-}
-
-const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed) => [
-  ...[...writings.all().values()].filter(isUnsaved).map(({ saved }) => saved.title),
-  ...[...codeFiles.all().values()].filter((file) => file.isUnsaved).map(({ path }) => nameOf(path)),
-  ...[...ticketWritings.all().values()].filter(isTicketUnsaved).map(({ saved }) => saved.title)
-]
 
 /** Saves what is typed, and gives the names of what is not saved after that. */
 const saveAll = async (typed: Typed) => {
@@ -74,12 +51,10 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
   }
   const close = async () => {
     const unsaved = await saveAll(typed)
-    const { list } = terminals.state()
-    const isBusy = await Promise.all(list.map(({ id }) => isTerminalBusy(id)))
-    const busy = list.filter((_, at) => isBusy[at]).map(({ name }) => name)
-    const hasComment = typed.ticketWritings.comments().size > 0
-    if (unsaved.length + busy.length > 0 || hasComment) {
-      setLost({ unsaved, busy, hasComment })
+    const running = await runningIn(terminals)
+    const comments = commentsIn(typed)
+    if (running.length + unsaved.length + comments.length > 0) {
+      setLost({ running, unsaved, comments })
     } else {
       leave()
     }
@@ -88,7 +63,6 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
   if (!lost && !end.error) {
     return null
   }
-  const { unsaved = [], busy = [], hasComment = false } = lost ?? {}
   return (
     <Dialog
       isAlert
@@ -103,17 +77,7 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
         end.reset()
       }}
     >
-      {busy.length > 0 && (
-        <p>
-          {busy.length === 1
-            ? `A program still runs in the terminal “${busy[0]}”, and ends with this window.`
-            : `Programs still run in these terminals, and end with this window: ${busy.map((name) => `“${name}”`).join(', ')}.`}
-        </p>
-      )}
-      {unsaved.length > 0 && (
-        <p>What you typed last here is not saved, and will be lost: {unsaved.map((name) => `“${name}”`).join(', ')}.</p>
-      )}
-      {hasComment && <p>You typed a comment and did not send it. It will be lost.</p>}
+      {lost && <LostWords lost={lost} />}
     </Dialog>
   )
 }

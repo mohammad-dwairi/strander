@@ -1,0 +1,109 @@
+.lost {
+  line-height: 20px;
+}
+
+.lost > p {
+  margin: 0;
+}
+
+/* An icon, and beside it what it is about. */
+.group {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 2px 10px;
+  margin-top: 16px;
+}
+
+.group > svg {
+  margin-top: 2px;
+}
+
+.group[data-lined] {
+  margin-top: 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.lost > p + .group[data-lined] {
+  margin-top: 12px;
+}
+
+.group[data-danger] > svg {
+  color: var(--text-danger);
+}
+
+.title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.count {
+  margin-left: 10px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  grid-column: 1 / -1;
+  max-height: 158px;
+  margin: 6px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+/* A part of the next one is in sight, so that it shows that there are more. */
+.list[data-short] {
+  max-height: 102px;
+}
+
+.thing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.line .thing {
+  gap: 6px;
+}
+
+.list .thing {
+  height: 28px;
+  padding: 0 12px;
+}
+
+.thing > svg {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

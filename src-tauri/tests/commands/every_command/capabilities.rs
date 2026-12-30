@@ -85,7 +85,6 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-forget-agent",
         "allow-go-to-terminal",
         "allow-import-page",
-        "allow-is-terminal-busy",
         "allow-link-codebase",
         "allow-link-items",
         "allow-link-pull-request",

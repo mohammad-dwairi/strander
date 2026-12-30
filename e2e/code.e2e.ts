@@ -412,7 +412,7 @@ describe('code in the built app', () => {
 
     await press('class')
     await item('Find in file').click()
-    await expect($('.cm-search [name=search]')).toBeFocused()
+    await expect($('.cm-find [name=search]')).toBeFocused()
     await browser.keys('Escape')
   })
 

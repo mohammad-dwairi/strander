@@ -68,6 +68,9 @@ let onSave: (change: ItemChange) => unknown
 /** What was made or saved, which is read from then on. */
 let imported: Item | undefined
 
+/** How often the core does not run a page. */
+let refusedRuns = 0
+
 beforeEach(() => {
   localStorage.clear()
   imported = undefined
@@ -126,6 +129,11 @@ beforeEach(() => {
       case 'read_git_state':
         return null
       case 'run_page':
+        if (refusedRuns-- > 0) {
+          throw { kind: 'internal', code: 'internal', message: '' }
+        }
+        asked.push([command, args])
+        return null
       case 'place_page':
       case 'stop_page':
         asked.push([command, args])
@@ -180,6 +188,22 @@ describe('a page of HTML', () => {
 
     await choose('Hide file')
     await screen.findByTitle('Load times')
+
+    await choose('Show file')
+    await user.click(await screen.findByRole('button', { name: 'Show page' }))
+    await screen.findByTitle('Load times')
+  })
+
+  it('should be shown in the other theme alone, until the person presses again', async () => {
+    await open('Load times')
+    const frame = await screen.findByTitle<HTMLIFrameElement>('Load times')
+
+    await user.click(screen.getByRole('button', { name: 'Show in light' }))
+    expect(frame.getAttribute('src')).toBe(address('light'))
+    expect(document.documentElement.dataset.theme).not.toBe('light')
+
+    await user.click(screen.getByRole('button', { name: 'Show in dark' }))
+    expect(frame.getAttribute('src')).toBe(address('dark'))
   })
 
   it('should be written as its file, which saves itself and is drawn anew', async () => {
@@ -328,6 +352,19 @@ describe('a page of HTML', () => {
     await waitFor(() => expect(asked.at(-1)![0]).toBe('place_page'))
     await user.click(screen.getByRole('button', { name: 'Close Load times' }))
     await waitFor(() => expect(asked.at(-1)).toEqual(['stop_page', {}]))
+  })
+
+  it('should say why its code could not run, and try again', async () => {
+    html = '<p>1</p><script>1</script>'
+    await open('Load times')
+    refusedRuns = 1
+
+    await user.click(await screen.findByRole('button', { name: 'Run' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('The page could not run')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('button', { name: 'Stop' })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('should be a picture in a document, which opens it', async () => {

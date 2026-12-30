@@ -1,8 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mockIPC } from '@tauri-apps/api/mocks'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import type { FC } from 'react'
+import { type FC, type PropsWithChildren, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Screen, ScreenProps } from '@components/terminal/screen'
@@ -60,7 +61,8 @@ let calls: [string, Args][]
 
 let shells: Map<string, (bytes: string) => void>
 
-let busy: boolean
+/** The programs that run, by the ids of the terminals. */
+let running: Map<string, string | null> | undefined
 
 let refusal: string | undefined
 
@@ -70,17 +72,20 @@ beforeEach(() => {
   drawn = []
   calls = []
   shells = new Map()
-  busy = false
+  running = new Map()
   refusal = undefined
   answerWrite = undefined
   mockIPC((command, payload) => {
     const { args } = payload as { args: Args }
+    if (command === 'list_running_programs') {
+      if (!running) {
+        throw { kind: 'system', code: 'app.failed', message: '' }
+      }
+      return [...running].map(([id, program]) => ({ id, program, folder: null, window: null }))
+    }
     calls.push([command, args])
     if (command === 'open_terminal' && refusal) {
       throw { kind: 'user', code: refusal, message: '' }
-    }
-    if (command === 'is_terminal_busy') {
-      return busy
     }
     if (command === 'read_terminal') {
       return new Promise((resolve) => shells.set(args.id, (text) => resolve([...new TextEncoder().encode(text)])))
@@ -93,6 +98,11 @@ beforeEach(() => {
 })
 
 const called = (name: string) => calls.filter(([command]) => command === name).map(([, args]) => args)
+
+const Queries: FC<PropsWithChildren> = ({ children }) => {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
 
 interface ShownProps {
   readonly terminals: Terminals
@@ -112,7 +122,7 @@ const Shown: FC<ShownProps> = ({ terminals }) => {
 const start = async () => {
   const terminals = createTerminals()
   const user = userEvent.setup()
-  const view = render(<Shown terminals={terminals} />)
+  const view = render(<Shown terminals={terminals} />, { wrapper: Queries })
   await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
   expect(calls).toEqual([])
   terminals.show()
@@ -257,12 +267,13 @@ describe('the terminals', () => {
     expect(terminals.state().list).toEqual([])
   })
 
-  it('should ask before it ends a program, and end it only then', async () => {
+  it('should ask before it ends a program, which it names, and end it only then', async () => {
     const { user, id, terminals } = await start()
-    busy = true
+    running!.set(id, 'pnpm')
 
     await user.click(screen.getByRole('button', { name: 'Close Local' }))
     const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('pnpm still runs in it, and ends with it.')
     expect(called('close_terminal')).toEqual([])
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(terminals.state().list).toHaveLength(1)
@@ -273,10 +284,44 @@ describe('the terminals', () => {
     expect(terminals.state().isShown).toBe(false)
   })
 
+  it('should ask without a name when nobody knows what runs', async () => {
+    const { user } = await start()
+    running = undefined
+
+    await user.click(screen.getByRole('button', { name: 'Close Local' }))
+
+    expect((await screen.findByRole('dialog')).textContent).toContain('A program still runs in it, and ends with it.')
+    expect(called('close_terminal')).toEqual([])
+  })
+
+  it('should put the terminals without room into a menu that counts them, the one used last beside the open one', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, 0, this.dataset.tab ? 100 : 28, 28)
+    })
+    const { user, terminals } = await start()
+    for (const count of [2, 3, 4]) {
+      await user.click(screen.getByRole('button', { name: 'New terminal' }))
+      await waitFor(() => expect(shells.size).toBe(count))
+    }
+    const hidden = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-tab][data-hidden]')].map((tab) => tab.textContent)
+    expect(hidden()).toEqual(['Local', 'Local (2)'])
+
+    await user.click(screen.getByRole('button', { name: '2 more terminals' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Local' }))
+
+    const { list, currentId } = terminals.state()
+    await waitFor(() => expect(terminals.state().currentId).toBe(list[0].id))
+    expect(currentId).not.toBe(undefined)
+    expect(hidden()).toEqual(['Local (2)', 'Local (3)'])
+    await waitFor(() => expect(terminalHasFocus()).toBe(true))
+  })
+
   it('should say why one did not open', async () => {
     refusal = 'terminal.too-many'
     const terminals = createTerminals()
-    render(<Shown terminals={terminals} />)
+    render(<Shown terminals={terminals} />, { wrapper: Queries })
 
     terminals.show()
 

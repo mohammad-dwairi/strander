@@ -1,9 +1,9 @@
 import { Component, type ReactNode } from 'react'
 
-import { Banner } from '@components/controls'
+import { Standing } from '@app/opening'
+import { shellStyles as styles } from '@app/shell'
 import { errorKind } from '@components/failures'
 import { logError } from '@records/window'
-import styles from './window-error.module.css'
 
 interface Props {
   readonly children: ReactNode
@@ -27,11 +27,17 @@ export class WindowError extends Component<Props, { hasFailed: boolean }> {
       return this.props.children
     }
     return (
-      <main className={styles.window}>
-        <Banner onRetry={() => this.setState({ hasFailed: false })}>
-          Something went wrong in Strander. What you saved is safe.
-        </Banner>
-      </main>
+      // Without the bar of the window, which can be what failed. The window is still moved by the place where it is.
+      <div className={styles.window}>
+        <div data-tauri-drag-region className={styles.barless} />
+        <div className={styles.middle} data-alone>
+          <main className={styles.panel}>
+            <Standing title="Something went wrong in Strander" onRetry={() => this.setState({ hasFailed: false })}>
+              What you saved is safe.
+            </Standing>
+          </main>
+        </div>
+      </div>
     )
   }
 }

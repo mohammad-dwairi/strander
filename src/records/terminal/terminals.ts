@@ -11,13 +11,16 @@ import type { Start, Terminals, TerminalsState } from './terminals-state'
 
 export const createTerminals = (): Terminals => {
   const { subscribe, tell } = createListeners()
-  let state: TerminalsState = { isShown: false, list: [] }
+  let state: TerminalsState = { isShown: false, list: [], byUse: [] }
   /** What had the focus before the terminals. */
   let before: Element | null = null
   let start: Start | undefined
 
   const set = (change: Partial<TerminalsState>) => {
-    state = { ...state, ...change }
+    const next = { ...state, ...change }
+    const { currentId, list } = next
+    const before = state.byUse.filter((id) => id !== currentId && list.some((one) => one.id === id))
+    state = { ...next, byUse: currentId ? [currentId, ...before] : before }
     tell()
   }
   const isOpen = (id: string) => state.list.some((one) => one.id === id)

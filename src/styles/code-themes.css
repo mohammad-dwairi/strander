@@ -90,6 +90,22 @@
   --code-selection: #2b3a5e;
   --code-match: #2d3038;
   --code-found: #45401f;
+  --term-black: #000000;
+  --term-red: #f0524f;
+  --term-green: #5c962c;
+  --term-yellow: #a68a0d;
+  --term-blue: #3993d4;
+  --term-magenta: #a771bf;
+  --term-cyan: #00a3a3;
+  --term-white: #bcbec4;
+  --term-bright-black: #868a93;
+  --term-bright-red: #ff5a68;
+  --term-bright-green: #4fc414;
+  --term-bright-yellow: #e5bf00;
+  --term-bright-blue: #1fb0ff;
+  --term-bright-magenta: #ed7eed;
+  --term-bright-cyan: #00e5e5;
+  --term-bright-white: #ffffff;
 }
 
 [data-theme='light'][data-code='intellij'],
@@ -109,6 +125,22 @@
   --code-selection: #c9dcfb;
   --code-match: #e4e7ee;
   --code-found: #ffe9a3;
+  --term-black: #000000;
+  --term-red: #c4271f;
+  --term-green: #2f7a1f;
+  --term-yellow: #7d6200;
+  --term-blue: #1f6bbb;
+  --term-magenta: #8f4aa8;
+  --term-cyan: #00757a;
+  --term-white: #6b6e77;
+  --term-bright-black: #62656f;
+  --term-bright-red: #cf2f2b;
+  --term-bright-green: #387914;
+  --term-bright-yellow: #876800;
+  --term-bright-blue: #1a70c6;
+  --term-bright-magenta: #a63fa6;
+  --term-bright-cyan: #00797f;
+  --term-bright-white: #4f525a;
 }
 
 [data-code='github'] {

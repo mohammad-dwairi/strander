@@ -32,6 +32,7 @@ import { EditorSelection, Prec } from '@codemirror/state'
 import { type Command, EditorView, type KeyBinding, keymap } from '@codemirror/view'
 
 import { type ActionId, actionIn } from '@components/keymap'
+import { openReplace } from '../find'
 
 /** The words that are selected once more behind them, or the whole line where only the cursor is. */
 const duplicate: Command = (view) => {
@@ -53,16 +54,10 @@ const duplicate: Command = (view) => {
   return true
 }
 
-const replace: Command = (view) => {
-  openSearchPanel(view)
-  view.dom.querySelector<HTMLInputElement>('[name=replace]')?.focus()
-  return true
-}
-
 /** What an editor of code does by keys that the person can change. */
 const commands: { readonly [Id in ActionId]?: Command } = {
   find: openSearchPanel,
-  replace,
+  replace: openReplace,
   findNext,
   findPrevious,
   goToLine: gotoLine,

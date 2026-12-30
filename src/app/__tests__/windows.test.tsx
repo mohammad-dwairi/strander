@@ -105,7 +105,6 @@ let opened: WindowStart[]
 let ended: number
 
 /** Whether a program runs in every terminal. */
-let isBusy: boolean
 
 /** The terminals that were opened in the core. */
 let terminalIds: string[]
@@ -130,7 +129,6 @@ beforeEach(() => {
   projects = [checkout, garden]
   opened = []
   ended = 0
-  isBusy = false
   terminalIds = []
   running = []
   goneTo = []
@@ -154,8 +152,6 @@ beforeEach(() => {
       case 'end_window':
         ended++
         return null
-      case 'is_terminal_busy':
-        return isBusy
       case 'watch_window':
         if ((args as NewsSince).version === news.version) {
           await new Promise<void>((resolve) => (wake = resolve))
@@ -379,6 +375,14 @@ describe('to open another window', () => {
   })
 })
 
+const program = (id: string, more: Partial<RunningProgram> = {}): RunningProgram => ({
+  id,
+  program: 'claude',
+  folder: 'shop',
+  window: null,
+  ...more
+})
+
 describe('to close one of several windows', () => {
   it('should end it without a question when nothing is lost', async () => {
     await showBeside()
@@ -391,11 +395,13 @@ describe('to close one of several windows', () => {
     await showBeside()
     await user.click(screen.getByRole('button', { name: 'Terminal' }))
     await screen.findByRole('region', { name: 'Terminal' })
-    isBusy = true
+    running = [program(terminalIds[0])]
 
     tell({ closings: 1 })
     const question = () => screen.findByRole('alertdialog', { name: 'Close this window?' })
-    await question()
+    expect((await question()).textContent).toContain(
+      'claude still runs in the terminal “shop”, and ends with this window.'
+    )
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).toBe(null)
     expect(ended).toBe(0)
@@ -436,7 +442,7 @@ describe('a window that failed while it was drawn', () => {
     await showBeside()
     await user.click(screen.getByRole('button', { name: 'Terminal' }))
     await screen.findByRole('region', { name: 'Terminal' })
-    isBusy = true
+    running = [program(terminalIds[0])]
     await fail()
 
     tell({ closings: 1 })
@@ -447,13 +453,6 @@ describe('a window that failed while it was drawn', () => {
 })
 
 describe('the programs that run in terminals', () => {
-  const program = (id: string, more: Partial<RunningProgram> = {}): RunningProgram => ({
-    id,
-    program: 'claude',
-    folder: 'shop',
-    window: null,
-    ...more
-  })
   const panel = () => screen.queryByRole('region', { name: 'Terminal' })
 
   /** Opens terminals and hides them. */
@@ -495,7 +494,11 @@ describe('the programs that run in terminals', () => {
     expect(here.getAllByRole('menuitem').map((one) => one.textContent)).toEqual(['claudeshop', 'nodeshop (2)'])
     await user.click(here.getByRole('menuitem', { name: 'claude' }))
     await waitFor(() => expect(panel()).toBeTruthy())
-    expect(within(panel()!).getByRole('button', { name: 'shop' }).getAttribute('aria-current')).toBe('true')
+    expect(
+      within(panel()!)
+        .getByRole('button', { name: /^shop ?, a program runs in it$/ })
+        .getAttribute('aria-current')
+    ).toBe('true')
 
     await user.click(screen.getByRole('button', { name: '3 running' }))
     await user.click(screen.getByRole('menuitem', { name: 'A program' }))

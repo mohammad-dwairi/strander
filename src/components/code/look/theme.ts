@@ -67,18 +67,9 @@ export const look = EditorView.theme(
     '.cm-specialChar': { color: 'var(--text-danger)' },
     '.cm-panels': {
       color: 'var(--text-default)',
-      backgroundColor: 'var(--bg-raised)'
+      backgroundColor: 'var(--code-ground)'
     },
     '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--line-soft)' },
-    '.cm-panel.cm-search': { padding: '8px 32px 8px 12px', fontSize: '13px' },
-    '.cm-panel.cm-search label': { fontSize: '12px' },
-    '.cm-panel.cm-search [name=close]': {
-      top: '8px',
-      right: '10px',
-      color: 'var(--text-muted)',
-      fontSize: '18px',
-      cursor: 'default'
-    },
     '.cm-textfield': {
       padding: '4px 8px',
       border: '1px solid var(--line-field)',
@@ -97,7 +88,7 @@ export const look = EditorView.theme(
     },
     '.cm-button:hover': { backgroundColor: 'var(--bg-button-hover)' },
     '.cm-button:active': { background: 'none' },
-    '.cm-textfield:focus-visible, .cm-button:focus-visible, [name=close]:focus-visible': {
+    '.cm-textfield:focus-visible, .cm-button:focus-visible': {
       outline: '2px solid var(--accent)',
       outlineOffset: '-1px'
     },

@@ -1,13 +1,25 @@
 import { type FC, useEffect, useRef, useState } from 'react'
-import { Button } from 'react-aria-components'
 
-import { Banner, Dialog, Icon, IconButton, MenuItem, MenuLine, useTabOrder } from '@components/controls'
+import { Banner, Icon, IconButton, MenuItem, MenuLine, useRoom, useTabOrder } from '@components/controls'
 import { actionIn } from '@components/keymap'
 import { TerminalScreen } from '@components/terminal'
-import { isTerminalBusy, type OpenTerminal, type Terminals, useTerminals } from '@records/terminal'
+import {
+  type OpenTerminal,
+  programsIn,
+  type Terminals,
+  type TerminalWithProgram,
+  useRunning,
+  useTerminals
+} from '@records/terminal'
 import { errorWords } from '@records/words'
+import { CloseTerminal } from './close-terminal'
+import { MoreTerminals } from './more-terminals'
 import { RenameTerminal } from './rename-terminal'
 import styles from './terminal-panel.module.css'
+import { TerminalTab } from './terminal-tab'
+
+/** How wide the button for the terminals without room is, with two digits. */
+const MORE = 56
 
 interface TerminalPanelProps {
   readonly terminals: Terminals
@@ -15,16 +27,17 @@ interface TerminalPanelProps {
 
 /** The terminals at the bottom of the window, each under a tab. */
 export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
-  const { list, currentId, error } = useTerminals(terminals)
-  const [asked, setAsked] = useState<OpenTerminal>()
+  const { list, byUse, currentId, error } = useTerminals(terminals)
+  const [asked, setAsked] = useState<TerminalWithProgram>()
   const [renamedId, setRenamedId] = useState<string>()
   const current = list.find(({ id }) => id === currentId)
   // Its shell can end while the person is asked.
   const toClose = list.find(({ id }) => id === asked?.id)
   const renamed = list.find(({ id }) => id === renamedId)
   const close = async (one: OpenTerminal) => {
-    if (await isTerminalBusy(one.id)) {
-      setAsked(one)
+    const [running] = await programsIn([one.id])
+    if (running) {
+      setAsked(running)
     } else {
       terminals.close(one.id)
     }
@@ -34,8 +47,14 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
   const keepFocus = () => {
     before.current = document.activeElement
   }
+  const { data: running = [] } = useRunning()
+  const isRunning = ({ id }: OpenTerminal) => running.some((one) => one.id === id)
+  const row = useRef<HTMLDivElement>(null)
+  const hidden = useRoom(row, { byUse, openId: currentId, more: MORE })
+  const isHidden = ({ id }: OpenTerminal) => hidden.includes(id)
   const order = useTabOrder({
-    tabs: list,
+    // One moves past those that nobody sees.
+    tabs: list.filter((one) => !isHidden(one)),
     onMove: terminals.move,
     onMenu: keepFocus,
     menuStart: (id) => (
@@ -109,29 +128,32 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
     >
       <header className={styles.header}>
         <h2 className={styles.title}>Terminal</h2>
-        <div role="group" aria-label="Terminals" className={styles.tabs}>
+        <div ref={row} role="group" aria-label="Terminals" className={styles.tabs}>
           {list.map((one) => (
-            <span key={one.id} {...order.tab(one.id, styles.tab)} data-open={one.id === currentId || undefined}>
-              <Button
-                aria-current={one.id === currentId || undefined}
-                className={styles.name}
-                onPress={() => terminals.select(one.id)}
-              >
-                <span className={styles.words}>{one.name}</span>
-              </Button>
-              <Button
-                aria-label={`Close ${one.name}`}
-                className={styles.close}
-                onPress={() => {
-                  before.current = document.activeElement
+            <span
+              key={one.id}
+              {...order.tab(one.id, styles.tab)}
+              data-open={one.id === currentId || undefined}
+              data-hidden={isHidden(one) || undefined}
+            >
+              <TerminalTab
+                terminal={one}
+                isOpen={one.id === currentId}
+                isRunning={isRunning(one)}
+                onOpen={() => terminals.select(one.id)}
+                onClose={() => {
+                  keepFocus()
                   void close(one)
                 }}
-              >
-                <Icon name="close" />
-              </Button>
+              />
             </span>
           ))}
-          <IconButton icon="plus" label="New terminal" keysOf="newTerminal" onPress={terminals.open} />
+          {hidden.length > 0 && (
+            <MoreTerminals terminals={list.filter(isHidden)} isRunning={isRunning} onOpen={terminals.select} />
+          )}
+          <span data-kept className={styles.kept}>
+            <IconButton icon="plus" label="New terminal" keysOf="newTerminal" onPress={terminals.open} />
+          </span>
           {order.over}
         </div>
         <IconButton icon="minus" label="Hide terminal" keysOf="showTerminal" onPress={terminals.hide} />
@@ -152,20 +174,16 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
           onClose={() => setRenamedId(undefined)}
         />
       )}
-      {toClose && (
-        <Dialog
-          title={`Close “${toClose.name}”?`}
-          action="Close terminal"
-          kind="danger"
-          isPending={false}
+      {asked && toClose && (
+        <CloseTerminal
+          name={toClose.name}
+          program={asked.program}
           onSubmit={() => {
             setAsked(undefined)
             terminals.close(toClose.id)
           }}
           onClose={() => setAsked(undefined)}
-        >
-          <p>A program still runs in it, and ends with it.</p>
-        </Dialog>
+        />
       )}
     </section>
   )

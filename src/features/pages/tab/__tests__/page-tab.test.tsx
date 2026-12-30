@@ -50,7 +50,7 @@ it('should never run code that was written after the person pressed Run', async 
   })
   render(
     <QueryClientProvider client={cache}>
-      <PageTab place={place} isFileShown={false} writings={writings} />
+      <PageTab place={place} isFileShown={false} onShowPage={() => {}} isTurned={false} writings={writings} />
     </QueryClientProvider>
   )
   const user = userEvent.setup()
@@ -64,6 +64,7 @@ it('should never run code that was written after the person pressed Run', async 
 
   act(() => void write('Times', TWO, 3))
   await screen.findByRole('button', { name: 'Run' })
+  expect(screen.getByRole('status').textContent).toContain('Stopped: the page changed')
   act(() => void write('Times', ONE, 4))
   await screen.findByRole('button', { name: 'Run' })
   expect(ran).toEqual([1, 2])

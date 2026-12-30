@@ -222,7 +222,7 @@ describe('the terminal in the built app', () => {
     await type("echo go''ing; sleep 60")
     await showsSoon('going')
     await $("button[aria-label='Close Server']").click()
-    await $('[role=dialog]').waitForDisplayed()
+    await expect($('[role=dialog] p')).toHaveText('sleep still runs in it, and ends with it.')
     await $('button=Close terminal').click()
     await panel().waitForExist({ reverse: true })
 

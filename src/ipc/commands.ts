@@ -239,7 +239,6 @@ export interface Commands {
   go_to_terminal: { args: OpenTerminal; result: boolean }
   /** Asks the person for a file of HTML, and gives nothing when they choose none. */
   import_page: { args: PageToImport; result: Item | null }
-  is_terminal_busy: { args: OpenTerminal; result: boolean }
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null }
   link_items: { args: ItemLink; result: null }
@@ -438,7 +437,6 @@ export const commandNames = Object.keys({
   find_code_lines: true,
   go_to_terminal: true,
   import_page: true,
-  is_terminal_busy: true,
   link_codebase: true,
   link_items: true,
   list_announcements: true,

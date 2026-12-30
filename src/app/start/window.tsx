@@ -1,12 +1,12 @@
 import { type FC, useState } from 'react'
 
 import { Frame } from '@app/frame'
+import { Entry } from '@app/opening'
 import { type Arrival, createKeptPlaces, keepLastWorkspace, lastWorkspace, onlyWorkspace } from '@app/places'
 import { ApprovalDialog } from '@features/agents'
 import { useWatchAgents } from '@records/agent'
 import { useNoteWindow } from '@records/window'
 import { useWorkspaces } from '@records/workspace'
-import { Entry } from './entry'
 import type { KeptOfWindow } from './use-kept-of-window'
 import { beginWindow } from './window-start'
 

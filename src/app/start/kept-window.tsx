@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { ClosingWindow } from './closing-window'
+import { ClosingWindow } from '@app/closing'
 import { useKeptOfWindow } from './use-kept-of-window'
 import { Window } from './window'
 import { WindowError } from './window-error'
