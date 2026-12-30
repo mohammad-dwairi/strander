@@ -26,6 +26,10 @@ type Other = () => Text
 const changedLines = (state: EditorState, other: Other, start = 0, end = state.doc.length) => {
   const { chunks, side } = getChunks(state) ?? { chunks: [] }
   const { doc } = state
+  // The one line of an empty text is none, and nothing was done to it.
+  if (doc.length === 0) {
+    return []
+  }
   const found: { at: number; change: LineChange; isWhole: boolean }[] = []
   for (const chunk of chunks) {
     const [from, to] = side === 'a' ? [chunk.fromA, chunk.toA] : [chunk.fromB, chunk.toB]
@@ -63,7 +67,8 @@ const WORDS = '[data-change=modified]:not([data-whole]) .cm-changedText'
 
 const look = EditorView.theme({
   '.cm-scroller': { cursor: 'text' },
-  '&.cm-merge-a .cm-changedLine, &.cm-merge-b .cm-changedLine': {
+  '&.cm-merge-a .cm-changedLine, &.cm-merge-b .cm-changedLine': { background: 'none' },
+  '&.cm-merge-a .cm-changedLine[data-change=modified], &.cm-merge-b .cm-changedLine[data-change=modified]': {
     backgroundColor: 'var(--diff-modified)'
   },
   '&.cm-merge-b .cm-changedLine[data-change=added]': {

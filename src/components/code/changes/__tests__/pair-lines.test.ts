@@ -10,5 +10,10 @@ it('should tell a line that is gone from the changed one above it', () => {
 })
 
 it('should take lines that have nothing in common for replaced ones', () => {
+  // Letters alone are no likeness, in whatever script.
+  expect(fatesOf(['السعر يبقى مع السلة'], ['يرسل الإيصال بعد الدفع', ''])).toEqual({
+    a: ['replaced'],
+    b: ['replaced', 'replaced']
+  })
   expect(fatesOf(['one'], ['two three', 'four'])).toEqual({ a: ['replaced'], b: ['replaced', 'replaced'] })
 })

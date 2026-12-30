@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { type FC, useEffect } from 'react'
 import { Button as Corner, Dialog, DialogTrigger, Popover } from 'react-aria-components'
 
 import { Button, menuStyles } from '@components/controls'
@@ -18,46 +18,52 @@ export interface ChangePopoverProps {
 /** What stood in the place of changed lines, below them, and what puts it back. */
 export const ChangePopover: FC<ChangePopoverProps> = ({
   name,
-  change: { kind, before, rollBack },
+  change: { kind, before, rollBack, onShown },
   at,
   onShowDiff,
   onClose
-}) => (
-  <DialogTrigger isOpen onOpenChange={onClose}>
-    <Corner excludeFromTabOrder aria-label="Change" className={menuStyles.corner} style={{ left: at.x, top: at.y }} />
-    <Popover className={menuStyles.popover} placement="bottom start" offset={2}>
-      <Dialog aria-label="Change" className={styles.change}>
-        <div className={styles.tools}>
-          <span className={styles.words}>{kind === 'added' ? 'Not in HEAD' : 'HEAD'}</span>
-          <Button
-            kind="quiet"
-            icon="diff"
-            onPress={() => {
-              onClose()
-              onShowDiff()
-            }}
-          >
-            Show diff
-          </Button>
-          {rollBack && (
+}) => {
+  useEffect(() => {
+    onShown(true)
+    return () => onShown(false)
+  }, [onShown])
+  return (
+    <DialogTrigger isOpen onOpenChange={onClose}>
+      <Corner excludeFromTabOrder aria-label="Change" className={menuStyles.corner} style={{ left: at.x, top: at.y }} />
+      <Popover className={menuStyles.popover} placement="bottom start" offset={2}>
+        <Dialog aria-label="Change" className={styles.change}>
+          <div className={styles.tools}>
+            <span className={styles.words}>{kind === 'added' ? 'Not in HEAD' : 'HEAD'}</span>
             <Button
               kind="quiet"
-              icon="rollback"
+              icon="diff"
               onPress={() => {
                 onClose()
-                rollBack()
+                onShowDiff()
               }}
             >
-              Rollback
+              Show diff
             </Button>
-          )}
-        </div>
-        {kind !== 'added' && (
-          <div className={styles.before}>
-            <CodePreview name={name} text={before} />
+            {rollBack && (
+              <Button
+                kind="quiet"
+                icon="rollback"
+                onPress={() => {
+                  onClose()
+                  rollBack()
+                }}
+              >
+                Rollback
+              </Button>
+            )}
           </div>
-        )}
-      </Dialog>
-    </Popover>
-  </DialogTrigger>
-)
+          {kind !== 'added' && (
+            <div className={styles.before}>
+              <CodePreview name={name} text={before} />
+            </div>
+          )}
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
+  )
+}

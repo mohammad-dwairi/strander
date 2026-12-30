@@ -12,8 +12,9 @@ type Fates = Readonly<Record<'a' | 'b', readonly LineFate[]>>
 /** A chunk stays the same one as long as its lines do. */
 const known = new WeakMap<Chunk, Fates>()
 
+/** An empty text has no line, though an editor shows one. */
 const linesIn = (doc: Text, from: number, to: number) =>
-  from < to ? doc.sliceString(from, Math.min(to - 1, doc.length)).split('\n') : []
+  from < to && doc.length > 0 ? doc.sliceString(from, Math.min(to - 1, doc.length)).split('\n') : []
 
 const fatesIn = (chunk: Chunk, a: Text, b: Text) => {
   const before = known.get(chunk)

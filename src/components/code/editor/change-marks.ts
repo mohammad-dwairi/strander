@@ -52,17 +52,33 @@ export const changeOf = ({ fromA, toA, fromB, toB }: Change): LineChange =>
 export const changeBeside = (view: EditorView, { from }: BlockInfo) =>
   view.state.field(compared)?.changes.find(({ fromB, toB }) => from === fromB || (from > fromB && from < toB))
 
+/** Shows that something of a change is on screen, or of none any more. */
+export const pressing = StateEffect.define<Change | undefined>()
+
+const pressed = StateField.define<Change | undefined>({
+  create: () => undefined,
+  update: (value, { effects, docChanged }) =>
+    effects.findLast((effect) => effect.is(pressing))?.value ??
+    (docChanged || effects.some((effect) => effect.is(pressing)) ? undefined : value)
+})
+
 class Mark extends GutterMarker {
-  constructor(readonly change: LineChange) {
+  constructor(
+    readonly change: LineChange,
+    readonly isPressed = false
+  ) {
     super()
   }
   override eq(other: Mark) {
-    return other.change === this.change
+    return other.change === this.change && other.isPressed === this.isPressed
   }
   override toDOM() {
     const mark = document.createElement('span')
     mark.className = 'cm-change'
     mark.dataset.change = this.change
+    if (this.isPressed) {
+      mark.dataset.pressed = ''
+    }
     return mark
   }
 }
@@ -76,13 +92,18 @@ const marks = {
 /** The marks beside the lines that are not as in the text that the editor is compared with. A press on one calls `onPress`. */
 export const changeMarks = (onPress: (view: EditorView, line: BlockInfo, change: Change) => void) => [
   compared,
+  pressed,
   gutter({
     class: 'cm-changes',
     lineMarker: (view, line) => {
       const change = changeBeside(view, line)
-      return change ? marks[changeOf(change)] : null
+      if (!change) {
+        return null
+      }
+      return change === view.state.field(pressed) ? new Mark(changeOf(change), true) : marks[changeOf(change)]
     },
-    lineMarkerChange: ({ startState, state }) => startState.field(compared) !== state.field(compared),
+    lineMarkerChange: ({ startState, state }) =>
+      startState.field(compared) !== state.field(compared) || startState.field(pressed) !== state.field(pressed),
     domEventHandlers: {
       click: (view, line) => {
         const change = changeBeside(view, line)
@@ -102,7 +123,7 @@ export const changeMarks = (onPress: (view: EditorView, line: BlockInfo, change:
       marginLeft: '3px',
       background: 'var(--change)'
     },
-    '.cm-changes .cm-gutterElement:hover .cm-change': { width: '6px' },
+    '.cm-changes .cm-gutterElement:hover .cm-change, .cm-changes .cm-change[data-pressed]': { width: '6px' },
     // Nothing of it is left, so it stands between two lines.
     '.cm-change[data-change=removed]': {
       width: '8px',

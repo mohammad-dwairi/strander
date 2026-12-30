@@ -16,7 +16,7 @@ export const webAddress = (written = ''): string | undefined => {
 }
 
 /** The site of a web address, without what a reader does not need. */
-export const siteOf = (address: string) => new URL(address).host.replace(/^www\./, '')
+const siteOf = (address: string) => new URL(address).host.replace(/^www\./, '')
 
 /** Whether words say a web address in full. */
 const says = (words: string, address: string) => {

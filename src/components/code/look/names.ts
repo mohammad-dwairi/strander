@@ -46,15 +46,13 @@ export const functionsIn = (tree: Tree, textAt: (from: number, to: number) => st
   return found
 }
 
-const isIn = (node: SyntaxNode | null, name: string) => {
-  let around = node
-  while (around && !/Statement|Declaration|Body/.test(around.name)) {
-    if (around.name === name) {
-      return true
-    }
+/** Whether a name is that of a decorator, as `kept` in `@kept(5)` and `cache` in `@cache.kept`, and not one of what it is given. */
+const isDecorator = ({ parent }: SyntaxNode) => {
+  let around = parent
+  while (around && /^(CallExpression|MemberExpression)$/.test(around.name)) {
     around = around.parent
   }
-  return false
+  return around?.name === 'Decorator'
 }
 
 /** Whether the name of a variable stands for a field too, as in `{ total }`, where only the variable has a colour. */
@@ -68,11 +66,7 @@ const classOf = (ref: Found, isFunction: () => boolean) => {
     case 'PropertyDefinition':
       return isShort(ref.node) ? styles.plain : undefined
     case 'VariableName':
-      return isIn(ref.node.parent, 'Decorator') && ref.node.parent?.name !== 'ArgList'
-        ? styles.annotation
-        : isFunction()
-          ? styles.function
-          : undefined
+      return isDecorator(ref.node) ? styles.annotation : isFunction() ? styles.function : undefined
     case 'VariableDefinition':
       return isFunction() ? styles.function : undefined
     default:

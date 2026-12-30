@@ -32,6 +32,8 @@ export interface ShownChange {
   readonly before: string
   /** Puts it back, as one step that can be undone. Nothing in a file that cannot be written. */
   readonly rollBack?: () => void
+  /** Says whether something about it is on screen, so that its mark stands out. */
+  readonly onShown: (isShown: boolean) => void
 }
 
 /** What the menu of an editor is about. */

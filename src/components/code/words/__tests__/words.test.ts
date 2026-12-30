@@ -26,7 +26,7 @@ const START = '$' + '{'
 it('should know a function by its name wherever it stands, and what is put into a text', async () => {
   const code = [
     "import { get, Kept } from './net'",
-    '@kept(5)',
+    '@kept(size.of(5), { of: [Some] })',
     'const price = async () => ({ total, late: 1 })',
     `const id = get(\`/${START}total}\`)`
   ].join('\n')
@@ -39,5 +39,5 @@ it('should know a function by its name wherever it stands, and what is put into 
   expect(of('kept')).toEqual([expect.stringContaining('annotation')])
   expect(of(START)).toEqual([expect.stringContaining('escape')])
   expect(of('total')).toEqual([expect.stringContaining('plain')])
-  expect([...of('id'), ...of('Kept')]).toEqual([])
+  expect([...of('id'), ...of('Kept'), ...of('size'), ...of('Some')]).toEqual([])
 })
