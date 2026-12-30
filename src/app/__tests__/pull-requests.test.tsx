@@ -703,7 +703,7 @@ describe('a pull request and the items of trackers', () => {
     await user.click(await button(/^Story PAY-4 Pay at once/))
     await user.click(await button('Shop work'))
 
-    const pull = await button('#128 Merged')
+    const pull = await button('Pull request #128 merged')
     expect((await axe.run(container)).violations).toEqual([])
     const { codebaseId } = linked[0]
     expect(asked).toContainEqual([
@@ -734,7 +734,7 @@ describe('a pull request and the items of trackers', () => {
     await user.click(await button('Remove the link to #128'))
 
     await waitFor(() => expect(linked).toEqual([]))
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^#128 / })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pull requests' })).toBeNull())
   })
 
   it('should ask nothing about one of a repository that the person did not turn on', async () => {

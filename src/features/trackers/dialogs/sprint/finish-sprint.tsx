@@ -2,7 +2,7 @@ import { type FC, useState } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components'
 
 import { Dialog } from '@components/controls'
-import { count, pointsOf, useSprintTask, type Work } from '@records/tracker'
+import { count, pointsOf, Progress, useSprintTask, type Work } from '@records/tracker'
 import type { SprintDialogProps } from '../dialog-props'
 import styles from '../tracker-dialogs.module.css'
 import { wordsOf } from '../words-of'
@@ -22,6 +22,7 @@ export const FinishSprint: FC<Omit<SprintDialogProps, 'today'> & { readonly work
   const task = useSprintTask(at)
   const mine = work.work.filter(({ sprintId }) => sprintId === sprint.id)
   const done = mine.filter(work.isDone)
+  const points = pointsOf(mine)
   const left = mine.length - done.length
   return (
     <Dialog
@@ -43,8 +44,9 @@ export const FinishSprint: FC<Omit<SprintDialogProps, 'today'> & { readonly work
     >
       <p>
         {done.length} of {count(mine.length)} {done.length === 1 ? 'is' : 'are'} done, for {pointsOf(done)} of{' '}
-        {count(pointsOf(mine), 'point')}.
+        {count(points, 'point')}.
       </p>
+      <Progress part={points ? pointsOf(done) : done.length} whole={points || mine.length} />
       {left > 0 && (
         <RadioGroup value={to} onChange={setTo} className={styles.group}>
           <Label className={styles.label}>

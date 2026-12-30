@@ -1,4 +1,4 @@
-import { dayAndMonth, weekday } from '@records/words'
+import { dayAndMonth, dayAndShortMonth, weekday } from '@records/words'
 
 const MIDDAY = 12
 
@@ -53,6 +53,20 @@ export const dayName = (day: string, today: string) => {
   }
   const words = dayAndMonth.format(moment)
   return day.slice(0, 4) === today.slice(0, 4) ? words : `${words} ${moment.getFullYear()}`
+}
+
+/** Half a year, in days. Nearer than that, a day needs no year to be told from the same one of another. */
+const NEAR = 183
+
+/** The same where there is little room: "Friday" within a week of today, and else "12 Jan", with the year when it is far. */
+export const shortDayName = (day: string, today: string) => {
+  const far = Math.abs(distance(today, day))
+  if (far < 7) {
+    return dayName(day, today)
+  }
+  const moment = middleOf(day)
+  const words = dayAndShortMonth.format(moment)
+  return far < NEAR ? words : `${words} ${moment.getFullYear()}`
 }
 
 /** The day with its time, when it has one: "Today, 09:30". */

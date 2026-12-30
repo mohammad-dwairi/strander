@@ -2,9 +2,10 @@ import { type FC, useState } from 'react'
 import { Button } from 'react-aria-components'
 
 import { IconButton } from '@components/controls'
+import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { LinkedPulls } from '@records/pull-request'
-import { changeForLane, EpicDot, type LaneKind, lanesOf, PriorityMark, type Target } from '@records/tracker'
-import { useMoveTickets } from '../drag'
+import { changeForLane, EpicDot, type LaneKind, lanesOf, PriorityMark, StateMark, type Target } from '@records/tracker'
+import { type TicketHandlers, useMoveTickets } from '../drag'
 import { NewLine } from '../new-line'
 import { MOST_TITLE } from '../ticket'
 import { TicketCard } from '../ticket-card'
@@ -60,6 +61,17 @@ export const BoardView: FC<BoardViewProps> = ({
       ]
     }))
   }))
+  const card = (ticket: TicketSummary, handlers?: TicketHandlers) => (
+    <TicketCard
+      work={work}
+      ticket={ticket}
+      today={today}
+      isOpen={ticket.id === openId}
+      showsEpic={by !== 'epic'}
+      pulls={pulls}
+      handlers={handlers}
+    />
+  )
   const { handlers, over } = useMoveTickets({
     work,
     targets: lanes.flatMap(({ targets }) => targets),
@@ -68,6 +80,7 @@ export const BoardView: FC<BoardViewProps> = ({
       const at = row?.targets.findIndex((target) => target.id === id) ?? 0
       return row?.targets[at + step]?.id
     },
+    drawn: (ticket) => card(ticket),
     onTask,
     onOpen,
     onOpenTab,
@@ -76,25 +89,29 @@ export const BoardView: FC<BoardViewProps> = ({
 
   return (
     <div data-scroller className={styles.scroller}>
-      <div className={styles.board} style={{ minWidth: columns.length * LEAST_COLUMN }}>
+      <div className={styles.board} data-alone={by === 'none' || undefined}>
         <div className={styles.names}>
-          {columns.map(({ id, name }, place) => (
-            <div key={id} className={styles.name}>
-              {isRenaming ? (
-                <ColumnName
-                  name={name}
-                  isFirst={place === 0}
-                  onRename={(name) => onRename(id, name)}
-                  onEnd={onRenamed}
-                />
-              ) : (
-                <>
-                  <h2>{name}</h2>
-                  <span className={styles.count}>{tickets.filter(({ columnId }) => columnId === id).length}</span>
-                </>
-              )}
-            </div>
-          ))}
+          {columns.map((column, place) => {
+            const { id, name, meaning } = column
+            return (
+              <div key={id} className={styles.name}>
+                <StateMark meaning={meaning} isFurther={work.isFurther(column)} />
+                {isRenaming ? (
+                  <ColumnName
+                    name={name}
+                    isFirst={place === 0}
+                    onRename={(name) => onRename(id, name)}
+                    onEnd={onRenamed}
+                  />
+                ) : (
+                  <>
+                    <h2>{name}</h2>
+                    <span className={styles.count}>{tickets.filter(({ columnId }) => columnId === id).length}</span>
+                  </>
+                )}
+              </div>
+            )
+          })}
         </div>
         {lanes.map((lane) => (
           <section key={lane.id} aria-label={lane.name}>
@@ -123,7 +140,7 @@ export const BoardView: FC<BoardViewProps> = ({
               </header>
             )}
             {!lane.isClosed && (
-              <div className={styles.cells} data-alone={by === 'none' || undefined}>
+              <div className={styles.cells}>
                 {lane.targets.map((target, place) => {
                   const column = columns[place]
                   const shown = target.tickets.slice(0, more.shown(target.id))
@@ -131,24 +148,14 @@ export const BoardView: FC<BoardViewProps> = ({
                     <div key={target.id} data-target={target.id} className={styles.cell}>
                       <ul aria-label={column.name} className={styles.cards}>
                         {shown.map((ticket) => (
-                          <li key={ticket.id}>
-                            <TicketCard
-                              work={work}
-                              ticket={ticket}
-                              today={today}
-                              isOpen={ticket.id === openId}
-                              showsEpic={by !== 'epic'}
-                              pulls={pulls}
-                              handlers={handlers(ticket, target)}
-                            />
-                          </li>
+                          <li key={ticket.id}>{card(ticket, handlers(ticket, target))}</li>
                         ))}
                       </ul>
                       {more.button(target)}
                       {by === 'none' && (
                         <NewLine
                           label="Add an item"
-                          placeholder="What needs doing? Return adds it"
+                          placeholder="What needs doing?"
                           maxLength={MOST_TITLE}
                           isOpen={addingTo === target.id}
                           onOpenChange={(isOpen) =>
@@ -181,6 +188,3 @@ export const BoardView: FC<BoardViewProps> = ({
     </div>
   )
 }
-
-/** The narrowest a column gets before the board scrolls, in pixels. */
-const LEAST_COLUMN = 160

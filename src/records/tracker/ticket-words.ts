@@ -40,4 +40,4 @@ export const leftWords = ({ last }: SprintDays, today: string) => {
 }
 
 export const resultWords = (result: SprintResult) =>
-  `${result.ticketsDone} of ${count(result.tickets)} done · ${result.pointsDone} of ${count(result.points, 'point')}`
+  `${result.ticketsDone} of ${count(result.tickets)} done, ${result.pointsDone} of ${count(result.points, 'point')}`

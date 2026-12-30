@@ -1,16 +1,22 @@
 .card {
+  position: relative;
+  box-sizing: border-box;
+  height: 125px;
   border-radius: 9px;
-  background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--bg-row-selected);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  line-height: 19px;
 }
 
 .about {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-rows: 16px 38px 16px 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
   box-sizing: border-box;
   width: 100%;
-  padding: 10px;
+  height: 100%;
+  padding: 9px 11px 10px;
   border: 0;
   border-radius: 9px;
   outline: none;
@@ -18,53 +24,26 @@
   text-align: left;
 }
 
-.pull {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 30px;
-  padding: 4px 10px;
-  border: 0;
-  border-top: 1px solid var(--bg-row-selected);
-  outline: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  text-align: left;
-}
-
-.pull:last-child {
-  border-radius: 0 0 9px 9px;
-}
-
-button.pull:hover {
-  background: var(--bg-row-hover);
-}
-
 .card:hover {
-  background: var(--bg-button-hover);
-}
-
-/* An app at work has just changed it. */
-.card[data-agent] {
-  background: var(--agent-ground);
-  box-shadow: inset 0 0 0 1px var(--agent-line);
-}
-
-.note {
-  color: var(--text-muted);
-  font-size: 12px;
+  box-shadow: inset 0 0 0 1px var(--line-field);
 }
 
 .card[data-open] {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--bg-row-selected);
+  box-shadow: none;
 }
 
-.about:focus-visible,
-.pull:focus-visible {
+/* An app at work has just changed it, or has it. */
+.card[data-agent]::before {
+  position: absolute;
+  inset: 0;
+  border-left: 2px solid var(--under-way);
+  border-radius: 9px;
+  content: '';
+  pointer-events: none;
+}
+
+.about:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
@@ -73,19 +52,62 @@ button.pull:hover {
   opacity: 0.4;
 }
 
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.line:first-child {
+  gap: 6px;
+}
+
+.app {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 2px;
+  overflow: hidden;
+  color: var(--under-way);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.titleRoom {
+  min-width: 0;
+}
+
 .title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-strong);
-  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+:is(.card, .row)[data-done] :is(.title, .name) {
+  color: var(--text-muted);
 }
 
 .epic {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--text-muted);
-  font-size: 12px;
 }
 
 .cut {
@@ -94,66 +116,104 @@ button.pull:hover {
   white-space: nowrap;
 }
 
-.labels {
+.pullRoom {
+  flex: none;
+  padding-left: 20px;
+  visibility: hidden;
+}
+
+.pullRoom::after {
+  content: attr(data-words);
+}
+
+.pull {
+  position: absolute;
+  top: 75px;
+  right: 11px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pullWords {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
 }
 
+button.pull:hover {
+  color: var(--text-strong);
+}
+
+.pull:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.pullMark {
+  display: flex;
+}
+
+.pullMark[data-tone='good'] {
+  color: var(--done);
+}
+
+.pullMark[data-tone='bad'] {
+  color: var(--text-danger);
+}
+
+.pullMark[data-tone='waiting'] {
+  color: var(--waiting);
+}
+
+.pullMark[data-tone='busy'] {
+  color: var(--under-way);
+}
+
+.labels {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .label {
-  max-width: 100%;
   box-sizing: border-box;
-  padding: 1px 7px;
+  flex: 0 1 auto;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 7px;
   overflow: hidden;
   border-radius: 9px;
   box-shadow: inset 0 0 0 1px var(--line-control);
   color: var(--text-default);
   font-size: 11px;
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+.left,
+.due {
+  flex: none;
   color: var(--text-muted);
   font-size: 12px;
-  white-space: nowrap;
+}
+
+.due[data-late] {
+  color: var(--text-danger);
 }
 
 .parts {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 3px;
-}
-
-.parts svg {
-  width: 13px;
-  height: 13px;
-}
-
-.end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.due {
-  flex: none;
-  font-size: 12px;
-}
-
-.due[data-late],
-.urgent {
-  color: var(--text-danger);
-}
-
-.urgent {
-  flex: none;
-  font-size: 12px;
 }
 
 .row {
@@ -162,7 +222,7 @@ button.pull:hover {
   gap: 10px;
   box-sizing: border-box;
   width: 100%;
-  height: 32px;
+  height: 34px;
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
@@ -183,9 +243,16 @@ button.pull:hover {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+.stateOfRow,
+.stateOfRow > span {
+  display: flex;
+  flex: none;
+}
+
 .key {
   flex: none;
-  min-width: 56px;
+  min-width: 48px;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -199,24 +266,20 @@ button.pull:hover {
 }
 
 .wide {
+  display: flex;
   flex: none;
-  width: 140px;
-  color: var(--text-default);
-}
-
-.stateOfRow {
-  flex: none;
-  width: 72px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  width: 150px;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .pointsOfRow {
   display: flex;
   flex: none;
   justify-content: flex-end;
-  width: 28px;
+  min-width: 22px;
 }
 
 /* Beside an open ticket there is room for the name alone. */

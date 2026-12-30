@@ -9,9 +9,10 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 12px 12px 10px 20px;
-  border-bottom: 1px solid var(--line-soft);
+  gap: 10px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 10px 0 16px;
 }
 
 .name {
@@ -19,8 +20,9 @@
   margin-right: 6px;
   overflow: hidden;
   color: var(--text-strong);
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -42,7 +44,8 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1px var(--line-control);
+  background: var(--bg-field);
+  box-shadow: inset 0 0 0 1px var(--line-field);
   color: var(--text-muted);
 }
 
@@ -52,8 +55,6 @@
 
 .find svg {
   flex: none;
-  width: 14px;
-  height: 14px;
 }
 
 .typed {
@@ -99,12 +100,6 @@
   color: var(--text-muted);
 }
 
-.lanesName {
-  @container (width < 760px) {
-    display: none;
-  }
-}
-
 .failure {
   flex: none;
   padding: 10px 14px 0;
@@ -114,16 +109,14 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 14px 0 20px;
+  gap: 14px;
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0 16px 6px;
+  border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
   color: var(--text-muted);
   font-size: 12px;
-}
-
-.sprint button {
-  color: var(--text-default);
 }
 
 .sprint > span {
@@ -147,32 +140,74 @@
   white-space: nowrap;
 }
 
-.progress {
-  flex: none;
-  fill: var(--bg-row-selected);
+.sprint > span[aria-hidden] {
+  width: 120px;
 }
 
-.progress [data-meaning='done'] {
-  fill: var(--done);
+.left {
+  color: var(--text-default);
 }
 
-.none {
+/* Beside an open item the numbers say it alone. */
+@container (width < 640px) {
+  .sprint > span[aria-hidden] {
+    display: none;
+  }
+}
+
+/* Between two panels in a small window all of it stays in reach, in rows. */
+@container (width < 480px) {
+  .header,
+  .sprint {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 6px 10px;
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  .name {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  .find {
+    margin-left: 0;
+  }
+
+  .sprint > .goal {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+.noSprint {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   margin: auto;
-  padding: 20px;
+  padding: 30px 24px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
   color: var(--text-muted);
   text-align: center;
 }
 
-.none h2 {
+.noSprint h2 {
   color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
 }
 
-.none button {
-  margin-top: 8px;
+.noSprint button {
+  margin-top: 10px;
+}
+
+.none {
+  margin: auto;
+  padding: 20px;
+  color: var(--text-muted);
+  text-align: center;
 }

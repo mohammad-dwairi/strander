@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import { Button } from '@components/controls'
+import { Button, Hint } from '@components/controls'
 import type { Sprint } from '@ipc/types/sprint'
-import { count, leftWords, pointsOf, type Work } from '@records/tracker'
+import { count, leftWords, pointsOf, Progress, type Work } from '@records/tracker'
 import styles from './tracker-page.module.css'
 
 interface SprintBarProps {
@@ -24,16 +24,17 @@ export const SprintBar: FC<SprintBarProps> = ({ sprint: { id, number, details },
   return (
     <section aria-label={`Sprint ${number}`} className={styles.sprint}>
       <h2 className={styles.sprintName}>Sprint {number}</h2>
-      <span className={`selectable ${styles.goal}`}>{details.goal}</span>
-      {details.days && <span>{leftWords(details.days, today)}</span>}
-      <svg aria-hidden width="90" height="5" viewBox="0 0 90 5" className={styles.progress}>
-        <rect width="90" height="5" rx="2.5" />
-        {part > 0 && <rect data-meaning="done" width={Math.max(5, (90 * part) / whole)} height="5" rx="2.5" />}
-      </svg>
+      <Hint text={details.goal} className={`selectable ${styles.goal}`}>
+        {details.goal}
+      </Hint>
+      <Progress part={part} whole={whole} />
       <span>
         {part} of {words}
       </span>
-      <Button onPress={onFinish}>Finish sprint</Button>
+      {details.days && <span className={styles.left}>{leftWords(details.days, today)}</span>}
+      <Button kind="quiet" onPress={onFinish}>
+        Finish sprint
+      </Button>
     </section>
   )
 }

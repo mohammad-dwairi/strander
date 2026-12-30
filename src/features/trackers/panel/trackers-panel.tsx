@@ -1,16 +1,27 @@
 import { type FC, useState } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Banner, Button as TextButton, Buttons, ContextMenu, Icon, IconButton, MenuItem } from '@components/controls'
+import {
+  Banner,
+  Button as TextButton,
+  Buttons,
+  ContextMenu,
+  Hint,
+  Icon,
+  IconButton,
+  MenuItem
+} from '@components/controls'
 import type { CommandError } from '@ipc/types/command-error'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
-import { EpicDot, TrackerIcon, type Work } from '@records/tracker'
+import { EpicDot, Progress, TrackerIcon, type Work } from '@records/tracker'
 import { errorWords } from '@records/words'
+import { trackerNote } from './tracker-note'
 import styles from './trackers-panel.module.css'
 
 export interface TrackersPanelProps {
   /** Nothing until they are read. */
   readonly trackers?: readonly TrackerSummary[]
+  readonly today: string
   readonly error: CommandError | null
   readonly onRetry: () => void
   /** The tracker on screen, or the one of the ticket on screen. */
@@ -26,13 +37,10 @@ export interface TrackersPanelProps {
   readonly onHide: () => void
 }
 
-/** What a tracker is, in a line under its name. */
-export const trackerNote = ({ tracker, open }: TrackerSummary) =>
-  `${tracker.details.usesSprints ? 'Scrum' : 'Simple'} · ${open} open`
-
 /** The trackers of the open project, and the epics of the one on screen. */
 export const TrackersPanel: FC<TrackersPanelProps> = ({
   trackers,
+  today,
   error,
   onRetry,
   work,
@@ -97,8 +105,10 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
                 >
                   <TrackerIcon />
                   <span className={styles.words}>
-                    <span className={styles.name}>{details.name}</span>
-                    <span className={styles.note}>{trackerNote(summary)}</span>
+                    <Hint text={details.name} className={styles.name}>
+                      {details.name}
+                    </Hint>
+                    <span className={styles.note}>{trackerNote(summary, today)}</span>
                   </span>
                 </Button>
               </li>
@@ -135,11 +145,16 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
                       data-open={epic.id === openTicketId || undefined}
                       onPress={() => onOpen(work.tracker.id, epic.id)}
                     >
-                      <EpicDot colour={epic.colour} />
-                      <span className={styles.name}>{epic.title}</span>
-                      <span className={styles.note} aria-label={`${done} of ${parts.length} done`}>
-                        {done}/{parts.length}
+                      <span className={styles.about}>
+                        <EpicDot colour={epic.colour} />
+                        <Hint text={epic.title} className={styles.name}>
+                          {epic.title}
+                        </Hint>
+                        <span className={styles.note} aria-label={`${done} of ${parts.length} done`}>
+                          {done} of {parts.length}
+                        </span>
                       </span>
+                      <Progress part={done} whole={parts.length} />
                     </Button>
                   </li>
                 )

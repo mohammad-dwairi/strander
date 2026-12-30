@@ -20,7 +20,12 @@ impl Store {
             for mut tracker in trackers {
                 tracker.columns = columns_of(transaction, tracker.id)?;
                 let open = ticket::count_open(transaction, tracker.id)?;
-                summaries.push(TrackerSummary { tracker, open });
+                let running = sprint::running(transaction, tracker.id)?;
+                summaries.push(TrackerSummary {
+                    tracker,
+                    open,
+                    running,
+                });
             }
             Ok(summaries)
         })

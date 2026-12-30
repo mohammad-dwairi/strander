@@ -9,8 +9,7 @@ import { MOST_NAME } from '../limits'
 import styles from '../tracker-dialogs.module.css'
 import { wordsOf } from '../words-of'
 import { KindCard } from './kind-card'
-import { ScrumSketch } from './scrum-sketch'
-import { SimpleSketch } from './simple-sketch'
+import { Sketch } from './sketch'
 
 export interface NewTrackerProps {
   readonly workspaceId: string
@@ -48,10 +47,10 @@ export const NewTracker: FC<NewTrackerProps> = ({ workspaceId, projectId, onCrea
     >
       <RadioGroup aria-label="Kind of tracker" value={kind} onChange={setKind} className={styles.kinds}>
         <KindCard value="simple" name="Simple" about="A board where work flows from one column to the next.">
-          <SimpleSketch />
+          <Sketch columns={[3, 2, 1]} />
         </KindCard>
         <KindCard value="scrum" name="Scrum" about="The same board, with a backlog and sprints.">
-          <ScrumSketch />
+          <Sketch columns={[2, 1, 3]} />
         </KindCard>
       </RadioGroup>
       <div className={styles.naming}>

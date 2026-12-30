@@ -5,17 +5,18 @@ import { IconButton } from '@components/controls'
 import { listStyles as styles } from '@features/items'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
 import { TrackerIcon } from '@records/tracker'
-import { trackerNote } from './trackers-panel'
+import { trackerNote } from './tracker-note'
 
 export interface TrackerListProps {
   /** Nothing until they are read. */
   readonly trackers?: readonly TrackerSummary[]
+  readonly today: string
   readonly onOpen: (id: string) => void
   readonly onNew: () => void
 }
 
 /** The trackers of a project on its home page, which is a shortcut to them. */
-export const TrackerList: FC<TrackerListProps> = ({ trackers, onOpen, onNew }) => {
+export const TrackerList: FC<TrackerListProps> = ({ trackers, today, onOpen, onNew }) => {
   if (!trackers) {
     return null
   }
@@ -36,7 +37,7 @@ export const TrackerList: FC<TrackerListProps> = ({ trackers, onOpen, onNew }) =
                 <RowButton className={styles.row} onPress={() => onOpen(id)}>
                   <TrackerIcon />
                   <span className={styles.title}>{details.name}</span>
-                  <span className={styles.when}>{trackerNote(summary)}</span>
+                  <span className={styles.when}>{trackerNote(summary, today)}</span>
                 </RowButton>
               </li>
             )

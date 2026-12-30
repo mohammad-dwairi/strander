@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { Button as RowButton } from 'react-aria-components'
 
+import { Hint } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { KindMark, StateWord, type Work } from '@records/tracker'
 import { Heading } from './heading'
@@ -21,16 +22,21 @@ export const EpicItems: FC<EpicItemsProps> = ({ work, parts, onOpen }) => (
       <p className={styles.nothing}>Nothing is in this epic yet. An item names its epic among its properties.</p>
     )}
     <ul className={styles.items}>
-      {parts.map((part) => (
-        <li key={part.id}>
-          <RowButton className={styles.item} onPress={() => onOpen(part.id)}>
-            <KindMark kind={part.kind} />
-            <span className={styles.key}>{work.keyOf(part)}</span>
-            <span className={styles.name}>{part.title}</span>
-            <StateWord {...work.columnOf(part)} />
-          </RowButton>
-        </li>
-      ))}
+      {parts.map((part) => {
+        const column = work.columnOf(part)
+        return (
+          <li key={part.id}>
+            <RowButton className={styles.item} onPress={() => onOpen(part.id)}>
+              <KindMark kind={part.kind} />
+              <Hint text={part.title} className={styles.name}>
+                {part.title}
+              </Hint>
+              <StateWord {...column} isFurther={work.isFurther(column)} hasMark />
+              <span className={styles.key}>{work.keyOf(part)}</span>
+            </RowButton>
+          </li>
+        )
+      })}
     </ul>
   </section>
 )

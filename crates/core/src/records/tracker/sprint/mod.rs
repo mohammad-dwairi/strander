@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::foundation::values::{Day, Id, Text};
 pub(super) use store::{create, no_details};
-pub(in crate::records) use store::{find, of_tracker, remove, save, tracker_of};
+pub(in crate::records) use store::{find, of_tracker, remove, running, save, tracker_of};
 
 /// The most sprints a tracker has, with the finished ones.
 pub const MOST_SPRINTS: usize = 500;

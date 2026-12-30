@@ -1,4 +1,4 @@
-export { EpicDot, KindMark, Points, PriorityMark, StateWord, TrackerIcon } from './marks'
+export { EpicDot, KindMark, Points, PriorityMark, Progress, StateMark, StateWord, TrackerIcon } from './marks'
 export { trackerTabAt, trackerTabId } from './places'
 export {
   type AttachmentTask,

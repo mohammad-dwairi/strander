@@ -213,13 +213,13 @@ describe('an AI app that uses the built app', () => {
     await app.do('claim_ticket', { ticket: 'TEAM-2', agent: 'Tester' })
     await activity().$("//button[contains(., 'Payments')][contains(., 'Created')]").click()
 
-    await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder) has it'))
+    await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder)'))
     await expect($("section[aria-label='Claude Code (Tester)']")).toBeDisplayed()
     await picture('team')
     const done = (columns as { name: string }[]).at(-1)!.name
     await app.do('change_ticket', {
       ...{ ticket: 'TEAM-1', column: done, agent: 'Builder' }
     })
-    await expect($('main').$('button*=Pay by card')).not.toHaveText(expect.stringContaining('has it'))
+    await expect($(`main ul[aria-label='${done}']`).$('button*=Pay by card')).toBeDisplayed()
   })
 })

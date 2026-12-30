@@ -26,5 +26,6 @@ export {
   linesWords,
   remarkWords,
   rowWords,
+  type Said,
   stateWords
 } from './words'

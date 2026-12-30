@@ -379,6 +379,8 @@ async fn should_finish_a_sprint_with_what_was_done_and_move_the_rest() {
     );
     let running = start(&records, &first).await.unwrap();
     assert_eq!(running.state, SprintState::Running);
+    let listed = records.list_trackers(id(WORKSPACE), id(PROJECT)).await;
+    assert_eq!(listed.unwrap()[0].running.as_ref(), Some(&running));
     assert_eq!(
         start(&records, &second).await,
         Err(RecordError::SprintRunning)
@@ -400,6 +402,8 @@ async fn should_finish_a_sprint_with_what_was_done_and_move_the_rest() {
     let finished = finished.await.unwrap();
 
     assert_eq!(finished.state, SprintState::Finished);
+    let listed = records.list_trackers(id(WORKSPACE), id(PROJECT)).await;
+    assert_eq!(listed.unwrap()[0].running, None);
     assert_eq!(
         to_value(finished.result).unwrap(),
         json!({"tickets": 3, "ticketsDone": 1, "points": 8, "pointsDone": 5})

@@ -17,6 +17,8 @@ pub struct TrackerSummary {
     pub tracker: Tracker,
     /// How many of its tickets are not done, without the epics and the subtasks.
     pub open: u32,
+    /// The sprint that runs in it.
+    pub running: Option<Sprint>,
 }
 
 /// A tracker with all that its board and its backlog show.

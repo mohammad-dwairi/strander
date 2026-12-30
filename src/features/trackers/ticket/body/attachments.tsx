@@ -1,7 +1,7 @@
 import { type FC, useState } from 'react'
 import { Button as ChipButton } from 'react-aria-components'
 
-import { Banner, Dialog, Icon, MenuItem, MoreMenu } from '@components/controls'
+import { Banner, Button, Dialog, Hint, Icon, MenuItem, MoreMenu } from '@components/controls'
 import type { Attachment } from '@ipc/types/attachment'
 import type { RefusedFile } from '@ipc/types/refused-file'
 import type { TrackerAt } from '@ipc/types/tracker-at'
@@ -33,49 +33,57 @@ export const Attachments: FC<AttachmentsProps> = ({ tracker, ticketId, attachmen
       {attach.data?.refused.map((file, index) => (
         <Banner key={index}>{refusedWords(file)}</Banner>
       ))}
-      {attachments.length > 0 && (
-        <ul className={styles.files}>
-          {attachments.map((attachment) => {
-            const { id, name, size, canOpen } = attachment
-            return (
-              <li key={id} className={styles.file}>
-                <ChipButton
-                  className={styles.open}
-                  aria-label={`${canOpen ? 'Open' : 'Save a copy of'} ${name}`}
-                  onPress={() => run(canOpen ? 'open' : 'save', attachment)}
-                >
-                  <Icon name="paperclip" />
-                  <span className={styles.name}>{name}</span>
-                  <span className={styles.size}>{sizeWords(size)}</span>
-                </ChipButton>
-                <MoreMenu>
-                  {canOpen && (
-                    <MenuItem icon={<Icon name="document" />} name="Open" onAction={() => run('open', attachment)} />
-                  )}
-                  <MenuItem icon={<Icon name="down" />} name="Save a copy…" onAction={() => run('save', attachment)} />
-                  <MenuItem
-                    isDanger
-                    icon={<Icon name="trash" />}
-                    name="Delete…"
-                    onAction={() => setDeleted(attachment)}
-                  />
-                </MoreMenu>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <ChipButton
-        className={styles.add}
-        isDisabled={attach.isPending}
-        onPress={() => {
-          task.reset()
-          attach.mutate()
-        }}
-      >
-        <Icon name="plus" />
-        Attach files
-      </ChipButton>
+      <div className={styles.files}>
+        {attachments.length > 0 && (
+          <ul className={styles.list}>
+            {attachments.map((attachment) => {
+              const { id, name, size, canOpen } = attachment
+              return (
+                <li key={id} className={styles.file}>
+                  <ChipButton
+                    className={styles.open}
+                    aria-label={`${canOpen ? 'Open' : 'Save a copy of'} ${name}`}
+                    onPress={() => run(canOpen ? 'open' : 'save', attachment)}
+                  >
+                    <Icon name="paperclip" />
+                    <Hint text={name} className={styles.name}>
+                      {name}
+                    </Hint>
+                    <span className={styles.size}>{sizeWords(size)}</span>
+                  </ChipButton>
+                  <MoreMenu>
+                    {canOpen && (
+                      <MenuItem icon={<Icon name="document" />} name="Open" onAction={() => run('open', attachment)} />
+                    )}
+                    <MenuItem
+                      icon={<Icon name="down" />}
+                      name="Save a copy…"
+                      onAction={() => run('save', attachment)}
+                    />
+                    <MenuItem
+                      isDanger
+                      icon={<Icon name="trash" />}
+                      name="Delete…"
+                      onAction={() => setDeleted(attachment)}
+                    />
+                  </MoreMenu>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <Button
+          kind="quiet"
+          icon="plus"
+          isDisabled={attach.isPending}
+          onPress={() => {
+            task.reset()
+            attach.mutate()
+          }}
+        >
+          Attach files
+        </Button>
+      </div>
       {deleted && (
         <Dialog
           title={`Delete “${deleted.name}”?`}

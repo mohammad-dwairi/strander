@@ -1,31 +1,41 @@
 import type { FC } from 'react'
 
-import { Icon } from '@components/controls'
+import { Hint } from '@components/controls'
 import type { LinkedPullRequest } from '@ipc/types/linked-pull-request'
-import { type LinkedPulls, SaidOf } from '@records/pull-request'
+import type { LinkedPulls } from '@records/pull-request'
+import { PullMark } from './pull-mark'
 import styles from './ticket-card.module.css'
 
+/** What stands for the pull requests of a ticket on its card: the number of the first, and how many more there are. */
+export const pullOnCard = ([first, ...others]: readonly LinkedPullRequest[]) =>
+  `#${first.number}${others.length > 0 ? ` +${others.length}` : ''}`
+
 interface PullOfCardProps {
-  readonly link: LinkedPullRequest
+  readonly links: readonly LinkedPullRequest[]
   readonly pulls: LinkedPulls
 }
 
-/** A pull request that the ticket is linked to, and how far it is. */
-export const PullOfCard: FC<PullOfCardProps> = ({ link, pulls }) => {
-  const said = pulls.said(link)
-  const open = pulls.opens(link)
+/** The first pull request that the ticket is linked to, and how far it is. What there is of the others is told with it. */
+export const PullOfCard: FC<PullOfCardProps> = ({ links, pulls }) => {
+  const [first] = links
+  const said = pulls.said(first)
+  const open = pulls.opens(first)
+  const words = links
+    .map((link) => ['Pull request', `#${link.number}`, pulls.said(link)?.words.toLowerCase()].filter(Boolean).join(' '))
+    .join(', ')
   const about = (
-    <>
-      <Icon name="pull-request" />
-      <span>#{link.number}</span>
-      {said && <SaidOf said={said} />}
-    </>
+    <Hint text={words} saysMore className={styles.pullWords}>
+      <PullMark said={said} />
+      {pullOnCard(links)}
+    </Hint>
   )
   return open ? (
-    <button type="button" className={styles.pull} onClick={open}>
+    <button type="button" aria-label={words} className={styles.pull} onClick={open}>
       {about}
     </button>
   ) : (
-    <span className={styles.pull}>{about}</span>
+    <span role="img" aria-label={words} className={styles.pull}>
+      {about}
+    </span>
   )
 }

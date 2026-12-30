@@ -17,8 +17,7 @@ export const Swimlanes: FC<SwimlanesProps> = ({ lanes, onLanes }) => (
     trigger={
       <Button aria-label={`Swimlanes: ${laneWords[lanes]}`} className={styles.lanes}>
         <Icon name="lanes" />
-        <span className={styles.lanesName}>Swimlanes:</span>
-        {laneWords[lanes]}
+        {lanes === 'none' ? 'Swimlanes' : laneWords[lanes]}
         <Icon name="chevron-down" />
       </Button>
     }

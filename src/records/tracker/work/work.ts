@@ -24,6 +24,7 @@ export const workOf = ({ tracker, sprints, tickets }: Board) => {
   const open = sprints.filter(({ state }) => state !== 'finished')
 
   const columnOf = ({ columnId }: TicketSummary) => columnById.get(columnId) ?? columns[0]
+  const firstDoing = columns.find(({ meaning }) => meaning === 'doing')
   const isDone = (ticket: TicketSummary) => columnOf(ticket).meaning === 'done'
 
   return {
@@ -45,6 +46,8 @@ export const workOf = ({ tracker, sprints, tickets }: Board) => {
     ticket: (id?: string | null) => (id ? byId.get(id) : undefined),
     keyOf: ({ number }: TicketSummary) => `${tracker.key}-${number}`,
     columnOf,
+    /** Whether a column is under way and not the first that is, as one for reviews. */
+    isFurther: ({ id, meaning }: Column) => meaning === 'doing' && id !== firstDoing?.id,
     isDone,
     /** The subtasks of a ticket, or the tickets of an epic. */
     partsOf: ({ id }: TicketSummary) => parts.get(id) ?? [],
