@@ -416,7 +416,7 @@ describe('Home', () => {
     expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
 
-  it('should show one row of projects, the one opened last first, and lead to all of them', async () => {
+  it('should show five projects, the one opened last first, and lead to all of them', async () => {
     projects = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
@@ -425,7 +425,7 @@ describe('Home', () => {
     localStorage.setItem(`recent-projects-${workspace.id}`, JSON.stringify([projects[7].id]))
     await show()
     const list = within(main().getByRole('listbox', { name: 'Projects' }))
-    expect(list.getAllByRole('option')).toHaveLength(3)
+    expect(list.getAllByRole('option')).toHaveLength(5)
     // Each says in its place what it does not have.
     await waitFor(() =>
       expect(list.getAllByRole('option')[0].textContent).toBe(

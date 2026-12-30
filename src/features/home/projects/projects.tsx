@@ -26,8 +26,8 @@ export interface ProjectsProps {
   readonly onShowAll: () => void
 }
 
-/** How many are shown. The rest is one press away. */
-export const MOST_PROJECTS = 3
+/** How many are shown: with the place of the next one they fill two rows. The rest is one press away. */
+export const mostProjects = (size: PartSize) => (size === 'large' ? 5 : 3)
 
 /** The projects that were open last: their names, how far they are, or all that is said of each. */
 export const Projects: FC<ProjectsProps> = ({
@@ -41,7 +41,7 @@ export const Projects: FC<ProjectsProps> = ({
   onShowAll
 }) => {
   const { onContextMenu, menu } = useProjectMenu(projects, onOpenWindow)
-  const some = projects.slice(0, MOST_PROJECTS)
+  const some = projects.slice(0, mostProjects(size))
   const isNames = size === 'small'
   return (
     <div onContextMenu={onContextMenu}>

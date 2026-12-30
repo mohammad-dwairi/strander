@@ -153,7 +153,7 @@ it('should show the projects as cards, each with what it is about and how far it
   await show()
   const cards = within(await main().findByRole('listbox', { name: 'Projects' })).getAllByRole('option')
 
-  expect(cards).toHaveLength(3)
+  expect(cards).toHaveLength(5)
   await waitFor(() => expect(cards[0].textContent).toMatch(/Pay within 400 ms\.Sprint 4, .*5 of 8 done/))
   await user.click(main().getByRole('button', { name: 'All 7 projects' }))
 
