@@ -1,22 +1,15 @@
 .card {
   display: flex;
   flex-direction: column;
-}
-
-.card[data-large] {
   min-height: 230px;
 }
 
 .named {
   display: flex;
-  flex: 1;
+  flex: none;
   align-items: center;
   gap: 12px;
   width: 100%;
-}
-
-.card[data-large] .named {
-  flex: none;
   margin-bottom: 14px;
 }
 
@@ -65,10 +58,6 @@
 }
 
 .create {
-  min-height: 83px;
-}
-
-[data-size='large'] > li > .create {
   min-height: 230px;
 }
 

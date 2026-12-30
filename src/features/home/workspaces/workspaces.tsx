@@ -44,13 +44,13 @@ export const Workspaces: FC<WorkspacesProps> = ({
   const ofMenu = workspaces.find(({ id }) => id === menu?.id)
   const all = workspaces.map((workspace) => (
     <li key={workspace.id} data-id={workspace.id}>
-      {size === 'small' ? (
+      {size !== 'large' ? (
         <WorkspaceRow workspace={workspace} now={now} onEnter={() => onEnter(workspace.id)} />
       ) : (
         <WorkspaceCard
           workspace={workspace}
           now={now}
-          recentFirst={size === 'large' ? recentFirst : undefined}
+          recentFirst={recentFirst}
           onEnter={() => onEnter(workspace.id)}
         />
       )}
@@ -66,7 +66,7 @@ export const Workspaces: FC<WorkspacesProps> = ({
         }
       }}
     >
-      {size === 'small' ? (
+      {size !== 'large' ? (
         <div data-size={size} className={cards.card}>
           <ul aria-label="Workspaces" className={`${cards.list} ${own.list}`}>
             {all}
@@ -76,7 +76,7 @@ export const Workspaces: FC<WorkspacesProps> = ({
           </ul>
         </div>
       ) : (
-        <ul aria-label="Workspaces" data-size={size} className={size === 'large' ? cards.starts : cards.grid}>
+        <ul aria-label="Workspaces" className={cards.starts}>
           {all}
           <li>
             <Create name="New workspace" className={own.create} onPress={onCreate} />
