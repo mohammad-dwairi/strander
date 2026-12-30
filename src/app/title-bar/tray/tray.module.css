@@ -133,7 +133,7 @@
   border-radius: 6px;
   background: transparent;
   background-clip: padding-box;
-  color: inherit;
+  color: var(--text-muted);
   clip-path: inset(50%);
 }
 
@@ -161,6 +161,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
+  color: var(--text-muted);
 }
 
 .arrow:has(.count) {

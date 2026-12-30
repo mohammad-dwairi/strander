@@ -72,6 +72,8 @@
 .mark[data-size='28'] {
   width: 28px;
   height: 28px;
+  border-radius: 9px;
+  font-size: 13px;
 }
 
 .mark[data-size='32'] {

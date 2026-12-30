@@ -10,6 +10,11 @@
   font-weight: 500;
 }
 
+.optional {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .input {
   box-sizing: border-box;
   width: 100%;
@@ -24,10 +29,10 @@
 
 .area {
   height: auto;
-  min-height: 72px;
+  min-height: 68px;
   max-height: 40vh;
   padding: 6px 10px;
-  line-height: 19px;
+  line-height: 20px;
   resize: vertical;
 }
 

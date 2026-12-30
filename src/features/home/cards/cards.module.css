@@ -326,13 +326,13 @@
   height: 4px;
   margin-top: 9px;
   border-radius: 3px;
-  background: var(--line-control);
+  background: color-mix(in srgb, var(--line-field) 40%, transparent);
 }
 
 .picture i:first-child {
-  height: 8px;
+  height: 7px;
   margin: 0 0 14px;
-  background: var(--text-muted);
+  background: color-mix(in srgb, var(--line-field) 80%, transparent);
 }
 
 .picture svg {

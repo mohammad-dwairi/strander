@@ -25,7 +25,11 @@ export const WindowStatus: FC = () => {
           : pathTo(folderList, item?.folderId).map(({ name }) => name)
       }
       list={listed && listWords(listed).many}
-      way={file ? [codebaseName(code.codebaseOf(places.itemId!)!), ...file.path.split('/')] : (tracker.way ?? pull.way)}
+      way={
+        file
+          ? [codebaseName(code.codebaseOf(places.itemId!)!), ...file.path.split('/')]
+          : (tracker.way ?? pull.way ?? onScreen.agents.viewOf(places.itemId).way)
+      }
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}

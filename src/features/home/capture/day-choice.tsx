@@ -19,6 +19,7 @@ export const DayChoice: FC<DayChoiceProps> = ({ day, time, today, onChange, onCh
     <DayMenu
       label={words ? `Remind me: ${words}, change the day` : 'Remind me'}
       tone={day ? 'set' : undefined}
+      hasBell={day !== undefined}
       days={nearDays(today)}
       first={today}
       chosen={day}

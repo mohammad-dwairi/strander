@@ -392,7 +392,7 @@
   --canvas-purple-ground: #e9e4fc;
 
   --shadow-card: 0 1px 4px rgb(30 34 50 / 14%);
-  --shadow-page: 0 1px 3px rgb(30 34 50 / 18%), 0 8px 24px rgb(30 34 50 / 12%);
+  --shadow-page: 0 1px 2px rgb(30 34 50 / 20%), 0 10px 28px rgb(30 34 50 / 22%);
   --shadow-raised: 0 0 0 1px var(--line-control), 0 6px 18px rgb(8 11 26 / 14%);
   --shadow-dialog: 0 0 0 1px var(--line-control), 0 20px 56px rgb(8 11 26 / 24%);
 

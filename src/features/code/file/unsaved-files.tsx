@@ -13,5 +13,9 @@ export const UnsavedFiles: FC<UnsavedFilesProps> = ({ files }) => {
   if (failed.length === 0) {
     return null
   }
-  return <span className={styles.unsaved}>Not saved: {failed.map(({ path }) => nameOf(path)).join(', ')}</span>
+  return (
+    <span data-unsaved className={styles.unsaved}>
+      Not saved: {failed.map(({ path }) => nameOf(path)).join(', ')}
+    </span>
+  )
 }

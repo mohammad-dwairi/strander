@@ -135,7 +135,7 @@
 }
 
 /* What a part shows is not used now, so it steps back. */
-.board[data-arranging] .content {
+.board[data-arranging] .content:not([data-outline]) {
   opacity: 0.75;
 }
 

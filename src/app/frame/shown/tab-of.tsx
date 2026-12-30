@@ -13,7 +13,7 @@ const partOf = ({ isChanges, commit, worktree }: CodeTab) => {
   if (commit) {
     return `, ${shortHash(commit)}`
   }
-  return worktree ? `, ${worktree.name}` : ''
+  return worktree ? `, ${worktree.name}` : undefined
 }
 
 /** The tab of a file of a codebase, once that is known. */
@@ -30,7 +30,8 @@ const codeTabOf = (id: string, file: CodeTab, tabs: readonly string[], code: Ope
   return {
     id,
     icon: <FileIcon name={nameOf(file.path)} />,
-    title: codeTitle(file.path, others) + partOf(file),
+    title: codeTitle(file.path, others),
+    part: partOf(file),
     // With one codebase there is nothing to tell apart.
     of: codebases.data!.length > 1 ? codebaseName(its) : undefined,
     change:

@@ -34,8 +34,8 @@
 
 .picture > i {
   position: absolute;
-  width: 50%;
-  height: 64%;
+  width: 98px;
+  height: 56px;
   border: 1.5px solid var(--accent);
   border-radius: 6px;
   background: var(--bg-row-selected);

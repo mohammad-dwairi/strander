@@ -16,6 +16,7 @@ import {
 import { type TypedTime, typedTime } from '@components/time'
 import { Button as PushButton, IconButton } from '../button'
 import { TimeField } from '../fields'
+import { Icon } from '../icon'
 import { MenuItem, MenuLine } from '../menu'
 import menuStyles from '../menu/menu.module.css'
 import styles from './day-menu.module.css'
@@ -26,6 +27,8 @@ export interface DayMenuProps {
   /** The words of its button, and whether they say something that needs attention or wait for the pointer. */
   readonly children: string
   readonly tone?: 'late' | 'set' | 'waiting'
+  /** Whether a bell says that there will be a reminder. */
+  readonly hasBell?: boolean
   /** The days that are offered by name. */
   readonly days: readonly {
     readonly day: string
@@ -48,6 +51,7 @@ export const DayMenu: FC<DayMenuProps> = ({
   label,
   children,
   tone,
+  hasBell,
   days,
   first,
   chosen,
@@ -66,6 +70,7 @@ export const DayMenu: FC<DayMenuProps> = ({
     <>
       <MenuTrigger>
         <Button ref={button} aria-label={label} data-tone={tone} className={styles.button}>
+          {hasBell && <Icon name="bell" />}
           {children}
         </Button>
         <Popover className={menuStyles.popover} placement="bottom end">

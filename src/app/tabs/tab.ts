@@ -5,6 +5,8 @@ export interface Tab {
   readonly id: string
   readonly icon: ReactNode
   readonly title: string
+  /** Which part or state of it is shown, such as ", changes". It is whole where the title is cut. */
+  readonly part?: string
   /** What it belongs to, such as the codebase of a file, where the name alone does not say it. */
   readonly of?: string
   readonly isDocument?: boolean

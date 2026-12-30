@@ -35,7 +35,7 @@ export const Form: FC<FormProps> = ({ about, details, error, onSubmit, ...dialog
         maxLength={120}
         autoFocus
       />
-      <TextArea label="Text (optional)" value={text} onChange={setText} maxLength={1000} />
+      <TextArea label="Text" isOptional value={text} onChange={setText} maxLength={1000} />
     </Dialog>
   )
 }

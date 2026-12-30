@@ -94,7 +94,7 @@ export const Cell: FC<CellProps> = ({
             )}
           </header>
         )}
-        <div inert={isArranging} className={styles.content}>
+        <div inert={isArranging} data-outline={!draw || undefined} className={styles.content}>
           {content}
         </div>
       </div>
