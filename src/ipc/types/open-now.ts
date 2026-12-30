@@ -3,7 +3,7 @@ import type { OpenFile } from "./open-file";
 import type { OpenPullRequest } from "./open-pull-request";
 
 /**
- * What the person has open in the window, which the page tells while apps can connect. An agent is told of it when it asks, so
+ * What the person has open in one window, which the page tells while apps can connect. An agent is told of it when it asks, so
  * that "this file" means the same to both.
  */
 export type OpenNow = { workspaceId: string, 

@@ -32,7 +32,7 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
         project_id: Some(other),
         ..open_now(&mac, Value::Null)
     };
-    mac.agents.note_open(open);
+    mac.agents.note_open("main", open);
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
 

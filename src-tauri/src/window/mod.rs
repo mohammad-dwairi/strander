@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::Duration;
 
+use strander_agents::Agents;
 use strander_core::terminals::Terminals;
 #[cfg(not(target_os = "macos"))]
 use tauri::Url;
@@ -220,7 +221,10 @@ fn follow<R: Runtime>(window: &WebviewWindow<R>) {
                 Close::Now => {}
             }
         }
+        // The system says which one it is. What a page tells can change behind another window too.
+        WindowEvent::Focused(true) => own.state::<Agents>().note_front(own.label()),
         WindowEvent::Destroyed => {
+            own.state::<Agents>().forget_window(own.label());
             own.state::<Windows>().remove(own.label());
             own.state::<Arc<Terminals>>().close_all_of(own.label());
             html_pages::run::forget(own.app_handle(), own.label());

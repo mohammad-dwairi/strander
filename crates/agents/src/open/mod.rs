@@ -1,10 +1,14 @@
-//! What the person has open, as the page tells it.
+//! What the person has open, as the page of each window tells it.
+
+mod windows;
 
 use serde::Deserialize;
 use strander_core::foundation::values::{Id, Way};
 use ts_rs::TS;
 
-/// What the person has open in the window, which the page tells while apps can connect. An agent is told of it when it asks, so
+pub(crate) use windows::OpenWindows;
+
+/// What the person has open in one window, which the page tells while apps can connect. An agent is told of it when it asks, so
 /// that "this file" means the same to both.
 #[derive(Debug, Clone, PartialEq, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

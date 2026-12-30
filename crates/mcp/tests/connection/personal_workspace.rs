@@ -74,7 +74,7 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         record_id: serde_json::from_value(there["document"].clone()).unwrap(),
         ..open_now(&mac, Value::Null)
     };
-    mac.agents.note_open(open);
+    mac.agents.note_open("main", open);
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
     let (all, ()) = tokio::join!(

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use strander_agents::{Agents, AgentsState, Answer, OpenNow};
 use strander_core::foundation::values::Id;
 use strander_core::records::AppName;
-use tauri::State;
+use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
 use crate::commands::arguments::Checked;
@@ -138,13 +138,14 @@ pub async fn dismiss_agent(
     Ok(())
 }
 
-/// Says what the person has open, for the apps that ask.
+/// Says what the person has open in this window, for the apps that ask.
 #[tauri::command]
-pub async fn note_open(
+pub async fn note_open<R: Runtime>(
+    window: WebviewWindow<R>,
     agents: State<'_, Agents>,
     args: Checked<OpenNow>,
 ) -> Result<(), CommandError> {
     let Checked(open) = args;
-    agents.note_open(open);
+    agents.note_open(window.label(), open);
     Ok(())
 }

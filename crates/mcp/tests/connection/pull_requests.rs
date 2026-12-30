@@ -82,7 +82,7 @@ async fn should_draft_comments_in_the_open_pull_request_and_send_nothing() {
     let codebase = with_pull_request(&mac, true).await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    mac.agents.note_open(open_now(&mac, Value::Null));
+    mac.agents.note_open("main", open_now(&mac, Value::Null));
     let ((is_done, text), ()) = tokio::join!(
         call(&app, "read_pull_request", json!({})),
         allow(&mac.agents, "Claude Code")
@@ -91,7 +91,7 @@ async fn should_draft_comments_in_the_open_pull_request_and_send_nothing() {
     assert!(!mac.folder.path().join("asked").exists());
 
     let place = json!({ "codebaseId": codebase, "number": 128 });
-    mac.agents.note_open(open_now(&mac, place));
+    mac.agents.note_open("main", open_now(&mac, place));
     let context = done(&app, "get_context", json!({})).await;
     assert_eq!(context["pull_request"]["number"], 128);
     assert_eq!(
@@ -169,10 +169,10 @@ async fn should_ask_github_nothing_for_an_app_before_the_person_turned_it_on() {
     let codebase = with_pull_request(&mac, false).await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    mac.agents.note_open(open_now(
-        &mac,
-        json!({ "codebaseId": codebase, "number": 128 }),
-    ));
+    mac.agents.note_open(
+        "main",
+        open_now(&mac, json!({ "codebaseId": codebase, "number": 128 })),
+    );
 
     let ((is_done, text), ()) = tokio::join!(
         call(&app, "read_pull_request", json!({})),

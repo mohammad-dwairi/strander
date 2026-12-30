@@ -12,7 +12,7 @@ pub(super) const BEGIN_BY_LOOKING: &str = "Begin with list_projects. Your projec
 it, leave Strander alone unless you are asked. list_contents then says what your project has.";
 
 pub(super) const RULES: &str = "\
-- get_context says what the person has on screen, which can be another project, and what they mean by \"this\".\n\
+- get_context says what the person has on screen, and what they mean by \"this\". It can be another project, or unrelated to what they ask.\n\
 - Strander does not edit code: work on it with your own tools.\n\
 - Before a kind of work that is new to you there, read its guide, as a skill or with read_guide.\n\
 - Say with report_status what you work on, and when you finished.\n\
