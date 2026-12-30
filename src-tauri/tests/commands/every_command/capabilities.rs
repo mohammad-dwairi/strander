@@ -155,6 +155,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-run-page",
         "allow-save-attachment",
         "allow-save-copy",
+        "allow-send-answer",
         "allow-send-review",
         "allow-set-pin",
         "allow-sort-folder",

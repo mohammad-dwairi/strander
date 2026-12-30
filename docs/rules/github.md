@@ -19,7 +19,7 @@ paths:
 - **A review stays in Strander's database until the person sends it**, also offline and at the next launch. GitHub takes comments on the lines of a hunk alone, and one
   commit in a review. What it refuses stays here with the reason.
 - **A branch that is not on GitHub is pushed first, by the person.** Of an item that is linked to a new pull request, Strander writes nothing to GitHub.
-- **When the connection broke off** while a review or a pull request was sent, Strander says that it does not know, and never sends again by itself.
+- **When the connection broke off** while a review, an answer or a pull request was sent, Strander says that it does not know, and never sends again by itself.
 
 ## Security
 
@@ -29,13 +29,15 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   to. The core looks this up again at every question. No command takes the name of a server, a repository or an address, and a remote on any other server
   is asked nothing.
 - `gh` is started by `code/github/program/` alone, in no codebase, with a question that the core wrote and `github.com` as its server. What the page names goes in as
-  a checked value: a number, a whole hash, the way of a file or the name of a branch. Every question but the two below only reads, and `crates/core/tests/code/github.rs` proves what `gh` is given. It
+  a checked value: a number, a whole hash, the way of a file or the name of a branch. Every question but the three below only reads, and `crates/core/tests/code/github.rs` proves what `gh` is given. It
   cannot ask the person anything, looks for no newer version and tells its makers nothing. Its key stays with it: Strander never asks for it and
   never sees it.
-- Two things are written to GitHub. One is a review, by `code/github/review/`, when the person presses "Send to GitHub" in the window. It goes to the repository that
+- Three things are written to GitHub. One is a review, by `code/github/review/`, when the person presses "Send to GitHub" in the window. It goes to the repository that
   they turned on, about the commit that they saw. The dialog says which comments an AI app drafted. Nothing else sends one: no launch, no text, no action of an AI app and no second try. The page can ask for it, as
   it can type into a terminal, so what stands before the terminal stands before this too.
-- The other is a pull request, by `code/github/creating/`, when the person presses "Create pull request" or "Create as draft" on its page, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
+- Another is an answer to a comment, by `code/github/review/answering.rs`, when the person presses "Send to GitHub" below that comment, with the text that they see there. It is
+  one at a time, about the one comment that it stands under, in the repository that they turned on. Nothing else sends one: no key, no launch, no text, no action of an AI app and no second try.
+- The last is a pull request, by `code/github/creating/`, when the person presses "Create pull request" or "Create as draft" on its page, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
   one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the

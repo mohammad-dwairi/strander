@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use strander_agents::AccessError;
 use strander_core::code::files::CodeError;
 use strander_core::code::git::GitError;
-use strander_core::code::github::{CreateError, GitHubError, SendError};
+use strander_core::code::github::{AnswerError, CreateError, GitHubError, SendError};
 use strander_core::foundation::local_files::LocalError;
 use strander_core::records::RecordError;
 use strander_core::terminals::TerminalError;
@@ -296,6 +296,18 @@ impl From<SendError> for CommandError {
             SendError::Unsure => "review.unsure",
             SendError::GitHub(error) => return error.into(),
             SendError::Record(error) => return error.into(),
+        };
+        Self::user(code, error.to_string())
+    }
+}
+
+impl From<AnswerError> for CommandError {
+    fn from(error: AnswerError) -> Self {
+        let code = match error {
+            AnswerError::Gone => "answer.gone",
+            AnswerError::ReviewPending => "answer.review-pending",
+            AnswerError::Unsure => "answer.unsure",
+            AnswerError::GitHub(error) => return error.into(),
         };
         Self::user(code, error.to_string())
     }

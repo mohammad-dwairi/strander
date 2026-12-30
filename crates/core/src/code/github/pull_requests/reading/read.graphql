@@ -122,6 +122,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           isOutdated
           about: comments(first: 1) {
             nodes {
+              fullDatabaseId
               diffHunk
             }
           }

@@ -89,6 +89,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         code::github::reviews::change_review_comment,
         code::github::reviews::delete_review_comment,
         code::github::reviews::read_review,
+        code::github::reviews::send_answer,
         code::github::reviews::send_review,
         code::github::reviews::write_review_summary,
         content::copies::print_copy,

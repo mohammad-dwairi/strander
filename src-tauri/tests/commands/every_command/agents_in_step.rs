@@ -200,6 +200,7 @@ const HAS: &[(&str, Has)] = &[
     ("run_page", Nothing(RunsCode)),
     ("save_attachment", Nothing(ReachesTheMac)),
     ("save_copy", Nothing(ReachesTheMac)),
+    ("send_answer", Nothing(SpeaksForThePerson)),
     ("send_review", Nothing(SpeaksForThePerson)),
     ("set_pin", Actions(&["pin", "unpin"])),
     ("sort_folder", Actions(&["sort_folder"])),

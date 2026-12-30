@@ -134,6 +134,9 @@ pub struct Remark {
     /// Whether the line was changed since.
     pub is_outdated: bool,
     pub replies: Vec<Reply>,
+    /// What an answer to it names. Nothing for what is about no file, which GitHub has no answers for.
+    #[ts(type = "number | null")]
+    pub answers_to: Option<u64>,
     /// Whether it has more answers than are here.
     pub is_cut: bool,
 }

@@ -157,6 +157,9 @@ struct Thread {
 #[serde(rename_all = "camelCase")]
 struct About {
     diff_hunk: String,
+    /// A number, which GitHub gives as a text.
+    #[serde(default)]
+    full_database_id: Option<String>,
 }
 
 impl Whole {
@@ -284,6 +287,7 @@ impl Remark {
             is_resolved: false,
             is_outdated: false,
             replies: vec![],
+            answers_to: None,
             is_cut: false,
         }
     }
@@ -329,6 +333,8 @@ impl Thread {
             .zip(line)
             .map_or(0, |(from, line)| line.abs_diff(from) + 1);
         let about = self.about.all().next();
+        let answers_to =
+            (about.as_ref()).and_then(|about| about.full_database_id.as_deref()?.parse().ok());
         Some(Remark {
             path: Way::parse(&self.path).ok(),
             from,
@@ -337,6 +343,7 @@ impl Thread {
             side,
             is_resolved: self.is_resolved,
             is_outdated: self.is_outdated,
+            answers_to,
             is_cut,
             ..Remark::plain(RemarkKind::OnFile, said.next()?)
         })

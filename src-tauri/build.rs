@@ -137,6 +137,7 @@ const COMMANDS: &[&str] = &[
     "run_page",
     "save_copy",
     "stop_page",
+    "send_answer",
     "send_review",
     "sort_folder",
     "start_pull_request",

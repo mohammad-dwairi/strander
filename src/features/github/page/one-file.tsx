@@ -58,7 +58,8 @@ const notesOf = ({
   review,
   writing,
   onWrite,
-  onStop
+  onStop,
+  answerTo
 }: OneFileProps): DiffNotes => {
   const { number, head, state } = pull
   const all = new Map<string, DiffNote & { content: ReactNode[] }>()
@@ -70,7 +71,11 @@ const notesOf = ({
   }
   pull.remarks.forEach((remark, at) => {
     if (remark.path === path && remark.line !== null && !remark.isOutdated) {
-      put(remark.side, remark.line, <OneRemark key={`${remark.at} ${at}`} remark={remark} now={now} />)
+      put(
+        remark.side,
+        remark.line,
+        <OneRemark key={`${remark.at} ${at}`} remark={remark} now={now} answerTo={answerTo} />
+      )
     }
   })
   // Lines of an older commit can be others by now, so what is about these stands in the overview alone.

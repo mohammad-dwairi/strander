@@ -35,6 +35,9 @@ export interface OpenComment {
   readonly revision?: number
 }
 
+/** What is written below the comments of others, by the number that GitHub gave each. */
+export type Answers = Readonly<Record<number, string>>
+
 /** What a person looks at in a pull request. */
 export interface PullRequestView {
   readonly part: 'overview' | 'commits' | 'files'
@@ -42,6 +45,8 @@ export interface PullRequestView {
   readonly path?: string
   /** What they were writing stays while they look at something else. */
   readonly writing?: readonly OpenComment[]
+  /** Their answers that are not sent, by what each one answers. */
+  readonly answers?: Answers
 }
 
 export const firstView: PullRequestView = { part: 'overview' }
