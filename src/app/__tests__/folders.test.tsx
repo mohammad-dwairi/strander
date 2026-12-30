@@ -413,6 +413,17 @@ describe('contents with nothing in them', () => {
 
     screen.getByRole('heading', { name: /^New document/ })
   })
+
+  it('should offer it in Home too', async () => {
+    own = []
+    await enter()
+    const home = within(await screen.findByRole('region', { name: 'Home' }))
+    await home.findByText('Nothing written yet')
+
+    await user.click(home.getByRole('button', { name: 'New item' }))
+
+    expect(actions()).toEqual(expect.arrayContaining(['New document', 'New folder', 'New reminder']))
+  })
 })
 
 describe('a move', () => {
