@@ -25,8 +25,9 @@ impl Records {
         workspace: Id,
         id: Id,
         details: ProjectDetails,
+        colour: Colour,
     ) -> Result<Project, RecordError> {
-        self.on_disk(move |store| store.create_project(workspace, id, details))
+        self.on_disk(move |store| store.create_project(workspace, id, details, colour))
             .await
     }
 

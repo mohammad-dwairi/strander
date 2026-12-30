@@ -3,7 +3,7 @@
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
 use strander_core::records::{
-    AppName, Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
+    AppName, Colour, Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
 };
 
 use crate::support::id;
@@ -36,7 +36,7 @@ async fn records() -> (tempfile::TempDir, Records) {
 async fn create_project(records: &Records, project: usize) {
     let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
     (records
-        .create_project(id(WORKSPACE), id(project), details)
+        .create_project(id(WORKSPACE), id(project), details, Colour::Blue)
         .await)
         .unwrap();
 }
@@ -204,7 +204,10 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
     let other = id(WORKSPACE);
     let mine = records.list_workspaces().await.unwrap()[0].id;
     let about = from_value(json!({"name": "House", "description": ""})).unwrap();
-    (records.create_project(mine, id(0xb2), about).await).unwrap();
+    (records
+        .create_project(mine, id(0xb2), about, Colour::Blue)
+        .await)
+        .unwrap();
     let scratch: ItemDetails = from_value(
         json!({"title": "Ask Lina", "content": {"kind": "scratch", "text": "Ask Lina"}}),
     )

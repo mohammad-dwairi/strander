@@ -50,8 +50,8 @@ pub enum Colour {
 }
 
 impl Colour {
-    /// That of every new project, until the person chooses another one.
-    pub(in crate::records) const FIRST: Self = Self::Blue;
+    /// That of a project for which nobody chose one.
+    pub const FIRST: Self = Self::Blue;
 }
 
 /// What a person says about a project.

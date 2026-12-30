@@ -3,7 +3,7 @@
 use rusqlite::Connection;
 use serde_json::{Value, from_str, from_value, json};
 use strander_core::foundation::values::Line;
-use strander_core::records::{ItemDetails, Records, TicketSpot, TrackerAt, TrackerKey};
+use strander_core::records::{Colour, ItemDetails, Records, TicketSpot, TrackerAt, TrackerKey};
 
 use crate::support::id;
 
@@ -25,7 +25,7 @@ async fn records() -> (tempfile::TempDir, Records, Connection) {
     (records.create_workspace(id(WORKSPACE), line("Acme")).await).unwrap();
     let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
     (records
-        .create_project(id(WORKSPACE), id(PROJECT), details)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
         .await)
         .unwrap();
     let database = Connection::open(folder.path().join("strander.db")).unwrap();

@@ -4,6 +4,7 @@ use crate::support::{app, call, open};
 
 const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const ID: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f";
+const GOLD: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea0";
 
 fn details(name: &str) -> Value {
     json!({
@@ -31,6 +32,11 @@ fn should_create_change_list_and_delete_a_project() {
     assert_eq!(created["revision"], 1);
     assert_eq!(created["colour"], "blue");
     assert_eq!(created["details"], details("Before"));
+    let gold =
+        json!({"workspaceId": WORKSPACE, "id": GOLD, "details": details("Gold"), "colour": "gold"});
+    assert_eq!(call("create_project", gold).unwrap()["colour"], "gold");
+    let deletion = json!({"workspaceId": WORKSPACE, "id": GOLD, "revision": 1});
+    call("delete_project", deletion).unwrap();
 
     let change = json!({
         "workspaceId": WORKSPACE,

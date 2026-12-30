@@ -10,7 +10,7 @@ type Tokens = Readonly<Record<string, string>>
 
 /** The colours that a rule of a sheet gives, by its selector. */
 const tokensOf = (css: string, selector: string): Tokens => {
-  const start = css.indexOf(`\n${selector} {`)
+  const start = [' {', ',\n'].map((end) => css.indexOf(`\n${selector}${end}`)).find((start) => start >= 0) ?? -1
   if (start < 0) {
     throw new Error(`There is no rule for ${selector}.`)
   }

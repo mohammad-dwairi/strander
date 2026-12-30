@@ -1,0 +1,112 @@
+.strands {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 420px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4px;
+}
+
+.strands > .other {
+  stroke: var(--text-muted);
+  stroke-opacity: 0.35;
+}
+
+.card {
+  position: absolute;
+  top: 76px;
+  left: 20px;
+  box-sizing: border-box;
+  width: 200px;
+  height: 110px;
+  padding: 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name[data-empty] {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 8px;
+  color: var(--text-muted);
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  position: absolute;
+  top: 202px;
+  left: 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+
+/* The name of something that is not there yet. */
+.row::after {
+  width: 92px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--line-field) 30%, transparent);
+  content: '';
+}
+
+.row[data-kind='document'] {
+  color: var(--kind-document);
+}
+
+.row[data-kind='canvas'] {
+  color: var(--kind-canvas);
+}
+
+.row[data-kind='canvas']::after {
+  width: 72px;
+}
+
+.row[data-kind='tracker'] {
+  color: var(--kind-tracker);
+}
+
+.row[data-kind='tracker']::after {
+  width: 108px;
+}
+
+.row[data-kind='code'] {
+  color: var(--kind-code);
+}
+
+.row[data-kind='code']::after {
+  width: 84px;
+}

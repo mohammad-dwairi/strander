@@ -1,24 +1,12 @@
 import { type FC, useState } from 'react'
-import { Label, Radio, RadioGroup } from 'react-aria-components'
 
 import { Button } from '@components/controls'
-import type { Colour } from '@ipc/types/colour'
 import type { Project } from '@ipc/types/project'
-import { Strand, useChangeProject } from '@records/project'
+import { useChangeProject } from '@records/project'
+import { ColourChoice } from './colour-choice'
 import { DeleteProject } from './delete-project'
 import { Form } from './form'
 import styles from './project-settings.module.css'
-
-const colours: readonly { readonly id: Colour; readonly name: string }[] = [
-  { id: 'blue', name: 'Blue' },
-  { id: 'teal', name: 'Teal' },
-  { id: 'green', name: 'Green' },
-  { id: 'gold', name: 'Gold' },
-  { id: 'orange', name: 'Orange' },
-  { id: 'red', name: 'Red' },
-  { id: 'pink', name: 'Pink' },
-  { id: 'purple', name: 'Purple' }
-]
 
 export interface ProjectSettingsProps {
   /** The project as it is now: a save is on its revision. */
@@ -39,30 +27,18 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
       <Form
         title="Project settings"
         action="Save"
+        colour={colour}
         details={project.details}
         isPending={change.isPending}
         error={change.error}
         onSubmit={(details) => change.mutate({ workspaceId, id, revision, details, colour }, { onSuccess: onClose })}
         onClose={onClose}
         more={
-          <RadioGroup
+          <ColourChoice
             value={colour}
-            onChange={(colour) => setColour(colour as Colour)}
-            orientation="horizontal"
-            className={styles.colour}
-          >
-            <Label className={styles.label}>
-              Color
-              <span aria-hidden>{colours.find(({ id }) => id === colour)!.name}</span>
-            </Label>
-            <div className={styles.colours}>
-              {colours.map(({ id, name }) => (
-                <Radio key={id} value={id} aria-label={name} className={styles.choice}>
-                  <Strand colour={id} />
-                </Radio>
-              ))}
-            </div>
-          </RadioGroup>
+            onChange={setColour}
+            help="Its strand and everything you press in it have this color."
+          />
         }
         apart={
           <div className={styles.danger}>

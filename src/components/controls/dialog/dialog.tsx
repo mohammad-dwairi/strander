@@ -1,9 +1,11 @@
 import type { FC, ReactNode, SubmitEvent } from 'react'
-import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+import { Dialog as AriaDialog, Modal, ModalOverlay } from 'react-aria-components'
 
+import type { Colour } from '@ipc/types/colour'
 import { Banner } from '../banner'
 import { Button, Buttons } from '../button'
 import styles from './dialog.module.css'
+import { Head } from './head'
 
 export interface DialogProps {
   readonly title: string
@@ -24,6 +26,10 @@ export interface DialogProps {
   readonly isAlert?: boolean
   /** For a long list, which needs the room, and `most` for one with a list of its groups beside it. */
   readonly isWide?: boolean | 'most'
+  /** What it makes, drawn beside the task, which makes it wide. It says nothing that the task does not. */
+  readonly picture?: ReactNode
+  /** The colour of the project that it is about, where that is not the one on screen. */
+  readonly colour?: Colour
   readonly kind?: 'primary' | 'danger'
   /** Whether the action has the focus at the start, so that Return does it where there is no field to write in. */
   readonly startsAtAction?: boolean
@@ -51,6 +57,8 @@ export const Dialog: FC<DialogProps> = ({
   leave = 'Cancel',
   isAlert = false,
   isWide = false,
+  picture,
+  colour,
   kind = 'primary',
   startsAtAction = false,
   isPending,
@@ -75,34 +83,34 @@ export const Dialog: FC<DialogProps> = ({
       }}
       className={styles.overlay}
     >
-      <Modal data-wide={isWide || undefined} className={styles.modal}>
+      <Modal data-wide={(picture ? true : isWide) || undefined} data-accent={colour} className={styles.modal}>
         <AriaDialog role={isAlert ? 'alertdialog' : 'dialog'} className={styles.dialog}>
-          <div className={styles.head}>
-            {mark}
-            <Heading slot="title" className={styles.title}>
-              {title}
-            </Heading>
-            {end && <div className={styles.end}>{end}</div>}
-          </div>
-          {about && <p className={styles.about}>{about}</p>}
-          <form onSubmit={submit} className={styles.form}>
-            <div className={styles.body}>
-              {children}
-              {problem && <Banner>{problem}</Banner>}
-              {apart && <div className={styles.apart}>{apart}</div>}
+          {picture && (
+            <div aria-hidden className={styles.picture}>
+              {picture}
             </div>
-            <footer className={styles.footer}>
-              <Buttons>
-                <Button onPress={onClose}>{leave}</Button>
-                {other && <Button onPress={other.onPress}>{other.words}</Button>}
-                {action && (
-                  <Button kind={kind} isAnswer type="submit" isPending={isPending} autoFocus={startsAtAction}>
-                    {action}
-                  </Button>
-                )}
-              </Buttons>
-            </footer>
-          </form>
+          )}
+          <div className={styles.task}>
+            <Head title={title} mark={mark} end={end} about={about} />
+            <form onSubmit={submit} className={styles.form}>
+              <div className={styles.body}>
+                {children}
+                {problem && <Banner>{problem}</Banner>}
+                {apart && <div className={styles.apart}>{apart}</div>}
+              </div>
+              <footer className={styles.footer}>
+                <Buttons>
+                  <Button onPress={onClose}>{leave}</Button>
+                  {other && <Button onPress={other.onPress}>{other.words}</Button>}
+                  {action && (
+                    <Button kind={kind} isAnswer type="submit" isPending={isPending} autoFocus={startsAtAction}>
+                      {action}
+                    </Button>
+                  )}
+                </Buttons>
+              </footer>
+            </form>
+          </div>
         </AriaDialog>
       </Modal>
     </ModalOverlay>

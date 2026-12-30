@@ -2,7 +2,7 @@
 
 use serde_json::{from_value, json};
 use strander_core::foundation::values::{Id, Line};
-use strander_core::records::{Folder, ItemDetails, MOST_FOLDERS, RecordError, Records};
+use strander_core::records::{Colour, Folder, ItemDetails, MOST_FOLDERS, RecordError, Records};
 
 use crate::support::id;
 
@@ -33,7 +33,7 @@ impl Place {
         (records.create_workspace(id(WORKSPACE), name).await).unwrap();
         let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
         (records
-            .create_project(id(WORKSPACE), id(PROJECT), details)
+            .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
             .await)
             .unwrap();
         Self {

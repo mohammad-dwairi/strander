@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
 use strander_core::records::{
-    MOST_ATTACHMENTS, MOST_BYTES, RecordError, Records, Ticket, TicketSpot, TrackerAt, TrackerKey,
+    Colour, MOST_ATTACHMENTS, MOST_BYTES, RecordError, Records, Ticket, TicketSpot, TrackerAt,
+    TrackerKey,
 };
 
 use crate::support::id;
@@ -39,7 +40,7 @@ impl Kept {
         let name = Line::parse("Acme").unwrap();
         (records.create_workspace(id(WORKSPACE), name).await).unwrap();
         let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-        let project = records.create_project(id(WORKSPACE), id(PROJECT), details);
+        let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
         project.await.unwrap();
         let details = from_value(json!({"name": "Work", "usesSprints": false})).unwrap();
         let tracker = records.create_tracker(at(), TrackerKey::parse("PAY").unwrap(), details);

@@ -12,8 +12,8 @@ use strander_core::code::github::{
 };
 use strander_core::foundation::values::{CommitId, GitHubRepository, Id, Line, Way};
 use strander_core::records::{
-    Codebase, CodebaseFolder, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt, ReviewSpot,
-    TicketSpot, TrackerAt, TrackerKey,
+    Codebase, CodebaseFolder, Colour, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt,
+    ReviewSpot, TicketSpot, TrackerAt, TrackerKey,
 };
 use tempfile::TempDir;
 
@@ -488,7 +488,10 @@ async fn records() -> (TempDir, Records) {
     let name = Line::parse("Acme").unwrap();
     (records.create_workspace(id(1), name).await).unwrap();
     let details = serde_json::from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-    (records.create_project(id(1), id(2), details).await).unwrap();
+    (records
+        .create_project(id(1), id(2), details, Colour::Blue)
+        .await)
+        .unwrap();
     let place = CodebaseFolder::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
     (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
     (folder, records)

@@ -3,8 +3,8 @@
 use serde_json::{from_value, json, to_value};
 use strander_core::foundation::values::{Id, Line};
 use strander_core::records::{
-    AppName, Destination, ItemDetails, MOST_ITEMS, PinPage, RecordError, Records, TicketSpot,
-    TrackerAt, TrackerKey,
+    AppName, Colour, Destination, ItemDetails, MOST_ITEMS, PinPage, RecordError, Records,
+    TicketSpot, TrackerAt, TrackerKey,
 };
 
 use crate::support::id;
@@ -30,7 +30,10 @@ async fn records() -> (tempfile::TempDir, Records, Id) {
     let records = Records::new(folder.path());
     (records.create_workspace(id(ACME), line("Acme")).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-    (records.create_project(id(ACME), id(PROJECT), details).await).unwrap();
+    (records
+        .create_project(id(ACME), id(PROJECT), details, Colour::Blue)
+        .await)
+        .unwrap();
     let personal = records.list_workspaces().await.unwrap()[0].id;
     (folder, records, personal)
 }

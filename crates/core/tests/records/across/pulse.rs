@@ -3,7 +3,8 @@
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{Day, Line};
 use strander_core::records::{
-    AppName, ColumnMeaning, Pulse, RecordError, Records, TicketSpot, Tracker, TrackerAt, TrackerKey,
+    AppName, Colour, ColumnMeaning, Pulse, RecordError, Records, TicketSpot, Tracker, TrackerAt,
+    TrackerKey,
 };
 use time::{Duration, OffsetDateTime};
 
@@ -26,7 +27,7 @@ async fn records() -> (tempfile::TempDir, Records, Tracker) {
     let name = Line::parse("Acme").unwrap();
     (records.create_workspace(id(WORKSPACE), name).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-    let project = records.create_project(id(WORKSPACE), id(PROJECT), details);
+    let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
     project.await.unwrap();
     let details = from_value(json!({"name": "Work", "usesSprints": true})).unwrap();
     let tracker = records.create_tracker(AT(), TrackerKey::parse("PAY").unwrap(), details);
@@ -155,7 +156,7 @@ async fn should_say_where_something_was_done_but_for_a_project_that_is_gone() {
     create(&records, 1, "task", json!([])).await;
     let gone = id(0xb2);
     let details = from_value(json!({"name": "Old", "description": ""})).unwrap();
-    let project = records.create_project(id(WORKSPACE), gone, details);
+    let project = records.create_project(id(WORKSPACE), gone, details, Colour::Blue);
     let project = project.await.unwrap();
 
     let places = pulse(&records).await.places;

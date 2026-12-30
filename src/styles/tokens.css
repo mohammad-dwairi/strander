@@ -405,107 +405,123 @@
 
 /*
  * What is chosen and what can be pressed has the colour of the project on screen. That of a red one is nearer to clay, so
- * that no button looks like one that deletes.
+ * that no button looks like one that deletes. A dialog about another project has the colour of that one, `data-accent`.
  */
-:root[data-project='teal'] {
+:root[data-project='teal'],
+[data-accent='teal'] {
   --bg-row-selected: #24363d;
   --accent: #63c0c7;
   --action: #23757a;
   --action-hover: #307d82;
 }
 
-:root[data-project='purple'] {
+:root[data-project='purple'],
+[data-accent='purple'] {
   --bg-row-selected: #343143;
   --accent: #c3a0ea;
   --action: #7d4f9e;
   --action-hover: #855aa4;
 }
 
-:root[data-project='red'] {
+:root[data-project='red'],
+[data-accent='red'] {
   --bg-row-selected: #3b3130;
   --accent: #e8a37c;
   --action: #96562a;
   --action-hover: #9c6037;
 }
 
-:root[data-project='blue'] {
+:root[data-project='blue'],
+[data-accent='blue'] {
   --bg-row-selected: #293645;
   --accent: #82bdf5;
   --action: #2c6cab;
   --action-hover: #3975b0;
 }
 
-:root[data-project='green'] {
+:root[data-project='green'],
+[data-accent='green'] {
   --bg-row-selected: #2a3833;
   --accent: #85c98c;
   --action: #3a7842;
   --action-hover: #46804d;
 }
 
-:root[data-project='gold'] {
+:root[data-project='gold'],
+[data-accent='gold'] {
   --bg-row-selected: #38372b;
   --accent: #d9c559;
   --action: #7d6912;
   --action-hover: #857220;
 }
 
-:root[data-project='orange'] {
+:root[data-project='orange'],
+[data-accent='orange'] {
   --bg-row-selected: #3c3329;
   --accent: #f2ad4e;
   --action: #a05a0c;
   --action-hover: #a6641b;
 }
 
-:root[data-project='pink'] {
+:root[data-project='pink'],
+[data-accent='pink'] {
   --bg-row-selected: #3c303d;
   --accent: #f09ac4;
   --action: #a8447a;
   --action-hover: #ad4f82;
 }
 
-:root[data-theme='light'][data-project='teal'] {
+:root[data-theme='light'][data-project='teal'],
+:root[data-theme='light'] [data-accent='teal'] {
   --bg-row-selected: #d8e7eb;
   --accent: #217c88;
   --action-hover: #206c70;
 }
 
-:root[data-theme='light'][data-project='purple'] {
+:root[data-theme='light'][data-project='purple'],
+:root[data-theme='light'] [data-accent='purple'] {
   --bg-row-selected: #e7deef;
   --accent: #7a49a3;
   --action-hover: #734991;
 }
 
-:root[data-theme='light'][data-project='red'] {
+:root[data-theme='light'][data-project='red'],
+:root[data-theme='light'] [data-accent='red'] {
   --bg-row-selected: #ede0d9;
   --accent: #a0541f;
   --action-hover: #8a4f27;
 }
 
-:root[data-theme='light'][data-project='blue'] {
+:root[data-theme='light'][data-project='blue'],
+:root[data-theme='light'] [data-accent='blue'] {
   --bg-row-selected: #d7e3ef;
   --accent: #1f659f;
   --action-hover: #28639d;
 }
 
-:root[data-theme='light'][data-project='green'] {
+:root[data-theme='light'][data-project='green'],
+:root[data-theme='light'] [data-accent='green'] {
   --bg-row-selected: #dae7de;
   --accent: #2f7a3a;
   --action-hover: #356e3d;
 }
 
-:root[data-theme='light'][data-project='gold'] {
+:root[data-theme='light'][data-project='gold'],
+:root[data-theme='light'] [data-accent='gold'] {
   --bg-row-selected: #e6e3d6;
   --accent: #77640c;
   --action-hover: #736111;
 }
 
-:root[data-theme='light'][data-project='orange'] {
+:root[data-theme='light'][data-project='orange'],
+:root[data-theme='light'] [data-accent='orange'] {
   --bg-row-selected: #ece0d4;
   --accent: #985500;
   --action-hover: #93530b;
 }
 
-:root[data-theme='light'][data-project='pink'] {
+:root[data-theme='light'][data-project='pink'],
+:root[data-theme='light'] [data-accent='pink'] {
   --bg-row-selected: #efdce8;
   --accent: #a83a76;
   --action-hover: #9b3f70;

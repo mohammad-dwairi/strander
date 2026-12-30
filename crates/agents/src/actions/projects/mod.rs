@@ -82,13 +82,10 @@ pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Do
         description: text("description", takes.description.as_deref())?,
     };
     let id = Id::new();
-    let mut project = records.create_project(workspace, id, details).await?;
-    if let Some(color) = takes.color {
-        let (details, colour) = (project.details, Colour::from(color));
-        project = records
-            .change_project(workspace, id, project.revision, details, colour)
-            .await?;
-    }
+    let colour = takes.color.map_or(Colour::FIRST, Colour::from);
+    let project = records
+        .create_project(workspace, id, details, colour)
+        .await?;
     Ok(saved(&project))
 }
 
