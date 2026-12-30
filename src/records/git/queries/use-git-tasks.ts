@@ -3,7 +3,7 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CodeFiles } from '@records/codebase'
 import { branchesKey, commitsKey } from './cache'
-import { carryOut, type GitTask, unsaved } from './carry-out'
+import { carryOut, type GitOutcome, type GitTask, unsaved } from './carry-out'
 
 export const stateKey = (codebaseId?: string) => ['git-state', codebaseId ?? '']
 
@@ -30,7 +30,7 @@ export const useGitTasks = (codebase: CodebaseOfProject, files: CodeFiles) => {
       if (!isSaved) {
         throw unsaved
       }
-      await carryOut(codebase, task)
+      return carryOut(codebase, task)
     },
     onSettled: () => refresh(),
     gcTime: Infinity
@@ -40,7 +40,7 @@ export const useGitTasks = (codebase: CodebaseOfProject, files: CodeFiles) => {
     select: ({ state }) => ({
       task: state.variables as GitTask,
       isPending: state.status === 'pending',
-      isDone: state.status === 'success',
+      outcome: state.data as GitOutcome | null | undefined,
       at: state.submittedAt,
       error: state.error
     })
@@ -59,8 +59,8 @@ export const useGitTasks = (codebase: CodebaseOfProject, files: CodeFiles) => {
     current: last?.isPending ? last.task : undefined,
     /** What failed, until something else is done. */
     failed: last?.error && !last.isPending ? { task: last.task, error: last.error } : undefined,
-    /** When the last thing was done, if that was a push. */
-    pushedAt: last?.isDone && last.task.do === 'push' ? last.at : undefined,
+    /** What came of the last pull or push and when it was asked for, until something else is done. */
+    done: last?.outcome ? { ...last.outcome, at: last.at } : undefined,
     dismiss,
     /** Reads everything again at once. */
     refresh,

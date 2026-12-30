@@ -1,9 +1,12 @@
 import type { FC } from 'react'
 
-import { IconButton } from '@components/controls'
+import { Icon, IconButton, MenuItem, MoreMenu } from '@components/controls'
 import styles from '../git.module.css'
 
 export interface ToolsProps {
+  /** How many of the files go into the commit. */
+  readonly chosen: number
+  readonly count: number
   readonly canRollBack: boolean
   readonly onRefresh: () => void
   readonly onRollBack: () => void
@@ -13,14 +16,25 @@ export interface ToolsProps {
   readonly onCollapse: () => void
 }
 
-/** The tools above the changed files. */
-export const Tools: FC<ToolsProps> = ({ canRollBack, onRefresh, onRollBack, onShow, onExpand, onCollapse }) => (
+/** What is above the changed files: how many are chosen, and what can be done with those that are selected. */
+export const Tools: FC<ToolsProps> = ({
+  chosen,
+  count,
+  canRollBack,
+  onRefresh,
+  onRollBack,
+  onShow,
+  onExpand,
+  onCollapse
+}) => (
   <div className={styles.tools}>
-    <IconButton icon="fetch" label="Refresh" onPress={onRefresh} />
-    <IconButton icon="rollback" label="Rollback" keysOf="rollback" isDisabled={!canRollBack} onPress={onRollBack} />
+    <p className={styles.chosen}>{`${chosen} of ${count} ${count === 1 ? 'file' : 'files'} chosen`}</p>
     <IconButton icon="diff" label="Show diff" keysOf="showDiff" isDisabled={!onShow} onPress={() => onShow?.()} />
-    <span className={styles.line} />
-    <IconButton icon="expand" label="Expand all" onPress={onExpand} />
-    <IconButton icon="collapse" label="Collapse all" onPress={onCollapse} />
+    <IconButton icon="rollback" label="Rollback" keysOf="rollback" isDisabled={!canRollBack} onPress={onRollBack} />
+    <MoreMenu>
+      <MenuItem icon={<Icon name="fetch" />} name="Refresh" onAction={onRefresh} />
+      <MenuItem icon={<Icon name="expand" />} name="Expand all" onAction={onExpand} />
+      <MenuItem icon={<Icon name="collapse" />} name="Collapse all" onAction={onCollapse} />
+    </MoreMenu>
   </div>
 )

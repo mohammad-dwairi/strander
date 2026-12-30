@@ -1,5 +1,6 @@
 use crate::code::files::CodeError;
 use crate::foundation::programs::{Done, words};
+use crate::foundation::values::Way;
 
 /// How much of what Git said reaches the person, from its end.
 const LONGEST_WORDS: usize = 4_000;
@@ -110,8 +111,9 @@ pub enum GitError {
     Behind,
     #[error("Both sides have commits of their own.")]
     Diverged,
+    /// With the files, and with what Git said. Both are for the person and never for the log.
     #[error("Both sides changed the same lines.")]
-    Conflict,
+    Conflict { files: Vec<Way>, said: String },
     #[error("Git took too long.")]
     TooSlow,
     /// With what Git said, which is for the person and never for the log.
@@ -131,12 +133,17 @@ impl From<Done> for GitError {
         if let Some((_, reason)) = known {
             return reason();
         }
-        let said = said.map(|said| said.trim().to_owned());
-        let said = said.into_iter().filter(|said| !said.is_empty());
-        let said = said.collect::<Vec<_>>().join("\n");
-        let start = said.chars().count().saturating_sub(LONGEST_WORDS);
-        Self::Refused(said.chars().skip(start).collect())
+        Self::Refused(said_in(&done))
     }
+}
+
+/// The end of what Git said.
+pub(super) fn said_in(done: &Done) -> String {
+    let said = [&done.output, &done.errors].map(|said| words(said).trim().to_owned());
+    let said = said.into_iter().filter(|said| !said.is_empty());
+    let said = said.collect::<Vec<_>>().join("\n");
+    let start = said.chars().count().saturating_sub(LONGEST_WORDS);
+    said.chars().skip(start).collect()
 }
 
 #[cfg(test)]

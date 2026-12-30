@@ -1,5 +1,5 @@
 export type { GitTasks } from './cache'
-export type { GitTask } from './carry-out'
+export type { GitOutcome, GitTask } from './carry-out'
 export { useAllowWorktrees } from './use-allow-worktrees'
 export { useBlame } from './use-blame'
 export { useBranches } from './use-branches'

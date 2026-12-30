@@ -1,7 +1,8 @@
-export { type ChangeColour, changeWords, colourOf, coloursOf, countsOf, namesColour } from './changes'
+export { type ChangeColour, changeWords, colourOf, coloursOf, countsOf, countWords, namesColour } from './changes'
 export { choose, type CommitDraft, emptyDraft, isChosen } from './drafts'
 export { groupsOf, headWords, type HistoryView, shortHash, wholeHistory } from './history'
 export {
+  type GitOutcome,
   type GitTask,
   type GitTasks,
   useAllowWorktrees,

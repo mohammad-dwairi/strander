@@ -4,9 +4,9 @@ use serde::Deserialize;
 use ts_rs::TS;
 
 use super::Repository;
-use super::failure::GitError;
+use super::failure::{GitError, said_in};
 use super::program::Git;
-use crate::foundation::programs::Done;
+use crate::foundation::values::Way;
 
 /// How a pull puts together what both sides have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
@@ -50,18 +50,25 @@ impl Repository {
             PullKind::Merge => &["pull", "--no-edit", "--no-rebase", "--ff"],
             PullKind::Rebase => &["pull", "--rebase"],
         };
-        let done = git.run(args).await;
-        let Err(error) = done.and_then(Done::well) else {
+        let done = git.run(args).await?;
+        if done.is_well {
             return Ok(());
-        };
+        }
         // It was not half done before, so this is what the pull began.
         if self.is_half_done(&git).await? {
+            let list = ["diff", "--name-only", "--diff-filter=U", "-z"];
+            let list = git.run(&list).await?.output;
+            let files = (list.split(|byte| *byte == 0))
+                .filter(|path| !path.is_empty())
+                .filter_map(|path| Way::parse(str::from_utf8(path).ok()?).ok())
+                .collect();
             for abort in [["merge", "--abort"], ["rebase", "--abort"]] {
                 git.run(&abort).await?;
             }
-            return Err(GitError::Conflict);
+            let said = said_in(&done);
+            return Err(GitError::Conflict { files, said });
         }
-        Err(error)
+        Err(done.into())
     }
 
     /// Sends the commits of the branch to its remote. A branch that follows none yet follows the one of the same name then.

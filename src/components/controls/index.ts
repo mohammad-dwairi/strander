@@ -1,4 +1,4 @@
-export { Banner } from './banner'
+export { Banner, type BannerProps } from './banner'
 export { Button, Buttons, dropRepeatedClick, IconButton } from './button'
 export { DayMenu } from './day-menu'
 export { afterFocusReturns, Dialog } from './dialog'

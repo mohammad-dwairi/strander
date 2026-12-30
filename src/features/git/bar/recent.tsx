@@ -25,7 +25,7 @@ export const Recent: FC<
   const recent = others.filter(({ isRemote }) => !isRemote).slice(0, RECENT)
   return (
     <>
-      {current && <MenuItem icon={<Icon name="branch" />} name={current} isCurrent />}
+      {current && <MenuItem icon={<Icon name="check" />} name={current} />}
       {recent.map(({ name }) => (
         <MenuItem
           key={name}
@@ -36,7 +36,7 @@ export const Recent: FC<
         />
       ))}
       {others.length > recent.length && (
-        <MenuItem icon={<Icon name="more" />} name="All branches…" isDisabled={isBusy} onAction={onAll} />
+        <MenuItem icon={<Icon name="find" />} name="All branches…" isDisabled={isBusy} onAction={onAll} />
       )}
       <MenuLine />
     </>

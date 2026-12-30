@@ -59,3 +59,11 @@ export const countsOf = (changes: readonly GitChange[]) => {
     return count ? [{ colour, count }] : []
   })
 }
+
+/** What was done to so many files of a colour. */
+export const countWords = (colour: ChangeColour, count: number) =>
+  colour === 'conflicted'
+    ? `merge ${count === 1 ? 'conflict' : 'conflicts'}`
+    : colour === 'removed'
+      ? 'deleted'
+      : colour

@@ -3,6 +3,7 @@ import { ListBoxItem } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { GitState } from '@ipc/types/git-state'
 import type { Worktree } from '@ipc/types/worktree'
 import { nameOf } from '@records/codebase'
 import { headWords, useWorktree } from '@records/git'
@@ -16,14 +17,15 @@ interface WorktreeRowProps {
   readonly now: Date
 }
 
+const changedWords = ({ changes, isCut }: GitState) =>
+  changes.length > 0 ? `${changes.length}${isCut ? '+' : ''} changed` : 'As committed'
+
 export const WorktreeRow: FC<WorktreeRowProps> = ({ codebase, worktree, isRead, now }) => {
   const { id, folder, commit, isLinked, isLocked, isGone } = worktree
   // Only the rows in sight are drawn, so only these are read.
   const { data } = useWorktree(codebase, isRead && !isGone ? id : undefined)
   const count = data?.changes.length ?? 0
-  const about = [isLinked && 'Linked folder', isLocked && 'Locked', isGone && 'Missing'].filter(
-    (words) => words !== false
-  )
+  const about = [isLinked && 'Linked folder', isLocked && 'Locked'].filter((words) => words !== false)
   return (
     <ListBoxItem id={id} textValue={`${headWords(worktree)}, ${nameOf(folder)}`} className={styles.commit}>
       <span className={styles.branch}>
@@ -39,7 +41,9 @@ export const WorktreeRow: FC<WorktreeRowProps> = ({ codebase, worktree, isRead, 
         ))}
       </span>
       <span className={styles.last}>{commit?.subject}</span>
-      <span className={styles.changed}>{count > 0 && `${count}${data?.isCut ? '+' : ''} changed`}</span>
+      <span className={styles.changed} data-change={isGone ? 'removed' : count > 0 ? 'modified' : undefined}>
+        {isGone ? 'Folder is gone' : data && changedWords(data)}
+      </span>
       <span className={styles.time}>{commit?.authoredAt && momentWords(commit.authoredAt, now)}</span>
     </ListBoxItem>
   )
