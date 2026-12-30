@@ -34,7 +34,7 @@
 .find {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   box-sizing: border-box;
   /* It takes what the others leave, so that a narrow window shortens it before the name of the tracker. */
   flex: 1 0 80px;
@@ -42,7 +42,7 @@
   max-width: 150px;
   margin-left: auto;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: 6px;
   background: var(--bg-field);
   box-shadow: inset 0 0 0 1px var(--line-field);
@@ -82,7 +82,8 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 8px 0 10px;
+  padding: 0 12px;
+  color: var(--text-strong);
   border: 0;
   border-radius: 6px;
   outline: none;
@@ -97,7 +98,6 @@
 
 .lanes svg {
   flex: none;
-  color: var(--text-muted);
 }
 
 .failure {
@@ -121,6 +121,10 @@
 
 .sprint > span {
   flex: none;
+}
+
+.sprint > button {
+  padding: 0 12px;
 }
 
 .sprintName {
@@ -176,8 +180,7 @@
   }
 
   .sprint > .goal {
-    flex-basis: 100%;
-    order: 1;
+    flex-basis: 60%;
   }
 }
 
@@ -186,11 +189,14 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  box-sizing: border-box;
+  width: 292px;
+  max-width: calc(100% - 32px);
   margin: auto;
   padding: 30px 24px;
   border-radius: 9px;
   box-shadow: inset 0 0 0 1px var(--line-soft);
-  color: var(--text-muted);
+  line-height: 20px;
   text-align: center;
 }
 
@@ -198,7 +204,8 @@
   color: var(--text-strong);
   font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 25px;
 }
 
 .noSprint button {

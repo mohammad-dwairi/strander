@@ -10,6 +10,7 @@
 .section {
   --line-inset: 10px;
   --line-gap: 10px;
+  --line-height: 34px;
 
   margin-bottom: 16px;
   padding: 6px;
@@ -35,7 +36,7 @@
 .badge {
   flex: none;
   height: 18px;
-  padding: 0 7px;
+  padding: 0 6px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--under-way) 15%, transparent);
   color: var(--under-way);

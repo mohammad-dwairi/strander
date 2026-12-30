@@ -26,7 +26,7 @@ export const StateMark: FC<StateMarkProps> = ({ meaning, isFurther }) => (
   >
     <circle cx="8" cy="8" r={meaning === 'done' ? 6 : 5.5} />
     {meaning === 'doing' && (
-      <path d={isFurther ? 'M8 5a3 3 0 1 1-3 3H8Z' : 'M8 5a3 3 0 0 1 0 6Z'} fill="currentColor" stroke="none" />
+      <path d={isFurther ? 'M8 5a3 3 0 1 1-3 3H8Z' : 'M8 5a3 3 0 0 1 0 6Z'} fill="currentColor" />
     )}
     {meaning === 'done' && <path d="M5.3 8.2l1.9 1.9 3.6-4" />}
   </svg>

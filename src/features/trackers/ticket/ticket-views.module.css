@@ -35,8 +35,13 @@
   font-weight: 600;
 }
 
+.beside .header {
+  gap: 8px;
+  padding-right: 14px;
+}
+
 .beside .key {
-  margin-left: 6px;
+  margin-left: 0;
 }
 
 .content {
@@ -71,7 +76,7 @@
 .path {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   height: 28px;
   margin-bottom: 1px;
   color: var(--text-muted);

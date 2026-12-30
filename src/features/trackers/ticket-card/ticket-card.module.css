@@ -282,6 +282,10 @@ button.pull:hover {
   min-width: 22px;
 }
 
+.pointsOfRow > span {
+  min-width: 22px;
+}
+
 /* Beside an open ticket there is room for the name alone. */
 @container tracker (width < 640px) {
   .wide {

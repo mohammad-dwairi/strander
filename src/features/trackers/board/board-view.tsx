@@ -67,7 +67,6 @@ export const BoardView: FC<BoardViewProps> = ({
       ticket={ticket}
       today={today}
       isOpen={ticket.id === openId}
-      showsEpic={by !== 'epic'}
       pulls={pulls}
       handlers={handlers}
     />

@@ -52,6 +52,10 @@
   color: var(--text-muted);
 }
 
+.count {
+  font-weight: 600;
+}
+
 .note {
   font-size: 12px;
 }
@@ -91,7 +95,7 @@
   width: fit-content;
   max-width: 480px;
   height: 34px;
-  padding: 0 10px 0 5px;
+  margin-left: -4px;
 }
 
 .laneName,
@@ -119,13 +123,11 @@
 .cells {
   display: flex;
   gap: 10px;
-  padding-bottom: 10px;
 }
 
 .board[data-alone] :is(section, .cells) {
   display: flex;
   flex: 1;
-  padding-bottom: 0;
 }
 
 .cell {

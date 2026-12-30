@@ -27,15 +27,16 @@ export const pointsOn = ({ tracker }: Work, { points }: TicketSummary) =>
   tracker.details.usesSprints && points !== null && <Points points={points} />
 
 /** A ticket on the board. Every card is as large and has the same four lines, whatever it holds. */
-export const TicketCard: FC<
-  TicketViewProps & {
-    /** Whether it names its epic, which the lanes can do already. */
-    readonly showsEpic: boolean
-    readonly pulls: LinkedPulls
-  }
-> = ({ work, ticket, today, isOpen, handlers, pulls, showsEpic }) => {
+export const TicketCard: FC<TicketViewProps & { readonly pulls: LinkedPulls }> = ({
+  work,
+  ticket,
+  today,
+  isOpen,
+  handlers,
+  pulls
+}) => {
   const { due, labels, pullRequests } = ticket
-  const epic = showsEpic ? work.epicOf(ticket) : undefined
+  const epic = work.epicOf(ticket)
   const parts = work.partsOf(ticket)
   const isDone = work.isDone(ticket)
   const note = useTicketNote(ticket.id, isDone)

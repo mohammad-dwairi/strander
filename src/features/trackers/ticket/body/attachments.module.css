@@ -45,7 +45,13 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+.open svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
 .name {
+  color: var(--text-strong);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

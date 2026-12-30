@@ -100,7 +100,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
                 <Button
                   className={styles.tracker}
                   aria-current={id === openTrackerId && !openTicketId ? 'page' : undefined}
-                  data-open={id === openTrackerId || undefined}
+                  data-open={(id === openTrackerId && !openTicketId) || undefined}
                   onPress={() => onOpen(id)}
                 >
                   <TrackerIcon />

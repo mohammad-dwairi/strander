@@ -48,7 +48,6 @@ const show = (one: TicketSummary, others: readonly TicketSummary[] = [], app?: s
         ticket={one}
         today="2026-12-29"
         isOpen={false}
-        showsEpic
         pulls={pulls}
         handlers={{ onClick: onOpen } as never}
       />
