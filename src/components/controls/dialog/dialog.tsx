@@ -1,10 +1,11 @@
 import type { FC, ReactNode, SubmitEvent } from 'react'
-import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+import { Dialog as AriaDialog, Modal, ModalOverlay } from 'react-aria-components'
 
 import type { Colour } from '@ipc/types/colour'
 import { Banner } from '../banner'
 import { Button, Buttons } from '../button'
 import styles from './dialog.module.css'
+import { Head } from './head'
 
 export interface DialogProps {
   readonly title: string
@@ -43,19 +44,6 @@ export interface DialogProps {
   /** Called when the person leaves with Escape or that way out. */
   readonly onClose: () => void
 }
-
-const Head: FC<Pick<DialogProps, 'title' | 'mark' | 'end' | 'about'>> = ({ title, mark, end, about }) => (
-  <>
-    <div className={styles.head}>
-      {mark}
-      <Heading slot="title" className={styles.title}>
-        {title}
-      </Heading>
-      {end && <div className={styles.end}>{end}</div>}
-    </div>
-    {about && <p className={styles.about}>{about}</p>}
-  </>
-)
 
 /** One task over the window. It holds the focus, and gives it back to the control that had it. Return submits it. */
 export const Dialog: FC<DialogProps> = ({
