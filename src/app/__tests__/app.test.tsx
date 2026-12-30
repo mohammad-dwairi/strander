@@ -629,7 +629,8 @@ describe('the workspaces', () => {
 
   it('should create one beside the others, and go there', async () => {
     await show()
-    await user.click((await workspacesAtHome()).getByRole('button', { name: 'New workspace' }))
+    const last = (await workspacesAtHome()).getAllByRole('listitem').at(-1)!
+    await user.click(within(last).getByRole('button', { name: 'New workspace' }))
     await user.keyboard('{Enter}')
     expect(screen.getByText('Give the workspace a name.')).toBeTruthy()
     failures.create_workspace = 'app.internal'

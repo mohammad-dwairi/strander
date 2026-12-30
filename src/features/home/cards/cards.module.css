@@ -356,6 +356,52 @@
   margin-top: 2px;
 }
 
+/* Where the next one will be. */
+.create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px dashed var(--line-control);
+  border-radius: 12px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.create[data-row] {
+  flex: none;
+  width: calc(100% - 20px);
+  height: 32px;
+  margin: 0 10px;
+  border-radius: 6px;
+}
+
+.create > svg {
+  flex: none;
+}
+
+.create > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.create[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}
+
+.create[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 /* Three cards that stand below the columns of the page. */
 .starts {
   display: grid;

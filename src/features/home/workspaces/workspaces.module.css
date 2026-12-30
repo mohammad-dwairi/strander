@@ -51,6 +51,27 @@
   min-height: 40px;
 }
 
+.project[data-none] {
+  color: var(--text-muted);
+}
+
+/* Where the mark of a project will be. */
+.project > i {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px dashed var(--line-control);
+  border-radius: 6px;
+}
+
+.create {
+  min-height: 83px;
+}
+
+[data-size='large'] > li > .create {
+  min-height: 230px;
+}
+
 .row {
   display: block;
 }
@@ -59,7 +80,22 @@
   font-weight: 600;
 }
 
-/* The few that there are spread over the card. More of them scroll. */
-.list {
+/* The few that there are spread over the card. Three have room above the place of the next one, and more of them scroll. */
+/* Named twice as the only one, to win over the room that `cards.list` has in a card. */
+.list:last-child:only-child {
   justify-content: space-evenly;
+  padding-bottom: 0;
+}
+
+.row > button[data-stacked] {
+  min-height: 42px;
+}
+
+/* It stays in sight below those that scroll. */
+.last {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  padding: 2px 0 8px;
+  background: var(--bg-card);
 }

@@ -15,7 +15,7 @@ paths:
 - **Spaces are the same everywhere.** Between an icon and its words there are 6 in a control, a tab and a tree, 8 in a list and
   a menu, and 12 after the mark of a project. The rows of every tree are 24 high, and 16 further in for each level. What stands
   in a panel begins where its title does. The pages of a project are one column of 680. What creates something in a list is a
-  "+" at the end of its title.
+  "+" at the end of its title. Among cards it is a dashed card after the last one.
 - **Icons have the sizes of IntelliJ**: in the bars around the panels `LargeIcon`, of 20 in buttons of 30, and within a panel `Icon`, of 16 in buttons of 28.
 - **An icon at the left changes the panel beside it, and nothing else.** To open something leaves the panel as it is.
 - **Always in sight is what a person uses often.** What is done seldom to an item is in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, and

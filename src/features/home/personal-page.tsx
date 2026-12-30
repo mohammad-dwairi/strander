@@ -1,6 +1,5 @@
 import type { FC } from 'react'
 
-import { IconButton } from '@components/controls'
 import { useReminders } from '@records/reminder'
 import { dayWords } from '@records/words'
 import { Begin } from './begin'
@@ -22,14 +21,10 @@ export const PersonalPage: FC<HomeProps> = (props) => {
   const reminders = useReminders(workspace.id)
   const shown = shownOn(today, reminders.data ?? [])
   const isNew = recent.hasNone && reminders.data?.length === 0 && projects?.length === 0
-  const { onCreate, ...toWorkspace } = toOthers
   const views: PartViews = {
     ...shared,
     workspaces: {
-      draw: (size) => (
-        <Workspaces {...toWorkspace} size={size} workspaces={others} now={now} recentFirst={recentFirst} />
-      ),
-      action: () => <IconButton icon="plus" label="New workspace" onPress={onCreate} />
+      draw: (size) => <Workspaces {...toOthers} size={size} workspaces={others} now={now} recentFirst={recentFirst} />
     },
     reminders:
       shown.length > 0
@@ -73,7 +68,7 @@ export const PersonalPage: FC<HomeProps> = (props) => {
               <h2>Begin with</h2>
               <Begin
                 onCreateProject={props.onCreateProject}
-                onCreateWorkspace={onCreate}
+                onCreateWorkspace={toOthers.onCreate}
                 onShowAgents={props.onShowAgents}
               />
             </section>

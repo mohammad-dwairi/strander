@@ -20,7 +20,13 @@ export const LastProjects: FC<LastProjectsProps> = ({ workspaceId, recentFirst }
   }
   return (
     <span className={own.projects}>
-      <span className={cards.heading}>{projects.length > 0 ? 'Opened last' : 'No projects yet'}</span>
+      <span className={cards.heading}>Opened last</span>
+      {projects.length === 0 && (
+        <span data-none className={own.project}>
+          <i />
+          <span>No projects yet</span>
+        </span>
+      )}
       {recentFirst(workspaceId, projects)
         .slice(0, MOST)
         .map(({ id, colour, details: { name } }) => (
