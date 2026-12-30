@@ -143,7 +143,10 @@ const expectAccessible = async () => {
 
 it('should show the projects as cards, each with what it is about and how far it is', async () => {
   projects = [...projects, ...[3, 4, 5, 6, 7].map((at) => projectOf(at, `Project ${at}`))]
-  pulse.projects = [{ projectId: projects[0].id, tickets: 8, done: 5 }]
+  pulse.projects = [
+    { projectId: projects[0].id, tickets: 8, done: 5 },
+    { projectId: projects[1].id, tickets: 14, done: 11 }
+  ]
   pulse.sprints = [
     {
       ...{ projectId: projects[0].id, trackerId: id('b1'), number: 4, tickets: 4 },
@@ -154,7 +157,9 @@ it('should show the projects as cards, each with what it is about and how far it
   const cards = within(await main().findByRole('listbox', { name: 'Projects' })).getAllByRole('option')
 
   expect(cards).toHaveLength(5)
-  await waitFor(() => expect(cards[0].textContent).toMatch(/Pay within 400 ms\.Sprint 4, .*5 of 8 done/))
+  await waitFor(() => expect(cards[0].textContent).toMatch(/Pay within 400 ms\.Sprint 4, .*1 of 4 done/))
+  // Without a sprint that runs, it is all of the project that is counted.
+  expect(cards[1].textContent).toMatch(/11 of 14 done$/)
   await user.click(main().getByRole('button', { name: 'All 7 projects' }))
 
   await screen.findByRole('heading', { level: 1, name: 'Projects' })
