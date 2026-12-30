@@ -1,9 +1,10 @@
-import { mkdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, rm } from 'node:fs/promises'
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { enter } from './enter'
 import { reload } from './reload'
+import { PAGE_END, SAVED, savedCopy } from './saved'
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -19,9 +20,6 @@ const call = (command: string, args: object) =>
     args
   )
 
-/** Where the build that is tested says that the person wants a copy. */
-const FOLDER = '/tmp/strander-e2e-files/saved'
-
 const workspaceId = newId()
 
 const projectId = newId()
@@ -29,16 +27,6 @@ const projectId = newId()
 const boardId = newId()
 
 const ids = { flow: newId(), other: newId(), page: newId() }
-
-/** The text of a file once it is there. */
-const saved = async (name: string) => {
-  let text = ''
-  await browser.waitUntil(async () => {
-    text = await readFile(`${FOLDER}/${name}`, 'utf8').catch(() => '')
-    return text !== ''
-  })
-  return text
-}
 
 describe('a copy for others in the built app', () => {
   const openCopy = async () => {
@@ -48,8 +36,8 @@ describe('a copy for others in the built app', () => {
   }
 
   before(async () => {
-    await rm(FOLDER, { recursive: true, force: true })
-    await mkdir(FOLDER, { recursive: true })
+    await rm(SAVED, { recursive: true, force: true })
+    await mkdir(SAVED, { recursive: true })
     await browser.switchToWindow('main')
     const name = `Copies ${workspaceId}`
     await call('create_workspace', { id: workspaceId, name })
@@ -132,7 +120,7 @@ describe('a copy for others in the built app', () => {
       slider.dispatchEvent(new Event('input', { bubbles: true }))
     }, heights[0])
     await $('button=Save web page').click()
-    const page = await saved('How it works.html')
+    const page = await savedCopy('How it works.html', PAGE_END)
 
     for (const shown of [
       'Price the basket',
@@ -162,7 +150,7 @@ describe('a copy for others in the built app', () => {
     await $(`.//label[contains(., "Markdown")]`).click()
     await $(`.//label[contains(., "The flow")]`).click()
     await $('button=Save Markdown').click()
-    const text = await saved('How it works.md')
+    const text = await savedCopy('How it works.md', 'The end.\n')
 
     expect(text).toMatch(/^# How it works\n\nRead the test first, \*\*please\*\*\./)
     expect(text).toMatch(/> \*\*Payments\*\*, as of \d+ \w+ \d{4}\n>/)
