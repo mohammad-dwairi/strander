@@ -188,13 +188,15 @@ describe('a canvas', () => {
     draw([])
     await show()
     await user.keyboard('{Meta>}n{/Meta}')
-    await user.click(screen.getByRole('menuitem', { name: 'New canvas' }))
-    await user.type(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' }), 'Sketch{Enter}')
+    await user.click(screen.getByRole('menuitem', { name: 'Canvas' }))
+    await user.type(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' }), 'Sketch')
+    await user.click(screen.getByRole('radio', { name: 'Plain' }))
+    await user.click(screen.getByRole('button', { name: 'Create canvas' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Sketch' })
     expect(kept.at(-1)!.details).toEqual({
       title: 'Sketch',
-      content: { kind: 'canvas', nodes: [], edges: [], background: 'dots' }
+      content: { kind: 'canvas', nodes: [], edges: [], background: 'plain' }
     })
     expect(screen.getByText(/Double-click anywhere/)).toBeDefined()
   })

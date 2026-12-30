@@ -110,7 +110,7 @@ export const recordResults = (
 export const iconOf = (what: FoundRecord['what']) => {
   switch (what.type) {
     case 'project':
-      return <Icon name="folder" />
+      return <Icon name="project" />
     case 'item':
       return <KindIcon kind={what.kind} />
     case 'tracker':

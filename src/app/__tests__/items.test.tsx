@@ -320,7 +320,7 @@ describe('the home of a project', () => {
 describe('a document', () => {
   it('should be created with a title, and be there to write at once', async () => {
     await show()
-    await create('New document')
+    await create('Document')
     await user.click(screen.getByRole('button', { name: 'Create document' }))
     expect(screen.getByText('Give the document a name.')).toBeTruthy()
 
@@ -337,10 +337,24 @@ describe('a document', () => {
     })
   })
 
+  it('should start with the template that is chosen, as ordinary text', async () => {
+    await show()
+    await create('Document')
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Empty' }).checked).toBe(true)
+    await user.click(screen.getByRole('radio', { name: 'Plan' }))
+    await expectAccessible(screen.getByRole('dialog'))
+
+    await user.type(field('Name'), 'Rollout{Enter}')
+
+    await screen.findByRole('textbox', { name: 'Text' })
+    const { content } = kept.at(-1)!.details
+    expect(content.kind === 'document' && content.text).toMatch(/^## Goal\n[^]*## Open questions/)
+  })
+
   it('should have the focus once it is created from the menu', async () => {
     await show('Under 400 ms')
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await user.click(screen.getByRole('menuitem', { name: 'New document' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Document' }))
     await user.type(field('Name'), 'Rollout{Enter}')
 
     const text = await screen.findByRole('textbox', { name: 'Text' })
@@ -717,7 +731,7 @@ describe('what a workspace has of its own', () => {
   it('should keep its documents apart from those of a project', async () => {
     await enter()
     expect(screen.queryByText('Raft in one page')).toBeNull()
-    await create('New document')
+    await create('Document')
     await user.type(field('Name'), 'Holidays{Enter}')
     await screen.findByRole('textbox', { name: 'Text' })
     await main().findByRole('heading', { level: 1, name: 'Holidays' })
@@ -741,7 +755,7 @@ describe('what a workspace has of its own', () => {
     kept = [goals, raft, own(3, 'scratch1')]
     await show()
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await user.click(screen.getByRole('menuitem', { name: 'New scratch' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Scratch' }))
     const text = await screen.findByRole('textbox', { name: 'Scratch' })
     await waitFor(() => expect(document.activeElement).toBe(text))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -769,7 +783,7 @@ describe('what a workspace has of its own', () => {
 
   it('should not keep a scratch that is left without a word', async () => {
     await enter()
-    await create('New scratch')
+    await create('Scratch')
     await screen.findByRole('textbox', { name: 'Scratch' })
     expect(scratches()).toHaveLength(1)
     // The tab that is open leads nowhere else.
@@ -805,7 +819,7 @@ describe('what a workspace has of its own', () => {
   it('should say why a scratch was not created, and try again', async () => {
     await enter()
     failures.create_item = 'item.too-many'
-    await create('New scratch')
+    await create('Scratch')
     await screen.findByRole('alert')
     failures = {}
 

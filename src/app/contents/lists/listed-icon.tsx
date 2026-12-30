@@ -8,5 +8,9 @@ interface ListedIconProps {
   readonly what: AllWhat
 }
 
-export const ListedIcon: FC<ListedIconProps> = ({ what }) =>
-  what === 'project' || what === 'item' ? <Icon name="folder" /> : <KindIcon kind={what} />
+export const ListedIcon: FC<ListedIconProps> = ({ what }) => {
+  if (what === 'item') {
+    return <Icon name="folder" />
+  }
+  return what === 'project' ? <Icon name="project" /> : <KindIcon kind={what} />
+}

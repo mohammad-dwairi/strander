@@ -4,8 +4,12 @@ import { Dialog as AriaDialog, Modal, ModalOverlay } from 'react-aria-components
 import type { Colour } from '@ipc/types/colour'
 import { Banner } from '../banner'
 import { Button, Buttons } from '../button'
+import type { IconName } from '../icon'
 import styles from './dialog.module.css'
 import { Head } from './head'
+
+/** What a sign is of, which gives it its colour. */
+export type SignOf = 'canvas' | 'tracker' | 'folder' | 'reminder'
 
 export interface DialogProps {
   readonly title: string
@@ -26,8 +30,12 @@ export interface DialogProps {
   readonly isAlert?: boolean
   /** For a long list, which needs the room, and `most` for one with a list of its groups beside it. */
   readonly isWide?: boolean | 'most'
+  /** The sign of what it makes, large and in its colour, before the title and the sentence. */
+  readonly sign?: { readonly icon: IconName; readonly of: SignOf }
   /** What it makes, drawn beside the task, which makes it wide. It says nothing that the task does not. */
   readonly picture?: ReactNode
+  /** The same, drawn above the task. */
+  readonly top?: ReactNode
   /** The colour of the project that it is about, where that is not the one on screen. */
   readonly colour?: Colour
   readonly kind?: 'primary' | 'danger'
@@ -57,7 +65,9 @@ export const Dialog: FC<DialogProps> = ({
   leave = 'Cancel',
   isAlert = false,
   isWide = false,
+  sign,
   picture,
+  top,
   colour,
   kind = 'primary',
   startsAtAction = false,
@@ -91,7 +101,12 @@ export const Dialog: FC<DialogProps> = ({
             </div>
           )}
           <div className={styles.task}>
-            <Head title={title} mark={mark} end={end} about={about} />
+            {top && (
+              <div aria-hidden className={styles.top}>
+                {top}
+              </div>
+            )}
+            <Head title={title} mark={mark} sign={sign} end={end} about={about} />
             <form onSubmit={submit} className={styles.form}>
               <div className={styles.body}>
                 {children}

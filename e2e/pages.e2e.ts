@@ -138,7 +138,7 @@ describe('a page of HTML in the built app', () => {
     mkdirSync('/tmp/strander-e2e-files', { recursive: true })
     writeFileSync('/tmp/strander-e2e-files/Price list.html', hostile(`http://127.0.0.1:${port}`))
     await $('button[aria-label="New"]').click()
-    await $('.//*[@role="menuitem"][contains(., "New page from HTML file")]').click()
+    await $('.//*[@role="menuitem"][contains(., "Page from HTML file")]').click()
 
     const frame = $('iframe[title="Price list"]')
     await frame.waitForDisplayed()

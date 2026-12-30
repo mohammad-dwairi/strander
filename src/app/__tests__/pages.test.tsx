@@ -283,7 +283,7 @@ describe('a page of HTML', () => {
       await user.click(screen.getByRole('button', { name: 'New' }))
       await user.click(
         await screen.findByRole('menuitem', {
-          name: 'New page from HTML file…'
+          name: 'Page from HTML file…'
         })
       )
     }

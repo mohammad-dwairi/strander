@@ -1,2 +1,2 @@
 export { afterFocusReturns } from './after-focus-returns'
-export { Dialog } from './dialog'
+export { Dialog, type DialogProps } from './dialog'

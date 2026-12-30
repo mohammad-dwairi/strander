@@ -19,8 +19,8 @@ interface TrayProps {
 
 const icons: Readonly<Record<PartId, IconName>> = {
   reminders: 'bell',
-  workspaces: 'folder',
-  projects: 'folder',
+  workspaces: 'workspace',
+  projects: 'project',
   needs: 'bell',
   continue: 'clock',
   activity: 'dots',

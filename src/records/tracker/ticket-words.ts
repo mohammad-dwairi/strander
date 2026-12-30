@@ -12,6 +12,15 @@ export const ticketWords: Record<TicketKind, string> = {
   subtask: 'Subtask'
 }
 
+/** What each is for, when a new one is asked for. */
+export const kindMeans: Record<TicketKind, string> = {
+  story: 'A story is something that a person can do once it is finished.',
+  task: 'A task is work that has to be done, and that nobody sees from outside.',
+  bug: 'A bug is something that does not work as it should.',
+  epic: 'An epic holds other items, and is done when they are.',
+  subtask: 'A subtask is a step of another item.'
+}
+
 /** The kinds that one of them can become another of. */
 export const workKinds = ['story', 'task', 'bug'] as const
 

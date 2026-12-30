@@ -17,6 +17,7 @@ import type { Reminder } from '@ipc/types/reminder'
 import type { WindowSought } from '@ipc/types/window-sought'
 import type { Workspace } from '@ipc/types/workspace'
 import type { WorkspaceChange } from '@ipc/types/workspace-change'
+import { menuName, menuNames } from './menu-names'
 
 const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
@@ -649,20 +650,19 @@ describe('the workspaces', () => {
     await goTo('Garden')
     await user.click(screen.getByRole('button', { name: 'New' }))
 
-    const group = (name: string) =>
-      within(screen.getByRole('group', { name }))
-        .getAllByRole('menuitem')
-        .map(({ textContent }) => textContent)
+    const group = (name: string) => within(screen.getByRole('group', { name })).getAllByRole('menuitem').map(menuName)
     expect(group('In Garden')).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New announcement'
+      'Document',
+      'Canvas',
+      'Tracker',
+      'Codebase…',
+      'Page from HTML file…',
+      'Folder',
+      'Announcement'
     ])
-    expect(group('In Home')).toEqual(['New scratch', 'New reminder'])
+    expect(group('In Home, only for you')).toEqual(['Scratch', 'Reminder'])
     await expectAccessible()
-    await user.click(screen.getByRole('menuitem', { name: /^New scratch/ }))
+    await user.click(screen.getByRole('menuitem', { name: /^Scratch/ }))
 
     // It is on screen there at once.
     await waitFor(() =>
@@ -675,8 +675,8 @@ describe('the workspaces', () => {
   it('should take a reminder for Home from anywhere, and leave the person where they are', async () => {
     await comeBackTo(acme)
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await user.click(screen.getByRole('menuitem', { name: 'New reminder' }))
-    expect(screen.getByText('It will be on Home.')).toBeTruthy()
+    await user.click(screen.getByRole('menuitem', { name: 'Reminder' }))
+    expect(screen.getByText(/Only you see it, on Home/)).toBeTruthy()
     expect(field('Time')).toBeTruthy()
     await expectAccessible()
     await user.type(field('What to think of'), ' Call the bank {Enter}')
@@ -689,6 +689,23 @@ describe('the workspaces', () => {
       })
     ])
     expect(title()).toBe('Acme')
+  })
+
+  it('should take a reminder for a day in the calendar', async () => {
+    await comeBackTo(acme)
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Reminder' }))
+    await user.type(field('What to think of'), 'Renew the certificate')
+    await user.click(screen.getByRole('radio', { name: 'Another day' }))
+    await expectAccessible()
+    await user.click(screen.getAllByRole('button', { name: 'Next' })[0])
+    await user.click(screen.getByRole('button', { name: /\b15\b/ }))
+    await user.click(screen.getByRole('button', { name: 'Set reminder' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(created).toEqual([
+      expect.objectContaining({ details: expect.objectContaining({ day: expect.stringMatching(/-15$/) }) })
+    ])
   })
 
   it('should say why the workspaces cannot be read, and try again', async () => {
@@ -1203,18 +1220,16 @@ describe('the projects that are open', () => {
 
     await user.keyboard('{Meta>}n{/Meta}')
 
-    expect(
-      within(screen.getByRole('menu', { name: 'New' }))
-        .getAllByRole('menuitem')
-        .map(({ textContent }) => textContent)
-    ).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New announcement',
-      'New scratch',
-      'New reminder'
+    expect(menuNames()).toEqual([
+      'Document',
+      'Canvas',
+      'Tracker',
+      'Codebase…',
+      'Page from HTML file…',
+      'Folder',
+      'Announcement',
+      'Scratch',
+      'Reminder'
     ])
   })
 })

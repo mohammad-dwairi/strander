@@ -51,7 +51,7 @@ describe('the home pages of the built app', () => {
     await project().click()
     await showContents()
     await $('section[aria-label=Contents] button[aria-label=New]').click()
-    await choose('New announcement')
+    await choose('Announcement')
     await $('[role=dialog] input').setValue('Code freeze')
     await $('[role=dialog] textarea').setValue('Only fixes until Monday.')
     await $('[role=dialog]').$('button=Post').click()

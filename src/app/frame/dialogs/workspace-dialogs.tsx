@@ -28,11 +28,7 @@ export const WorkspaceDialogs: FC = () => {
     case 'new-workspace':
       return <NewWorkspace onCreated={({ id }) => ways.enterHere(id)} onClose={close} />
     case 'new-reminder':
-      return (
-        records.personalId && (
-          <NewReminder personalId={records.personalId} now={now} isThere={workspace.isPersonal} onClose={close} />
-        )
-      )
+      return records.personalId && <NewReminder personalId={records.personalId} now={now} onClose={close} />
     case 'keymap':
       return <KeymapDialog onClose={close} />
     case 'ai-access':

@@ -63,7 +63,7 @@ describe('the notifications of the built app', () => {
       await contents.click()
     }
     await $('section[aria-label=Home] button[aria-label=New]').click()
-    await choose('New reminder')
+    await choose('Reminder')
     const dialog = $('[role=dialog]')
     await dialog.waitForDisplayed()
     const says = (words: string) => expect(dialog).toHaveText(expect.stringContaining(words))

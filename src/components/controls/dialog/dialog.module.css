@@ -46,11 +46,64 @@
   background: color-mix(in srgb, var(--accent) 7%, var(--bg-board));
 }
 
+.top {
+  position: relative;
+  flex: none;
+  height: 156px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 12px 12px 0 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-board));
+}
+
 /* The task needs the room more than its picture does. */
 @media (width < 640px) {
   .picture {
     display: none;
   }
+}
+
+@media (height < 560px) {
+  .top {
+    display: none;
+  }
+}
+
+/* The sign stands beside the title and the sentence. */
+[data-signed] {
+  position: relative;
+  min-height: 62px;
+  padding-left: 54px;
+}
+
+.sign {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentcolor 15%, var(--bg-raised));
+  color: var(--accent);
+}
+
+.sign > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sign[data-of='canvas'] {
+  color: var(--kind-canvas);
+}
+
+.sign[data-of='tracker'] {
+  color: var(--kind-tracker);
+}
+
+.sign[data-of='reminder'] {
+  color: var(--waiting);
 }
 
 .head {
@@ -62,7 +115,7 @@
 
 /* Words belong to the title, and a field stands apart from it. */
 .head:has(+ .about),
-.head:has(+ .form > .body > p:first-child) {
+div:has(+ .form > .body > p:first-child) > .head {
   padding-bottom: 4px;
 }
 

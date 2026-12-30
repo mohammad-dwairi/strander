@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react'
 import type { FolderTask } from '@app/contents'
 import type { SearchKind } from '@features/search'
 import type { Folder } from '@ipc/types/folder'
-import type { projectKinds } from '@records/item'
 
 export type OpenDialog =
   | 'rename-workspace'
@@ -12,7 +11,8 @@ export type OpenDialog =
   | 'new-project'
   | 'new-announcement'
   | 'project-settings'
-  | `new-${(typeof projectKinds)[number]}`
+  | 'new-document'
+  | 'new-canvas'
   | 'rename-item'
   | 'delete-item'
   | 'link-codebase'

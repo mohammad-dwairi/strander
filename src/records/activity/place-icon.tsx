@@ -19,13 +19,13 @@ export const PlaceIcon: FC<PlaceIconProps> = ({ place }) => {
     case 'tracker':
       return <TrackerIcon />
     case 'reminder':
-      return <Icon name="clock" />
+      return <Icon name="bell" />
     case 'pull-request':
       return <Icon name="pull-request" />
     case 'announcement':
       return <Icon name="announcement" />
     case 'workspace':
-      return <Icon name="home" />
+      return <Icon name="workspace" />
     default:
       return <Icon name="folder" />
   }

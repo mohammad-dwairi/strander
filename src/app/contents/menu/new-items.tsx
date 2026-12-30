@@ -14,27 +14,39 @@ interface CreateItemsProps {
   readonly on: ContentsActions
 }
 
-const newItem = (kind: ItemKind, name: string, { blocked, on, folder }: CreateItemsProps) => (
+const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
+
+/** What each is, for the menu that has all that can be created. */
+const kindAbout: Record<ItemKind, string> = {
+  document: 'Text, tables and diagrams',
+  canvas: 'Cards, shapes and lines',
+  page: 'Shown as it is',
+  scratch: 'A quick note'
+}
+
+const newItem = (kind: ItemKind, { blocked, on, folder }: CreateItemsProps, isTold: boolean) => (
   <MenuItem
     icon={<KindIcon kind={kind} />}
-    name={name}
+    name={capital(newWords(kind))}
+    about={isTold ? kindAbout[kind] : undefined}
     isDisabled={blocked.includes(kind)}
     onAction={() => on.onCreate(kind, folder)}
   />
 )
 
-/** What can be created there, as items of a menu. `isWhole` gives each its whole name: "New document", and not "Document". */
-export const newItems = (props: CreateItemsProps, isWhole = false): ReactNode => {
+/** What can be created there, as items of a menu. `isTold` says of each what it is, and `more` stands before the folder. */
+export const newItems = (props: CreateItemsProps, isTold = false, more?: ReactNode): ReactNode => {
   const { folder, folders, on } = props
-  const name = (one: string) => (isWhole ? `New ${one}` : one[0].toUpperCase() + one.slice(1))
   return (
     <>
-      {newItem('document', name(newWords('document')), props)}
-      {newItem('canvas', name(newWords('canvas')), props)}
-      {newItem('page', name(newWords('page')), props)}
+      {newItem('document', props, isTold)}
+      {newItem('canvas', props, isTold)}
+      {more}
+      {newItem('page', props, isTold)}
       <MenuItem
         icon={<Icon name="folder-plus" />}
-        name={name('folder')}
+        name="Folder"
+        about={isTold ? 'Keeps things together' : undefined}
         isDisabled={!folders}
         onAction={() => on.onTask({ do: 'create', parentId: folder?.id })}
       />
@@ -43,5 +55,4 @@ export const newItems = (props: CreateItemsProps, isWhole = false): ReactNode =>
 }
 
 /** A new scratch goes to the others in Personal, whatever is open. */
-export const newScratch = (props: CreateItemsProps) =>
-  newItem('scratch', 'New scratch', { ...props, folder: undefined })
+export const newScratch = (props: CreateItemsProps) => newItem('scratch', { ...props, folder: undefined }, true)

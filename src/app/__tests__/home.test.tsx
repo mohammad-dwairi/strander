@@ -25,6 +25,7 @@ import type { ReminderChange } from '@ipc/types/reminder-change'
 import type { ReminderDeletion } from '@ipc/types/reminder-deletion'
 import type { WindowNews } from '@ipc/types/window-news'
 import type { Workspace } from '@ipc/types/workspace'
+import { menuNames } from './menu-names'
 
 /** A Wednesday. */
 const NOW = new Date(2027, 0, 13, 9, 30)
@@ -394,14 +395,7 @@ describe('Home', () => {
 
     await user.keyboard('{Meta>}n{/Meta}')
 
-    expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New scratch',
-      'New reminder'
-    ])
+    expect(menuNames()).toEqual(['Document', 'Canvas', 'Page from HTML file…', 'Folder', 'Scratch', 'Reminder'])
   })
 
   it('should show the contents for what ⌘N offers, when they are hidden', async () => {
@@ -409,7 +403,7 @@ describe('Home', () => {
     await user.click(screen.getByRole('button', { name: 'Hide contents' }))
 
     await user.keyboard('{Meta>}n{/Meta}')
-    await choose('New document')
+    await choose('Document')
 
     expect(screen.getByRole('dialog', { name: 'New document' })).toBeTruthy()
     await user.keyboard('{Escape}')
@@ -582,7 +576,7 @@ describe('the announcements', () => {
   const all = async () => within(await main().findByRole('region', { name: 'Announcements' }))
   const post = async (title: string) => {
     await user.keyboard('{Meta>}n{/Meta}')
-    await choose('New announcement')
+    await choose('Announcement')
     const dialog = within(screen.getByRole('dialog', { name: 'New announcement' }))
     if (title) {
       await user.type(dialog.getByLabelText('Title'), title)

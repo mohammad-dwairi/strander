@@ -53,7 +53,7 @@ export const ProjectMenu: FC<ProjectMenuProps> = ({
       {count > 0 && <MenuSection title="Open projects">{hidden.map(row)}</MenuSection>}
       {recent.length > 0 && <MenuSection title="Recent projects">{recent.map(row)}</MenuSection>}
       {count + recent.length > 0 && <MenuLine />}
-      <MenuItem icon={<Icon name="folder" />} name="All projects" onAction={onShowAll} />
+      <MenuItem icon={<Icon name="project" />} name="All projects" onAction={onShowAll} />
       {project && <MenuItem icon={<Icon name="open" />} name="Open project in new window" onAction={onOpenWindow} />}
       {project && (
         <MenuItem icon={<Icon name="close" />} name="Close project" keysOf="closeProject" onAction={onCloseProject} />

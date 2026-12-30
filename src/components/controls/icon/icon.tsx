@@ -2,6 +2,10 @@ import type { FC } from 'react'
 /** Each icon's paths, in a square of 16, drawn as lines. */
 const paths = {
   home: 'M2.5 7.5L8 2.8l5.5 4.7v5.7H9.7V9.5H6.3v3.7H2.5z',
+  // The strands of projects, which come in from the right.
+  workspace: 'M2.5 13.5V6a3.5 3.5 0 0 1 3.5-3.5h7.5M6 13.5V9a3 3 0 0 1 3-3h4.5M9.5 13.5v-2a2 2 0 0 1 2-2h2',
+  // A card with a strand.
+  project: 'M3.5 3h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5.5 5.7v4.6M8 6.6h3M8 9.4h2',
   folder: 'M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.7H13a1 1 0 0 1 1 1v5.8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z',
   'folder-plus': 'M8.5 12.5H3a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3.2l1.5 1.7H13a1 1 0 0 1 1 1V8M11.8 10v4M9.8 12h4',
   move: 'M7 12.5H3a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3.2l1.5 1.7H13a1 1 0 0 1 1 1V8M9 12h5M12 10l2 2-2 2',

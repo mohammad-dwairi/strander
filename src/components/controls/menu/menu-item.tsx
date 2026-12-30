@@ -23,6 +23,8 @@ export interface MenuItemProps extends Pick<AriaMenuItemProps, 'id' | 'isDisable
   readonly fixedKeys?: string
   /** What else tells it from the others, such as the date of a day. */
   readonly detail?: string
+  /** What it is, in a few words, where a menu has things that a person may not know. */
+  readonly about?: string
 }
 
 export const MenuItem: FC<MenuItemProps> = ({
@@ -33,6 +35,7 @@ export const MenuItem: FC<MenuItemProps> = ({
   keysOf,
   fixedKeys,
   detail,
+  about,
   ...props
 }) => {
   const keys = useShownKeys(keysOf) ?? fixedKeys
@@ -42,6 +45,11 @@ export const MenuItem: FC<MenuItemProps> = ({
       <Text slot="label" className={styles.name}>
         {name}
       </Text>
+      {about && (
+        <Text slot="description" className={styles.about}>
+          {about}
+        </Text>
+      )}
       {isCurrent && (
         <span className={styles.end}>
           <Icon name="check" />

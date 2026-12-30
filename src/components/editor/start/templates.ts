@@ -3,6 +3,7 @@ import { type Command, TextSelection } from 'prosemirror-state'
 
 import { nodes, schema, taskAttrs } from '../schema'
 import { tableOf } from '../table'
+import { createWriter } from '../text'
 
 export interface Template {
   readonly name: string
@@ -96,6 +97,9 @@ export const templates: readonly Template[] = [
     })
   }
 ]
+
+/** What a template says, as it is kept. */
+export const textOf = ({ make }: Template) => createWriter(new Map())(nodes.doc.create(null, [...make().blocks]))
 
 /** Puts a template in the place of a text without words. A question in it is selected, to be written over. */
 export const startWith =
