@@ -325,11 +325,11 @@ describe('the search in everything', () => {
   it('should say that nothing was found, and what failed', async () => {
     await start()
     await user.keyboard(`${twice}nothing`)
-    await dialog().findByText('Nothing has that.')
+    await dialog().findByText(/^Nothing in .+ has “nothing”$/)
     failure = { kind: 'internal', code: 'internal', message: '' }
     await user.keyboard('s')
     await dialog().findByRole('alert')
-    expect(dialog().queryByText('Nothing has that.')).toBeNull()
+    expect(dialog().queryByText(/^Nothing in/)).toBeNull()
     failure = undefined
     await user.click(dialog().getByRole('button', { name: 'Try again' }))
     await group('Projects')

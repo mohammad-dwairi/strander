@@ -122,7 +122,7 @@
 
 .gone {
   display: flex;
-  color: var(--text-muted);
+  color: var(--text-danger);
 }
 
 .waiting {
@@ -228,7 +228,7 @@
 
 .tickets .key {
   font-variant-numeric: normal;
-  min-width: 2.9231em;
+  min-width: 3.3846em;
   margin: 0;
 }
 
@@ -312,7 +312,8 @@
 /* From one side of the box to the other. */
 .code {
   display: flex;
-  margin: 0 -1.0769em;
+  /* The line around the box stays in sight. */
+  margin: 0 calc(1px - 1.0769em) 1px;
   padding: 0 0 0.6154em;
   border-radius: 0 0 0.6923em 0.6923em;
   background: var(--code-ground);
@@ -328,10 +329,10 @@
 }
 
 .part > .code:last-child {
-  margin-bottom: 0;
+  margin-bottom: 1px;
 }
 
 /* The colours of Strander are made for the ground of the box too. Those of others keep their own. */
 :global([data-code='strander']) .code {
-  background: transparent;
+  --code-ground: var(--bg-raised);
 }

@@ -15,6 +15,24 @@
   border-radius: 12px;
 }
 
+.nothing[data-page] {
+  --outline-gap: 16px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  align-items: center;
+  gap: 20px;
+  padding: 0;
+}
+
+.nothing[data-page] > .outline {
+  margin: 0;
+}
+
+.nothing[data-page] .action > button {
+  flex: none;
+}
+
 .done {
   display: flex;
   margin: 18px 0 10px;
@@ -49,8 +67,19 @@
   flex: 1;
 }
 
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row[data-inside] {
+  padding-left: 20px;
+}
+
 .bar {
   display: block;
+  flex: none;
   width: var(--bar-width);
   height: var(--bar-height);
   border-radius: 3px;

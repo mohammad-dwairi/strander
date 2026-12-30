@@ -13,7 +13,7 @@ import {
 } from '@codemirror/view'
 
 import { plainKeys } from '../keys'
-import { shownCode } from '../look'
+import { shownCode, signOf } from '../look'
 import { besideLines, hearBesideLines } from './beside-lines'
 import { besideOf, type BothViews, writable } from './both-views'
 import { compared } from './change-marks'
@@ -58,6 +58,14 @@ const tell = (both: BothViews, update: ViewUpdate) => {
   }
 }
 
+/** The arrow beside lines that can be folded, or are. */
+const foldSign = (isOpen: boolean) => {
+  const place = document.createElement('span')
+  place.title = isOpen ? 'Fold line' : 'Unfold line'
+  place.append(signOf(isOpen ? 'M4.5 6.5L8 10l3.5-3.5' : 'M6.5 4.5L10 8l-3.5 3.5', 12))
+  return place
+}
+
 /** A view of the text. `steps` is what can be undone in it. */
 export const createView = (both: BothViews, doc: string | Text, steps: Extension) => {
   const { name, text, canWrite, onSelect } = both.props
@@ -69,7 +77,7 @@ export const createView = (both: BothViews, doc: string | Text, steps: Extension
       look.extensions,
       both.blame.extension,
       marks,
-      foldGutter(),
+      foldGutter({ markerDOM: foldSign }),
       highlightActiveLineGutter(),
       highlightActiveLine(),
       steps,

@@ -24,7 +24,7 @@ fn should_let_the_page_turn_ai_access_on_and_allow_nobody_who_did_not_ask() {
 
     assert_eq!(on["isOn"], true);
     assert_eq!(
-        on["helper"]["path"],
+        on["commands"]["other"],
         "/Applications/Strander.app/Contents/MacOS/strander-mcp"
     );
     let decided = json!({"app": "Claude Code", "isAllowed": true, "usesPersonal": true});

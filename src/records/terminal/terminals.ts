@@ -4,6 +4,8 @@ import { moved } from '@components/controls'
 import { createListeners } from '@components/listeners'
 import { createScreen } from '@components/terminal'
 import type { CommandError } from '@ipc/types/command-error'
+import type { TerminalStart } from '@ipc/types/terminal-start'
+import { watchAdding } from './adding'
 import { connect } from './connect'
 import { freeName } from './free-name'
 import { closeTerminal } from './queries'
@@ -11,7 +13,7 @@ import type { Start, Terminals, TerminalsState } from './terminals-state'
 
 export const createTerminals = (): Terminals => {
   const { subscribe, tell } = createListeners()
-  let state: TerminalsState = { isShown: false, list: [], byUse: [] }
+  let state: TerminalsState = { isShown: false, list: [], byUse: [], added: [] }
   /** What had the focus before the terminals. */
   let before: Element | null = null
   let start: Start | undefined
@@ -58,22 +60,41 @@ export const createTerminals = (): Terminals => {
     before = null
   }
 
-  const open = () => {
+  const openIn = (begin: TerminalStart, called: string, onBytes?: (bytes: Uint8Array) => void) => {
     const id = newId()
     const screen = createScreen(
-      connect(id, start?.codebase, {
-        onBytes: (bytes) => screen.write(bytes),
+      connect(id, begin, {
+        onBytes: (bytes) => {
+          onBytes?.(bytes)
+          return screen.write(bytes)
+        },
         onEnd: (error) => drop(id, id === state.currentId && screen.hasFocus(), error),
         isOpen: () => isOpen(id)
       })
     )
     screen.focus()
-    const name = freeName(start?.name ?? 'Local', state.list)
+    const name = freeName(called, state.list)
     set({
       isShown: true,
       list: [...state.list, { id, name, screen }],
       currentId: id,
       error: undefined
+    })
+  }
+
+  const open = () =>
+    start ? openIn({ in: 'codebase', codebase: start.codebase }, start.name) : openIn({ in: 'home' }, 'Local')
+
+  /** Nothing that the page holds is typed: the core knows the command. */
+  const addTo: Terminals['addTo'] = (app, name) => {
+    if (!hasFocus()) {
+      before = document.activeElement
+    }
+    const isAdded = watchAdding()
+    openIn({ in: 'adding', app }, `Add to ${name}`, (bytes) => {
+      if (!state.added.includes(app) && isAdded(bytes)) {
+        set({ added: [...state.added, app] })
+      }
     })
   }
 
@@ -107,6 +128,7 @@ export const createTerminals = (): Terminals => {
     },
     hasFocus,
     open,
+    addTo,
     startIn: (next) => {
       start = next
     },

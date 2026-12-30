@@ -511,7 +511,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "open_terminal",
-        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24, "codebase": null}"#,
+        valid_args: r#"{"id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ef0", "columns": 80, "rows": 24, "start": {"in": "home"}}"#,
         fails_with: None,
     },
     Command {

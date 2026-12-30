@@ -81,17 +81,11 @@
 /* In the middle of the room below the rows of Strander's own. */
 .nothing {
   position: absolute;
-  inset: 24px 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: var(--text-muted);
+  inset: 34px 0 auto;
   pointer-events: none;
 }
 
-.nothing > button {
+.nothing button {
   pointer-events: auto;
 }
 

@@ -20,7 +20,7 @@ mod open;
 mod sessions;
 pub mod wire;
 
-pub use access::{AllowedApp, Helper, WaitingApp};
+pub use access::{AllowedApp, AppCommands, Helper, KnownApp, WaitingApp};
 pub use agents::{AccessError, Agents, AgentsState};
 pub use claims::Claim;
 pub use open::{OpenFile, OpenNow};

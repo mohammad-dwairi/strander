@@ -31,9 +31,14 @@ export const FoundNothing: FC<FoundNothingProps> = ({ groups, isSettled, count, 
     groups.length > 0 &&
     isSettled &&
     count === 0 && (
-      <p className={styles.nothing}>
-        {groups.some(({ isCut }) => isCut) ? `${nothing} Only the first 500,000 files were looked through.` : nothing}
-      </p>
+      <div className={styles.nothing}>
+        <p>{nothing}</p>
+        <p>
+          {groups.some(({ isCut }) => isCut)
+            ? 'Only the first 500,000 files were looked through.'
+            : 'Try fewer letters, or another word.'}
+        </p>
+      </div>
     )
   )
 }

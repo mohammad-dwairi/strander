@@ -30,7 +30,7 @@
   height: 38px;
   padding: 0 14px 0 37px;
   border: 0;
-  border-bottom: 1px solid var(--line-control);
+  border-bottom: 1px solid var(--line-soft);
   outline: none;
   background: transparent;
   color: var(--text-strong);

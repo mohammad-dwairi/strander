@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Button } from '@components/controls'
-import { Outline, OutlineBar } from '@components/nothing'
+import { Outline, OutlineBar, OutlineRow } from '@components/nothing'
 import styles from './first-item.module.css'
 
 export interface FirstItemProps {
@@ -20,12 +20,7 @@ const card = (
   </>
 )
 
-const rows = ['52%', '38%', '60%'].map((width) => (
-  <span key={width} className={styles.row}>
-    <OutlineBar width="12px" height={12} />
-    <OutlineBar width={width} />
-  </span>
-))
+const rows = ['52%', '38%', '60%'].map((width) => <OutlineRow key={width} width={width} />)
 
 /** What stands in a tracker without an item, where its first one goes. */
 export const FirstItem: FC<FirstItemProps> = ({ of, words, onAdd }) => (

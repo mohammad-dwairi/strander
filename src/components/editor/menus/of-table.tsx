@@ -63,8 +63,8 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
   const run = (command: Command) => {
     command(view.state, view.dispatch)
   }
-  const item = (name: string, icon: IconName, command: Command) => (
-    <MenuItem key={name} icon={<Icon name={icon} />} name={name} onAction={() => run(command)} />
+  const item = (name: string, icon: IconName, command: Command, isDanger?: boolean) => (
+    <MenuItem isDanger={isDanger} key={name} icon={<Icon name={icon} />} name={name} onAction={() => run(command)} />
   )
   return (
     <div ref={corner} data-text-menu className={styles.corner}>
@@ -87,8 +87,8 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
         {column > 0 && item('Move column left', 'left', moveColumn(-1))}
         {column < width - 1 && item('Move column right', 'right', moveColumn(1))}
         <MenuLine />
-        {row > 0 && item('Delete row', 'trash', removeRow)}
-        {width > 1 && item('Delete column', 'trash', removeColumn)}
+        {row > 0 && item('Delete row', 'trash', removeRow, true)}
+        {width > 1 && item('Delete column', 'trash', removeColumn, true)}
         <MenuItem
           isDanger
           icon={<Icon name="trash" />}

@@ -24,16 +24,6 @@
   padding: 12px;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.row > * {
-  flex: none;
-}
-
 .about {
   display: flex;
   flex-direction: column;

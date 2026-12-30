@@ -116,7 +116,8 @@ fn should_give_each_window_terminals_of_its_own() {
     let app = app(folder.path());
     let first = open(&app);
     let second = open_beside(&app, &first, "window-2");
-    let args = json!({ "args": { "id": TERMINAL, "columns": 80, "rows": 24, "codebase": null } });
+    let args =
+        json!({ "args": { "id": TERMINAL, "columns": 80, "rows": 24, "start": { "in": "home" } } });
     call(&second, "open_terminal", args).unwrap();
     let resize = || {
         let args = json!({ "args": { "id": TERMINAL, "columns": 90, "rows": 24 } });

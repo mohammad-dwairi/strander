@@ -35,6 +35,10 @@
   flex: none;
 }
 
+.item:not([data-danger]) > svg {
+  color: var(--text-muted);
+}
+
 /* What is open, or the keys of the item. */
 .end {
   display: flex;

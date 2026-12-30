@@ -26,7 +26,9 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - The core alone decides what a terminal starts, and where. No command takes a program, a folder or a variable: a page can only
   name a codebase that the person linked. A terminal
   opens only when the person asks for one, never from a text, a link or a launch, and nothing but the keys and the
-  clipboard of the person types into it, beside the answers that a program asks its terminal for. A page that is loaded again ends the terminals of the one before.
+  clipboard of the person types into it, beside the answers that a program asks its terminal for and the one line below. A page that is loaded again ends the terminals of the one before.
+- A press on “Add in terminal” opens one that runs one command, which adds Strander to Claude Code or Codex. The core holds the whole line. The page says which of the
+  two, and no text, launch or AI app can start it. No other command is ever run for the person.
 - What a program writes in a terminal is drawn as text. It cannot reach the clipboard, name the window or open a link. What
   is pasted loses every sign that acts on a terminal, so it cannot end its own paste and run.
 - What is typed in a terminal and what it answers never gets into the log.

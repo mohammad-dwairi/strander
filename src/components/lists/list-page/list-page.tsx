@@ -30,8 +30,9 @@ export interface ListPageProps {
   readonly isTall?: boolean
   /** What the search looks through, such as "Find by name". */
   readonly find: string
-  /** What is said when there is no row at all, and when no row has what is typed. */
-  readonly empty: string
+  /** What stands there when there is no row at all, with the way to begin. */
+  readonly empty: ReactNode
+  /** What is said when no row has what is typed. */
   readonly noMatch: string
   /** Adds a row to the list. */
   readonly action: ReactNode
@@ -76,10 +77,10 @@ export const ListPage: FC<ListPageProps> = ({ title, rows, isTall = false, find,
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>{title}</h1>
-        {action}
+        {rows.length > 0 && action}
       </header>
       {rows.length === 0 ? (
-        <p className={styles.nothing}>{empty}</p>
+        empty
       ) : (
         <Autocomplete
           filter={contains}

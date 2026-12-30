@@ -1,6 +1,7 @@
 import type { Screen } from '@components/terminal'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CommandError } from '@ipc/types/command-error'
+import type { KnownApp } from '@ipc/types/known-app'
 
 export interface OpenTerminal {
   readonly id: string
@@ -16,6 +17,8 @@ export interface TerminalsState {
   readonly byUse: readonly string[]
   /** The one on screen. */
   readonly currentId?: string
+  /** The apps that said in a terminal that they have Strander. */
+  readonly added: readonly KnownApp[]
   /** Why the last one did not open, or broke off. */
   readonly error?: CommandError
 }
@@ -36,6 +39,8 @@ export interface Terminals {
   readonly hasFocus: () => boolean
   /** Opens another one. */
   readonly open: () => void
+  /** Opens one in the home folder that adds Strander to an app, whose name the person knows. */
+  readonly addTo: (app: KnownApp, name: string) => void
   /** Says which codebase the next ones start in. Without one it is the home folder. */
   readonly startIn: (start?: Start) => void
   readonly select: (id: string) => void

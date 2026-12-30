@@ -77,6 +77,7 @@ describe('an AI app that uses the built app', () => {
     await $('button=Done').click()
     await show('AI apps')
     await $("section[aria-label='AI apps']").$('button=Claude Code').click()
+    await $('button=Show command').click()
     await expect($('code')).toHaveText(expect.stringMatching(/^claude mcp add .* strander[a-z-]*-e2e -- /))
     await picture('connect')
 

@@ -14,7 +14,7 @@ use tokio::sync::{Mutex, OnceCell};
 use tokio::time::timeout;
 use ts_rs::TS;
 
-use crate::access::{AllowedApp, COVERS, Helper, WaitingApp, is_of};
+use crate::access::{AllowedApp, AppCommands, COVERS, Helper, KnownApp, WaitingApp, is_of};
 use crate::apps::Apps;
 use crate::claims::Claim;
 use crate::door::Door;
@@ -45,7 +45,8 @@ pub struct AgentsState {
     /// Changes when an app changed something in the records.
     pub changes: u32,
     pub is_on: bool,
-    pub helper: Helper,
+    /// What connects an app.
+    pub commands: AppCommands,
     pub allowed: Vec<AllowedApp>,
     /// The apps that want to use Strander, for the person to decide.
     pub waiting: Vec<WaitingApp>,
@@ -72,6 +73,12 @@ impl Agents {
             is_started: OnceCell::new(),
             changing: Mutex::new(None),
         }))
+    }
+
+    /// The whole line that adds Strander to an app, for the terminal in which the person asked for it.
+    #[must_use]
+    pub fn command_for(&self, app: KnownApp) -> String {
+        self.0.apps.helper().command_for(app)
     }
 
     /// Reads what the person allowed, and lets apps connect if they said so. Everything else here does that first.
@@ -285,7 +292,7 @@ impl Agents {
             version,
             changes: state.changes,
             is_on: state.access.is_on,
-            helper: self.0.apps.helper().clone(),
+            commands: self.0.apps.helper().commands(),
             allowed: state.access.allowed.clone(),
             waiting,
             agents,

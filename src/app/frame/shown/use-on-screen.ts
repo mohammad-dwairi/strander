@@ -94,6 +94,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     onShow: (isShown) => panels.showActivity(isOwnHome, isShown),
     areAppsShown: atRight === 'apps',
     onShowApps: panels.showApps,
+    terminals,
     onAccess: () => asks.setDialog('ai-access'),
     onOpen: onOpenElsewhere
   })

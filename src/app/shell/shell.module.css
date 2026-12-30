@@ -17,6 +17,11 @@
   padding-left: 6px;
 }
 
+/* There is no bar with the status below it either. */
+.barless + .middle {
+  padding-bottom: 5px;
+}
+
 /* Where the bar of the window is, while it cannot be drawn. */
 .barless {
   flex: none;
@@ -24,6 +29,7 @@
 }
 
 .panel {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -31,7 +37,17 @@
   overflow: hidden;
   border-radius: 9px;
   background: var(--bg-panel);
+}
+
+/* Over what is in it, which has a ground of its own that would hide the line. */
+.panel::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
   box-shadow: var(--edge-panel);
+  content: '';
+  pointer-events: none;
 }
 
 .content {

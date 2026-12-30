@@ -35,7 +35,6 @@
 .head {
   display: flex;
   align-items: center;
-  min-height: 28px;
   padding: 14px 2px 4px 8px;
 }
 
