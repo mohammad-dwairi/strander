@@ -14,11 +14,11 @@
 }
 
 .body {
-  fill: var(--tint, var(--bg-raised));
+  fill: var(--tint, var(--bg-card));
 }
 
 :global([data-selected]) > .outline .body {
-  stroke-width: 3px;
+  stroke-width: 2.5px;
 }
 
 .marks {
@@ -59,7 +59,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  color: var(--text-default);
+  color: var(--text-strong);
+  line-height: 19px;
 }
 
 .name {
@@ -115,7 +116,7 @@
 .head {
   padding: 8px 14px;
   background: color-mix(in srgb, var(--ink, var(--text-muted)) 14%, transparent);
-  border-radius: 6px 6px 0 0;
+  border-radius: 9px 9px 0 0;
   text-align: center;
 }
 
@@ -138,6 +139,7 @@
 
 .row {
   overflow: hidden;
+  color: var(--text-default);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

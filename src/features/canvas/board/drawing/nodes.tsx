@@ -23,7 +23,7 @@ export const Nodes: FC = () => {
         item={itemOf(node)}
         place={place}
         writings={writings}
-        isFresh={fresh.has(node.id)}
+        changedBy={fresh.get(node.id)}
         isSelected={selected.has(node.id)}
         isAlone={selected.size === 1 && selected.has(node.id)}
         isDrawn={view.scale >= READABLE && isSeen(node)}

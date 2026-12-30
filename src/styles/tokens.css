@@ -13,6 +13,8 @@
   --bg-field: #171a21;
   --bg-tab: #272c3a;
   --bg-card: #20242e;
+  /* A canvas lies lower than the panels, so that what is on it stands out. */
+  --bg-board: #111319;
   --bg-row-hover: #1f232d;
   --bg-row-selected: #2b3052;
   --bg-frame-hover: #3a3e49;
@@ -239,6 +241,7 @@
   --bg-field: #fdfdff;
   --bg-tab: #eceffa;
   --bg-card: #ffffff;
+  --bg-board: #eef0f7;
   --bg-row-hover: #f0f2f9;
   --bg-row-selected: #dfe2fb;
   --bg-frame-hover: #d5d9e3;

@@ -22,8 +22,8 @@ export interface CardProps {
   }
   readonly writings: Writings
   readonly isSelected: boolean
-  /** Whether an AI app at work has just added or changed it. */
-  readonly isFresh: boolean
+  /** The app at work that has just added or changed it, and when. */
+  readonly changedBy?: string
   /** Whether nothing else is selected, so that the wheel scrolls its text. */
   readonly isAlone: boolean
   /** Whether what it says is drawn, which only a card in sight and near enough needs. */
@@ -35,7 +35,7 @@ export interface CardProps {
 
 /** A card or a group on the board. The board hears every press on it, and tells it what to show. */
 export const Card = memo(
-  ({ node, level, item, place, writings, isSelected, isFresh, isAlone, isDrawn, target, editing }: CardProps) => {
+  ({ node, level, item, place, writings, isSelected, changedBy, isAlone, isDrawn, target, editing }: CardProps) => {
     const { id, type, x, y, width, height, colour } = node
     const isGrowing = editing !== undefined && (type === 'text' || type === 'page')
     return (
@@ -47,7 +47,8 @@ export const Card = memo(
         data-type={type}
         data-colour={colour ?? undefined}
         data-selected={isSelected || undefined}
-        data-agent={isFresh || undefined}
+        data-agent={changedBy !== undefined || undefined}
+        data-landing={target !== undefined || undefined}
         data-editing={editing !== undefined || undefined}
         className={styles.node}
         style={{
@@ -67,6 +68,7 @@ export const Card = memo(
           isDrawn={isDrawn}
           editing={editing}
         />
+        {changedBy && !editing && <span className={styles.agent}>{changedBy}</span>}
         {!editing && <Handles target={target} />}
       </div>
     )

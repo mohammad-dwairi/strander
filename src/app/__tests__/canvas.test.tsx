@@ -445,8 +445,13 @@ describe('what is chosen on a canvas', () => {
     await show()
     chooseBoth()
     await user.click(screen.getByRole('button', { name: 'Color' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Green' }))
+    await user.click(await screen.findByRole('option', { name: 'Green' }))
     await waitFor(() => expect(now().nodes.map(({ colour }) => colour)).toEqual(['green', 'green']))
+    // One press is enough: the row is gone, and what is chosen stays so.
+    expect(screen.queryByRole('listbox', { name: 'Colors' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Color' }))
+    expect(await screen.findByRole('option', { name: 'Green', selected: true })).toBeDefined()
+    await user.keyboard('{Escape}')
 
     await user.click(screen.getByRole('button', { name: 'Group' }))
     await user.type(await screen.findByRole('textbox', { name: 'Name of the group' }), 'Today{Enter}')
@@ -481,7 +486,7 @@ describe('a diagram on a canvas', () => {
     draw([])
     await show()
     await user.click(screen.getByRole('button', { name: 'Add a shape' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Diagram from text…' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Diagram from text' }))
     const field = await screen.findByRole('textbox', { name: 'Mermaid' })
     await user.click(field)
     await user.paste('flowchart TD\n  a[Basket] --> ')
@@ -658,6 +663,21 @@ describe('a page on a canvas', () => {
     )
     expect(board().querySelector('a, img, script, iframe, form, meta, style')).toBeNull()
     expect('hostile' in window).toBe(false)
+  })
+})
+
+describe('the view of a canvas', () => {
+  it('should say how large it is, and go back to its own size', async () => {
+    draw([card(20, 0, 'One')])
+    await show()
+    const view = within(screen.getByRole('toolbar', { name: 'View' }))
+    await user.click(view.getByRole('button', { name: 'Zoom in' }))
+    const level = view.getByRole('button', { name: 'Reset zoom, now 125%' })
+    expect(level.textContent).toBe('125%')
+
+    await user.click(level)
+
+    expect(view.getByText('100%')).toBeDefined()
   })
 })
 

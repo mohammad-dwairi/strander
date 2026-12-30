@@ -3,6 +3,7 @@ import type { PressEvent } from 'react-aria-components'
 
 import { IconButton } from '@components/controls'
 import styles from './controls.module.css'
+import { ZoomLevel } from './zoom-level'
 
 export interface ViewControlsProps {
   readonly scale: number
@@ -38,27 +39,20 @@ export const ViewControls: FC<ViewControlsProps> = ({
     }
   return (
     <div className={styles.view}>
-      <div role="toolbar" aria-label="Zoom" className={styles.stack}>
-        <IconButton icon="plus" label="Zoom in" keysOf="zoomIn" onPress={then(() => onZoom((scale) => scale * 1.25))} />
-        <IconButton
-          icon="reset"
-          label={`Reset zoom, now ${Math.round(scale * 100)}%`}
-          keysOf="zoomReset"
-          onPress={then(() => onZoom(() => 1))}
-        />
-        <IconButton icon="fit" label="Zoom to fit" keysOf="zoomToFit" onPress={then(onShowAll)} />
+      <div role="toolbar" aria-label="View" className={styles.bar}>
+        <IconButton icon="undo" label="Undo" fixedKeys="⌘Z" isDisabled={!onUndo} onPress={onUndo} />
+        <IconButton icon="redo" label="Redo" fixedKeys="⇧⌘Z" isDisabled={!onRedo} onPress={onRedo} />
+        <span className={styles.line} />
         <IconButton
           icon="minus"
           label="Zoom out"
           keysOf="zoomOut"
           onPress={then(() => onZoom((scale) => scale / 1.25))}
         />
-      </div>
-      <div role="toolbar" aria-label="History" className={styles.stack}>
-        <IconButton icon="undo" label="Undo" fixedKeys="⌘Z" isDisabled={!onUndo} onPress={onUndo} />
-        <IconButton icon="redo" label="Redo" fixedKeys="⇧⌘Z" isDisabled={!onRedo} onPress={onRedo} />
-      </div>
-      <div role="toolbar" aria-label="Background" className={styles.stack}>
+        <ZoomLevel scale={scale} onReset={then(() => onZoom(() => 1))} />
+        <IconButton icon="plus" label="Zoom in" keysOf="zoomIn" onPress={then(() => onZoom((scale) => scale * 1.25))} />
+        <IconButton icon="fit" label="Zoom to fit" keysOf="zoomToFit" onPress={then(onShowAll)} />
+        <span className={styles.line} />
         <IconButton
           icon="dots"
           label={hasDots ? 'Hide the dots' : 'Show the dots'}

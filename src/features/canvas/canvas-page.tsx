@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Banner, WritingField } from '@components/controls'
-import { FreshNote, useFreshNodes } from '@features/agents'
+import { useFreshNodes } from '@features/agents'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { useWriting, type Writings } from '@records/item'
@@ -22,7 +22,7 @@ export interface CanvasPageProps {
 /** A canvas, whose board fills the page under its name. It saves itself as any other item does. */
 export const CanvasPage: FC<CanvasPageProps> = ({ place, items, writings, onOpen, onPresent }) => {
   const { writing, failure, onRetry } = useWriting(place, writings)
-  const { nodes: fresh, note } = useFreshNodes(place.id)
+  const fresh = useFreshNodes(place.id)
   const draft = writing?.draft
   const content = draft?.content
   return (
@@ -39,7 +39,6 @@ export const CanvasPage: FC<CanvasPageProps> = ({ place, items, writings, onOpen
               placeholder="Name"
             />
           </div>
-          {note && <FreshNote {...note} />}
         </header>
       )}
       {failure && (
