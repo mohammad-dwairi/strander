@@ -7,7 +7,7 @@ import { Cover } from './cover'
 import { Failures } from './failures'
 import type { HomeProps } from './home'
 import styles from './home.module.css'
-import { StartHere } from './start-here'
+import { NewWorkspacePage } from './new-workspace-page'
 import { useViews } from './use-views'
 import { useWorkspaceViews } from './use-workspace-views'
 
@@ -20,13 +20,11 @@ export const WorkspacePage: FC<HomeProps> = (props) => {
   const first = arranged.layout.parts.find(({ id }) => views[id]?.draw)
   // The cable leads into the cards, so it is there only while these come first and stand beside each other.
   const isCabled = !isArranging && first?.id === 'projects' && first.size === 'large'
+  const isNew = !isArranging && recent.hasNone && projects?.length === 0
   return (
     <div className={styles.wide}>
-      <Cover workspace={workspace} projects={isCabled && projects ? projects : []} now={now} />
+      <Cover workspace={workspace} projects={isCabled && projects ? projects : []} isNew={isNew} now={now} />
       <div className={`${styles.page} ${styles.below}`}>
-        {recent.hasNone && projects?.length === 0 && (
-          <StartHere workspace={workspace} onCreateProject={props.onCreateProject} />
-        )}
         {pulse.error && <Banner onRetry={() => void pulse.refetch()}>{errorWords(pulse.error)}</Banner>}
         <Failures
           layout={arranged.layout}
@@ -35,13 +33,17 @@ export const WorkspacePage: FC<HomeProps> = (props) => {
             { part: 'pins', error: pins.error, retry: () => void pins.refetch() }
           ]}
         />
-        <Board
-          arranged={arranged}
-          views={views}
-          isArranging={isArranging}
-          onArrange={onArrange}
-          untitled={isCabled ? 'projects' : undefined}
-        />
+        {isNew ? (
+          <NewWorkspacePage {...props} />
+        ) : (
+          <Board
+            arranged={arranged}
+            views={views}
+            isArranging={isArranging}
+            onArrange={onArrange}
+            untitled={isCabled ? 'projects' : undefined}
+          />
+        )}
       </div>
     </div>
   )

@@ -12,7 +12,7 @@ import { useLastItems } from './use-last-items'
 
 /** What Home and the page of any other workspace both have, each part as far as there is something of it. */
 export const useViews = ({ workspace, now, projects, ...props }: HomeProps) => {
-  const { id: workspaceId, isPersonal: isHome } = workspace
+  const { id: workspaceId } = workspace
   const today = dayOf(now)
   const recent = useLastItems(workspaceId)
   const pulse = usePulse(workspaceId, now)
@@ -27,7 +27,6 @@ export const useViews = ({ workspace, now, projects, ...props }: HomeProps) => {
             draw: (size) => (
               <Projects
                 size={size}
-                isHome={isHome}
                 projects={projects}
                 pulse={data}
                 today={today}
@@ -40,7 +39,6 @@ export const useViews = ({ workspace, now, projects, ...props }: HomeProps) => {
             action: (size) => (
               <ProjectsAction
                 size={size}
-                isHome={isHome}
                 count={projects.length}
                 onCreate={props.onCreateProject}
                 onShowAll={props.onShowAllProjects}

@@ -4,19 +4,19 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: clamp(32px, 8vh, 96px) 40px 64px;
+  padding: 44px 40px 40px;
 }
 
 .title {
-  margin-bottom: 28px;
+  margin-bottom: 18px;
   color: var(--text-strong);
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  letter-spacing: -0.015em;
+  line-height: 36px;
 }
 
 /* What is beside each other follows from the width of the page, which can have another side. */
@@ -29,29 +29,41 @@
 }
 
 .below {
-  padding-top: 28px;
+  padding-top: 0;
 }
 
-.start {
-  margin-bottom: 36px;
+/* What the line to write in is for, on the first day. */
+.hint {
+  margin: -16px 0 28px;
   color: var(--text-muted);
-  font-size: 15px;
-  line-height: 1.6;
-  text-wrap: pretty;
+  line-height: 20px;
 }
 
-.link {
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--text-default);
-  font: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line-field);
-  text-underline-offset: 3px;
+.begin {
+  margin-bottom: 32px;
 }
 
-.link[data-hovered] {
+.begin > h2,
+.later > h2 {
+  margin-bottom: 9px;
   color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 25px;
+}
+
+.later {
+  margin-top: 32px;
+}
+
+.later li {
+  color: var(--text-muted);
+  line-height: 20px;
+}
+
+.later h3 {
+  margin: 12px 0 2px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
 }

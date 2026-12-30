@@ -6,6 +6,7 @@ export {
   dayWords,
   exactMoment,
   momentWords,
+  nearMoment,
   sentenceMoment,
   shortDay,
   weekday

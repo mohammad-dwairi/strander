@@ -10,6 +10,7 @@
   color-scheme: dark;
   /* The names and the headings of what a person writes. Everything else is in Inter. */
   --font-display: 'Bricolage Grotesque', Inter, -apple-system, sans-serif;
+  --font-text: Inter, -apple-system, sans-serif;
   /* What a document is written on. */
   --ground-document: var(--bg-panel);
 }
@@ -34,10 +35,7 @@ body {
   overflow: hidden;
   background: var(--bg-frame);
   color: var(--text-default);
-  font:
-    13px/1.45 Inter,
-    -apple-system,
-    sans-serif;
+  font: 13px/1.45 var(--font-text);
   /* A desktop app's words are controls. What a person wrote can be selected, by `selectable`. */
   user-select: none;
   cursor: default;

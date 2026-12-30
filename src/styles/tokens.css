@@ -115,7 +115,7 @@
   --text-removed-ground: #362a31;
 
   /* An announcement: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
-  --announcement-ground: color-mix(in srgb, var(--accent) 20%, var(--bg-panel));
+  --announcement-ground: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
   --announcement-muted: #b3b9cc;
 
   /* The sign of a tip in a text. */
@@ -126,6 +126,17 @@
   --chart-2: #c77f3c;
   --chart-3: #1fa081;
   --chart-4: #9477dc;
+
+  /* What the person did, and what AI apps did. The name stands beside it. */
+  --by-person: #c77f3c;
+  --by-apps: #7680ea;
+
+  /* How much was done on a day, from nothing to the most. */
+  --day-0: #2c3140;
+  --day-1: #3f4680;
+  --day-2: #5d66c4;
+  --day-3: #98a2f4;
+  --day-4: #edf0ff;
 
   /* What a person points with and draws with while they present. */
   --marker: #ff6b5e;
@@ -322,6 +333,15 @@
   --chart-2: #b3661f;
   --chart-3: #0f7f63;
   --chart-4: #7a55c7;
+
+  --by-person: #b3661f;
+  --by-apps: #4d52c4;
+
+  --day-0: #e6e9f3;
+  --day-1: #c3c9f3;
+  --day-2: #8f97ea;
+  --day-3: #5157c8;
+  --day-4: #272a7c;
 
   --marker: #d92d20;
 

@@ -3,10 +3,16 @@ import { type FC, useState } from 'react'
 import { Banner, Icon, MenuItem, MoreMenu } from '@components/controls'
 import type { AnnouncementsOfPlace } from '@ipc/types/announcements-of-place'
 import { useAnnouncements } from '@records/announcement'
-import { errorWords, exactMoment, momentWords } from '@records/words'
+import { errorWords, exactMoment, momentWords, nearMoment } from '@records/words'
 import styles from './announcements.module.css'
 import { DeleteAnnouncement } from './delete-announcement'
 import { EditAnnouncement } from './edit-announcement'
+
+/** "today at 16:40", "yesterday at 09:20" or "12 January" */
+const sinceWords = (moment: string, now: Date) => {
+  const words = nearMoment(moment, now)
+  return words === 'yesterday' ? `${words} at ${momentWords(moment, new Date(moment))}` : words
+}
 
 export interface AnnouncementsProps extends AnnouncementsOfPlace {
   readonly now: Date
@@ -53,11 +59,11 @@ export const Announcements: FC<AnnouncementsProps> = ({ workspaceId, projectId, 
                 </div>
                 {details.text && <p className={`selectable ${styles.text}`}>{details.text}</p>}
                 <p className={styles.by}>
-                  {authorApp ?? 'You'} ·{' '}
+                  {authorApp ?? 'You'},{' '}
                   <time dateTime={createdAt} title={exactMoment(createdAt)}>
-                    {momentWords(createdAt, now)}
+                    {sinceWords(createdAt, now)}
                   </time>
-                  {updatedAt !== createdAt && ' · edited'}
+                  {updatedAt !== createdAt && ', edited'}
                 </p>
               </div>
             </li>

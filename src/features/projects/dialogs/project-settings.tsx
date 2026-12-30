@@ -55,7 +55,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
             <div className={styles.colours}>
               {colours.map(({ id, name }) => (
                 <Radio key={id} value={id} aria-label={name} className={styles.choice}>
-                  <Mark name={project.details.name} colour={id} size="large" />
+                  <Mark name={project.details.name} colour={id} size={32} />
                 </Radio>
               ))}
             </div>

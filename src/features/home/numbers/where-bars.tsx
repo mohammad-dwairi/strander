@@ -19,18 +19,20 @@ export const WhereBars: FC<WhereBarsProps> = ({ places, workspace, projects }) =
   const named = places.flatMap(({ projectId, changes }) => {
     const project = projects.find(({ id }) => id === projectId)
     if (projectId === null) {
-      return { id: workspace.id, name: workspace.name, colour: 'workspace', changes }
+      return { id: workspace.id, name: workspace.name, ground: 'var(--line-field)', changes }
     }
-    return project ? { id: project.id, name: project.details.name, colour: project.colour, changes } : []
+    return project
+      ? { id: project.id, name: project.details.name, ground: `var(--project-${project.colour})`, changes }
+      : []
   })
   const most = Math.max(...named.map(({ changes }) => changes))
   return (
     <ul aria-label="Where" className={styles.where}>
-      {named.slice(0, MOST).map(({ id, name, colour, changes }) => (
+      {named.slice(0, MOST).map(({ id, name, ground, changes }) => (
         <li key={id}>
           <span>{name}</span>
           <span aria-hidden>
-            <i style={{ width: `${(100 * changes) / most}%`, background: `var(--mark-${colour})` }} />
+            <i style={{ width: `${(100 * changes) / most}%`, background: ground }} />
           </span>
           <b>{changes}</b>
         </li>

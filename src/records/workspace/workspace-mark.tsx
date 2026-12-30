@@ -6,7 +6,7 @@ import { Mark } from '@records/project'
 
 export interface WorkspaceMarkProps {
   readonly workspace: Workspace
-  readonly size: 'small' | 'medium'
+  readonly size: 16 | 20
 }
 
 /** What stands for a workspace: a house for Home, and the initials of any other. */
@@ -14,5 +14,5 @@ export const WorkspaceMark: FC<WorkspaceMarkProps> = ({ workspace: { name, isPer
   if (!isPersonal) {
     return <Mark name={name} size={size} />
   }
-  return size === 'small' ? <Icon name="home" /> : <LargeIcon name="home" />
+  return size === 16 ? <Icon name="home" /> : <LargeIcon name="home" />
 }

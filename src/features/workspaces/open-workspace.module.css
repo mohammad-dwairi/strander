@@ -7,9 +7,9 @@
 .choice {
   display: flex;
   flex-direction: column;
-  padding: 12px 12px 14px;
-  border: 0;
-  border-radius: 9px;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
   outline: none;
   background: var(--bg-card);
   text-align: left;
@@ -19,27 +19,26 @@
   background: var(--bg-button-hover);
 }
 
-.choice[data-focus-visible] {
+.choice[data-focused] {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
 /* Windows as they lie on the screen then. */
 .picture {
   position: relative;
-  height: 112px;
-  margin-bottom: 12px;
+  height: 84px;
+  margin-bottom: 10px;
   border-radius: 9px;
   background: var(--bg-panel);
-  box-shadow: var(--edge-panel);
 }
 
 .picture > i {
   position: absolute;
   width: 50%;
   height: 64%;
-  border: 1.5px solid var(--line-field);
+  border: 1.5px solid var(--accent);
   border-radius: 6px;
-  background: linear-gradient(var(--bg-frame) 16px, var(--action) 16px) padding-box;
+  background: var(--bg-row-selected);
 }
 
 .picture > [data-is='only'] {
@@ -51,7 +50,7 @@
   top: 12%;
   left: 14%;
   border-color: var(--line-control);
-  background: var(--bg-frame);
+  background: var(--bg-card);
 }
 
 .picture > [data-is='before'] {
@@ -61,6 +60,7 @@
 
 .name {
   display: flex;
+  margin: 0 6px;
   align-items: center;
   justify-content: space-between;
   color: var(--text-strong);
@@ -76,6 +76,8 @@
 }
 
 .about {
-  margin-top: 3px;
+  margin: 2px 6px 0;
   color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
 }

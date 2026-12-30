@@ -22,6 +22,9 @@ interface FinishedProps {
 /** The weeks that a small one draws. */
 const FEW = 8
 
+/** The tickets that a large one names, which is as many as stand beside the weeks. */
+const MOST_NAMED = 4
+
 /** The tickets that were finished: this week, in each of 13 weeks, and with more room the last ones by name. */
 export const Finished: FC<FinishedProps> = ({ size, pulse: { days, lastFinished }, today, onOpenTicket }) => {
   const weeks = finishedByWeek(days, today)
@@ -33,14 +36,17 @@ export const Finished: FC<FinishedProps> = ({ size, pulse: { days, lastFinished 
           {person + apps}
           <span>this week</span>
         </p>
-        <WeekColumns weeks={weeks.slice(-FEW)} isNamed={false} />
+        <div>
+          <WeekColumns weeks={weeks.slice(-FEW)} isNamed={false} />
+          <Legend names={['You', 'AI apps']} />
+        </div>
       </div>
     )
   }
   const chart = (
     <div className={styles.chart}>
       <div className={styles.about}>
-        Per week
+        <span>Finished in each week</span>
         <Legend names={['You', 'AI apps']} />
       </div>
       <WeekColumns weeks={weeks} isNamed />
@@ -62,11 +68,12 @@ export const Finished: FC<FinishedProps> = ({ size, pulse: { days, lastFinished 
         <div>
           <h3 className={cards.heading}>Finished last</h3>
           <ul aria-label="Finished last" className={cards.list}>
-            {lastFinished.map((ticket) => (
+            {lastFinished.slice(0, MOST_NAMED).map((ticket) => (
               <li key={ticket.id}>
                 <Row
                   icon={<KindMark kind={ticket.kind} />}
-                  name={`${ticket.name} ${ticket.title}`}
+                  lead={ticket.name}
+                  name={ticket.title}
                   place={`${ticket.app ?? 'You'}, ${whenOf(ticket.at)}`}
                   isStacked
                   onPress={() => onOpenTicket(ticket)}

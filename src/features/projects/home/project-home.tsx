@@ -25,7 +25,7 @@ export const ProjectHome: FC<ProjectHomeProps> = ({ project, now, onOpenPin, chi
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Mark name={name} colour={project.colour} size="large" />
+        <Mark name={name} colour={project.colour} size={40} />
         <h1 className={`selectable ${styles.name}`}>{name}</h1>
       </header>
       <Announcements workspaceId={project.workspaceId} projectId={project.id} now={now} />

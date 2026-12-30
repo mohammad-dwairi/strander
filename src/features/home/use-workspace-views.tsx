@@ -4,7 +4,7 @@ import { usePlaceOf } from '@records/workspace'
 import type { PartViews } from './board'
 import type { HomeProps } from './home'
 import { NeedsYou } from './needs-you'
-import { Finished, Sprints } from './numbers'
+import { Finished, Sprints, SprintsAction } from './numbers'
 import { useNeeds } from './use-needs'
 
 /** What the page of a workspace has and Home does not: what waits there, and how its work goes. */
@@ -48,7 +48,8 @@ export const useWorkspaceViews = (
                 today={today}
                 onOpenTicket={onOpenTicket}
               />
-            )
+            ),
+            action: (size) => <SprintsAction size={size} />
           }
         : {}
   }

@@ -3,7 +3,7 @@
 }
 
 .pins[data-size='large'] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
 }
 
 .pin {
@@ -16,7 +16,7 @@
 .picture {
   flex: none;
   box-sizing: border-box;
-  height: 150px;
+  height: 120px;
   padding: 18px;
   overflow: hidden;
   border-bottom: 1px solid var(--line-soft);
@@ -26,8 +26,8 @@
 .named {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 10px 14px;
 }
 
 .named > :first-child {
@@ -40,5 +40,6 @@
 
 .pins .named > :last-child > :first-child {
   display: block;
+  font-weight: 400;
   white-space: nowrap;
 }

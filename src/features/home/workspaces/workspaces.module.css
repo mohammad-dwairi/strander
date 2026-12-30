@@ -17,7 +17,7 @@
 
 .card[data-large] .named {
   flex: none;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .words {
@@ -29,8 +29,9 @@
 .name {
   overflow: hidden;
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -47,5 +48,18 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 34px;
+  min-height: 40px;
+}
+
+.row {
+  display: block;
+}
+
+.row > button > :last-child > :first-child {
+  font-weight: 600;
+}
+
+/* The few that there are spread over the card. More of them scroll. */
+.list {
+  justify-content: space-evenly;
 }

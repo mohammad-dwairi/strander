@@ -2,8 +2,9 @@ import type { FC, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'rea
 import { Button } from 'react-aria-components'
 
 import { Icon, IconButton } from '@components/controls'
-import { alwaysStays, partNames, type PartSize, type PlacedPart } from '@records/workspace'
+import { alwaysStays, partNames, type PartSize, partWords, type PlacedPart } from '@records/workspace'
 import styles from './board.module.css'
+import { Ghost } from './ghost'
 import type { PartView } from './part-view'
 import { SizeChoice } from './size-choice'
 
@@ -49,7 +50,10 @@ export const Cell: FC<CellProps> = ({
   const content: ReactNode = draw ? (
     draw(size)
   ) : (
-    <p className={styles.nothing}>It is here once it has something to show.</p>
+    <>
+      <Ghost part={id} />
+      <p className={styles.nothing}>{partWords[id]}</p>
+    </>
   )
   return (
     <section

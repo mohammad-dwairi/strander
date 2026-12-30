@@ -13,6 +13,19 @@ export const partNames = {
 
 export type PartId = keyof typeof partNames
 
+/** What comes to each of them, for who has nothing of it yet. */
+export const partWords: Readonly<Record<PartId, string>> = {
+  reminders: 'What you have to think of today, and later.',
+  workspaces: 'Your workspaces, and what waits in each.',
+  projects: 'Your projects, and how far each of them is.',
+  needs: 'Questions of AI apps, and tickets whose day has come.',
+  continue: 'What was changed last, to go on with it.',
+  activity: 'A tile for each day, brighter the more was done.',
+  finished: 'How many you and AI apps finish in each week.',
+  sprints: 'What is left of the sprints that run.',
+  pins: 'What you pin with the right button on an item.'
+}
+
 /** A third of a row, two thirds, and all of it. */
 export const partSizes = ['small', 'medium', 'large'] as const
 
@@ -42,10 +55,10 @@ const ofWorkspace = placed([
   ['projects', 'large'],
   ['needs', 'medium'],
   ['continue', 'small'],
-  ['activity', 'small'],
-  ['finished', 'small'],
+  ['finished', 'medium'],
   ['sprints', 'small'],
-  ['pins', 'large']
+  ['activity', 'small'],
+  ['pins', 'medium']
 ])
 
 /** Where everybody starts: all that the page can have, in its order there. */

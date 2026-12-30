@@ -24,10 +24,13 @@ export const NextNeed: FC<NextNeedProps> = ({ needs: { asking, late, count }, to
       </span>
       <span className={cards.next}>
         <span className={cards.name}>{isAsking ? isAsking.question.text : `${ticket.name} ${ticket.title}`}</span>
-        <span className={cards.about}>
-          {isAsking && `${agent.app} asks`}
-          {!isAsking && (ticket.due === today ? 'Is due today' : `Was due ${wasDue(ticket.due, today)}`)}
-        </span>
+        {isAsking ? (
+          <span data-tone="waiting" className={cards.about}>{`${agent.app} asks`}</span>
+        ) : (
+          <span data-tone={ticket.due === today ? undefined : 'late'} className={cards.about}>
+            {ticket.due === today ? 'Due today' : `Was due ${wasDue(ticket.due, today)}`}
+          </span>
+        )}
       </span>
     </Button>
   )

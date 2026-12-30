@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 
 import source from '../../../../src-tauri/src/commands/error.rs?raw'
 import { errorWords } from '../error-words'
-import { agoWords, momentWords, sentenceMoment } from '../moments'
+import { agoWords, momentWords, nearMoment, sentenceMoment } from '../moments'
 import { sizeWords } from '../size-words'
 
 it.each([
@@ -23,6 +23,9 @@ it('should tell a moment by its time today and by its day before', () => {
   expect(words(2027, 0, 3, 9)).toBe('3 January')
   expect(words(2026, 11, 26, 9)).toBe('26 December 2026')
   expect(sentenceMoment(now.toISOString(), now)).toBe('today at 18:00')
+  expect(nearMoment(now.toISOString(), now)).toBe('today at 18:00')
+  expect(nearMoment(new Date(2027, 0, 11, 23).toISOString(), now)).toBe('yesterday')
+  expect(nearMoment(new Date(2027, 0, 3).toISOString(), now)).toBe('3 January')
   expect(sentenceMoment(new Date(2027, 0, 3).toISOString(), now)).toBe('on 3 January')
 })
 

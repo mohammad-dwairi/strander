@@ -479,9 +479,9 @@ describe('the first launch', () => {
     render(<App />)
     await atHome()
 
-    expect(await screen.findByText(/^This is Home, which only you see\./)).toBeTruthy()
+    expect(await screen.findByText(/Only you see Home\.$/)).toBeTruthy()
     await expectAccessible()
-    await user.click(button('Create your first project'))
+    await user.click(button(/^Create a project/))
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy()
   })
 })
@@ -639,7 +639,7 @@ describe('the workspaces', () => {
 
     await user.keyboard('{Enter}')
 
-    await waitFor(async () => expect((await mainAgain()).getByText(/^Nothing is in Studio yet/)))
+    await waitFor(async () => expect((await mainAgain()).getByText('Write something for all of Studio')))
     expect(title()).toBe('Studio')
     expect(workspaces).toHaveLength(3)
   })

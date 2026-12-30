@@ -8,7 +8,7 @@
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px 40px;
+  gap: 24px 36px;
 }
 
 @container (width >= 560px) {
@@ -22,18 +22,27 @@
   }
 }
 
+/* As high as the three rows of a card beside it, so that nothing of it is cut. */
+.beside[data-size='large'] {
+  min-height: 252px;
+}
+
 .tiles {
-  --height: 14px;
+  --height: 13px;
 
   display: flex;
   color: var(--text-muted);
   font-size: 11px;
 }
 
-.beside[data-size='large'] .tiles {
-  --height: 22px;
+.beside[data-size='medium'] .tiles {
+  --height: 14px;
+}
 
-  margin-top: 12px;
+.beside[data-size='large'] .tiles {
+  --height: 20px;
+
+  margin-top: 6px;
 }
 
 .weekdays {
@@ -41,8 +50,8 @@
   flex: none;
   grid-auto-rows: var(--height);
   gap: 3px;
-  width: 31px;
-  padding-top: 16px;
+  width: 32px;
+  padding-top: 18px;
   line-height: var(--height);
 }
 
@@ -59,7 +68,7 @@
 }
 
 .months {
-  height: 16px;
+  height: 18px;
   white-space: nowrap;
 }
 
@@ -84,41 +93,36 @@
   flex: 1;
 }
 
-.tile[data-hovered],
+.tile[data-hovered] {
+  box-shadow: 0 0 0 1.5px var(--text-muted);
+}
+
 .tile[data-focus-visible],
 .tile[data-selected] {
   box-shadow:
-    0 0 0 1px var(--bg-card),
-    0 0 0 2.5px var(--text-strong);
-}
-
-.tile[data-hovered]:not([data-selected]) {
-  box-shadow: 0 0 0 1.5px var(--text-muted);
+    0 0 0 2px var(--bg-card),
+    0 0 0 4px var(--accent);
 }
 
 i[data-step] {
   border-radius: 3px;
-  background: color-mix(in oklab, var(--chart-1) var(--strength), var(--line-soft));
-}
-
-i[data-step='0'] {
-  --strength: 0%;
+  background: var(--day-0);
 }
 
 i[data-step='1'] {
-  --strength: 30%;
+  background: var(--day-1);
 }
 
 i[data-step='2'] {
-  --strength: 55%;
+  background: var(--day-2);
 }
 
 i[data-step='3'] {
-  --strength: 78%;
+  background: var(--day-3);
 }
 
 i[data-step='4'] {
-  --strength: 100%;
+  background: var(--day-4);
 }
 
 .key {
@@ -126,49 +130,75 @@ i[data-step='4'] {
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
-  margin-top: 12px;
+  margin-top: 10px;
   color: var(--text-muted);
   font-size: 11px;
 }
 
 .key i {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
+}
+
+.key i:first-of-type {
+  margin-left: 4px;
+}
+
+.key i:last-of-type {
+  margin-right: 4px;
 }
 
 i[data-of='person'] {
-  background: var(--chart-1);
+  background: var(--by-person);
 }
 
 i[data-of='apps'] {
-  background: var(--chart-2);
+  background: var(--by-apps);
 }
 
-.told {
-  display: grid;
-  gap: 10px;
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
 }
 
 .who > p {
   color: var(--text-strong);
+  font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 32px;
 }
 
-.who > p > span {
-  margin-left: 4px;
-  color: var(--text-muted);
-  font-size: 13px;
+.who > p > span,
+.legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-default);
+  font-family: var(--font-text);
+  font-size: 12px;
   font-weight: 400;
+  letter-spacing: 0;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.who > p i,
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
 }
 
 .share {
   display: flex;
+  flex: 1 0 100%;
   gap: 2px;
   height: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .share i {
@@ -176,9 +206,15 @@ i[data-of='apps'] {
   border-radius: 3px;
 }
 
+.heading {
+  margin: 18px 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
 .where {
-  display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
   font-size: 12px;
@@ -190,6 +226,7 @@ i[data-of='apps'] {
   grid-template-columns: 104px minmax(0, 1fr) 32px;
   gap: 10px;
   align-items: center;
+  height: 24px;
 }
 
 .where > li > :first-child {
@@ -206,6 +243,7 @@ i[data-of='apps'] {
 
 .where b {
   color: var(--text-strong);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -213,45 +251,62 @@ i[data-of='apps'] {
 .about {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0 8px;
+  gap: 12px;
   color: var(--text-muted);
   font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.about > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .about > b {
-  overflow: hidden;
   color: var(--text-strong);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 600;
 }
 
 .legend {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex: none;
+  gap: 14px;
 }
 
-.legend i {
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
+/* A line has no ground, so it is told from the other one by how it is drawn. */
+.legend[data-lines] i {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--text-strong);
+  border-radius: 0;
 }
 
-.legend i:last-of-type {
-  margin-left: 7px;
+.legend[data-lines] i[data-of='pace'] {
+  border-top: 1.5px dashed var(--line-field);
+}
+
+.chart,
+.drawing {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .chart {
-  display: flex;
-  flex-direction: column;
   height: 100%;
 }
 
+.chart > .drawing {
+  margin-top: 2px;
+}
+
 .tall .chart {
-  height: 290px;
+  height: 222px;
 }
 
 .columns {
@@ -262,8 +317,12 @@ i[data-of='apps'] {
 
 .columns[data-bare] {
   flex: none;
-  gap: 4px;
-  height: 70px;
+  gap: 6px;
+  height: 62px;
+}
+
+.columns[data-bare] {
+  margin-bottom: 9px;
 }
 
 /* What is missing to the fullest week stays free above it. */
@@ -280,20 +339,32 @@ i[data-of='apps'] {
 .column b {
   color: var(--text-strong);
   font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 13px;
 }
 
+/* Only the end of a column is round, and it stands on the line. */
 .column i {
   flex-basis: 0;
-  width: 60%;
-  max-width: 22px;
+  width: 18px;
+  max-width: 80%;
   min-height: 2px;
-  border-radius: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+.column i + i {
+  border-radius: 0;
 }
 
 .columns[data-bare] .column i {
   width: 100%;
+  max-width: 22px;
+}
+
+.columns[data-bare] .column i[data-of='nothing'] {
   max-width: none;
+  background: var(--line-control);
 }
 
 .column span {
@@ -302,23 +373,38 @@ i[data-of='apps'] {
   align-self: stretch;
   justify-content: center;
   box-sizing: border-box;
-  height: 22px;
-  padding-top: 4px;
+  height: 20px;
+  margin-top: -2px;
+  padding-top: 3px;
   border-top: 1px solid var(--line-control);
   color: var(--text-muted);
   font-size: 11px;
+  line-height: 14px;
   white-space: nowrap;
+}
+
+/* The strand of the project before the name of its sprint. */
+.strand {
+  overflow: hidden;
+  padding-left: 9px;
+  border-left: 3px solid;
+  color: var(--text-strong);
+  font-weight: 600;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strand + p {
+  margin-top: 3px;
 }
 
 .sprints[data-size='medium'] {
   display: flex;
-  gap: 28px;
+  gap: 32px;
 }
 
-.about + .sprints {
-  margin-top: 14px;
-}
-
+/* Its colour is that of its project, which the lines take. */
 .sprint {
   display: flex;
   flex: 1;
@@ -326,17 +412,22 @@ i[data-of='apps'] {
   min-width: 0;
 }
 
-.sprint > [role='img'] {
-  position: relative;
+.lines {
+  display: flex;
   flex: 1;
   min-height: 60px;
-  margin: 8px 0 4px;
+}
+
+.sprint [role='img'] {
+  position: relative;
+  flex: 1;
+  margin: 12px 0 4px;
   border-bottom: 1px solid var(--line-control);
 }
 
-.about + .sprints .sprint > [role='img'] {
+.sprints:not([data-size]) .lines {
   flex: none;
-  height: 110px;
+  height: 112px;
 }
 
 .sprint svg {
@@ -349,13 +440,22 @@ i[data-of='apps'] {
 
 .sprint path {
   fill: none;
-  stroke: var(--chart-2);
+  stroke: currentcolor;
+  stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2;
+  stroke-width: 2.25;
 }
 
-.sprint path[data-of='left'] {
-  stroke: var(--chart-1);
+.sprint path[data-of='pace'] {
+  stroke: var(--line-field);
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5;
+}
+
+.sprint path[data-of='ground'] {
+  fill: currentcolor;
+  opacity: 0.12;
+  stroke: none;
 }
 
 /* What the pointer finds of a day. */
@@ -364,6 +464,14 @@ i[data-of='apps'] {
   top: 0;
   bottom: 0;
   transform: translateX(-50%);
+}
+
+.dates {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 18px;
 }
 
 .sprint + h3 {

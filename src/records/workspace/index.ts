@@ -7,6 +7,7 @@ export {
   partNames,
   type PartSize,
   partSizes,
+  partWords,
   type PlacedPart,
   putBack,
   resize,
