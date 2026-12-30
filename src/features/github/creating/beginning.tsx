@@ -1,21 +1,35 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 
+import { Banner } from '@components/controls'
+import type { CommandError } from '@ipc/types/command-error'
 import type { usePullRequestStart } from '@records/pull-request'
-import styles from '../github.module.css'
+import { errorWords } from '@records/words'
 import { GitHubProblem } from '../problem'
+import styles from './new-pull-request.module.css'
 import { StartWords } from './start-words'
 
 interface BeginningProps {
   readonly start: ReturnType<typeof usePullRequestStart>
+  /** Why GitHub did not create it. */
+  readonly problem: CommandError | null
+  /** Why nothing was pushed, where that comes first. */
+  readonly pushing: ReactNode
   readonly onTerminal: () => void
 }
 
-/** What GitHub says of the branch before there is a pull request of it, or why it cannot be asked. */
-export const Beginning: FC<BeginningProps> = ({ start, onTerminal }) =>
-  start.error ? (
-    <GitHubProblem error={start.error} onAgain={() => void start.refetch()} onTerminal={onTerminal} />
-  ) : (
-    <p role="status" className={start.data && styles.start}>
-      {start.data ? <StartWords start={start.data} /> : 'Asking GitHub…'}
-    </p>
-  )
+/** What stands in the way of a pull request, or nothing. */
+export const Beginning: FC<BeginningProps> = ({ start: { data, error, refetch }, problem, pushing, onTerminal }) => (
+  <>
+    {problem && <Banner>{errorWords(problem)}</Banner>}
+    {error ? (
+      <GitHubProblem error={error} onAgain={() => void refetch()} onTerminal={onTerminal} />
+    ) : (
+      data?.is !== 'ready' && (
+        <p role="status" className={styles.start}>
+          {data ? <StartWords start={data} /> : 'Asking GitHub…'}
+        </p>
+      )
+    )}
+    {data?.is === 'notPushed' && pushing}
+  </>
+)

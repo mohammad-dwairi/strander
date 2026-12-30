@@ -19,7 +19,10 @@ export const canDo = (start: PullRequestStart | undefined): CanDo => {
     case undefined:
       return { words: 'Asking GitHub…' }
     case 'ready':
-      return { words: `${commitWords(start.commits)} that ${start.into} doesn’t have`, action: 'Create pull request' }
+      return {
+        words: `${commitWords(start.commitCount)} that ${start.into} doesn’t have`,
+        action: 'Create pull request'
+      }
     case 'notPushed':
       return { words: onlyHere(start.commits), action: 'Push, then create' }
     case 'open':

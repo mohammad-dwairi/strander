@@ -236,3 +236,20 @@ describe('the editor', () => {
     expect(change).not.toHaveBeenCalled()
   })
 })
+
+describe('the editor as a field', () => {
+  it('should have its tools in sight, and none of the blocks that only Strander reads', async () => {
+    const { change } = show('one', { isField: true })
+    const tools = screen.getByRole('toolbar', { name: 'Tools of Text' })
+    expect(tools.textContent).toMatch(/^Text/)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Link' }).disabled).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'Task list' }))
+
+    expect(change).toHaveBeenLastCalledWith('- [ ] one')
+    expect(screen.getByRole('button', { name: 'Task list' }).ariaPressed).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Task list' }))
+    expect(change).toHaveBeenLastCalledWith('one')
+    expect(screen.queryByRole('button', { name: 'Strikethrough' })).toBeNull()
+  })
+})

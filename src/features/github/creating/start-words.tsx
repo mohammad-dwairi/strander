@@ -1,21 +1,14 @@
 import type { FC } from 'react'
 
 import type { PullRequestStart } from '@ipc/types/pull-request-start'
-import { commitWords } from '@records/pull-request'
 
 interface StartWordsProps {
-  readonly start: PullRequestStart
+  readonly start: Exclude<PullRequestStart, { is: 'ready' }>
 }
 
-/** What a pull request of the branch would have, or what stands in its way. */
+/** What stands in the way of a pull request of the branch. */
 export const StartWords: FC<StartWordsProps> = ({ start }) => {
   switch (start.is) {
-    case 'ready':
-      return (
-        <>
-          {commitWords(start.commits)} of <b>{start.branch}</b>
-        </>
-      )
     case 'noBranch':
       return 'A commit is checked out here, and no branch. Check out a branch or create one first.'
     case 'elsewhere':

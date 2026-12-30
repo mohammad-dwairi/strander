@@ -12,7 +12,8 @@ use crate::code::github::GitHub;
 use crate::code::github::asking::OfRepository;
 use crate::code::github::failure::{GitHubError, unknown};
 use crate::foundation::values::{CommitId, GitHubRepository, Way};
-use answer::{ChangedFile, Parted};
+pub(in crate::code::github) use answer::ChangedFile;
+use answer::Parted;
 
 const FILE: &str = include_str!("file.graphql");
 
@@ -24,7 +25,7 @@ const MOST_FILES: usize = 1_000;
 
 /// What is asked of each file. What was changed in it would be most of the answer, so of that there is only where: the numbers
 /// of each head of a hunk, such as `@@ -17,7 +17 @@`, in which a count of one is left out.
-const FILES: &str = r#"[.[] | {filename, status, previous_filename, additions, deletions, hunks: [
+pub(in crate::code::github) const FILES: &str = r#"[.[] | {filename, status, previous_filename, additions, deletions, hunks: [
   (.patch // "") | split("\n")[] | select(startswith("@@ "))
   | capture("^@@ -(?<a>[0-9]+)(,(?<b>[0-9]+))? [+](?<c>[0-9]+)(,(?<d>[0-9]+))? @@")
   | [.a, .b // "1", .c, .d // "1"] | map(tonumber)]}]"#;

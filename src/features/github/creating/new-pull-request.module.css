@@ -1,0 +1,227 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.bar > * {
+  flex: none;
+}
+
+.bar > .branch {
+  flex: 0 6 auto;
+  min-width: 40px;
+  margin-left: -4px;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--text-muted);
+}
+
+.bar > .into {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg-button);
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.into > svg {
+  flex: none;
+}
+
+.into > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.into[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.into[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.bar > .size {
+  flex: 0 6 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar > .rest {
+  flex: 1 1 0;
+  margin-left: -10px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+  /* The text itself is 680 wide. */
+  padding: 30px 40px 40px;
+}
+
+.start {
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.start > b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.title {
+  display: flex;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-field);
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+.title:focus-within {
+  border-color: var(--accent);
+}
+
+.from,
+.missing,
+.more {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.missing {
+  color: var(--danger);
+}
+
+.heading {
+  margin: 6px 0 10px;
+  color: var(--text-strong);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 25px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  list-style: none;
+}
+
+.commit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0 12px;
+  color: var(--text-muted);
+}
+
+.commit:not(:first-child) {
+  border-top: 1px solid var(--line-soft);
+}
+
+.commit > :not(.subject) {
+  flex: none;
+}
+
+.commit > code {
+  font-size: 12px;
+}
+
+.subject {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  outline: none;
+  background: transparent;
+  text-align: left;
+}
+
+.file > * {
+  flex: none;
+}
+
+.file > svg:first-child {
+  color: var(--text-muted);
+}
+
+.file[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.file[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.file > .name {
+  flex: 0 1 auto;
+}
+
+.file > .about {
+  flex: 1 1 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asking,
+.problem {
+  padding: 4px 12px 10px;
+  color: var(--text-muted);
+}
+
+.diff {
+  display: flex;
+  height: 360px;
+  border-block: 1px solid var(--line-soft);
+}

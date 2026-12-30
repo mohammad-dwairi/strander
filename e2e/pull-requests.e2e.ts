@@ -43,7 +43,7 @@ esac
 case "$asked" in
   *total_commits*) cat commits.json ;;
   *'pulls?state=open'*) echo "[]" ;;
-  */git/ref/*) echo '{"name": "there"}' ;;
+  */git/ref/*) echo '{"sha": "${HEAD}"}' ;;
   *repos/acme/shop) echo '{"name": "main"}' ;;
   */compare/*) cat parted.json ;;
   */files*) cat files.json ;;
@@ -197,7 +197,12 @@ const writeAnswers = () => {
       }
     }
   })
-  answer('commits', { count: 1, messages: ['Ask once\n\nIt was slow.'] })
+  answer('commits', {
+    count: 1,
+    base: BASE,
+    commits: [{ sha: HEAD, message: 'Ask once\n\nIt was slow.', is_merge: false }],
+    files: []
+  })
   answer('parted', { sha: BASE })
   answer(
     'files',
@@ -470,15 +475,14 @@ describe('Pull requests in the built app', () => {
     await $('button*=Create pull request').waitForDisplayed()
     await $('button*=Create pull request').click()
 
-    const dialog = $('[role=dialog]')
-    await expect(dialog.$('input[type=text]')).toHaveValue('Ask once')
-    await expect(dialog.$('textarea')).toHaveValue('It was slow.')
-    await expect(dialog).toHaveText(expect.stringContaining('PAY-1 Reuse the connection'))
-    await $(`.//label[contains(., "A draft")]`).click()
+    const page = $("article[aria-label='New pull request']")
+    await expect(page.$('textarea')).toHaveValue('Ask once')
+    await expect(page.$('[role=textbox][aria-label=Description]')).toHaveText('It was slow.')
+    await expect(page).toHaveText(expect.stringContaining('PAY-1 Reuse the connection'))
     expect(existsSync(`${GH}/created.json`)).toBe(false)
-    await dialog.$('button=Create draft').click()
+    await page.$('button=Create as draft').click()
 
-    await expect(dialog).not.toExist()
+    await expect(page).not.toExist()
     await expect($("article[aria-label='Pull request #128']")).toBeDisplayed()
     expect(JSON.parse(readFileSync(`${GH}/created.json`, 'utf8'))).toEqual({
       title: 'Ask once',

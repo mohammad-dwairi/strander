@@ -35,7 +35,7 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - Two things are written to GitHub. One is a review, by `code/github/review/`, when the person presses "Send to GitHub" in the window. It goes to the repository that
   they turned on, about the commit that they saw. The dialog says which comments an AI app drafted. Nothing else sends one: no launch, no text, no action of an AI app and no second try. The page can ask for it, as
   it can type into a terminal, so what stands before the terminal stands before this too.
-- The other is a pull request, by `code/github/creating/`, when the person presses "Create pull request" in the window, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
+- The other is a pull request, by `code/github/creating/`, when the person presses "Create pull request" or "Create as draft" on its page, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
   one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the

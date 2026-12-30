@@ -2,6 +2,7 @@ import { type EditorState, type Extension, StateEffect, StateField } from '@code
 import { Decoration, type DecorationSet, EditorView, gutter, GutterMarker } from '@codemirror/view'
 
 import type { DiffLines, DiffSide } from './diff-lines'
+import { dragFrom, lineDragging } from './line-dragging'
 import { putNotes } from './line-notes'
 
 /** Who writes beside lines: where they can, and what happens once they ask for it. */
@@ -59,7 +60,7 @@ const look = EditorView.theme({
     width: '16px',
     height: '16px',
     margin: '2px 0 0 1px',
-    borderRadius: '4px',
+    borderRadius: '3px',
     color: 'var(--on-colour)',
     background: 'var(--action)',
     fontSize: '14px',
@@ -78,10 +79,12 @@ export const lineWriting = (side: DiffSide, writing: () => LineWriting | undefin
     }
   }
   const takes = (line: number) => writing()?.takes(side, line) ?? false
+  const onLines = (lines: { readonly from: number; readonly to: number }) => writing()?.onLines({ side, ...lines })
   return [
     notes,
     pointed,
     look,
+    lineDragging({ takes, onLines }),
     gutter({
       class: 'cm-notes',
       lineMarker: (view, block) => {
@@ -101,7 +104,11 @@ export const lineWriting = (side: DiffSide, writing: () => LineWriting | undefin
           }
           const { from, to } = selectedLines(view.state)
           const isAll = !view.state.selection.main.empty && from <= line && line <= to && takes(from) && takes(to)
-          writing()?.onLines(isAll ? { side, from, to } : { side, from: line, to: line })
+          // Held down, it takes the lines that it is dragged over. Let go at once, those that are selected.
+          dragFrom(view, line, {
+            takes,
+            onLines: (lines) => onLines(isAll && lines.from === lines.to ? { from, to } : lines)
+          })
           return true
         }
       }

@@ -12,7 +12,7 @@ pub(super) struct Parted {
 
 /// A file as GitHub's REST gives it.
 #[derive(Deserialize)]
-pub(super) struct ChangedFile {
+pub(in crate::code::github) struct ChangedFile {
     filename: String,
     status: String,
     previous_filename: Option<String>,
@@ -23,7 +23,7 @@ pub(super) struct ChangedFile {
 
 impl ChangedFile {
     /// Nothing for a name that no way has.
-    pub(super) fn read(self) -> Option<FileOfPullRequest> {
+    pub(in crate::code::github) fn read(self) -> Option<FileOfPullRequest> {
         // A copy is a new file, whatever it was made of.
         let before = self.previous_filename.filter(|_| self.status == "renamed");
         Some(FileOfPullRequest {

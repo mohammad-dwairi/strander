@@ -17,6 +17,8 @@ export interface DiffNote {
 
 export interface DiffNotes {
   readonly all: readonly DiffNote[]
+  /** The lines that they write about right now. */
+  readonly written: readonly DiffLines[]
   /** Whether a person can write beside a line. */
   readonly takes: (side: DiffSide, line: number) => boolean
   readonly onLines: (lines: DiffLines) => void
@@ -85,6 +87,9 @@ export const DiffView: FC<DiffViewProps> = ({ name, before, now, sides = SINCE_C
       ),
     [diff, notes]
   )
+  // They are others only when their numbers are.
+  const written = JSON.stringify(notes?.written ?? [])
+  useEffect(() => diff?.markWritten(JSON.parse(written) as DiffLines[]), [diff, written])
   return (
     <div className={styles.diff}>
       <div className={styles.sides} data-has-notes={notes && true}>

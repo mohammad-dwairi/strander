@@ -1,6 +1,6 @@
 import type { Point } from '../editor'
 import type { TextActions } from '../menu'
-import type { DiffSide } from './diff-lines'
+import type { DiffLines, DiffSide } from './diff-lines'
 import type { LineWriting } from './line-writing'
 
 export interface CodeDiffProps {
@@ -41,6 +41,8 @@ export interface CodeDiff {
   readonly toPrevious: () => void
   /** Puts an element under a line, until the function that it gives is called. */
   readonly addNote: (side: DiffSide, line: number, element: HTMLElement) => () => void
+  /** Says which lines somebody writes about right now, which are marked. */
+  readonly markWritten: (lines: readonly DiffLines[]) => void
   /** Says who writes beside the lines from now on. */
   readonly letWrite: (writing?: LineWriting) => void
   /** Offers to put each change back from now on, or not any more. */

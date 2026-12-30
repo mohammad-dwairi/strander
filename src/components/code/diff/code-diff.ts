@@ -9,6 +9,7 @@ import { shownCode } from '../look'
 import { menuOfText, textActions } from '../menu'
 import type { DiffSide } from './diff-lines'
 import { lineGrounds } from './diff-look'
+import { putWritten } from './line-dragging'
 import { LineNotes } from './line-notes'
 import { type LineWriting, lineWriting, selectedLines, writeToSelection } from './line-writing'
 import { rollbackSign } from './rollback-sign'
@@ -139,6 +140,14 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
         if (!isDisposed) {
           remove()
         }
+      }
+    },
+    markWritten: (lines) => {
+      for (const [side, editor] of [
+        ['before', view.a],
+        ['after', view.b]
+      ] as const) {
+        editor.dispatch({ effects: putWritten.of(lines.filter((one) => one.side === side)) })
       }
     },
     letWrite: (now) => void (writing = now),

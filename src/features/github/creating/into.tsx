@@ -1,11 +1,12 @@
 import type { FC } from 'react'
+import { Button } from 'react-aria-components'
 
-import { Button, Icon } from '@components/controls'
+import { Icon } from '@components/controls'
 import { FindMenu } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useBranches } from '@records/git'
 import { useGitHubPlace } from '@records/pull-request'
-import styles from '../github.module.css'
+import styles from './new-pull-request.module.css'
 
 interface IntoProps {
   readonly codebase: CodebaseOfProject
@@ -22,24 +23,23 @@ export const Into: FC<IntoProps> = ({ codebase, into, onChange }) => {
     .filter(({ name, isRemote }) => isRemote && name.startsWith(start))
     .map(({ name }) => name.slice(start.length))
   return (
-    <div className={styles.into}>
-      <span className={styles.label}>Merge into</span>
-      <FindMenu
-        label="Merge into"
-        placement="bottom start"
-        trigger={
-          <Button icon="branch" aria-label={`Merge into ${into}`}>
-            {into}
-          </Button>
-        }
-        rows={[...new Set([into, ...names])].map((name) => ({
-          id: name,
-          name,
-          icon: <Icon name="branch" />,
-          isCurrent: name === into
-        }))}
-        onPick={onChange}
-      />
-    </div>
+    <FindMenu
+      label="Merge into"
+      placement="bottom start"
+      trigger={
+        <Button aria-label={`Merge into ${into}`} className={styles.into}>
+          <Icon name="branch" />
+          <span>{into}</span>
+          <Icon name="chevron-down" />
+        </Button>
+      }
+      rows={[...new Set([into, ...names])].map((name) => ({
+        id: name,
+        name,
+        icon: <Icon name="branch" />,
+        isCurrent: name === into
+      }))}
+      onPick={onChange}
+    />
   )
 }

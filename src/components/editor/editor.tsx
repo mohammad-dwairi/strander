@@ -27,6 +27,11 @@ export interface EditorProps {
   readonly isPage?: boolean
   /** Whether it is in a small box that can be zoomed: there it has no handles beside its blocks, only their keys. */
   readonly isInCard?: boolean
+  /**
+   * Whether it is a field of a form, for a text that is read elsewhere: its label and its tools stand above it, and it offers
+   * only the blocks that everybody's Markdown has.
+   */
+  readonly isField?: boolean
   /** Where on the screen the cursor starts, and at the end of a text that says none. */
   readonly startsAt?: { readonly x: number; readonly y: number } | 'end'
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
