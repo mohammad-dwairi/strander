@@ -9,7 +9,7 @@ import cards from './cards/cards.module.css'
 import type { HomeProps } from './home'
 import styles from './home.module.css'
 
-type NewWorkspacePageProps = Pick<HomeProps, 'workspace' | 'onCreateProject' | 'onWrite' | 'onAnnounce'>
+type NewWorkspacePageProps = Pick<HomeProps, 'workspace' | 'onCreateProject' | 'onWrite' | 'onPinNote'>
 
 const later: readonly PartId[] = ['needs', 'finished', 'activity']
 
@@ -33,12 +33,7 @@ export const NewWorkspacePage: FC<NewWorkspacePageProps> = ({ workspace: { name 
       >
         A document that belongs to no single project.
       </StartCard>
-      <StartCard
-        picture="note"
-        icon={<Icon name="announcement" />}
-        name="Announce something"
-        onPress={props.onAnnounce}
-      >
+      <StartCard picture="note" icon={<Icon name="note" />} name="Pin a note" onPress={props.onPinNote}>
         It stands at the top of this page until you take it away.
       </StartCard>
     </Starts>

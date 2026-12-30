@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src/features/{workspaces,home,activity,announcements,pins,projects}/**"
-  - "src/records/{workspace,project,pulse,activity,announcement,pin}/**"
+  - "src/features/{workspaces,home,activity,pinned-notes,pins,projects}/**"
+  - "src/records/{workspace,project,pulse,activity,pinned-note,pin}/**"
   - "src/app/title-bar/**"
   - "src/app/frame/ways/**"
   - "crates/core/src/records/{places,home}/**"
@@ -24,5 +24,5 @@ paths:
 - **What leads to another project asks first**, `openElsewhere`: a link, a live part, what was found, a pin and what an app does. Whoever names a project itself is not asked.
 - **Each change of an app can be undone in Activity**, as long as nothing newer is lost by it. What an app created is not offered to be undone once somebody else built on it, because their part
   would go with it.
-- **A page has 6 announcements and 12 pins at most**, so that they stay worth reading. Home has no announcements, because nobody else is there.
+- **A page has 6 pinned notes and 12 pins at most**, so that they stay worth reading.
 - **A pin belongs to nobody**, so it changes no revision, and it goes with what it is of.

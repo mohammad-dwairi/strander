@@ -24,7 +24,7 @@ describe('the home pages of the built app', () => {
   const projectId = newId()
   const name = `Checkout ${newId()}`
   const project = () => $('main').$(`//*[@role='option'][contains(., '${name}')]`)
-  const notes = () => $('main section[aria-label=Announcements]')
+  const notes = () => $('main section[aria-label="Pinned notes"]')
   const choose = (name: string) => $(`//*[@role='menuitem'][contains(., '${name}')]`).click()
 
   /** Another test can have left another panel there. */
@@ -47,14 +47,14 @@ describe('the home pages of the built app', () => {
     await enter(workspace)
   })
 
-  it('should keep an announcement at the top of its project after a new start, until it is deleted', async () => {
+  it('should keep a pinned note at the top of its project after a new start, until it is deleted', async () => {
     await project().click()
     await showContents()
     await $('section[aria-label=Contents] button[aria-label=New]').click()
-    await choose('Announcement')
+    await choose('Pinned note')
     await $('[role=dialog] input').setValue('Code freeze')
     await $('[role=dialog] textarea').setValue('Only fixes until Monday.')
-    await $('[role=dialog]').$('button=Post').click()
+    await $('[role=dialog]').$('button=Pin note').click()
     await expect(notes().$('h2')).toHaveText('Code freeze')
 
     await reload()
@@ -67,7 +67,7 @@ describe('the home pages of the built app', () => {
 
     await notes().$('button[aria-label=More]').click()
     await choose('Delete…')
-    await $('[role=alertdialog], [role=dialog]').$('button=Delete announcement').click()
+    await $('[role=alertdialog], [role=dialog]').$('button=Delete pinned note').click()
     await expect(notes()).not.toExist()
   })
 

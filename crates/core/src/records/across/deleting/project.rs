@@ -6,7 +6,7 @@ use crate::records::RecordError;
 use crate::records::code::{codebase, review};
 use crate::records::content::folder;
 use crate::records::database::changes::Operation;
-use crate::records::home::announcement;
+use crate::records::home::pinned_note;
 use crate::records::places::project;
 
 /// Deletes a project with all that is in it, and what the changes say of it.
@@ -22,7 +22,7 @@ pub(in crate::records::across) fn delete(
         review::remove_all_of(transaction, codebase)?;
         codebase::remove(transaction, codebase)?;
     }
-    announcement::remove_all_of(transaction, id)?;
+    pinned_note::remove_all_of(transaction, id)?;
     project::remove(transaction, id)?;
     operation.deleted_project(id)
 }

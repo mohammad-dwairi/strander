@@ -92,7 +92,7 @@ pub enum ActivityOfPlace {
         id: Id,
         title: String,
     },
-    Announcement {
+    PinnedNote {
         #[ts(type = "string")]
         id: Id,
         title: String,
@@ -188,7 +188,7 @@ pub enum TakenBack {
     /// One of these, when nobody noted which.
     Item,
     Reminder,
-    Announcement,
+    PinnedNote,
     Tracker,
     Sprint,
     Story,

@@ -59,10 +59,9 @@ const reasons: Record<string, string> = {
   'reminder.changed': 'This reminder changed after you opened Home. Try again if you still want to.',
   'reminder.too-many': 'There are 500 reminders already, which is the most. Finish or delete one first.',
   'pin.too-many': 'A home page has 12 pinned things at most. Unpin one that you no longer need there first.',
-  'announcement.elsewhere': 'Home has no announcements, because nobody else sees them there.',
-  'announcement.not-found': 'This announcement does not exist any more.',
-  'announcement.changed': 'This announcement changed after you opened it. Save again to keep what you wrote here.',
-  'announcement.too-many': 'A home page has 6 announcements at most. Delete one that is no longer needed first.',
+  'pinned-note.not-found': 'This pinned note does not exist any more.',
+  'pinned-note.changed': 'This pinned note changed after you opened it. Save again to keep what you wrote here.',
+  'pinned-note.too-many': 'A home page has 6 pinned notes at most. Delete one that is no longer needed first.',
   'codebase.not-found': 'This codebase is not linked to the project any more.',
   'codebase.linked-already': 'This project has that folder already.',
   'codebase.too-wide':

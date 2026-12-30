@@ -42,7 +42,7 @@
 }
 
 /* Each part is there only when it has something, so what stands above it leaves no room behind. */
-.announcements > * {
+.notes > * {
   margin-top: 22px;
 }
 

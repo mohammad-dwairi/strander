@@ -16,7 +16,7 @@ const ticketParts: Readonly<Record<string, string>> = {
   due: 'due date'
 }
 
-/** The parts of a project, a tracker, a folder, a reminder or an announcement. A reminder is a text, and has no name. */
+/** The parts of a project, a tracker, a folder, a reminder or a pinned note. A reminder is a text, and has no name. */
 const otherParts: Readonly<Record<string, string>> = {
   title: 'name',
   description: 'description',
@@ -35,7 +35,7 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   scratch: 'a scratch',
   item: 'an item',
   reminder: 'a reminder',
-  announcement: 'an announcement',
+  pinnednote: 'a pinned note',
   tracker: 'a tracker',
   sprint: 'a sprint',
   story: 'a story',
@@ -72,7 +72,7 @@ const partWords = (place: ActivityOfPlace, parts: readonly string[]) => {
   }
   if (place.in !== 'item') {
     const names = parts.flatMap((part) =>
-      place.in === 'announcement' && part === 'title' ? part : (otherParts[part] ?? [])
+      place.in === 'pinnednote' && part === 'title' ? part : (otherParts[part] ?? [])
     )
     if (names.length > 0 && names.join() !== 'name') {
       return `Changed the ${list.format(names)}`

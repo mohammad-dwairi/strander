@@ -43,8 +43,8 @@ export interface ContentsProps extends ContentsActions {
   /** Whether the menu of what can be created is open, which a key opens too. */
   readonly isNewOpen: boolean
   readonly onNewOpen: (isOpen: boolean) => void
-  /** Asks for an announcement on the home page of what is open. */
-  readonly onAnnounce: () => void
+  /** Asks for a pinned note on the home page of what is open. */
+  readonly onPinNote: () => void
   /** Asks for a tracker, and for a folder of code. */
   readonly onTrack: () => void
   readonly onLinkCode: () => void
@@ -74,7 +74,7 @@ export const Contents: FC<ContentsProps> = ({
   onHide,
   isNewOpen,
   onNewOpen,
-  onAnnounce,
+  onPinNote,
   onTrack,
   onLinkCode,
   onRemind,
@@ -121,7 +121,7 @@ export const Contents: FC<ContentsProps> = ({
           projectName={projectName}
           isOpen={isNewOpen}
           onOpenChange={onNewOpen}
-          onAnnounce={onAnnounce}
+          onPinNote={onPinNote}
           onTrack={onTrack}
           onLinkCode={onLinkCode}
           onRemind={onRemind}

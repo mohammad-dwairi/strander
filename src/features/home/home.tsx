@@ -35,7 +35,7 @@ export interface HomeProps {
   readonly onCreateProject: () => void
   /** Creates a document that belongs to the workspace itself. */
   readonly onWrite: () => void
-  readonly onAnnounce: () => void
+  readonly onPinNote: () => void
   readonly onShowAllProjects: () => void
   /** Shows what AI apps do and ask. */
   readonly onShowAgents: () => void

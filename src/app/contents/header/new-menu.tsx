@@ -18,8 +18,8 @@ export interface NewMenuProps {
   /** Whether it is open, which a key opens too. */
   readonly isOpen: boolean
   readonly onOpenChange: (isOpen: boolean) => void
-  /** Asks for an announcement on the home page of what is open. */
-  readonly onAnnounce: () => void
+  /** Asks for a pinned note on the home page of what is open. */
+  readonly onPinNote: () => void
   /** Asks for a tracker, and for a folder of code. Only a project has these. */
   readonly onTrack: () => void
   readonly onLinkCode: () => void
@@ -33,7 +33,7 @@ export const NewMenu: FC<NewMenuProps> = ({
   projectName,
   isOpen,
   onOpenChange,
-  onAnnounce,
+  onPinNote,
   onTrack,
   onLinkCode,
   onRemind,
@@ -56,7 +56,14 @@ export const NewMenu: FC<NewMenuProps> = ({
       />
     </>
   )
-  // Nobody else sees Personal itself, so there is nobody to announce something to.
+  const note = (
+    <MenuItem
+      icon={<Icon name="note" />}
+      name="Pinned note"
+      about="Stays at the top of the page"
+      onAction={onPinNote}
+    />
+  )
   const isPersonalItself = workspace.isPersonal && projectName === undefined
   return (
     <Menu
@@ -68,6 +75,7 @@ export const NewMenu: FC<NewMenuProps> = ({
       {isPersonalItself ? (
         <>
           {newItems(place, true)}
+          {note}
           <MenuLine />
           {ofPersonal}
         </>
@@ -75,12 +83,7 @@ export const NewMenu: FC<NewMenuProps> = ({
         <>
           <MenuSection title={`In ${projectName ?? workspace.name}`}>
             {newItems(place, true, ofProject)}
-            <MenuItem
-              icon={<Icon name="announcement" />}
-              name="Announcement"
-              about="Stays at the top of the page"
-              onAction={onAnnounce}
-            />
+            {note}
           </MenuSection>
           <MenuLine />
           <MenuSection title="In Home, only for you">{ofPersonal}</MenuSection>

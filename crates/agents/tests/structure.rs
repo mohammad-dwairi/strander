@@ -19,7 +19,7 @@ const ORDER: [&str; 39] = [
     "actions/projects",
     "actions/folders",
     "actions/home/reminders",
-    "actions/home/announcements",
+    "actions/home/pinned_notes",
     "actions/home/pins",
     "actions/changes",
     "actions/search",

@@ -1,5 +1,5 @@
 //! What each action takes. The words here are what an AI reads.
-//! What is around the items: projects, folders and their order, reminders, announcements, and what an app did before.
+//! What is around the items: projects, folders and their order, reminders, pinned notes, and what an app did before.
 
 use schemars::JsonSchema;
 use serde::Deserialize;

@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { PinnedNotes } from '@features/pinned-notes'
 import { useReminders } from '@records/reminder'
 import { dayWords } from '@records/words'
 import { Begin } from './begin'
@@ -61,6 +62,7 @@ export const PersonalPage: FC<HomeProps> = (props) => {
           captured={props.captured}
           onCapture={props.onCapture}
         />
+        <PinnedNotes workspaceId={workspace.id} projectId={null} now={now} />
         {isNew && (
           <>
             <p className={styles.hint}>Keep a thought, or give it a day and Strander reminds you. Only you see Home.</p>

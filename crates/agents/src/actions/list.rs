@@ -7,7 +7,7 @@ use super::changes::{ListChanges, OneChange};
 use super::contents::ListContents;
 use super::folders::{CreateFolder, Move, RenameFolder, SortFolder};
 use super::given::Nothing;
-use super::home::announcements::{ChangeAnnouncement, PostAnnouncement};
+use super::home::pinned_notes::{ChangePinnedNote, PinNote};
 use super::home::pins::PinRecord;
 use super::home::reminders::{ChangeReminder, CreateReminder};
 use super::items::canvases::{ChangeCanvas, CreateCanvas, DrawDiagram};
@@ -82,7 +82,7 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace that you may use with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, documents, canvases, pages, trackers and the folders of its codebases on this Mac, and what is announced and pinned on its home page. With `workspace` it lists what is in no project of that workspace, and what is announced and pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
+        "Lists what a project has: folders, documents, canvases, pages, trackers and the folders of its codebases on this Mac, and the notes and what else is pinned on its home page. With `workspace` it lists what is in no project of that workspace, and the notes and what else is pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
         "Finds projects, documents, canvases, pages, scratches, trackers and tickets by the words in their names and texts, in every workspace that you may use. It finds what has all of the words, so give one or two that would be written there, and not a question.";
     ReadItem(ReadItem), "read_item", "Read a document", true,
@@ -113,10 +113,10 @@ actions! {
         "Creates a reminder in Personal: one line for the person alone, with the day it is for and, when it matters, the time. Strander shows it on the home page of Personal from that day on, and notifies the person at its time, or in the morning without one.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
         "Changes the text, the day or the time of a reminder, or says whether it is done. list_contents with the id of Personal as `workspace` has them.";
-    PostAnnouncement(PostAnnouncement), "post_announcement", "Post an announcement", false,
-        "Puts an announcement at the top of the home page of a project, or of a workspace with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so post one only when the person asks for it. Personal itself has none.";
-    ChangeAnnouncement(ChangeAnnouncement), "change_announcement", "Change an announcement", false,
-        "Changes the title or the text of an announcement. list_contents has them, with their revisions.";
+    PinNote(PinNote), "pin_note", "Pin a note to a home page", false,
+        "Puts a short note at the top of the home page of a project, or of a workspace with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so pin one only when the person asks for it.";
+    ChangePinnedNote(ChangePinnedNote), "change_pinned_note", "Change a pinned note", false,
+        "Changes the title or the text of a pinned note. list_contents has them, with their revisions.";
     PinRecord(PinRecord), "pin", "Pin something to a home page", false,
         "Pins a document, a canvas, a page, a scratch or a tracker to the home page of its workspace or of its project, where the person finds it at the top. A page has 12 at most.";
     UnpinRecord(PinRecord), "unpin", "Unpin something from a home page", false,

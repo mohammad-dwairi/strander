@@ -2,8 +2,8 @@ use super::code::codebase::MOST_CODEBASES;
 use super::code::review::MOST_REVIEW_COMMENTS;
 use super::content::folder::MOST_FOLDERS;
 use super::content::item::{MOST_ITEMS, Page};
-use super::home::announcement::MOST_ANNOUNCEMENTS;
 use super::home::pin::MOST_PINS;
+use super::home::pinned_note::MOST_PINNED_NOTES;
 use super::home::reminder::MOST_REMINDERS;
 use super::places::project::MOST_PROJECTS;
 use super::places::workspace::MOST_WORKSPACES;
@@ -62,14 +62,12 @@ pub enum RecordError {
     ReminderChanged,
     #[error("There are {MOST_REMINDERS} reminders already.")]
     TooManyReminders,
-    #[error("The announcement does not exist there.")]
-    AnnouncementNotFound,
-    #[error("The announcement was changed since it was read.")]
-    AnnouncementChanged,
-    #[error("Personal itself has no announcements.")]
-    AnnouncementElsewhere,
-    #[error("There are {MOST_ANNOUNCEMENTS} announcements there already.")]
-    TooManyAnnouncements,
+    #[error("The pinned note does not exist there.")]
+    PinnedNoteNotFound,
+    #[error("The pinned note was changed since it was read.")]
+    PinnedNoteChanged,
+    #[error("There are {MOST_PINNED_NOTES} pinned notes there already.")]
+    TooManyPinnedNotes,
     #[error("There are {MOST_PINS} things pinned there already.")]
     TooManyPins,
     #[error("The codebase does not exist in this project.")]

@@ -30,7 +30,7 @@
   overflow-wrap: anywhere;
 }
 
-.announcements:not(:empty) {
+.notes:not(:empty) {
   margin-top: 20px;
 }
 

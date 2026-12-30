@@ -57,7 +57,7 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       onOpenProjectWindow={(projectId) => tasks.openWindow({ projectId })}
       onCreateProject={() => ways.create('project')}
       onWrite={() => ways.create('document')}
-      onAnnounce={() => asks.setDialog('new-announcement')}
+      onPinNote={() => asks.setDialog('new-pinned-note')}
       onShowAllProjects={() => ways.showAll('project')}
       onShowAgents={() => panels.showApps(true)}
       day={panels.activityDay}

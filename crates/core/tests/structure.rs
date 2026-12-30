@@ -27,7 +27,7 @@ const ORDER: [&str; 38] = [
     "records/content/order",
     "records/content/folder",
     "records/content/item",
-    "records/home/announcement",
+    "records/home/pinned_note",
     "records/home/pin",
     "records/home/reminder",
     "records/code/codebase",
@@ -54,7 +54,7 @@ const ORDER: [&str; 38] = [
 
 /// The folder that writes each table, with everything that others want to have changed in it.
 const WRITERS: [(&str, &str); 24] = [
-    ("announcements", "records/home/announcement"),
+    ("pinned_notes", "records/home/pinned_note"),
     ("attachments", "records/tracker/ticket/attachment"),
     ("changes", "records/database/changes"),
     ("codebases", "records/code/codebase"),

@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react'
 
-import { Announcements } from '@features/announcements'
+import { PinnedNotes } from '@features/pinned-notes'
 import { Pins } from '@features/pins'
 import type { Pin } from '@ipc/types/pin'
 import type { Project } from '@ipc/types/project'
@@ -34,8 +34,8 @@ export const ProjectHome: FC<ProjectHomeProps> = ({ project, now, onOpenPin, beg
           <h1 className={`selectable ${styles.name}`}>{name}</h1>
         </header>
         {description && <p className={`selectable ${styles.description}`}>{description}</p>}
-        <div className={styles.announcements}>
-          <Announcements {...place} now={now} />
+        <div className={styles.notes}>
+          <PinnedNotes {...place} now={now} />
         </div>
         {beginnings ? (
           <>

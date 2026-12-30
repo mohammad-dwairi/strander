@@ -387,7 +387,7 @@ it('should offer what to begin with while nothing is in the workspace, and say w
   await user.click(await start(/^Write something for all of Acme/))
   expect(screen.getByRole('dialog', { name: 'New document' })).toBeTruthy()
   await user.keyboard('{Escape}')
-  await user.click(await start(/^Announce something/))
+  await user.click(await start(/^Pin a note/))
 
-  expect(screen.getByRole('dialog', { name: 'New announcement' })).toBeTruthy()
+  expect(screen.getByRole('dialog', { name: 'New pinned note' })).toBeTruthy()
 })

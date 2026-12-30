@@ -20,7 +20,7 @@ const LONGEST_DESCRIPTION: usize = 240;
 
 pub(super) const LONGEST_NAME: usize = 70;
 
-const MOST_ANNOUNCEMENTS: usize = 3;
+const MOST_PINNED_NOTES: usize = 3;
 
 const MOST_TRACKERS: usize = 2;
 
@@ -49,11 +49,11 @@ pub(super) async fn overview(
         "project": cut(details.name.as_str(), LONGEST_NAME),
         "goal": cut(details.description.as_str(), LONGEST_DESCRIPTION),
     }));
-    let announcements = records.list_announcements(workspace, Some(project)).await?;
-    let announced = announcements
+    let notes = records.list_pinned_notes(workspace, Some(project)).await?;
+    let titles = notes
         .iter()
         .map(|one| json!(cut(one.details.title.as_str(), LONGEST_NAME)));
-    overview.add("announced", MOST_ANNOUNCEMENTS, announced.collect());
+    overview.add("notes", MOST_PINNED_NOTES, titles.collect());
 
     let (mut trackers, mut doing, mut next) = (Vec::new(), Vec::new(), Vec::new());
     for summary in records.list_trackers(workspace, project).await? {

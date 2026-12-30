@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use strander_core::records::{Records, TrackerSummary};
 
 use super::done::{Done, moment};
-use super::home::{announcements, reminders};
+use super::home::{pinned_notes, reminders};
 use super::places::Place;
 use super::refusal::Refusal;
 use super::{folders, places};
@@ -55,10 +55,8 @@ pub(super) async fn list(records: &Records, takes: ListContents) -> Result<Done,
     if left > 0 {
         says["more_items"] = left.into();
     }
-    let announcements = records.list_announcements(workspace, project).await?;
-    says["announcements"] = (announcements.iter())
-        .map(announcements::describe)
-        .collect();
+    let notes = records.list_pinned_notes(workspace, project).await?;
+    says["notes"] = (notes.iter()).map(pinned_notes::describe).collect();
     let pins = records.list_pins(workspace, project).await?;
     says["pinned"] = (pins.iter())
         .map(|pin| json!({ "id": pin.id, "kind": pin.kind, "title": pin.title, "project": pin.project_id }))

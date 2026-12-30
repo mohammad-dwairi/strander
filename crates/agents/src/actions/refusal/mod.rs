@@ -25,7 +25,7 @@ impl From<RecordError> for Refusal {
             | RecordError::ProjectChanged
             | RecordError::FolderChanged
             | RecordError::ReminderChanged
-            | RecordError::AnnouncementChanged
+            | RecordError::PinnedNoteChanged
             | RecordError::CommentChanged
             | RecordError::TicketChanged
             | RecordError::TrackerChanged
