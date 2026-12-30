@@ -24,6 +24,7 @@ export const MainPage: FC = () => {
       {agents.panel && (
         <ResizeHandle label="Resize activity" side="right" property="--width-activity" {...sizes.activity} />
       )}
+      {agents.apps && <ResizeHandle label="Resize AI apps" side="right" property="--width-apps" {...sizes.apps} />}
       <PageSide side={0} />
       {sides.isSplit && <SplitHandle {...share} />}
       {sides.isSplit && <PageSide side={1} />}

@@ -18,11 +18,12 @@ interface Panels {
   readonly left?: Left
   readonly isDetails: boolean
   readonly isActivity: boolean
+  readonly isApps: boolean
   readonly isTerminal: boolean
   readonly isGit: boolean
 }
 
-const noPanels: Panels = { isDetails: false, isActivity: false, isTerminal: false, isGit: false }
+const noPanels: Panels = { isDetails: false, isActivity: false, isApps: false, isTerminal: false, isGit: false }
 
 /** Which panels are there around the page, and how large the person made them. */
 export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
@@ -38,11 +39,14 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
   const [activityDay, setActivityDay] = useState<string>()
   // Everywhere else Activity takes turns with the details, and is there once the person asks for it.
   const [isWorkShown, setWorkShown] = usePanelShown('work', false)
+  // The apps take turns with both, everywhere.
+  const [areAppsShown, showApps] = usePanelShown('apps', false)
   const sizes = {
-    contents: usePanelWidth('contents', 298),
-    details: usePanelWidth('details', 264),
-    ticket: usePanelWidth('ticket', 400),
+    contents: usePanelWidth('contents', 258),
+    details: usePanelWidth('details', 290),
+    ticket: usePanelWidth('ticket', 360),
     activity: usePanelWidth('activity', 320),
+    apps: usePanelWidth('apps', 290),
     terminal: usePanelHeight('terminal', 280),
     git: usePanelHeight('git', 348)
   }
@@ -56,6 +60,9 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
   const showActivity = (isOfHome: boolean, isShown: boolean) => {
     if (isOfHome) {
       setActivityDay(undefined)
+    }
+    if (isShown) {
+      showApps(false)
     }
     ;(isOfHome ? setActivityShown : setWorkShown)(isShown)
   }
@@ -80,15 +87,24 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
       setGitOpen(!isGitShown)
     },
     switchTerminal: () => (terminal.isShown ? terminals.hide() : terminals.show()),
-    isDetailsShown,
     setDetailsShown,
-    isActivityShown,
-    isWorkShown,
+    /** What is at the right: the apps before Activity, and Activity before the details. Home has no details. */
+    atRight: (isOfHome: boolean) => {
+      if (areAppsShown) {
+        return 'apps'
+      }
+      if (isOfHome ? isActivityShown : isWorkShown) {
+        return 'activity'
+      }
+      return isDetailsShown ? 'details' : undefined
+    },
     /** Shows or hides Activity: that of Home, or the one that takes turns with the details. */
     showActivity,
+    showApps,
     activityDay,
     /** Shows what was done on one day, or without one what was done last. */
     showDay: (day?: string) => {
+      showApps(false)
       setActivityShown(true)
       setActivityDay(day)
     },
@@ -96,6 +112,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     showDetails: (isShown: boolean) => {
       setDetailsShown(isShown)
       setWorkShown(false)
+      showApps(false)
     },
     /** Hides every panel, or shows the ones again that were there before. */
     switchAll: (at: {
@@ -108,6 +125,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
         left,
         isDetails: at.areDetailsShown,
         isActivity: at.isActivityThere,
+        isApps: areAppsShown,
         isTerminal: terminal.isShown,
         isGit: isGitShown
       }
@@ -121,6 +139,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
         setDetailsShown(next.isDetails)
       }
       showActivity(at.isOwnHome, next.isActivity)
+      showApps(next.isApps)
       if (next.isTerminal) {
         terminals.show()
       } else {

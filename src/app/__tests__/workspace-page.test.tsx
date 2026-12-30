@@ -224,7 +224,7 @@ it('should draw no part that has nothing to say', async () => {
 
 it('should lead to what waits for the person: a question of an app here, and a late ticket', async () => {
   const asks = (last: string, workspaceId: string, text: string): Agent => ({
-    ...{ id: id(last), app: 'Claude Code', at: NOW.toISOString(), summary: null, isHere: true },
+    ...{ id: id(last), app: 'Claude Code', at: NOW.toISOString(), summary: null, answered: null, isHere: true },
     status: { is: 'asking', question: { id: 'q', text, choices: [] } },
     about: { workspaceId, projectId: null, place: { in: 'workspace' } }
   })

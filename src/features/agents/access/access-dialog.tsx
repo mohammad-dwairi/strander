@@ -1,11 +1,11 @@
 import type { FC } from 'react'
-import { Switch } from 'react-aria-components'
 
 import { Button, Dialog } from '@components/controls'
 import { useAgents, useAllowPersonal, useForget, useTurnAccess } from '@records/agent'
 import { errorWords, sentenceMoment } from '@records/words'
+import { AppMark } from '../mark'
 import styles from './access.module.css'
-import { Connect } from './connect'
+import { AccessSwitch } from './access-switch'
 import { PersonalSwitch } from './personal-switch'
 
 export interface AccessDialogProps {
@@ -13,7 +13,7 @@ export interface AccessDialogProps {
   readonly onClose: () => void
 }
 
-/** Whether apps on this Mac can use Strander, how to connect one, and which ones the person allowed. */
+/** Whether apps on this Mac can use Strander, and which ones the person allowed. */
 export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
   const state = useAgents()
   const turn = useTurnAccess()
@@ -22,9 +22,8 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
   const problem = turn.error ?? forget.error ?? allow.error
   return (
     <Dialog title="AI access" leave="Done" problem={problem ? errorWords(problem) : undefined} onClose={onClose}>
-      <Switch
-        className={styles.switch}
-        isSelected={state?.isOn ?? false}
+      <AccessSwitch
+        isOn={state?.isOn ?? false}
         isDisabled={!state || turn.isPending}
         onChange={(isOn) => turn.mutate(isOn)}
       >
@@ -34,49 +33,45 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
             Each new app asks you once. They can connect only while Strander is open.
           </span>
         </span>
-        <span className={styles.track}>
-          <span className={styles.knob} />
-        </span>
-      </Switch>
+      </AccessSwitch>
       {state?.isOn && (
-        <>
-          <Connect helper={state.helper} />
-          <section>
-            <h3 className={styles.heading}>Allowed apps</h3>
-            <p className={styles.muted}>
-              {state.allowed.length === 0
-                ? 'No app is allowed yet.'
-                : 'They can use all workspaces, but Home only if you turn it on.'}
-            </p>
-            {state.allowed.length > 0 && (
-              <ul aria-label="Allowed apps" className={styles.apps}>
-                {state.allowed.map(({ name, allowedAt, usesPersonal }) => (
-                  <li key={name} className={styles.app}>
-                    <span className={styles.about}>
-                      <span className={styles.strong}>{name}</span>
-                      <span className={styles.muted}>Allowed {sentenceMoment(allowedAt, now)}</span>
-                    </span>
-                    <PersonalSwitch
-                      label={`${name} can use Home`}
-                      isOn={usesPersonal}
-                      isDisabled={allow.isPending}
-                      onChange={(usesPersonal) => allow.mutate({ app: name, usesPersonal })}
-                    >
-                      Home
-                    </PersonalSwitch>
-                    <Button
-                      aria-label={`Remove ${name}`}
-                      isDisabled={forget.isPending}
-                      onPress={() => forget.mutate(name)}
-                    >
-                      Remove
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+        <section className={styles.allowed}>
+          <h3 className={styles.heading}>Allowed apps</h3>
+          <p className={styles.muted}>
+            {state.allowed.length === 0
+              ? 'No app is allowed yet.'
+              : 'They can use all workspaces, but Home only if you turn it on.'}
+          </p>
+          {state.allowed.length > 0 && (
+            <ul aria-label="Allowed apps" className={styles.apps}>
+              {state.allowed.map(({ name, allowedAt, usesPersonal }) => (
+                <li key={name} className={styles.app}>
+                  <AppMark app={name} />
+                  <span className={styles.about}>
+                    <span className={styles.strong}>{name}</span>
+                    <span className={styles.muted}>Allowed {sentenceMoment(allowedAt, now)}</span>
+                  </span>
+                  <PersonalSwitch
+                    label={`${name} can use Home`}
+                    isOn={usesPersonal}
+                    isDisabled={allow.isPending}
+                    onChange={(usesPersonal) => allow.mutate({ app: name, usesPersonal })}
+                  >
+                    Home
+                  </PersonalSwitch>
+                  <Button
+                    kind="quiet"
+                    aria-label={`Remove ${name}`}
+                    isDisabled={forget.isPending}
+                    onPress={() => forget.mutate(name)}
+                  >
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </Dialog>
   )

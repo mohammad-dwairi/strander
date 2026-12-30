@@ -33,8 +33,10 @@ export const isOf = (place: ActivityOfPlace | undefined, id: string) =>
 
 /** What apps at work have just written in a part of an item. */
 export interface FreshPart {
-  /** Who it was and when: "Claude Code, 10:34". */
-  readonly who: string
+  /** Who it was: "Claude Code wrote here". */
+  readonly words: string
+  /** The same with the time: "Claude Code, 10:34". */
+  readonly title: string
   /** The letters of each new sentence, as `newSentences` gives them. */
   readonly letters: ReadonlySet<string>
 }
