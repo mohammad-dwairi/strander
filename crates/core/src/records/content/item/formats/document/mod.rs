@@ -13,8 +13,6 @@ use crate::foundation::values::Text;
 pub struct Document {
     #[ts(type = "string")]
     pub text: Text<50_000>,
-    /// A document that was written before it could be presented says nothing of it.
-    #[serde(default)]
     pub screens: Screens,
     #[serde(default, skip_serializing_if = "Look::is_default")]
     #[ts(optional, as = "Option<Look>")]

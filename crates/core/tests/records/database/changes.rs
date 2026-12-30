@@ -11,7 +11,7 @@ const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
 
 fn document(text: &str) -> ItemDetails {
-    from_value(json!({"title": "Raft", "content": {"kind": "document", "text": text}})).unwrap()
+    from_value(json!({"title": "Raft", "content": {"kind": "document", "text": text, "screens": "headings"}})).unwrap()
 }
 
 fn line(text: &str) -> Line<80> {
@@ -264,7 +264,8 @@ async fn should_keep_nothing_of_a_tracker_that_was_deleted() {
 async fn should_keep_nothing_of_what_was_deleted_for_good() {
     let (folder, records, database) = records().await;
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
-    let remember = from_value(json!({"text": "a secret", "day": "2027-01-11"})).unwrap();
+    let remember =
+        from_value(json!({"text": "a secret", "day": "2027-01-11", "time": null})).unwrap();
     let mine = records.list_workspaces().await.unwrap()[0].id;
     (records.create_reminder(mine, id(9), remember).await).unwrap();
     for (project, item) in [(None, 1), (project, 2)] {

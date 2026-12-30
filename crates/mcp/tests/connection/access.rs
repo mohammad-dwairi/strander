@@ -42,8 +42,9 @@ async fn should_do_nothing_until_the_person_turns_it_on_and_allows_the_app() {
 async fn should_ask_once_more_when_the_app_can_do_more_than_was_allowed() {
     let mac = mac().await;
     let file = mac.folder.path().join("agents.json");
-    let old = json!({ "version": 1, "isOn": true,
-        "allowed": [{ "name": "Claude Code", "allowedAt": "2026-12-20T10:00:00Z" }] });
+    let old = json!({ "version": 3, "isOn": true,
+        "allowed": [{ "name": "Claude Code", "allowedAt": "2026-12-20T10:00:00Z", "covers": 1,
+            "usesPersonal": false }] });
     std::fs::write(&file, old.to_string()).unwrap();
     mac.agents.start().await;
     let claude = AppName::parse("Claude Code").unwrap();

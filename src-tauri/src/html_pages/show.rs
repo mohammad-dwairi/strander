@@ -78,7 +78,10 @@ mod tests {
         let [made, document] = [Id::new(), Id::new()];
         for (id, content) in [
             (made, json!({"kind": "page", "html": "<h1>Prices</h1>"})),
-            (document, json!({"kind": "document", "text": "# Prices"})),
+            (
+                document,
+                json!({"kind": "document", "text": "# Prices", "screens": "headings"}),
+            ),
         ] {
             let details = from_value(json!({"title": "Prices", "content": content})).unwrap();
             records

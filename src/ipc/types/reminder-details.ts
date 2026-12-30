@@ -9,6 +9,6 @@ export type ReminderDetails = { text: string,
  */
 day: string, 
 /**
- * The time of that day, such as `09:30`, or nothing when any will do. One from before there were times has none.
+ * The time of that day, such as `09:30`, or nothing when any will do.
  */
 time: string | null, };

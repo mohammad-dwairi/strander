@@ -166,10 +166,6 @@ pub enum RecordError {
     NewerVersion,
     #[error("The records are damaged: {0}")]
     Damaged(String),
-    #[error(
-        "The records could not be brought to this version of Strander, and are as they were: {0}"
-    )]
-    UpdateFailed(String),
     #[error("The records could not be read or written: {0}")]
     Storage(String),
 }

@@ -3,55 +3,38 @@ use std::path::Path;
 use std::time::Duration;
 
 use rusqlite::config::DbConfig;
-use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior};
+use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior};
+use time::OffsetDateTime;
 
-use super::update::Step;
-use super::{Hooks, changes, on_disk, update};
+use super::{Hooks, changes, on_disk};
 use crate::records::RecordError;
 
-pub(in crate::records) const FILE_NAME: &str = "strander.db";
+const FILE_NAME: &str = "strander.db";
 
-/// The name of the database while Strander was called Rover.
-const FORMER_FILE_NAME: &str = "rover.db";
+/// The version of the tables, which counts from 1. Whoever changes one, or what one says, raises it.
+pub(super) const VERSION: i64 = 1;
 
-/// The tables of the last version. Every change of one, or of what one says, is made here and as a new step of
-/// [`update::STEPS`], for the databases that are there.
 const TABLES: &str = include_str!("schema.sql");
 
 /// How long a call waits while another process writes.
-pub(super) const WAIT: Duration = Duration::from_secs(5);
+const WAIT: Duration = Duration::from_secs(5);
 
-/// Copies the database from when Strander was called Rover, once: when there is none of Strander yet. That one stays as it
-/// is, for the person to go back to.
-pub(super) fn take_over(former_folder: &Path, data_folder: &Path) -> Result<(), RecordError> {
-    let former = former_folder.join(FORMER_FILE_NAME);
-    if fs::exists(data_folder.join(FILE_NAME)).map_err(on_disk)?
-        || !fs::exists(&former).map_err(on_disk)?
-    {
-        return Ok(());
-    }
-    fs::create_dir_all(data_folder).map_err(on_disk)?;
-    update::copy(&former, data_folder, FILE_NAME)?;
-    log::info!("The database from when Strander was called Rover was copied.");
-    Ok(())
-}
-
-/// Opens the database and brings it to the version after the last of `steps`.
+/// Opens the database of the version `newest`, and makes it when there is none. One of an older version is set aside.
 pub(super) fn open(
     data_folder: &Path,
-    steps: &[Step],
+    newest: i64,
     hooks: Hooks,
 ) -> Result<Connection, RecordError> {
     (hooks.before_open)(data_folder);
     fs::create_dir_all(data_folder).map_err(on_disk)?;
     let path = data_folder.join(FILE_NAME);
-    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
-        | OpenFlags::SQLITE_OPEN_CREATE
-        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let mut connection = Connection::open_with_flags(path, flags)?;
-    connection.busy_timeout(WAIT)?;
+    let mut connection = connect(&path)?;
     // Before anything is set, because a setting can write.
-    steps_left(version(&connection)?, steps)?;
+    let found = version(&connection)?;
+    if is_older(found, newest)? {
+        set_aside(connection, data_folder, found)?;
+        connection = connect(&path)?;
+    }
     connection.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
     connection.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
     // Readers and a writer do not wait for each other.
@@ -62,75 +45,57 @@ pub(super) fn open(
     connection.pragma_update(None, "checkpoint_fullfsync", true)?;
     // What was deleted is written over in the file.
     connection.pragma_update(None, "secure_delete", true)?;
-    prepare(&mut connection, data_folder, steps)?;
     connection.pragma_update(None, "foreign_keys", true)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Another Strander can have made the tables since the file was opened, also a newer one.
+    let found = version(&transaction)?;
+    if found == 0 {
+        transaction.execute_batch(TABLES)?;
+        (hooks.fill_new)(&transaction)?;
+        transaction.pragma_update(None, "user_version", newest)?;
+    } else if is_older(found, newest)? {
+        return Err(RecordError::Storage(
+            "an older Strander has just made the database".into(),
+        ));
+    }
     changes::forget_old(&transaction)?;
     transaction.commit()?;
     Ok(connection)
 }
 
-/// Makes the tables of a new database, or brings those of an older version to this one, all at once or not at all.
-fn prepare(
-    connection: &mut Connection,
-    data_folder: &Path,
-    steps: &[Step],
-) -> Result<(), RecordError> {
-    // Only outside a transaction, and SQLite as it is built here has them on.
-    connection.pragma_update(None, "foreign_keys", false)?;
-    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    // Another Strander can have made them since the file was opened, also a newer one.
-    let found = version(&transaction)?;
-    let left = steps_left(found, steps)?;
-    if found == 0 {
-        transaction.execute_batch(TABLES)?;
-        update::begin_personal(&transaction)?;
-        return finish(transaction, steps);
-    }
-    if left.is_empty() {
-        return Ok(());
-    }
-    update::run(&transaction, data_folder, left)
-        .and_then(|()| finish(transaction, steps))
-        .map_err(|error| match error {
-            RecordError::Damaged(_) => error,
-            error => RecordError::UpdateFailed(error.to_string()),
-        })?;
-    log::info!(
-        "The database was brought from version {found} to {}.",
-        newest(steps)
-    );
+fn connect(path: &Path) -> Result<Connection, RecordError> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+        | OpenFlags::SQLITE_OPEN_CREATE
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let connection = Connection::open_with_flags(path, flags)?;
+    connection.busy_timeout(WAIT)?;
+    Ok(connection)
+}
+
+/// Gives the database of the version `found` another name in its folder, where nothing reads it any more. It fails, and leaves
+/// everything as it was, while another process has it open.
+fn set_aside(connection: Connection, data_folder: &Path, found: i64) -> Result<(), RecordError> {
+    // Puts what stands in the `-wal` file beside it alone into the database, and removes that file.
+    connection.pragma_update(None, "journal_mode", "DELETE")?;
+    connection.close().map_err(|(_, error)| error)?;
+    let moment = OffsetDateTime::now_utc().unix_timestamp();
+    let name = format!("strander-version-{found}-{moment}.db");
+    fs::rename(data_folder.join(FILE_NAME), data_folder.join(&name)).map_err(on_disk)?;
+    log::warn!("The database of an older Strander is in {name} now, and a new one begins.");
     Ok(())
 }
 
-fn finish(transaction: Transaction<'_>, steps: &[Step]) -> Result<(), RecordError> {
-    if transaction
-        .prepare("PRAGMA foreign_key_check")?
-        .exists([])?
-    {
-        return Err(RecordError::Storage(
-            "a record names one that is not there".into(),
-        ));
+/// Whether the tables of the version `found` are those of an older Strander. A newer one is refused.
+fn is_older(found: i64, newest: i64) -> Result<bool, RecordError> {
+    match found {
+        0 => Ok(false),
+        _ if found > newest => Err(RecordError::NewerVersion),
+        _ => Ok(found < newest),
     }
-    transaction.pragma_update(None, "user_version", newest(steps))?;
-    Ok(transaction.commit()?)
-}
-
-/// The version of the tables after all of `steps`. The first one was 1.
-fn newest(steps: &[Step]) -> usize {
-    steps.len() + 1
-}
-
-/// Those of `steps` that a database of the version `found` has not been through.
-fn steps_left(found: i64, steps: &[Step]) -> Result<&[Step], RecordError> {
-    let taken = usize::try_from(found).map(|version| version.saturating_sub(1));
-    (taken.ok())
-        .and_then(|taken| steps.get(taken..))
-        .ok_or(RecordError::NewerVersion)
 }
 
 /// The version of the tables, in SQLite's `user_version`, which is 0 in a new file.
-pub(super) fn version(connection: &Connection) -> rusqlite::Result<i64> {
+fn version(connection: &Connection) -> rusqlite::Result<i64> {
     connection.pragma_query_value(None, "user_version", |row| row.get(0))
 }
 
@@ -154,5 +119,71 @@ impl From<rusqlite::Error> for RecordError {
         } else {
             Self::Storage(error.to_string())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use tempfile::TempDir;
+
+    use super::*;
+
+    const HOOKS: Hooks = Hooks {
+        before_open: |_| {},
+        fill_new: |transaction| {
+            transaction.execute("INSERT INTO people (id, created_at) VALUES ('new', 0)", [])?;
+            Ok(())
+        },
+        changed: |_, _| {},
+    };
+
+    fn people(connection: &Connection) -> Vec<String> {
+        let mut rows = connection.prepare("SELECT id FROM people").unwrap();
+        let people = rows.query_map([], |row| row.get(0)).unwrap();
+        people.map(Result::unwrap).collect()
+    }
+
+    /// A data folder with a database of version 1, in which somebody wrote.
+    fn older() -> (TempDir, Connection) {
+        let folder = tempfile::tempdir().unwrap();
+        let connection = open(folder.path(), 1, HOOKS).unwrap();
+        (connection.execute("UPDATE people SET id = 'old'", [])).unwrap();
+        (folder, connection)
+    }
+
+    #[test]
+    fn should_set_a_database_of_an_older_version_aside_and_begin_anew() {
+        let (folder, connection) = older();
+        drop(connection);
+
+        let connection = open(folder.path(), 2, HOOKS).unwrap();
+
+        assert_eq!(people(&connection), ["new"]);
+        assert_eq!(version(&connection).unwrap(), 2);
+        drop(connection);
+        let names = fs::read_dir(folder.path()).unwrap();
+        let mut names: Vec<_> = names.map(|file| file.unwrap().file_name()).collect();
+        names.sort();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(
+            names[0]
+                .to_str()
+                .unwrap()
+                .starts_with("strander-version-1-")
+        );
+        let aside = Connection::open(folder.path().join(&names[0])).unwrap();
+        assert_eq!(people(&aside), ["old"]);
+        assert_eq!(people(&open(folder.path(), 2, HOOKS).unwrap()), ["new"]);
+    }
+
+    #[test]
+    fn should_leave_a_database_of_an_older_version_that_is_open_elsewhere() {
+        let (folder, connection) = older();
+
+        assert!(open(folder.path(), 2, HOOKS).is_err());
+
+        assert_eq!(people(&connection), ["old"]);
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 3);
+        assert_eq!(people(&open(folder.path(), 1, HOOKS).unwrap()), ["old"]);
     }
 }

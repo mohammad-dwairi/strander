@@ -134,6 +134,20 @@ pub(in crate::records) fn check(transaction: &Transaction<'_>, id: Id) -> Result
     }
 }
 
+/// Makes Personal in a new database.
+pub(in crate::records) fn begin_personal(transaction: &Transaction<'_>) -> Result<(), RecordError> {
+    let now = OffsetDateTime::now_utc();
+    let personal = Workspace {
+        id: Id::new(),
+        revision: 1,
+        name: Line::parse("Personal").expect("it breaks no rule"),
+        is_personal: true,
+        created_at: now,
+        updated_at: now,
+    };
+    Ok(insert(transaction, &personal)?)
+}
+
 /// The workspace Personal, which is always there.
 fn personal(transaction: &Transaction<'_>) -> rusqlite::Result<Id> {
     transaction

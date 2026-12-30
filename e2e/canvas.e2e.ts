@@ -98,7 +98,8 @@ describe('a canvas in the built app', () => {
         content: {
           kind: 'canvas',
           nodes: [shape, ...pages, ...cards],
-          edges: [edge]
+          edges: [edge],
+          background: 'dots'
         }
       }
     })

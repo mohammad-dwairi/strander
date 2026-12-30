@@ -33,7 +33,7 @@ impl From<RecordError> for Refusal {
             | RecordError::ReviewCommentChanged => {
                 " Somebody changed it meanwhile. Read it again, and make your change on what it says now."
             }
-            RecordError::Damaged(_) | RecordError::Storage(_) | RecordError::UpdateFailed(_) => {
+            RecordError::Damaged(_) | RecordError::Storage(_) => {
                 log::error!("An action of an app failed: {error}");
                 return Self::new("Strander could not read or write its records.");
             }

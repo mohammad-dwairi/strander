@@ -85,7 +85,7 @@ describe('a tracker in the built app', () => {
       folderId: null,
       details: {
         title: 'How cards are stored',
-        content: { kind: 'document', text: 'Never as a whole.' }
+        content: { kind: 'document', text: 'Never as a whole.', screens: 'headings' }
       }
     })
     await call('link_ticket', {

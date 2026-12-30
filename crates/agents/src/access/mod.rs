@@ -44,16 +44,10 @@ pub struct AllowedApp {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub allowed_at: OffsetDateTime,
-    /// What the approval covers. The first ones did not say it.
-    #[serde(default = "first")]
+    /// What the approval covers.
     pub covers: u32,
     /// Whether the person let it use Personal too. Without a word of theirs it is told nothing of it, whatever else it may do.
-    #[serde(default)]
     pub uses_personal: bool,
-}
-
-const fn first() -> u32 {
-    1
 }
 
 /// An app that wants to use Strander, for the person to decide.
@@ -149,8 +143,8 @@ mod tests {
     #[test]
     fn should_know_that_an_older_approval_covers_less() {
         let folder = tempfile::tempdir().unwrap();
-        let old = r#"{"version": 1, "isOn": true,
-            "allowed": [{"name": "Claude Code", "allowedAt": "2026-12-20T10:00:00Z"}]}"#;
+        let old = r#"{"version": 3, "isOn": true, "allowed": [{"name": "Claude Code",
+            "allowedAt": "2026-12-20T10:00:00Z", "covers": 1, "usesPersonal": false}]}"#;
         std::fs::write(file(folder.path()), old).unwrap();
 
         let access = Access::read(folder.path()).unwrap();
@@ -158,7 +152,6 @@ mod tests {
         let name = app_name("claude-code").unwrap();
         assert!(access.is_on && !access.has(&name));
         assert_eq!(access.covered(&name), Some(1));
-        assert!(!access.uses_personal(&name), "nobody said it before");
     }
 
     /// Whoever adds an action says here whether the person was told of it. It belongs to the last list when the words of the

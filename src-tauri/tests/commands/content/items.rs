@@ -16,7 +16,7 @@ fn goals(text: &str) -> Value {
 }
 
 fn document() -> Value {
-    json!({"title": "Raft in one page", "content": {"kind": "document", "text": "One leader."}})
+    json!({"title": "Raft in one page", "content": {"kind": "document", "text": "One leader.", "screens": "headings"}})
 }
 
 /// The arguments of a command on something in the project.
@@ -116,7 +116,7 @@ fn should_refuse_what_its_kind_does_not_have_and_create_nothing() {
     for details in [
         with("/title", json!(" ")),
         with("/title", json!("x".repeat(121))),
-        with("/content/kind", json!("story")),
+        with("/content/kind", json!("plan")),
         with("/content/text", json!("x".repeat(50_001))),
         with("/content/screens", json!("slides")),
         styled,

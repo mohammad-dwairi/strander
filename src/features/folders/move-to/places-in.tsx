@@ -10,7 +10,7 @@ import { WorkspaceMark } from '@records/workspace'
 
 /** Somewhere that a thing can go. */
 export interface Place {
-  /** Its own among all places: the workspace that an older Strander's projects were put into has the id of one of them. */
+  /** Its own among all places, whatever they are: two rows with one id would freeze the window. */
   readonly id: string
   readonly to: Destination
   readonly name: string

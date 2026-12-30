@@ -65,7 +65,7 @@ mod tests {
     use super::*;
 
     fn nothing() -> Canvas {
-        serde_json::from_value(json!({ "nodes": [], "edges": [] })).unwrap()
+        serde_json::from_value(json!({ "nodes": [], "edges": [], "background": "dots" })).unwrap()
     }
 
     fn drawn(canvas: &Canvas, text: &str) -> Result<Canvas, BoardError> {

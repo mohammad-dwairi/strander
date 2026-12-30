@@ -5,8 +5,4 @@ import type { Screens } from "./screens";
 /**
  * A document.
  */
-export type Document = { text: string, 
-/**
- * A document that was written before it could be presented says nothing of it.
- */
-screens: Screens, look?: Look, };
+export type Document = { text: string, screens: Screens, look?: Look, };

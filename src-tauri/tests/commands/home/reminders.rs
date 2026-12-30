@@ -46,10 +46,10 @@ fn should_refuse_a_day_that_is_not_there_and_a_text_of_two_lines() {
     let window = open(&app);
     let personal = personal(&window);
     for details in [
-        json!({"text": "Ask Lena", "day": "2027-02-30"}),
-        json!({"text": "Ask Lena", "day": "tomorrow"}),
-        json!({"text": "Ask Lena\nand Omar", "day": "2027-01-11"}),
-        json!({"text": " ", "day": "2027-01-11"}),
+        json!({"text": "Ask Lena", "day": "2027-02-30", "time": null}),
+        json!({"text": "Ask Lena", "day": "tomorrow", "time": null}),
+        json!({"text": "Ask Lena\nand Omar", "day": "2027-01-11", "time": null}),
+        json!({"text": " ", "day": "2027-01-11", "time": null}),
         json!({"text": "Ask Lena", "day": "2027-01-11", "time": "24:00"}),
     ] {
         let args = at(&personal, json!({"id": REMINDER, "details": details}));

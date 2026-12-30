@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
-pub(in crate::records) use store::{check, check_personal, note_saved};
+pub(in crate::records) use store::{begin_personal, check, check_personal, note_saved};
 
 /// The most workspaces Strander keeps.
 pub const MOST_WORKSPACES: usize = 50;

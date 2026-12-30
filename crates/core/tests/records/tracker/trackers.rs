@@ -503,7 +503,11 @@ async fn should_link_a_ticket_to_an_item_until_one_of_them_goes() {
         (project, 32, "document"),
         (None, 33, "document"),
     ] {
-        let details = json!({"title": "Raft", "content": {"kind": kind, "text": ""}});
+        let mut content = json!({"kind": kind, "text": ""});
+        if kind == "document" {
+            content["screens"] = "headings".into();
+        }
+        let details = json!({"title": "Raft", "content": content});
         let details = from_value(details).unwrap();
         (records
             .create_item(workspace, place, id(item), None, details)

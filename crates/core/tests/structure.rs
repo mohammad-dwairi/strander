@@ -83,9 +83,6 @@ const WRITERS: [(&str, &str); 24] = [
 /// Where folders and items stand is one row of places for both, so what says it is written here for both.
 const PLACES: (&str, [&str; 2]) = ("records/content/order", ["folders", "items"]);
 
-/// Brings a database of an older version to this one, and writes whatever that takes.
-const UPDATE: &str = "records/database/update";
-
 /// The names of the records everywhere: their error, and the type whose functions each folder adds to.
 const EVERYWHERE: [&str; 2] = ["records/RecordError", "records/Records"];
 
@@ -120,9 +117,6 @@ fn written_by(code: &str) -> BTreeSet<&str> {
 fn should_let_one_folder_write_each_table() {
     let writers = BTreeMap::from(WRITERS);
     for (path, code) in structure().sources() {
-        if is_in(path, UPDATE) {
-            continue;
-        }
         for table in written_by(code) {
             let writer = writers
                 .get(table)

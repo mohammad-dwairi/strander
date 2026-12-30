@@ -24,7 +24,7 @@ fn should_create_rename_move_and_delete_folders_and_put_items_in_them() {
     let new = |id, name| json!({"id": id, "parentId": null, "name": name});
     call("create_folder", new(FOLDER, "Payments")).unwrap();
     call("create_folder", new(INNER, "API")).unwrap();
-    let details = json!({"title": "Raft", "content": {"kind": "document", "text": ""}});
+    let details = json!({"title": "Raft", "content": {"kind": "document", "text": "", "screens": "headings"}});
     let document = json!({"id": DOCUMENT, "folderId": INNER, "details": details});
     assert_eq!(
         call("create_item", document).unwrap()["folderId"],
@@ -103,7 +103,7 @@ fn should_move_a_folder_with_what_is_in_it_to_another_workspace() {
     };
     let new = json!({"id": FOLDER, "parentId": null, "name": "Reviews"});
     at(&personal, "create_folder", new).unwrap();
-    let details = json!({"title": "Raft", "content": {"kind": "document", "text": ""}});
+    let details = json!({"title": "Raft", "content": {"kind": "document", "text": "", "screens": "headings"}});
     let document = json!({"id": DOCUMENT, "folderId": FOLDER, "details": details});
     at(&personal, "create_item", document).unwrap();
 

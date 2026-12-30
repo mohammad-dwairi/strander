@@ -48,8 +48,6 @@ pub enum Background {
 struct Unchecked {
     nodes: List<CanvasNode, 500>,
     edges: List<CanvasEdge, 1000>,
-    /// The first canvases do not say it.
-    #[serde(default)]
     background: Background,
 }
 
@@ -237,18 +235,13 @@ pub struct CanvasEdge {
     /// It can be empty.
     #[ts(type = "string")]
     pub label: Text<200>,
-    /// The first canvases have none of the fields below.
-    #[serde(default)]
     pub style: LineStyle,
     /// What stands at its ends, such as how many of a class there can be. Each can be empty.
-    #[serde(default = "nothing")]
     #[ts(type = "string")]
     pub from_label: Text<50>,
-    #[serde(default = "nothing")]
     #[ts(type = "string")]
     pub to_label: Text<50>,
     /// Where it passes on its way, so that it keeps off the nodes between. It goes straight when there are none.
-    #[serde(default = "no_bends")]
     #[ts(as = "Vec<Bend>")]
     pub bends: List<Bend, 20>,
 }
@@ -262,14 +255,6 @@ pub struct Bend {
     pub x: Place,
     #[ts(type = "number")]
     pub y: Place,
-}
-
-fn nothing() -> Text<50> {
-    Text::parse("").expect("no text breaks no rule")
-}
-
-fn no_bends() -> List<Bend, 20> {
-    List::default()
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -435,7 +420,7 @@ mod tests {
     }
 
     fn read(nodes: &[Value], edges: &[Value]) -> Result<Canvas, serde_json::Error> {
-        from_value(json!({"nodes": nodes, "edges": edges}))
+        from_value(json!({"nodes": nodes, "edges": edges, "background": "dots"}))
     }
 
     #[test]
@@ -467,13 +452,6 @@ mod tests {
     }
 
     #[test]
-    fn should_give_a_canvas_that_does_not_say_its_background_the_dots() {
-        let canvas = read(&[card(ONE)], &[]).expect("it is a canvas");
-
-        assert_eq!(canvas.background, Background::Dots);
-    }
-
-    #[test]
     fn should_let_a_page_be_as_long_as_a_document() {
         let page = |length: usize| {
             let mut page = card(ONE);
@@ -485,25 +463,6 @@ mod tests {
 
         assert!(page(50_000).is_ok());
         assert!(page(50_001).is_err());
-    }
-
-    #[test]
-    fn should_read_a_line_of_the_first_canvases() {
-        let mut old = line(ONE, OTHER);
-        for field in ["style", "fromLabel", "toLabel", "bends"] {
-            old.as_object_mut().unwrap().remove(field);
-        }
-
-        let canvas = read(&[card(ONE), card(OTHER)], &[old]).expect("it is a canvas");
-
-        let line = to_value(&canvas.edges.as_slice()[0]).unwrap();
-        assert_eq!(line["style"], "solid");
-        assert_eq!(line["bends"], json!([]));
-        assert_eq!(
-            (&line["fromLabel"], &line["toLabel"]),
-            (&json!(""), &json!(""))
-        );
-        assert_eq!(line["label"], "elects");
     }
 
     #[test]

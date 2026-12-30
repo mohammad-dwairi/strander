@@ -36,10 +36,7 @@ impl ClientHandler for App {
 pub(crate) type Running = RunningService<RoleClient, App>;
 
 pub(crate) async fn mac() -> Mac {
-    mac_with(Id::new(), Id::new()).await
-}
-
-pub(crate) async fn mac_with(workspace: Id, project: Id) -> Mac {
+    let (workspace, project) = (Id::new(), Id::new());
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();

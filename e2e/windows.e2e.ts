@@ -60,7 +60,7 @@ describe('a second window of the built app', () => {
       id: itemId,
       details: {
         title: 'Notes',
-        content: { kind: 'document', text: 'First line' }
+        content: { kind: 'document', text: 'First line', screens: 'headings' }
       }
     })
     // Another file can have hidden the contents.

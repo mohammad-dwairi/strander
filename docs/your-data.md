@@ -1,6 +1,6 @@
 # Your data
 
-Where Strander keeps what you write, how to copy it, and how to go back to an older version.
+Where Strander keeps what you write, how to copy it, and what an update does to it.
 
 ## Where it is
 
@@ -15,20 +15,9 @@ A launch with `STRANDER_PROFILE=<name>` keeps its files in `profiles/<name>` wit
 Quit Strander and copy the whole folder. The database alone is not enough: what was written last can still be in the file
 `strander.db-wal` beside it, and attached files are not in it.
 
-## Going back after an update
+## After an update
 
-When a new Strander has to change the database, it first copies it to `strander-before-update.db` in the same folder,
-which replaces the copy before. To go back to the Strander that you had:
-
-1. Quit Strander.
-2. Move `strander.db`, `strander.db-wal` and `strander.db-shm` elsewhere, as far as they are there.
-3. Rename `strander-before-update.db` to `strander.db`.
-
-What you wrote since the update is not in it.
-
-## Coming from an older version
-
-**Rover.** Strander was called Rover before. When Strander has no database yet, it copies the one of Rover out of
-`~/Library/Application Support/io.dwairi.rover/`. It keeps nothing there and never changes that folder. What is written in
-one of the two is not in the other from then on, so do not go on in Rover. Delete the folder once you no longer need it:
-it still has what you delete in Strander.
+Until version 1.0.0 a new Strander does not read what an older one kept in another way. When the database has changed, it sets
+the old one aside as `strander-version-<number>-<moment>.db` in the same folder and begins with an empty one. Delete that file
+once you no longer need it: it still has what you delete in Strander. To go back, quit Strander, move `strander.db`,
+`strander.db-wal` and `strander.db-shm` elsewhere, give the old one its name, `strander.db`, and open the Strander that wrote it.

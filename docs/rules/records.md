@@ -10,17 +10,15 @@ paths:
   made on. A service takes the place of the database one day, and neither a command nor the page changes for it. Give every new kind of record the same shape.
 - **Who wants to have rows changed that another folder writes** asks that one by a function, within the same transaction.
 - **A list never reads what is written in an item.**
-- **A new version of the database** is a new step at the end of `STEPS` in `records/database/update/`, beside the change of
-  `schema.sql`: for a change of a table or of what one says, a new kind of item too. A step that was released never changes.
-  A step that fails leaves everything as it was, and the person is told.
-- **Until 1.0.0 nothing protects what an older Strander kept.** Add no code and no test that only reads, converts or keeps old data, and change the shape of
-  the records directly. From 1.0.0 on, a change to whether an existing item is still valid or whole is tested with an item from
-  before it, whose content is compared after it, and the pull request says at its top what happens to existing items.
+- **Until 1.0.0 nothing reads, converts or protects old data**, because Strander has no users yet. A change of a table, or of what one says, a new kind of item too,
+  is made in `schema.sql` and raises `VERSION` in `records/database/opening.rs`. A database of an older version is set aside in its folder, and Strander begins
+  with an empty one. A shape that changes gets no default and no second name for what is there already.
+- **From 1.0.0 on, a change that affects what people already wrote is tested and highlighted**: whether an existing item is still valid, and whether all of
+  it is still there. A test compares all of an item from before with what it is after, and the pull request says at its top what happens to existing items.
 - **Every change is recorded with it**, in the same transaction, by an `Operation` of `records/database/changes/`. Give every new function that
   changes something its own. A move is kept as what it was asked with, and not as places.
 - **Deleted for good means so.** What the changes say of a deleted record goes too, its bytes in `strander.db` are written over, and the file of an attachment is
-  removed. All other changes go after 90 days. Only the copy from before an update still has it, until the next one, and the `rover.db` that was copied.
-- **Strander was called Rover once.** Without a database it copies `rover.db` out of the folder `io.dwairi.rover` beside its own, and never changes that folder.
+  removed. All other changes go after 90 days. Only a database that was set aside still has it.
 
 ## Security
 

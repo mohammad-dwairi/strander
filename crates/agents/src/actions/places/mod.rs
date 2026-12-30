@@ -56,8 +56,7 @@ pub(super) async fn personal(records: &Records) -> Result<Place, Refusal> {
     })
 }
 
-/// The project of this id, or the workspace of that one itself. Which of the two is meant has to be said:
-/// the oldest workspaces have the id of their first project.
+/// The project of this id, or the workspace of that one itself. Which of the two is meant has to be said.
 pub(super) async fn place(
     records: &Records,
     project: Option<&str>,

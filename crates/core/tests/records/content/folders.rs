@@ -10,7 +10,11 @@ const WORKSPACE: usize = 0xa1;
 const PROJECT: usize = 0xb1;
 
 fn details(kind: &str) -> ItemDetails {
-    from_value(json!({"title": "Raft", "content": {"kind": kind, "text": ""}})).unwrap()
+    let mut content = json!({"kind": kind, "text": ""});
+    if kind == "document" {
+        content["screens"] = "headings".into();
+    }
+    from_value(json!({"title": "Raft", "content": content})).unwrap()
 }
 
 /// One project, or the workspace itself, with the calls on it.
