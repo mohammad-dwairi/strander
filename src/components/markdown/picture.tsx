@@ -4,12 +4,14 @@ import type { Props } from './elements'
 import { Address } from './links'
 
 /**
- * Draws an image of a text: `address` is where it is, as the text says it, and `says` what it shows, in words that can
- * be empty. Without it nothing is loaded for a text, and an image is its words and its address.
+ * Draws an image of a text: `address` is where it is, as the text says it, `says` what it shows, in words that can be
+ * empty, and `width` how wide it is, in pixels, when the text says it. Without it nothing is loaded for a text, and an image is its words and its address.
  */
-export const DrawImage = createContext<((address: string, says: string) => ReactNode) | undefined>(undefined)
+export const DrawImage = createContext<((address: string, says: string, width?: number) => ReactNode) | undefined>(
+  undefined
+)
 
-export const Picture: FC<Props<'img'>> = ({ src, alt = '' }) => {
+export const Picture: FC<Props<'img'>> = ({ src, alt = '', width }) => {
   const draw = use(DrawImage)
-  return draw && src ? draw(src, alt) : <Address to={src}>{alt || 'Image'}</Address>
+  return draw && src ? draw(src, alt, width as number | undefined) : <Address to={src}>{alt || 'Image'}</Address>
 }

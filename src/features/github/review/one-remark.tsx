@@ -53,12 +53,12 @@ export const OneRemark: FC<OneRemarkProps> = ({ remark, now, answerTo, onOpenFil
             </>
           }
         >
-          <Markdown text={text} level={3} />
+          <Markdown text={text} level={3} from="github" />
         </Saying>
       )}
       {replies.map((reply, index) => (
         <Saying key={`${reply.at} ${index}`} name={reply.author} by={by(reply)} when={when(reply.at)}>
-          <Markdown text={reply.text} level={3} />
+          <Markdown text={reply.text} level={3} from="github" />
         </Saying>
       ))}
       {remark.isCut && <p className={styles.more}>There are more answers on GitHub.</p>}

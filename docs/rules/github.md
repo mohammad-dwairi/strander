@@ -42,6 +42,8 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - The images of a pull request come from GitHub's own servers alone. `code/github/images/` makes the address itself, of the parts that one of a file that was dropped into a text on github.com can have, or one of a file in the repository
   that the person turned on. Any other is asked nothing, also the proxy of GitHub for the images of other sites. `gh` fetches it, so that its key stays with it, and follows only where GitHub itself leads. What comes is shown when its own bytes are a PNG, a JPEG, a GIF or a WebP of a size that
   can be drawn, never an SVG. The page draws it on a canvas, so the content policy stays as it is. Everywhere else a text loads no image.
+- The HTML in a text of GitHub is never drawn as HTML. `components/markdown/github/` reads it tag by tag and makes elements of ours for the tags in `tags.ts`, which are among those that GitHub allows, with nothing of an attribute but the address of a link and an image, the words
+  and the width of an image, the first number of a list and whether something is unfolded. Every other tag stays the text that it is. A tag gets no name, class, style, sign of ours or handler onto the page, and no parser of HTML comes among the dependencies for it. Nowhere else is HTML in a text more than text.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
   page of `gh`. No link in what GitHub answers opens it. One in an item does by a press, `links.md`.

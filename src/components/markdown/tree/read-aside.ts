@@ -2,6 +2,7 @@ import type { Root } from 'hast'
 import type { Root as Syntax } from 'mdast'
 
 import { createAside } from './aside'
+import type { From } from './tree'
 import type { Request } from './tree.worker'
 
 const read = createAside<Request, unknown>(
@@ -14,8 +15,8 @@ const read = createAside<Request, unknown>(
 )
 
 /** Reads a text beside the page, which goes on meanwhile. Nothing is the answer for a text that was not read. */
-export const readTreeAside = (wanted: AbortSignal, text: string, prefix: string) =>
-  read(wanted, { what: 'tree', text, prefix }) as Promise<Root | undefined>
+export const readTreeAside = (wanted: AbortSignal, text: string, prefix: string, from: From) =>
+  read(wanted, { what: 'tree', text, prefix, from }) as Promise<Root | undefined>
 
 /** The same for the editor. */
 export const readSyntaxAside = (wanted: AbortSignal, text: string) =>
