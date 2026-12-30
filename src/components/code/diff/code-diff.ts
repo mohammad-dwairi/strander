@@ -1,63 +1,18 @@
-import { getChunks, goToNextChunk, goToPreviousChunk, MergeView } from '@codemirror/merge'
-import { ChangeSet, EditorState, type Range } from '@codemirror/state'
-import { Decoration, EditorView, keymap } from '@codemirror/view'
+import { goToNextChunk, goToPreviousChunk, MergeView } from '@codemirror/merge'
+import { ChangeSet, EditorState } from '@codemirror/state'
+import { EditorView, keymap } from '@codemirror/view'
 
 import { type Change, changesAt, difference, exactly, rollbackOf } from '../changes'
-import { changeOf, COMPARING } from '../editor'
+import { COMPARING } from '../editor'
 import { codeKeys, plainKeys } from '../keys'
 import { shownCode } from '../look'
 import { menuOfText, textActions } from '../menu'
 import type { DiffSide } from './diff-lines'
+import { lineGrounds } from './diff-look'
 import { LineNotes } from './line-notes'
 import { type LineWriting, lineWriting, selectedLines, writeToSelection } from './line-writing'
+import { rollbackSign } from './rollback-sign'
 import type { CodeDiff, CodeDiffProps, DiffMenu, DiffRollback } from './types'
-
-/** Says of each line in sight that is not on both sides what was done to it. */
-const changes = EditorView.decorations.of(({ state, viewport }) => {
-  const found: Range<Decoration>[] = []
-  const { chunks, side } = getChunks(state) ?? { chunks: [] }
-  for (const chunk of chunks) {
-    const [from, to] = side === 'a' ? [chunk.fromA, chunk.toA] : [chunk.fromB, chunk.toB]
-    const line = Decoration.line({
-      attributes: { 'data-change': changeOf(chunk) }
-    })
-    const end = Math.min(to, viewport.to + 1, state.doc.length + 1)
-    let at = Math.max(from, viewport.from)
-    while (at < end) {
-      found.push(line.range(at))
-      at = state.doc.lineAt(at).to + 1
-    }
-  }
-  return Decoration.set(found)
-})
-
-const look = EditorView.theme({
-  '.cm-scroller': { cursor: 'text' },
-  '&.cm-merge-a .cm-changedLine, &.cm-merge-b .cm-changedLine': {
-    backgroundColor: 'var(--diff-modified)'
-  },
-  '&.cm-merge-b .cm-changedLine[data-change=added]': {
-    backgroundColor: 'var(--diff-added)'
-  },
-  '&.cm-merge-a .cm-changedLine[data-change=removed]': {
-    backgroundColor: 'var(--diff-removed)'
-  },
-  // The words that differ in a line that is on both sides.
-  '&.cm-merge-a .cm-changedText, &.cm-merge-b .cm-changedText': {
-    background: 'none'
-  },
-  '&.cm-merge-a [data-change=modified] .cm-changedText, &.cm-merge-b [data-change=modified] .cm-changedText': {
-    background: 'linear-gradient(var(--git-modified), var(--git-modified)) bottom/100% 1px no-repeat'
-  },
-  '.cm-mergeSpacer': { backgroundColor: 'var(--diff-blank)' },
-  '.cm-collapsedLines': {
-    padding: '4px 12px',
-    color: 'var(--text-muted)',
-    background: 'var(--bg-raised)',
-    cursor: 'default'
-  },
-  '.cm-collapsedLines:hover': { color: 'var(--text-default)' }
-})
 
 export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: CodeDiffProps): CodeDiff => {
   let isDisposed = false
@@ -80,7 +35,7 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
   const rollbackButton = () => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = '»'
+    button.append(rollbackSign())
     button.title = 'Rollback'
     button.setAttribute('aria-label', 'Rollback of these lines')
     button.addEventListener('mousedown', (event) => {
@@ -116,9 +71,9 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
             })
           ]
         : [],
-      changes,
-      look,
+      lineGrounds,
       EditorState.readOnly.of(true),
+      EditorState.phrases.of({ '$ unchanged lines': '$ lines that did not change' }),
       codeKeys('diff', {
         comment: (view) => {
           if (!hasNotes || !writing) {

@@ -1,5 +1,6 @@
 export { errorWords } from './error-words'
 export {
+  agoWords,
   dayAndMonth,
   dayAndShortMonth,
   dayWords,

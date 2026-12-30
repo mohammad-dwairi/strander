@@ -20,6 +20,7 @@ export const FileProblem: FC<FileProblemProps> = ({ id, files }) => {
     <div className={styles.note}>
       {file.error.code === 'code.changed' ? (
         <Banner
+          kind="waiting"
           actions={[
             { name: 'Keep mine', onPress: () => void files.keepMine(id) },
             {

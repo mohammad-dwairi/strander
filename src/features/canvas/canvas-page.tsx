@@ -22,7 +22,7 @@ export interface CanvasPageProps {
 /** A canvas, whose board fills the page under its name. It saves itself as any other item does. */
 export const CanvasPage: FC<CanvasPageProps> = ({ place, items, writings, onOpen, onPresent }) => {
   const { writing, failure, onRetry } = useWriting(place, writings)
-  const { nodes: fresh, who } = useFreshNodes(place.id)
+  const { nodes: fresh, note } = useFreshNodes(place.id)
   const draft = writing?.draft
   const content = draft?.content
   return (
@@ -39,7 +39,7 @@ export const CanvasPage: FC<CanvasPageProps> = ({ place, items, writings, onOpen
               placeholder="Name"
             />
           </div>
-          <FreshNote part={who === undefined ? undefined : { who }} />
+          {note && <FreshNote {...note} />}
         </header>
       )}
       {failure && (

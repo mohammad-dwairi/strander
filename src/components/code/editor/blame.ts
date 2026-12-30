@@ -18,16 +18,23 @@ export interface BlamedLine {
 export type Blamed = readonly (BlamedLine | undefined)[]
 
 class Mark extends GutterMarker {
-  constructor(readonly line: BlamedLine) {
+  constructor(
+    readonly line: BlamedLine,
+    /** Whether the line above came with another commit. The names are not said again below it. */
+    readonly isFirst: boolean
+  ) {
     super()
   }
   override eq(other: Mark) {
-    return other.line === this.line
+    return other.line === this.line && other.isFirst === this.isFirst
   }
   override toDOM() {
     const mark = document.createElement('span')
     mark.className = 'cm-blame'
     mark.title = this.line.details
+    if (!this.isFirst) {
+      return mark
+    }
     const date = document.createElement('span')
     date.className = 'cm-blameDate'
     date.textContent = this.line.date
@@ -72,7 +79,7 @@ const blameGutter = (blamed: Blamed, onCommit: (commit: string, view: EditorView
         class: 'cm-blames',
         lineMarker: (view, { from }) => {
           const line = lineAt(view, from)
-          return line ? new Mark(line) : null
+          return line ? new Mark(line, from === 0 || lineAt(view, from - 1) !== line) : null
         },
         lineMarkerChange: ({ startState, state }) => startState.field(compared) !== state.field(compared),
         domEventHandlers: {

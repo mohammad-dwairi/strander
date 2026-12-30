@@ -11,7 +11,7 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
-  height: 34px;
+  height: 36px;
   padding-right: 8px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--text-muted);
@@ -30,6 +30,7 @@
 
 .sides > span + span {
   left: calc(50% + 14px);
+  color: var(--text-strong);
   /* The buttons are at its end. */
   max-width: calc(50% - 82px);
 }
@@ -80,23 +81,28 @@
 }
 
 .view :global(.cm-merge-revert) {
-  width: 22px;
+  width: 26px;
 }
 
 .view :global(.cm-merge-revert) button {
-  width: 22px;
+  display: grid;
+  place-items: center;
+  width: 26px;
   height: 21px;
   /* The first line of each side has as much above it. */
   margin-top: 8px;
   padding: 0;
-  border-radius: 3px;
+  border-radius: 6px;
   color: var(--text-muted);
-  font:
-    15px/19px ui-monospace,
-    'SF Mono',
-    Menlo,
-    monospace;
   cursor: default;
+}
+
+.view :global(.cm-merge-revert) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.25;
 }
 
 .view :global(.cm-merge-revert) button:hover {

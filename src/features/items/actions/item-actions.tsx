@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, useSyncExternalStore } from 'react'
+import { VisuallyHidden } from 'react-aria-components'
 
 import { ContextMenu, Icon, MenuItem, MenuLine, MoreMenu } from '@components/controls'
 import { isUnsaved, type Writing, type Writings } from '@records/item'
@@ -38,6 +39,7 @@ export const ItemActions: FC<ItemActionsProps> = ({
   onMenuClose
 }) => {
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(id)
+  const words = writing && stateWords(writing)
   const items = (
     <>
       <ShowItems id={id} writings={writings} onPresent={onPresent} onCopyOut={onCopyOut} file={file} />
@@ -50,7 +52,7 @@ export const ItemActions: FC<ItemActionsProps> = ({
   return (
     <>
       <span role="status" className={styles.state}>
-        {writing && stateWords(writing)}
+        {words === 'Saved' ? <VisuallyHidden elementType="span">{words}</VisuallyHidden> : words}
       </span>
       <MoreMenu>{items}</MoreMenu>
       {menuAt && (
@@ -62,7 +64,7 @@ export const ItemActions: FC<ItemActionsProps> = ({
   )
 }
 
-/** Of an item that is only read there is nothing to say. */
+/** Of an item that is only read there is nothing to say. That it is saved is seen at the bottom of the window alone. */
 const stateWords = (writing: Writing) => {
   if (writing.error) {
     return 'Not saved'

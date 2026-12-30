@@ -7,15 +7,74 @@
  * Solarized, by Ethan Schoonover. Catppuccin, here Mocha and Latte, by Catppuccin. All of them under the MIT licence.
  */
 
-/* The grounds of what was changed since the last commit. */
+/* The grounds of what was changed since the last commit, and of the words that differ in a line that is on both sides. */
 [data-code] {
-  --diff-added: color-mix(in srgb, var(--git-added) 16%, var(--code-ground));
-  --diff-modified: color-mix(in srgb, var(--git-modified) 16%, var(--code-ground));
-  --diff-removed: color-mix(in srgb, var(--git-removed) 16%, var(--code-ground));
-  --diff-blank: color-mix(in srgb, var(--code-text) 5%, var(--code-ground));
+  --diff-added: color-mix(in srgb, var(--git-added) 15%, var(--code-ground));
+  --diff-modified: color-mix(in srgb, var(--git-modified) 15%, var(--code-ground));
+  --diff-removed: color-mix(in srgb, var(--git-removed) 15%, var(--code-ground));
+  --diff-blank: color-mix(in srgb, var(--code-text) 7%, var(--code-ground));
+  --diff-words: color-mix(in srgb, var(--git-modified) 18%, transparent);
+  --diff-words-edge: color-mix(in srgb, var(--git-modified) 45%, transparent);
+  --code-found-now: #e9d36c;
+  --code-on-found: #171a21;
+}
+
+[data-theme='light'][data-code],
+[data-theme='light'] [data-code] {
+  --diff-added: color-mix(in srgb, var(--git-added) 10%, var(--code-ground));
+  --diff-modified: color-mix(in srgb, var(--git-modified) 6%, var(--code-ground));
+  --diff-removed: color-mix(in srgb, var(--git-removed) 10%, var(--code-ground));
+  --diff-words: color-mix(in srgb, var(--git-modified) 10%, transparent);
+  --code-found-now: #f0c232;
 }
 
 [data-code='strander'] {
+  --code-ground: #171a21;
+  --code-text: #d0d4e2;
+  --code-gutter: #8189a1;
+  --code-keyword: #a9b3ff;
+  --code-string: #7fd6c0;
+  --code-escape: #e6bd77;
+  --code-comment: #929ab0;
+  --code-number: #eeb48a;
+  --code-function: #8fccf5;
+  --code-annotation: #d4c587;
+  --code-field: #d9ace8;
+  --code-line: #1d212b;
+  --code-selection: #323a5c;
+  --code-match: #2b3040;
+  --code-found: #544b1d;
+  --diff-added: #2b352d;
+  --diff-modified: #2d3142;
+  --diff-removed: #382d31;
+  --diff-blank: #24272f;
+}
+
+[data-theme='light'][data-code='strander'],
+[data-theme='light'] [data-code='strander'] {
+  --code-ground: #fdfdff;
+  --code-text: #1f2433;
+  --code-gutter: #666e87;
+  --code-keyword: #474cc0;
+  --code-string: #12716a;
+  --code-escape: #8a5a00;
+  --code-comment: #5d657d;
+  --code-number: #a04a14;
+  --code-function: #1c6296;
+  --code-annotation: #6c5c00;
+  --code-field: #8b3a96;
+  --code-line: #f3f5fb;
+  --code-selection: #d5d9fb;
+  --code-match: #e5e8f3;
+  --code-found: #ffe58f;
+  --diff-added: #eaeee7;
+  --diff-modified: #f2f2fb;
+  --diff-removed: #f5e9e8;
+  --diff-blank: #edeef1;
+}
+
+/* What Strander had at first, by the colours of IntelliJ. */
+[data-code='intellij'] {
   --code-ground: #191a1d;
   --code-text: #bcbec4;
   --code-gutter: #868a93;
@@ -31,14 +90,10 @@
   --code-selection: #2b3a5e;
   --code-match: #2d3038;
   --code-found: #45401f;
-  --diff-added: #1d2c21;
-  --diff-modified: #1f2839;
-  --diff-removed: #35242a;
-  --diff-blank: #1f2024;
 }
 
-[data-theme='light'][data-code='strander'],
-[data-theme='light'] [data-code='strander'] {
+[data-theme='light'][data-code='intellij'],
+[data-theme='light'] [data-code='intellij'] {
   --code-ground: #ffffff;
   --code-text: #1b1d22;
   --code-gutter: #6b6e77;
@@ -54,10 +109,6 @@
   --code-selection: #c9dcfb;
   --code-match: #e4e7ee;
   --code-found: #ffe9a3;
-  --diff-added: #e6f5e9;
-  --diff-modified: #e7eefb;
-  --diff-removed: #faeae7;
-  --diff-blank: #f3f4f6;
 }
 
 [data-code='github'] {

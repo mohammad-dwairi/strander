@@ -34,6 +34,25 @@ export const momentWords = (moment: string, now: Date) => {
   return then.getFullYear() === now.getFullYear() ? day : `${day} ${then.getFullYear()}`
 }
 
+const MINUTE = 60_000
+
+/** How long ago something was, where there is room for a few letters alone: "5 min", "2 h" or "6 d". */
+export const agoWords = (moment: string, now: Date) => {
+  const minutes = Math.max(0, Math.floor((now.getTime() - Date.parse(moment)) / MINUTE))
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  if (minutes < 1) {
+    return 'now'
+  }
+  if (hours < 1) {
+    return `${minutes} min`
+  }
+  if (days < 1) {
+    return `${hours} h`
+  }
+  return days < 365 ? `${days} d` : `${Math.floor(days / 365)} y`
+}
+
 /** The day with its year, where there is little room: "12 Jan 2026". */
 export const shortDay = (moment: string) => dayInShort.format(new Date(moment))
 

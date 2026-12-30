@@ -240,8 +240,8 @@ describe('code in the built app', () => {
     await row('Checkout.java').click()
     await editor().waitForDisplayed()
 
-    await browser.waitUntil(async () => (await colourOf('class')) === 'rgb(207, 142, 109)')
-    expect(await colourOf('400')).toBe('rgb(42, 172, 184)')
+    await browser.waitUntil(async () => (await colourOf('class')) === 'rgb(169, 179, 255)')
+    expect(await colourOf('400')).toBe('rgb(238, 180, 138)')
     const path = $("main [role=group][aria-label='Path of the file']")
     expect(await path.getText()).toContain(basename(FOLDER))
     expect(await path.getText()).toContain('Checkout.java')
@@ -331,9 +331,9 @@ describe('code in the built app', () => {
     await row('com.acme.shop').click()
     await row('Price.kt').click()
 
-    await browser.waitUntil(async () => (await colourOf('fun')) === 'rgb(207, 142, 109)')
+    await browser.waitUntil(async () => (await colourOf('fun')) === 'rgb(169, 179, 255)')
     expect(await colourOf('round')).toBe(await colourOf('price'))
-    expect(await colourOf('400')).toBe('rgb(42, 172, 184)')
+    expect(await colourOf('400')).toBe('rgb(238, 180, 138)')
     await row('Checkout.java').click()
     await browser.waitUntil(async () => (await editor().getText()).includes('class Checkout'))
   })

@@ -4,7 +4,7 @@ import { Icon } from '@components/controls'
 import styles from './said.module.css'
 import type { Said } from './words'
 
-interface SaidOfProps {
+export interface SaidOfProps {
   readonly said: Said
 }
 
