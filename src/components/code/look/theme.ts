@@ -17,11 +17,11 @@ export const look = EditorView.theme(
     // Where a click puts the cursor, which is also beside a line and below the last one.
     '.cm-scroller': {
       fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
-      lineHeight: '1.6',
+      lineHeight: '1.6154',
       cursor: 'text'
     },
     '.cm-content': { padding: '8px 0', caretColor: 'var(--text-strong)' },
-    '.cm-line': { padding: '0 16px 0 8px' },
+    '.cm-line': { padding: '0 16px 0 6px' },
     '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--text-strong)' },
     '.cm-gutters': {
       color: 'var(--code-gutter)',
@@ -31,9 +31,9 @@ export const look = EditorView.theme(
     },
     '.cm-lineNumbers .cm-gutterElement': {
       minWidth: '44px',
-      padding: '0 6px 0 12px'
+      padding: '0 8px 0 12px'
     },
-    '.cm-foldGutter .cm-gutterElement': { width: '14px' },
+    '.cm-foldGutter .cm-gutterElement': { width: '12px' },
     '.cm-activeLine': { backgroundColor: 'var(--code-line)' },
     // What is selected is drawn behind the text, where the ground of a line or of a word would hide it.
     [`&.${SELECTING} .cm-activeLine, .cm-selectionMatch.cm-selectionMatch-main`]: {
@@ -46,11 +46,12 @@ export const look = EditorView.theme(
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': {
       background: 'var(--code-selection)'
     },
-    '.cm-selectionMatch': { backgroundColor: 'var(--code-match)' },
+    '.cm-selectionMatch': { borderRadius: '2px', backgroundColor: 'var(--code-match)' },
     '&.cm-focused .cm-matchingBracket, .cm-matchingBracket': {
       color: 'inherit',
+      borderRadius: '2px',
       backgroundColor: 'var(--code-match)',
-      outline: '1px solid var(--line-control)'
+      boxShadow: 'inset 0 0 0 1px var(--line-control)'
     },
     '&.cm-focused .cm-nonmatchingBracket, .cm-nonmatchingBracket': {
       color: 'var(--text-danger)',
@@ -59,7 +60,7 @@ export const look = EditorView.theme(
     '.cm-foldPlaceholder': {
       padding: '0 6px',
       border: '0',
-      borderRadius: '4px',
+      borderRadius: '3px',
       color: 'var(--text-muted)',
       backgroundColor: 'var(--bg-raised)'
     },
@@ -101,13 +102,15 @@ export const look = EditorView.theme(
       outlineOffset: '-1px'
     },
     '.cm-searchMatch': {
+      borderRadius: '2px',
       backgroundColor: 'var(--code-found)',
       outline: 'none'
     },
     '.cm-searchMatch.cm-searchMatch-selected': {
-      backgroundColor: 'var(--code-selection)',
-      outline: '1px solid var(--accent)'
-    }
+      backgroundColor: 'var(--code-found-now)'
+    },
+    // Its ground is as bright in both themes, whatever the colours of the words on it are.
+    '.cm-searchMatch-selected, .cm-searchMatch-selected *': { color: 'var(--code-on-found)' }
   },
   { dark: true }
 )

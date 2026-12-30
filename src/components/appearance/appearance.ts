@@ -11,6 +11,7 @@ export const themes = [
 /** What they can choose for code. `code-themes.css` has the colours of each, on a dark and on a light ground. */
 export const codeThemes = [
   { id: 'strander', name: 'Strander' },
+  { id: 'intellij', name: 'IntelliJ' },
   { id: 'github', name: 'GitHub' },
   { id: 'dracula', name: 'Dracula' },
   { id: 'one', name: 'One' },

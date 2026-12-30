@@ -52,9 +52,11 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
         </div>
       )}
       {file?.editor && !file.canWrite && (
-        <p className={styles.locked}>
-          You can read this file here and not change it: it is locked, or its lines do not all end the same way.
-        </p>
+        <div className={styles.note}>
+          <Banner kind="info">
+            You can read this file here and not change it: it is locked, or its lines do not all end the same way.
+          </Banner>
+        </div>
       )}
       {editor && (
         <CodeView

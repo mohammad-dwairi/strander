@@ -322,6 +322,23 @@ describe('code in a project', () => {
     expect((await screen.findByRole('textbox', { name: 'main.rs' })).textContent).toContain('// new')
   })
 
+  it('should tell at the bottom of the window when a file was saved', async () => {
+    await open()
+    await link()
+    await user.click(await row('README.md'))
+    const editor = await screen.findByRole('textbox', { name: 'README.md' })
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2031, 2, 1, 7, 5) })
+    try {
+      await user.click(editor)
+      await user.paste('new\n')
+      await user.keyboard('{Meta>}s{/Meta}')
+
+      expect(await within(screen.getByRole('contentinfo')).findByText(/^Saved .*(07:05|March)/)).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('should show folders with nothing but a folder in them in one row, until a file is put between them', async () => {
     files = {
       'app/java/com/acme/shop/Checkout.java': '',
