@@ -307,6 +307,7 @@ describe('connecting an app', () => {
     let panel = inPanel()
     expect(panel.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
       'Claude Code',
+      'Claude Desktop',
       'Codex',
       'Another app'
     ])
@@ -369,6 +370,40 @@ describe('adding Strander to an app in a terminal', () => {
     const there = within(screen.getByRole('region', { name: 'AI apps' }))
     expect(there.getByText('/Applications/Strander.app/strander-mcp')).toBeTruthy()
     expect(there.queryByRole('button', { name: 'Add in terminal' })).toBeNull()
+  })
+})
+
+describe('adding Strander to an app as an extension', () => {
+  const openStep = async () => {
+    state = { ...state, isOn: false }
+    await openGoals()
+    await user.click(await button('AI apps'))
+    const panel = () => within(screen.getByRole('region', { name: 'AI apps' }))
+    await user.click(panel().getByRole('button', { name: 'Claude Desktop' }))
+    return panel
+  }
+
+  it('should hand it to the app with a press alone, and let apps connect with that', async () => {
+    const panel = await openStep()
+    expect(panel().getByText(/lets AI apps on this Mac connect/)).toBeTruthy()
+    expect(askedFor('open_extension')).toEqual([])
+    await expectAccessible()
+
+    await user.click(panel().getByRole('button', { name: 'Open in Claude Desktop' }))
+
+    await waitFor(() => expect(askedFor('turn_agent_access')).toEqual([{ isOn: true }]))
+    expect(askedFor('open_extension')).toEqual([{}])
+    await become({ isOn: true })
+    expect(panel().getByRole('status').textContent).toBe('Waiting for Claude Desktop')
+  })
+
+  it('should let no app connect when the person saves no file', async () => {
+    const panel = await openStep()
+
+    await user.click(panel().getByRole('button', { name: 'save the file' }))
+
+    await waitFor(() => expect(askedFor('save_extension')).toEqual([{}]))
+    expect(askedFor('turn_agent_access')).toEqual([])
   })
 })
 

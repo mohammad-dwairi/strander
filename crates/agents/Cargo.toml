@@ -19,6 +19,8 @@ thiserror = "2"
 time = { version = "0.3", features = ["formatting", "serde-well-known"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
+# Packs the extension for apps that take no command. Its two small files need no compression.
+zip = { version = "9", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", features = ["user"] }

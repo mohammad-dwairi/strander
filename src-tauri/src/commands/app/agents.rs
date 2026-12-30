@@ -2,14 +2,19 @@
 //! `strander_agents`.
 
 use serde::Deserialize;
-use strander_agents::{Agents, AgentsState, Answer, OpenNow};
+use strander_agents::{Agents, AgentsState, Answer, Extension, OpenNow};
 use strander_core::foundation::values::Id;
-use strander_core::records::AppName;
+use strander_core::records::{AppName, Records};
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, NoArguments};
 use crate::commands::error::CommandError;
+use crate::system::dialogs::Files;
+use crate::system::open::FileOpener;
+
+/// What an app shows of Strander in its list of extensions.
+const ICON: &[u8] = include_bytes!("../../../icons/icon.png");
 
 /// The version of the state that the page has.
 #[derive(Debug, Deserialize, TS)]
@@ -136,6 +141,44 @@ pub async fn dismiss_agent(
     let Checked(args) = args;
     agents.dismiss(args.id);
     Ok(())
+}
+
+/// Gives the extension that adds Strander to the app that the person has for such files, which asks them before it installs one.
+#[tauri::command]
+pub async fn open_extension(
+    agents: State<'_, Agents>,
+    app: State<'_, FileOpener>,
+    args: Checked<NoArguments>,
+) -> Result<(), CommandError> {
+    let Checked(NoArguments {}) = args;
+    let file = agents
+        .lend_extension(ICON)
+        .map_err(CommandError::internal)?;
+    match app.open(file).await {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(CommandError::user(
+            "agents.no-app",
+            "No app opened the extension.",
+        )),
+        Err(error) => Err(CommandError::internal(error)),
+    }
+}
+
+/// Lets the person choose where that extension goes, and says whether they did.
+#[tauri::command]
+pub async fn save_extension(
+    records: State<'_, Records>,
+    agents: State<'_, Agents>,
+    files: State<'_, Files>,
+    args: Checked<NoArguments>,
+) -> Result<bool, CommandError> {
+    let Checked(NoArguments {}) = args;
+    let Extension { file_name, bytes } = agents.extension(ICON).map_err(CommandError::internal)?;
+    let Some(to) = files.choose_place(file_name).await else {
+        return Ok(false);
+    };
+    records.save_file(bytes, to).await?;
+    Ok(true)
 }
 
 /// Says what the person has open in this window, for the apps that ask.

@@ -148,7 +148,7 @@ pub fn app_with(folder: &Path, chosen: Option<PathBuf>, files: Files) -> App<Moc
         .manage(files)
         // An app of their system takes what has the word "opens" in it.
         .manage(FileOpener::new(|file| {
-            Ok(fs::read_to_string(file)?.contains("opens"))
+            Ok(fs::read(file)?.windows(5).any(|word| word == b"opens"))
         }))
         .manage(GitHub::with(folder.join("gh")))
         .manage(browser_in(folder))

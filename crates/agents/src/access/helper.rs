@@ -8,10 +8,10 @@ const IDENTIFIER: &str = "io.dwairi.strander";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Helper {
     /// The name that an app keeps this Strander under, so that several on one Mac do not take each other's place.
-    name: String,
-    path: String,
+    pub(super) name: String,
+    pub(super) path: String,
     /// The profile of this launch, which the helper has to be started with too.
-    profile: Option<String>,
+    pub(super) profile: Option<String>,
 }
 
 /// An app that Strander knows the command of.

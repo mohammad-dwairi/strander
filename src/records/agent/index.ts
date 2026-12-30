@@ -5,6 +5,7 @@ export {
   useAnswer,
   useDecide,
   useDismiss,
+  useExtension,
   useForget,
   useNoteOpen,
   useTurnAccess,

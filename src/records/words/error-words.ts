@@ -166,6 +166,8 @@ const reasons: Record<string, string> = {
   'change.stays': 'This cannot be undone here. Change it by hand.',
   'agents.damaged':
     'What you allowed could not be read or saved, so nothing was changed. Make sure that there is space on the disk. If the file agents.json in the folder io.dwairi.strander is damaged, remove it, then try again.',
+  'agents.no-app':
+    'No app on your Mac opened the extension. Install Claude Desktop, then try again, or save the file and add it there by hand.',
   'agents.no-door':
     'Strander could not open its connection for apps. Quit Strander, open it again, then try once more.',
   'arguments.invalid': 'Strander did not accept what you wrote. Check each field and try again.'

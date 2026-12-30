@@ -1,5 +1,6 @@
 //! What the person allowed, kept in the file `agents.json` beside the records.
 
+mod extension;
 mod helper;
 mod names;
 
@@ -11,6 +12,7 @@ use strander_core::records::AppName;
 use time::OffsetDateTime;
 use ts_rs::TS;
 
+pub use extension::Extension;
 pub use helper::{AppCommands, Helper, KnownApp};
 #[cfg(unix)]
 pub(crate) use names::app_name;

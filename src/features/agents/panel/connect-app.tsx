@@ -6,6 +6,7 @@ import type { KnownApp } from '@ipc/types/known-app'
 import { type clients, useTurnAccess } from '@records/agent'
 import { errorWords } from '@records/words'
 import { StateDot } from '../card'
+import { AddAsExtension } from './add-as-extension'
 import { AddByHand } from './add-by-hand'
 import { AddInTerminal } from './add-in-terminal'
 import { CopyBox } from './copy-box'
@@ -40,6 +41,8 @@ export const ConnectApp: FC<ConnectAppProps> = ({ client: { id, name }, state, a
       <ol className={styles.steps}>
         {id === 'other' ? (
           <AddByHand command={state.commands.other} isOn={state.isOn} onTaken={take} />
+        ) : id === 'claude-desktop' ? (
+          <AddAsExtension name={name} isOn={state.isOn} onTaken={take} />
         ) : (
           <AddInTerminal
             name={name}

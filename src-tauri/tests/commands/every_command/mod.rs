@@ -500,6 +500,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "open_extension",
+        valid_args: "{}",
+        fails_with: Some("agents.no-app"),
+    },
+    Command {
         name: "open_gh_page",
         valid_args: r#"{}"#,
         fails_with: None,
@@ -709,6 +714,11 @@ pub const COMMANDS: &[Command] = &[
         name: "save_copy",
         valid_args: r#"{"title": "Raft", "copy": {"kind": "page", "workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "project": null}}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "save_extension",
+        valid_args: "{}",
+        fails_with: None,
     },
     Command {
         name: "send_answer",
