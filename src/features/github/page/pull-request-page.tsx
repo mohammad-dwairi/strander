@@ -113,7 +113,9 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
           </div>
         ))}
       <DrawImage
-        value={(address, says) => <GitHubImage codebase={codebase} address={address} says={says} onGitHub={onGitHub} />}
+        value={(address, says, width) => (
+          <GitHubImage codebase={codebase} address={address} says={says} width={width} onGitHub={onGitHub} />
+        )}
       >
         {data && view.part === 'overview' && (
           <PullRequestOverview

@@ -13,7 +13,7 @@
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-.text :is(p, ul, ol, blockquote, pre) {
+.text :is(p, ul, ol, dl, blockquote, pre, [data-paragraph]) {
   margin: 0 0 0.9333em;
 }
 
@@ -156,18 +156,39 @@
   content: '';
 }
 
+.text dd {
+  margin: 0 0 0.2667em 1.7333em;
+}
+
+.text dt {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.text mark {
+  border-radius: 0.2em;
+  background: color-mix(in srgb, var(--waiting) 28%, var(--bg-panel));
+  color: var(--text-strong);
+}
+
+/* A person or a pull request that a text of GitHub names. */
+.text [data-named] {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .text hr {
   margin: 1.4667em 0;
   border: 0;
   border-top: 1px solid var(--line-control);
 }
 
-.text :is(code, pre) {
+.text :is(code, pre, kbd) {
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 0.8667em;
 }
 
-.text code {
+.text :is(code, kbd) {
   padding: 0.0769em 0.3846em;
   border-radius: 0.2308em;
   background: color-mix(in srgb, var(--text-strong) 8%, transparent);

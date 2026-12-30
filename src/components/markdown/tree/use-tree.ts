@@ -2,7 +2,7 @@ import type { Root } from 'hast'
 import { startTransition, useCallback, useEffect, useId, useMemo, useState } from 'react'
 
 import { readTreeAside } from './read-aside'
-import { readTree } from './tree'
+import { type From, readTree } from './tree'
 
 /**
  * The longest text that is read at once, in UTF-16 code units. The time a text can be made to take grows with the
@@ -48,11 +48,11 @@ export const useRead = <Of>(text: string, readNow: Now<Of>, readAside: Aside<Of>
 }
 
 /** The tree of what is drawn of a text. */
-export const useTree = (text: string): Root | 'waiting' | typeof refused => {
+export const useTree = (text: string, from: From = 'here'): Root | 'waiting' | typeof refused => {
   const prefix = useId()
   return useRead(
     text,
-    useCallback((text: string) => readTree(text, prefix), [prefix]),
-    useCallback((wanted: AbortSignal, text: string) => readTreeAside(wanted, text, prefix), [prefix])
+    useCallback((text: string) => readTree(text, prefix, from), [from, prefix]),
+    useCallback((wanted: AbortSignal, text: string) => readTreeAside(wanted, text, prefix, from), [from, prefix])
   )
 }

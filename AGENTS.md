@@ -120,7 +120,8 @@ The file of each area has them in full. This is what every change has to know.
   code of a page. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
 - The processes that can be started are the person's shell, Git in a codebase that they linked, `gh`, and the app for a file that they open. Each is
   started in one place, which decides every argument.
-- Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page.
+- Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page. Of the
+  tags in a text of GitHub, the few in `components/markdown/github/` become elements of ours.
 - The content policy, `freezePrototype`, the locks on a window and what seals a page of HTML are never loosened for a feature.
 - AI apps have the actions of `crates/agents` and nothing else. Nothing of Personal is told to one that the person did not open it to.
 - The log never gets what a person wrote, the name of a file, what is in one, what a program, Git or GitHub said, nor a secret.

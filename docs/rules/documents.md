@@ -33,12 +33,12 @@ paths:
 Promises to the person who uses Strander. Never weaken one to finish a task: stop and ask.
 
 - Text is drawn as text. `dangerouslySetInnerHTML` is refused by a lint rule.
-- Markdown is drawn by `components/markdown/`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, a link shows its address and cannot be
+- Markdown is drawn by `components/markdown/`, also while it is presented, and by `components/editor/` where it is written. HTML in it is text, and in what GitHub gives elements of ours, `github.md`. A link shows its address and cannot be
   followed, and no image is loaded. In an item alone, three kinds of link can be. One to a page of the web shows its site, and its whole address when the pointer is on it, and a press opens the browser: `links.md` has the rules. The others lead to a file of a codebase of the project, and to an item, a tracker, a ticket or a project of the same workspace, when the person presses it, and once the core said that it is
   there. Such a one opens its tab in Strander and nothing else: no app, no browser and no command. One that stands alone shows what it leads to, which the page reads with the same commands as its own view, and draws as text like there. A link to lines can name a commit too, by nothing but its whole hash, and only the text of that one file in it is read. The same words elsewhere, such as in a pull request or a comment, lead nowhere. Its
   scheme is not registered with the system, so nothing outside of Strander can use it. A long text is read in a worker, which is stopped when it takes too long. Add each new
   way to act to `hostile.ts` there: the tests of the page and of the built app draw every one, in both. `dependencies.test.ts`
-  refuses a package that would parse the HTML.
+  refuses a package that would parse the HTML, also that of GitHub.
 - The editor takes the plain text of the clipboard alone, and reads it as Markdown. The HTML beside it is never parsed,
   because it is a page that somebody else wrote. Nothing can be dropped into a text. A canvas takes the
   plain text alone too.

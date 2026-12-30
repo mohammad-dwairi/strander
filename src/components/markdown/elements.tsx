@@ -115,7 +115,7 @@ const elements: Components = {
       <span className={styles.sign}>
         <Icon name="chevron-right" />
       </span>
-      {children}
+      <span>{children}</span>
     </summary>
   ),
   // One wider than its place scrolls in it, also by the keyboard.

@@ -78,7 +78,7 @@ export const PullRequestOverview: FC<PullRequestOverviewProps> = ({
           </h2>
           {pull.text.trim() ? (
             <div className={styles.text}>
-              <Markdown text={pull.text} level={3} />
+              <Markdown text={pull.text} level={3} from="github" />
             </div>
           ) : (
             <p className={styles.quiet}>It has no description.</p>

@@ -69,7 +69,7 @@ export const OwnComment: FC<OwnCommentProps> = ({ codebase, number, comment, isO
           </>
         }
       >
-        <Markdown text={text} level={3} />
+        <Markdown text={text} level={3} from="github" />
       </Saying>
       {isAsked && (
         <Dialog

@@ -5,8 +5,8 @@ import { MarkdownTree } from './markdown-tree'
 import { Source } from './source'
 import { useTree } from './tree'
 
-export const Drawn: FC<MarkdownProps> = ({ text, level }) => {
-  const tree = useTree(text)
+export const Drawn: FC<MarkdownProps> = ({ text, level, from }) => {
+  const tree = useTree(text, from)
   if (tree === 'refused') {
     return <Source text={text} />
   }

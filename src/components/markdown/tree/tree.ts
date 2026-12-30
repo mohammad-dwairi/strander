@@ -6,6 +6,7 @@ import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 
 import { drawBoxes } from '../boxes'
+import { drawGitHub, markNames } from '../github'
 import { easeWords, isSlow } from '../slow-words'
 
 /** The deepest a text may nest, in elements: the page's engine lays elements out one inside the other. */
@@ -41,12 +42,15 @@ const limits = (most: number) => (tree: Node) => {
   }
 }
 
+/** Where a text is from. One of GitHub can have HTML in it that is drawn as elements of ours. */
+export type From = 'here' | 'github'
+
 /**
  * Reads Markdown into the tree of what is drawn, as react-markdown itself does with the same plugins: HTML in the text
- * is a `raw` node, which react-markdown turns into text. `prefix` starts the ids of the footnotes, so that two texts on
+ * is a `raw` node, which react-markdown turns into text, and which is none any more in one of GitHub. `prefix` starts the ids of the footnotes, so that two texts on
  * one screen do not share them. Throws when the text is too much to draw.
  */
-export const readTree = (text: string, prefix: string): Root => {
+export const readTree = (text: string, prefix: string, from: From = 'here'): Root => {
   const keepWithin = limits(most(text))
   // unified takes one plugin once, so each check is a function of its own.
   const reader = unified()
@@ -57,6 +61,11 @@ export const readTree = (text: string, prefix: string): Root => {
     .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: prefix })
     .use(() => keepWithin)
   const tree = reader.runSync(reader.parse(text))
+  if (from === 'github') {
+    drawGitHub(tree)
+    keepWithin(tree)
+    markNames(tree)
+  }
   easeWords(tree)
   return tree
 }
