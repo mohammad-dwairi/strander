@@ -2,12 +2,13 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type { AnswerToSend } from '@ipc/types/answer-to-send'
 import type { FileStatesOfPullRequest } from '@ipc/types/file-states-of-pull-request'
 import type { GitHubPlace } from '@ipc/types/github-place'
+import type { ImageOfPullRequest } from '@ipc/types/image-of-pull-request'
 import type { LinkedPullRequest } from '@ipc/types/linked-pull-request'
 import type { NewPullRequestLink } from '@ipc/types/new-pull-request-link'
 import type { NewReviewComment } from '@ipc/types/new-review-comment'
@@ -384,6 +385,13 @@ beforeEach(() => {
       case 'write_review_summary': {
         const { revision, summary } = args as ReviewSummary
         return (review = { ...review, revision: revision + 1, summary })
+      }
+      case 'read_pull_request_image': {
+        const { address } = args as ImageOfPullRequest
+        if (!address.startsWith('https://github.com/')) {
+          throw { kind: 'user', message: 'It is none.', code: 'github.no-image' }
+        }
+        return [...new TextEncoder().encode(address)]
       }
       case 'send_answer': {
         const { comment, text } = args as AnswerToSend
@@ -783,6 +791,57 @@ describe('a pull request and the items of trackers', () => {
 
     expect(screen.queryByRole('button', { name: /^#128 Merged/ })).toBeNull()
     expect(commands()).not.toContain('list_pull_requests_by_number')
+  })
+})
+
+describe('an image in the text of a pull request', () => {
+  /** Reads an image as the web view does: the bytes of a good one say so in these tests. */
+  const readImage = vi.fn(async (blob: Blob) => {
+    if (!(await blob.text()).endsWith('good')) {
+      throw new Error('It is no image.')
+    }
+    return { width: 4096, height: 1024, close: () => {} }
+  })
+
+  beforeEach(() => {
+    readImage.mockClear()
+    vi.stubGlobal('createImageBitmap', readImage)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    return () => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
+  })
+
+  const openWith = async (text: string) => {
+    allowed = 'acme/shop'
+    read = { ...read, text }
+    await open()
+    await user.click(await panel().findByText('Ask once'))
+    return within(await screen.findByRole('article', { name: 'Pull request #128' }))
+  }
+
+  it('should be drawn from its bytes, and never be loaded by the page', async () => {
+    const page = await openWith('![The new price](https://github.com/good)')
+
+    const image = await page.findByRole<HTMLCanvasElement>('img', { name: 'The new price' })
+
+    expect([image.tagName, image.width, image.height]).toEqual(['CANVAS', 2048, 512])
+    // One with a type could be read as a page of its own.
+    expect(readImage.mock.calls[0][0].type).toBe('')
+    expect(document.querySelector('img[src^="http"]')).toBeNull()
+  })
+
+  it.each([
+    ['is on another server', 'https://example.com/good'],
+    ['cannot be drawn', 'https://github.com/broken']
+  ])('should be a line that opens the pull request on GitHub when it %s', async (_, address) => {
+    const page = await openWith(`Before\n\n![](${address})\n\nAfter`)
+
+    await user.click(await page.findByRole('button', { name: 'Show on GitHub' }))
+
+    page.getByText('An image')
+    expect(asked.findLast(([command]) => command === 'open_on_github')?.[1]).toMatchObject({ number: 128 })
   })
 })
 

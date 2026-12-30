@@ -8,10 +8,11 @@ import { type NoteKind, noteKinds } from './boxes'
 import { Code } from './code'
 import { drawTable } from './drawn-table'
 import { Folded } from './folded'
-import { Address, FileLink, RecordLink, WebLink } from './links'
+import { FileLink, RecordLink, WebLink } from './links'
 import type { MarkdownProps } from './markdown'
 import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
+import { Picture } from './picture'
 import type { DrawnLook, TableWords } from './table'
 
 export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps
@@ -57,7 +58,7 @@ const elements: Components = {
     }
     return <WebLink to={href}>{children}</WebLink>
   },
-  img: ({ src, alt }: Props<'img'>) => <Address to={src}>{alt || 'Image'}</Address>,
+  img: Picture,
   input: ({ checked }: Props<'input'>) => (
     <span
       role="img"

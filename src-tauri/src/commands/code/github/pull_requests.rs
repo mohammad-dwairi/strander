@@ -4,11 +4,12 @@ use serde::Deserialize;
 use strander_core::code::git::{BranchName, FileStates};
 use strander_core::code::github::{
     self, GitHub, NewPullRequest, PullRequest, PullRequestFiles, PullRequestRead, PullRequestStart,
-    PullRequests,
+    PullRequests, WrittenAddress,
 };
 use strander_core::foundation::values::{CommitId, List, Way};
 use strander_core::records::Records;
 use tauri::State;
+use tauri::ipc::Response;
 use ts_rs::TS;
 
 use crate::commands::arguments::Checked;
@@ -59,6 +60,17 @@ pub struct FilesOfPullRequest {
     base: CommitId,
     #[ts(type = "string")]
     head: CommitId,
+}
+
+/// An image to show in the text of a pull request.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct ImageOfPullRequest {
+    codebase: CodebaseOfProject,
+    /// As the text says it. One that does not lead to GitHub's own servers is asked nothing.
+    #[ts(type = "string")]
+    address: WrittenAddress,
 }
 
 /// A file to read at the commit that a pull request is compared with, and at its last one.
@@ -144,6 +156,19 @@ pub async fn read_pull_request_file(
     Ok(github
         .file(&repository, (&args.base, before), (&args.head, &args.path))
         .await?)
+}
+
+/// An image that a text of a pull request names, as its bytes. Which addresses lead to one is for the core to say.
+#[tauri::command]
+pub async fn read_pull_request_image(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<ImageOfPullRequest>,
+) -> Result<Response, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    let image = github.image(&repository, &args.address).await?;
+    Ok(Response::new(image))
 }
 
 /// What a pull request of the branch that is checked out would say, or what stands in its way. Nothing is written for it.

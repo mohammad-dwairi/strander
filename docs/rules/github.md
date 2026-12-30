@@ -39,6 +39,9 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   one at a time, about the one comment that it stands under, in the repository that they turned on. Nothing else sends one: no key, no launch, no text, no action of an AI app and no second try.
 - The last is a pull request, by `code/github/creating/`, when the person presses "Create pull request" or "Create as draft" on its page, with the title and the text that they saw. It is of the branch that is checked out, which the page names so that no other
   one is taken, and goes to the repository that they turned on. The core finds the branch on GitHub itself. Nothing else creates one: no launch, no text, no action of an AI app and no second try. It pushes nothing: that is a press of its own.
+- The images of a pull request come from GitHub's own servers alone. `code/github/images/` makes the address itself, of the parts that one of a file that was dropped into a text on github.com can have, or one of a file in the repository
+  that the person turned on. Any other is asked nothing, also the proxy of GitHub for the images of other sites. `gh` fetches it, so that its key stays with it, and follows only where GitHub itself leads. What comes is shown when its own bytes are a PNG, a JPEG, a GIF or a WebP of a size that
+  can be drawn, never an SVG. The page draws it on a canvas, so the content policy stays as it is. Everywhere else a text loads no image.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
   page of `gh`. No link in what GitHub answers opens it. One in an item does by a press, `links.md`.

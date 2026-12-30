@@ -64,6 +64,7 @@ import type { FoundRecord } from './types/found-record'
 import type { FoundRecords } from './types/found-records'
 import type { GitState } from './types/git-state'
 import type { GitHubPlace } from './types/github-place'
+import type { ImageOfPullRequest } from './types/image-of-pull-request'
 import type { InstalledApp } from './types/installed-app'
 import type { Item } from './types/item'
 import type { ItemChange } from './types/item-change'
@@ -286,6 +287,7 @@ export interface Commands {
     args: FileStatesOfPullRequest
     result: FileStates
   }
+  read_pull_request_image: { args: ImageOfPullRequest; result: ArrayBuffer | number[] }
   read_worktree: { args: WorktreeOfCodebase; result: GitState }
   read_worktree_file: { args: FileOfWorktree; result: FileStates }
   read_blame: { args: FileOfCommit; result: Blame }
@@ -410,6 +412,7 @@ export const commandNames = Object.keys({
   open_on_github: true,
   read_pull_request: true,
   read_pull_request_file: true,
+  read_pull_request_image: true,
   attach_files: true,
   change_announcement: true,
   change_folder: true,

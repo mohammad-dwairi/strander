@@ -123,6 +123,7 @@ const reasons: Record<string, string> = {
     'The organization asks for its single sign-on. Allow gh there with “gh auth refresh” in the terminal, then try again.',
   'github.not-shown': 'GitHub does not show this repository to the account that gh uses.',
   'github.no-pull-request': 'This pull request does not exist any more.',
+  'github.no-image': 'This image is not shown here.',
   'github.unreachable': 'GitHub cannot be reached.',
   'github.too-often': 'GitHub answers no more questions of yours for now. Try again in an hour.',
   'github.not-allowed': 'Pull requests are turned off for this repository. Turn them on in the panel “Pull requests”.',
