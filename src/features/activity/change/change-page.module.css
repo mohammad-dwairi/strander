@@ -112,7 +112,9 @@
   --heading-weight: 700;
   --heading-size: 15px;
   --subheading-size: 15px;
+  /* A box of 16, and 10 to its words. */
   --task-size: 1.2308em;
+  --list-indent: 2em;
 
   flex: 1;
   min-width: 0;

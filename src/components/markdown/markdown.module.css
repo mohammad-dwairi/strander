@@ -70,7 +70,7 @@
 }
 
 .text :is(ul, ol) {
-  padding-left: 1.7333em;
+  padding-left: var(--list-indent, 1.7333em);
 }
 
 .text ul {
@@ -107,7 +107,7 @@
 .task {
   position: absolute;
   top: 0.3em;
-  left: -1.7333em;
+  left: calc(-1 * var(--list-indent, 1.7333em));
   box-sizing: border-box;
   width: var(--task-size, 1.0667em);
   height: var(--task-size, 1.0667em);

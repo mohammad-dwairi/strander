@@ -4,7 +4,7 @@ const ALIKE = 0.5
 /** Empty lines are all alike, so they say little about what belongs together. */
 const EMPTY = 0.1
 
-const wordsOf = (line: string) => line.match(/\w+|[^\w\s]/g) ?? []
+const wordsOf = (line: string) => line.match(/[\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]/gu) ?? []
 
 /** How much two lines have in common, from 0 to 1. */
 const likeness = (one: readonly string[], other: readonly string[]) => {
@@ -30,7 +30,7 @@ const pairLines = (before: readonly string[], now: readonly string[]): readonly 
   const most = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
   const paired = (i: number, j: number) => {
     const share = alike[i][j]
-    return share >= ALIKE || share === EMPTY ? share + most[i + 1][j + 1] : 0
+    return share >= ALIKE || a[i].length + b[j].length === 0 ? share + most[i + 1][j + 1] : 0
   }
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {

@@ -91,7 +91,7 @@
   position: relative;
 }
 
-/* One over the bars of both sides, which hear the pointer. */
+/* One over the bars of both sides. */
 .view :global(.cm-sharedBar) {
   position: absolute;
   inset-inline: 0;
@@ -103,7 +103,8 @@
   background: var(--bg-raised);
   color: var(--text-muted);
   font-size: 12px;
-  pointer-events: none;
+  cursor: default;
+  user-select: none;
 }
 
 /* The two arrows of the icon that expands. */
@@ -115,7 +116,7 @@
   content: '';
 }
 
-.view:has(:global(.cm-collapsedLines):hover) :global(.cm-sharedBar) {
+.view :global(.cm-sharedBar):hover {
   color: var(--text-default);
 }
 
