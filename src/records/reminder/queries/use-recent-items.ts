@@ -6,9 +6,9 @@ import { recentKey } from '@records/saving'
 /** The most items that Activity shows. */
 const MOST = 100
 
-/** The items of the workspace that were changed last, wherever they are in it, the last one first. */
-export const useRecentItems = (workspaceId: string) =>
+/** The items that were changed last, the last one first: those of a project, or without one those of all of the workspace. */
+export const useRecentItems = (workspaceId: string, projectId: string | null = null) =>
   useQuery({
-    queryKey: recentKey(workspaceId),
-    queryFn: () => call('list_recent_items', { workspaceId, most: MOST })
+    queryKey: [...recentKey(workspaceId), 'items', projectId],
+    queryFn: () => call('list_recent_items', { workspaceId, projectId, most: MOST })
   })

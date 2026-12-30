@@ -176,7 +176,7 @@ beforeEach(() => {
       case 'list_codebases':
         return [shop, docs]
       case 'list_trackers':
-        return [{ tracker: payments, open: 0 }]
+        return [{ tracker: payments, open: 0, running: null, progress: { tickets: 0, underWay: 0, done: 0 } }]
       case 'read_board':
         return { tracker: payments, sprints: [], tickets: [] }
       default:

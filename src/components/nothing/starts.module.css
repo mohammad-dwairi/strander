@@ -1,0 +1,76 @@
+/* The page around it says how wide it is. */
+.starts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.starts[data-dense] {
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 124px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  outline: none;
+  background: var(--bg-card);
+  color: inherit;
+  text-align: left;
+}
+
+.starts[data-dense] > .card {
+  height: 112px;
+}
+
+.card[data-hovered] {
+  background: var(--bg-button-hover);
+}
+
+.card[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+@container (width >= 560px) {
+  .starts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card[data-wide] {
+    grid-column: span 2;
+  }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-strong);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.name > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.why {
+  color: var(--text-muted);
+  line-height: 20px;
+}

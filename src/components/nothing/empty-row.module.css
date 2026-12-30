@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px 12px 8px 16px;
+  border: 1px dashed var(--line-control);
+  border-radius: 12px;
+}
+
+.row > p {
+  flex: 1;
+  color: var(--text-muted);
+}

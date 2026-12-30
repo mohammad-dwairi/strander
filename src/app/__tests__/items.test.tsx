@@ -12,6 +12,7 @@ import type { ItemDeletion } from '@ipc/types/item-deletion'
 import type { ItemDetails } from '@ipc/types/item-details'
 import type { ItemLink } from '@ipc/types/item-link'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import type { ItemSummary } from '@ipc/types/item-summary'
 import type { NewItem } from '@ipc/types/new-item'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
@@ -102,6 +103,17 @@ let savedBefore: string | null
 
 let timesClosed: number
 
+const summaryOf = ({ id, folderId, place, revision, details, updatedAt }: Item): ItemSummary => ({
+  id,
+  folderId,
+  place,
+  revision,
+  updatedAt,
+  kind: details.content.kind,
+  title: details.title,
+  linked: links.filter((link) => link.includes(id)).map(([one, other]) => (one === id ? other : one))
+})
+
 beforeEach(() => {
   localStorage.clear()
   kept = [goals, raft]
@@ -135,24 +147,19 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: savedBefore }
       case 'list_folders':
-      case 'list_recent_items':
+      case 'list_codebases':
+      case 'list_trackers':
       case 'list_announcements':
       case 'list_pins':
       case 'list_reminders':
         return []
       case 'list_items':
+        return kept.filter((i) => i.projectId === (args as ItemOfPlace).projectId).map(summaryOf)
+      case 'list_recent_items':
         return kept
           .filter((i) => i.projectId === (args as ItemOfPlace).projectId)
-          .map(({ id, folderId, place, revision, details, updatedAt }) => ({
-            id,
-            folderId,
-            place,
-            revision,
-            updatedAt,
-            kind: details.content.kind,
-            title: details.title,
-            linked: links.filter((link) => link.includes(id)).map(([one, other]) => (one === id ? other : one))
-          }))
+          .toSorted((one, other) => other.updatedAt.localeCompare(one.updatedAt))
+          .map((one) => ({ projectId: one.projectId, item: summaryOf(one), app: null }))
       case 'read_item':
         return at(args as ItemOfPlace)
       case 'create_item': {
@@ -278,21 +285,23 @@ const expectAccessible = async (within = document.body) => {
 }
 
 describe('the home of a project', () => {
-  it('should list its items by their kind, and say when there are none', async () => {
+  it('should list its items, and what to begin with when there are none', async () => {
     await show()
 
     const names = (list: string) =>
       within(main().getByRole('list', { name: list }))
         .getAllByRole('button')
         .map(({ textContent }) => textContent)
-    expect(names('Documents')).toHaveLength(2)
-    expect(names('Documents')).toContainEqual(expect.stringContaining('Raft in one page'))
+    expect(names('Changed last')).toHaveLength(2)
+    expect(names('Changed last')).toContainEqual(expect.stringMatching(/^Raft in one pageYou, /))
     await expectAccessible()
 
     await goHome()
     await goTo('Teach consensus')
-    await main().findByText('No canvases yet.')
-    expect(main().getByText('No documents yet.')).toBeTruthy()
+    await main().findByText(/^Nothing is in this project yet/)
+    await expectAccessible()
+    await user.click(main().getByRole('button', { name: /^Canvas/ }))
+    expect(screen.getByRole('dialog', { name: 'New canvas' })).toBeTruthy()
   })
 
   it('should say why its items cannot be read, and try again', async () => {
@@ -311,7 +320,7 @@ describe('the home of a project', () => {
 describe('a document', () => {
   it('should be created with a title, and be there to write at once', async () => {
     await show()
-    await user.click(button('New document'))
+    await create('New document')
     await user.click(screen.getByRole('button', { name: 'Create document' }))
     expect(screen.getByText('Give the document a name.')).toBeTruthy()
 
@@ -717,7 +726,7 @@ describe('what a workspace has of its own', () => {
     await user.click(screen.getByRole('row', { name: 'Today' }))
     await goTo('Checkout speed')
 
-    const documents = await main().findByRole('list', { name: 'Documents' })
+    const documents = await main().findByRole('list', { name: 'Changed last' })
     expect(within(documents).getAllByRole('button')).toHaveLength(2)
     expect(within(documents).queryByText('Holidays')).toBeNull()
     expect(tab('Holidays')).toBeNull()
@@ -816,7 +825,7 @@ describe('what a workspace has of its own', () => {
     )
     await enter()
     await goTo('Checkout speed')
-    const documents = await main().findByRole('list', { name: 'Documents' })
+    const documents = await main().findByRole('list', { name: 'Changed last' })
     expect(
       within(documents)
         .getAllByRole('button')
@@ -829,16 +838,16 @@ describe('what a workspace has of its own', () => {
       .slice(1)
     expect(inTree).toEqual(Array.from({ length: 24 }, (_, at) => `Document ${at + 1}`))
 
-    await user.click(main().getByRole('button', { name: 'Show all 24 documents' }))
+    await user.click(main().getByRole('button', { name: 'All 24 items' }))
 
     expect(screen.getAllByRole('option')).toHaveLength(24)
-    expect(tab('Documents')!.getAttribute('aria-current')).toBe('page')
+    expect(tab('Items')!.getAttribute('aria-current')).toBe('page')
     await expectAccessible()
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('searchbox')))
     await user.keyboard('document 3{Enter}')
     await main().findByRole('heading', { level: 1, name: 'Document 3' })
-    await user.click(tab('Close Documents')!)
-    expect(tab('Documents')).toBeNull()
+    await user.click(tab('Close Items')!)
+    expect(tab('Items')).toBeNull()
   })
 
   it('should keep what could not be saved while another workspace is chosen', async () => {

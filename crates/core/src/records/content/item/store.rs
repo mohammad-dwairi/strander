@@ -11,10 +11,9 @@ use crate::records::content::link::linked_to;
 use crate::records::content::order::{place_for, spot};
 use crate::records::content::{folder, link, order};
 use crate::records::database::Store;
-use crate::records::database::changes::{Operation, Record};
+use crate::records::database::changes::{Actor, Operation, Record};
 use crate::records::database::columns::{Json, Moment, Word};
 use crate::records::places::place::Place;
-use crate::records::places::workspace;
 use crate::records::places::workspace::check_personal;
 
 /// What a list says of an item, so all but what is written in it.
@@ -42,19 +41,24 @@ impl Store {
     pub(super) fn list_recent_items(
         &self,
         workspace: Id,
+        project: Option<Id>,
         most: usize,
     ) -> Result<Vec<RecentItem>, RecordError> {
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
+        self.read_place(workspace, project, |transaction, _| {
             let mut recent: Vec<_> = transaction
                 .prepare_cached(&format!(
-                    "SELECT {SUMMARY} FROM items WHERE workspace_id = ?1
-                     ORDER BY updated_at DESC, number DESC LIMIT ?2"
+                    "SELECT {SUMMARY}, (SELECT actor FROM operations JOIN changes ON operation_id = operations.id
+                       WHERE record_id = items.id AND record = ?4 AND action IN ('create', 'change')
+                       ORDER BY operations.id DESC LIMIT 1) AS actor
+                     FROM items WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)
+                     ORDER BY updated_at DESC, number DESC LIMIT ?3"
                 ))?
-                .query_map(params![workspace, most], |row| {
+                .query_map(params![workspace, project, most, Word(Record::Item)], |row| {
+                    let actor: Option<Actor> = row.get("actor")?;
                     Ok(RecentItem {
                         project_id: row.get("project_id")?,
                         item: summary_of(row)?,
+                        app: actor.and_then(|actor| actor.app().cloned()),
                     })
                 })?
                 .collect::<Result<_, _>>()?;

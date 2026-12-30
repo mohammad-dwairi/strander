@@ -1,7 +1,8 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Banner, Icon } from '@components/controls'
+import { Banner } from '@components/controls'
+import { Part } from '@components/lists'
 import type { Pin } from '@ipc/types/pin'
 import { usePins } from '@records/pin'
 import { errorWords } from '@records/words'
@@ -26,11 +27,7 @@ export const Pins: FC<PinsProps> = ({ workspaceId, projectId, onOpen }) => {
     return null
   }
   return (
-    <section aria-label="Pinned">
-      <h2 className={styles.label}>
-        <Icon name="pin" />
-        Pinned
-      </h2>
+    <Part title="Pinned">
       <ul aria-label="Pinned" className={styles.pins}>
         {pins.map((pin) => (
           <li key={pin.id} onContextMenu={(event) => openMenu(event, pin)}>
@@ -42,6 +39,6 @@ export const Pins: FC<PinsProps> = ({ workspaceId, projectId, onOpen }) => {
         ))}
       </ul>
       {menu}
-    </section>
+    </Part>
   )
 }

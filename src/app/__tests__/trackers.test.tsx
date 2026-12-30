@@ -27,6 +27,16 @@ const document_ = {
   title: 'How cards are stored'
 }
 
+const listed = {
+  ...document_,
+  kind: 'document',
+  folderId: null,
+  place: 1,
+  revision: 1,
+  updatedAt: dates.updatedAt,
+  linked: []
+}
+
 const columns: Tracker['columns'] = [
   { id: 'to-do', name: 'To do', meaning: 'to-do' },
   { id: 'doing', name: 'Doing', meaning: 'doing' },
@@ -144,7 +154,12 @@ const answer = (command: string, args: never): unknown => {
         open: tickets.filter(
           ({ summary }) => summary.columnId !== 'done' && !['epic', 'subtask'].includes(summary.kind)
         ).length,
-        running: sprints.find(({ state }) => state === 'running') ?? null
+        running: sprints.find(({ state }) => state === 'running') ?? null,
+        progress: {
+          tickets: tickets.length,
+          underWay: 0,
+          done: tickets.filter(({ summary }) => summary.columnId === 'done').length
+        }
       }))
     case 'read_board':
       if (!trackers[0]) {
@@ -337,24 +352,15 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: null }
       case 'list_folders':
-      case 'list_recent_items':
       case 'list_announcements':
       case 'list_pins':
       case 'list_reminders':
       case 'list_codebases':
         return []
       case 'list_items':
-        return [
-          {
-            ...document_,
-            kind: 'document',
-            folderId: null,
-            place: 1,
-            revision: 1,
-            updatedAt: dates.updatedAt,
-            linked: []
-          }
-        ]
+        return [listed]
+      case 'list_recent_items':
+        return [{ projectId, item: listed, app: null }]
       case 'read_item':
         return {
           id: document_.id,

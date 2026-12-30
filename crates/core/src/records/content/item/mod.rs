@@ -9,6 +9,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
+use crate::records::database::changes::AppName;
 pub use formats::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
@@ -69,7 +70,7 @@ pub struct ItemSummary {
     pub updated_at: OffsetDateTime,
 }
 
-/// An item in a list of those of a whole workspace, which says where each is.
+/// An item in a list of those that changed last, which says where each is and who wrote in it last.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -78,6 +79,9 @@ pub struct RecentItem {
     #[ts(type = "string | null")]
     pub project_id: Option<Id>,
     pub item: ItemSummary,
+    /// The app that changed it last, or nothing for the person.
+    #[ts(type = "string | null")]
+    pub app: Option<AppName>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

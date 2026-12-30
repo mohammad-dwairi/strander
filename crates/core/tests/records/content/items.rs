@@ -3,7 +3,7 @@
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
 use strander_core::records::{
-    Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
+    AppName, Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecordError, Records,
 };
 
 use crate::support::id;
@@ -265,7 +265,7 @@ async fn should_delete_the_items_of_a_deleted_project_alone() {
         records.list_items(workspace, one).await,
         Err(RecordError::ProjectNotFound)
     );
-    let left = records.list_recent_items(workspace, 9).await.unwrap();
+    let left = records.list_recent_items(workspace, None, 9).await.unwrap();
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].item.id, id(3));
 }
@@ -304,7 +304,10 @@ async fn should_list_the_items_that_changed_last_wherever_they_are() {
             .unwrap();
     }
     let recent = async |most| {
-        let items = records.list_recent_items(workspace, most).await.unwrap();
+        let items = records
+            .list_recent_items(workspace, None, most)
+            .await
+            .unwrap();
         (items.into_iter())
             .map(|recent| (recent.project_id, recent.item.id))
             .collect::<Vec<_>>()
@@ -314,12 +317,19 @@ async fn should_list_the_items_that_changed_last_wherever_they_are() {
     assert_eq!(recent(9).await, all);
     assert_eq!(recent(2).await, all[..2]);
     assert_eq!(recent(0).await, []);
+    let of_one = (records.list_recent_items(workspace, one, 9).await).unwrap();
+    assert_eq!(of_one.len(), 2);
 
     let changed = document("Document 1, again");
-    (records.change_item(workspace, one, id(1), 1, changed).await).unwrap();
+    let app = AppName::parse("Claude Code").unwrap();
+    let by_app = records.for_app(app.clone());
+    (by_app.change_item(workspace, one, id(1), 1, changed).await).unwrap();
     assert_eq!(recent(1).await, [(one, id(1))]);
+    let of_one = (records.list_recent_items(workspace, one, 9).await).unwrap();
+    let by: Vec<_> = of_one.into_iter().map(|recent| recent.app).collect();
+    assert_eq!(by, [Some(app), None]);
     assert_eq!(
-        records.list_recent_items(id(0xa9), 9).await,
+        records.list_recent_items(id(0xa9), None, 9).await,
         Err(RecordError::WorkspaceNotFound)
     );
 }

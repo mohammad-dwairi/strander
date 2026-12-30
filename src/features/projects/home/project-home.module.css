@@ -1,15 +1,18 @@
+.room {
+  container-type: inline-size;
+}
+
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  max-width: 680px;
-  padding: 26px 40px 40px;
+  box-sizing: border-box;
+  max-width: 824px;
+  margin: 0 auto;
+  padding: 36px 32px 40px;
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .name {
@@ -18,19 +21,38 @@
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
+  letter-spacing: -0.015em;
+  line-height: 36px;
   overflow-wrap: anywhere;
 }
 
 .description {
+  margin-top: 14px;
   color: var(--text-default);
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 24px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.dates {
+.nothing {
+  margin: 12px 0 22px;
   color: var(--text-muted);
+  line-height: 20px;
+}
+
+/* Each part is there only when it has something, so what stands above it leaves no room behind. */
+.announcements > * {
+  margin-top: 22px;
+}
+
+.parts > * {
+  margin-top: 28px;
+}
+
+.dates {
+  margin-top: 18px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
 }

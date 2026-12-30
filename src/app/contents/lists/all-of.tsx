@@ -10,16 +10,19 @@ import { pathWords } from '@records/folder'
 import { KindIcon, latest, newWords } from '@records/item'
 import { Mark } from '@records/project'
 import { momentWords } from '@records/words'
-import { listAbout, type Listed, listWords } from './lists'
+import { NewItemMenu } from '../header'
+import { type AllWhat, listAbout, type Listed, listWords } from './lists'
 
 export interface AllOfProps {
-  readonly what: Listed
+  readonly what: AllWhat
   /** What the core gave, or nothing until it did. */
   readonly projects?: readonly Project[]
   readonly items?: readonly ItemSummary[]
   /** The folders that the items are in, which are named beside them. */
   readonly folders: readonly Folder[]
   readonly now: Date
+  /** What cannot be created now. */
+  readonly blocked: readonly Listed[]
   readonly onOpenProject: (id: string) => void
   readonly onOpenItem: (id: string) => void
   readonly onCreate: (what: Listed) => void
@@ -27,14 +30,26 @@ export interface AllOfProps {
 
 const byName = new Intl.Collator(undefined, { numeric: true })
 
-/** The page with every project by its name, or with every item of a kind in what is open, the last changed first. */
-export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onOpenProject, onOpenItem, onCreate }) => {
+/** The page with every project by its name, or with every item in what is open or those of a kind, the last changed first. */
+export const AllOf: FC<AllOfProps> = ({
+  what,
+  projects,
+  items,
+  folders,
+  now,
+  blocked,
+  onOpenProject,
+  onOpenItem,
+  onCreate
+}) => {
   const isOfProjects = what === 'project'
   if (!(isOfProjects ? projects : items)) {
     return null
   }
   const { one, many } = listWords(what)
-  const createWords = `New ${isOfProjects ? one : newWords(what)}`
+  // Of every kind there is none yet, and a document is what most begin with.
+  const created = what === 'item' ? 'document' : what
+  const createWords = `New ${created === 'project' ? one : newWords(created)}`
   const rows = isOfProjects
     ? projects!
         .toSorted((a, b) => byName.compare(a.details.name, b.details.name))
@@ -44,12 +59,14 @@ export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onO
           icon: <Mark name={name} colour={colour} size={32} />,
           about: description
         }))
-    : latest(items!.filter(({ kind }) => kind === what)).map(({ id, title, updatedAt, folderId }) => ({
-        id,
-        name: title,
-        icon: <KindIcon kind={what} />,
-        end: [pathWords(folders, folderId), momentWords(updatedAt, now)].filter(Boolean).join(' · ')
-      }))
+    : latest(items!.filter(({ kind }) => (what === 'item' ? kind !== 'scratch' : kind === what))).map(
+        ({ id, kind, title, updatedAt, folderId }) => ({
+          id,
+          name: title,
+          icon: <KindIcon kind={kind} />,
+          end: [pathWords(folders, folderId), momentWords(updatedAt, now)].filter(Boolean).join(' · ')
+        })
+      )
   return (
     <ListPage
       title={many}
@@ -67,16 +84,20 @@ export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onO
             </>
           }
           title={`No ${many.toLowerCase()} yet`}
-          action={{ name: createWords, onPress: () => onCreate(what) }}
+          action={{ name: createWords, onPress: () => onCreate(created) }}
         >
           {listAbout(what)}
         </Nothing>
       }
       noMatch={`No ${one} has that name.`}
       action={
-        <Button icon="plus" onPress={() => onCreate(what)}>
-          {createWords}
-        </Button>
+        what === 'item' ? (
+          <NewItemMenu trigger={<Button icon="plus">New item</Button>} blocked={blocked} onCreate={onCreate} />
+        ) : (
+          <Button icon="plus" onPress={() => onCreate(created)}>
+            {createWords}
+          </Button>
+        )
       }
       onOpen={isOfProjects ? onOpenProject : onOpenItem}
     />

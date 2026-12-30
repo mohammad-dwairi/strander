@@ -375,19 +375,3 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-
-.start {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 124px;
-}
-
-.start .title > svg {
-  color: var(--accent);
-}
-
-.why {
-  color: var(--text-muted);
-  line-height: 20px;
-}

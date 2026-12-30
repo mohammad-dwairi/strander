@@ -54,7 +54,7 @@ pub use tracker::{
     LinkedTicket, MOST_ATTACHMENTS, MOST_BYTES, MOST_COMMENTS, MOST_CRITERIA, MOST_SPRINTS,
     MOST_TICKETS, MOST_TRACKERS, Points, Priority, Sprint, SprintDays, SprintDetails, SprintResult,
     SprintState, Ticket, TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary,
-    TicketText, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerSummary,
+    TicketText, Tracker, TrackerAt, TrackerDetails, TrackerKey, TrackerProgress, TrackerSummary,
 };
 
 /// What the database does not do itself: the files of the attachments beside it, and Personal, which everybody has.

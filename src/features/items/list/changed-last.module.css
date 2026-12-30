@@ -1,0 +1,49 @@
+.list {
+  margin: 0;
+  padding: 6px 0;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg-card);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  text-align: left;
+}
+
+.row[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.row[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.row > svg {
+  flex: none;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}

@@ -2,10 +2,14 @@
 import type { ItemSummary } from "./item-summary";
 
 /**
- * An item in a list of those of a whole workspace, which says where each is.
+ * An item in a list of those that changed last, which says where each is and who wrote in it last.
  */
 export type RecentItem = { 
 /**
  * The project it is in, or nothing for one of the workspace itself.
  */
-projectId: string | null, item: ItemSummary, };
+projectId: string | null, item: ItemSummary, 
+/**
+ * The app that changed it last, or nothing for the person.
+ */
+app: string | null, };

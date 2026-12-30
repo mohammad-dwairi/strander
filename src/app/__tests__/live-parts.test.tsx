@@ -187,7 +187,7 @@ beforeEach(() => {
           { ...other, kind: 'document', title: 'Load test', linked: [] }
         ]
       case 'list_trackers':
-        return [{ tracker, open: 2 }]
+        return [{ tracker, open: 2, running: null, progress: { tickets: 2, underWay: 1, done: 0 } }]
       case 'read_board':
         return {
           tracker,

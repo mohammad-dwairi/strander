@@ -19,18 +19,19 @@ impl Records {
             .await
     }
 
-    /// The `most` items of `workspace` that were changed last, of any of its projects and of the workspace itself, the
-    /// last one first.
+    /// The `most` items that were changed last, the last one first: those of `project`, or without one those of
+    /// `workspace` wherever they are in it.
     ///
     /// # Errors
     ///
-    /// Fails when the workspace does not exist, and when the records cannot be read.
+    /// Fails when the workspace or the project in it does not exist, and when the records cannot be read.
     pub async fn list_recent_items(
         &self,
         workspace: Id,
+        project: Option<Id>,
         most: usize,
     ) -> Result<Vec<RecentItem>, RecordError> {
-        self.on_disk(move |store| store.list_recent_items(workspace, most))
+        self.on_disk(move |store| store.list_recent_items(workspace, project, most))
             .await
     }
 

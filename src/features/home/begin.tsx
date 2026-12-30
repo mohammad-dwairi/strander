@@ -1,8 +1,7 @@
 import type { FC, ReactNode } from 'react'
 
 import { Icon } from '@components/controls'
-import { StartCard } from './cards'
-import cards from './cards/cards.module.css'
+import { StartCard, Starts } from '@components/nothing'
 import type { HomeProps } from './home'
 
 export type BeginProps = Pick<HomeProps, 'onCreateProject' | 'onShowAgents'> & {
@@ -11,7 +10,7 @@ export type BeginProps = Pick<HomeProps, 'onCreateProject' | 'onShowAgents'> & {
 
 /** What a person can begin with on the first day, one press each. */
 export const Begin: FC<BeginProps> = ({ onCreateProject, onCreateWorkspace, onShowAgents }): ReactNode => (
-  <div className={cards.starts}>
+  <Starts>
     <StartCard icon={<Icon name="folder" />} name="Create a project" onPress={onCreateProject}>
       A place for one thing that you work on, with its documents, canvases and trackers.
     </StartCard>
@@ -21,5 +20,5 @@ export const Begin: FC<BeginProps> = ({ onCreateProject, onCreateWorkspace, onSh
     <StartCard icon={<Icon name="agent" />} name="Connect an AI app" onPress={onShowAgents}>
       Claude Code or Codex reads and writes here with you. You choose what it may do.
     </StartCard>
-  </div>
+  </Starts>
 )

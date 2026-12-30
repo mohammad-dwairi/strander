@@ -1,4 +1,4 @@
-import { type Listed, listId } from '@app/contents'
+import { type AllWhat, listId } from '@app/contents'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { Pin } from '@ipc/types/pin'
 import type { RecentItem } from '@ipc/types/recent-item'
@@ -68,7 +68,7 @@ export const itemWaysOf = (state: FrameState, { openId, sides }: OnScreen, { lea
       const tracker = what.type === 'ticket' ? { trackerId: what.trackerId, ticketId: id } : { trackerId: id }
       openElsewhere(trackerTabId(tracker), at)
     },
-    showAll: (what: Listed) => openItem(listId(what), what === 'project' ? undefined : project?.id),
+    showAll: (what: AllWhat) => openItem(listId(what), what === 'project' ? undefined : project?.id),
     /** Shows a document over the whole screen, or a page of a canvas. */
     present: (id: string, pageId?: string) => {
       openHere(id)
