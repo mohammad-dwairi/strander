@@ -1,1 +1,1 @@
-export { NewLine } from './new-line'
+export { NewLine, type NewLineProps } from './new-line'

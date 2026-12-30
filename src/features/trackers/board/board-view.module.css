@@ -1,6 +1,8 @@
 .scroller {
   flex: 1;
   min-height: 0;
+  /* The edge of the panel stays in sight beside columns that are cut off. */
+  margin-right: 1px;
   overflow: auto;
 }
 

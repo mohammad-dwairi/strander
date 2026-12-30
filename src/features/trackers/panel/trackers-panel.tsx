@@ -1,20 +1,13 @@
 import { type FC, useState } from 'react'
 import { Button } from 'react-aria-components'
 
-import {
-  Banner,
-  Button as TextButton,
-  Buttons,
-  ContextMenu,
-  Hint,
-  Icon,
-  IconButton,
-  MenuItem
-} from '@components/controls'
+import { Banner, ContextMenu, Hint, Icon, IconButton, MenuItem } from '@components/controls'
 import type { CommandError } from '@ipc/types/command-error'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
 import { EpicDot, Progress, TrackerIcon, type Work } from '@records/tracker'
 import { errorWords } from '@records/words'
+import { NoEpics } from './no-epics'
+import { NoTrackers } from './no-trackers'
 import { trackerNote } from './tracker-note'
 import styles from './trackers-panel.module.css'
 
@@ -67,16 +60,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
       </header>
       <div className={styles.content}>
         {error && <Banner onRetry={onRetry}>{errorWords(error)}</Banner>}
-        {trackers?.length === 0 && (
-          <div className={styles.none}>
-            <p>A tracker has the work of this project on a board: what is to do, what is under way and what is done.</p>
-            <Buttons>
-              <TextButton icon="plus" onPress={onNew}>
-                New tracker
-              </TextButton>
-            </Buttons>
-          </div>
-        )}
+        {trackers?.length === 0 && <NoTrackers onNew={onNew} />}
         <ul aria-label="Trackers" className={styles.list}>
           {trackers?.map((summary) => {
             const { id, details } = summary.tracker
@@ -130,9 +114,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
               <h3 className={styles.label}>Epics in {work.tracker.details.name}</h3>
               <IconButton icon="plus" label="New epic" onPress={onNewEpic} />
             </header>
-            {work.epics.length === 0 && (
-              <p className={styles.nothing}>None yet. An epic holds items that work toward one thing.</p>
-            )}
+            {work.epics.length === 0 && <NoEpics onNew={onNewEpic} />}
             <ul className={styles.list}>
               {work.epics.map((epic) => {
                 const parts = work.partsOf(epic)

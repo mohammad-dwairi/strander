@@ -5,9 +5,8 @@ import { IconButton } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { LinkedPulls } from '@records/pull-request'
 import { changeForLane, EpicDot, type LaneKind, lanesOf, PriorityMark, StateMark, type Target } from '@records/tracker'
+import { AddItem } from '../add-item'
 import { type TicketHandlers, useMoveTickets } from '../drag'
-import { NewLine } from '../new-line'
-import { MOST_TITLE } from '../ticket'
 import { TicketCard } from '../ticket-card'
 import styles from './board-view.module.css'
 import { ColumnName } from './column-name'
@@ -24,6 +23,8 @@ export interface BoardViewProps extends ViewProps {
   readonly onRename: (columnId: string, name: string) => void
   readonly pulls: LinkedPulls
 }
+
+const FIRST = { of: 'card', words: 'Write down the first thing that has to be done.' } as const
 
 const targetId = (laneId: string, columnId: string) => `${laneId}/${columnId}`
 
@@ -152,10 +153,8 @@ export const BoardView: FC<BoardViewProps> = ({
                       </ul>
                       {more.button(target)}
                       {by === 'none' && (
-                        <NewLine
-                          label="Add an item"
-                          placeholder="What needs doing?"
-                          maxLength={MOST_TITLE}
+                        <AddItem
+                          first={work.work.length === 0 && place === 0 ? FIRST : undefined}
                           isOpen={addingTo === target.id}
                           onOpenChange={(isOpen) =>
                             setAddingTo((id) => (isOpen ? target.id : id === target.id ? undefined : id))

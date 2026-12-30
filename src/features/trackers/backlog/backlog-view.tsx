@@ -5,13 +5,13 @@ import type { Sprint } from '@ipc/types/sprint'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { count, daysWords, found, leftWords, pointsOf, type Target } from '@records/tracker'
+import { AddItem } from '../add-item'
 import { useShown, type ViewProps } from '../board'
 import { useMoveTickets } from '../drag'
-import { NewLine } from '../new-line'
-import { MOST_TITLE } from '../ticket'
 import { TicketRow } from '../ticket-card'
 import styles from './backlog-view.module.css'
 import { FinishedSprints } from './finished-sprints'
+import { NoSprintPlanned } from './no-sprint-planned'
 
 /** What a person asks for about a sprint from the backlog. */
 export type SprintAsk = 'edit' | 'start' | 'finish' | 'delete'
@@ -40,6 +40,8 @@ interface Section extends Target {
 
 /** The id of the list with what is in no sprint. */
 export const BACKLOG = 'backlog'
+
+const FIRST = { of: 'rows', words: 'Everything that could be done waits here, the most important first.' } as const
 
 const NOT_FOUND = 'Nothing here has these words.'
 
@@ -138,7 +140,7 @@ export const BacklogView: FC<BacklogViewProps> = ({
       empty: isLooking ? NOT_FOUND : 'Nothing waits here.',
       change: (ticket) => (work.sprintOf(ticket) ? [{ name: 'sprint', value: null }] : []),
       start: [],
-      action: <Button onPress={onPlan}>Plan a sprint</Button>
+      action: openSprints.length > 0 && <Button onPress={onPlan}>Plan a sprint</Button>
     }
   }
   const sections: readonly Section[] = usesSprints
@@ -155,6 +157,8 @@ export const BacklogView: FC<BacklogViewProps> = ({
           start: [{ name: 'column', value: id }]
         }
       })
+  /** The list that says how to begin, as long as nothing is in the tracker. */
+  const firstId = work.work.length === 0 ? (usesSprints ? BACKLOG : columns[0]?.id) : undefined
   const { handlers, over } = useMoveTickets({
     work,
     targets: sections,
@@ -167,6 +171,7 @@ export const BacklogView: FC<BacklogViewProps> = ({
 
   return (
     <div data-scroller className={styles.scroller}>
+      {usesSprints && openSprints.length === 0 && <NoSprintPlanned onPlan={onPlan} />}
       {sections.map((section) => (
         <section key={section.id} aria-label={section.name} data-target={section.id} className={styles.section}>
           <header className={styles.header}>
@@ -195,11 +200,9 @@ export const BacklogView: FC<BacklogViewProps> = ({
             ))}
           </ul>
           {more.button(section)}
-          {section.tickets.length === 0 && <p className={styles.empty}>{section.empty}</p>}
-          <NewLine
-            label="Add an item"
-            placeholder="What needs doing?"
-            maxLength={MOST_TITLE}
+          {section.tickets.length === 0 && section.id !== firstId && <p className={styles.empty}>{section.empty}</p>}
+          <AddItem
+            first={section.id === firstId ? FIRST : undefined}
             isOpen={addingTo === section.id}
             onOpenChange={(isOpen) => onAddingTo((id) => (isOpen ? section.id : id === section.id ? undefined : id))}
             onAdd={(title) => onCreate(title, section.start)}

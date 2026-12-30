@@ -2,6 +2,7 @@ import type { FC, ReactNode } from 'react'
 
 import { Button, Icon } from '@components/controls'
 import styles from './nothing.module.css'
+import { Outline } from './outline'
 
 export interface NothingProps {
   /** An outline of what will be here, for a place where there was nothing yet. */
@@ -20,11 +21,7 @@ export interface NothingProps {
 /** What stands in a place that is empty: what will be there, or that all of it is done. */
 export const Nothing: FC<NothingProps> = ({ outline, isPage, isDone, title, children, action }) => (
   <div className={styles.nothing} data-page={isPage}>
-    {outline && (
-      <div aria-hidden className={styles.outline}>
-        {outline}
-      </div>
-    )}
+    {outline && <Outline>{outline}</Outline>}
     {isDone && (
       <span className={styles.done}>
         <Icon name="done" />

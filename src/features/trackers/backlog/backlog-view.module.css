@@ -34,6 +34,13 @@
   font-weight: 600;
 }
 
+.none {
+  flex: 1;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .badge {
   flex: none;
   height: 18px;
@@ -64,6 +71,10 @@
 .empty {
   padding: 6px 10px;
   color: var(--text-muted);
+}
+
+.unplanned > .empty {
+  margin-top: -5px;
 }
 
 .past {
