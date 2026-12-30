@@ -6,6 +6,7 @@ import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { Review } from '@ipc/types/review'
 import type { PullRequestView } from '@records/pull-request'
 import styles from '../github.module.css'
+import { Refresh } from '../refresh'
 
 interface PullRequestBarProps {
   /** Nothing until it is read. */
@@ -17,7 +18,7 @@ interface PullRequestBarProps {
   readonly isWaiting: boolean
   readonly isFetching: boolean
   readonly onSend: () => void
-  readonly onAgain: () => void
+  readonly onAgain: () => Promise<unknown>
   readonly onGitHub: () => void
 }
 
@@ -67,7 +68,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
           Send review
         </Button>
       )}
-      <IconButton icon="fetch" label="Refresh" isDisabled={isFetching} onPress={onAgain} />
+      <Refresh isFetching={isFetching} onAgain={onAgain} />
       <IconButton icon="github" label="Open on GitHub" onPress={onGitHub} />
     </div>
   )

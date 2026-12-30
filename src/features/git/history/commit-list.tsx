@@ -123,6 +123,7 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
         </div>
       ) : (
         <div
+          data-commits
           className={styles.rows}
           onScrollCapture={onScroll}
           onContextMenu={onContextMenu}

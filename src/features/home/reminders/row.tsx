@@ -1,10 +1,11 @@
-import type { FC } from 'react'
+import { type FC, useState } from 'react'
 import { Checkbox } from 'react-aria-components'
 
-import { DayMenu, Icon, MenuItem } from '@components/controls'
+import { DayMenu, MenuItem } from '@components/controls'
 import type { Reminder } from '@ipc/types/reminder'
 import type { ReminderDetails } from '@ipc/types/reminder-details'
 import { dueName, nearDays } from '@records/reminder'
+import { DoneRing } from './done-ring'
 import own from './reminders.module.css'
 
 interface RowProps {
@@ -18,12 +19,24 @@ interface RowProps {
 export const Row: FC<RowProps> = ({ reminder: { details, doneAt }, today, onChange, onDelete }) => {
   const { text, day, time } = details
   const isDone = doneAt !== null
+  /** Whether it was done just now, on screen. One that was done before is there at once. */
+  const [isNew, setNew] = useState(false)
   const name = dueName(details, today)
   return (
     <div className={own.row}>
-      <Checkbox className={own.check} isSelected={isDone} onChange={(isDone) => onChange({}, isDone)}>
-        <span className={own.ring}>{isDone && <Icon name="check" />}</span>
-        <span className={own.text}>{text}</span>
+      <Checkbox
+        className={own.check}
+        isSelected={isDone}
+        data-new={isNew || undefined}
+        onChange={(isDone) => {
+          setNew(isDone)
+          onChange({}, isDone)
+        }}
+      >
+        <DoneRing isDone={isDone} />
+        <span className={own.text}>
+          <span>{text}</span>
+        </span>
       </Checkbox>
       <DayMenu
         label={`${name}, change the day of “${text}”`}

@@ -69,7 +69,8 @@ export const HistoryPanel: FC<HistoryPanelProps> = ({
           <IconButton
             icon="fetch"
             label="Fetch"
-            isDisabled={tasks.current !== undefined}
+            isPending={tasks.current?.do === 'fetch'}
+            isDisabled={tasks.current !== undefined && tasks.current.do !== 'fetch'}
             onPress={() => void tasks.run({ do: 'fetch' })}
           />
         )}

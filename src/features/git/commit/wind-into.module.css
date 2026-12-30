@@ -1,0 +1,30 @@
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.over path {
+  stroke-dasharray: 1;
+}
+
+.over path[data-change='added'] {
+  stroke: var(--done);
+}
+
+.over path[data-change='removed'] {
+  stroke: var(--text-danger);
+}
+
+.over circle {
+  fill: var(--done);
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}

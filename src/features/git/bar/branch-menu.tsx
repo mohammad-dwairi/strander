@@ -24,7 +24,7 @@ export const BranchMenu: FC<BranchMenuProps> = ({ codebase, current, name, tasks
     <Menu
       label="Branches"
       trigger={
-        <Button aria-label={`Branch ${name}`} className={styles.branch}>
+        <Button aria-label={`Branch ${name}`} data-branch className={styles.branch}>
           <Icon name="branch" />
           <Hint text={name} className={styles.name}>
             {name}

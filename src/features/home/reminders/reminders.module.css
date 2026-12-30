@@ -68,26 +68,21 @@
 }
 
 .ring {
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--line-field);
-  border-radius: 50%;
+  fill: none;
+  stroke: var(--line-field);
+  stroke-width: 1.5;
 }
 
-.ring > svg {
-  flex: none;
-  width: 11px;
-  height: 11px;
-  stroke-width: 1.8;
+.ring > g {
+  stroke: var(--done);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .check[data-hovered] .ring {
-  border-color: var(--text-strong);
+  stroke: var(--text-strong);
 }
 
 .text {
@@ -100,13 +95,44 @@
   color: var(--text-muted);
 }
 
-.check[data-selected] .ring {
-  border-color: var(--done);
-  color: var(--done);
-}
-
 .check[data-selected] .text {
   text-decoration: line-through;
+}
+
+/* The ring closes, the check is drawn and the line runs through, when the person does it. */
+.check[data-new] .ring > g > * {
+  animation: draw 0.3s var(--ease) backwards;
+}
+
+.check[data-new] .ring > g > path {
+  animation-duration: 0.18s;
+  animation-delay: 0.12s;
+}
+
+.check[data-new][data-selected] .text {
+  text-decoration: none;
+}
+
+.check[data-new][data-selected] .text > span {
+  background: linear-gradient(currentcolor, currentcolor) 0 55% / 100% 1px no-repeat;
+  animation: run-through 0.3s var(--ease);
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+
+  1% {
+    opacity: 1;
+  }
+}
+
+@keyframes run-through {
+  from {
+    background-size: 0 1px;
+  }
 }
 
 .row > :last-child {

@@ -67,6 +67,6 @@ it('should draw the tickets once while one is dragged, and its name wherever the
 
   fireEvent.pointerUp(window, { clientX: 10, clientY: 70 })
 
-  expect(onDrop).toHaveBeenCalledWith('a', 'todo', 1)
+  expect(onDrop).toHaveBeenCalledWith('a', 'todo', 1, { left: 0, top: 60 })
   expect(screen.getAllByText('Faster checkout')).toHaveLength(1)
 })

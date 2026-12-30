@@ -78,7 +78,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
       />
     )
   }
-  const again = () => void refetch()
+  const again = () => refetch()
   const onGitHub = () => page.mutate(number)
   const openFile = (path: string) => onView((view) => ({ ...view, part: 'files', path }))
   return (
@@ -105,11 +105,11 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
       {error &&
         (data ? (
           <div className={styles.problem}>
-            <Banner onRetry={again}>{`${errorWords(error)} You see what was read last.`}</Banner>
+            <Banner onRetry={() => void again()}>{`${errorWords(error)} You see what was read last.`}</Banner>
           </div>
         ) : (
           <div className={styles.column}>
-            <GitHubProblem error={error} onAgain={again} onTerminal={onTerminal} />
+            <GitHubProblem error={error} onAgain={() => void again()} onTerminal={onTerminal} />
           </div>
         ))}
       <DrawImage

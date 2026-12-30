@@ -9,8 +9,13 @@ export interface Drag extends Point {
   readonly drop?: TabDrop
 }
 
+interface TabDragOptions extends Pick<TabOrderProps, 'tabs' | 'dropAt'> {
+  /** The same as that of the row, with where the pointer let the tab go. */
+  readonly onMove: (id: string, beforeId: string | null, at: Point) => void
+}
+
 /** The tab that is dragged now, and what starts a drag. */
-export const useTabDrag = ({ tabs, onMove, dropAt }: Pick<TabOrderProps, 'tabs' | 'onMove' | 'dropAt'>) => {
+export const useTabDrag = ({ tabs, onMove, dropAt }: TabDragOptions) => {
   const [drag, setDrag] = useState<Drag>()
   // A tab can come or go while another is dragged.
   const latest = useRef({ tabs, onMove, dropAt })
@@ -29,7 +34,7 @@ export const useTabDrag = ({ tabs, onMove, dropAt }: Pick<TabOrderProps, 'tabs' 
     }
     const ids = tabs.map((tab) => tab.id)
     const spot = spotAt(row, ids, id, at)
-    return spot && { line: spot.line, onDrop: () => onMove(id, spot.beforeId) }
+    return spot && { line: spot.line, onDrop: () => onMove(id, spot.beforeId, at) }
   }
   return {
     drag,

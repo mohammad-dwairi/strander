@@ -234,7 +234,7 @@
   top: 6px;
   right: 40px;
   z-index: 5;
-  animation: come 0.22s ease-out;
+  animation: come 0.22s var(--ease);
 }
 
 .label {

@@ -1,11 +1,11 @@
-import { type FC, useState } from 'react'
+import { type FC, useRef, useState } from 'react'
 
 import { IconButton } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitChange } from '@ipc/types/git-change'
 import type { GitState } from '@ipc/types/git-state'
 import type { CodeFiles } from '@records/codebase'
-import { type CommitDraft, emptyDraft, isChosen, useGitState, useGitTasks } from '@records/git'
+import { type CommitDraft, emptyDraft, type GitTask, isChosen, useGitState, useGitTasks } from '@records/git'
 import { GitBar, type PullRequestOffer } from '../bar'
 import styles from '../git.module.css'
 import { Rollback } from '../rollback'
@@ -15,6 +15,7 @@ import { MessageForm } from './message-form'
 import { NoChanges } from './no-changes'
 import { Tools } from './tools'
 import { useChosenRows } from './use-chosen-rows'
+import { startWinding } from './wind-into'
 
 export interface CommitPanelProps {
   readonly codebase: CodebaseOfProject
@@ -28,6 +29,9 @@ export interface CommitPanelProps {
   readonly pulls?: PullRequestOffer
   readonly onHide: () => void
 }
+
+const committingNow = (task?: GitTask) =>
+  task?.do === 'commit' ? (task.isPushed ? 'commit and push' : 'commit') : undefined
 
 /** What was changed in a codebase since its last commit, and what makes the next one of it. */
 export const CommitPanel: FC<CommitPanelProps> = ({
@@ -48,13 +52,13 @@ export const CommitPanel: FC<CommitPanelProps> = ({
   const shown = groupsOf(changes)
   const rows = useChosenRows(changes, shown)
   const { toRollBack, toShow } = rows
+  const panel = useRef<HTMLElement>(null)
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   /** What is about to be rolled back. */
   const [asked, setAsked] = useState<readonly GitChange[]>()
 
   const paths = changes.filter((change) => isChosen(draft, change)).map(({ path }) => path)
   const isBusy = tasks.current !== undefined
-  const isCommitting = tasks.current?.do === 'commit'
   const canRollBack = toRollBack.length > 0 && !isBusy && !isHalfDone
   const canCommit = paths.length > 0 && draft.message.trim() !== '' && !isHalfDone && !isBusy
   const commit = async (isPushed: boolean) => {
@@ -62,12 +66,14 @@ export const CommitPanel: FC<CommitPanelProps> = ({
       return
     }
     const { message } = draft
+    const wind = panel.current && startWinding(panel.current, new Set(paths))
     if (await tasks.run({ do: 'commit', message, paths, isPushed })) {
       onDraft(emptyDraft)
+      wind?.()
     }
   }
   return (
-    <section aria-label="Commit" className={styles.panel}>
+    <section ref={panel} aria-label="Commit" className={styles.panel}>
       <header className={styles.header}>
         <h2 className={styles.title}>Commit</h2>
         <IconButton icon="minus" label="Hide commit" onPress={onHide} />
@@ -114,7 +120,7 @@ export const CommitPanel: FC<CommitPanelProps> = ({
           message={draft.message}
           onMessage={(message) => onDraft({ ...draft, message })}
           canCommit={canCommit}
-          isCommitting={isCommitting}
+          committing={committingNow(tasks.current)}
           onCommit={(isPushed) => void commit(isPushed)}
         />
       )}

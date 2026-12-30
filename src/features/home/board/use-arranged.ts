@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
+import { namedIn, useGlide } from '@components/motion'
 import { keepPageLayout, type PageLayout, type PartId, usePageLayout } from '@records/workspace'
-import { glideFrom, placesOn } from './glide'
 
 /** What is dragged, and how the page would be if it was let go now. */
 export interface Drag {
@@ -11,6 +11,10 @@ export interface Drag {
   readonly isOverTray: boolean
 }
 
+/** The parts on a board, but for the one that the pointer holds. */
+const cellsOf = (board: HTMLElement | null) =>
+  new Map([...namedIn(board, 'part')].filter(([, cell]) => !cell.dataset.held))
+
 export type Arranged = ReturnType<typeof useArranged>
 
 /** The parts of the page as they stand now, also while one of them is dragged, and what changes them. */
@@ -18,18 +22,8 @@ export const useArranged = (workspaceId: string, isHome: boolean) => {
   const kept = usePageLayout(workspaceId, isHome)
   const [drag, setDrag] = useState<Drag>()
   const board = useRef<HTMLDivElement>(null)
-  const places = useRef<ReturnType<typeof placesOn>>(undefined)
-
   // Each part glides from where it was before the last change, once the page is drawn with it.
-  useLayoutEffect(() => {
-    if (places.current && board.current) {
-      glideFrom(places.current, board.current)
-    }
-    places.current = undefined
-  })
-  const note = () => {
-    places.current = board.current ? placesOn(board.current) : undefined
-  }
+  const note = useGlide(() => cellsOf(board.current))
   return {
     board,
     layout: drag?.layout ?? kept,

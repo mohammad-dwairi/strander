@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components'
 
+import { ThinLine } from '@components/motion'
 import { Icon, type IconName } from '../icon'
 import styles from './button.module.css'
 
@@ -21,5 +22,6 @@ export const Button: FC<ButtonProps> = ({ kind = 'secondary', isAnswer, icon, ch
   <AriaButton {...props} data-kind={kind} className={`${styles.button} ${isAnswer ? styles.answer : styles[kind]}`}>
     {icon && <Icon name={icon} />}
     {children}
+    {props.isPending && <ThinLine />}
   </AriaButton>
 )

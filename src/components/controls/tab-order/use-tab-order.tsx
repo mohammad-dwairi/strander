@@ -1,7 +1,9 @@
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { actionIn } from '@components/keymap'
+import { namedIn, useGlide } from '@components/motion'
 import { DragPreview } from './drag-preview'
+import type { Point } from './follow-pointer'
 import { TabMenu } from './tab-menu'
 import type { TabOrderProps } from './tab-order'
 import styles from './tab-order.module.css'
@@ -17,7 +19,13 @@ interface OpenMenu {
  * with its menu, which the right button and ⇧F10 open. Each tab is one element that takes the props of `tab`, and its
  * first button goes to it. `over` is drawn beside the tabs.
  */
-export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, onKey }: TabOrderProps) => {
+export const useTabOrder = ({ tabs, onMove: move, menuStart, menuEnd, onMenu, dropAt, onKey }: TabOrderProps) => {
+  const note = useGlide(() => namedIn(document, 'tab'))
+  const onMove = (id: string, beforeId: string | null, at?: Point) => {
+    const row = document.querySelector(`[data-tab="${CSS.escape(id)}"]`)
+    note(at && row ? { name: id, at: { left: at.x, top: row.getBoundingClientRect().top } } : undefined)
+    move(id, beforeId)
+  }
   const { drag, startDrag } = useTabDrag({ tabs, onMove, dropAt })
   const [menu, setMenu] = useState<OpenMenu>()
   /** The button of a tab that was moved with the keys. The browser takes the focus from what it puts elsewhere. */
@@ -25,7 +33,7 @@ export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, 
   useLayoutEffect(() => {
     focused.current?.focus()
     focused.current = undefined
-  }, [tabs, onMove, dropAt])
+  }, [tabs, move, dropAt])
 
   const openMenu = (menu: OpenMenu) => {
     onMenu?.()
