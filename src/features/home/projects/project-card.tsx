@@ -18,39 +18,49 @@ interface ProjectCardProps {
   readonly isSlim: boolean
 }
 
-/** What is said of a project: how far its trackers are, or when something was done there last. */
-const toldOf = (id: string, today: string, pulse?: Pulse) => {
+/**
+ * What is said of a project: how far the sprint is that runs there, or else how far all of its trackers are and when
+ * something was done there last. A card without room for the name of the sprint tells of the trackers.
+ */
+const toldOf = (id: string, today: string, isSlim: boolean, pulse?: Pulse) => {
+  if (!pulse) {
+    return {}
+  }
   const isOf = ({ projectId }: { readonly projectId: string | null }) => projectId === id
-  const progress = pulse?.projects.find(isOf)
-  const sprint = progress && pulse?.sprints.find(isOf)
-  const place = pulse?.places.find(isOf)
+  const sprint = isSlim ? undefined : pulse.sprints.find(isOf)
+  const progress = sprint ? { tickets: sprint.tickets, done: sprint.finished.length } : pulse.projects.find(isOf)
+  const { tickets, done } = progress ?? { tickets: 0, done: 0 }
+  const place = pulse.places.find(isOf)
   const day = place && dayName(dayOf(new Date(place.at)), today)
   return {
-    changed: day && `Changed ${day.replace(/^(Today|Yesterday)$/, (word) => word.toLowerCase())}`,
+    changed: day ? `Changed ${day.replace(/^(Today|Yesterday)$/, (word) => word.toLowerCase())}` : 'No changes lately',
     sprint: sprint && `Sprint ${sprint.number}, ${leftWords(sprint.days, today).toLowerCase()}`,
-    done: progress && `${progress.done} of ${progress.tickets} done`,
-    share: progress && progress.done / progress.tickets
+    done: tickets > 0 ? `${done} of ${tickets} done` : 'No tickets',
+    share: tickets > 0 ? done / tickets : 0
   }
 }
 
-/** A project with what it is about and how far it is. Each has its place, also where nothing is said. */
+/** A project with what it is about and how far it is. What a project does not have is said in its place, so that all look the same. */
 export const ProjectCard: FC<ProjectCardProps> = ({ project, pulse, today, isSlim }) => {
   const { id, colour, details } = project
-  const { changed, sprint, done, share } = toldOf(id, today, pulse)
-  const first = isSlim ? (done ?? changed) : (sprint ?? changed)
+  const { changed, sprint, done, share = 0 } = toldOf(id, today, isSlim, pulse)
   return (
     <ListBoxItem id={id} textValue={details.name} data-slim={isSlim || undefined} className={styles.card}>
       <span className={cards.title}>
         <Mark name={details.name} colour={colour} size={isSlim ? 20 : 24} />
         <span>{details.name}</span>
       </span>
-      {!isSlim && details.description && <span className={styles.about}>{details.description}</span>}
+      {!isSlim && (
+        <span data-none={!details.description || undefined} className={styles.about}>
+          {details.description || 'No description yet'}
+        </span>
+      )}
       <span className={styles.told}>
-        <span>{first}</span>
-        {!isSlim && done && <span>{done}</span>}
+        {!isSlim && <span>{sprint ?? changed}</span>}
+        <span>{done}</span>
       </span>
-      <i data-none={share === undefined || undefined} className={`${cards.bar} ${styles.bar}`}>
-        <b style={{ width: `${100 * (share ?? 0)}%`, background: `var(--project-${colour})` }} />
+      <i className={`${cards.bar} ${styles.bar}`}>
+        <b style={{ width: `${100 * share}%`, background: `var(--project-${colour})` }} />
       </i>
     </ListBoxItem>
   )

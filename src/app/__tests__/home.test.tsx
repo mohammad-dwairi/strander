@@ -416,7 +416,7 @@ describe('Home', () => {
     expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
 
-  it('should show one row of projects, the one opened last first, and lead to all of them', async () => {
+  it('should show five projects, the one opened last first, and lead to all of them', async () => {
     projects = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
@@ -425,8 +425,13 @@ describe('Home', () => {
     localStorage.setItem(`recent-projects-${workspace.id}`, JSON.stringify([projects[7].id]))
     await show()
     const list = within(main().getByRole('listbox', { name: 'Projects' }))
-    expect(list.getAllByRole('option')).toHaveLength(3)
-    expect(list.getAllByRole('option')[0].textContent).toBe('P7Project 7')
+    expect(list.getAllByRole('option')).toHaveLength(5)
+    // Each says in its place what it does not have.
+    await waitFor(() =>
+      expect(list.getAllByRole('option')[0].textContent).toBe(
+        'P7Project 7No description yetNo changes latelyNo tickets'
+      )
+    )
     await expectAccessible()
 
     await user.click(button('All 300 projects'))
@@ -556,7 +561,7 @@ describe('what comes to mind', () => {
     expect(main().queryByRole('alert')).toBeNull()
 
     await user.type(line(), 'Half a tho')
-    await user.click(main().getByRole('option', { name: 'Checkout speed' }))
+    await user.click(main().getByRole('option', { name: /^Checkout speed/ }))
     await main().findByRole('heading', { name: 'Checkout speed' })
     await user.click(screen.getAllByRole('button', { name: 'Home' })[0])
 
@@ -610,7 +615,7 @@ describe('the announcements', () => {
 
   it('should be posted to the project that is open, and lead to its home page', async () => {
     await show()
-    await user.click(main().getByRole('option', { name: 'Checkout speed' }))
+    await user.click(main().getByRole('option', { name: /^Checkout speed/ }))
     await main().findByRole('heading', { level: 1, name: 'Checkout speed' })
     const dialog = await post('')
     expect(dialog.getByText('Give the announcement a title.')).toBeTruthy()
@@ -669,7 +674,7 @@ describe('what is pinned', () => {
 
   it('should be pinned to either home page from the menu of a row, and open from there', async () => {
     await show()
-    await user.click(main().getByRole('option', { name: 'Checkout speed' }))
+    await user.click(main().getByRole('option', { name: /^Checkout speed/ }))
     const pin = async (words: string) => {
       const row = await screen.findByRole('row', { name: 'Raft in one page' })
       await user.pointer({ keys: '[MouseRight]', target: row })
@@ -715,7 +720,7 @@ describe('what is pinned', () => {
   it('should say why something cannot be pinned', async () => {
     failures.set_pin = 'pin.too-many'
     await show()
-    await user.click(main().getByRole('option', { name: 'Checkout speed' }))
+    await user.click(main().getByRole('option', { name: /^Checkout speed/ }))
     const row = await screen.findByRole('row', { name: 'Raft in one page' })
     await user.pointer({ keys: '[MouseRight]', target: row })
     await choose('Pin to Home')

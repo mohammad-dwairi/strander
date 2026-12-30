@@ -12,16 +12,16 @@ import own from './workspaces.module.css'
 interface WorkspaceCardProps {
   readonly workspace: Workspace
   readonly now: Date
-  /** Puts the projects that were open last first. Without it none are named. */
-  readonly recentFirst?: (workspaceId: string, projects: readonly Project[]) => readonly Project[]
+  /** Puts the projects that were open last first. */
+  readonly recentFirst: (workspaceId: string, projects: readonly Project[]) => readonly Project[]
   readonly onEnter: () => void
 }
 
-/** A workspace with how much waits for the person there. */
+/** A workspace with how much waits for the person there, and the projects that were open last. */
 export const WorkspaceCard: FC<WorkspaceCardProps> = ({ workspace, now, recentFirst, onEnter }) => {
   const waiting = useWaiting(workspace, now)
   return (
-    <Button data-large={recentFirst ? true : undefined} className={`${cards.press} ${own.card}`} onPress={onEnter}>
+    <Button className={`${cards.press} ${own.card}`} onPress={onEnter}>
       <span className={own.named}>
         <Mark name={workspace.name} size={32} />
         <span className={own.words}>
@@ -31,7 +31,7 @@ export const WorkspaceCard: FC<WorkspaceCardProps> = ({ workspace, now, recentFi
           </span>
         </span>
       </span>
-      {recentFirst && <LastProjects workspaceId={workspace.id} recentFirst={recentFirst} />}
+      <LastProjects workspaceId={workspace.id} recentFirst={recentFirst} />
     </Button>
   )
 }

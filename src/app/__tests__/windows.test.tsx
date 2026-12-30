@@ -308,7 +308,7 @@ describe('the next launch', () => {
     launch('/?window=window-2')
     const list = await screen.findByRole('listbox', { name: 'Projects' })
     expect(document.title).toBe('Home')
-    await user.click(within(list).getByRole('option', { name: 'Checkout speed' }))
+    await user.click(within(list).getByRole('option', { name: /^Checkout speed/ }))
     await waitFor(() => expect(title()).toBe('Payments'))
 
     // Another window that gets its label has nothing of it.
@@ -358,7 +358,7 @@ describe('to open another window', () => {
   it('should be offered for a project, by its menu on Home and by the keys in it', async () => {
     render(<App />)
     const list = await screen.findByRole('listbox', { name: 'Projects' })
-    fireEvent.contextMenu(within(list).getByRole('option', { name: 'Garden' }))
+    fireEvent.contextMenu(within(list).getByRole('option', { name: /^Garden/ }))
     await user.click(screen.getByRole('menuitem', { name: 'Open in new window' }))
     const start = {
       workspaceId: acme.id,
@@ -368,7 +368,7 @@ describe('to open another window', () => {
     }
     await waitFor(() => expect(opened).toEqual([start]))
 
-    await user.click(within(list).getByRole('option', { name: 'Garden' }))
+    await user.click(within(list).getByRole('option', { name: /^Garden/ }))
     await waitFor(() => expect(title()).toBe('Garden'))
     await user.keyboard('{Shift>}{F4}{/Shift}')
     await waitFor(() => expect(opened).toEqual([start, start]))

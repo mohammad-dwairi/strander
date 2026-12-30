@@ -1,11 +1,11 @@
-import type { FC } from 'react'
+import type { CSSProperties, FC } from 'react'
 import { Button, ListBox, ListBoxItem } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import type { Pulse } from '@ipc/types/pulse'
 import { Mark } from '@records/project'
 import type { PartSize } from '@records/workspace'
+import { Create } from '../cards'
 import cards from '../cards/cards.module.css'
 import { ProjectCard } from './project-card'
 import styles from './projects.module.css'
@@ -26,8 +26,8 @@ export interface ProjectsProps {
   readonly onShowAll: () => void
 }
 
-/** How many are shown, which is one row of cards. The rest is one press away. */
-export const MOST_PROJECTS = 3
+/** How many are shown: with the place of the next one they fill two rows. The rest is one press away. */
+export const mostProjects = (size: PartSize) => (size === 'large' ? 5 : 3)
 
 /** The projects that were open last: their names, how far they are, or all that is said of each. */
 export const Projects: FC<ProjectsProps> = ({
@@ -41,46 +41,41 @@ export const Projects: FC<ProjectsProps> = ({
   onShowAll
 }) => {
   const { onContextMenu, menu } = useProjectMenu(projects, onOpenWindow)
-  const some = projects.slice(0, MOST_PROJECTS)
+  const some = projects.slice(0, mostProjects(size))
   const isNames = size === 'small'
-  const look = isNames ? `${cards.card} ${styles.names}` : size === 'large' ? styles.cards : styles.slim
   return (
-    <div data-size={size} className={styles.part} onContextMenu={onContextMenu}>
-      <ListBox
-        aria-label="Projects"
-        layout="grid"
-        items={some}
-        dependencies={[pulse, today, size]}
+    <div onContextMenu={onContextMenu}>
+      <div
         data-size={size}
-        className={look}
-        onAction={(id) => onOpen(String(id))}
+        className={isNames ? `${cards.card} ${styles.list}` : styles.grid}
+        style={{ '--count': some.length } as CSSProperties}
       >
-        {(project) => {
-          const { id, colour, details } = project
-          return isNames ? (
-            <ListBoxItem id={id} textValue={details.name} className={cards.row}>
-              <Mark name={details.name} colour={colour} size={20} />
-              <span className={cards.name}>{details.name}</span>
-            </ListBoxItem>
-          ) : (
-            <ProjectCard id={id} project={project} pulse={pulse} today={today} isSlim={size === 'medium'} />
-          )
-        }}
-      </ListBox>
-      {size === 'medium' && (
-        <Button data-after={some.length} className={styles.create} onPress={onCreate}>
-          <Icon name="plus" />
-          New project
+        <ListBox
+          aria-label="Projects"
+          layout="grid"
+          items={some}
+          dependencies={[pulse, today, size]}
+          className={isNames ? styles.names : styles.cards}
+          onAction={(id) => onOpen(String(id))}
+        >
+          {(project) => {
+            const { id, colour, details } = project
+            return isNames ? (
+              <ListBoxItem id={id} textValue={details.name} className={cards.row}>
+                <Mark name={details.name} colour={colour} size={20} />
+                <span className={cards.name}>{details.name}</span>
+              </ListBoxItem>
+            ) : (
+              <ProjectCard id={id} project={project} pulse={pulse} today={today} isSlim={size === 'medium'} />
+            )
+          }}
+        </ListBox>
+        <Create name="New project" isRow={isNames} className={isNames ? undefined : styles.create} onPress={onCreate} />
+      </div>
+      {size === 'large' && projects.length > some.length && (
+        <Button className={styles.all} onPress={onShowAll}>
+          All {projects.length} projects
         </Button>
-      )}
-      {size === 'large' && (
-        <div className={styles.more}>
-          {projects.length > some.length && <Button onPress={onShowAll}>All {projects.length} projects</Button>}
-          <Button onPress={onCreate}>
-            <Icon name="plus" />
-            New project
-          </Button>
-        </div>
       )}
       {menu}
     </div>

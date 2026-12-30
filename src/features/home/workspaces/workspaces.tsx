@@ -4,7 +4,7 @@ import { ContextMenu, Icon, MenuItem } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import type { PartSize } from '@records/workspace'
-import { Bare } from '../cards'
+import { Create } from '../cards'
 import cards from '../cards/cards.module.css'
 import { WorkspaceCard } from './workspace-card'
 import { WorkspaceRow } from './workspace-row'
@@ -19,7 +19,7 @@ export interface WorkspaceActions {
   readonly onCreate: () => void
 }
 
-interface WorkspacesProps extends Omit<WorkspaceActions, 'onCreate'> {
+interface WorkspacesProps extends WorkspaceActions {
   readonly size: PartSize
   /** All of them but Home. */
   readonly workspaces: readonly Workspace[]
@@ -36,23 +36,21 @@ export const Workspaces: FC<WorkspacesProps> = ({
   recentFirst,
   onEnter,
   onEnterNewWindow,
-  onRename
+  onRename,
+  onCreate
 }) => {
   /** The workspace whose menu is open, and where. */
   const [menu, setMenu] = useState<{ readonly id: string; readonly at: { readonly x: number; readonly y: number } }>()
   const ofMenu = workspaces.find(({ id }) => id === menu?.id)
-  if (workspaces.length === 0) {
-    return <Bare title="There is only Home">A workspace that you create is here.</Bare>
-  }
   const all = workspaces.map((workspace) => (
     <li key={workspace.id} data-id={workspace.id}>
-      {size === 'small' ? (
+      {size !== 'large' ? (
         <WorkspaceRow workspace={workspace} now={now} onEnter={() => onEnter(workspace.id)} />
       ) : (
         <WorkspaceCard
           workspace={workspace}
           now={now}
-          recentFirst={size === 'large' ? recentFirst : undefined}
+          recentFirst={recentFirst}
           onEnter={() => onEnter(workspace.id)}
         />
       )}
@@ -68,15 +66,21 @@ export const Workspaces: FC<WorkspacesProps> = ({
         }
       }}
     >
-      {size === 'small' ? (
+      {size !== 'large' ? (
         <div data-size={size} className={cards.card}>
           <ul aria-label="Workspaces" className={`${cards.list} ${own.list}`}>
             {all}
+            <li className={own.last}>
+              <Create name="New workspace" isRow onPress={onCreate} />
+            </li>
           </ul>
         </div>
       ) : (
-        <ul aria-label="Workspaces" data-size={size} className={size === 'large' ? cards.starts : cards.grid}>
+        <ul aria-label="Workspaces" className={cards.starts}>
           {all}
+          <li>
+            <Create name="New workspace" className={own.create} onPress={onCreate} />
+          </li>
         </ul>
       )}
       {menu && ofMenu && (

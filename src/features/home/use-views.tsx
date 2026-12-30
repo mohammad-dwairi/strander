@@ -36,14 +36,7 @@ export const useViews = ({ workspace, now, projects, ...props }: HomeProps) => {
                 onShowAll={props.onShowAllProjects}
               />
             ),
-            action: (size) => (
-              <ProjectsAction
-                size={size}
-                count={projects.length}
-                onCreate={props.onCreateProject}
-                onShowAll={props.onShowAllProjects}
-              />
-            )
+            action: (size) => <ProjectsAction size={size} count={projects.length} onShowAll={props.onShowAllProjects} />
           }
         : {},
     continue:
