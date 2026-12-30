@@ -1,0 +1,92 @@
+/* Below the line where the person writes, which stays where it is. */
+.start {
+  margin-top: 34px;
+  color: var(--text-muted);
+  container-type: inline-size;
+  cursor: default;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.heading {
+  margin: 0 0 10px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.template {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: var(--bg-raised);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.template[data-hovered] {
+  border-color: var(--line-field);
+}
+
+.name {
+  color: var(--text-strong);
+}
+
+.template .name {
+  font-weight: 600;
+}
+
+.templates + .heading {
+  margin-bottom: 6px;
+}
+
+.other {
+  display: grid;
+  grid-template-columns: 16px 158px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.other[data-hovered] {
+  background: var(--bg-row-hover);
+  box-shadow: 0 0 0 8px var(--bg-row-hover);
+  clip-path: inset(0 -8px round 6px);
+}
+
+.end {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
+@container (width < 440px) {
+  .templates {
+    grid-template-columns: 1fr;
+  }
+
+  .other {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+
+  .other .says {
+    display: none;
+  }
+}

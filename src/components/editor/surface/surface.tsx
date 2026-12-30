@@ -8,6 +8,7 @@ import styles from '../editor.module.css'
 import { chooseLink, LinkMenu, openLink } from '../links'
 import { BlockHandle, FormatBar, SlashMenu, TableMenu } from '../menus'
 import { mark, writeBelow } from '../plugins'
+import { Start } from '../start'
 import { Drawn } from './drawn'
 import type { SurfaceProps } from './surface-props'
 import { useLinkOptions } from './use-link-options'
@@ -16,7 +17,7 @@ import { useView } from './use-view'
 
 /** The text itself, with the menus that belong to it. */
 export const Surface: FC<SurfaceProps> = (props) => {
-  const { level, maxLength, hasScreens = false, isPage = false, isInCard = false, marked } = props
+  const { level, maxLength, hasScreens = false, isPage = false, isInCard = false, hasTemplates = false, marked } = props
   const live = use(LiveContext)
   const hasLive = live !== undefined
   const { mount, view, state, isFull, drawings } = useView(props, hasLive)
@@ -61,6 +62,7 @@ export const Surface: FC<SurfaceProps> = (props) => {
       <div ref={mount} />
       {view && (
         <>
+          {hasTemplates && <Start view={view} state={state} hasLive={hasLive} run={run} />}
           {!isInCard && <BlockHandle view={view} state={state} level={level} />}
           <SlashMenu view={view} state={state} offer={{ level, hasScreens, hasLive }} />
           <TableMenu view={view} state={state} />
