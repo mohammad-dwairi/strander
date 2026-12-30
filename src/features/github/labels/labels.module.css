@@ -18,7 +18,9 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--label) 22%, var(--bg-panel));
   /* Somebody chose the colour for another ground, so its words are drawn towards what can be read on this one. */
-  color: color-mix(in oklab, var(--label) 45%, var(--text-strong));
+  color: color-mix(in oklab, var(--label) 28%, var(--text-strong));
+  /* One in the colour of the ground would have no edge. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-strong) 10%, transparent);
   font-size: 12px;
   font-weight: 500;
   line-height: 20px;

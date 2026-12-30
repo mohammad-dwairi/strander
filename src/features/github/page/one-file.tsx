@@ -9,7 +9,7 @@ import type { FileOfPullRequest } from '@ipc/types/file-of-pull-request'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { ReviewSpot } from '@ipc/types/review-spot'
 import { nameOf } from '@records/codebase'
-import { usePullRequestFile } from '@records/pull-request'
+import { ownNameIn, usePullRequestFile } from '@records/pull-request'
 import styles from '../github.module.css'
 import { CommentForm, OneRemark, OwnComment } from '../review'
 import type { ReviewProps } from './pull-request-overview'
@@ -86,7 +86,14 @@ const notesOf = ({
       put(
         comment.side,
         comment.to,
-        <OwnComment key={comment.id} codebase={codebase} number={number} comment={comment} onEdit={onWrite} />
+        <OwnComment
+          key={comment.id}
+          codebase={codebase}
+          number={number}
+          comment={comment}
+          you={ownNameIn(pull)}
+          onEdit={onWrite}
+        />
       )
     }
   }

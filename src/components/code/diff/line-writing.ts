@@ -1,8 +1,8 @@
-import { type EditorState, type Extension, StateEffect, StateField } from '@codemirror/state'
+import { type EditorState, type Extension, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, gutter, GutterMarker } from '@codemirror/view'
 
 import type { DiffLines, DiffSide } from './diff-lines'
-import { dragFrom, lineDragging } from './line-dragging'
+import { dragFrom, endsLines, lineDragging } from './line-dragging'
 import { putNotes } from './line-notes'
 
 /** Who writes beside lines: where they can, and what happens once they ask for it. */
@@ -53,18 +53,18 @@ export const selectedLines = ({ doc, selection: { main } }: EditorState) => {
 }
 
 const look = EditorView.theme({
-  '.cm-notes': { width: '18px' },
+  '.cm-notes': { width: '24px' },
   '.cm-notes .cm-gutterElement': { cursor: 'default' },
   '.cm-note': {
     display: 'block',
-    width: '16px',
-    height: '16px',
-    margin: '2px 0 0 1px',
-    borderRadius: '3px',
+    width: '18px',
+    height: '18px',
+    margin: '1px 0 0 5px',
+    borderRadius: '6px',
     color: 'var(--on-colour)',
     background: 'var(--action)',
-    fontSize: '14px',
-    lineHeight: '16px',
+    fontSize: '15px',
+    lineHeight: '18px',
     textAlign: 'center'
   },
   '.cm-noteRoom': { background: 'var(--diff-blank)' }
@@ -84,35 +84,39 @@ export const lineWriting = (side: DiffSide, writing: () => LineWriting | undefin
     notes,
     pointed,
     look,
-    lineDragging({ takes, onLines }),
-    gutter({
-      class: 'cm-notes',
-      lineMarker: (view, block) => {
-        const { number } = view.state.doc.lineAt(block.from)
-        return number === view.state.field(pointed) && takes(number) ? plus : null
-      },
-      lineMarkerChange: ({ startState, state }) => startState.field(pointed) !== state.field(pointed),
-      domEventHandlers: {
-        mousemove: (view, block) => {
-          pointAt(view, block.from)
-          return false
+    // It stands before the numbers.
+    Prec.high(
+      gutter({
+        class: 'cm-notes',
+        lineMarker: (view, block) => {
+          const { number } = view.state.doc.lineAt(block.from)
+          const { state } = view
+          return endsLines(state, number) || (number === state.field(pointed) && takes(number)) ? plus : null
         },
-        mousedown: (view, block) => {
-          const line = view.state.doc.lineAt(block.from).number
-          if (!takes(line)) {
+        lineMarkerChange: ({ transactions }) => transactions.some(({ effects }) => effects.length > 0),
+        domEventHandlers: {
+          mousemove: (view, block) => {
+            pointAt(view, block.from)
             return false
+          },
+          mousedown: (view, block) => {
+            const line = view.state.doc.lineAt(block.from).number
+            if (!takes(line)) {
+              return false
+            }
+            const { from, to } = selectedLines(view.state)
+            const isAll = !view.state.selection.main.empty && from <= line && line <= to && takes(from) && takes(to)
+            // Held down, it takes the lines that it is dragged over. Let go at once, those that are selected.
+            dragFrom(view, line, {
+              takes,
+              onLines: (lines) => onLines(isAll && lines.from === lines.to ? { from, to } : lines)
+            })
+            return true
           }
-          const { from, to } = selectedLines(view.state)
-          const isAll = !view.state.selection.main.empty && from <= line && line <= to && takes(from) && takes(to)
-          // Held down, it takes the lines that it is dragged over. Let go at once, those that are selected.
-          dragFrom(view, line, {
-            takes,
-            onLines: (lines) => onLines(isAll && lines.from === lines.to ? { from, to } : lines)
-          })
-          return true
         }
-      }
-    }),
+      })
+    ),
+    lineDragging({ takes, onLines }),
     EditorView.domEventHandlers({
       mousemove: ({ clientX: x, clientY: y }, view) => pointAt(view, view.posAtCoords({ x, y }, false)),
       mouseleave: (_, view) => pointAt(view, null)

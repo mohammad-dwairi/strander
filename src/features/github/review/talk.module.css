@@ -1,7 +1,7 @@
 .talk {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 /* A face, and beside it who said what. */
@@ -61,8 +61,8 @@
 }
 
 .words > div {
-  --heading-size: 1.08em;
-  --subheading-size: 1.08em;
+  --heading-size: 1em;
+  --subheading-size: 1em;
 
   font-size: 13px;
   line-height: 20px;
@@ -81,8 +81,9 @@
   height: 18px;
   padding: 0 6px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--tone) 18%, var(--bg-panel));
-  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 15%, var(--bg-panel));
+  /* Some of the tones are too pale for letters as small as these. */
+  color: color-mix(in oklab, var(--tone) 78%, var(--text-strong));
   font-size: 11px;
   font-weight: 500;
   line-height: 18px;
@@ -211,4 +212,33 @@
 
 .field:focus-within {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Beside the lines of a file in a narrow window. */
+@container note (max-width: 260px) {
+  .saying {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saying > :is(.words, .does),
+  .saying > .who {
+    grid-column: 1;
+  }
+
+  .saying > [data-tone] {
+    display: none;
+  }
+
+  .words {
+    padding: 8px 10px;
+  }
+
+  .answering {
+    margin-left: 0;
+  }
+
+  .answer {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

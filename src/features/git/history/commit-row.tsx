@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { ListBoxItem } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
+import { Hint, Icon } from '@components/controls'
 import type { Commit } from '@ipc/types/commit'
 import { momentWords } from '@records/words'
 import type { GraphRow } from './graph'
@@ -38,7 +38,7 @@ export const CommitRow: FC<CommitRowProps> = ({
             data-current={(kind === 'branch' && name === current) || undefined}
           >
             <Icon name={kind === 'tag' ? 'bookmark' : 'branch'} />
-            <span>{name}</span>
+            <Hint text={name}>{name}</Hint>
           </span>
         ))}
         {more > 0 && <span className={styles.more}>+{more}</span>}

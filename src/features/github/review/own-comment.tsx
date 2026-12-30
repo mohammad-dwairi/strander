@@ -14,6 +14,8 @@ export interface OwnCommentProps {
   readonly codebase: CodebaseOfProject
   readonly number: number
   readonly comment: ReviewComment
+  /** What GitHub calls the person, when that is known. */
+  readonly you?: string
   /** Whether the pull request got commits since it was written. */
   readonly isOlder?: boolean
   readonly onEdit: (comment: OpenComment) => void
@@ -21,14 +23,22 @@ export interface OwnCommentProps {
 }
 
 /** A comment of the person that is not sent yet. */
-export const OwnComment: FC<OwnCommentProps> = ({ codebase, number, comment, isOlder = false, onEdit, onOpenFile }) => {
+export const OwnComment: FC<OwnCommentProps> = ({
+  codebase,
+  number,
+  comment,
+  you,
+  isOlder = false,
+  onEdit,
+  onOpenFile
+}) => {
   const [isAsked, setAsked] = useState(false)
   const { remove } = useWriteReview(codebase, number)
   const { id, revision, text, commit, path, side, from, to, authorApp } = comment
   return (
     <>
       <Saying
-        name={authorApp ?? undefined}
+        name={authorApp ?? you}
         by={authorApp ? 'app' : 'own'}
         when={
           onOpenFile ? (

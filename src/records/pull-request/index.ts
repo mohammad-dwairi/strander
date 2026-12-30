@@ -31,7 +31,7 @@ export {
 } from './queries'
 export { SaidOf } from './said-of'
 export { SignOf } from './sign-of'
-export { type Moment, talkOf } from './talk'
+export { type Moment, ownNameIn, talkOf } from './talk'
 export {
   addedWords,
   checksWords,

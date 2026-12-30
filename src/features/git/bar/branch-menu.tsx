@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Icon, Menu, MenuItem } from '@components/controls'
+import { Hint, Icon, Menu, MenuItem } from '@components/controls'
 import type { GitTasks } from '@records/git'
 import styles from './branch-box.module.css'
 import type { BranchesProps } from './git-bar'
@@ -26,7 +26,9 @@ export const BranchMenu: FC<BranchMenuProps> = ({ codebase, current, name, tasks
       trigger={
         <Button aria-label={`Branch ${name}`} className={styles.branch}>
           <Icon name="branch" />
-          <span className={styles.name}>{name}</span>
+          <Hint text={name} className={styles.name}>
+            {name}
+          </Hint>
           <Icon name="chevron-down" />
         </Button>
       }
