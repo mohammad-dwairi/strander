@@ -6,32 +6,32 @@ export const searchKinds = {
     name: 'All',
     action: 'searchAll',
     ask: 'Search everything',
-    nothing: 'Nothing has that.'
+    nothing: (where, sought) => `Nothing in ${where} has “${sought}”`
   },
   items: {
     name: 'Documents',
     ask: 'Words in documents, canvases and pages',
-    nothing: 'No document, canvas or page has that.',
+    nothing: (where, sought) => `No document, canvas or page in ${where} has “${sought}”`,
     one: 'item'
   },
   tickets: {
     name: 'Trackers',
     ask: 'Words in trackers, or a name such as PAY-12',
-    nothing: 'No ticket has that.',
+    nothing: (where, sought) => `No ticket in ${where} has “${sought}”`,
     one: 'result'
   },
   files: {
     name: 'Files',
     action: 'findFile',
     ask: 'Name of a file',
-    nothing: 'No file has that name.',
+    nothing: (where, sought) => `No file in ${where} is called “${sought}”`,
     one: 'file'
   },
   lines: {
     name: 'Text in the code',
     action: 'findInCode',
     ask: 'Text in the code',
-    nothing: 'No file has that text.',
+    nothing: (where, sought) => `No file in ${where} has “${sought}”`,
     one: 'line'
   }
 } as const satisfies Record<string, KindWords>
@@ -43,7 +43,8 @@ interface KindWords {
   /** What leads to it by keys. */
   readonly action?: ActionId
   readonly ask: string
-  readonly nothing: string
+  /** Says where nothing has what is looked for. */
+  readonly nothing: (where: string, sought: string) => string
   /** The word for one of what is found. */
   readonly one?: string
 }

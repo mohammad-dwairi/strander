@@ -40,6 +40,7 @@
 }
 
 .tab {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -53,8 +54,7 @@
 }
 
 .tab[data-open] {
-  background: var(--bg-tab);
-  box-shadow: inset 0 0 0 1px var(--line-control);
+  background: var(--bg-row-selected);
   color: var(--text-strong);
 }
 
@@ -71,7 +71,7 @@
   align-items: center;
   gap: 2px;
   height: 28px;
-  padding: 0 7px 0 4px;
+  padding: 0 4px 0 7px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -110,7 +110,7 @@
   align-items: center;
   gap: 7px;
   height: 100%;
-  padding: 0 4px 0 10px;
+  padding: 0 10px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -140,6 +140,27 @@
   background: transparent;
   background-clip: padding-box;
   color: var(--text-muted);
+}
+
+/* Only the open one and the one under the pointer have it in sight, over the end of the name. The keys reach all. */
+.tab[data-open] .name:not(:last-child) {
+  padding-right: 4px;
+}
+
+.tab:not([data-open]) .close {
+  position: absolute;
+  right: 0;
+  clip-path: inset(50%);
+}
+
+.tab:not([data-open]):hover .close,
+.tab:not([data-open]) .close[data-focus-visible] {
+  clip-path: none;
+}
+
+.tab:not([data-open]):hover .name:not(:last-child),
+.tab:not([data-open]):has(.close[data-focus-visible]) .name {
+  mask-image: linear-gradient(to left, transparent 24px, var(--text-strong) 40px);
 }
 
 .close svg {

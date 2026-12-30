@@ -205,8 +205,21 @@
 
 .nothing {
   flex: none;
-  padding: 14px 16px;
+  padding: 26px 16px 30px;
   color: var(--text-muted);
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.nothing > p {
+  margin: 0;
+}
+
+.nothing > p:first-child {
+  margin-bottom: 2px;
+  color: var(--text-strong);
+  font-weight: 600;
 }
 
 .preview {

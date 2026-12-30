@@ -174,7 +174,14 @@ export const Contents: FC<ContentsProps> = ({
           onOpen={on.onOpen}
           onMove={onMove}
         />
-        {!isOfHome && <EmptyContents folders={folders} count={items.length} onNew={() => onNewOpen(true)} />}
+        {!isOfHome && (
+          <EmptyContents
+            workspaceName={isOfProject ? undefined : workspace.name}
+            folders={folders}
+            count={items.length}
+            onNew={() => onNewOpen(true)}
+          />
+        )}
       </div>
       {menu && target && (
         <ContentsMenu

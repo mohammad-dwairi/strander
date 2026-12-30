@@ -1,7 +1,6 @@
 import type { FC } from 'react'
 
-import { Button } from '@components/controls'
-import styles from './code-panel.module.css'
+import { Nothing, OutlineRow } from '@components/nothing'
 
 interface NoCodebaseProps {
   readonly onLink: () => void
@@ -9,10 +8,17 @@ interface NoCodebaseProps {
 
 /** What the panel says while no codebase is linked. */
 export const NoCodebase: FC<NoCodebaseProps> = ({ onLink }) => (
-  <div className={styles.nothing}>
-    <p>Link the folder of your code to read and change it beside your documents.</p>
-    <Button kind="primary" onPress={onLink}>
-      Link a codebase
-    </Button>
-  </div>
+  <Nothing
+    outline={
+      <>
+        <OutlineRow width="50%" />
+        <OutlineRow isInside width="58%" />
+        <OutlineRow isInside width="40%" />
+      </>
+    }
+    title="No code linked"
+    action={{ name: 'Link a codebase', onPress: onLink }}
+  >
+    Link the folder of your code to read and change it beside your documents.
+  </Nothing>
 )

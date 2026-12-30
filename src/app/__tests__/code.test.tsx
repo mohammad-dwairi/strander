@@ -836,7 +836,7 @@ describe('the search in code', () => {
     await link()
     await row('README.md')
     await user.keyboard('{Shift>}{Meta>}o{/Meta}{/Shift}admin')
-    await dialog().findByText('No file has that name.')
+    await dialog().findByText(/^No file in .+ is called “/)
     await user.keyboard('{Shift>}{Meta>}f{/Meta}{/Shift}')
 
     expect((await chosen()).textContent).toContain('// • admin')

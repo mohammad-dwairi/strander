@@ -403,7 +403,7 @@ describe('contents with nothing in them', () => {
     await main().findByRole('listbox', { name: 'Projects' })
     await user.click(screen.getByRole('button', { name: 'Choose a project' }))
     await choose('Checkout speed')
-    await screen.findByText('Nothing here yet.')
+    await screen.findByText('Nothing written yet')
 
     await user.click(screen.getByRole('button', { name: 'New item' }))
     await choose('New document')
