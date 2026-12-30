@@ -88,6 +88,12 @@
 .commits,
 .worktrees {
   flex: 1 1 0;
+  container-type: inline-size;
+}
+
+/* The columns beside it give way in a narrow window, before the commits cannot be told apart. */
+.commits {
+  flex: 1 0 380px;
 }
 
 .details {
@@ -106,6 +112,7 @@
 /* A long name gives way, and not the icon before it. */
 .branches [role='gridcell'] > svg {
   flex: none;
+  color: var(--text-muted);
 }
 
 .label {
@@ -121,11 +128,7 @@
   flex: none;
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 11px;
-}
-
-[data-selected] .head {
-  color: var(--text-default);
+  font-size: 12px;
 }
 
 .search {
@@ -134,6 +137,7 @@
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
+  min-width: 0;
   max-width: 300px;
   height: 28px;
   padding: 0 10px;
@@ -220,6 +224,7 @@
 .commit[data-selected],
 .fileRow[data-selected] {
   background: var(--bg-row-selected);
+  color: var(--text-strong);
 }
 
 .commit[data-focus-visible],
@@ -229,7 +234,6 @@
 
 .graph {
   flex: none;
-  margin-right: -4px;
 }
 
 .graph path {
@@ -289,6 +293,7 @@
 
 .branch > svg {
   flex: none;
+  color: var(--text-muted);
 }
 
 .branch > .subject {
@@ -322,9 +327,10 @@
 
 .labels {
   display: flex;
-  flex: 1 2 auto;
+  /* The subject gives way before the names do, until it has no more than its least room beside who and when. */
+  flex: 1 0 auto;
   gap: 10px;
-  min-width: 0;
+  max-width: calc(100% - 400px);
   overflow: hidden;
 }
 
@@ -370,12 +376,9 @@
 }
 
 .time {
-  width: 104px;
+  width: 112px;
   text-align: right;
-}
-
-.commit[data-selected] :is(.name, .more, .author, .time, .place, .last) {
-  color: var(--text-default);
+  white-space: nowrap;
 }
 
 .note {
@@ -447,6 +450,7 @@
 
 .worktrees .labels {
   flex: none;
+  max-width: none;
 }
 
 .path {
@@ -506,4 +510,14 @@
   max-width: 330px;
   color: var(--text-muted);
   line-height: 20px;
+}
+
+@container (max-width: 480px) {
+  .commit > .author {
+    display: none;
+  }
+
+  .commit > .labels {
+    max-width: calc(100% - 280px);
+  }
 }

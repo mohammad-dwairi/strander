@@ -45,7 +45,7 @@ export const Listed: FC<Pick<PullRequestPanelProps, 'codebase' | 'openNumber' | 
       {data?.isCut && (
         <p className={styles.note}>There are more than these. The menu above opens all of them on GitHub.</p>
       )}
-      {data && !error && <p className={styles.note}>Read {read}</p>}
+      {data && !error && <p className={`${styles.note} ${styles.small}`}>Read {read}</p>}
     </>
   )
 }

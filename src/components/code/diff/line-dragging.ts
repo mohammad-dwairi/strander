@@ -1,5 +1,5 @@
-import { type EditorState, type Extension, StateEffect, StateField } from '@codemirror/state'
-import { Decoration, EditorView, lineNumbers } from '@codemirror/view'
+import { type EditorState, type Extension, RangeSet, StateEffect, StateField } from '@codemirror/state'
+import { Decoration, EditorView, gutterLineClass, GutterMarker, lineNumbers } from '@codemirror/view'
 
 /** The first and the last of some lines, counted from 1. */
 interface Lines {
@@ -34,24 +34,37 @@ const written = StateField.define<readonly Lines[]>({
 
 const line = Decoration.line({ class: 'cm-written' })
 
-const marked = (state: EditorState) => {
-  const { doc } = state
+const number = new (class extends GutterMarker {
+  override elementClass = 'cm-written'
+})()
+
+/** The lines that somebody drags over or writes about. */
+const linesOf = (state: EditorState) => {
   const now = state.field(dragged)
+  return now ? [now, ...state.field(written)] : state.field(written)
+}
+
+/** Whether it is the last of some lines that somebody drags over or writes about. */
+export const endsLines = (state: EditorState, line: number) => linesOf(state).some(({ to }) => to === line)
+
+/** Where each of these lines starts. */
+const startsOf = (state: EditorState) => {
+  const { doc } = state
   const numbers = new Set<number>()
-  for (const { from, to } of now ? [now, ...state.field(written)] : state.field(written)) {
+  for (const { from, to } of linesOf(state)) {
     for (let number = from; number <= Math.min(to, doc.lines); number += 1) {
       numbers.add(number)
     }
   }
-  const starts = [...numbers].sort((one, other) => one - other)
-  return Decoration.set(starts.map((number) => line.range(doc.line(number).from)))
+  return [...numbers].sort((one, other) => one - other).map((number) => doc.line(number).from)
 }
 
 const look = EditorView.theme({
-  '& .cm-line.cm-written': {
-    backgroundColor: 'color-mix(in srgb, var(--accent) 16%, var(--bg-panel))',
-    boxShadow: 'inset 3px 0 var(--accent)'
-  }
+  '& :is(.cm-line, .cm-gutterElement).cm-written': {
+    backgroundColor: 'color-mix(in srgb, var(--accent) 16%, var(--bg-panel))'
+  },
+  // The bar stands before the numbers.
+  '& .cm-gutter:first-child .cm-gutterElement.cm-written': { boxShadow: 'inset 3px 0 var(--accent)' }
 })
 
 interface Dragging {
@@ -89,7 +102,10 @@ export const lineDragging = ({ takes, onLines }: Dragging): Extension => [
   dragged,
   written,
   look,
-  EditorView.decorations.compute([dragged, written], marked),
+  EditorView.decorations.compute([dragged, written], (state) =>
+    Decoration.set(startsOf(state).map((at) => line.range(at)))
+  ),
+  gutterLineClass.compute([dragged, written], (state) => RangeSet.of(startsOf(state).map((at) => number.range(at)))),
   lineNumbers({
     domEventHandlers: {
       mousedown: (view, block, event) => {

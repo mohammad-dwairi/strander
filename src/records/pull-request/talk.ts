@@ -23,3 +23,7 @@ export const talkOf = ({ remarks, commits }: Pick<PullRequestRead, 'remarks' | '
   }
   return moments
 }
+
+/** What GitHub calls the person at this Mac, as far as a pull request says it: whoever wrote it, or said something of it. */
+export const ownNameIn = ({ isOwn, author, remarks }: Pick<PullRequestRead, 'isOwn' | 'author' | 'remarks'>) =>
+  isOwn ? author : remarks.flatMap((remark) => [remark, ...remark.replies]).find((said) => said.isOwn)?.author

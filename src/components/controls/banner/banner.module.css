@@ -46,11 +46,11 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 4px;
   margin-top: 10px;
 }
 
-/* It has no ground of its own, so its words would stand further from the button before it than others do. */
+/* It has no ground of its own, so its words stand further from the button before it than the gap says. */
 .actions > button[data-kind='quiet'] {
   margin-left: 0;
 }

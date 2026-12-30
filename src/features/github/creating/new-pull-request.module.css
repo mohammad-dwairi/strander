@@ -13,7 +13,7 @@
 }
 
 .bar > .branch {
-  flex: 0 6 auto;
+  flex: 0 1 auto;
   min-width: 40px;
   margin-left: -4px;
   overflow: hidden;
@@ -63,7 +63,9 @@
 }
 
 .bar > .size {
-  flex: 0 6 auto;
+  /* It has what the names leave. */
+  flex: 1000 1 0;
+  max-width: max-content;
   min-width: 0;
   overflow: hidden;
   color: var(--text-muted);
@@ -222,6 +224,8 @@
 
 .diff {
   display: flex;
-  height: 360px;
+  max-height: 360px;
+  /* The lines of the box go on beside it. */
+  margin: 0 1px;
   border-block: 1px solid var(--line-soft);
 }

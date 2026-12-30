@@ -48,3 +48,8 @@
 .end {
   margin-left: auto;
 }
+
+.files [role='gridcell'] > svg {
+  flex: none;
+  color: var(--text-muted);
+}

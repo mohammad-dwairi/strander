@@ -4,7 +4,7 @@ import { Markdown } from '@components/markdown'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { Review } from '@ipc/types/review'
-import { addedWords, mergeWords, type OpenComment, SaidOf, stateWords, talkOf } from '@records/pull-request'
+import { addedWords, mergeWords, type OpenComment, ownNameIn, SaidOf, stateWords, talkOf } from '@records/pull-request'
 import { sentenceMoment } from '@records/words'
 import styles from '../github.module.css'
 import { Labels } from '../labels'
@@ -110,6 +110,7 @@ export const PullRequestOverview: FC<PullRequestOverviewProps> = ({
                         codebase={codebase}
                         number={pull.number}
                         comment={comment}
+                        you={ownNameIn(pull)}
                         isOlder={comment.commit !== pull.head}
                         onEdit={onWrite}
                         onOpenFile={onOpenFile}
