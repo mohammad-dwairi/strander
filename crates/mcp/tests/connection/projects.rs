@@ -140,20 +140,20 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
 }
 
 #[tokio::test]
-async fn should_put_announcements_and_pins_on_the_home_pages() {
+async fn should_put_pinned_notes_and_pins_on_the_home_pages() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
     let takes = json!({ "project": mac.project, "title": "Version 2 is out" });
     let (posted, ()) = tokio::join!(
-        done(&app, "post_announcement", takes),
+        done(&app, "pin_note", takes),
         allow(&mac.agents, "Claude Code")
     );
     assert_eq!(
         (&posted["by"], &posted["text"]),
         (&json!("Claude Code"), &json!(""))
     );
-    let listed = async |at: Value| done(&app, "list_contents", at).await["announcements"].clone();
+    let listed = async |at: Value| done(&app, "list_contents", at).await["notes"].clone();
     assert_eq!(
         listed(json!({ "project": mac.project })).await,
         json!([posted])
@@ -178,10 +178,10 @@ async fn should_put_announcements_and_pins_on_the_home_pages() {
 
     let says = json!({ "title": "Code freeze", "text": "Until Friday" });
     let says = serde_json::from_value(says).unwrap();
-    let own = (mac.records).create_announcement(mac.workspace, None, Id::new(), says);
+    let own = (mac.records).create_pinned_note(mac.workspace, None, Id::new(), says);
     let own = own.await.unwrap();
-    let takes = json!({ "workspace": mac.workspace, "announcement": own.id, "revision": 1, "text": "Until Monday" });
-    let changed = done(&app, "change_announcement", takes.clone()).await;
+    let takes = json!({ "workspace": mac.workspace, "note": own.id, "revision": 1, "text": "Until Monday" });
+    let changed = done(&app, "change_pinned_note", takes.clone()).await;
     assert_eq!(
         (&changed["title"], &changed["text"], &changed["by"]),
         (
@@ -190,6 +190,6 @@ async fn should_put_announcements_and_pins_on_the_home_pages() {
             &json!("a person")
         )
     );
-    let (is_done, text) = call(&app, "change_announcement", takes).await;
+    let (is_done, text) = call(&app, "change_pinned_note", takes).await;
     assert!(!is_done && text.contains("Read it again"), "{text}");
 }

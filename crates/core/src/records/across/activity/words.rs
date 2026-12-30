@@ -42,12 +42,12 @@ pub(super) fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<D
             }
         }
         (
-            Record::Project | Record::Folder | Record::Reminder | Record::Announcement,
+            Record::Project | Record::Folder | Record::Reminder | Record::PinnedNote,
             Action::Create,
             _,
             Some(_),
         ) => Did::Create,
-        (Record::Announcement, Action::Change, Some(before), Some(after)) => Did::Change {
+        (Record::PinnedNote, Action::Change, Some(before), Some(after)) => Did::Change {
             parts: changed_parts(&parts_of(&before["details"]), &parts_of(&after["details"])),
         },
         (Record::Folder, Action::Sort, ..) => Did::Sort,

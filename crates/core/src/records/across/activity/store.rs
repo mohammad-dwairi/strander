@@ -137,7 +137,7 @@ fn activity_of(
         Record::Criterion => of_part(transaction, "criteria", id)?,
         Record::Comment => of_part(transaction, "comments", id)?,
         Record::ReviewComment => review_place(transaction, id)?,
-        Record::Project | Record::Folder | Record::Reminder | Record::Announcement => {
+        Record::Project | Record::Folder | Record::Reminder | Record::PinnedNote => {
             named_place(transaction, kept.record, id)?
         }
         _ => None,
@@ -242,7 +242,7 @@ fn review_place(
         .optional()?)
 }
 
-/// A project, a folder, a reminder or an announcement.
+/// A project, a folder, a reminder or a pinned note.
 fn named_place(
     transaction: &Transaction<'_>,
     record: Record,
@@ -251,7 +251,7 @@ fn named_place(
     let sql = match record {
         Record::Project => "SELECT name FROM projects WHERE id = ?1",
         Record::Folder => "SELECT name FROM folders WHERE id = ?1",
-        Record::Announcement => "SELECT title FROM announcements WHERE id = ?1",
+        Record::PinnedNote => "SELECT title FROM pinned_notes WHERE id = ?1",
         _ => "SELECT text FROM reminders WHERE id = ?1",
     };
     let title: Option<String> = transaction
@@ -261,7 +261,7 @@ fn named_place(
     Ok(title.map(|title| match record {
         Record::Project => ActivityOfPlace::Project { id, title },
         Record::Folder => ActivityOfPlace::Folder { id, title },
-        Record::Announcement => ActivityOfPlace::Announcement { id, title },
+        Record::PinnedNote => ActivityOfPlace::PinnedNote { id, title },
         _ => ActivityOfPlace::Reminder { id, title },
     }))
 }

@@ -65,7 +65,7 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 | `page.md` | the layers of the page, controls, colours, themes, spaces, icons and keys |
 | `webview.md` | the locks of the window: content policy, capability, network, `e2e` server |
 | `records.md` | the database, its versions, changes, deleting |
-| `workspaces.md` | Home, Personal, workspaces and their page, projects, Activity, announcements, pins |
+| `workspaces.md` | Home, Personal, workspaces and their page, projects, Activity, pinned notes, pins |
 | `windows.md` | several windows, tabs, the two sides, back and forward, closing and quitting |
 | `items.md` | items, folders, the contents, order, moving, scratches, saving |
 | `documents.md` | the text of a document: Markdown, the editor, blocks, tables, presentation, look |

@@ -39,7 +39,7 @@ export const LeftContents: FC = () => {
       onHide={() => panels.showLeft()}
       isNewOpen={asks.isNewOpen}
       onNewOpen={asks.setNewOpen}
-      onAnnounce={() => asks.setDialog('new-announcement')}
+      onPinNote={() => asks.setDialog('new-pinned-note')}
       onTrack={onScreen.trackers.newTracker}
       onLinkCode={() => asks.setDialog('link-codebase')}
       onRemind={() => asks.setDialog('new-reminder')}

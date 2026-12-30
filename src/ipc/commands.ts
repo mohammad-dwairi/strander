@@ -10,10 +10,6 @@ import type { AgentInPersonal } from './types/agent-in-personal'
 import type { AgentRef } from './types/agent-ref'
 import type { AgentsSince } from './types/agents-since'
 import type { AgentsState } from './types/agents-state'
-import type { Announcement } from './types/announcement'
-import type { AnnouncementChange } from './types/announcement-change'
-import type { AnnouncementDeletion } from './types/announcement-deletion'
-import type { AnnouncementsOfPlace } from './types/announcements-of-place'
 import type { Answer } from './types/answer'
 import type { AnswerToSend } from './types/answer-to-send'
 import type { AttachedFiles } from './types/attached-files'
@@ -77,7 +73,6 @@ import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
 import type { LinkedTicket } from './types/linked-ticket'
 import type { MoveElsewhere } from './types/move-elsewhere'
-import type { NewAnnouncement } from './types/new-announcement'
 import type { NewAttachments } from './types/new-attachments'
 import type { NewBranch } from './types/new-branch'
 import type { NewCodeEntry } from './types/new-code-entry'
@@ -86,6 +81,7 @@ import type { NewCommit } from './types/new-commit'
 import type { NewCriterion } from './types/new-criterion'
 import type { NewFolder } from './types/new-folder'
 import type { NewItem } from './types/new-item'
+import type { NewPinnedNote } from './types/new-pinned-note'
 import type { NewProject } from './types/new-project'
 import type { NewPullRequestLink } from './types/new-pull-request-link'
 import type { NewReminder } from './types/new-reminder'
@@ -112,6 +108,10 @@ import type { PageToImport } from './types/page-to-import'
 import type { PageToRun } from './types/page-to-run'
 import type { Pin } from './types/pin'
 import type { PinChoice } from './types/pin-choice'
+import type { PinnedNote } from './types/pinned-note'
+import type { PinnedNoteChange } from './types/pinned-note-change'
+import type { PinnedNoteDeletion } from './types/pinned-note-deletion'
+import type { PinnedNotesOfPlace } from './types/pinned-notes-of-place'
 import type { PinsOfPlace } from './types/pins-of-place'
 import type { Project } from './types/project'
 import type { ProjectChange } from './types/project-change'
@@ -204,7 +204,7 @@ export interface Commands {
   allow_pull_requests: { args: PullRequestAccess; result: Codebase }
   allow_worktrees: { args: WorktreeAccess; result: Codebase }
   attach_files: { args: NewAttachments; result: AttachedFiles | null }
-  change_announcement: { args: AnnouncementChange; result: Announcement }
+  change_pinned_note: { args: PinnedNoteChange; result: PinnedNote }
   change_folder: { args: FolderChange; result: Folder }
   change_item: { args: ItemChange; result: Item }
   change_project: { args: ProjectChange; result: Project }
@@ -212,14 +212,14 @@ export interface Commands {
   change_workspace: { args: WorkspaceChange; result: Workspace }
   close_terminal: { args: OpenTerminal; result: null }
   commit_files: { args: NewCommit; result: null }
-  create_announcement: { args: NewAnnouncement; result: Announcement }
+  create_pinned_note: { args: NewPinnedNote; result: PinnedNote }
   create_branch: { args: NewBranch; result: null }
   create_folder: { args: NewFolder; result: Folder }
   create_item: { args: NewItem; result: Item }
   create_project: { args: NewProject; result: Project }
   create_reminder: { args: NewReminder; result: Reminder }
   create_workspace: { args: NewWorkspace; result: Workspace }
-  delete_announcement: { args: AnnouncementDeletion; result: null }
+  delete_pinned_note: { args: PinnedNoteDeletion; result: null }
   delete_attachment: { args: OneAttachment; result: Ticket }
   delete_folder: { args: FolderDeletion; result: null }
   delete_item: { args: ItemDeletion; result: null }
@@ -246,7 +246,7 @@ export interface Commands {
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null }
   link_items: { args: ItemLink; result: null }
-  list_announcements: { args: AnnouncementsOfPlace; result: Announcement[] }
+  list_pinned_notes: { args: PinnedNotesOfPlace; result: PinnedNote[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
   list_apps: { args: Record<string, never>; result: InstalledApp[] }
   list_branches: { args: CodebaseOfProject; result: Branch[] }
@@ -414,7 +414,7 @@ export const commandNames = Object.keys({
   read_pull_request_file: true,
   read_pull_request_image: true,
   attach_files: true,
-  change_announcement: true,
+  change_pinned_note: true,
   change_folder: true,
   change_item: true,
   change_project: true,
@@ -422,14 +422,14 @@ export const commandNames = Object.keys({
   change_workspace: true,
   close_terminal: true,
   commit_files: true,
-  create_announcement: true,
+  create_pinned_note: true,
   create_branch: true,
   create_folder: true,
   create_item: true,
   create_project: true,
   create_reminder: true,
   create_workspace: true,
-  delete_announcement: true,
+  delete_pinned_note: true,
   delete_attachment: true,
   delete_folder: true,
   delete_item: true,
@@ -446,7 +446,7 @@ export const commandNames = Object.keys({
   import_page: true,
   link_codebase: true,
   link_items: true,
-  list_announcements: true,
+  list_pinned_notes: true,
   list_apps: true,
   list_branches: true,
   list_commits: true,

@@ -218,7 +218,7 @@ beforeEach(() => {
       }
       case 'list_folders':
       case 'list_recent_items':
-      case 'list_announcements':
+      case 'list_pinned_notes':
       case 'list_pins':
       case 'list_reminders':
       case 'list_apps':

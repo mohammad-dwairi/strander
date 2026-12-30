@@ -148,7 +148,7 @@ CREATE TABLE people (
 ) STRICT;
 
 -- What stands at the top of the home page of a project, or of the workspace itself.
-CREATE TABLE announcements (
+CREATE TABLE pinned_notes (
   number INTEGER PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   workspace_id TEXT NOT NULL REFERENCES workspaces (id),
@@ -160,8 +160,8 @@ CREATE TABLE announcements (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 ) STRICT;
-CREATE INDEX announcements_by_place ON announcements (workspace_id, project_id);
-CREATE INDEX announcements_by_project ON announcements (project_id);
+CREATE INDEX pinned_notes_by_place ON pinned_notes (workspace_id, project_id);
+CREATE INDEX pinned_notes_by_project ON pinned_notes (project_id);
 
 CREATE TABLE trackers (
   number INTEGER PRIMARY KEY,
@@ -332,7 +332,7 @@ CREATE TABLE changes (
   operation_id INTEGER NOT NULL REFERENCES operations (id) ON DELETE CASCADE,
   -- The project that the record is in, or is.
   project_id TEXT,
-  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `announcement`, `pin`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
+  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `pinnednote`, `pin`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
   -- `criterion`, `comment`, `attachment` or `reference`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.

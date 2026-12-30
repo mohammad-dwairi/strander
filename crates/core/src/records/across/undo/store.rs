@@ -39,7 +39,7 @@ fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
         Record::Item => content::item::undo(undoing),
         Record::Link => content::link::undo(undoing),
         Record::Reminder => home::reminder::undo(undoing),
-        Record::Announcement => home::announcement::undo(undoing),
+        Record::PinnedNote => home::pinned_note::undo(undoing),
         Record::Pin => home::pin::undo(undoing),
         Record::ReviewComment => code::review::undo(undoing),
         Record::Tracker | Record::Column => tracker::board::undo(undoing),

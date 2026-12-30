@@ -11,7 +11,7 @@ pub(in crate::records) enum Record {
     Item,
     Link,
     Reminder,
-    Announcement,
+    PinnedNote,
     /// Between a home page and an item or a tracker, whose id it has.
     Pin,
     Codebase,

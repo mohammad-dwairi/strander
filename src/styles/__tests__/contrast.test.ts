@@ -221,14 +221,14 @@ it.each(Object.keys(both).flatMap((theme) => pairs.map((pair) => [theme, ...pair
 )
 
 it.each(Object.keys(both))(
-  'should have words and a sign that can be told apart from the tint of an announcement in the %s theme',
+  'should have words and a sign that can be told apart from the tint of a pinned note in the %s theme',
   (theme) => {
     const tokens = both[theme]
-    const tint = /--announcement-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/
+    const tint = /--pinned-note-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/
     const tinted = withMixed(tokens, 'accent', Number(tint.exec(css)?.[1]) / 100, 'bg-panel')
 
     expect(contrast(tinted, 'accent', 'mixed')).toBeGreaterThanOrEqual(3)
-    for (const ink of ['text-strong', 'text-default', 'announcement-muted']) {
+    for (const ink of ['text-strong', 'text-default', 'pinned-note-muted']) {
       expect(contrast(tinted, ink, 'mixed')).toBeGreaterThanOrEqual(4.5)
     }
   }

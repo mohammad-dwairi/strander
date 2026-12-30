@@ -117,9 +117,9 @@
   --text-removed: #f29a8a;
   --text-removed-ground: #362a31;
 
-  /* An announcement: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
-  --announcement-ground: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
-  --announcement-muted: #b3b9cc;
+  /* A pinned note: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
+  --pinned-note-ground: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  --pinned-note-muted: #b3b9cc;
 
   /* The sign of a tip in a text. */
   --tip: #6fd9c2;
@@ -329,7 +329,7 @@
   --graph-orange: #8a490e;
   --graph-cyan: #217c88;
 
-  --announcement-muted: #4a5269;
+  --pinned-note-muted: #4a5269;
 
   --tip: #12716a;
   --chart-1: #2f62d0;

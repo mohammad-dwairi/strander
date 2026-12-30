@@ -213,7 +213,7 @@ mod tests {
                 "comment_on_pull_request",
                 "change_review_comment",
             ],
-            &["post_announcement", "change_announcement"],
+            &["pin_note", "change_pinned_note"],
             &["pin", "unpin"],
             &["link_pull_request", "unlink_pull_request"],
             &["create_page", "change_page"],

@@ -1,5 +1,5 @@
 //! What stands on a home page.
 
-mod announcements;
+mod pinned_notes;
 mod pins;
 mod reminders;

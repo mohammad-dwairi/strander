@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-pinned-note"
+description = "Enables the delete_pinned_note command without any pre-configured scope."
+commands.allow = ["delete_pinned_note"]
+
+[[permission]]
+identifier = "deny-delete-pinned-note"
+description = "Denies the delete_pinned_note command without any pre-configured scope."
+commands.deny = ["delete_pinned_note"]

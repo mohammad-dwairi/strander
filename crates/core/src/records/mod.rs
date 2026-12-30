@@ -1,6 +1,6 @@
 //! What a person keeps in Strander: workspaces, in each its projects, and in each project its items, such as documents.
 //! A workspace has items of its own too, the ones that belong to no project and scratches, and reminders. A
-//! project has trackers beside its items, with its work as tickets. Both have announcements.
+//! project has trackers beside its items, with its work as tickets. Both have pinned notes.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
@@ -42,8 +42,8 @@ pub use database::{Actor, AppName};
 use database::{Hooks, Store};
 pub use error::RecordError;
 pub use home::{
-    Announcement, AnnouncementDetails, MOST_ANNOUNCEMENTS, MOST_PINS, MOST_REMINDERS, Pin, PinPage,
-    PinnedKind, Reminder, ReminderDetails,
+    MOST_PINNED_NOTES, MOST_PINS, MOST_REMINDERS, Pin, PinPage, PinnedKind, PinnedNote,
+    PinnedNoteDetails, Reminder, ReminderDetails,
 };
 pub use people::CommentText;
 pub use places::{

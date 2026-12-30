@@ -122,7 +122,7 @@ beforeEach(() => {
         return (isOfProject ? items : []).map((item) => ({ projectId: project.id, item, app: null }))
       case 'list_codebases':
       case 'list_trackers':
-      case 'list_announcements':
+      case 'list_pinned_notes':
       case 'list_pins':
       case 'list_reminders':
         return []
@@ -650,7 +650,7 @@ describe('the controls of the contents', () => {
       'Codebase…',
       'Page from HTML file…',
       'Folder',
-      'Announcement',
+      'Pinned note',
       'Scratch',
       'Reminder'
     ])

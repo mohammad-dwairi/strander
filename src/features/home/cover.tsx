@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { Announcements } from '@features/announcements'
+import { PinnedNotes } from '@features/pinned-notes'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import { WorkspaceMark } from '@records/workspace'
@@ -19,7 +19,7 @@ interface CoverProps {
 const MOST_STRANDS = 3
 
 /**
- * The top of the page of a workspace: its name and what is announced there. A cable comes in at the right, with a strand
+ * The top of the page of a workspace: its name and the notes pinned there. A cable comes in at the right, with a strand
  * down to each of the first cards, in the colour of its project.
  */
 export const Cover: FC<CoverProps> = ({ workspace, projects, isNew, now }) => {
@@ -34,8 +34,8 @@ export const Cover: FC<CoverProps> = ({ workspace, projects, isNew, now }) => {
           <WorkspaceMark workspace={workspace} size={40} />
           <h1 className={`selectable ${styles.name}`}>{name}</h1>
         </header>
-        <div className={styles.announcements}>
-          <Announcements workspaceId={workspaceId} projectId={null} now={now} />
+        <div className={styles.notes}>
+          <PinnedNotes workspaceId={workspaceId} projectId={null} now={now} />
         </div>
         {strands.length > 0 && (
           <div aria-hidden data-waiting={isNew || undefined} className={styles.strands}>

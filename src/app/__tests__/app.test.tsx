@@ -148,7 +148,7 @@ beforeEach(() => {
       case 'list_folders':
       case 'list_items':
       case 'list_recent_items':
-      case 'list_announcements':
+      case 'list_pinned_notes':
       case 'list_pins':
         return []
       case 'list_reminders':
@@ -661,7 +661,7 @@ describe('the workspaces', () => {
       'Codebase…',
       'Page from HTML file…',
       'Folder',
-      'Announcement'
+      'Pinned note'
     ])
     expect(group('In Home, only for you')).toEqual(['Scratch', 'Reminder'])
     await expectAccessible()
@@ -1240,7 +1240,7 @@ describe('the projects that are open', () => {
       'Codebase…',
       'Page from HTML file…',
       'Folder',
-      'Announcement',
+      'Pinned note',
       'Scratch',
       'Reminder'
     ])

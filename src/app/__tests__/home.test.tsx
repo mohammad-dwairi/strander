@@ -5,19 +5,19 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
-import type { Announcement } from '@ipc/types/announcement'
-import type { AnnouncementChange } from '@ipc/types/announcement-change'
-import type { AnnouncementDeletion } from '@ipc/types/announcement-deletion'
 import type { ItemKind } from '@ipc/types/item-kind'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import type { NewAnnouncement } from '@ipc/types/new-announcement'
 import type { NewItem } from '@ipc/types/new-item'
+import type { NewPinnedNote } from '@ipc/types/new-pinned-note'
 import type { NewReminder } from '@ipc/types/new-reminder'
 import type { NewsSince } from '@ipc/types/news-since'
 import type { NoticeChoices } from '@ipc/types/notice-choices'
 import type { NotificationsState } from '@ipc/types/notifications-state'
 import type { Pin } from '@ipc/types/pin'
 import type { PinChoice } from '@ipc/types/pin-choice'
+import type { PinnedNote } from '@ipc/types/pinned-note'
+import type { PinnedNoteChange } from '@ipc/types/pinned-note-change'
+import type { PinnedNoteDeletion } from '@ipc/types/pinned-note-deletion'
 import type { Project } from '@ipc/types/project'
 import type { RecentItem } from '@ipc/types/recent-item'
 import type { Reminder } from '@ipc/types/reminder'
@@ -97,7 +97,7 @@ const reminder = (
   ...dates
 })
 
-const announcement = (last: string, title: string, authorApp: string | null = null): Announcement => ({
+const note = (last: string, title: string, authorApp: string | null = null): PinnedNote => ({
   id: id(last),
   revision: 1,
   details: { title, text: 'Only fixes.' },
@@ -115,7 +115,7 @@ let recents: RecentItem[]
 let reminders: Reminder[]
 
 /** Those of each home page, by its project, or "" for Home. */
-let announcements: Record<string, Announcement[]>
+let notes: Record<string, PinnedNote[]>
 
 /** Those of each home page, in the same way. */
 let pins: Record<string, Pin[]>
@@ -142,7 +142,7 @@ beforeEach(() => {
   projects = [checkout]
   recents = []
   reminders = []
-  announcements = {}
+  notes = {}
   pins = {}
   scratches = []
   failures = {}
@@ -227,23 +227,23 @@ beforeEach(() => {
         pins[key] = isPinned ? [...others, pin] : others
         return null
       }
-      case 'list_announcements': {
+      case 'list_pinned_notes': {
         const { projectId } = args as { projectId: string | null }
-        return announcements[projectId ?? ''] ?? []
+        return notes[projectId ?? ''] ?? []
       }
-      case 'create_announcement': {
-        const { id, projectId, details } = args as NewAnnouncement
-        const created = { ...announcement('ed9', ''), id, details }
+      case 'create_pinned_note': {
+        const { id, projectId, details } = args as NewPinnedNote
+        const created = { ...note('ed9', ''), id, details }
         const key = projectId ?? ''
-        announcements[key] = [created, ...(announcements[key] ?? [])]
+        notes[key] = [created, ...(notes[key] ?? [])]
         return created
       }
-      case 'change_announcement': {
-        const { id, projectId, revision, details } = args as AnnouncementChange
+      case 'change_pinned_note': {
+        const { id, projectId, revision, details } = args as PinnedNoteChange
         const key = projectId ?? ''
-        const before = announcements[key].find((one) => one.id === id)!
+        const before = notes[key].find((one) => one.id === id)!
         if (before.revision !== revision) {
-          refuse('announcement.changed')
+          refuse('pinned-note.changed')
         }
         const changed = {
           ...before,
@@ -251,13 +251,13 @@ beforeEach(() => {
           details,
           updatedAt: NOW.toISOString()
         }
-        announcements[key] = announcements[key].map((one) => (one === before ? changed : one))
+        notes[key] = notes[key].map((one) => (one === before ? changed : one))
         return changed
       }
-      case 'delete_announcement': {
-        const { id, projectId } = args as AnnouncementDeletion
+      case 'delete_pinned_note': {
+        const { id, projectId } = args as PinnedNoteDeletion
         const key = projectId ?? ''
-        announcements[key] = announcements[key].filter((one) => one.id !== id)
+        notes[key] = notes[key].filter((one) => one.id !== id)
         return null
       }
       case 'list_reminders':
@@ -397,7 +397,15 @@ describe('Home', () => {
 
     await user.keyboard('{Meta>}n{/Meta}')
 
-    expect(menuNames()).toEqual(['Document', 'Canvas', 'Page from HTML file…', 'Folder', 'Scratch', 'Reminder'])
+    expect(menuNames()).toEqual([
+      'Document',
+      'Canvas',
+      'Page from HTML file…',
+      'Folder',
+      'Pinned note',
+      'Scratch',
+      'Reminder'
+    ])
   })
 
   it('should show the contents for what ⌘N offers, when they are hidden', async () => {
@@ -572,24 +580,24 @@ describe('what comes to mind', () => {
   })
 })
 
-describe('the announcements', () => {
+describe('the pinned notes', () => {
   beforeEach(comeBackToAcme)
 
-  const all = async () => within(await main().findByRole('region', { name: 'Announcements' }))
+  const all = async () => within(await main().findByRole('region', { name: 'Pinned notes' }))
   const post = async (title: string) => {
     await user.keyboard('{Meta>}n{/Meta}')
-    await choose('Announcement')
-    const dialog = within(screen.getByRole('dialog', { name: 'New announcement' }))
+    await choose('Pinned note')
+    const dialog = within(screen.getByRole('dialog', { name: 'New pinned note' }))
     if (title) {
       await user.type(dialog.getByLabelText('Title'), title)
     }
-    await user.click(dialog.getByRole('button', { name: 'Post' }))
+    await user.click(dialog.getByRole('button', { name: 'Pin note' }))
     return dialog
   }
 
   it('should be at the top of the home page of a workspace, with who wrote each and when', async () => {
-    announcements[''] = [announcement('ea2', 'Office closed', 'Claude Code'), announcement('ea3', 'Code freeze')]
-    announcements[checkout.id] = [announcement('ea4', 'Only there')]
+    notes[''] = [note('ea2', 'Office closed', 'Claude Code'), note('ea3', 'Code freeze')]
+    notes[checkout.id] = [note('ea4', 'Only there')]
     await show()
 
     const list = await all()
@@ -597,16 +605,24 @@ describe('the announcements', () => {
       'Office closedOnly fixes.Claude Code, yesterday at ',
       'Code freezeOnly fixes.You, yesterday at '
     ])
-    const region = main().getByRole('region', { name: 'Announcements' })
+    const region = main().getByRole('region', { name: 'Pinned notes' })
     const projects = main().getByRole('listbox', { name: 'Projects' })
     expect(region.compareDocumentPosition(projects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await expectAccessible()
   })
 
+  it('should be on Home too, below the line to write in', async () => {
+    localStorage.setItem('last-workspace', workspace.id)
+    notes[''] = [note('ea2', 'Rotate the signing key')]
+    await show()
+
+    await (await all()).findByRole('heading', { name: 'Rotate the signing key' })
+  })
+
   it('should take no room when there is none', async () => {
     await show()
 
-    expect(main().queryByRole('region', { name: 'Announcements' })).toBeNull()
+    expect(main().queryByRole('region', { name: 'Pinned notes' })).toBeNull()
   })
 
   it('should be posted to the project that is open, and lead to its home page', async () => {
@@ -614,20 +630,20 @@ describe('the announcements', () => {
     await user.click(main().getByRole('option', { name: /^Checkout speed/ }))
     await main().findByRole('heading', { level: 1, name: 'Checkout speed' })
     const dialog = await post('')
-    expect(dialog.getByText('Give the announcement a title.')).toBeTruthy()
-    expect(dialog.getByText(/the home page of Checkout speed/)).toBeTruthy()
+    expect(dialog.getByText('Give the note a title.')).toBeTruthy()
+    expect(dialog.getByText(/at the top of Checkout speed until/)).toBeTruthy()
     await user.type(dialog.getByLabelText('Title'), ' Code freeze ')
-    await user.click(dialog.getByRole('button', { name: 'Post' }))
+    await user.click(dialog.getByRole('button', { name: 'Pin note' }))
 
     await (await all()).findByRole('heading', { name: 'Code freeze' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(announcements).toMatchObject({
+    expect(notes).toMatchObject({
       [checkout.id]: [{ details: { title: 'Code freeze', text: '' } }]
     })
   })
 
   it('should be edited, and say so', async () => {
-    announcements[''] = [announcement('ea3', 'Code freeze')]
+    notes[''] = [note('ea3', 'Code freeze')]
     await show()
     await user.click((await all()).getByRole('button', { name: 'More' }))
     await choose('Edit…')
@@ -641,24 +657,24 @@ describe('the announcements', () => {
   })
 
   it('should be deleted once the person says so', async () => {
-    announcements[''] = [announcement('ea3', 'Code freeze')]
+    notes[''] = [note('ea3', 'Code freeze')]
     await show()
     await user.click((await all()).getByRole('button', { name: 'More' }))
     await choose('Delete…')
     expect(screen.getByText(/This can’t be undone\.$/)).toBeTruthy()
-    expect(announcements['']).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Delete announcement' }))
+    expect(notes['']).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Delete pinned note' }))
 
-    await waitFor(() => expect(main().queryByRole('region', { name: 'Announcements' })).toBeNull())
-    expect(announcements['']).toEqual([])
+    await waitFor(() => expect(main().queryByRole('region', { name: 'Pinned notes' })).toBeNull())
+    expect(notes['']).toEqual([])
   })
 
   it('should say why one cannot be posted, and keep what was typed', async () => {
-    failures.create_announcement = 'announcement.too-many'
+    failures.create_pinned_note = 'pinned-note.too-many'
     await show()
     const dialog = await post('One more')
 
-    expect((await dialog.findByRole('alert')).textContent).toContain('6 announcements at most')
+    expect((await dialog.findByRole('alert')).textContent).toContain('6 pinned notes at most')
     expect(dialog.getByLabelText<HTMLInputElement>('Title').value).toBe('One more')
   })
 })

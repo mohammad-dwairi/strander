@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-pinned-note"
+description = "Enables the change_pinned_note command without any pre-configured scope."
+commands.allow = ["change_pinned_note"]
+
+[[permission]]
+identifier = "deny-change-pinned-note"
+description = "Denies the change_pinned_note command without any pre-configured scope."
+commands.deny = ["change_pinned_note"]

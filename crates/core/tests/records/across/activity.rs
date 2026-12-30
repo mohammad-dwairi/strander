@@ -680,10 +680,8 @@ async fn everything(records: &Records, trackers: &[TrackerAt]) -> Value {
     beside.sort_by_key(|(place, row)| (row[1].to_string(), *place));
     rows[0] = beside.into_iter().map(|(_, row)| row).collect();
     rows[1] = json!(records.list_projects(id(WORKSPACE)).await.unwrap());
-    let announcements = records.list_announcements(id(WORKSPACE), project).await;
-    rows.as_array_mut()
-        .unwrap()
-        .push(json!(announcements.unwrap()));
+    let notes = records.list_pinned_notes(id(WORKSPACE), project).await;
+    rows.as_array_mut().unwrap().push(json!(notes.unwrap()));
     for project in [project, None] {
         let pins = records.list_pins(id(WORKSPACE), project).await.unwrap();
         rows.as_array_mut().unwrap().push(json!(pins));
@@ -734,7 +732,7 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             .unwrap();
     }
     let freeze = |text: &str| from_value(json!({"title": "Freeze", "text": text})).unwrap();
-    let posted = person.create_announcement(workspace, project, id(0xd2), freeze("Friday"));
+    let posted = person.create_pinned_note(workspace, project, id(0xd2), freeze("Friday"));
     posted.await.unwrap();
 
     let all = [at];
@@ -754,8 +752,8 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
     step!(app.sort_folder(workspace, project, Some(id(0xe1))));
     step!(app.change_folder(workspace, project, id(0xe1), 1, line("Old notes")));
     step!(app.move_folder(workspace, project, id(0xe1), None, Some(id(GOALS))));
-    step!(app.change_announcement(workspace, project, id(0xd2), 1, freeze("Monday")));
-    step!(app.create_announcement(workspace, project, id(0xd3), freeze("")));
+    step!(app.change_pinned_note(workspace, project, id(0xd2), 1, freeze("Monday")));
+    step!(app.create_pinned_note(workspace, project, id(0xd3), freeze("")));
     step!(app.set_pin(workspace, project, id(2), PinPage::Home, true));
     step!(app.set_pin(workspace, project, at.id, PinPage::Project, true));
     step!(app.set_pin(workspace, project, id(2), PinPage::Home, false));

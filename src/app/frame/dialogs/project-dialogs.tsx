@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { NewAnnouncement } from '@features/announcements'
+import { NewPinnedNote } from '@features/pinned-notes'
 import { NewProject, ProjectSettings } from '@features/projects'
 import { useFrameModel } from '../model'
 
@@ -9,7 +9,7 @@ export const ProjectDialogs: FC = () => {
   const { state, ways } = useFrameModel()
   const { workspace, records, writings, codeFiles, ticketWritings } = state
   const { dialog, close } = state.asks
-  const { project, here } = records
+  const { project } = records
   switch (dialog) {
     case 'new-project':
       return (
@@ -22,11 +22,11 @@ export const ProjectDialogs: FC = () => {
           onClose={close}
         />
       )
-    case 'new-announcement':
+    case 'new-pinned-note':
       return (
-        <NewAnnouncement
-          place={here}
-          page={`the home page of ${project?.details.name ?? workspace.name}`}
+        <NewPinnedNote
+          workspace={workspace}
+          project={project}
           onPosted={() => {
             ways.goHome()
             close()

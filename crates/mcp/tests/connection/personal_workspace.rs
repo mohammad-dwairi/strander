@@ -154,7 +154,7 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             json!({ "revision": 1, "text": "New" }),
             "reminder",
         ),
-        ("post_announcement", json!({ "title": "New" }), "project"),
+        ("pin_note", json!({ "title": "New" }), "project"),
         ("pin", json!({ "page": "home" }), "id"),
         (
             "create_tracker",

@@ -9,7 +9,7 @@ export type OpenDialog =
   | 'new-workspace'
   | 'new-reminder'
   | 'new-project'
-  | 'new-announcement'
+  | 'new-pinned-note'
   | 'project-settings'
   | 'new-document'
   | 'new-canvas'

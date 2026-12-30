@@ -3,7 +3,7 @@ use strander_core::records::Records;
 use super::around::Around;
 use super::done::Done;
 use super::given::Nothing;
-use super::home::{announcements, pins, reminders};
+use super::home::{pinned_notes, pins, reminders};
 use super::items::{canvases, documents, linking, pages, reading};
 use super::list::Action;
 use super::pull_requests::commenting;
@@ -47,8 +47,8 @@ pub(crate) async fn run(
         Action::Move(takes) => folders::move_record(records, takes).await,
         Action::CreateReminder(takes) => reminders::create(records, takes).await,
         Action::ChangeReminder(takes) => reminders::change(records, takes).await,
-        Action::PostAnnouncement(takes) => announcements::post(records, takes).await,
-        Action::ChangeAnnouncement(takes) => announcements::change(records, takes).await,
+        Action::PinNote(takes) => pinned_notes::post(records, takes).await,
+        Action::ChangePinnedNote(takes) => pinned_notes::change(records, takes).await,
         Action::PinRecord(takes) => pins::pin(records, takes, true).await,
         Action::UnpinRecord(takes) => pins::pin(records, takes, false).await,
         Action::UndoChange(takes) => changes::undo(records, app, takes).await,

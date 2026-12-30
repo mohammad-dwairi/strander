@@ -353,7 +353,7 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: null }
       case 'list_folders':
-      case 'list_announcements':
+      case 'list_pinned_notes':
       case 'list_pins':
       case 'list_reminders':
       case 'list_codebases':
