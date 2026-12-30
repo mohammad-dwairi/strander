@@ -26,40 +26,26 @@ export const partWords: Readonly<Record<PartId, string>> = {
   pins: 'What you pin with the right button on an item.'
 }
 
-/** A third of a row, two thirds, and all of it. */
-export const partSizes = ['small', 'medium', 'large'] as const
-
-export type PartSize = (typeof partSizes)[number]
+/** How much room a part has: a third of a row, half of it, or all. */
+export type PartSize = 'small' | 'medium' | 'large'
 
 export interface PlacedPart {
   readonly id: PartId
   readonly size: PartSize
 }
 
+/** The parts that stand beside each other, from the left. */
+export type Row = readonly PartId[]
+
+/** The most parts of a row, because a fourth would leave none of them enough room. */
+export const MOST_IN_ROW = 3
+
 /** What Home is for. It can be moved there and not taken away. */
 export const alwaysStays = (id: PartId): boolean => id === 'reminders' || id === 'workspaces'
 
-const placed = (parts: readonly (readonly [PartId, PartSize])[]): readonly PlacedPart[] =>
-  parts.map(([id, size]) => ({ id, size }))
+const ofHome: readonly Row[] = [['reminders', 'workspaces'], ['continue'], ['activity', 'pins'], ['projects']]
 
-const ofHome = placed([
-  ['reminders', 'medium'],
-  ['workspaces', 'small'],
-  ['continue', 'large'],
-  ['activity', 'small'],
-  ['pins', 'medium'],
-  ['projects', 'large']
-])
+const ofWorkspace: readonly Row[] = [['projects'], ['needs', 'continue'], ['finished', 'sprints'], ['activity', 'pins']]
 
-const ofWorkspace = placed([
-  ['projects', 'large'],
-  ['needs', 'medium'],
-  ['continue', 'small'],
-  ['finished', 'medium'],
-  ['sprints', 'small'],
-  ['activity', 'small'],
-  ['pins', 'medium']
-])
-
-/** Where everybody starts: all that the page can have, in its order there. */
-export const firstParts = (isHome: boolean) => (isHome ? ofHome : ofWorkspace)
+/** Where everybody starts: all that the page can have, in its rows there. */
+export const firstRows = (isHome: boolean) => (isHome ? ofHome : ofWorkspace)

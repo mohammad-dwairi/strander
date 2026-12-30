@@ -140,9 +140,12 @@ describe('the page of a workspace in the built app', () => {
   it('should keep how the person arranged it, also after a new start, and what is off the page', async () => {
     await arrange()
     await press('Take Activity off this page')
-    await $('main [data-part=projects] [aria-label=Medium]').click()
+    await $("main button[aria-label='Move Projects with the arrow keys']").click()
+    await browser.keys('ArrowDown')
     await picture('workspace-page-arranging')
     await done()
+    // Below them was only what waits for the person, and now they share that row with it.
+    await expect($('main [data-part=needs][data-size=medium]')).toBeDisplayed()
     await expect(part('Activity by day')).not.toExist()
 
     await reload()
@@ -170,7 +173,7 @@ describe('the page of a workspace in the built app', () => {
       .move({ origin: from })
       .down()
       .move({ origin: from, x: 10, y: 10, duration: 100 })
-      .move({ x: Math.round(x) + 20, y: Math.round(y) + 40, duration: 400 })
+      .move({ x: Math.round(x) + 20, y: Math.round(y) + 90, duration: 400 })
       .pause(200)
       .up()
       .perform()
@@ -183,7 +186,7 @@ describe('the page of a workspace in the built app', () => {
   })
 
   it('should lead to a ticket whose day is over', async () => {
-    await $("main ul[aria-label='Needs you']").$('button*=The total is wrong').click()
+    await part('Needs you').$('button*=The total is wrong').click()
 
     await expect($('main')).toHaveText(expect.stringContaining('PAY-4'))
   })

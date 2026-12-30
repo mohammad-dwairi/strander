@@ -1,3 +1,12 @@
 export { keepPageLayout, usePageLayout } from './kept-layout'
-export { moveTo, type PageLayout, putBack, resize, takeOff } from './layout'
-export { alwaysStays, type PartId, partNames, type PartSize, partSizes, partWords, type PlacedPart } from './parts'
+export { moveBy, moveTo, type PageLayout, partsOf, putBack, type Spot, spotOf, type Step, takeOff } from './layout'
+export {
+  alwaysStays,
+  MOST_IN_ROW,
+  type PartId,
+  partNames,
+  type PartSize,
+  partWords,
+  type PlacedPart,
+  type Row
+} from './parts'
