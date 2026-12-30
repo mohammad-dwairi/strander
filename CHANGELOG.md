@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/mohammad-dwairi/strander/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* tell AI apps of the window that the person used last ([#185](https://github.com/mohammad-dwairi/strander/issues/185)) ([e8b52ff](https://github.com/mohammad-dwairi/strander/commit/e8b52ffd4799edf7272cf1dc0dcc092fe1cc72b5))
+
 ## [0.5.0](https://github.com/mohammad-dwairi/strander/compare/v0.4.0...v0.5.0) (2026-12-30)
 
 
