@@ -18,7 +18,8 @@ export {
   useTitles,
   useWriteReview
 } from './queries'
-export { SaidOf, SignOf } from './said'
+export { SaidOf } from './said-of'
+export { SignOf } from './sign-of'
 export { type Moment, talkOf } from './talk'
 export {
   addedWords,
