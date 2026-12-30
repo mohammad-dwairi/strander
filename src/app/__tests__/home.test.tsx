@@ -977,15 +977,13 @@ describe('the notifications', () => {
     expect(screen.queryByRole('menuitem', { name: 'Notifications' })).toBeNull()
   })
 
-  it('should lead to Activity for an AI app that waits', async () => {
-    await show()
-    await user.click(screen.getByRole('button', { name: 'Activity' }))
-    expect(activity()).toBeNull()
-    cleanup()
+  it('should lead to the AI apps for one that waits', async () => {
     news.shows = { is: 'agents' }
 
     await show()
 
-    await waitFor(() => expect(activity()).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'AI apps' }).getAttribute('aria-pressed')).toBe('true')
+    )
   })
 })

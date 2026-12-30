@@ -6,7 +6,7 @@ export const HIDDEN = 'hidden'
 
 export const shownKeyOf = (panel: string) => `shown-${panel}`
 
-export type Panel = 'contents' | 'trackers' | 'code' | 'commit' | 'pull-requests' | 'activity' | 'work'
+export type Panel = 'contents' | 'trackers' | 'code' | 'commit' | 'pull-requests' | 'activity' | 'work' | 'apps'
 
 export const keepPanelShown = (panel: Panel, isShown: boolean) =>
   keepOfWindow(shownKeyOf(panel), isShown ? 'shown' : HIDDEN)

@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react'
+import type { FC } from 'react'
 
 import { useAppearance } from '@components/appearance'
 import { IconButton } from '@components/controls'
@@ -23,8 +23,6 @@ export interface ToolbarProps
   /** Whether the menu of the gear is open, which a key opens too. */
   readonly isSettingsOpen: boolean
   readonly onSettingsOpen: (isOpen: boolean) => void
-  /** The app that is at work. */
-  readonly agents: ReactNode
 }
 
 /** The title bar's controls: the way to Home, the workspace with its open projects, and what holds for the window. */
@@ -41,7 +39,6 @@ export const Toolbar: FC<ToolbarProps> = ({
   onKeymap,
   isSettingsOpen,
   onSettingsOpen,
-  agents,
   ...tray
 }) => {
   const { workspace, isOnPage, project } = tray
@@ -73,7 +70,6 @@ export const Toolbar: FC<ToolbarProps> = ({
         </span>
       )}
       <Tray {...tray} />
-      {agents}
       <IconButton icon="find" isLarge label="Search" keysOf="searchAll" onPress={onSearch} />
       <SettingsMenu
         workspace={workspace}

@@ -4,6 +4,7 @@ import { EditorError } from './editor-error'
 import type { Level } from './kinds'
 import { Opened } from './opened'
 import { Plain } from './plain'
+import type { Marked } from './plugins'
 
 export interface EditorProps {
   /** Names the text to assistive technology. */
@@ -30,8 +31,8 @@ export interface EditorProps {
   readonly startsAt?: { readonly x: number; readonly y: number } | 'end'
   /** Whether it takes the focus once it is there, unless the person writes in another field by then. */
   readonly autoFocus?: boolean
-  /** The letters of the sentences that are marked, as `newSentences` gives them. */
-  readonly marked?: ReadonlySet<string>
+  /** The sentences that are marked, and whose they are. */
+  readonly marked?: Marked
 }
 
 /**

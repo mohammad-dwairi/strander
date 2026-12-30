@@ -98,8 +98,6 @@
   /* What an app does here: whether it works or waits for the person, and what it has just written. */
   --running: #a9b3ff;
   --agent-working: #a9b3ff;
-  --agent-asking: #e8a464;
-  --agent-asking-ground: #2a2627;
   --agent-line: #a9b3ff;
   --agent-ground: #2a2e3e;
 
@@ -318,8 +316,6 @@
 
   --running: #474cc0;
   --agent-working: #474cc0;
-  --agent-asking: #97500f;
-  --agent-asking-ground: #f4ede9;
   --agent-line: #474cc0;
   --agent-ground: #ebebf9;
 

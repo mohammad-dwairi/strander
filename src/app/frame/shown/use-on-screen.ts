@@ -41,7 +41,7 @@ export type OnScreen = ReturnType<typeof useOnScreen>
 
 /** What the page shows by now, on each of its sides, and what the parts of the window have to say of it. */
 export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClose }: OnScreenOptions) => {
-  const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals } = state
+  const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals, asks } = state
   const { projects, project, itemList } = records
   const { codebases, codebase, git } = code
   const trackers = useTrackerSpace({
@@ -64,7 +64,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     projectId: project?.id,
     codebases: codebases.data,
     codebase: git.data ? codebase : undefined,
-    branch: git.data?.branch,
+    state: git.data,
     files: codeFiles,
     now,
     tabs: places.tabs,
@@ -78,6 +78,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
   places.forget((stop) => isGone(stop, records, code, trackers))
   const sides = sidesOf({ places, records, code, trackers, pulls })
   const { used, isOwnHome, detailed } = sides
+  const atRight = panels.atRight(isOwnHome)
   const lines = useChosenLines(codeFiles, used.file && places.itemId)
   const agents = useAgentSpace({
     workspaceId: workspace.id,
@@ -87,8 +88,11 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     open: toldOf(used, codebase?.id, lines),
     day: isOwnHome ? panels.activityDay : undefined,
     onAllDays: () => panels.showDay(undefined),
-    isShown: isOwnHome ? panels.isActivityShown : panels.isWorkShown,
+    isShown: atRight === 'activity',
     onShow: (isShown) => panels.showActivity(isOwnHome, isShown),
+    areAppsShown: atRight === 'apps',
+    onShowApps: panels.showApps,
+    onAccess: () => asks.setDialog('ai-access'),
     onOpen: onOpenElsewhere
   })
   return {
@@ -100,7 +104,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     openId: used.isKnown || agents.viewOf(places.itemId).isOpen ? places.itemId : undefined,
     /** The tab with that id, as far as it is known by now. */
     tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, agents }),
-    areDetailsShown: detailed !== undefined && panels.isDetailsShown && !panels.isWorkShown,
+    areDetailsShown: detailed !== undefined && atRight === 'details',
     /** What nobody can create now. */
     blocked: blockedBy(records)
   }
