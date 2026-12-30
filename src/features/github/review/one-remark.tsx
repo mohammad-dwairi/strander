@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 
 import { Markdown } from '@components/markdown'
 import type { Remark } from '@ipc/types/remark'
@@ -14,6 +14,8 @@ import styles from './talk.module.css'
 interface OneRemarkProps {
   readonly remark: Remark
   readonly now: Date
+  /** Where it can be answered, by what an answer to it names. */
+  readonly answerTo: (comment: number, author: string) => ReactNode
   /** Shows what was changed in a file. Nothing where that is on screen already. */
   readonly onOpenFile?: (path: string) => void
 }
@@ -27,7 +29,7 @@ const decided = {
 } as const
 
 /** Something that somebody said, with what others answered. */
-export const OneRemark: FC<OneRemarkProps> = ({ remark, now, onOpenFile }) => {
+export const OneRemark: FC<OneRemarkProps> = ({ remark, now, answerTo, onOpenFile }) => {
   const { kind, isOwn, author, at, text, path, replies } = remark
   const by = (who: Reply) => (who.isOwn ? 'own' : 'other')
   const when = (at: string) => <time title={exactMoment(at)}>{sentenceMoment(at, now)}</time>
@@ -60,6 +62,7 @@ export const OneRemark: FC<OneRemarkProps> = ({ remark, now, onOpenFile }) => {
         </Saying>
       ))}
       {remark.isCut && <p className={styles.more}>There are more answers on GitHub.</p>}
+      {remark.answersTo !== null && answerTo(remark.answersTo, author)}
     </div>
   )
 }

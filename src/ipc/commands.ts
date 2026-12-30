@@ -15,6 +15,7 @@ import type { AnnouncementChange } from './types/announcement-change'
 import type { AnnouncementDeletion } from './types/announcement-deletion'
 import type { AnnouncementsOfPlace } from './types/announcements-of-place'
 import type { Answer } from './types/answer'
+import type { AnswerToSend } from './types/answer-to-send'
 import type { AttachedFiles } from './types/attached-files'
 import type { Blame } from './types/blame'
 import type { Board } from './types/board'
@@ -192,8 +193,10 @@ export interface Commands {
   unlink_pull_request: { args: PullRequestLink; result: Ticket }
   /** What a pull request of the checked-out branch would say. Nothing is written for it. */
   start_pull_request: { args: StartOfPullRequest; result: PullRequestStart }
-  /** This and `send_review` write to GitHub. It gives the number. */
+  /** This, `send_answer` and `send_review` write to GitHub. It gives the number. */
   create_pull_request: { args: PullRequestToCreate; result: number }
+  /** This one too, below a comment that is there. */
+  send_answer: { args: AnswerToSend; result: null }
   /** It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review }
   write_review_summary: { args: ReviewSummary; result: Review }
@@ -393,6 +396,7 @@ export const commandNames = Object.keys({
   unlink_pull_request: true,
   start_pull_request: true,
   create_pull_request: true,
+  send_answer: true,
   send_review: true,
   write_review_summary: true,
   allow_pull_requests: true,

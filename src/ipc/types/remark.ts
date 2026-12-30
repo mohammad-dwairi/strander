@@ -44,6 +44,10 @@ isResolved: boolean,
  */
 isOutdated: boolean, replies: Array<Reply>, 
 /**
+ * What an answer to it names. Nothing for what is about no file, which GitHub has no answers for.
+ */
+answersTo: number | null, 
+/**
  * Whether it has more answers than are here.
  */
 isCut: boolean, };
