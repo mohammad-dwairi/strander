@@ -18,7 +18,7 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
   const sprint = work.sprintOf(ticket)
   return (
     <>
-      {onOpenTab && <MenuItem icon={<Icon name="open" />} name="Open in a tab" onAction={onOpenTab} />}
+      {onOpenTab && <MenuItem icon={<Icon name="grow" />} name="Open in a tab" onAction={onOpenTab} />}
       {onOpenTab && <MenuLine />}
       {isMoved && (
         <Submenu icon={<Icon name="tracker" />} name="Status">

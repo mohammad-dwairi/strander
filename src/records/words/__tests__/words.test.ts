@@ -2,19 +2,8 @@ import { expect, it } from 'vitest'
 
 import source from '../../../../src-tauri/src/commands/error.rs?raw'
 import { errorWords } from '../error-words'
-import { initialsOf } from '../initials'
 import { momentWords, sentenceMoment } from '../moments'
 import { sizeWords } from '../size-words'
-
-it.each([
-  ['Checkout speed', 'CS'],
-  ['Strander', 'ST'],
-  ['  a “quoted” name', 'AQ'],
-  ['مشروع جديد', 'مج'],
-  ['🚀', '🚀']
-])('should mark %s with %s', (name, initials) => {
-  expect(initialsOf(name)).toBe(initials)
-})
 
 it.each([
   [1, '1 byte'],

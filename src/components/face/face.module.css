@@ -1,0 +1,42 @@
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 18%, var(--bg-panel));
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.face[data-small] {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.face[data-tone='own'] {
+  --tone: var(--accent);
+}
+
+.face[data-tone='indigo'] {
+  --tone: var(--under-way);
+}
+
+.face[data-tone='amber'] {
+  --tone: var(--waiting);
+}
+
+.face[data-tone='purple'] {
+  --tone: var(--canvas-purple);
+}
+
+.face[data-tone='cyan'] {
+  --tone: var(--canvas-cyan);
+}
+
+.face[data-tone='yellow'] {
+  --tone: var(--canvas-yellow);
+}

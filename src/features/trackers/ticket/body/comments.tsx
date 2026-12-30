@@ -2,10 +2,11 @@ import { type FC, useState, useSyncExternalStore } from 'react'
 import { v7 as newId } from 'uuid'
 
 import { Button, Dialog, Icon, MenuItem, MoreMenu } from '@components/controls'
+import { Face } from '@components/face'
 import { Markdown } from '@components/markdown'
 import type { Comment } from '@ipc/types/comment'
 import type { TicketWritings } from '@records/tracker'
-import { momentWords } from '@records/words'
+import { sentenceMoment } from '@records/words'
 import { CommentField } from './comment-field'
 import { Heading } from './heading'
 import styles from './ticket-body.module.css'
@@ -46,17 +47,18 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
   }
   return (
     <section aria-label="Comments">
-      <Heading>Comments</Heading>
+      <Heading note={comments.length > 0 ? String(comments.length) : undefined}>Comments</Heading>
       <ul className={styles.comments}>
         {comments.map((comment) => {
           const isEditing = editing?.id === comment.id
           const isChanged = comment.updatedAt !== comment.createdAt
           return (
-            <li key={comment.id} className={styles.comment}>
-              <header className={styles.when}>
-                <span>
-                  {comment.authorApp && `${comment.authorApp} · `}
-                  {momentWords(comment.createdAt, now)}
+            <li key={comment.id} className={styles.comment} data-own={!comment.authorApp || undefined}>
+              <Face name={comment.authorApp ?? undefined} tone={comment.authorApp ? 'app' : 'own'} />
+              <header className={styles.said}>
+                <span className={styles.who}>{comment.authorApp ?? 'You'}</span>
+                <span className={styles.when}>
+                  {sentenceMoment(comment.createdAt, now)}
                   {isChanged && ', edited'}
                 </span>
                 <MoreMenu>
@@ -82,7 +84,7 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
                   </Button>
                 </CommentField>
               ) : (
-                <div className="selectable">
+                <div className={`selectable ${styles.words}`}>
                   <Markdown text={comment.text} level={3} />
                 </div>
               )}
@@ -90,14 +92,17 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
           )
         })}
       </ul>
-      <CommentField
-        label="Write a comment"
-        text={typed}
-        onChange={(text) => writings.comment(id, text)}
-        onSend={() => void send()}
-      >
-        {typed.trim() && <Button onPress={() => void send()}>Comment</Button>}
-      </CommentField>
+      <div className={styles.comment}>
+        <Face tone="own" />
+        <CommentField
+          label="Write a comment"
+          text={typed}
+          onChange={(text) => writings.comment(id, text)}
+          onSend={() => void send()}
+        >
+          {typed.trim() && <Button onPress={() => void send()}>Comment</Button>}
+        </CommentField>
+      </div>
       {deleted && (
         <Dialog
           title="Delete this comment?"

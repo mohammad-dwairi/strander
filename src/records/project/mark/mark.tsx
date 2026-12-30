@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
+import { initialsOf } from '@components/face'
 import type { Colour } from '@ipc/types/colour'
-import { initialsOf } from '@records/words'
 import styles from './mark.module.css'
 
 export interface MarkProps {

@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { Hint } from '@components/controls'
 import { EpicDot, KindMark, PriorityMark, StateWord } from '@records/tracker'
 import { Due } from './due'
 import { pointsOn, type TicketViewProps } from './ticket-card'
@@ -13,7 +14,9 @@ export const TicketRow: FC<TicketViewProps> = ({ work, ticket, today, isOpen, ha
     <button type="button" {...handlers} className={styles.row} data-open={isOpen || undefined}>
       <KindMark kind={ticket.kind} />
       <span className={styles.key}>{work.keyOf(ticket)}</span>
-      <span className={styles.name}>{ticket.title}</span>
+      <Hint text={ticket.title} className={styles.name}>
+        {ticket.title}
+      </Hint>
       {ticket.priority === 'urgent' && <span className={styles.urgent}>Urgent</span>}
       <Due work={work} ticket={ticket} today={today} />
       {epic && (

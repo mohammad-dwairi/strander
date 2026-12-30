@@ -1,0 +1,33 @@
+/* What rests over the page while the pointer is on something: the name of an icon, or the whole of a text. */
+.name,
+.whole {
+  border-radius: 6px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-strong);
+  font-size: 12px;
+}
+
+.name {
+  display: flex;
+  gap: 8px;
+  padding: 3px 8px;
+}
+
+.whole {
+  box-sizing: border-box;
+  max-width: 250px;
+  padding: 7px 10px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.name[data-placement='bottom'],
+.whole[data-placement='bottom'] {
+  margin-top: 6px;
+}
+
+.name[data-placement='top'],
+.whole[data-placement='top'] {
+  margin-bottom: 6px;
+}
