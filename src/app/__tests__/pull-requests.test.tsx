@@ -198,7 +198,13 @@ const ready: PullRequestStart = {
   is: 'ready',
   branch: 'pay-4-faster',
   into: 'main',
-  commits: 2,
+  commitCount: 2,
+  commits: [
+    { id: HEAD, subject: 'Ask once' },
+    { id: PARTED, subject: 'Test it' }
+  ],
+  head: HEAD,
+  changes: { ...files, base: PARTED },
   title: 'Ask once',
   text: '- Ask once\n- Test it'
 }
@@ -767,7 +773,9 @@ describe('a pull request and the items of trackers', () => {
 })
 
 describe('a new pull request', () => {
-  const dialog = async () => within(await screen.findByRole('dialog'))
+  const page = async () => within(await screen.findByRole('article', { name: 'New pull request' }))
+  const titleIn = (form: Awaited<ReturnType<typeof page>>) =>
+    form.findByRole<HTMLTextAreaElement>('textbox', { name: 'Title' })
   const sent = () =>
     asked.flatMap(([command, args]) => (command === 'create_pull_request' ? [(args as PullRequestToCreate).new] : []))
 
@@ -778,21 +786,23 @@ describe('a new pull request', () => {
     return view
   }
 
-  it('should say what the commits say, and link the item that the branch names', async () => {
+  it('should say what the commits say and what it has, and link the item that the branch names', async () => {
     const { baseElement } = await openForm()
-    const form = await dialog()
+    const form = await page()
     await form.findByText('PAY-4 Pay at once')
-    const title = form.getByRole('textbox', { name: 'Title' })
-    expect((title as HTMLInputElement).value).toBe('Ask once')
+    const title = await titleIn(form)
+    expect(title.value).toBe('Ask once')
+    form.getByText('From your first commit. Write another title if you like.')
+    form.getByText('2 commits, 2 files,')
+    expect(within(form.getByRole('list', { name: 'Commits' })).getAllByRole('listitem')).toHaveLength(2)
     expect((await axe.run(baseElement)).violations).toEqual([])
     expect(sent()).toEqual([])
 
-    await user.click(form.getByRole('radio', { name: /A draft/ }))
     await user.type(title, ' only')
-    await user.click(form.getByRole('button', { name: 'Create draft' }))
+    await user.click(form.getByRole('button', { name: 'Create as draft' }))
 
     await button(/^Close #132/)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'New pull request' })).toBeNull()
     expect(sent()).toEqual([
       {
         branch: 'pay-4-faster',
@@ -805,11 +815,24 @@ describe('a new pull request', () => {
     expect(linked).toMatchObject([{ number: 132 }])
   })
 
+  it('should show what a file changes once it is pressed', async () => {
+    await openForm()
+    const form = await page()
+    const file = await form.findByRole('button', { name: /pay\.ts.*was old\.ts/ })
+    expect(commands()).not.toContain('read_pull_request_file')
+
+    await user.click(file)
+
+    await waitFor(() => expect(commands()).toContain('read_pull_request_file'))
+    const [, args] = asked.find(([command]) => command === 'read_pull_request_file')!
+    expect(args).toMatchObject({ base: PARTED, head: HEAD, path: 'src/pay.ts', pathBefore: 'src/old.ts' })
+  })
+
   it('should keep what was typed for another base and after it was closed, and link nothing when they want none', async () => {
     await openForm()
-    let form = await dialog()
+    let form = await page()
     await user.click(await form.findByRole('button', { name: 'Link no item' }))
-    const title = form.getByRole('textbox', { name: 'Title' })
+    const title = await titleIn(form)
     await user.clear(title)
     await user.click(form.getByRole('button', { name: 'Create pull request' }))
     await form.findByText('Write a title.')
@@ -817,9 +840,9 @@ describe('a new pull request', () => {
     await user.click(form.getByRole('button', { name: 'Merge into main' }))
     await user.click(await screen.findByRole('menuitem', { name: 'next' }))
     await form.findByRole('button', { name: 'Merge into next' })
-    await user.click(form.getByRole('button', { name: 'Cancel' }))
+    await user.click(await button('Close New pull request'))
     await user.click(await button('Create pull request'))
-    form = await dialog()
+    form = await page()
     await form.findByRole('button', { name: 'Merge into next' })
 
     await user.click(form.getByRole('button', { name: 'Create pull request' }))
@@ -837,7 +860,7 @@ describe('a new pull request', () => {
 
     await user.click(await button('Push, then create'))
 
-    await (await dialog()).findByRole('textbox', { name: 'Title' })
+    await titleIn(await page())
     expect(sent()).toEqual([])
   })
 
@@ -850,7 +873,7 @@ describe('a new pull request', () => {
     await user.click(await button('Push, then create'))
 
     await panel().findByText('The push failed')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('article', { name: 'New pull request' })).toBeNull()
   })
 
   it.each<[PullRequestStart, string]>([
@@ -881,7 +904,7 @@ describe('a new pull request', () => {
   it('should say so when nobody knows whether it was created, and what GitHub has by now', async () => {
     failing = { create_pull_request: 'pull-request.unsure' }
     await openForm()
-    const form = await dialog()
+    const form = await page()
     await user.click(await form.findByRole('button', { name: 'Create pull request' }))
     await form.findByText(/does not know whether GitHub created it/)
 
@@ -895,14 +918,12 @@ describe('a new pull request', () => {
   it('should say that it is there when only the link failed', async () => {
     failing = { link_pull_request: 'ticket.not-found' }
     await openForm()
-    const form = await dialog()
+    const form = await page()
     await form.findByText('PAY-4 Pay at once')
     await user.click(form.getByRole('button', { name: 'Create pull request' }))
 
-    const made = await screen.findByRole('dialog', {
-      name: '#132 is on GitHub'
-    })
-    expect(made.textContent).toContain('could not be linked')
+    await form.findByText('#132 is on GitHub')
+    form.getByText(/could not be linked/)
     await user.click(await button('Open #132'))
 
     await button(/^Close #132/)
@@ -915,8 +936,8 @@ describe('a new pull request', () => {
     await user.click(await button('Code'))
     await user.click(await button('Push'))
     await user.click(await button('Create pull request'))
-    await (await dialog()).findByRole('textbox', { name: 'Title' })
-    await user.keyboard('{Escape}')
+    await titleIn(await page())
+    await user.click(await button('Close New pull request'))
     await user.click(await button('Dismiss'))
     expect(screen.queryByRole('button', { name: 'Create pull request' })).toBeNull()
 
@@ -929,7 +950,7 @@ describe('a new pull request', () => {
     await user.click(await button('Push'))
     await user.click(await button(/^Branch /))
     await screen.findByRole('menuitem', { name: 'Fetch' })
-    expect(screen.queryByRole('menuitem', { name: 'Create pull request…' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Create pull request' })).toBeNull()
     expect(commands()).not.toContain('start_pull_request')
   })
 })

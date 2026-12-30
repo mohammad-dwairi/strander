@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub(super) use answer::line;
+pub(super) use files::{ChangedFile, FILES};
 pub use files::{FileOfPullRequest, Hunk, PullRequestFiles};
 pub use listing::{PullRequest, PullRequestState, PullRequests};
 pub use reading::{Check, CommitOfPullRequest, PullRequestRead, Remark, RemarkKind, Reply};

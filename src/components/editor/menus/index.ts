@@ -1,4 +1,5 @@
 export { BlockHandle } from './block'
+export { FieldTools } from './field-tools'
 export { FormatBar } from './format-bar'
 export { SlashMenu } from './slash-menu'
 export { TableMenu } from './table-menu'

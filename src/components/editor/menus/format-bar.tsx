@@ -16,7 +16,7 @@ import { Address } from './address'
 import { Bar } from './bar'
 import { TurnMenu } from './turn-menu'
 
-const formats = [
+export const formats = [
   { mark: 'strong', name: 'Bold', icon: 'bold', action: 'bold' },
   { mark: 'emphasis', name: 'Italic', icon: 'italic', action: 'italic' },
   {
@@ -37,17 +37,26 @@ export interface FormatBarProps {
   readonly view: EditorView
   readonly state: EditorState
   readonly level: Level
+  /** Whether the address of a link is asked for. */
+  readonly isLinking: boolean
+  readonly onLinking: (isLinking: boolean) => void
+  /** Whether it stays away but for that address, because the tools are in sight elsewhere. */
+  readonly isQuiet?: boolean
+}
+
+/** The link that is selected or has the cursor, and whether words are selected. Neither is there in code. */
+const wordsIn = (state: EditorState) => {
+  const { selection } = state
+  const isText = selection instanceof TextSelection && !selection.$from.parent.type.spec.code
+  return { link: isText ? linkAt(state) : undefined, hasWords: isText && !selection.empty }
 }
 
 /** What can be done with the words that are selected, above them. The keys of a link open its address at once. */
-export const FormatBar: FC<FormatBarProps> = ({ view, state, level }) => {
-  const [isLinking, setLinking] = useState(false)
-  const isPressed = useSelecting(view, () => setLinking(true))
+export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, onLinking, isQuiet }) => {
+  const isPressed = useSelecting(view, () => onLinking(true))
   const [isTurning, setTurning] = useState(false)
   const { selection } = state
-  const isText = selection instanceof TextSelection && !selection.$from.parent.type.spec.code
-  const link = isText ? linkAt(state) : undefined
-  const hasWords = isText && !selection.empty
+  const { link, hasWords } = wordsIn(state)
 
   const run = (command: Command) => {
     command(view.state, view.dispatch)
@@ -61,7 +70,7 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level }) => {
         <Address
           href={link?.href ?? ''}
           onDone={(href) => {
-            setLinking(false)
+            onLinking(false)
             if (href !== undefined) {
               run(setLink(href))
             } else {
@@ -73,7 +82,8 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level }) => {
     )
   }
   // While the pointer still selects, a bar would be in its way. Its own menu has the focus while it is open.
-  if (!hasWords || isPressed || !(hasFocus(state) || isTurning)) {
+  const isInUse = hasWords && !isPressed && (hasFocus(state) || isTurning)
+  if (isQuiet || !isInUse) {
     return null
   }
   return (
@@ -97,7 +107,7 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level }) => {
         aria-label="Link"
         preventFocusOnPress
         isSelected={link !== undefined}
-        onChange={() => (liveIn(state) ? void chooseLink(view) : setLinking(true))}
+        onChange={() => (liveIn(state) ? void chooseLink(view) : onLinking(true))}
         className={styles.format}
       >
         <Icon name="link" />

@@ -8,16 +8,21 @@ use super::proposal::{said, template};
 use crate::code::git::{BranchName, Repository};
 use crate::code::github::GitHub;
 use crate::code::github::GitHubError;
+use crate::code::github::failure::unknown;
+use crate::code::github::pull_requests::{ChangedFile, FILES, PullRequestFiles, line};
 use crate::code::github::repository::allowed;
-use crate::foundation::values::GitHubRepository;
+use crate::foundation::values::{CommitId, GitHubRepository};
 use crate::records::Codebase;
 
 /// How many commits GitHub gives at once, which are the most that a text names.
 pub(super) const MOST_COMMITS: usize = 100;
 
+/// How many files GitHub names at most between two branches.
+const MOST_FILES: usize = 300;
+
 /// What stands in the way of a pull request from the branch that is checked out, or what it would say.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "is", rename_all = "camelCase")]
+#[serde(tag = "is", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export)]
 pub enum PullRequestStart {
     /// A commit is checked out and no branch.
@@ -40,11 +45,28 @@ pub enum PullRequestStart {
         branch: String,
         /// The branch that it would be merged into.
         into: String,
-        commits: u32,
+        /// How many commits it would have, of which GitHub names the first hundred.
+        commit_count: u32,
+        /// The oldest first.
+        commits: Vec<CommitToMerge>,
+        /// The last commit of the branch, as GitHub has it.
+        #[ts(type = "string")]
+        head: CommitId,
+        changes: PullRequestFiles,
         /// Taken from the commits, for the person to change.
         title: String,
         text: String,
     },
+}
+
+/// A commit that a pull request would have.
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CommitToMerge {
+    #[ts(type = "string")]
+    pub id: CommitId,
+    pub subject: String,
 }
 
 /// Looks at what a pull request of the branch that is checked out would be: into `into`, or into the main branch of the
@@ -78,10 +100,15 @@ pub async fn start(
     if let Some(number) = github.open_of(&to, &head).await? {
         return Ok(PullRequestStart::Open { number });
     }
-    if state.upstream.is_none() || state.ahead > 0 || !github.has(&head).await? {
+    let is_pushed = state.upstream.is_some() && state.ahead == 0;
+    let pushed = match is_pushed {
+        true => github.last_commit(&head).await?,
+        false => None,
+    };
+    let Some(last) = pushed else {
         let commits = repository.commits_only_here().await?;
         return Ok(PullRequestStart::NotPushed { branch, commits });
-    }
+    };
     let new = github.new_commits(&to, &into, &head).await?;
     if new.count == 0 {
         return Ok(PullRequestStart::NothingNew { branch, into });
@@ -90,7 +117,10 @@ pub async fn start(
     Ok(PullRequestStart::Ready {
         branch,
         into,
-        commits: new.count,
+        commit_count: new.count,
+        commits: new.list(),
+        head: last,
+        changes: new.changes()?,
         title,
         text,
     })
@@ -110,7 +140,46 @@ struct Named {
 #[derive(Deserialize)]
 pub(super) struct NewCommits {
     pub(super) count: u32,
-    pub(super) messages: Vec<String>,
+    pub(super) commits: Vec<NewCommit>,
+    /// Where the two branches parted.
+    pub(super) base: String,
+    pub(super) files: Vec<ChangedFile>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct NewCommit {
+    pub(super) sha: String,
+    pub(super) message: String,
+    /// What a merge says is of no pull request.
+    pub(super) is_merge: bool,
+}
+
+impl NewCommits {
+    fn list(&self) -> Vec<CommitToMerge> {
+        (self.commits.iter())
+            .filter_map(|NewCommit { sha, message, .. }| {
+                Some(CommitToMerge {
+                    id: CommitId::parse(sha)?,
+                    subject: line(message.trim().lines().next().unwrap_or_default()),
+                })
+            })
+            .collect()
+    }
+
+    fn changes(self) -> Result<PullRequestFiles, GitHubError> {
+        Ok(PullRequestFiles {
+            base: CommitId::parse(&self.base).ok_or_else(unknown)?,
+            is_cut: self.files.len() >= MOST_FILES,
+            files: (self.files.into_iter())
+                .filter_map(ChangedFile::read)
+                .collect(),
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct LastCommit {
+    sha: String,
 }
 
 impl GitHub {
@@ -133,13 +202,13 @@ impl GitHub {
         Ok(all.first().map(|one| one.number))
     }
 
-    /// Whether a branch is on GitHub.
-    async fn has(&self, head: &Head) -> Result<bool, GitHubError> {
+    /// The last commit of a branch on GitHub, or nothing when it is not there.
+    async fn last_commit(&self, head: &Head) -> Result<Option<CommitId>, GitHubError> {
         let branch = escaped(&head.branch);
         let path = format!("repos/{}/git/ref/heads/{branch}", head.repository);
-        match self.get(&path, "{name: .ref}").await {
-            Ok(Named { .. }) => Ok(true),
-            Err(GitHubError::NotShown) => Ok(false),
+        match self.get(&path, "{sha: .object.sha}").await {
+            Ok(LastCommit { sha }) => CommitId::parse(&sha).map(Some).ok_or_else(unknown),
+            Err(GitHubError::NotShown) => Ok(None),
             Err(error) => Err(error),
         }
     }
@@ -158,9 +227,12 @@ impl GitHub {
         };
         let (into, head) = (escaped(into), escaped(&head));
         let path = format!("repos/{to}/compare/{into}...{head}?per_page={MOST_COMMITS}");
-        // What a merge says is of no pull request.
-        let filter = "{count: .total_commits, messages: [.commits[] | select(.parents | length < 2) | .commit.message]}";
-        self.get(&path, filter).await
+        let filter = format!(
+            "{{count: .total_commits, base: .merge_base_commit.sha, \
+            commits: [.commits[] | {{sha, message: .commit.message, is_merge: (.parents | length > 1)}}], \
+            files: ((.files // []) | {FILES})}}"
+        );
+        self.get(&path, &filter).await
     }
 }
 

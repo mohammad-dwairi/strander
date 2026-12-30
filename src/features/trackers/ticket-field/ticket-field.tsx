@@ -47,42 +47,40 @@ export const TicketField: FC<TicketFieldProps> = ({ tickets, chosen, onChange })
     return null
   }
   return (
-    <div className={styles.field}>
-      <span className={styles.label}>Item of a tracker</span>
-      <div className={styles.row}>
-        {row && (
-          <>
-            <KindMark kind={row.kind} />
-            <span className={styles.name}>{row.name}</span>
-          </>
-        )}
-        <FindMenu
-          label="Item of a tracker"
-          placement="bottom start"
-          trigger={
-            <Button kind="quiet" aria-label={row && 'Link another item'}>
-              {row ? 'Change' : 'Link an item of a tracker'}
-            </Button>
-          }
-          rows={rows.map(({ id, name, kind }) => ({
-            id,
-            name,
-            icon: <KindMark kind={kind} />,
-            isCurrent: id === row?.id
-          }))}
-          onPick={(ticketId) => {
-            const picked = rows.find(({ id }) => id === ticketId)
-            if (picked) {
-              onChange({ trackerId: picked.trackerId, ticketId })
-            }
-          }}
-        />
-        {row && (
-          <Button kind="quiet" aria-label="Link no item" onPress={() => onChange(null)}>
-            Remove
+    <div className={styles.row}>
+      {row && (
+        <>
+          <KindMark kind={row.kind} />
+          <span className={styles.name}>{row.name}</span>
+          <span className={styles.when}>Linked to it when it is created</span>
+        </>
+      )}
+      <FindMenu
+        label="Item of a tracker"
+        placement="bottom start"
+        trigger={
+          <Button kind="quiet" aria-label={row && 'Link another item'}>
+            {row ? 'Change' : 'Link an item of a tracker'}
           </Button>
-        )}
-      </div>
+        }
+        rows={rows.map(({ id, name, kind }) => ({
+          id,
+          name,
+          icon: <KindMark kind={kind} />,
+          isCurrent: id === row?.id
+        }))}
+        onPick={(ticketId) => {
+          const picked = rows.find(({ id }) => id === ticketId)
+          if (picked) {
+            onChange({ trackerId: picked.trackerId, ticketId })
+          }
+        }}
+      />
+      {row && (
+        <Button kind="quiet" aria-label="Link no item" onPress={() => onChange(null)}>
+          Remove
+        </Button>
+      )}
     </div>
   )
 }

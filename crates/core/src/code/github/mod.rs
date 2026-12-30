@@ -17,7 +17,7 @@ mod review;
 
 use std::path::PathBuf;
 
-pub use creating::{CreateError, NewPullRequest, PullRequestStart, create, start};
+pub use creating::{CommitToMerge, CreateError, NewPullRequest, PullRequestStart, create, start};
 pub use failure::GitHubError;
 pub use pull_requests::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, Label, PullRequest,

@@ -870,6 +870,17 @@ fn branch(name: &str) -> BranchName {
     serde_json::from_value(json!(name)).unwrap()
 }
 
+/// What GitHub says of the commits of a branch that another one has not, by what each says and whether it is a merge.
+fn compared(commits: &[(&str, bool)]) -> Value {
+    let all: Vec<_> = (commits.iter())
+        .map(|(message, is_merge)| json!({"sha": BASE, "message": message, "is_merge": is_merge}))
+        .collect();
+    json!({"count": all.len(), "base": BASE, "commits": all, "files": [{
+        "filename": "x", "status": "added", "previous_filename": null, "additions": 2, "deletions": 0,
+        "hunks": [[0, 0, 1, 2]],
+    }]})
+}
+
 #[tokio::test]
 async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say() {
     let work = Work::new().await;
@@ -896,10 +907,14 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
     let fake = Fake::new();
     fake.answers(0, &json!({"name": "main"}));
     fake.answers(1, &json!([]));
-    fake.answers(2, &json!({"name": "refs/heads/faster/a#b"}));
+    fake.answers(2, &json!({"sha": HEAD}));
     fake.answers(
         3,
-        &json!({"count": 2, "messages": ["Ask once\n\nWhy", "Test it"]}),
+        &compared(&[
+            ("Ask once\n\nWhy", false),
+            ("Test it", false),
+            ("Merge main", true),
+        ]),
     );
     let ready = work.start(&fake, None).await;
     let text = ready["text"].as_str().unwrap().replace('\r', "");
@@ -909,13 +924,27 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
             &ready["is"],
             &ready["into"],
             &ready["title"],
-            &ready["commits"]
+            &ready["commitCount"]
         ),
         (
             &json!("ready"),
             &json!("main"),
             &json!("Ask once"),
-            &json!(2)
+            &json!(3)
+        )
+    );
+    assert_eq!(
+        ready["commits"][2],
+        json!({"id": BASE, "subject": "Merge main"})
+    );
+    assert_eq!(
+        (&ready["head"], &ready["changes"]),
+        (
+            &json!(HEAD),
+            &json!({"base": BASE, "isCut": false, "files": [{
+                "path": "x", "pathBefore": null, "kind": "added", "additions": 2, "deletions": 0,
+                "hunks": [{"before": 0, "beforeCount": 0, "after": 1, "afterCount": 2}],
+            }]})
         )
     );
     let asked = |number: usize| {
@@ -937,8 +966,8 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
     // Into a branch that the person chose, which is not looked up.
     let fake = Fake::new();
     fake.answers(0, &json!([]));
-    fake.answers(1, &json!({"name": "x"}));
-    fake.answers(2, &json!({"count": 0, "messages": []}));
+    fake.answers(1, &json!({"sha": HEAD}));
+    fake.answers(2, &compared(&[]));
     assert_eq!(
         work.start(&fake, Some("next")).await,
         json!({"is": "nothingNew", "branch": faster, "into": "next"})
@@ -982,8 +1011,8 @@ async fn should_look_for_the_branch_of_a_fork_there() {
     let fake = Fake::new();
     fake.answers(0, &json!({"name": "main"}));
     fake.answers(1, &json!([]));
-    fake.answers(2, &json!({"name": "x"}));
-    fake.answers(3, &json!({"count": 1, "messages": ["Ask once"]}));
+    fake.answers(2, &json!({"sha": HEAD}));
+    fake.answers(3, &compared(&[("Ask once", false)]));
     fake.answers(4, &json!({"number": 13}));
 
     // The main branch of a fork is another one than that of the repository.

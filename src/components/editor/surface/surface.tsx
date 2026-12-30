@@ -1,23 +1,22 @@
 import type { Command } from 'prosemirror-state'
-import { type FC, type MouseEvent, use, useEffect } from 'react'
+import { type FC, type MouseEvent, use, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { LiveContext } from '@components/links'
-import { linkAlone, showAs } from '../commands'
 import styles from '../editor.module.css'
-import { chooseLink, LinkMenu, openLink } from '../links'
-import { BlockHandle, FormatBar, SlashMenu, TableMenu } from '../menus'
+import { FieldTools } from '../menus'
 import { mark, writeBelow } from '../plugins'
-import { Start } from '../start'
 import { Drawn } from './drawn'
 import type { SurfaceProps } from './surface-props'
+import { TextMenus } from './text-menus'
 import { useLinkOptions } from './use-link-options'
 import { useLinked } from './use-linked'
 import { useView } from './use-view'
 
 /** The text itself, with the menus that belong to it. */
 export const Surface: FC<SurfaceProps> = (props) => {
-  const { level, maxLength, hasScreens = false, isPage = false, isInCard = false, hasTemplates = false, marked } = props
+  const { label, level, maxLength, isPage = false, isInCard = false, isField = false, marked } = props
+  const [isLinking, setLinking] = useState(false)
   const live = use(LiveContext)
   const hasLive = live !== undefined
   const { mount, view, state, isFull, drawings } = useView(props, hasLive)
@@ -54,32 +53,23 @@ export const Surface: FC<SurfaceProps> = (props) => {
     <div
       className={styles.surface}
       data-page={isPage || undefined}
-      data-in-card={isInCard || undefined}
+      data-in-card={isInCard || isField || undefined}
       onMouseDown={onMouseDown}
       onClick={options.onClick}
       onKeyDown={options.onKeyDown}
     >
-      <div ref={mount} />
+      {isField && <FieldTools label={label} view={view} state={state} run={run} onLink={() => setLinking(true)} />}
+      <div ref={mount} className={isField ? styles.box : undefined} />
       {view && (
-        <>
-          {hasTemplates && <Start view={view} state={state} hasLive={hasLive} run={run} />}
-          {!isInCard && <BlockHandle view={view} state={state} level={level} />}
-          <SlashMenu view={view} state={state} offer={{ level, hasScreens, hasLive }} />
-          <TableMenu view={view} state={state} />
-          <FormatBar view={view} state={state} level={level} />
-          {options.asked && (
-            <LinkMenu
-              at={options.asked.at}
-              href={options.asked.link.href}
-              words={state.doc.textBetween(options.asked.link.from, options.asked.link.to)}
-              isInText={!linkAlone(state)}
-              onOpen={openLink(state) ? () => run(openLink) : undefined}
-              onShow={showAs('whole')(state) ? (form) => form !== 'link' && run(showAs(form)) : undefined}
-              onReplace={() => void chooseLink(view)}
-              onClose={options.close}
-            />
-          )}
-        </>
+        <TextMenus
+          {...props}
+          view={view}
+          state={state}
+          options={options}
+          isLinking={isLinking}
+          onLinking={setLinking}
+          run={run}
+        />
       )}
       {isFull && (
         <p role="status" className={styles.full}>

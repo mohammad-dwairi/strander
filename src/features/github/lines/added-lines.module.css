@@ -1,0 +1,14 @@
+.lines {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.lines:not([data-plain]) > [data-change='added'] {
+  color: var(--text-added);
+}
+
+.lines:not([data-plain]) > [data-change='removed'] {
+  color: var(--text-removed);
+}

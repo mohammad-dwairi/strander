@@ -1,64 +1,73 @@
 import type { FC } from 'react'
-import { Label, RadioGroup } from 'react-aria-components'
 
-import { TextArea, TextField } from '@components/controls'
+import { WritingField } from '@components/controls'
+import { Editor } from '@components/editor'
 import { TicketField, type TicketRef, type useTicketRows } from '@features/trackers'
-import styles from '../github.module.css'
-import { Choice } from './choice'
-
-/** The longest title and text that GitHub takes, with some room. */
-const LONGEST_TITLE = 256
-
-const LONGEST_TEXT = 60_000
-
-/** What the person chose or typed for a pull request. What is not here is Strander's proposal. */
-export interface PullRequestDraft {
-  readonly into?: string
-  readonly title?: string
-  readonly text?: string
-  readonly isDraft?: boolean
-  /** Null when they want none. */
-  readonly ticket?: TicketRef | null
-}
+import { LONGEST_TEXT, LONGEST_TITLE, type PullRequestDraft } from './draft'
+import styles from './new-pull-request.module.css'
 
 export interface PullRequestFormProps {
   readonly title: string
+  /** Whether the person wrote it, and no commit. */
+  readonly isOwnTitle: boolean
+  readonly commitCount: number
+  /** Whether they wanted to create it without one. */
+  readonly isUntitled: boolean
   readonly text: string
-  readonly isDraft: boolean
   readonly tickets: ReturnType<typeof useTicketRows>
   readonly ticket?: TicketRef
   readonly onChange: (change: PullRequestDraft) => void
 }
 
-/** What a new pull request says, and what it is created as. */
-export const PullRequestForm: FC<PullRequestFormProps> = ({ title, text, isDraft, tickets, ticket, onChange }) => (
+/** What a new pull request says, written where it is read. */
+export const PullRequestForm: FC<PullRequestFormProps> = ({
+  title,
+  isOwnTitle,
+  commitCount,
+  isUntitled,
+  text,
+  tickets,
+  ticket,
+  onChange
+}) => (
   <>
-    <TextField
-      label="Title"
-      value={title}
-      onChange={(title) => onChange({ title })}
-      validate={(title) => (title.trim() ? null : 'Write a title.')}
-      maxLength={LONGEST_TITLE}
-      autoFocus
-    />
-    <TextArea
-      label="Description"
-      help="It is Markdown, as in a comment on GitHub."
-      value={text}
-      onChange={(text) => onChange({ text })}
-      maxLength={LONGEST_TEXT}
-      rows={8}
-    />
+    <div>
+      <div className={styles.title}>
+        <WritingField
+          label="Title"
+          isLine
+          value={title}
+          onChange={(title) => onChange({ title })}
+          maxLength={LONGEST_TITLE}
+          placeholder="Title"
+          autoFocus
+        />
+      </div>
+      {isUntitled ? (
+        <p role="alert" className={styles.missing}>
+          Write a title.
+        </p>
+      ) : (
+        !isOwnTitle &&
+        title && (
+          <p className={styles.from}>
+            {`From your ${commitCount === 1 ? '' : 'first '}commit. Write another title if you like.`}
+          </p>
+        )
+      )}
+    </div>
+    <div>
+      <Editor
+        label="Description"
+        text={text}
+        onChange={(text) => onChange({ text })}
+        level={3}
+        placeholder="Say what it changes, and why"
+        maxLength={LONGEST_TEXT}
+        isField
+      />
+      <p className={styles.from}>Everybody who can see the repository can read it there.</p>
+    </div>
     <TicketField tickets={tickets} chosen={ticket} onChange={(ticket) => onChange({ ticket })} />
-    <RadioGroup
-      value={isDraft ? 'draft' : 'ready'}
-      onChange={(value) => onChange({ isDraft: value === 'draft' })}
-      className={styles.verdicts}
-    >
-      <Label className={styles.label}>Create it as</Label>
-      <Choice value="ready" name="Ready for review" about="GitHub asks the people who review here." />
-      <Choice value="draft" name="A draft" about="Others see it, and nobody is asked yet." />
-    </RadioGroup>
-    <p className={styles.small}>Everybody who can see the repository can read it there.</p>
   </>
 )

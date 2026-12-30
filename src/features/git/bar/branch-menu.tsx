@@ -62,7 +62,7 @@ export const BranchMenu: FC<BranchMenuProps> = ({ codebase, current, name, tasks
       {onCreatePull && (
         <MenuItem
           icon={<Icon name="pull-request" />}
-          name="Create pull request…"
+          name="Create pull request"
           isDisabled={isBusy}
           onAction={onCreatePull}
         />

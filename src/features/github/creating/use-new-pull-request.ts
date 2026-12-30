@@ -1,8 +1,11 @@
 import { useTicketRows } from '@features/trackers'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { NewPullRequest } from '@ipc/types/new-pull-request'
 import { useCreatePullRequest, usePullRequestStart } from '@records/pull-request'
 import { useLinkPullRequest } from '@records/tracker'
-import type { PullRequestDraft } from './pull-request-form'
+import type { PullRequestDraft } from './draft'
+
+const sentAs = (sent?: NewPullRequest) => (sent?.isDraft ? ('draft' as const) : ('ready' as const))
 
 /** A pull request that is not there yet: what Strander proposes, with what the person changed of it. */
 export const useNewPullRequest = (
@@ -24,7 +27,7 @@ export const useNewPullRequest = (
   const change = (change: PullRequestDraft) => onDraft({ ...draft, ...change })
 
   /** Creates it, links it to its item, and gives its number. */
-  const submit = async () => {
+  const submit = async (isDraft: boolean) => {
     if (!said) {
       return undefined
     }
@@ -33,7 +36,7 @@ export const useNewPullRequest = (
       into: said.into,
       title: title.trim(),
       text: text.trim(),
-      isDraft: draft.isDraft ?? false
+      isDraft
     })
     // It is not proposed again.
     onDraft({})
@@ -54,7 +57,8 @@ export const useNewPullRequest = (
     submit,
     /** The number that it got, once it is there. */
     made: create.data?.number,
-    isSending: create.isPending || link.isPending,
+    /** What is on its way: a draft, or one that is ready. */
+    sending: create.isPending || link.isPending ? sentAs(create.variables) : undefined,
     // Once it is there, nothing is left of the doubt.
     error: is?.is === 'open' ? null : create.error,
     linkError: link.error

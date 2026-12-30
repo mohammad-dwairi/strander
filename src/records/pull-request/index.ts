@@ -1,5 +1,13 @@
 export { askedOf, type LinkedPulls, linkedPulls } from './linked'
-export { firstView, type OpenComment, pullRequestTabAt, pullRequestTabId, type PullRequestView } from './places'
+export {
+  firstView,
+  newPullRequestTabAt,
+  newPullRequestTabId,
+  type OpenComment,
+  pullRequestTabAt,
+  pullRequestTabId,
+  type PullRequestView
+} from './places'
 export {
   useAllowPullRequests,
   useBranchNow,

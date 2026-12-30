@@ -17,7 +17,7 @@ use crate::foundation::values::{Line, Text};
 use crate::records::Codebase;
 use head::Head;
 use start::Numbered;
-pub use start::{PullRequestStart, start};
+pub use start::{CommitToMerge, PullRequestStart, start};
 
 /// The longest title that GitHub takes.
 const LONGEST_TITLE: usize = 256;

@@ -11,6 +11,14 @@ const TAB = /^pull-request:([^:]+):(\d+)$/
 /** The id of the tab of a pull request. No item has it, because theirs are UUIDs. */
 export const pullRequestTabId = ({ codebaseId, number }: PullRequestPlace) => `pull-request:${codebaseId}:${number}`
 
+const NEW_TAB = /^pull-request:([^:]+):new$/
+
+/** The id of the tab in which the person writes a new one, of which a codebase has one at a time. */
+export const newPullRequestTabId = (codebaseId: string) => `pull-request:${codebaseId}:new`
+
+/** The codebase whose new pull request has the tab with that id, or nothing for a tab of anything else. */
+export const newPullRequestTabAt = (id?: string) => (id ? NEW_TAB.exec(id)?.[1] : undefined)
+
 /** The pull request whose tab has that id, or nothing for a tab of anything else. */
 export const pullRequestTabAt = (id?: string): PullRequestPlace | undefined => {
   const [, codebaseId, number] = (id && TAB.exec(id)) || []

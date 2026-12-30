@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use super::start::{MOST_COMMITS, NewCommits};
+use super::start::{MOST_COMMITS, NewCommit, NewCommits};
 use super::{LONGEST_TEXT, LONGEST_TITLE};
 use crate::code::files::Code;
 use crate::code::github::pull_requests::line;
@@ -18,8 +18,9 @@ const TEMPLATES: [&str; 6] = [
 
 /// What a pull request would say: as its commit does, or with a line for each one when there are several.
 pub(super) fn said(new: &NewCommits, template: Option<&str>) -> (String, String) {
-    let parts: Vec<_> = (new.messages.iter())
-        .map(|message| {
+    let parts: Vec<_> = (new.commits.iter())
+        .filter(|commit| !commit.is_merge)
+        .map(|NewCommit { message, .. }| {
             let (first, rest) = message.trim().split_once('\n').unwrap_or((message, ""));
             (line(first.trim()), rest.trim())
         })
@@ -81,7 +82,15 @@ mod tests {
     fn commits(messages: &[&str]) -> NewCommits {
         NewCommits {
             count: messages.len().try_into().unwrap(),
-            messages: messages.iter().map(|one| (*one).to_owned()).collect(),
+            commits: (messages.iter())
+                .map(|one| NewCommit {
+                    sha: String::new(),
+                    message: (*one).to_owned(),
+                    is_merge: one.starts_with("Merge "),
+                })
+                .collect(),
+            base: String::new(),
+            files: Vec::new(),
         }
     }
 
@@ -99,7 +108,10 @@ mod tests {
             )
         );
         // All of them are merges.
-        assert_eq!(said(&commits(&[]), None), (String::new(), String::new()));
+        assert_eq!(
+            said(&commits(&["Merge x"]), None),
+            (String::new(), String::new())
+        );
     }
 
     #[test]

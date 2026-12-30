@@ -103,6 +103,7 @@ const notesOf = ({
   }
   return {
     all: [...all.values()],
+    written: writing.filter(({ spot }) => isHere(spot)).map(({ spot: { side, from, to } }) => ({ side, from, to })),
     takes: (side, line) =>
       state === 'open' &&
       hunks.some((hunk) => {

@@ -3,7 +3,7 @@ import type { Stop } from '@app/places'
 import type { TrackerSpace } from '@app/spaces'
 import { changeTabAt } from '@records/activity'
 import { codeTabAt } from '@records/codebase'
-import { pullRequestTabAt } from '@records/pull-request'
+import { newPullRequestTabAt, pullRequestTabAt } from '@records/pull-request'
 import { trackerTabAt } from '@records/tracker'
 import type { OpenCode, OpenRecords } from '../state'
 
@@ -18,10 +18,10 @@ const isTabGone = (itemId: string, { data }: OpenRecords['own'], code: OpenCode,
   if (trackerTabAt(itemId)) {
     return trackers.isGone(itemId)
   }
-  const pull = pullRequestTabAt(itemId)
-  const codebaseId = pull?.codebaseId ?? codeTabAt(itemId)?.codebaseId
+  const ofPull = pullRequestTabAt(itemId)?.codebaseId ?? newPullRequestTabAt(itemId)
+  const codebaseId = ofPull ?? codeTabAt(itemId)?.codebaseId
   if (codebaseId) {
-    return isCodebaseGone(code, codebaseId, pull !== undefined)
+    return isCodebaseGone(code, codebaseId, ofPull !== undefined)
   }
   return data !== undefined && !data.some(({ id }) => id === itemId)
 }

@@ -71,6 +71,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     openId: places.itemId,
     onOpen,
     onClose,
+    onTurn: (from, to) => places.renameItems((id) => (id === from ? to : id)),
     onTerminal: () => terminals.show(),
     linkedTo: trackers.linkedToPull
   })

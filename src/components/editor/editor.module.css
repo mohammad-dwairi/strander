@@ -473,6 +473,10 @@
   color: var(--text-muted);
 }
 
+.format[data-disabled] {
+  opacity: 0.4;
+}
+
 .format[data-hovered] {
   background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }
@@ -579,4 +583,41 @@
   padding: 2px 0;
   border-radius: 3px;
   background: var(--agent-ground);
+}
+
+/* The label of a field, with its tools at the end of the same line. */
+.tools {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.tools > :first-child {
+  flex: 1;
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+.tools > .format {
+  width: 26px;
+  height: 26px;
+}
+
+.box {
+  box-sizing: border-box;
+  min-height: 150px;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: var(--bg-field);
+  box-shadow: inset 0 0 0 1px var(--line-field);
+  cursor: text;
+}
+
+.box:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* A press anywhere in the field goes to its text. */
+.box > * {
+  min-height: 122px;
 }
