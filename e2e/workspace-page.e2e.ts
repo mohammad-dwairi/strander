@@ -186,7 +186,7 @@ describe('the page of a workspace in the built app', () => {
   })
 
   it('should lead to a ticket whose day is over', async () => {
-    await $("main ul[aria-label='Needs you']").$('button*=The total is wrong').click()
+    await part('Needs you').$('button*=The total is wrong').click()
 
     await expect($('main')).toHaveText(expect.stringContaining('PAY-4'))
   })
