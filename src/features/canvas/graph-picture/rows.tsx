@@ -20,7 +20,7 @@ export const Rows: FC<RowsProps> = ({ node }) => {
   const tops = parts.map((_, index) => parts.slice(0, index).reduce((top, rows) => top + rows.length * LINE + 15, head))
   return (
     <>
-      <path className={styles.title} d={`M0,${head}V6a6,6 0 0 1 6,-6H${width - 6}a6,6 0 0 1 6,6V${head}Z`} />
+      <path className={styles.title} d={`M0,${head}V9a9,9 0 0 1 9,-9H${width - 9}a9,9 0 0 1 9,9V${head}Z`} />
       {stereotype && <Words lines={[cut(`«${stereotype}»`, room)]} x={width / 2} y={8 + BASE} />}
       <g className={styles.name}>
         <Words lines={[cut(name, room)]} x={width / 2} y={8 + (stereotype ? LINE : 0) + BASE} />

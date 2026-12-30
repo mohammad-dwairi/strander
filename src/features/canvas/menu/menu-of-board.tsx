@@ -9,7 +9,7 @@ export const MenuOfBoard: FC<BoardMenuProps> = ({ at, spot, on, onClose }) => (
   <ContextMenu label="Board" at={at} onClose={onClose}>
     <AddItems spot={spot} on={on} />
     <MenuItem icon={<Icon name="group" />} name="Add a group" onAction={() => on.onNewGroup(spot)} />
-    <MenuItem icon={<Icon name="card" />} name="Diagram from text…" onAction={on.onDescribe} />
+    <MenuItem icon={<Icon name="card" />} name="Diagram from text" onAction={on.onDescribe} />
     <MenuLine />
     <MenuItem
       icon={<Icon name="undo" />}

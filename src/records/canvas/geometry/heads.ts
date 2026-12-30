@@ -22,7 +22,7 @@ export const headsAt = (place: EndAt): readonly Head[] => {
     case 'arrow':
       return [
         {
-          path: `M${to(0, 0)} L${to(9, 4.5)} L${to(9, -4.5)} Z`,
+          path: `M${to(0, 0)} L${to(10, 5)} L${to(10, -5)} Z`,
           look: 'full'
         }
       ]

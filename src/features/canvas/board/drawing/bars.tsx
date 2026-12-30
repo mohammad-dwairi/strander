@@ -3,9 +3,10 @@ import type { FC } from 'react'
 import { boundsOf } from '@records/canvas'
 import { SelectionBar, Tools, ViewControls } from '../../controls'
 import { middleOfLine } from '../../lines'
+import styles from '../board.module.css'
 import { type BoardState, still, useBoardModel } from '../state'
 
-/** The room of the name of an item or a group, which stands over it. */
+/** The room of the name of an item, a sheet or a group, which stands over it. */
 const NAME = 26
 
 /** The box around what is selected. Of lines alone it is that around their middles. */
@@ -28,7 +29,7 @@ export const Bars: FC = () => {
   const { tool, setPicking, isShapesOpen, setShapesOpen } = state
   const { actions } = doing
   const bounds = live === still && !menu && !editing ? selectedBounds(state) : undefined
-  const isNamed = selectedNodes.some(({ type }) => type === 'item' || type === 'group')
+  const isNamed = selectedNodes.some(({ type }) => type !== 'text' && type !== 'shape')
   return (
     <>
       {bounds && (
@@ -39,24 +40,26 @@ export const Bars: FC = () => {
           on={actions}
         />
       )}
-      <Tools
-        tool={tool}
-        onTool={doing.choose}
-        onPick={() => setPicking({})}
-        onDescribe={actions.onDescribe}
-        isShapesOpen={isShapesOpen}
-        onShapesOpen={setShapesOpen}
-      />
-      <ViewControls
-        scale={view.scale}
-        onZoom={zoom}
-        onPointed={doing.focusBoard}
-        onShowAll={actions.onShowAll}
-        hasDots={canvas.background === 'dots'}
-        onDots={doing.showDots}
-        onUndo={doing.undo}
-        onRedo={doing.redo}
-      />
+      <div className={styles.bars}>
+        <Tools
+          tool={tool}
+          onTool={doing.choose}
+          onPick={() => setPicking({})}
+          onDescribe={actions.onDescribe}
+          isShapesOpen={isShapesOpen}
+          onShapesOpen={setShapesOpen}
+        />
+        <ViewControls
+          scale={view.scale}
+          onZoom={zoom}
+          onPointed={doing.focusBoard}
+          onShowAll={actions.onShowAll}
+          hasDots={canvas.background === 'dots'}
+          onDots={doing.showDots}
+          onUndo={doing.undo}
+          onRedo={doing.redo}
+        />
+      </div>
     </>
   )
 }

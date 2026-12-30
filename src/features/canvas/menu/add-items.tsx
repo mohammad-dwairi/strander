@@ -15,7 +15,7 @@ export const AddItems: FC<AddItemsProps> = ({ spot, on }) => (
   <>
     <MenuItem icon={<Icon name="card" />} name="Add a card" onAction={() => on.onWrite(spot)} />
     <MenuItem icon={<Icon name="sheet" />} name="Add a sheet" onAction={() => on.onNewPage(spot)} />
-    <MenuItem icon={<Icon name="document" />} name="Add an item…" onAction={() => on.onPick(spot)} />
+    <MenuItem icon={<Icon name="document" />} name="Add an item" onAction={() => on.onPick(spot)} />
     <Submenu icon={<Icon name="shape" />} name="Add a shape">
       {shapeItems((shape) => on.onShape(shape, spot))}
     </Submenu>

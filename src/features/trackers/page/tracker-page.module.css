@@ -152,8 +152,12 @@
   color: var(--text-default);
 }
 
-/* Beside an open item the numbers say it alone. */
+/* Beside an open item the numbers say it alone, and the name of the tracker needs the room of other words. */
 @container (width < 640px) {
+  .lanes > span {
+    display: none;
+  }
+
   .sprint > span[aria-hidden] {
     display: none;
   }

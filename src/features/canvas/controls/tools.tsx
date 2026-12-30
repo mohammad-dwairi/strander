@@ -18,7 +18,7 @@ export interface ToolsProps {
 
 /** What the pointer does on the board, and what can be put there. */
 export const Tools: FC<ToolsProps> = ({ tool, onTool, onPick, onDescribe, isShapesOpen, onShapesOpen }) => (
-  <div role="toolbar" aria-label="Tools" className={styles.tools}>
+  <div role="toolbar" aria-label="Tools" className={styles.bar}>
     {tools.map((part) => (
       <Fragment key={part[0].id}>
         {part.map(({ id, icon, label, action }) => (
@@ -42,7 +42,7 @@ export const Tools: FC<ToolsProps> = ({ tool, onTool, onPick, onDescribe, isShap
     >
       {shapeItems((shape) => onTool(shape))}
       <MenuLine />
-      <MenuItem icon={<Icon name="card" />} name="Diagram from text…" onAction={onDescribe} />
+      <MenuItem icon={<Icon name="card" />} name="Diagram from text" onAction={onDescribe} />
     </Menu>
     <IconButton icon="document" label="Add an item" keysOf="canvasItem" onPress={onPick} />
   </div>

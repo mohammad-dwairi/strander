@@ -4,7 +4,7 @@ import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import { boundsOf, curveBetween, endsOf } from '@records/canvas'
+import { boundsOf, curveBetween, endsOf, headsAt } from '@records/canvas'
 import { useItems } from '@records/item'
 import styles from './item-content.module.css'
 
@@ -46,6 +46,8 @@ export const SmallBoard: FC<SmallBoardProps> = ({ canvas: { nodes, edges }, plac
       role="img"
       aria-label={`${nodes.length} cards and groups`}
       className={styles.board}
+      // It is never larger than it is on its own board.
+      style={{ maxWidth: all.width + 2 * margin }}
       viewBox={[all.x - margin, all.y - margin, all.width + 2 * margin, all.height + 2 * margin].join(' ')}
     >
       {nodes
@@ -55,7 +57,7 @@ export const SmallBoard: FC<SmallBoardProps> = ({ canvas: { nodes, edges }, plac
           const words = hasWords && wordsOf(node, items.data)
           return (
             <g key={id} data-colour={colour ?? undefined}>
-              <rect data-type={type} className={styles.box} {...{ x, y, width, height }} rx="8" />
+              <rect data-type={type} className={styles.box} {...{ x, y, width, height }} rx="6" />
               {words && (
                 <foreignObject {...{ x, y, width, height }}>
                   <p data-type={type} className={styles.words}>
@@ -69,12 +71,14 @@ export const SmallBoard: FC<SmallBoardProps> = ({ canvas: { nodes, edges }, plac
       {edges.map((edge) => {
         const ends = endsOf(edge, boxes.get(edge.fromNode)!, boxes.get(edge.toNode)!)
         return (
-          <path
-            key={edge.id}
-            data-colour={edge.colour ?? undefined}
-            className={styles.edge}
-            d={curveBetween(ends.from, ends.to, edge.bends).path}
-          />
+          <g key={edge.id} data-colour={edge.colour ?? undefined}>
+            <path className={styles.edge} d={curveBetween(ends.from, ends.to, edge.bends).path} />
+            {[ends.from, ends.to].flatMap((end, side) =>
+              headsAt(end).map(({ path, look }, index) => (
+                <path key={`${side}-${index}`} className={styles.head} data-look={look} d={path} />
+              ))
+            )}
+          </g>
         )
       })}
     </svg>

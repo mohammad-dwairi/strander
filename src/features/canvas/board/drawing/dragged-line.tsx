@@ -21,7 +21,7 @@ export const DraggedLine: FC = () => {
     ? { from: edge[isToEnd ? 'fromEnd' : 'toEnd'], to: edge[isToEnd ? 'toEnd' : 'fromEnd'] }
     : { from: usualEnds(start, over).fromEnd, to: usualEnds(start, over).toEnd }
   return (
-    <g data-colour={edge?.colour ?? undefined} className={styles.line}>
+    <g data-dragged data-colour={edge?.colour ?? undefined} className={styles.line}>
       <Curve
         from={{ point: pointOn(start, from.side), side: from.side, end: ends.from }}
         to={{

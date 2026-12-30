@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { Icon } from '@components/controls'
 import { KindIcon } from '@records/item'
 import styles from '../board/board.module.css'
 import type { CardProps } from './card'
@@ -21,9 +22,15 @@ export const CardContent: FC<CardContentProps> = ({ node, item, place, writings,
       return <ShapeContent node={node} isDrawn={isDrawn} editing={editing} />
     case 'page':
       return (
-        <div className={styles.content} data-paper={node.paper} data-scrolls={scrolls}>
-          {isDrawn && <TextContent text={node.text} isSheet editing={editing} />}
-        </div>
+        <>
+          <div className={styles.name}>
+            <Icon name="sheet" />
+            <span>Sheet</span>
+          </div>
+          <div className={styles.content} data-paper={node.paper} data-texture data-scrolls={scrolls}>
+            {isDrawn && <TextContent text={node.text} isSheet editing={editing} />}
+          </div>
+        </>
       )
     case 'text':
       return (

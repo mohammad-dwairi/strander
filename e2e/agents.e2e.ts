@@ -175,6 +175,9 @@ describe('an AI app that uses the built app', () => {
     await expect(parts).toBeElementsArrayOfSize(6)
     const marked = $$('main div[role=group][data-part][data-agent]')
     await expect(marked).toBeElementsArrayOfSize(3)
+    for (const one of await marked.getElements()) {
+      await expect(one).toHaveText(expect.stringContaining('Claude Code, just now'))
+    }
     await picture('canvas')
     await browser.execute(() => (document.documentElement.dataset.theme = 'light'))
     await picture('canvas-light')

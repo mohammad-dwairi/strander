@@ -1,14 +1,16 @@
-.selection,
-.tools,
-.stack {
+/* What is chosen in a bar has the color of what is on screen. */
+.bar {
   display: flex;
   gap: 2px;
   padding: 3px;
   border-radius: 9px;
   background: var(--bg-raised);
-  box-shadow:
-    0 0 0 1px var(--line-control),
-    var(--shadow-card);
+  box-shadow: var(--shadow-raised);
+}
+
+.bar button:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--bg-row-selected);
+  color: var(--accent);
 }
 
 .selection {
@@ -16,35 +18,76 @@
   transform: translateX(-50%);
 }
 
-.tools {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 /* Between two parts of the bar. */
 .line {
   width: 1px;
   margin: 5px 4px;
-  background: var(--line-control);
+  background: var(--line-soft);
 }
 
+/* It takes as much as is left at the other side of the tools, which keeps these in the middle. */
 .view {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: max-content;
+  pointer-events: none;
 }
 
-.stack {
-  flex-direction: column;
+.view > * {
+  pointer-events: auto;
 }
 
-.stack button[data-disabled] {
+.view button[data-disabled] {
   opacity: 0.4;
+}
+
+.level {
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.level[data-hovered] {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
+}
+
+.colors {
+  overflow: visible;
+}
+
+.colors [role='listbox'] {
+  display: flex;
+  gap: 2px;
+  outline: none;
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.color[data-hovered] {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
+}
+
+.color[data-selected] {
+  background: var(--bg-row-selected);
+}
+
+.color[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .swatch {

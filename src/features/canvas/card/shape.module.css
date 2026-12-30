@@ -14,11 +14,11 @@
 }
 
 .body {
-  fill: var(--tint, var(--bg-raised));
+  fill: var(--tint, var(--bg-card));
 }
 
-:global([data-selected]) > .outline .body {
-  stroke-width: 3px;
+:global(:is([data-selected], [data-landing])) > .outline .body {
+  stroke-width: 2.5px;
 }
 
 .marks {
@@ -29,10 +29,6 @@
 .outline:is([data-shape='start'], [data-shape='fork']) .body,
 .outline[data-shape='end'] .marks {
   fill: var(--ink, var(--text-muted));
-}
-
-.outline[data-shape='component'] .marks {
-  stroke-width: 1.2px;
 }
 
 .icon {
@@ -59,13 +55,14 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  color: var(--text-default);
+  color: var(--text-strong);
+  line-height: 19px;
 }
 
 .name {
   max-width: 100%;
   box-sizing: border-box;
-  padding: 0 14px;
+  padding: 0 12px;
   overflow-wrap: anywhere;
   text-align: center;
   white-space: pre-line;
@@ -87,10 +84,6 @@
 
 .words[data-shape='data'] .name {
   padding: 0 24px;
-}
-
-.words[data-shape='database'] .name {
-  padding-top: 8px;
 }
 
 .words[data-shape='note'] .name {
@@ -115,7 +108,7 @@
 .head {
   padding: 8px 14px;
   background: color-mix(in srgb, var(--ink, var(--text-muted)) 14%, transparent);
-  border-radius: 6px 6px 0 0;
+  border-radius: 9px 9px 0 0;
   text-align: center;
 }
 
@@ -132,12 +125,13 @@
 }
 
 .rows {
-  padding: 7px 14px;
+  padding: 7px 12px;
   border-top: 1px solid var(--ink, var(--line-field));
 }
 
 .row {
   overflow: hidden;
+  color: var(--text-default);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

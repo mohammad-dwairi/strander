@@ -1,0 +1,6 @@
+.source textarea {
+  padding: 9px 12px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 20px;
+}

@@ -523,6 +523,21 @@ describe('the panel of the trackers', () => {
   })
 })
 
+describe('a backlog', () => {
+  it('should say of its sprints what they hold, also while something else is looked for', async () => {
+    fill(true)
+    await open('Trackers')
+    const sprint = () => region('Sprint 1')
+    await screen.findByRole('list', { name: 'Sprint 1' })
+
+    await user.type(screen.getByRole('searchbox'), 'nowhere')
+
+    expect(sprint().getByText('Nothing here has these words.')).toBeTruthy()
+    expect(sprint().queryByText('Drag items here to plan this sprint.')).toBeNull()
+    expect(sprint().getByRole('button', { name: 'Start sprint' })).toBeTruthy()
+  })
+})
+
 describe('a board', () => {
   it('should part the work into lanes, and find in it', async () => {
     fill(false)

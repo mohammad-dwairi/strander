@@ -1,15 +1,16 @@
-import type { CSSProperties, FC } from 'react'
+import { type CSSProperties, type FC, useRef } from 'react'
 
 import { IconButton, Menu, MenuItem } from '@components/controls'
 import { align } from '@records/canvas'
-import { alignments, type BoardActions, colourItems, directions, paperItems } from '../menu'
+import { alignments, type BoardActions, directions, paperItems } from '../menu'
+import { ColorRow } from './color-row'
 import styles from './controls.module.css'
 
 /** The room that the bar takes above what is selected, in pixels. */
-const ABOVE = 50
+const ABOVE = 43
 
 /** Half of the widest bar, which stays whole at the edges of the board. */
-const HALF = 142
+const HALF = 148
 
 export interface SelectionBarProps {
   /** The middle of what is selected, and its upper edge. */
@@ -28,17 +29,16 @@ export const SelectionBar: FC<SelectionBarProps> = ({ left, top, width, on }) =>
   const [only] = selected.size === 1 ? selected : []
   const [node] = nodes
   const item = nodes.length === 1 ? itemOf(node) : undefined
+  const bar = useRef<HTMLDivElement>(null)
   const papers = paperItems(on)
   const place: CSSProperties = {
     left: Math.max(HALF, Math.min(left, width - HALF)),
     top: Math.max(8, top - ABOVE)
   }
   return (
-    <div role="toolbar" aria-label="Selection" className={styles.selection} style={place}>
+    <div role="toolbar" aria-label="Selection" ref={bar} className={`${styles.bar} ${styles.selection}`} style={place}>
       <IconButton icon="trash" label="Remove" fixedKeys="⌫" onPress={on.onRemove} />
-      <Menu label="Color" trigger={<IconButton icon="palette" label="Color" />}>
-        {colourItems(on)}
-      </Menu>
+      <ColorRow on={on} bar={bar} />
       {papers && (
         <Menu label="Paper" trigger={<IconButton icon="paper" label="Paper" />}>
           {papers}
@@ -62,6 +62,7 @@ export const SelectionBar: FC<SelectionBarProps> = ({ left, top, width, on }) =>
       )}
       {nodes.length > 1 && (
         <>
+          <span className={styles.line} />
           <Menu label="Align" trigger={<IconButton icon="align" label="Align" />}>
             {alignments.map(({ id, name }) => (
               <MenuItem key={id} name={name} onAction={() => on.onChange(align(canvas, selected, id))} />

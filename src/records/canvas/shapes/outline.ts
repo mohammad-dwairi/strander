@@ -53,7 +53,7 @@ export const outlineOf = (shape: Shape, w: number, h: number): Outline => {
     }
     case 'component':
       return {
-        body: rounded(6),
+        body: rounded(9),
         // The sign of a component, in its corner.
         marks: `M${w - 20},7h12v13h-12zM${w - 23},10h6v2.5h-6zM${w - 23},14.5h6v2.5h-6z`
       }
@@ -65,6 +65,6 @@ export const outlineOf = (shape: Shape, w: number, h: number): Outline => {
       }
     }
     default:
-      return { body: rounded(6) }
+      return { body: rounded(9) }
   }
 }

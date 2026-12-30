@@ -141,6 +141,9 @@ const pairs: readonly Pair[] = [
   ['agent-working', 4.5, ['bg-frame', 'bg-card']],
   ['agent-working', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
   ['agent-line', 3, ['bg-tab']],
+  // What stands on a canvas itself: names, the words of lines, and lines.
+  ...['text-default', 'text-muted', 'agent-line', ...ofCanvas].map((name): Pair => [name, 4.5, ['bg-board']]),
+  ['line-field', 3, ['bg-board', 'bg-card']],
   ['text-strong', 4.5, ['agent-ground']],
   ['text-default', 4.5, ['agent-ground']],
   ['text-muted', 4.5, ['agent-ground']],

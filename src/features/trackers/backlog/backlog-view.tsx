@@ -3,6 +3,7 @@ import type { FC, ReactNode } from 'react'
 import { Button, Hint, Icon, MenuItem, MoreMenu } from '@components/controls'
 import type { Sprint } from '@ipc/types/sprint'
 import type { TicketProperty } from '@ipc/types/ticket-property'
+import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { count, daysWords, found, leftWords, pointsOf, type Target } from '@records/tracker'
 import { useShown, type ViewProps } from '../board'
 import { useMoveTickets } from '../drag'
@@ -40,6 +41,8 @@ interface Section extends Target {
 /** The id of the list with what is in no sprint. */
 export const BACKLOG = 'backlog'
 
+const NOT_FOUND = 'Nothing here has these words.'
+
 /**
  * All of a tracker in lists. With sprints: the one that runs, the planned ones and the backlog, which tickets are planned
  * between. Without them: a list for each column.
@@ -63,17 +66,20 @@ export const BacklogView: FC<BacklogViewProps> = ({
   const { usesSprints } = tracker.details
   const more = useShown()
   const tickets = found(work, work.work, find)
+  const isLooking = find.trim() !== ''
 
   const ofSprint = (sprint: Sprint): Section => {
     const { id, number, state, details } = sprint
-    const mine = tickets.filter((ticket) => work.sprintOf(ticket)?.id === id)
+    const isIn = (ticket: TicketSummary) => work.sprintOf(ticket)?.id === id
+    // What is looked for is all that is listed, and what the sprint holds stays the same.
+    const mine = work.work.filter(isIn)
     const isRunning = state === 'running'
     const points = pointsOf(mine)
     return {
       id,
       name: `Sprint ${number}`,
       sprint,
-      tickets: mine,
+      tickets: tickets.filter(isIn),
       note: [
         details.goal,
         sentence(
@@ -94,7 +100,7 @@ export const BacklogView: FC<BacklogViewProps> = ({
       ]
         .filter(Boolean)
         .join('. '),
-      empty: 'Drag items here to plan this sprint.',
+      empty: isLooking ? NOT_FOUND : 'Drag items here to plan this sprint.',
       change: ({ sprintId }) => (sprintId === id ? [] : [{ name: 'sprint', value: id }]),
       start: [{ name: 'sprint', value: id }],
       action: (
@@ -122,14 +128,14 @@ export const BacklogView: FC<BacklogViewProps> = ({
   }
   const inBacklog = (): Section => {
     // What is done is out of the way, unless it is looked for.
-    const mine = tickets.filter((ticket) => !work.sprintOf(ticket) && (find.trim() !== '' || !work.isDone(ticket)))
+    const mine = tickets.filter((ticket) => !work.sprintOf(ticket) && (isLooking || !work.isDone(ticket)))
     return {
       id: BACKLOG,
       name: 'Backlog',
       tickets: mine,
       note: count(mine.length),
       more: `${count(mine.length)}, ${count(pointsOf(mine), 'point')}`,
-      empty: find.trim() ? 'Nothing here has these words.' : 'Nothing waits here.',
+      empty: isLooking ? NOT_FOUND : 'Nothing waits here.',
       change: (ticket) => (work.sprintOf(ticket) ? [{ name: 'sprint', value: null }] : []),
       start: [],
       action: <Button onPress={onPlan}>Plan a sprint</Button>
@@ -144,7 +150,7 @@ export const BacklogView: FC<BacklogViewProps> = ({
           name,
           tickets: mine,
           note: count(mine.length),
-          empty: 'Nothing here.',
+          empty: isLooking ? NOT_FOUND : 'Nothing here.',
           change: ({ columnId }) => (columnId === id ? [] : [{ name: 'column', value: id }]),
           start: [{ name: 'column', value: id }]
         }
