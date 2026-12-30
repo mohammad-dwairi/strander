@@ -116,8 +116,8 @@ The file of each area has them in full. This is what every change has to know.
   looks up: an id, a way within a codebase, a branch. The two exceptions stand in a text: the address of a link of the web,
   which `WebAddress` checks, and that of an image of a pull request, which `ImageAddress` lets lead to GitHub's own servers alone.
 - The core reaches the network for two things alone: Git's pull and push, and the pull requests that the person turned on, with their images.
-- The person alone, by a press, sends something to GitHub, links a folder, attaches or saves a file, opens another app or the browser, opens a terminal and runs the
-  code of a page. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
+- The person alone, by a press, sends something to GitHub, links a folder, attaches or saves a file, opens another app or the browser, opens a terminal, adds
+  Strander to an AI app there and runs the code of a page. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
 - The processes that can be started are the person's shell, Git in a codebase that they linked, `gh`, and the app for a file that they open. Each is
   started in one place, which decides every argument.
 - Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page.

@@ -14,6 +14,7 @@ import type { Project } from '@ipc/types/project'
 import { changeTabAt, changeTabId, titleOf, useActivity, useActivityOfDay } from '@records/activity'
 import { stateOf, useAgents, useNoteOpen } from '@records/agent'
 import { pullRequestTabId } from '@records/pull-request'
+import { type Terminals, useTerminals } from '@records/terminal'
 import { trackerTabId } from '@records/tracker'
 import styles from './agent-space.module.css'
 
@@ -56,6 +57,7 @@ export interface AgentSpaceProps {
   /** Whether the panel of the apps is in sight, which takes turns with the others at the right. */
   readonly areAppsShown: boolean
   readonly onShowApps: (areShown: boolean) => void
+  readonly terminals: Terminals
   /** Opens what the person allowed. */
   readonly onAccess: () => void
   /** Opens the tab with that id, or without one the home page. */
@@ -76,10 +78,12 @@ export const useAgentSpace = ({
   onShow,
   areAppsShown,
   onShowApps,
+  terminals,
   onAccess,
   onOpen
 }: AgentSpaceProps) => {
   const state = useAgents()
+  const { added } = useTerminals(terminals)
   const { data: activity = NOTHING } = useActivity(workspaceId, projectId ?? null)
   const { data: ofDay = NOTHING } = useActivityOfDay(workspaceId, day)
   /** The changes that were opened, whose tabs stay also when no list on screen has them any more. */
@@ -135,6 +139,8 @@ export const useAgentSpace = ({
         workspaceId={workspaceId}
         now={now}
         onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
+        added={added}
+        onAdd={terminals.addTo}
         onAccess={onAccess}
         onHide={() => onShowApps(false)}
       />

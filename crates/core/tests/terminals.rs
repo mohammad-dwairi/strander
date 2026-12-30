@@ -55,12 +55,29 @@ async fn read_to_end(terminals: &Terminals, id: Id) {
 }
 
 #[tokio::test]
+async fn should_run_the_line_that_a_terminal_starts_with_and_go_on() {
+    let folder = tempfile::tempdir().unwrap();
+    let terminals = terminals(folder.path());
+    let line = Some("echo \"fi\"\"rst\"".to_owned());
+    terminals
+        .open(id(1), WINDOW, size(80, 24), None, line)
+        .await
+        .unwrap();
+
+    read_until(&terminals, id(1), "first").await;
+
+    write(&terminals, id(1), "echo \"seco\"\"nd\"\n").await;
+    read_until(&terminals, id(1), "second").await;
+    terminals.close(id(1));
+}
+
+#[tokio::test]
 async fn should_run_the_shell_in_the_folder_with_a_terminal_and_letters_of_every_language() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().canonicalize().unwrap();
     let terminals = terminals(&path);
     terminals
-        .open(id(1), WINDOW, size(97, 31), None)
+        .open(id(1), WINDOW, size(97, 31), None, None)
         .await
         .unwrap();
 
@@ -91,7 +108,7 @@ async fn should_start_in_the_folder_it_is_opened_in_while_that_is_there() {
         (2, codebase.path().join("gone"), home.path()),
     ] {
         (terminals
-            .open(id(number), WINDOW, size(200, 24), Some(folder))
+            .open(id(number), WINDOW, size(200, 24), Some(folder), None)
             .await)
             .unwrap();
         write(&terminals, id(number), "echo \"in=$(pwd -P)=\"\n").await;
@@ -107,7 +124,7 @@ async fn should_tell_a_program_of_a_new_size() {
     let folder = tempfile::tempdir().unwrap();
     let terminals = terminals(folder.path());
     terminals
-        .open(id(1), WINDOW, size(80, 24), None)
+        .open(id(1), WINDOW, size(80, 24), None, None)
         .await
         .unwrap();
 
@@ -123,7 +140,7 @@ async fn should_end_with_the_shell_also_when_it_leaves_a_program_behind() {
     let folder = tempfile::tempdir().unwrap();
     let terminals = terminals(folder.path());
     terminals
-        .open(id(1), WINDOW, size(80, 24), None)
+        .open(id(1), WINDOW, size(80, 24), None, None)
         .await
         .unwrap();
 
@@ -146,7 +163,7 @@ async fn should_never_run_a_line_that_is_half_typed_when_it_is_closed() {
     let terminals = terminals(&path);
     for turn in 1..=5 {
         terminals
-            .open(id(turn), WINDOW, size(80, 24), None)
+            .open(id(turn), WINDOW, size(80, 24), None, None)
             .await
             .unwrap();
         write(&terminals, id(turn), "echo rea\"\"dy\n").await;
@@ -169,7 +186,7 @@ async fn should_end_the_shell_and_its_program_when_it_is_closed() {
     // The second shell does not listen when it is told to end.
     for (turn, first) in [(1, ""), (2, "trap '' HUP\n")] {
         terminals
-            .open(id(turn), WINDOW, size(80, 24), None)
+            .open(id(turn), WINDOW, size(80, 24), None, None)
             .await
             .unwrap();
         write(&terminals, id(turn), first).await;
@@ -195,7 +212,7 @@ async fn should_read_on_after_it_is_closed_so_that_no_program_waits_to_write() {
     let path = folder.path().canonicalize().unwrap();
     let terminals = terminals(&path);
     terminals
-        .open(id(1), WINDOW, size(80, 24), None)
+        .open(id(1), WINDOW, size(80, 24), None, None)
         .await
         .unwrap();
     // It is more than a terminal holds by itself, and is written once nobody asks for it any more.
@@ -237,7 +254,7 @@ async fn should_tell_where_each_program_runs() {
         (3, WINDOW, None),
     ] {
         (terminals
-            .open(id(number), window, size(80, 24), folder)
+            .open(id(number), window, size(80, 24), folder, None)
             .await)
             .unwrap();
         // The last one only waits at its prompt.
@@ -276,7 +293,7 @@ async fn should_know_whether_a_program_runs() {
     let terminals = terminals(folder.path());
     assert!(terminals.running().is_empty());
     terminals
-        .open(id(1), WINDOW, size(80, 24), None)
+        .open(id(1), WINDOW, size(80, 24), None, None)
         .await
         .unwrap();
     write(&terminals, id(1), "echo rea\"\"dy\n").await;
@@ -310,15 +327,21 @@ async fn should_open_one_terminal_for_an_id_and_twenty_at_most() {
     let terminals = terminals(folder.path());
     for last in 1..=20 {
         terminals
-            .open(id(last), WINDOW, size(80, 24), None)
+            .open(id(last), WINDOW, size(80, 24), None, None)
             .await
             .unwrap();
     }
 
-    let again = terminals.open(id(1), WINDOW, size(80, 24), None).await;
-    let another = terminals.open(id(21), WINDOW, size(80, 24), None).await;
+    let again = terminals
+        .open(id(1), WINDOW, size(80, 24), None, None)
+        .await;
+    let another = terminals
+        .open(id(21), WINDOW, size(80, 24), None, None)
+        .await;
     terminals.close_all_of(WINDOW);
-    let after = terminals.open(id(21), WINDOW, size(80, 24), None).await;
+    let after = terminals
+        .open(id(21), WINDOW, size(80, 24), None, None)
+        .await;
 
     assert!(again.is_ok());
     assert!(matches!(another, Err(TerminalError::TooMany)));
@@ -331,7 +354,9 @@ async fn should_end_the_terminals_of_one_window_and_leave_those_of_another() {
     let folder = tempfile::tempdir().unwrap();
     let terminals = terminals(folder.path());
     for (last, window) in [(1, WINDOW), (2, "window-2")] {
-        let opened = terminals.open(id(last), window, size(80, 24), None).await;
+        let opened = terminals
+            .open(id(last), window, size(80, 24), None, None)
+            .await;
         opened.unwrap();
     }
 

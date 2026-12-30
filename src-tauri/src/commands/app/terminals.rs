@@ -1,9 +1,10 @@
 //! The terminals at the bottom of each window. A command names a terminal by its id alone. Which program starts is for the
-//! core, and so is the folder: a command can only name a codebase that the person linked.
+//! core, and so is the folder: a command can only name a codebase that the person linked, or an app that the person adds Strander to.
 
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use strander_agents::{Agents, KnownApp};
 use strander_core::foundation::values::Id;
 use strander_core::records::Records;
 use strander_core::terminals::{Cells, Size, Terminals};
@@ -30,9 +31,20 @@ pub struct NewTerminal {
     columns: Cells,
     #[ts(type = "number")]
     rows: Cells,
-    /// The codebase whose folder it starts in, or null for the person's home folder.
-    #[serde(deserialize_with = "Option::deserialize")]
-    codebase: Option<CodebaseOfProject>,
+    start: TerminalStart,
+}
+
+/// Where a terminal starts.
+#[derive(Debug, Deserialize, TS)]
+#[serde(tag = "in", rename_all = "kebab-case", deny_unknown_fields)]
+#[ts(export)]
+pub enum TerminalStart {
+    /// The person's home folder.
+    Home {},
+    /// The folder of a codebase.
+    Codebase { codebase: CodebaseOfProject },
+    /// The person's home folder, where it adds Strander to an app at once. The page says which app, and the core knows the command.
+    Adding { app: KnownApp },
 }
 
 /// A terminal, and how many columns and rows it has.
@@ -88,22 +100,24 @@ pub async fn open_terminal<R: Runtime>(
     window: WebviewWindow<R>,
     terminals: State<'_, Arc<Terminals>>,
     records: State<'_, Records>,
+    agents: State<'_, Agents>,
     args: Checked<NewTerminal>,
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
-    let folder = match args.codebase {
-        Some(codebase) => {
+    let (folder, line) = match args.start {
+        TerminalStart::Home {} => (None, None),
+        TerminalStart::Codebase { codebase } => {
             let folder = codebase.find(&records).await?.folder;
-            Some(folder.as_path().to_owned())
+            (Some(folder.as_path().to_owned()), None)
         }
-        None => None,
+        TerminalStart::Adding { app } => (None, Some(agents.command_for(app))),
     };
     let size = Size {
         columns: args.columns,
         rows: args.rows,
     };
     Ok(terminals
-        .open(args.id, window.label(), size, folder)
+        .open(args.id, window.label(), size, folder, line)
         .await?)
 }
 

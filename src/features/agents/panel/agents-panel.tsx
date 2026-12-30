@@ -3,10 +3,10 @@ import { type FC, useState } from 'react'
 import { type Client, clients, useAgents } from '@records/agent'
 import { AppList, type AppListProps } from './app-list'
 import { ChooseApp } from './choose-app'
-import { ConnectApp } from './connect-app'
+import { type AddingProps, ConnectApp } from './connect-app'
 import { PanelFrame } from './panel-frame'
 
-export type AgentsPanelProps = Omit<AppListProps, 'state' | 'onConnect'>
+export type AgentsPanelProps = Omit<AppListProps, 'state' | 'onConnect'> & AddingProps
 
 /** The way to connect an app, as far as the person is on it. */
 interface Way {
@@ -16,7 +16,7 @@ interface Way {
 }
 
 /** The apps that use Strander and what they ask, or how to connect one. */
-export const AgentsPanel: FC<AgentsPanelProps> = ({ onHide, ...list }) => {
+export const AgentsPanel: FC<AgentsPanelProps> = ({ added, onAdd, onHide, ...list }) => {
   const state = useAgents()
   const [way, setWay] = useState<Way>()
   if (!state) {
@@ -36,7 +36,7 @@ export const AgentsPanel: FC<AgentsPanelProps> = ({ onHide, ...list }) => {
         onBack={() => go()}
         onHide={onHide}
       >
-        <ConnectApp key={client.id} client={client} state={state} />
+        <ConnectApp key={client.id} client={client} state={state} added={added} onAdd={onAdd} />
       </PanelFrame>
     )
   }

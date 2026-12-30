@@ -88,7 +88,7 @@ beforeEach(() => {
         }
         isWatched = true
         return {
-          ...{ version: 1, changes: 0, isOn: true, helper: { path: '/x', isThere: true } },
+          ...{ version: 1, changes: 0, isOn: true, commands: { claude: '', codex: '', other: '' } },
           ...{ allowed: [], waiting: [], agents, claims: [] }
         }
       case 'watch_window':

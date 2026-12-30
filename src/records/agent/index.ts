@@ -1,4 +1,4 @@
-export { type Client, clients, commandFor } from './clients'
+export { type Client, clients } from './clients'
 export {
   useAgents,
   useAllowPersonal,

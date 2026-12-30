@@ -5,6 +5,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
+import type { Screen, ScreenProps } from '@components/terminal/screen'
 import type { Activity } from '@ipc/types/activity'
 import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
 import type { Agent } from '@ipc/types/agent'
@@ -13,6 +14,19 @@ import type { Item } from '@ipc/types/item'
 import type { ItemDetails } from '@ipc/types/item-details'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
+
+vi.mock('@components/terminal/screen', () => ({
+  createScreen: ({ onSize }: ScreenProps): Screen => ({
+    mount: () => {
+      onSize(80, 24)
+      return () => {}
+    },
+    write: () => Promise.resolve(),
+    focus: () => {},
+    hasFocus: () => false,
+    dispose: () => {}
+  })
+}))
 
 const NOW = new Date(2027, 0, 13, 10, 34)
 
@@ -78,16 +92,19 @@ const become = (change: Partial<AgentsState>) =>
     await new Promise((resolve) => setTimeout(resolve, 80))
   })
 
+/** Has the terminal say something. */
+let say: (words: string) => void
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.stubGlobal('innerWidth', 1440)
   localStorage.clear()
   state = {
     ...{ version: 1, changes: 0, isOn: true, allowed: [], waiting: [] },
-    helper: {
-      name: 'strander',
-      path: '/Applications/Strander.app/strander-mcp',
-      profile: null
+    commands: {
+      claude: 'claude mcp add --scope user strander -- /Applications/Strander.app/strander-mcp',
+      codex: 'codex mcp add strander -- /Applications/Strander.app/strander-mcp',
+      other: '/Applications/Strander.app/strander-mcp'
     },
     agents: [],
     claims: []
@@ -101,6 +118,8 @@ beforeEach(() => {
   mockIPC(async (command, payload) => {
     const { args } = payload as { args: Record<string, unknown> }
     switch (command) {
+      case 'read_terminal':
+        return new Promise((resolve) => (say = (words) => resolve([...new TextEncoder().encode(words)])))
       case 'watch_agents':
         while (args.version === state.version) {
           await new Promise<void>((resolve) => (wake = resolve))
@@ -295,9 +314,10 @@ describe('connecting an app', () => {
 
     await user.click(panel.getByRole('button', { name: 'Codex' }))
     panel = inPanel()
+    await user.click(panel.getByRole('button', { name: 'Show command' }))
     expect(panel.getByText(/^codex mcp add strander/)).toBeTruthy()
     // It is the person who lets apps connect, and they are told before.
-    expect(panel.getByText(/also lets AI apps on this Mac connect/)).toBeTruthy()
+    expect(panel.getByText(/lets AI apps on this Mac connect/)).toBeTruthy()
     expect(askedFor('turn_agent_access')).toEqual([])
     await user.click(panel.getByRole('button', { name: 'Copy command' }))
     expect(askedFor('turn_agent_access')).toEqual([{ isOn: true }])
@@ -313,6 +333,42 @@ describe('connecting an app', () => {
     expect(askedFor('turn_agent_access').at(-1)).toEqual({ isOn: false })
     await user.click(panel.getByRole('button', { name: 'Allowed apps…' }))
     expect(screen.getByRole('dialog', { name: 'AI access' })).toBeTruthy()
+  })
+})
+
+describe('adding Strander to an app in a terminal', () => {
+  it('should start with a press alone, name the app and not the command, and say when it is there', async () => {
+    state = { ...state, isOn: false }
+    await openGoals()
+    await user.click(await button('AI apps'))
+    const panel = () => within(screen.getByRole('region', { name: 'AI apps' }))
+    await user.click(panel().getByRole('button', { name: 'Claude Code' }))
+    expect(askedFor('open_terminal')).toEqual([])
+
+    await user.click(panel().getByRole('button', { name: 'Add in terminal' }))
+
+    await waitFor(() => expect(askedFor('open_terminal')).toHaveLength(1))
+    expect(askedFor('open_terminal')[0]).toMatchObject({ start: { in: 'adding', app: 'claude' } })
+    expect(askedFor('write_terminal')).toEqual([])
+    expect(askedFor('turn_agent_access')).toEqual([{ isOn: true }])
+    expect(screen.getByRole('button', { name: 'Add to Claude Code' })).toBeTruthy()
+    expect(panel().getByRole('heading', { name: 'Add Strander to Claude Code' })).toBeTruthy()
+
+    await act(async () => say('Added stdio MCP server strander to user config\r\n'))
+
+    expect(await panel().findByRole('heading', { name: 'Added to Claude Code' })).toBeTruthy()
+    expect(panel().queryByRole('button', { name: 'Add in terminal' })).toBeNull()
+  })
+
+  it('should only offer the command to an app that Strander does not know', async () => {
+    await openGoals()
+    await user.click(await button('AI apps'))
+    const panel = within(screen.getByRole('region', { name: 'AI apps' }))
+    await user.click(panel.getByRole('button', { name: 'Another app' }))
+
+    const there = within(screen.getByRole('region', { name: 'AI apps' }))
+    expect(there.getByText('/Applications/Strander.app/strander-mcp')).toBeTruthy()
+    expect(there.queryByRole('button', { name: 'Add in terminal' })).toBeNull()
   })
 })
 

@@ -1,9 +1,9 @@
 import { call, logError } from '@ipc/commands'
-import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { TerminalStart } from '@ipc/types/terminal-start'
 
-/** A terminal in the core, which runs the shell in the folder of a codebase, or in the person's home folder. */
-export const openTerminal = (id: string, columns: number, rows: number, codebase?: CodebaseOfProject) =>
-  call('open_terminal', { id, columns, rows, codebase: codebase ?? null })
+/** A terminal in the core, which runs the shell. What an app is added with is for the core to say. */
+export const openTerminal = (id: string, columns: number, rows: number, start: TerminalStart) =>
+  call('open_terminal', { id, columns, rows, start })
 
 /** What the terminal wrote since the last call, once there is something. No bytes mean that its shell has ended. */
 export const readTerminal = async (id: string) => new Uint8Array(await call('read_terminal', { id }))
