@@ -9,6 +9,7 @@ import { codebaseName } from '@records/codebase'
 import type { Writings } from '@records/item'
 import { useAllLookedUp } from '@records/lookup'
 import { useOpenWebPage } from '@records/web-link'
+import { toldOf } from './about'
 import { LiveFile } from './file'
 import { Followed } from './followed'
 import { Controls } from './part'
@@ -113,6 +114,7 @@ export const LiveParts: FC<LivePartsProps> = ({
           </Controls>
         )
       },
+      tell: (href) => toldOf(workspaceId, href, records[asked.indexOf(href)]),
       follow: (hrefs, draw) => (
         <Followed workspaceId={workspaceId} hrefs={hrefs}>
           {draw}

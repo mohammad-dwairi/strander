@@ -20,6 +20,13 @@ export interface LiveControls {
   readonly onReplace: () => void
 }
 
+/** What a live part is, for somebody who decides whether others get it. */
+export interface Told {
+  readonly icon: ReactNode
+  /** How much of it is shown. */
+  readonly about: ReactNode
+}
+
 /** What a text can show as it is now, and open. Only who draws an item gives it. */
 export interface Live {
   /** What the records are called by now that were asked about, by the addresses of the links, and null for one that is gone. */
@@ -32,6 +39,8 @@ export interface Live {
   readonly openWeb?: (address: string) => void
   /** Draws what a link leads to, with what the person can do with it where it is written. */
   readonly draw: (part: LivePart, controls?: LiveControls) => ReactNode
+  /** Tells what a link leads to, once that is known. */
+  readonly tell?: (href: string) => Told | undefined
   /** Draws something out of how far the work is that some addresses lead to, for those that lead to work. */
   readonly follow: (hrefs: readonly string[], draw: (progress: ReadonlyMap<string, Progress>) => ReactNode) => ReactNode
   /** Lets the person choose what to link to, or gives nothing. It gets the address that the link has now. */

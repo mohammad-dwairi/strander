@@ -1,16 +1,18 @@
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
   max-width: 1080px;
-  padding: 26px 40px 40px;
+  padding: 30px 36px 40px;
+}
+
+.page > [role='alert'] {
+  margin-bottom: 20px;
 }
 
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  margin-bottom: 22px;
 }
 
 .words {
@@ -19,39 +21,60 @@
 }
 
 .title {
+  margin: 0;
   color: var(--text-strong);
-  font-size: 18px;
-  font-weight: 600;
+  font: 700 28px / 34px var(--font-display);
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 
 .about {
-  margin-top: 2px;
-  color: var(--text-muted);
+  margin: 4px 0 0;
+  line-height: 20px;
+}
+
+.app {
+  color: var(--under-way);
+  font-weight: 500;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 20px 0 10px;
 }
 
 .name {
-  margin-bottom: 8px;
+  margin: 0;
   color: var(--text-strong);
-  font-size: 15px;
-  font-weight: 600;
+  font: 700 18px / 25px var(--font-display);
 }
 
+.count,
+.state {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Where both have no room side by side, the state after is under the one before. */
 .states {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
   gap: 16px;
 }
 
 .state {
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 500;
+  margin: 0 0 8px;
+  font-weight: 400;
 }
 
 .nothing {
+  margin: 0;
   color: var(--text-muted);
+  line-height: 20px;
 }
 
 .rows {
@@ -59,37 +82,37 @@
   padding: 0;
   overflow: hidden;
   border-radius: 9px;
+  background: var(--bg-raised);
   box-shadow: inset 0 0 0 1px var(--line-soft);
   list-style: none;
+}
+
+.rows > li:not(:first-child) {
+  border-top: 1px solid var(--line-soft);
 }
 
 .row {
   display: flex;
   gap: 12px;
-  padding: 8px 14px;
-}
-
-.row:not(:first-child) {
-  border-top: 1px solid var(--line-soft);
+  padding: 10px 16px;
 }
 
 .row[data-change='added'] {
-  background: var(--text-added-ground);
+  background: color-mix(in srgb, var(--text-added) 13%, transparent);
 }
 
 .row[data-change='removed'] {
-  background: var(--text-removed-ground);
-}
-
-.number {
-  flex: none;
-  min-width: 14px;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  background: color-mix(in srgb, var(--text-removed) 13%, transparent);
 }
 
 .text {
+  --text-size: 13px;
+  --text-height: 21px;
+  --heading-font: var(--font-display);
+  --heading-weight: 700;
+  --heading-size: 15px;
+  --subheading-size: 15px;
+
   flex: 1;
   min-width: 0;
 }
@@ -97,7 +120,7 @@
 .word {
   flex: none;
   font-size: 12px;
-  line-height: 21px;
+  line-height: 18px;
 }
 
 .row[data-change='added'] > .word {
@@ -106,4 +129,27 @@
 
 .row[data-change='removed'] > .word {
   color: var(--text-removed);
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  background: color-mix(in srgb, var(--line-field) 7%, transparent);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.fold[data-hovered] {
+  background: color-mix(in srgb, var(--line-field) 14%, transparent);
+  color: var(--text-strong);
+}
+
+.fold[data-focus-visible] {
+  outline-offset: -2px;
 }

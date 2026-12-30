@@ -60,7 +60,8 @@ export const FindMenu: FC<FindMenuProps> = ({
         <Dialog aria-label={label} className={styles.picker}>
           {({ close }) => (
             <Autocomplete inputValue={find} onInputChange={setFind}>
-              <SearchField aria-label="Find by name" autoFocus>
+              <SearchField aria-label="Find by name" autoFocus className={styles.search}>
+                <Icon name="find" />
                 <Input placeholder="Find by name" className={styles.find} />
               </SearchField>
               <Menu

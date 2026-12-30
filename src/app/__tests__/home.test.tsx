@@ -378,7 +378,7 @@ describe('Home', () => {
     expect(main().getByRole('heading', { level: 1 }).textContent).toBe('Wednesday, 13 January')
     expect(main().getByText(/What you need to do today/)).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
-    expect(within(activity()!).getByText('What you change will be listed here.')).toBeTruthy()
+    expect(within(activity()!).getByText('Nothing was changed yet')).toBeTruthy()
     await expectAccessible()
     await user.click(button('Create your first project'))
 
@@ -896,7 +896,7 @@ describe('what was worked on last', () => {
       '2 November 2026'
     ])
     expect(within(panel.getByRole('list', { name: 'Yesterday' })).getByRole('button').textContent).toBe(
-      'My yearCreated it · Home · 18:05'
+      'My year18:05Created it · Home'
     )
     await expectAccessible()
 

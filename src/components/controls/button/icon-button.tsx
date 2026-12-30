@@ -10,6 +10,8 @@ import styles from './button.module.css'
 interface CommonProps extends OwnProps {
   /** Names the action, for the tooltip and for assistive technology. */
   readonly label: string
+  /** What it does that to, for assistive technology alone, where many rows have the same button. */
+  readonly of?: string
   /** What does the same by keys, which the person can change. */
   readonly keysOf?: ActionId
   /** Keys that do the same and stay as they are, such as "⌘Z". */
@@ -23,11 +25,11 @@ export type IconButtonProps = CommonProps &
   ({ readonly icon: IconName; readonly isLarge?: false } | { readonly icon: LargeIconName; readonly isLarge: true })
 
 /** An action drawn as an icon alone, which a tooltip names. */
-export const IconButton: FC<IconButtonProps> = ({ label, keysOf, fixedKeys, count, icon, isLarge, ...props }) => {
+export const IconButton: FC<IconButtonProps> = ({ label, of, keysOf, fixedKeys, count, icon, isLarge, ...props }) => {
   const keys = useShownKeys(keysOf) ?? fixedKeys
   return (
     <TooltipTrigger>
-      <AriaButton {...props} aria-label={label} data-large={isLarge} className={styles.icon}>
+      <AriaButton {...props} aria-label={of ? `${label}: ${of}` : label} data-large={isLarge} className={styles.icon}>
         {isLarge ? <LargeIcon name={icon} /> : <Icon name={icon} />}
         {count !== undefined && <span className={styles.count}>{count}</span>}
       </AriaButton>

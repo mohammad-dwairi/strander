@@ -7,7 +7,7 @@ import type { Part } from './part'
 
 export const text = (name: string, text: string): Part => ({
   name,
-  isNumbered: false,
+  rowsName: 'paragraphs',
   rows: blocksOf(text)
 })
 
@@ -47,12 +47,12 @@ export const canvasParts = (canvas: Canvas, known: readonly CanvasNode[]): Part[
   return [
     {
       name: 'Cards and shapes',
-      isNumbered: false,
+      rowsName: 'cards and shapes',
       rows: [...canvas.nodes].sort((one, other) => order.get(one.id)! - order.get(other.id)!).map(nodeRow)
     },
     {
       name: 'Lines',
-      isNumbered: false,
+      rowsName: 'lines',
       rows: canvas.edges.map(({ fromNode, toNode, label, fromLabel, toLabel }) => {
         const words = [fromLabel, label, toLabel].filter(Boolean).map(plain)
         const ends = `${names.get(fromNode)} → ${names.get(toNode)}`
