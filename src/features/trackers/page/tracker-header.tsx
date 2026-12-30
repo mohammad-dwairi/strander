@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
-import { Input, SearchField, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { Input, SearchField } from 'react-aria-components'
 
-import { Button, Icon, MenuItem, MenuLine, MoreMenu } from '@components/controls'
+import { Button, Icon, MenuItem, MenuLine, MoreMenu, Switch } from '@components/controls'
 import type { TrackerDetails } from '@ipc/types/tracker-details'
 import type { TrackerView } from '@records/tracker'
 import { Swimlanes } from './swimlanes'
@@ -25,6 +25,12 @@ export interface TrackerHeaderProps {
   readonly pins: ReactNode
 }
 
+const board = { id: 'board', name: 'Board' } as const
+
+const backlog = { id: 'lists', name: 'Backlog' } as const
+
+const list = { id: 'lists', name: 'List' } as const
+
 /** The name of a tracker, with what is shown of it and what can be done with it. */
 export const TrackerHeader: FC<TrackerHeaderProps> = ({
   details: { name, usesSprints },
@@ -43,20 +49,12 @@ export const TrackerHeader: FC<TrackerHeaderProps> = ({
 }) => (
   <header className={styles.header}>
     <h1 className={`selectable ${styles.name}`}>{name}</h1>
-    <ToggleButtonGroup
-      aria-label="View"
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[showsBoard ? 'board' : 'lists']}
-      onSelectionChange={([shows]) => onShow(shows as TrackerView['shows'])}
-      className={styles.views}
-    >
-      {(usesSprints ? (['lists', 'board'] as const) : (['board', 'lists'] as const)).map((shows) => (
-        <ToggleButton key={shows} id={shows} className={styles.view}>
-          {shows === 'board' ? 'Board' : usesSprints ? 'Backlog' : 'List'}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    <Switch
+      label="View"
+      choices={usesSprints ? [backlog, board] : [board, list]}
+      chosen={showsBoard ? 'board' : 'lists'}
+      onChoose={onShow}
+    />
     <SearchField
       aria-label="Find in this tracker"
       value={view.find}

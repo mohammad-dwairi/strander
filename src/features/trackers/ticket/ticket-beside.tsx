@@ -32,7 +32,7 @@ export const TicketBeside: FC<TicketBesideProps> = ({
       <header className={styles.header}>
         <KindMark kind={summary.kind} />
         <h2 className={`selectable ${styles.key}`}>{key}</h2>
-        <IconButton icon="open" label="Open in a tab" onPress={onOpenTab} />
+        <IconButton icon="grow" label="Open in a tab" onPress={onOpenTab} />
         <MoreMenu>
           {ticketActions({
             work,
