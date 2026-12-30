@@ -54,5 +54,5 @@
   width: var(--bar-width);
   height: var(--bar-height);
   border-radius: 3px;
-  background: color-mix(in srgb, var(--line-field) 26%, transparent);
+  background: color-mix(in srgb, var(--line-field) 22%, transparent);
 }
