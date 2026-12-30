@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::{Value, json, to_value};
+use serde_json::{Value, from_value, json, to_value};
 use strander_core::code::files::CodeError;
 use strander_core::code::git::BranchName;
 use strander_core::code::github::{
@@ -1171,4 +1171,55 @@ async fn should_create_a_pull_request_once_and_say_why_when_it_is_not() {
     let other = create(&fake.gh(), &work.codebase, &new).await;
     assert_eq!(other, Err(CreateError::GitHub(GitHubError::NotAllowed)));
     assert!(!fake.at("count").exists());
+}
+
+#[tokio::test]
+async fn should_ask_the_servers_of_github_alone_for_an_image() {
+    let fake = Fake::new();
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x02\x58\0\0\x01\x90\0\xff";
+    let dropped = "https://github.com/user-attachments/assets/0a1b2c3d-1111-2222-3333-444455556666";
+    for number in 0..2 {
+        fs::write(fake.at(&format!("answer{number}")), png).unwrap();
+    }
+    fake.answers(2, &json!({"message": "Moved"}));
+    fake.fails(3, 1, "gh: Not Found (HTTP 404)");
+    let image = |address: &'static str| {
+        let (gh, address) = (fake.gh(), from_value(json!(address)).unwrap());
+        async move { gh.image(&shop(), &address).await }
+    };
+
+    assert_eq!(image(dropped).await.as_deref(), Ok(&png[..]));
+    let own = "https://github.com/acme/shop/raw/main/logo.png";
+    assert_eq!(image(own).await.as_deref(), Ok(&png[..]));
+    // What is no image, whatever the address says, and what is not there.
+    assert_eq!(image(own).await, Err(GitHubError::NoImage));
+    assert_eq!(image(own).await, Err(GitHubError::NotShown));
+    for other in [
+        "https://example.com/logo.png",
+        "https://img.shields.io/badge/a-b-green",
+        "https://github.com/other/shop/raw/main/logo.png",
+        "--input=/etc/passwd",
+        "graphql",
+    ] {
+        assert_eq!(image(other).await, Err(GitHubError::NoImage), "{other}");
+    }
+
+    assert_eq!(
+        fake.read("args0").lines().collect::<Vec<_>>(),
+        [
+            "api",
+            "--hostname",
+            "github.com",
+            "--method",
+            "GET",
+            "--header",
+            "Accept: */*",
+            dropped
+        ]
+    );
+    let asked = fake.read("args1");
+    let expected =
+        "Accept: application/vnd.github.raw\nrepos/acme/shop/contents/logo.png?ref=main\n";
+    assert!(asked.ends_with(expected), "{asked}");
+    assert_eq!(fake.read("count").trim(), "4", "gh was asked for another");
 }

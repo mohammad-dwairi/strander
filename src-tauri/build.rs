@@ -116,6 +116,7 @@ const COMMANDS: &[&str] = &[
     "read_notifications",
     "read_pull_request",
     "read_pull_request_file",
+    "read_pull_request_image",
     "read_review",
     "link_pull_request",
     "list_pull_requests_by_number",

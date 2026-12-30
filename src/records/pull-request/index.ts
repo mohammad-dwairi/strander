@@ -20,6 +20,7 @@ export {
   usePullRequest,
   usePullRequestFile,
   usePullRequestFiles,
+  usePullRequestImage,
   usePullRequests,
   usePullRequestStart,
   useReview,

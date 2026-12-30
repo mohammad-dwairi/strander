@@ -10,6 +10,7 @@
 mod asking;
 mod creating;
 mod failure;
+mod images;
 mod program;
 mod pull_requests;
 mod repository;
@@ -19,6 +20,7 @@ use std::path::PathBuf;
 
 pub use creating::{CommitToMerge, CreateError, NewPullRequest, PullRequestStart, create, start};
 pub use failure::GitHubError;
+pub use images::WrittenAddress;
 pub use pull_requests::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, Label, PullRequest,
     PullRequestFiles, PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply,

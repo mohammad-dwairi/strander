@@ -253,6 +253,7 @@ impl From<GitHubError> for CommandError {
             GitHubError::SingleSignOn => "github.single-sign-on",
             GitHubError::NotShown => "github.not-shown",
             GitHubError::NoPullRequest => "github.no-pull-request",
+            GitHubError::NoImage => "github.no-image",
             GitHubError::Unreachable => "github.unreachable",
             GitHubError::TooOften => "github.too-often",
             GitHubError::NotAllowed => "github.not-allowed",

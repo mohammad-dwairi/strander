@@ -1,6 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react'
 
 import { Banner } from '@components/controls'
+import { DrawImage } from '@components/markdown'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import {
   type OpenComment,
@@ -11,6 +12,7 @@ import {
 } from '@records/pull-request'
 import { errorWords } from '@records/words'
 import styles from '../github.module.css'
+import { GitHubImage } from '../images'
 import { GitHubProblem } from '../problem'
 import { AnswerField, SendReview } from '../review'
 import { Commits } from './commits'
@@ -77,6 +79,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
     )
   }
   const again = () => void refetch()
+  const onGitHub = () => page.mutate(number)
   const openFile = (path: string) => onView((view) => ({ ...view, part: 'files', path }))
   return (
     <article aria-label={`Pull request #${number}`} className={styles.page}>
@@ -89,7 +92,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
         isFetching={isFetching}
         onSend={() => setSending(true)}
         onAgain={again}
-        onGitHub={() => page.mutate(number)}
+        onGitHub={onGitHub}
       />
       {[page.error, reviewError].map(
         (error, index) =>
@@ -109,13 +112,24 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
             <GitHubProblem error={error} onAgain={again} onTerminal={onTerminal} />
           </div>
         ))}
-      {data && view.part === 'overview' && (
-        <PullRequestOverview {...own} codebase={codebase} pull={data} now={now} linked={linked} onOpenFile={openFile} />
-      )}
-      {data && view.part === 'commits' && <Commits pull={data} now={now} />}
-      {data && view.part === 'files' && (
-        <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
-      )}
+      <DrawImage
+        value={(address, says) => <GitHubImage codebase={codebase} address={address} says={says} onGitHub={onGitHub} />}
+      >
+        {data && view.part === 'overview' && (
+          <PullRequestOverview
+            {...own}
+            codebase={codebase}
+            pull={data}
+            now={now}
+            linked={linked}
+            onOpenFile={openFile}
+          />
+        )}
+        {data && view.part === 'commits' && <Commits pull={data} now={now} />}
+        {data && view.part === 'files' && (
+          <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
+        )}
+      </DrawImage>
       {isSending && data && review && (
         <SendReview codebase={codebase} pull={data} review={review} onClose={() => setSending(false)} />
       )}

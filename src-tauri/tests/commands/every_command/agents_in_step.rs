@@ -31,14 +31,16 @@ enum Why {
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
     RunsCode,
+    /// An app gets the text, which says where each image is, and has its own way to GitHub.
+    IsInTheText,
     /// The page tells the core what is on screen, or what went wrong in it, and the windows are the person's own.
     IsOfThePage,
 }
 
 use Has::{Actions, Nothing};
 use Why::{
-    ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsOfThePage, ReachesTheMac, RunsCode,
-    SpeaksForThePerson, Workspace,
+    ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsInTheText, IsOfThePage,
+    ReachesTheMac, RunsCode, SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -189,6 +191,7 @@ const HAS: &[(&str, Has)] = &[
         "read_pull_request_file",
         Actions(&["read_pull_request_file"]),
     ),
+    ("read_pull_request_image", Nothing(IsInTheText)),
     ("read_review", Actions(&["read_pull_request"])),
     ("read_terminal", Nothing(HasItsOwnTools)),
     ("read_ticket", Actions(&["read_ticket"])),
