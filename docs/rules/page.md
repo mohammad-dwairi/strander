@@ -24,7 +24,7 @@ paths:
   page with all, which is searched by typing. The projects are never listed in the contents. Show and count only what the core gave.
 - **The order of tabs is the person's own**, at the next launch too. A new row of tabs takes `components/controls/tab-order/`.
 - **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time. Before a project is deleted, the person types its name.
-- **A view has one main button**, for what a person comes to do there. It is the last one, at the right. It is calm, and filled with its colour only where a dialog asks.
+- **A view has one main button**, for what a person comes to do there. It is the last one, at the right, but in Commit the first. It is calm, and filled with its colour only where a dialog asks.
 - **A button has no three dots.** In a menu they say that a question comes. What deletes is last in its menu, and red.
 - **Behaviour of controls** comes from React Aria Components, but for the menu of "/" and the search, whose rows come later.
 

@@ -50,10 +50,12 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
   const rows = useMemo(() => {
     const listed = isWhole ? inOrder(commits) : commits
     const graph = isWhole ? graphOf(listed) : []
+    // The words of every row begin at the same place.
+    const width = Math.max(...graph.map(({ width }) => width))
     return listed.map((commit, at) => ({
       id: commit.id,
       commit,
-      graph: graph[at]
+      graph: isWhole ? { ...graph[at], width } : undefined
     }))
   }, [commits, isWhole])
   const openMenu = (row: HTMLElement | null, x: number, y: number) => {
@@ -111,6 +113,7 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
           maxLength={LONGEST_FIND}
           className={styles.search}
         >
+          <Icon name="person" />
           <Input placeholder="Author" className={styles.find} />
         </SearchField>
       </div>

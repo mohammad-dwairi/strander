@@ -60,7 +60,7 @@ export const BranchList: FC<BranchListProps> = ({ branches = [], current, chosen
         >
           <TreeItem id={ALL} textValue="All branches" className={git.row}>
             <TreeItemContent>
-              <span className={git.chevron} />
+              <Icon name="dots" />
               <span className={git.name}>All branches</span>
             </TreeItemContent>
           </TreeItem>

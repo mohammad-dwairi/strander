@@ -1,13 +1,14 @@
 import type { FC } from 'react'
 
-import { Button, IconButton } from '@components/controls'
+import { Banner } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useStartAfterPush } from '@records/pull-request'
-import styles from '../github.module.css'
 
 export interface AfterPushProps {
   readonly codebase: CodebaseOfProject
   readonly branch: string | null
+  /** How many commits were pushed, in words. */
+  readonly title: string
   /** When it was pushed, so that GitHub is asked once for each time. */
   readonly pushedAt: number
   readonly onCreate: () => void
@@ -15,24 +16,22 @@ export interface AfterPushProps {
   readonly onDismiss: () => void
 }
 
-/** Offers what usually comes after a push: a pull request, or the one that is there. It says nothing when it cannot tell. */
-export const AfterPush: FC<AfterPushProps> = ({ codebase, branch, pushedAt, onCreate, onOpen, onDismiss }) => {
+/** What was pushed, with what usually comes next: a pull request, or the one that is there. */
+export const AfterPush: FC<AfterPushProps> = ({ codebase, branch, title, pushedAt, onCreate, onOpen, onDismiss }) => {
   const { data } = useStartAfterPush(codebase, branch, pushedAt)
-  if (data?.is !== 'ready' && data?.is !== 'open') {
-    return null
-  }
+  const next =
+    data?.is === 'ready'
+      ? { words: `${branch} has no pull request yet.`, name: 'Create pull request', onPress: onCreate }
+      : data?.is === 'open'
+        ? {
+            words: `${branch} is open as #${data.number}.`,
+            name: `Open #${data.number}`,
+            onPress: () => onOpen(data.number)
+          }
+        : undefined
   return (
-    <div className={styles.offer}>
-      {data.is === 'ready' ? (
-        <Button icon="pull-request" onPress={onCreate}>
-          Create pull request
-        </Button>
-      ) : (
-        <Button icon="pull-request" onPress={() => onOpen(data.number)}>
-          {`Open #${data.number}`}
-        </Button>
-      )}
-      <IconButton icon="close" label="Dismiss" onPress={onDismiss} />
-    </div>
+    <Banner kind="done" title={title} actions={next && [next]} onDismiss={onDismiss}>
+      {next?.words}
+    </Banner>
   )
 }

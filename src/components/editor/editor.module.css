@@ -32,7 +32,7 @@
 
 /* A task has its words in a box of their own, which the lists of a text that is only read have not. */
 .text li > div > :is(ul, ol) {
-  margin: 4px 0 0;
+  margin: 0;
 }
 
 .text li > div > :last-child,
@@ -48,35 +48,35 @@
 /* The box stands where a bullet would, on the first line of its task. */
 .text [role='checkbox'] {
   position: absolute;
-  top: 5px;
-  left: -20px;
-  box-sizing: border-box;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--line-field);
-  border-radius: 3px;
+  top: 0.3em;
+  left: -1.7333em;
+  width: 1.0667em;
+  height: 1.0667em;
+  border-radius: 0.2em;
+  box-shadow: inset 0 0 0 1px var(--line-field);
   cursor: pointer;
 }
 
 .text [role='checkbox']:hover {
-  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.text [aria-checked='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
+.text [aria-checked='true'],
+.text [aria-checked='true']:hover {
+  background: var(--action);
+  box-shadow: none;
 }
 
 .text [aria-checked='true']::after {
   position: absolute;
-  top: 0;
-  left: 3px;
-  width: 3px;
-  height: 7px;
-  border: solid var(--bg-panel);
-  border-width: 0 2px 2px 0;
+  top: 0.18em;
+  left: 0.36em;
+  width: 0.25em;
+  height: 0.48em;
+  border: solid var(--on-colour);
+  border-width: 0 0.1em 0.1em 0;
   content: '';
-  transform: rotate(45deg);
+  transform: rotate(42deg);
 }
 
 .text li[data-task='done'] > div > p {
@@ -105,12 +105,16 @@
 }
 
 .text [data-fold] > button {
-  height: 2.7em;
+  height: 2.6em;
   cursor: pointer;
 }
 
 .text [data-fold]:is([data-shown], [data-written]) {
-  padding-bottom: 1em;
+  padding-bottom: 0.4667em;
+}
+
+.text [data-fold]:is([data-shown], [data-written]) > div > [data-title] {
+  padding-bottom: 0;
 }
 
 .text [data-facts] li > p {
@@ -118,8 +122,9 @@
 }
 
 .file {
+  color: var(--text-strong);
   text-decoration: underline;
-  text-decoration-color: var(--text-muted);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -136,20 +141,20 @@
 .text :global(.ProseMirror-selectednode) {
   border-radius: 3px;
   outline: none;
-  background: var(--bg-row-hover);
-  box-shadow: 0 0 0 4px var(--bg-row-hover);
+  background: var(--bg-row-selected);
+  box-shadow: 0 0 0 4px var(--bg-row-selected);
 }
 
 .text hr:global(.ProseMirror-selectednode) {
   border-color: var(--accent);
 }
 
-/* Quieter than a divider, because it says nothing to who only reads. Its name shows beside the pointer. */
+/* Quieter than a divider, because it says nothing to who only reads. */
 .text [data-screen-break] {
   position: relative;
   height: 1px;
-  margin: 18px 0;
-  background: repeating-linear-gradient(to right, var(--line-control) 0 4px, transparent 4px 9px);
+  margin: 1.6em 0;
+  background: repeating-linear-gradient(to right, var(--line-field) 0 4px, transparent 4px 9px);
   cursor: default;
 }
 
@@ -170,11 +175,6 @@
   content: attr(aria-label);
   font-size: 12px;
   line-height: 18px;
-  opacity: 0;
-}
-
-.text [data-screen-break]:is(:hover, :global(.ProseMirror-selectednode))::after {
-  opacity: 1;
 }
 
 .text [data-screen-break]:global(.ProseMirror-selectednode) {
@@ -221,7 +221,7 @@
 
 /* Markdown that has no other place here: its signs while it is written, and what they stand for otherwise. */
 .source {
-  margin: 0 0 12px;
+  margin: 0 0 0.9333em;
 }
 
 .text .source pre {
@@ -247,7 +247,10 @@
 }
 
 .table[data-drawn] {
-  margin: 1.2em 0;
+  margin: 0 0 0.9333em;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .table[data-drawn] > :last-child {
@@ -299,7 +302,7 @@
 }
 
 .live:global(.ProseMirror-selectednode) > section {
-  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* A mark after a link, which opens its menu. It stands in the line like a letter. */
@@ -337,7 +340,7 @@
 
 .handle {
   position: absolute;
-  left: 4px;
+  left: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -355,6 +358,13 @@
 
 .handle > svg {
   stroke-width: 2.2;
+}
+
+/* The block that is dragged steps back while the line says where it lands. */
+.surface:has(.line) :global(.ProseMirror-selectednode) {
+  background: none;
+  box-shadow: none;
+  opacity: 0.45;
 }
 
 /* The strand of a card ends below it, and gives way while it is there. */
@@ -379,6 +389,17 @@
   background: var(--accent);
   pointer-events: none;
   transform: translateY(-50%);
+}
+
+.line::before {
+  position: absolute;
+  top: -4px;
+  left: -10px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  content: '';
 }
 
 .anchor {
@@ -444,20 +465,50 @@
   align-items: center;
   justify-content: center;
   width: 28px;
-  height: 26px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
+  color: var(--text-muted);
 }
 
 .format[data-hovered] {
-  background: var(--bg-button-hover);
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }
 
 .format[data-selected] {
   background: var(--bg-row-selected);
   color: var(--accent);
+}
+
+.rule {
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line-control);
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.turn[data-hovered],
+.turn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }
 
 .tip {

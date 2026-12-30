@@ -70,6 +70,10 @@ const stylesOf = (copy: Element) => {
         const inner = kept(rule.cssRules)
         return inner.length > 0 ? `@container ${rule.conditionText} {\n${inner.join('\n')}\n}` : []
       }
+      // The marks of a list.
+      if (rule instanceof CSSCounterStyleRule) {
+        return rule.cssText
+      }
       // Somebody can print a copy.
       if (rule instanceof CSSMediaRule && rule.conditionText === 'print') {
         const inner = kept(rule.cssRules)

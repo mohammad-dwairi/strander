@@ -1,6 +1,6 @@
 import { type FC, useState } from 'react'
 
-import { Icon } from '@components/controls'
+import { Button, Icon } from '@components/controls'
 import type { LinesAt } from '@components/links'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { nameOf } from '@records/codebase'
@@ -37,11 +37,7 @@ export const LiveLines: FC<LiveLinesProps> = (props) => {
         <div role="status" className={styles.changed}>
           <Icon name="warning" />
           <span>{now ? 'Changed since this was written' : 'These lines are gone since this was written'}</span>
-          {now && (
-            <button type="button" onClick={() => setDiff(!isDiff)}>
-              {isDiff ? 'Hide changes' : 'Show changes'}
-            </button>
-          )}
+          {now && <Button onPress={() => setDiff(!isDiff)}>{isDiff ? 'Hide changes' : 'Show changes'}</Button>}
           {now && <StillRight codebase={codebase} path={path} now={now} />}
         </div>
       )}

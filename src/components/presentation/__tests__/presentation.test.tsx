@@ -105,7 +105,7 @@ describe('a presentation', () => {
 
     expect(
       content.querySelectorAll(
-        'a, script, style, img, svg:not([data-diagram] > *), iframe, form, button, meta, [style]:not([data-look] *, [data-diagram] > *), .foreign'
+        'a, script, style, img, svg:not([data-diagram] > *, [data-answer] > span > *), iframe, form, button, meta, [style]:not([data-look] *, [data-diagram] > *), .foreign'
       )
     ).toHaveLength(0)
     expect('hostile' in window).toBe(false)

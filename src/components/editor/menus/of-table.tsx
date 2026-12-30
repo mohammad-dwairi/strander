@@ -3,6 +3,7 @@ import type { EditorView } from 'prosemirror-view'
 import { type FC, useLayoutEffect, useRef } from 'react'
 
 import { Icon, IconButton, type IconName, Menu, MenuItem, MenuLine } from '@components/controls'
+import { removeBlock } from '../commands'
 import styles from '../editor.module.css'
 import {
   addColumn,
@@ -88,6 +89,12 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
         <MenuLine />
         {row > 0 && item('Delete row', 'trash', removeRow)}
         {width > 1 && item('Delete column', 'trash', removeColumn)}
+        <MenuItem
+          isDanger
+          icon={<Icon name="trash" />}
+          name="Delete table"
+          onAction={() => view.dispatch(removeBlock(view.state, { at: place.at, node: table }))}
+        />
       </Menu>
     </div>
   )

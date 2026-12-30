@@ -63,8 +63,16 @@ export const HistoryPanel: FC<HistoryPanelProps> = ({
           </ToggleButton>
         </ToggleButtonGroup>
         <p role="status" className={styles.doing}>
-          {tasks.current?.do === 'fetch' && 'Fetching…'}
+          {tasks.current?.do === 'fetch' && 'Fetching'}
         </p>
+        {!hasWorktrees && (
+          <IconButton
+            icon="fetch"
+            label="Fetch"
+            isDisabled={tasks.current !== undefined}
+            onPress={() => void tasks.run({ do: 'fetch' })}
+          />
+        )}
         {hasWorktrees && readsWorktrees && (
           <MoreMenu>
             <MenuItem name="Stop reading worktrees" onAction={() => allow.mutate(false)} />

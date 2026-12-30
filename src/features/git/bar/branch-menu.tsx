@@ -3,7 +3,7 @@ import { Button } from 'react-aria-components'
 
 import { Icon, Menu, MenuItem } from '@components/controls'
 import type { GitTasks } from '@records/git'
-import styles from '../git.module.css'
+import styles from './branch-box.module.css'
 import type { BranchesProps } from './git-bar'
 import { Recent } from './recent'
 
@@ -44,6 +44,20 @@ export const BranchMenu: FC<BranchMenuProps> = ({ codebase, current, name, tasks
         name="Fetch"
         isDisabled={isBusy}
         onAction={() => void tasks.run({ do: 'fetch' })}
+      />
+      <MenuItem
+        icon={<Icon name="pull" />}
+        name="Pull"
+        keysOf="pull"
+        isDisabled={isBusy}
+        onAction={() => void tasks.run({ do: 'pull', kind: 'usual' })}
+      />
+      <MenuItem
+        icon={<Icon name="push" />}
+        name="Push"
+        keysOf="push"
+        isDisabled={isBusy}
+        onAction={() => void tasks.run({ do: 'push' })}
       />
       {onCreatePull && (
         <MenuItem

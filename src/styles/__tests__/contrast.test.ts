@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { codeThemes } from '@components/appearance/appearance'
+import bannerCss from '@components/controls/banner/banner.module.css?raw'
 import buttonCss from '@components/controls/button/button.module.css?raw'
 import codeCss from '../code-themes.css?raw'
 import css from '../tokens.css?raw'
@@ -228,6 +229,26 @@ it.each(Object.keys(both))(
     expect(contrast(tinted, 'accent', 'mixed')).toBeGreaterThanOrEqual(3)
     for (const ink of ['text-strong', 'text-default', 'announcement-muted']) {
       expect(contrast(tinted, ink, 'mixed')).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+)
+
+it.each(Object.keys(both))(
+  'should have words and a sign that can be told apart from the tint of a message in the %s theme',
+  (theme) => {
+    const [most, least] = [...bannerCss.matchAll(/--share: (\d+)%/g)].map((found) => Number(found[1]) / 100)
+    const tints = [
+      ['text-muted', least],
+      ['done', most],
+      ['waiting', most],
+      ['text-danger', most]
+    ] as const
+
+    for (const [tone, share] of tints) {
+      const tinted = withMixed(both[theme], tone, share, 'bg-panel')
+      expect(contrast(tinted, tone, 'mixed')).toBeGreaterThanOrEqual(3)
+      expect(contrast(tinted, 'text-default', 'mixed')).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(tinted, 'text-muted', 'mixed')).toBeGreaterThanOrEqual(4.5)
     }
   }
 )

@@ -1,7 +1,6 @@
 //! The pull requests of a repository, as a `gh` gives them that only repeats what a test tells it.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 use serde_json::{Value, json, to_value};
@@ -17,6 +16,8 @@ use strander_core::records::{
     TicketSpot, TrackerAt, TrackerKey,
 };
 use tempfile::TempDir;
+
+use crate::program::put_program;
 
 const BASE: &str = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
 const HEAD: &str = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
@@ -39,8 +40,7 @@ impl Fake {
              case \"$*\" in *--input*) cat > input$n;; esac\n\
              cat error$n >&2 2>/dev/null\ncat answer$n 2>/dev/null\nexit $(cat code$n 2>/dev/null || echo 0)\n"
         );
-        fs::write(fake.at("gh"), script).unwrap();
-        fs::set_permissions(fake.at("gh"), fs::Permissions::from_mode(0o755)).unwrap();
+        put_program(&fake.at("gh"), &script);
         fake
     }
 

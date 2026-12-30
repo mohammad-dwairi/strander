@@ -37,7 +37,7 @@ export const CommitRow: FC<CommitRowProps> = ({
             data-kind={kind}
             data-current={(kind === 'branch' && name === current) || undefined}
           >
-            {kind === 'tag' && <Icon name="bookmark" />}
+            <Icon name={kind === 'tag' ? 'bookmark' : 'branch'} />
             <span>{name}</span>
           </span>
         ))}

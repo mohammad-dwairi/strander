@@ -19,7 +19,6 @@ export const FileRow: FC<FileRowProps> = ({ change, draft, onDraft }) => {
   return (
     <TreeItem id={path} textValue={path} className={styles.row}>
       <TreeItemContent>
-        <span className={styles.chevron} />
         {kind !== 'conflicted' && (
           <Check
             label={`Commit ${path}`}
