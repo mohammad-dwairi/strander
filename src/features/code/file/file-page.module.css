@@ -9,15 +9,8 @@
   padding: 10px 12px;
 }
 
-.locked {
-  flex: none;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--line-soft);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
 .state {
+  position: relative;
   align-self: center;
   margin-right: 8px;
   color: var(--text-muted);

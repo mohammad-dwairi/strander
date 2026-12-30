@@ -267,9 +267,11 @@ describe('the changes in the code editor', () => {
     editor.blame([ada, ada, bob, bob, ada])
 
     const names = () => [...document.querySelectorAll('.cm-blameAuthor')].map(({ textContent }) => textContent)
-    expect(names()).toEqual(['Ada', '<i>Bob</i>', '<i>Bob</i>', 'Ada'])
-    editor.replace(now.replace('four\n', ''))
+    // Lines that stand together and came with one commit have one name, and each leads to the commit.
     expect(names()).toEqual(['Ada', '<i>Bob</i>', 'Ada'])
+    expect(document.querySelectorAll('.cm-blame')).toHaveLength(4)
+    editor.replace(now.replace('four\n', ''))
+    expect(document.querySelectorAll('.cm-blame')).toHaveLength(3)
     editor.blame()
     expect(names()).toEqual([])
   })

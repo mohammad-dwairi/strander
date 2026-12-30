@@ -94,7 +94,7 @@ export const changeMarks = (onPress: (view: EditorView, line: BlockInfo, change:
     }
   }),
   EditorView.theme({
-    '.cm-changes': { width: '10px' },
+    '.cm-changes': { width: '12px' },
     '.cm-changes .cm-gutterElement': { display: 'flex' },
     '.cm-changes .cm-gutterElement:has(.cm-change)': { cursor: 'pointer' },
     '.cm-change': {
@@ -105,13 +105,14 @@ export const changeMarks = (onPress: (view: EditorView, line: BlockInfo, change:
     '.cm-changes .cm-gutterElement:hover .cm-change': { width: '6px' },
     // Nothing of it is left, so it stands between two lines.
     '.cm-change[data-change=removed]': {
-      width: '7px',
-      height: '3px',
-      marginTop: '-1px'
+      width: '8px',
+      height: '4px',
+      marginTop: '-2px',
+      borderRadius: '0 2px 2px 0'
     },
     '.cm-changes .cm-gutterElement:hover .cm-change[data-change=removed]': {
-      width: '7px',
-      height: '5px'
+      width: '8px',
+      height: '6px'
     }
   })
 ]

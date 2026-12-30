@@ -135,6 +135,19 @@
   color: var(--change);
 }
 
+/* It is there, and nobody has to look at it. */
+.row:has([data-change='ignored']) > [role='gridcell'] {
+  opacity: 0.7;
+}
+
+.name[data-change='ignored'] {
+  color: var(--text-muted);
+}
+
+.name[data-change='removed'] {
+  text-decoration: line-through;
+}
+
 .cut {
   flex: none;
   padding: 6px 14px 10px;
