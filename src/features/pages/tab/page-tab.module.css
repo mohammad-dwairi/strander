@@ -39,6 +39,7 @@
 
 .said > svg {
   flex: none;
+  color: var(--text-muted);
 }
 
 .said[data-failed] > svg {

@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { Button } from '@components/controls'
 import { ListPage } from '@components/lists'
+import { Nothing, OutlineRow } from '@components/nothing'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Project } from '@ipc/types/project'
@@ -9,7 +10,7 @@ import { pathWords } from '@records/folder'
 import { KindIcon, latest, newWords } from '@records/item'
 import { Mark } from '@records/project'
 import { momentWords } from '@records/words'
-import { type Listed, listWords } from './lists'
+import { listAbout, type Listed, listWords } from './lists'
 
 export interface AllOfProps {
   readonly what: Listed
@@ -33,6 +34,7 @@ export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onO
     return null
   }
   const { one, many } = listWords(what)
+  const createWords = `New ${isOfProjects ? one : newWords(what)}`
   const rows = isOfProjects
     ? projects!
         .toSorted((a, b) => byName.compare(a.details.name, b.details.name))
@@ -54,11 +56,26 @@ export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onO
       rows={rows}
       isTall={isOfProjects}
       find="Find by name"
-      empty={`No ${many.toLowerCase()} yet.`}
+      empty={
+        <Nothing
+          isPage
+          outline={
+            <>
+              <OutlineRow width="44%" />
+              <OutlineRow width="58%" />
+              <OutlineRow width="36%" />
+            </>
+          }
+          title={`No ${many.toLowerCase()} yet`}
+          action={{ name: createWords, onPress: () => onCreate(what) }}
+        >
+          {listAbout(what)}
+        </Nothing>
+      }
       noMatch={`No ${one} has that name.`}
       action={
         <Button icon="plus" onPress={() => onCreate(what)}>
-          {`New ${isOfProjects ? one : newWords(what)}`}
+          {createWords}
         </Button>
       }
       onOpen={isOfProjects ? onOpenProject : onOpenItem}

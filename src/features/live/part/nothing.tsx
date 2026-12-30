@@ -15,7 +15,7 @@ export const Nothing: FC<NothingProps> = ({ words, children }) => (
     {(options) => (
       <div className={styles.head}>
         <span className={styles.gone}>
-          <Icon name="link-off" />
+          <Icon name="failed" />
         </span>
         <span className={styles.lost}>{words}</span>
         <span className={styles.fact}>{children}</span>

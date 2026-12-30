@@ -71,6 +71,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   onClose
 }) => {
   const { ask, nothing } = searchKinds[kind]
+  const scope = code && isOfCode(kind) ? code.name : placeName
   const kinds = kindsWith(code !== undefined)
   const field = useRef<HTMLInputElement>(null)
   const listId = useId()
@@ -187,17 +188,14 @@ export const SearchDialog: FC<SearchDialogProps> = ({
             groups={groups}
             isSettled={isSettled}
             count={count}
-            nothing={nothing}
+            nothing={nothing(scope, sought.trim())}
             error={error}
             onRetry={retry}
           />
           {code && kind === 'lines' && target && 'path' in target && (
             <Preview codebase={code.codebase} path={target.path} place={target.place!} />
           )}
-          <SearchFooter
-            scope={code && isOfCode(kind) ? code.name : placeName}
-            isWorkspace={canOpenBeside(target, otherWorkspaces)}
-          />
+          <SearchFooter scope={scope} isWorkspace={canOpenBeside(target, otherWorkspaces)} />
         </Dialog>
       </Modal>
     </ModalOverlay>

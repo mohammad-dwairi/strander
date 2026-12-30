@@ -9,7 +9,7 @@ import { findKinds, type Offer } from '../kinds'
 import { pickKind, slashKey } from '../plugins'
 import { scaleOf } from '../view'
 
-/** The room that the list takes at most, in pixels, as in its style. */
+/** The room that the list takes at most, in pixels. */
 const HEIGHT = 402
 
 interface KindsProps {
@@ -23,9 +23,11 @@ interface KindsProps {
 export const Kinds: FC<KindsProps> = ({ view, offer, from, query, chosen }) => {
   const anchor = useRef<HTMLSpanElement>(null)
   // Chosen once: a list that gets shorter as the person types would go from one side of the line to the other.
-  const [placement] = useState<PopoverProps['placement']>(() =>
-    window.innerHeight - view.coordsAtPos(from).bottom < HEIGHT ? 'top start' : 'bottom start'
-  )
+  const [placement] = useState<PopoverProps['placement']>(() => {
+    const { top, bottom } = view.coordsAtPos(from)
+    const below = window.innerHeight - bottom
+    return below < HEIGHT && below < top ? 'top start' : 'bottom start'
+  })
   const list = useRef<HTMLUListElement>(null)
   // Before the popover looks where its anchor is.
   useLayoutEffect(() => {
@@ -50,6 +52,7 @@ export const Kinds: FC<KindsProps> = ({ view, offer, from, query, chosen }) => {
         isNonModal
         placement={placement}
         shouldFlip={false}
+        maxHeight={HEIGHT}
         className={styles.popover}
         // A press in the list leaves the cursor where it is.
         onMouseDown={(event) => event.preventDefault()}

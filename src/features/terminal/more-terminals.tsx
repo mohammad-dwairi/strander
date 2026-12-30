@@ -21,7 +21,8 @@ export const MoreTerminals: FC<MoreTerminalsProps> = ({ terminals, isRunning, on
       label={label}
       trigger={
         <Button aria-label={label} className={styles.more}>
-          <Icon name="chevron-down" />+{terminals.length}
+          +{terminals.length}
+          <Icon name="chevron-down" />
         </Button>
       }
     >

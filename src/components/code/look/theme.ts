@@ -33,7 +33,7 @@ export const look = EditorView.theme(
       minWidth: '44px',
       padding: '0 8px 0 12px'
     },
-    '.cm-foldGutter .cm-gutterElement': { width: '12px' },
+    '.cm-foldGutter .cm-gutterElement': { display: 'grid', placeItems: 'center', width: '12px' },
     '.cm-activeLine': { backgroundColor: 'var(--code-line)' },
     // What is selected is drawn behind the text, where the ground of a line or of a word would hide it.
     [`&.${SELECTING} .cm-activeLine, .cm-selectionMatch.cm-selectionMatch-main`]: {
@@ -43,6 +43,7 @@ export const look = EditorView.theme(
       color: 'var(--code-text)',
       backgroundColor: 'var(--code-line)'
     },
+    [`&.${SELECTING} .cm-activeLineGutter`]: { backgroundColor: 'transparent' },
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': {
       background: 'var(--code-selection)'
     },

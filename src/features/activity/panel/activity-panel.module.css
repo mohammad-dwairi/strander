@@ -80,7 +80,10 @@
   text-align: left;
 }
 
-.row > svg {
+/* The icon, which some kinds have in an element of their own. */
+.row > :first-child {
+  display: flex;
+  height: 16px;
   margin-top: 2px;
 }
 
@@ -125,7 +128,7 @@
   text-decoration: line-through;
 }
 
-.row[data-undone] > :is(.name, svg) {
+.row[data-undone] > :is(.name, :first-child) {
   opacity: 0.6;
 }
 
@@ -175,5 +178,6 @@
   --outline-width: 150px;
   --outline-gap: 9px;
 
-  padding: 36px 2px 0;
+  margin: 0 -6px;
+  padding-top: 36px;
 }
