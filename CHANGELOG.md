@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/mohammad-dwairi/strander/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* add Strander to Claude Desktop with an extension ([#187](https://github.com/mohammad-dwairi/strander/issues/187)) ([0399ee2](https://github.com/mohammad-dwairi/strander/commit/0399ee2987a7fcb7c99542f6671caf493146f62d))
+* check for updates once a day and from the menu, and install them ([#189](https://github.com/mohammad-dwairi/strander/issues/189)) ([ee7c4a3](https://github.com/mohammad-dwairi/strander/commit/ee7c4a3d530af83397045fb31d19adcc452e2ea8))
+
 ## [0.6.0](https://github.com/mohammad-dwairi/strander/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 
