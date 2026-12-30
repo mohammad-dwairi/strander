@@ -1,10 +1,11 @@
 import type { FC } from 'react'
 import { ListBox, ListBoxItem } from 'react-aria-components'
 
+import { PointedWords } from '@components/controls'
 import type { DayOfWork } from '@ipc/types/day-of-work'
 import { pulseDays, stepOf, weeksOf } from '@records/pulse'
 import { changesWords } from './changes-words'
-import { monthOf, shortDayOf } from './day-words'
+import { monthOf, weekdayOf } from './day-words'
 import styles from './numbers.module.css'
 
 export interface DayTilesProps {
@@ -27,7 +28,7 @@ export const DayTiles: FC<DayTilesProps> = ({ days, today, chosen, onChoose, isN
   const most = Math.max(0, ...all.map(({ amount }) => amount))
   const weeks = weeksOf(all)
   return (
-    <div className={styles.tiles}>
+    <PointedWords className={styles.tiles}>
       {isNamed && (
         <div aria-hidden className={styles.weekdays}>
           {weekdays.map((name, at) => (
@@ -58,7 +59,7 @@ export const DayTiles: FC<DayTilesProps> = ({ days, today, chosen, onChoose, isN
           className={styles.days}
         >
           {all.map(({ day, changes, amount }) => {
-            const words = `${shortDayOf(day)}: ${changesWords(changes)}`
+            const words = `${weekdayOf(day)}: ${changesWords(changes)}`
             return (
               <ListBoxItem
                 key={day}
@@ -68,12 +69,12 @@ export const DayTiles: FC<DayTilesProps> = ({ days, today, chosen, onChoose, isN
                 isDisabled={amount === 0}
                 className={styles.tile}
               >
-                <i title={words} data-step={stepOf(amount, most)} />
+                <i data-says={words} data-step={stepOf(amount, most)} />
               </ListBoxItem>
             )
           })}
         </ListBox>
       </div>
-    </div>
+    </PointedWords>
   )
 }

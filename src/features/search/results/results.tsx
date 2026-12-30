@@ -47,7 +47,7 @@ export const workspaceResults = (
     .filter(({ name }) => words.every((word) => name.toLowerCase().includes(word)))
     .map((workspace) => ({
       id: workspace.id,
-      icon: <WorkspaceMark workspace={workspace} size="small" />,
+      icon: <WorkspaceMark workspace={workspace} size={16} />,
       text: workspace.name,
       marks: marksOf(workspace.name, sought),
       where: '',

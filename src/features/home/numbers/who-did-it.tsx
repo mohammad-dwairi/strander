@@ -11,10 +11,16 @@ interface WhoDidItProps {
 export const WhoDidIt: FC<WhoDidItProps> = ({ total: { person, apps } }) => (
   <div className={styles.who}>
     <p>
-      {person} <span>by you</span>
+      {person}
+      <span>
+        <i data-of="person" /> By you
+      </span>
     </p>
     <p>
-      {apps} <span>by AI apps</span>
+      {apps}
+      <span>
+        <i data-of="apps" /> By AI apps
+      </span>
     </p>
     <div aria-hidden className={styles.share}>
       <i data-of="person" style={{ flexGrow: person }} />

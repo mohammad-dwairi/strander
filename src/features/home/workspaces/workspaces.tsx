@@ -3,11 +3,12 @@ import { type FC, useState } from 'react'
 import { ContextMenu, Icon, MenuItem } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
-import { Mark } from '@records/project'
 import type { PartSize } from '@records/workspace'
-import { Row } from '../cards'
+import { Bare } from '../cards'
 import cards from '../cards/cards.module.css'
 import { WorkspaceCard } from './workspace-card'
+import { WorkspaceRow } from './workspace-row'
+import own from './workspaces.module.css'
 
 /** What a person can do with the workspaces from Home. */
 export interface WorkspaceActions {
@@ -41,20 +42,12 @@ export const Workspaces: FC<WorkspacesProps> = ({
   const [menu, setMenu] = useState<{ readonly id: string; readonly at: { readonly x: number; readonly y: number } }>()
   const ofMenu = workspaces.find(({ id }) => id === menu?.id)
   if (workspaces.length === 0) {
-    return (
-      <div data-size="small" className={`${cards.card} ${cards.glance}`}>
-        <p className={cards.about}>There is only Home yet.</p>
-      </div>
-    )
+    return <Bare title="There is only Home">A workspace that you create is here.</Bare>
   }
   const all = workspaces.map((workspace) => (
     <li key={workspace.id} data-id={workspace.id}>
       {size === 'small' ? (
-        <Row
-          icon={<Mark name={workspace.name} size="medium" />}
-          name={workspace.name}
-          onPress={() => onEnter(workspace.id)}
-        />
+        <WorkspaceRow workspace={workspace} now={now} onEnter={() => onEnter(workspace.id)} />
       ) : (
         <WorkspaceCard
           workspace={workspace}
@@ -77,12 +70,12 @@ export const Workspaces: FC<WorkspacesProps> = ({
     >
       {size === 'small' ? (
         <div data-size={size} className={cards.card}>
-          <ul aria-label="Workspaces" className={cards.list}>
+          <ul aria-label="Workspaces" className={`${cards.list} ${own.list}`}>
             {all}
           </ul>
         </div>
       ) : (
-        <ul aria-label="Workspaces" data-size={size} className={cards.grid}>
+        <ul aria-label="Workspaces" data-size={size} className={size === 'large' ? cards.starts : cards.grid}>
           {all}
         </ul>
       )}

@@ -17,7 +17,7 @@ export const LiveProject: FC<LiveProjectProps> = ({ project, ...part }) => {
     <Part
       {...part}
       knot={`mark-${colour ?? 'workspace'}`}
-      icon={<Mark name={details?.name ?? part.title} colour={colour} size="small" />}
+      icon={<Mark name={details?.name ?? part.title} colour={colour} size={16} />}
     >
       {details?.description && <p className={styles.words}>{details.description}</p>}
     </Part>

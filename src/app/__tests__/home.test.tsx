@@ -349,7 +349,7 @@ const show = async () => {
   render(<App />)
   await (projects.length
     ? screen.findByRole('listbox', { name: 'Projects' })
-    : screen.findByRole('button', { name: 'Create your first project' }))
+    : screen.findByRole('button', { name: /^Create a project/ }))
 }
 
 /** The panel at the right, when it is open. */
@@ -376,11 +376,11 @@ describe('Home', () => {
     await show()
 
     expect(main().getByRole('heading', { level: 1 }).textContent).toBe('Wednesday, 13 January')
-    expect(main().getByText(/What you need to do today/)).toBeTruthy()
+    expect(main().getByText(/Only you see Home/)).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
     expect(within(activity()!).getByText('Nothing was changed yet')).toBeTruthy()
     await expectAccessible()
-    await user.click(button('Create your first project'))
+    await user.click(button(/^Create a project/))
 
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy()
   })
@@ -415,7 +415,7 @@ describe('Home', () => {
     expect(screen.getByRole('treegrid', { name: 'Home' })).toBeTruthy()
   })
 
-  it('should show six projects, the one opened last first, and lead to all of them', async () => {
+  it('should show one row of projects, the one opened last first, and lead to all of them', async () => {
     projects = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
@@ -424,7 +424,7 @@ describe('Home', () => {
     localStorage.setItem(`recent-projects-${workspace.id}`, JSON.stringify([projects[7].id]))
     await show()
     const list = within(main().getByRole('listbox', { name: 'Projects' }))
-    expect(list.getAllByRole('option')).toHaveLength(6)
+    expect(list.getAllByRole('option')).toHaveLength(3)
     expect(list.getAllByRole('option')[0].textContent).toBe('P7Project 7')
     await expectAccessible()
 
@@ -591,9 +591,9 @@ describe('the announcements', () => {
     await show()
 
     const list = await all()
-    expect(list.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-      'Office closedOnly fixes.Claude Code · 12 January',
-      'Code freezeOnly fixes.You · 12 January'
+    expect(list.getAllByRole('listitem').map(({ textContent }) => textContent?.replace(/[\d:]+$/, ''))).toEqual([
+      'Office closedOnly fixes.Claude Code, yesterday at ',
+      'Code freezeOnly fixes.You, yesterday at '
     ])
     const region = main().getByRole('region', { name: 'Announcements' })
     const projects = main().getByRole('listbox', { name: 'Projects' })
@@ -635,7 +635,7 @@ describe('the announcements', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await main().findByRole('heading', { name: 'Code freeze until Monday' })
-    expect(main().getByText(/· edited$/)).toBeTruthy()
+    expect(main().getByText(/, edited$/)).toBeTruthy()
   })
 
   it('should be deleted once the person says so', async () => {
@@ -756,6 +756,18 @@ describe('the reminders', () => {
     expect(reminders[1]).toMatchObject({ doneAt: null, revision: 3 })
   })
 
+  it('should say once nothing is left for today, and what comes next', async () => {
+    await show()
+    for (const name of ['Answer Omar', 'Book the room']) {
+      expect(main().queryByText('Done for today')).toBeNull()
+      await user.click(await main().findByRole('checkbox', { name }))
+      await waitFor(() => expect(check(name).checked).toBe(true))
+    }
+
+    expect(main().getByText('Done for today')).toBeTruthy()
+    expect(main().getByText('The next one is on 28 January: Review the budget')).toBeTruthy()
+  })
+
   it('should be put off, and deleted', async () => {
     await show()
     await main().findByRole('checkbox', { name: 'Book the room' })
@@ -871,9 +883,9 @@ describe('what was worked on last', () => {
   it('should have three to go on with, which open in their project', async () => {
     await show()
     expect(await inList('Continue')).toEqual([
-      'Raft in one pageCheckout speed · 09:30One.',
-      'My yearHome · 12 JanuaryOne.',
-      'Under 400 msCheckout speed · 11 JanuaryOne.'
+      'Raft in one pageCheckout speed, today at 09:30One.',
+      'My yearHome, yesterdayOne.',
+      'Under 400 msCheckout speed, 11 JanuaryOne.'
     ])
     await expectAccessible()
 

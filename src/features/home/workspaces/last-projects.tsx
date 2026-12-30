@@ -25,7 +25,7 @@ export const LastProjects: FC<LastProjectsProps> = ({ workspaceId, recentFirst }
         .slice(0, MOST)
         .map(({ id, colour, details: { name } }) => (
           <span key={id} className={own.project}>
-            <Mark name={name} colour={colour} size="medium" />
+            <Mark name={name} colour={colour} size={20} />
             <span className={cards.name}>{name}</span>
           </span>
         ))}

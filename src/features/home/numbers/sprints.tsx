@@ -7,7 +7,6 @@ import { KindMark, leftWords } from '@records/tracker'
 import type { PartSize } from '@records/workspace'
 import { Row } from '../cards'
 import cards from '../cards/cards.module.css'
-import { Legend } from './legend'
 import styles from './numbers.module.css'
 import { SprintChart } from './sprint-chart'
 
@@ -26,12 +25,15 @@ const MOST = { medium: 2, large: 3 }
 /** What is left of the sprints that run: of the oldest in one number, and of a few as a line. */
 export const Sprints: FC<SprintsProps> = ({ size, sprints, projects, today, onOpenTicket }) => {
   const projectOf = ({ projectId }: RunningSprint) => projects.find(({ id }) => id === projectId)
+  const colourOf = (sprint: RunningSprint) => {
+    const project = projectOf(sprint)
+    return project ? `var(--project-${project.colour})` : 'var(--line-field)'
+  }
   const titleOf = (sprint: RunningSprint) =>
     [`Sprint ${sprint.number}`, projectOf(sprint)?.details.name].filter(Boolean).join(' of ')
   if (size === 'small') {
     const [sprint] = sprints
     const { tickets, finished, days } = sprint
-    const colour = projectOf(sprint)?.colour ?? 'workspace'
     return (
       <div data-size={size} className={`${cards.card} ${cards.glance}`}>
         <p className={cards.number}>
@@ -39,10 +41,12 @@ export const Sprints: FC<SprintsProps> = ({ size, sprints, projects, today, onOp
           <span>of {tickets} left</span>
         </p>
         <div className={cards.next}>
-          <p className={cards.name}>{titleOf(sprint)}</p>
+          <p className={styles.strand} style={{ borderColor: colourOf(sprint) }}>
+            {titleOf(sprint)}
+          </p>
           <p className={cards.about}>{leftWords(days, today)}</p>
           <span aria-hidden className={cards.bar}>
-            <b style={{ width: `${(100 * finished.length) / tickets}%`, background: `var(--mark-${colour})` }} />
+            <b style={{ width: `${(100 * finished.length) / tickets}%`, background: colourOf(sprint) }} />
           </span>
         </div>
       </div>
@@ -52,21 +56,23 @@ export const Sprints: FC<SprintsProps> = ({ size, sprints, projects, today, onOp
     return (
       <div data-size={size} className={`${cards.card} ${styles.sprints}`}>
         {sprints.slice(0, MOST.medium).map((sprint) => (
-          <SprintChart key={sprint.trackerId} sprint={sprint} title={titleOf(sprint)} today={today} />
+          <SprintChart
+            key={sprint.trackerId}
+            sprint={sprint}
+            title={titleOf(sprint)}
+            colour={colourOf(sprint)}
+            today={today}
+          />
         ))}
       </div>
     )
   }
   return (
     <div data-size={size} className={cards.card}>
-      <div className={styles.about}>
-        {sprints.length > MOST.large ? `${MOST.large} of ${sprints.length} running sprints` : 'All running sprints'}
-        <Legend names={['Left', 'Steady pace']} />
-      </div>
       <div className={`${styles.sprints} ${cards.groups}`}>
         {sprints.slice(0, MOST.large).map((sprint) => (
           <div key={sprint.trackerId}>
-            <SprintChart sprint={sprint} title={titleOf(sprint)} today={today} />
+            <SprintChart sprint={sprint} title={titleOf(sprint)} colour={colourOf(sprint)} today={today} />
             <h3 className={cards.heading}>Under way</h3>
             {sprint.underWay.length === 0 && <p className={cards.none}>Nothing is.</p>}
             <ul aria-label={`Under way in ${titleOf(sprint)}`} className={cards.list}>
@@ -74,7 +80,8 @@ export const Sprints: FC<SprintsProps> = ({ size, sprints, projects, today, onOp
                 <li key={ticket.id}>
                   <Row
                     icon={<KindMark kind={ticket.kind} />}
-                    name={`${ticket.name} ${ticket.title}`}
+                    lead={ticket.name}
+                    name={ticket.title}
                     onPress={() => onOpenTicket(ticket)}
                   />
                 </li>
@@ -83,6 +90,9 @@ export const Sprints: FC<SprintsProps> = ({ size, sprints, projects, today, onOp
           </div>
         ))}
       </div>
+      {sprints.length > MOST.large && (
+        <p className={cards.about}>{`${MOST.large} of ${sprints.length} sprints that run`}</p>
+      )}
     </div>
   )
 }

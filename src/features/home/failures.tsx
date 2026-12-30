@@ -15,13 +15,19 @@ interface FailuresProps {
   }[]
 }
 
+const names: Readonly<Partial<Record<PartId, string>>> = {
+  reminders: 'The reminders',
+  continue: 'What was changed last',
+  pins: 'What is pinned'
+}
+
 /** Why parts of the page cannot be read. Of one that is off the page nobody asked. */
 export const Failures: FC<FailuresProps> = ({ layout, of }) =>
   of.map(
     ({ part, error, retry }) =>
       error &&
       !layout.off.includes(part) && (
-        <Banner key={part} onRetry={retry}>
+        <Banner key={part} title={`${names[part]} could not be read`} onRetry={retry}>
           {errorWords(error)}
         </Banner>
       )

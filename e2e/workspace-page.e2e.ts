@@ -93,10 +93,10 @@ describe('the page of a workspace in the built app', () => {
   it('should say how each project goes, and draw what was done', async () => {
     await expect(cards()).toBeElementsArrayOfSize(3)
     await expect($("//main//*[@role='option'][contains(., 'Checkout')]")).toHaveText(
-      expect.stringContaining('2 of 5 tickets done')
+      expect.stringContaining('2 of 5 done')
     )
-    await expect(part('Activity by day')).toHaveText(expect.stringContaining('in 13 weeks'))
-    await expect(part('Activity by day').$('[title][data-step="4"]')).toBeDisplayed()
+    await expect(part('Activity by day')).toHaveText(expect.stringContaining('changes, all of today'))
+    await expect(part('Activity by day').$('[data-says][data-step="4"]')).toBeDisplayed()
     await expect(part('Tickets finished')).toBeDisplayed()
     await expect(part('Sprint progress')).toHaveText(expect.stringContaining('of 4 left'))
     await expect(part('Sprint progress')).toHaveText(expect.stringContaining('Sprint 1 of Checkout'))

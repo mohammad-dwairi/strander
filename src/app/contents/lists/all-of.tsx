@@ -39,7 +39,7 @@ export const AllOf: FC<AllOfProps> = ({ what, projects, items, folders, now, onO
         .map(({ id, colour, details: { name, description } }) => ({
           id,
           name,
-          icon: <Mark name={name} colour={colour} size="large" />,
+          icon: <Mark name={name} colour={colour} size={32} />,
           about: description
         }))
     : latest(items!.filter(({ kind }) => kind === what)).map(({ id, title, updatedAt, folderId }) => ({

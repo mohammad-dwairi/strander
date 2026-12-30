@@ -39,6 +39,7 @@ export const NeedsYou: FC<NeedsYouProps> = ({ size, needs, today, placeOf, onAns
           }
           name={status.is === 'asking' ? status.question.text : ''}
           place={place ? `${app}, in ${place}` : `${app} waits for your answer`}
+          tone={size === 'large' ? undefined : 'waiting'}
           isStacked
           onPress={onAnswer}
         />
@@ -52,8 +53,10 @@ export const NeedsYou: FC<NeedsYouProps> = ({ size, needs, today, placeOf, onAns
       <li key={ticket.id}>
         <Row
           icon={<KindMark kind={ticket.kind} />}
-          name={`${ticket.name} ${ticket.title}`}
-          place={place ?? (isToday ? 'Is due today' : `Was due ${wasDue(ticket.due, today)}`)}
+          lead={ticket.name}
+          name={ticket.title}
+          place={place ? `In ${place}` : isToday ? 'Due today' : `Was due ${wasDue(ticket.due, today)}`}
+          tone={isToday ? undefined : 'late'}
           isStacked
           onPress={() => onOpenTicket(ticket)}
         />

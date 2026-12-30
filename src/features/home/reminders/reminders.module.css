@@ -4,6 +4,27 @@
   padding: 0;
 }
 
+/* The answer to whether there is anything left for today. */
+.done {
+  flex: none;
+  padding: 16px 16px 4px;
+  color: var(--text-muted);
+  line-height: 20px;
+}
+
+.done > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.done svg {
+  color: var(--done);
+}
+
 .card > p:first-child {
   padding: 14px 16px 6px;
 }
@@ -54,7 +75,7 @@
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--line-field);
+  border: 1.5px solid var(--line-field);
   border-radius: 50%;
 }
 
@@ -86,6 +107,10 @@
 
 .check[data-selected] .text {
   text-decoration: line-through;
+}
+
+.row > :last-child {
+  font-size: 12px;
 }
 
 /* The day of what is for today is there for who wants to change it. */
@@ -121,7 +146,7 @@
 
 .card[data-size='small'] .row > :last-child,
 .large .row > :last-child {
-  margin-left: 28px;
+  margin: -8px 0 -4px 28px;
 }
 
 .card[data-size='small'] .row [data-tone='waiting'],

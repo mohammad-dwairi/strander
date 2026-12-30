@@ -29,6 +29,14 @@ describe('projects that are open in the built app', () => {
   /** The arrow at the end of the open projects. */
   const arrow = () => $("header button[aria-label^='Choose a project']")
 
+  /** The page names the ones that were open last, and leads to the rest. */
+  const open = async (name: string) => {
+    await $('main').$(`button=All ${names.length} projects`).click()
+    await expect(title()).toHaveText('Projects')
+    await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
+    await expect(title()).toHaveText(name)
+  }
+
   before(async () => {
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name: workspace })
@@ -46,8 +54,7 @@ describe('projects that are open in the built app', () => {
   it('should each have a tab, also on the page of the workspace and after a new start', async () => {
     const [first, second] = names
     for (const name of [first, second]) {
-      await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
-      await expect(title()).toHaveText(name)
+      await open(name)
       await lead().click()
       await expect(title()).toHaveText(workspace)
       await expect(tab(name)).toBeDisplayed()
@@ -69,8 +76,7 @@ describe('projects that are open in the built app', () => {
     for (const name of names) {
       await lead().click()
       await expect(title()).toHaveText(workspace)
-      await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
-      await expect(title()).toHaveText(name)
+      await open(name)
     }
 
     await browser.setWindowSize(960, 600)

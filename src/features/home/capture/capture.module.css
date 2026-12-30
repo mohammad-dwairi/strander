@@ -1,16 +1,19 @@
 .form {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   flex: none;
+  box-sizing: border-box;
   height: 44px;
-  margin-bottom: 36px;
-  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 28px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line-control);
 }
 
-/* The line under it is its box, and shows the focus. */
-.form:focus-within {
-  border-color: var(--line-field);
+.form:has(input:focus) {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
 .field {
@@ -21,7 +24,7 @@
 .input {
   box-sizing: border-box;
   width: 100%;
-  height: 43px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;

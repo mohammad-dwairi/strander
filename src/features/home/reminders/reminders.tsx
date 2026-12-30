@@ -8,6 +8,7 @@ import { errorWords } from '@records/words'
 import type { PartSize } from '@records/workspace'
 import { Group } from '../cards'
 import cards from '../cards/cards.module.css'
+import { DoneForToday } from './done-for-today'
 import own from './reminders.module.css'
 import { Row } from './row'
 
@@ -112,7 +113,8 @@ export const Reminders: FC<RemindersProps> = ({ size, workspaceId, reminders, to
     <div ref={part}>
       {error && <Banner>{errorWords(error)}</Banner>}
       <div data-size={size} className={`${cards.card} ${own.card}`}>
-        {size === 'small' && (
+        {open === 0 && forToday.length > 0 && <DoneForToday next={later.at(0)} today={today} />}
+        {size === 'small' && open > 0 && (
           <p className={cards.number}>
             {open}
             <span>today</span>

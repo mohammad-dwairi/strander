@@ -73,13 +73,13 @@ export const placesIn = (
     ...within(null, folders, {
       name: workspace.name,
       path: workspace.name,
-      icon: <WorkspaceMark workspace={workspace} size="small" />
+      icon: <WorkspaceMark workspace={workspace} size={16} />
     }),
     ...projects.flatMap(({ project: { id, colour, details }, folders }) =>
       within(id, folders, {
         name: details.name,
         path: details.name,
-        icon: <Mark name={details.name} colour={colour} size="small" />
+        icon: <Mark name={details.name} colour={colour} size={16} />
       })
     )
   ]

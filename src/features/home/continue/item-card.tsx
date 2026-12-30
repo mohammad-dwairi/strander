@@ -21,7 +21,7 @@ export const ItemCard: FC<ItemCardProps> = ({ workspaceId, one: { projectId, ite
   const words = useBeginning({ workspaceId, projectId, id: item.id })
   return (
     <Button className={`${cards.press} ${own.card}`} onPress={onPress}>
-      <span className={cards.title}>
+      <span className={`${cards.title} ${own.title}`}>
         <KindIcon kind={item.kind} />
         <span>{item.title}</span>
       </span>

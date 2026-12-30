@@ -13,8 +13,6 @@ import { useProjectMenu } from './use-project-menu'
 
 export interface ProjectsProps {
   readonly size: PartSize
-  /** Whether they are the person's own, whose names say enough where there is little room. */
-  readonly isHome: boolean
   /** All of them, the one that was open last first, and at least one. */
   readonly projects: readonly Project[]
   /** How far each one is, once that is counted. */
@@ -28,13 +26,12 @@ export interface ProjectsProps {
   readonly onShowAll: () => void
 }
 
-/** How many are shown, which is as many as there is room for. */
-export const mostOf = (size: PartSize, isHome: boolean) => ({ small: 4, medium: isHome ? 8 : 4, large: 6 })[size]
+/** How many are shown, which is one row of cards. The rest is one press away. */
+export const MOST_PROJECTS = 3
 
 /** The projects that were open last: their names, how far they are, or all that is said of each. */
 export const Projects: FC<ProjectsProps> = ({
   size,
-  isHome,
   projects,
   pulse,
   today,
@@ -44,16 +41,16 @@ export const Projects: FC<ProjectsProps> = ({
   onShowAll
 }) => {
   const { onContextMenu, menu } = useProjectMenu(projects, onOpenWindow)
-  const most = mostOf(size, isHome)
-  const isNames = size === 'small' || (size === 'medium' && isHome)
+  const some = projects.slice(0, MOST_PROJECTS)
+  const isNames = size === 'small'
   const look = isNames ? `${cards.card} ${styles.names}` : size === 'large' ? styles.cards : styles.slim
   return (
-    <div onContextMenu={onContextMenu}>
+    <div data-size={size} className={styles.part} onContextMenu={onContextMenu}>
       <ListBox
         aria-label="Projects"
         layout="grid"
-        items={projects.slice(0, most)}
-        dependencies={[pulse, today, size, isHome]}
+        items={some}
+        dependencies={[pulse, today, size]}
         data-size={size}
         className={look}
         onAction={(id) => onOpen(String(id))}
@@ -62,7 +59,7 @@ export const Projects: FC<ProjectsProps> = ({
           const { id, colour, details } = project
           return isNames ? (
             <ListBoxItem id={id} textValue={details.name} className={cards.row}>
-              <Mark name={details.name} colour={colour} size="medium" />
+              <Mark name={details.name} colour={colour} size={20} />
               <span className={cards.name}>{details.name}</span>
             </ListBoxItem>
           ) : (
@@ -70,14 +67,15 @@ export const Projects: FC<ProjectsProps> = ({
           )
         }}
       </ListBox>
+      {size === 'medium' && (
+        <Button data-after={some.length} className={styles.create} onPress={onCreate}>
+          <Icon name="plus" />
+          New project
+        </Button>
+      )}
       {size === 'large' && (
         <div className={styles.more}>
-          {projects.length > most && (
-            <Button onPress={onShowAll}>
-              All {projects.length} projects
-              <Icon name="chevron-right" />
-            </Button>
-          )}
+          {projects.length > some.length && <Button onPress={onShowAll}>All {projects.length} projects</Button>}
           <Button onPress={onCreate}>
             <Icon name="plus" />
             New project

@@ -153,8 +153,8 @@ it('should show the projects as cards, each with what it is about and how far it
   await show()
   const cards = within(await main().findByRole('listbox', { name: 'Projects' })).getAllByRole('option')
 
-  expect(cards).toHaveLength(6)
-  await waitFor(() => expect(cards[0].textContent).toMatch(/Pay within 400 ms\.Sprint 4, .*5 of 8 tickets done/))
+  expect(cards).toHaveLength(3)
+  await waitFor(() => expect(cards[0].textContent).toMatch(/Pay within 400 ms\.Sprint 4, .*5 of 8 done/))
   await user.click(main().getByRole('button', { name: 'All 7 projects' }))
 
   await screen.findByRole('heading', { level: 1, name: 'Projects' })
@@ -167,9 +167,12 @@ it('should ask for thirteen weeks from a Monday, and draw what was done and fini
 
   expect(askedFor[0].days).toHaveLength(DAYS)
   expect(askedFor[0].days[0]).toBe(new Date(2026, 9, 19).toISOString())
-  expect(within(part('Activity by day')!).getByText('9 changes, 3 by AI apps in 13 weeks')).toBeTruthy()
-  expect(main().getByTitle('13 Jan: 9 changes, 3 by AI apps').dataset.step).toBe('4')
-  expect(main().getByRole('img', { name: /^3 tickets finished in 8 weeks/ })).toBeTruthy()
+  expect(within(part('Activity by day')!).getByText('9 changes, all of today')).toBeTruthy()
+  expect(
+    main().getByRole('option', { name: 'Wed 13 January: 9 changes, 6 by you and 3 by AI apps' }).querySelector('i')
+      ?.dataset.step
+  ).toBe('4')
+  expect(main().getByRole('img', { name: /^3 tickets finished in 13 weeks/ })).toBeTruthy()
   await expectAccessible()
 })
 
@@ -186,8 +189,8 @@ it('should show what was done on a day beside the page, with the keys too, and l
   ]
   await show()
   const panel = () => within(screen.getByRole('region', { name: 'Activity' }))
-  const day = await main().findByRole('option', { name: '6 Jan: 4 changes, 1 by AI apps' })
-  const empty = main().getByRole('option', { name: '7 Jan: 0 changes' })
+  const day = await main().findByRole('option', { name: 'Wed 6 January: 4 changes, 3 by you and 1 by AI apps' })
+  const empty = main().getByRole('option', { name: 'Thu 7 January: 0 changes' })
   expect(empty.getAttribute('aria-disabled')).toBe('true')
 
   await user.click(day)
@@ -241,7 +244,7 @@ it('should lead to what waits for the person: a question of an app here, and a l
     expect(needs().map(({ textContent }) => textContent)).toEqual([
       expect.stringContaining('How often to try again?'),
       expect.stringMatching(/PAY-3 Paid twice.*Was due yesterday/),
-      expect.stringMatching(/PAY-4 Paid twice.*Is due today/)
+      expect.stringMatching(/PAY-4 Paid twice.*Due today/)
     ])
   )
   await user.click(needs()[1])
@@ -250,8 +253,8 @@ it('should lead to what waits for the person: a question of an app here, and a l
 })
 
 const START = [
-  ...['projects large', 'needs medium', 'continue small', 'activity small'],
-  ...['finished small', 'sprints small', 'pins large']
+  ...['projects large', 'needs medium', 'continue small', 'finished medium'],
+  ...['sprints small', 'activity small', 'pins medium']
 ]
 
 it('should be arranged from the menu of the gear, and keep that for this workspace alone', async () => {
@@ -261,7 +264,7 @@ it('should be arranged from the menu of the gear, and keep that for this workspa
   expect(parts()).toEqual(START)
   // Nothing of a part can be pressed meanwhile, and one that is empty says so.
   expect(within(part('Projects')!).getByRole('listbox', { hidden: true }).closest('[inert]')).toBeTruthy()
-  expect(within(part('Pinned')!).getByText('It is here once it has something to show.')).toBeTruthy()
+  expect(within(part('Pinned')!).getByText('What you pin with the right button on an item.')).toBeTruthy()
   await expectAccessible()
 
   const sizes = within(main().getByRole('radiogroup', { name: 'Size of Projects' }))
@@ -270,7 +273,7 @@ it('should be arranged from the menu of the gear, and keep that for this workspa
   screen.getByRole('button', { name: 'Move Projects with the arrow keys' }).focus()
   await user.keyboard('{ArrowRight}')
 
-  expect(parts().slice(0, 3)).toEqual(['needs medium', 'projects small', 'activity small'])
+  expect(parts().slice(0, 3)).toEqual(['needs medium', 'projects small', 'finished medium'])
   expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Projects with the arrow keys')
   expect(screen.getByText('Projects is 2 of 6')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('hidden-parts')!)).toEqual({ [acme.id]: ['continue'] })
@@ -326,8 +329,8 @@ it.each(['small', 'medium', 'large'] as const)('should be there for everyone whe
   await expectAccessible()
   const isThere = (words: string) => main().queryByText(words) !== null
   // Each size has something that the smaller ones have not.
-  expect(isThere('by you')).toBe(size !== 'small')
-  for (const words of ['Waiting for your answer', 'Where', 'PAY-1 Split a payment', 'PAY-3 Price it once']) {
+  expect(isThere('By you')).toBe(size !== 'small')
+  for (const words of ['Waiting for your answer', 'Where', 'Finished last', 'Under way']) {
     expect(isThere(words), words).toBe(size === 'large')
   }
 })
@@ -365,4 +368,21 @@ it('should show everything when what was kept of the hidden parts is no good', a
   await show()
 
   expect(await main().findByRole('listbox', { name: 'Projects' })).toBeTruthy()
+})
+
+it('should offer what to begin with while nothing is in the workspace, and say what comes there by itself', async () => {
+  projects = []
+  await show()
+  const start = (name: RegExp) => main().findByRole('button', { name })
+  await start(/^Create the first project/)
+  expect(main().getByRole('heading', { name: 'What comes here by itself' })).toBeTruthy()
+  expect(parts()).toEqual([])
+  await expectAccessible()
+
+  await user.click(await start(/^Write something for all of Acme/))
+  expect(screen.getByRole('dialog', { name: 'New document' })).toBeTruthy()
+  await user.keyboard('{Escape}')
+  await user.click(await start(/^Announce something/))
+
+  expect(screen.getByRole('dialog', { name: 'New announcement' })).toBeTruthy()
 })

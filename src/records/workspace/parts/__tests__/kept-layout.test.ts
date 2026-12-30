@@ -12,7 +12,7 @@ const idsOf = ({ parts }: ReturnType<typeof layout>) => parts.map(({ id }) => id
 
 it('should begin with every part, in an order for Home and in another one for a workspace', () => {
   expect(idsOf(layout('a', true))).toEqual(['reminders', 'workspaces', 'continue', 'activity', 'pins', 'projects'])
-  expect(idsOf(layout('a'))).toEqual(['projects', 'needs', 'continue', 'activity', 'finished', 'sprints', 'pins'])
+  expect(idsOf(layout('a'))).toEqual(['projects', 'needs', 'continue', 'finished', 'sprints', 'activity', 'pins'])
 })
 
 // As Strander 0.1.0 wrote it.

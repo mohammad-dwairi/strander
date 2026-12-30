@@ -62,6 +62,17 @@ export const exactMoment = (moment: string) => {
   return `${dayAndMonth.format(then)} ${then.getFullYear()}, ${time.format(then)}`
 }
 
+/** When something was, after a comma: "today at 09:42", "yesterday" or "12 January". */
+export const nearMoment = (moment: string, now: Date) => {
+  const then = new Date(moment)
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  if (then.toDateString() === yesterday.toDateString()) {
+    return 'yesterday'
+  }
+  const words = momentWords(moment, now)
+  return then.toDateString() === now.toDateString() ? `today at ${words}` : words
+}
+
 /** The same as `momentWords` inside a sentence: "today at 09:42" or "on 12 January". */
 export const sentenceMoment = (moment: string, now: Date) => {
   const isToday = new Date(moment).toDateString() === now.toDateString()

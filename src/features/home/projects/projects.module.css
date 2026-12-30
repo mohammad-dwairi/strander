@@ -21,12 +21,6 @@
   outline: none;
 }
 
-@container (width >= 560px) {
-  .names[data-size='medium'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @container (width >= 520px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -44,10 +38,11 @@
   flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 112px;
-  padding: 16px;
+  height: 148px;
+  padding: 14px 16px;
+  overflow: hidden;
   border: 1px solid var(--line-soft);
-  border-radius: 9px;
+  border-radius: 12px;
   outline: none;
   background: var(--bg-card);
 }
@@ -61,29 +56,92 @@
 }
 
 .card[data-slim] {
-  min-height: 0;
-  padding: 10px 14px;
+  height: auto;
+  padding: 12px 14px;
+}
+
+.card:not([data-slim]) > :first-child {
+  font-size: 15px;
 }
 
 .about {
   display: -webkit-box;
-  margin: 10px 0 14px;
+  margin-top: 8px;
   overflow: hidden;
-  line-height: 1.5;
+  line-height: 20px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .told {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: auto;
   color: var(--text-muted);
   font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.told > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Its place stays free, so that the words of all cards stand on one line. */
+.bar {
+  flex: none;
+  margin-top: 7px;
+}
+
+.bar[data-none] {
+  visibility: hidden;
+}
+
+.part[data-size='medium'] {
+  position: relative;
+}
+
+/* It takes the first place that no project has. */
+.create {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: calc(50% - 5px);
+  height: 83px;
+  border: 1px dashed var(--line-control);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.create:is([data-after='1'], [data-after='3']) {
+  left: calc(50% + 5px);
+}
+
+.create:is([data-after='2'], [data-after='3']) {
+  top: 93px;
+}
+
+.create[data-hovered] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
 }
 
 .more {
   display: flex;
   justify-content: space-between;
-  margin: 8px -8px 0;
+  margin: 8px -4px -8px;
+}
+
+.more > :last-child {
+  margin-left: auto;
 }
 
 .more > button {

@@ -4,11 +4,9 @@ import { Button } from 'react-aria-components'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import { Mark } from '@records/project'
-import { usePulse } from '@records/pulse'
-import { count } from '@records/tracker'
 import cards from '../cards/cards.module.css'
-import { useNeeds } from '../use-needs'
 import { LastProjects } from './last-projects'
+import { useWaiting } from './use-waiting'
 import own from './workspaces.module.css'
 
 interface WorkspaceCardProps {
@@ -20,23 +18,20 @@ interface WorkspaceCardProps {
 }
 
 /** A workspace with how much waits for the person there. */
-export const WorkspaceCard: FC<WorkspaceCardProps> = ({ workspace: { id, name }, now, recentFirst, onEnter }) => {
-  const { data: pulse } = usePulse(id, now)
-  const needs = useNeeds(id, pulse, now)
-  const waiting =
-    needs.count > 0
-      ? `${count(needs.count, 'thing')} ${needs.count === 1 ? 'needs' : 'need'} you`
-      : 'Nothing waits for you'
+export const WorkspaceCard: FC<WorkspaceCardProps> = ({ workspace, now, recentFirst, onEnter }) => {
+  const waiting = useWaiting(workspace, now)
   return (
     <Button data-large={recentFirst ? true : undefined} className={`${cards.press} ${own.card}`} onPress={onEnter}>
       <span className={own.named}>
-        <Mark name={name} size="large" />
+        <Mark name={workspace.name} size={32} />
         <span className={own.words}>
-          <span className={own.name}>{name}</span>
-          <span className={cards.about}>{pulse && waiting}</span>
+          <span className={own.name}>{workspace.name}</span>
+          <span data-tone={waiting?.tone} className={cards.about}>
+            {waiting?.words}
+          </span>
         </span>
       </span>
-      {recentFirst && <LastProjects workspaceId={id} recentFirst={recentFirst} />}
+      {recentFirst && <LastProjects workspaceId={workspace.id} recentFirst={recentFirst} />}
     </Button>
   )
 }

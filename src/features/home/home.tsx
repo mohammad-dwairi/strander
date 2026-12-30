@@ -33,6 +33,9 @@ export interface HomeProps {
   /** Opens a project in another window. */
   readonly onOpenProjectWindow: (id: string) => void
   readonly onCreateProject: () => void
+  /** Creates a document that belongs to the workspace itself. */
+  readonly onWrite: () => void
+  readonly onAnnounce: () => void
   readonly onShowAllProjects: () => void
   /** Shows what AI apps do and ask. */
   readonly onShowAgents: () => void

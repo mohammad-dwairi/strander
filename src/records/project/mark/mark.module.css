@@ -43,7 +43,7 @@
   background: var(--mark-purple);
 }
 
-.small {
+.mark[data-size='16'] {
   width: 16px;
   height: 16px;
   border-radius: 3px;
@@ -51,17 +51,39 @@
   font-size: 7px;
 }
 
-.medium {
+.mark[data-size='20'] {
   width: 20px;
   height: 20px;
-  border-radius: 3px;
+  border-radius: 6px;
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- letters that are a part of the mark */
   font-size: 10px;
 }
 
-.large {
-  width: 36px;
-  height: 36px;
+.mark:is([data-size='24'], [data-size='28'], [data-size='32']) {
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.mark[data-size='24'] {
+  width: 24px;
+  height: 24px;
+}
+
+.mark[data-size='28'] {
+  width: 28px;
+  height: 28px;
+}
+
+.mark[data-size='32'] {
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
-  font-size: 18px;
+  font-size: 13px;
+}
+
+.mark[data-size='40'] {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 15px;
 }
