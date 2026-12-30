@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::support::{app, call, open};
+use crate::support::{app, app_with, call, files_chosen, open};
 
 const WORKSPACE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00";
 const ITEM: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0";
@@ -31,6 +31,32 @@ fn should_let_the_page_turn_ai_access_on_and_allow_nobody_who_did_not_ask() {
     assert_eq!(call("decide_agent", decided).unwrap()["allowed"], json!([]));
     assert_eq!(
         call("turn_agent_access", json!({"isOn": false})).unwrap()["isOn"],
+        false
+    );
+}
+
+#[test]
+fn should_give_the_extension_to_an_app_or_save_it_where_the_person_says() {
+    let folder = tempfile::tempdir().unwrap();
+    let place = tempfile::tempdir().unwrap();
+    let files = files_chosen(vec![], Some(place.path().into()));
+    let app = app_with(folder.path(), None, files);
+    let window = open(&app);
+    let call = |command: &str| call(&window, command, json!({ "args": {} }));
+
+    // Twice, because the one from the last time is still there.
+    for _ in 0..2 {
+        assert_eq!(call("open_extension").unwrap_err()["code"], "agents.no-app");
+    }
+    assert_eq!(call("save_extension").unwrap(), true);
+
+    let given = std::fs::read(folder.path().join("opened-extension/strander.mcpb")).unwrap();
+    let saved = std::fs::read(place.path().join("strander.mcpb")).unwrap();
+    assert_eq!(given, saved);
+    assert!(given.starts_with(b"PK"));
+    // Neither lets an app connect: that is asked for by itself.
+    assert_eq!(
+        crate::support::call(&window, "watch_agents", json!({"args": {"version": 0}})).unwrap()["isOn"],
         false
     );
 }

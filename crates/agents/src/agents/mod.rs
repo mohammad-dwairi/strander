@@ -1,8 +1,9 @@
 //! The apps that use Strander, for the person: what they see of them, and what they say about them.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
+use std::{fs, io};
 
 use serde::Serialize;
 use strander_core::code::github::GitHub;
@@ -14,7 +15,9 @@ use tokio::sync::{Mutex, OnceCell};
 use tokio::time::timeout;
 use ts_rs::TS;
 
-use crate::access::{AllowedApp, AppCommands, COVERS, Helper, KnownApp, WaitingApp, is_of};
+use crate::access::{
+    AllowedApp, AppCommands, COVERS, Extension, Helper, KnownApp, WaitingApp, is_of,
+};
 use crate::apps::Apps;
 use crate::claims::Claim;
 use crate::door::Door;
@@ -23,6 +26,9 @@ use crate::sessions::{Agent, Answer};
 
 /// For how long the page waits for something new before it asks again.
 const LONGEST_WATCH: Duration = Duration::from_secs(25);
+
+/// Where the extension is that another app was given to open.
+const LENT: &str = "opened-extension";
 
 /// The apps that use Strander, and what the person allowed them. Clones are the same one.
 #[derive(Clone)]
@@ -79,6 +85,29 @@ impl Agents {
     #[must_use]
     pub fn command_for(&self, app: KnownApp) -> String {
         self.0.apps.helper().command_for(app)
+    }
+
+    /// The extension that adds Strander to an app. `icon` is a PNG.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be packed.
+    pub fn extension(&self, icon: &[u8]) -> io::Result<Extension> {
+        self.0.apps.helper().extension(icon)
+    }
+
+    /// Puts the extension where another app can open it, in the place of the one from the last time.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it cannot be written.
+    pub fn lend_extension(&self, icon: &[u8]) -> io::Result<PathBuf> {
+        let Extension { file_name, bytes } = self.extension(icon)?;
+        let folder = self.0.apps.data_folder().join(LENT);
+        fs::create_dir_all(&folder)?;
+        let file = folder.join(file_name);
+        fs::write(&file, bytes)?;
+        Ok(file)
     }
 
     /// Reads what the person allowed, and lets apps connect if they said so. Everything else here does that first.

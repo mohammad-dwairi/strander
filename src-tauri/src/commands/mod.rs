@@ -24,6 +24,8 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         app::agents::dismiss_agent,
         app::agents::forget_agent,
         app::agents::note_open,
+        app::agents::open_extension,
+        app::agents::save_extension,
         app::agents::turn_agent_access,
         app::agents::watch_agents,
         app::logging::write_log,

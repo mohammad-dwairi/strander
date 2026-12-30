@@ -276,6 +276,8 @@ export interface Commands {
   open_attachment: { args: OneAttachment; result: null }
   /** In one of these apps. */
   open_code_file: { args: CodeFileForApp; result: null }
+  /** Gives what adds Strander to an AI app to the app that opens such files. */
+  open_extension: { args: Record<string, never>; result: null }
   /** In the person's browser, as the two after it. */
   open_web_page: { args: PageOfWeb; result: null }
   open_gh_page: { args: Record<string, never>; result: null }
@@ -306,6 +308,7 @@ export interface Commands {
   print_copy: { args: Record<string, never>; result: null }
   save_attachment: { args: OneAttachment; result: boolean }
   save_copy: { args: CopyToSave; result: boolean }
+  save_extension: { args: Record<string, never>; result: boolean }
   sort_folder: { args: FolderSort; result: null }
   move_item: { args: ItemMove; result: null }
   open_terminal: { args: NewTerminal; result: null }
@@ -465,6 +468,7 @@ export const commandNames = Object.keys({
   move_elsewhere: true,
   move_item: true,
   open_attachment: true,
+  open_extension: true,
   open_terminal: true,
   pull_commits: true,
   push_commits: true,
@@ -485,6 +489,7 @@ export const commandNames = Object.keys({
   print_copy: true,
   save_attachment: true,
   save_copy: true,
+  save_extension: true,
   sort_folder: true,
   read_terminal: true,
   resize_terminal: true,
