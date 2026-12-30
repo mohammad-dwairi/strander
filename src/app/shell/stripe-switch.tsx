@@ -39,7 +39,12 @@ export const StripeSwitch: FC<StripeSwitchProps> = ({
       onClick={onPress}
     >
       <LargeIcon name={icon} />
-      {waiting > 0 && <span className={styles.waiting}>{waiting}</span>}
+      {/* One more moves again. */}
+      {waiting > 0 && (
+        <span key={waiting} className={styles.waiting}>
+          {waiting}
+        </span>
+      )}
     </button>
   )
 }

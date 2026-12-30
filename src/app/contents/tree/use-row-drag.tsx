@@ -3,6 +3,7 @@ import { DropIndicator, type DropTarget, type Key, useDragAndDrop } from 'react-
 
 import { SCRATCHES } from '@app/places'
 import { rowType } from '@app/pointer'
+import { namedIn, useGlide } from '@components/motion'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { canMoveTo, canMoveToSpot, folderToMove, idsIn, itemToMove, type Movable, type Spot } from '@records/folder'
@@ -73,6 +74,7 @@ export const useRowDrag = ({ folders, items, first, onMove }: RowDrag) => {
     return { to, beforeId: ids[ids.indexOf(id) + 1] ?? null }
   }
 
+  const note = useGlide(() => namedIn(document, 'key'))
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: ([key]) => {
       dragged.current = movable(key)
@@ -91,6 +93,7 @@ export const useRowDrag = ({ folders, items, first, onMove }: RowDrag) => {
     onMove: ({ target }) => {
       const spot = spotAt(target)
       if (dragged.current && spot) {
+        note({ name: String(dragged.current.id) })
         onMove(dragged.current, spot)
       }
     }

@@ -604,6 +604,18 @@
   content: '';
 }
 
+/* It grows with what an app writes while the text is on screen. */
+.text .marked[data-marked='new']::before {
+  transform-origin: top;
+  animation: grow 0.3s var(--ease);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 .wrote {
   display: inline-block;
   height: 18px;

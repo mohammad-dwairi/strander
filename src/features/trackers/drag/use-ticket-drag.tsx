@@ -1,5 +1,6 @@
 import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import type { Place } from '@components/motion'
 import { track } from '@features/canvas'
 import { DragOver } from './drag-over'
 import { createShownDrag } from './shown-drag'
@@ -7,8 +8,8 @@ import { createShownDrag } from './shown-drag'
 export interface TicketDragOptions {
   /** Whether a drop there would change anything. Where it would not, none is offered. */
   readonly canDrop: (id: string, targetId: string, at: number) => boolean
-  /** Puts a ticket into a target, with `at` others before it. */
-  readonly onDrop: (id: string, targetId: string, at: number) => void
+  /** Puts a ticket into a target, with `at` others before it. `from` is where the pointer let it go. */
+  readonly onDrop: (id: string, targetId: string, at: number, from: Place) => void
   /** Draws the ticket that is dragged. Without it, its name goes with the pointer. */
   readonly drawn?: (id: string) => ReactNode
 }
@@ -84,7 +85,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
       },
       onDrop: () => {
         if (place) {
-          latest.current.onDrop(id, place.targetId, place.at)
+          latest.current.onDrop(id, place.targetId, place.at, { left: at!.x - grab.x, top: at!.y - grab.y })
         }
       },
       onEnd: end

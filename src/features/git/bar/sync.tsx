@@ -1,10 +1,12 @@
 import type { FC } from 'react'
 
-import { Button, Icon } from '@components/controls'
+import { Button } from '@components/controls'
+import { ThinLine } from '@components/motion'
 import type { GitState } from '@ipc/types/git-state'
 import type { GitTask, GitTasks } from '@records/git'
 import styles from './branch-box.module.css'
 import { Count } from './count'
+import { HowItStands } from './how-it-stands'
 import { commits, taskWords } from './words'
 
 interface SyncProps {
@@ -31,42 +33,21 @@ const nextOf = ({ upstream, ahead, behind }: GitState) => {
 
 /** How the branch stands to its remote, with the one button for what is right to do now. */
 export const Sync: FC<SyncProps> = ({ state, tasks }) => {
-  const { head, branch, upstream, ahead, behind } = state
+  const { head, branch, ahead, behind } = state
   const run = (task: GitTask) => () => void tasks.run(task)
   const next = head && branch ? nextOf(state) : undefined
   const isBusy = tasks.current !== undefined
   return (
     <div className={styles.sync}>
+      {isBusy && <ThinLine at="top" />}
       <p role="status" className={styles.doing}>
-        {tasks.current && (
-          <>
-            <Icon name="working" />
-            {taskWords(tasks.current, state)}
-          </>
-        )}
+        {tasks.current && taskWords(tasks.current, state)}
       </p>
       {!isBusy && (
         <>
           {behind > 0 && <Count icon="pull" count={behind} />}
           {ahead > 0 && <Count icon="push" count={ahead} />}
-          {!head ? (
-            <span className={styles.words}>No commits yet</span>
-          ) : !branch ? (
-            <span className={styles.words}>No branch is checked out</span>
-          ) : !upstream ? (
-            <span className={styles.words}>Only on this Mac</span>
-          ) : ahead > 0 && behind > 0 ? (
-            <span className={styles.words} />
-          ) : next ? (
-            <span className={styles.words}>{ahead > 0 ? 'to push' : 'to pull'}</span>
-          ) : (
-            <>
-              <span className={styles.same}>
-                <Icon name="check" />
-              </span>
-              <span className={styles.words}>Same as {upstream.split('/')[0]}</span>
-            </>
-          )}
+          <HowItStands state={state} />
           {next ? (
             <Button kind="primary" aria-label={next.label} onPress={run(next.task)}>
               {next.name}

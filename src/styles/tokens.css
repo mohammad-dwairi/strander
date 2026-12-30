@@ -4,6 +4,9 @@
  * those that are others in it.
  */
 :root {
+  /* What moves is quick at first and soft at the end. The same is `EASE` in `components/motion`. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* The window behind the panels, the panels, and what lies over them. */
   --bg-frame: #232833;
   /* What a copy for others lies on. */

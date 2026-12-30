@@ -1,4 +1,5 @@
 .button {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -81,6 +82,7 @@
 
 /* The answer to what a dialog asks. */
 .answer {
+  --line-of-work: var(--on-colour);
   --fill: var(--action);
   --fill-hover: var(--action-hover);
 
@@ -106,10 +108,12 @@
 }
 
 .button[data-pending] {
+  overflow: hidden;
   opacity: 0.75;
 }
 
 .icon {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -159,6 +163,10 @@
 
 .icon[data-disabled] {
   opacity: 0.5;
+}
+
+.icon[data-pending] {
+  overflow: hidden;
 }
 
 .keys {

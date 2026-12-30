@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { Button as AriaButton, Tooltip, TooltipTrigger } from 'react-aria-components'
 
 import { type ActionId, useShownKeys } from '@components/keymap'
+import { ThinLine } from '@components/motion'
 import hintStyles from '../hint/hint.module.css'
 import { Icon, type IconName, LargeIcon, type LargeIconName } from '../icon'
 import type { OwnProps } from './button'
@@ -32,6 +33,7 @@ export const IconButton: FC<IconButtonProps> = ({ label, of, keysOf, fixedKeys, 
       <AriaButton {...props} aria-label={of ? `${label}: ${of}` : label} data-large={isLarge} className={styles.icon}>
         {isLarge ? <LargeIcon name={icon} /> : <Icon name={icon} />}
         {count !== undefined && <span className={styles.count}>{count}</span>}
+        {props.isPending && <ThinLine />}
       </AriaButton>
       <Tooltip className={hintStyles.name}>
         {label}

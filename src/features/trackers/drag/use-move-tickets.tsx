@@ -9,6 +9,7 @@ import {
 } from 'react'
 
 import { type ActionId, actionIn } from '@components/keymap'
+import { namedIn, type Place, useGlide } from '@components/motion'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { moveInto, type Target, type TicketTask, type Work } from '@records/tracker'
 import { TicketMenu } from '../ticket-menu'
@@ -48,9 +49,14 @@ export const useMoveTickets = ({
     const target = byId.get(targetId)
     return target && moveInto(work, target, id, at)
   }
-  const put = (id: string, targetId: string, at: number) => {
+  // On a board the whole card moves, with what stands on it beside the button.
+  const note = useGlide(
+    () => new Map([...namedIn(document, 'ticket-id')].map(([id, ticket]) => [id, ticket.closest('li') ?? ticket]))
+  )
+  const put = (id: string, targetId: string, at: number, from?: Place) => {
     const moved = change(id, targetId, at)
     if (moved) {
+      note(from && { name: id, at: from })
       onTask(id, { do: 'arrange', ...moved })
     }
     return moved !== undefined

@@ -19,7 +19,12 @@ export interface Marked {
 interface Shown {
   readonly marked?: Marked
   readonly shown: DecorationSet
+  /** When the text came on screen. */
+  readonly since: number
 }
+
+/** What is marked this long after the text came on screen was written since, in milliseconds. */
+const OPENING = 1000
 
 const markedKey = new PluginKey<Shown>('marked')
 
@@ -43,7 +48,7 @@ const note = ({ words, title }: Marked, isAlone: boolean) => {
   return shown
 }
 
-const draw = (doc: Node, marked?: Marked) => {
+const draw = (doc: Node, marked: Marked | undefined, isNew: boolean) => {
   if (!marked || marked.letters.size === 0) {
     return DecorationSet.empty
   }
@@ -69,7 +74,7 @@ const draw = (doc: Node, marked?: Marked) => {
     shown.push(
       Decoration.node(at, at + node.nodeSize, {
         class: styles.marked,
-        'data-marked': '',
+        'data-marked': isNew ? 'new' : '',
         style: `--lists: ${listsAround(doc.resolve(at))}`
       })
     )
@@ -81,14 +86,15 @@ const draw = (doc: Node, marked?: Marked) => {
 export const marked: Plugin<Shown> = new Plugin({
   key: markedKey,
   state: {
-    init: (): Shown => ({ shown: DecorationSet.empty }),
+    init: (): Shown => ({ shown: DecorationSet.empty, since: performance.now() }),
     apply: (tr, before): Shown => {
       const said = tr.getMeta(markedKey) as { readonly marked?: Marked } | undefined
       if (!said && !tr.docChanged) {
         return before
       }
       const marked = said ? said.marked : before.marked
-      return { marked, shown: draw(tr.doc, marked) }
+      const { since } = before
+      return { marked, since, shown: draw(tr.doc, marked, performance.now() - since > OPENING) }
     }
   },
   props: {

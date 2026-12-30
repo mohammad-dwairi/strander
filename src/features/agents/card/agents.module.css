@@ -12,7 +12,31 @@
 }
 
 .dot[data-state='asking'] {
+  position: relative;
   background: var(--waiting);
+}
+
+/* It swings twice, and then it rests. The one of an app at work stays still. */
+.dot[data-state='asking']::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--waiting);
+  opacity: 0;
+  animation: swing 0.72s ease-out 2;
+  content: '';
+}
+
+@keyframes swing {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
 }
 
 .dot[data-state='quiet'] {
