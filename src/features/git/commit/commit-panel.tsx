@@ -8,10 +8,11 @@ import type { CodeFiles } from '@records/codebase'
 import { type CommitDraft, emptyDraft, isChosen, useGitState, useGitTasks } from '@records/git'
 import { GitBar, type PullRequestOffer } from '../bar'
 import styles from '../git.module.css'
+import { Rollback } from '../rollback'
 import { ChangedFiles } from './changed-files'
 import { groups, groupsOf } from './groups'
 import { MessageForm } from './message-form'
-import { Rollback } from './rollback'
+import { NoChanges } from './no-changes'
 import { Tools } from './tools'
 import { useChosenRows } from './use-chosen-rows'
 
@@ -72,21 +73,25 @@ export const CommitPanel: FC<CommitPanelProps> = ({
         <IconButton icon="minus" label="Hide commit" onPress={onHide} />
       </header>
       <GitBar codebase={codebase} state={state} files={files} pulls={pulls} />
-      <Tools
-        canRollBack={canRollBack}
-        onRefresh={() => void tasks.refresh()}
-        onRollBack={() => setAsked(toRollBack)}
-        onShow={toShow && (() => onOpen(toShow.path))}
-        onExpand={() => setClosed(new Set())}
-        onCollapse={() => setClosed(new Set(groups.map(({ id }) => id)))}
-      />
+      {changes.length > 0 && (
+        <Tools
+          chosen={paths.length}
+          count={changes.length}
+          canRollBack={canRollBack}
+          onRefresh={() => void tasks.refresh()}
+          onRollBack={() => setAsked(toRollBack)}
+          onShow={toShow && (() => onOpen(toShow.path))}
+          onExpand={() => setClosed(new Set())}
+          onCollapse={() => setClosed(new Set(groups.map(({ id }) => id)))}
+        />
+      )}
       {isHalfDone && (
         <p className={styles.note}>
           A merge or a rebase is in progress. Finish or abort it in the terminal or in your IDE first.
         </p>
       )}
       {changes.length === 0 ? (
-        <p className={styles.note}>No uncommitted changes.</p>
+        <NoChanges state={state} />
       ) : (
         <ChangedFiles
           changes={changes}
@@ -103,13 +108,16 @@ export const CommitPanel: FC<CommitPanelProps> = ({
         />
       )}
       {isCut && <p className={styles.note}>More than 5,000 files were changed. Not all of them are here.</p>}
-      <MessageForm
-        message={draft.message}
-        onMessage={(message) => onDraft({ ...draft, message })}
-        canCommit={canCommit}
-        isCommitting={isCommitting}
-        onCommit={(isPushed) => void commit(isPushed)}
-      />
+      {/* What was typed stays in the draft for the next change. */}
+      {changes.length > 0 && (
+        <MessageForm
+          message={draft.message}
+          onMessage={(message) => onDraft({ ...draft, message })}
+          canCommit={canCommit}
+          isCommitting={isCommitting}
+          onCommit={(isPushed) => void commit(isPushed)}
+        />
+      )}
       {asked && <Rollback changes={asked} tasks={tasks} onClose={() => setAsked(undefined)} />}
     </section>
   )

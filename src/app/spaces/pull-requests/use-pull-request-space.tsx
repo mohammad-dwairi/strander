@@ -76,11 +76,12 @@ export const usePullRequestSpace = ({
     offer: isOn
       ? ({
           onCreate: () => setCreating(at.id),
-          afterPush: (pushedAt, onDismiss) =>
+          afterPush: (title, pushedAt, onDismiss) =>
             !isCreating && (
               <AfterPush
                 codebase={at}
                 branch={branch}
+                title={title}
                 pushedAt={pushedAt}
                 onCreate={() => setCreating(at.id)}
                 onOpen={(number) => openNumber(at.id, number)}

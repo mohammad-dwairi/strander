@@ -33,7 +33,7 @@ export const GroupRow: FC<GroupRowProps> = ({ group: { id, title, changes }, isO
           />
         )}
         <span className={styles.group}>{title}</span>
-        <span className={styles.folder}>{changes.length === 1 ? '1 file' : `${changes.length} files`}</span>
+        <span className={styles.folder}>{changes.length}</span>
       </TreeItemContent>
       {changes.map((change) => (
         <FileRow key={change.path} change={change} draft={draft} onDraft={onDraft} />

@@ -226,9 +226,12 @@ impl From<GitError> for CommandError {
             GitError::NotAllowed => "git.not-allowed",
             GitError::Behind => "git.behind",
             GitError::Diverged => "git.diverged",
-            GitError::Conflict => "git.conflict",
             GitError::TooSlow => "git.too-slow",
-            // For the person alone: it can have anything in it, so it never gets into the log.
+            // For the person alone: they can have anything in them, so they never get into the log.
+            GitError::Conflict { files, said } => {
+                let details = Some(json!({ "files": files, "said": said }));
+                return Self::new(ErrorKind::User, "git.conflict", message, details);
+            }
             GitError::Refused(said) => {
                 let details = Some(json!({ "said": said }));
                 return Self::new(ErrorKind::User, "git.refused", message, details);

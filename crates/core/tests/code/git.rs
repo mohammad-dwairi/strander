@@ -567,7 +567,11 @@ async fn should_put_everything_back_when_both_sides_changed_the_same_lines() {
     let before = at(&second).state().await.unwrap().head;
 
     for kind in [PullKind::Merge, PullKind::Rebase] {
-        assert_eq!(at(&second).pull(kind).await, Err(GitError::Conflict));
+        let Err(GitError::Conflict { files, said }) = at(&second).pull(kind).await else {
+            panic!("both sides changed the same line");
+        };
+        assert_eq!(files, [way("main.rs")]);
+        assert!(said.contains("CONFLICT"), "{said}");
 
         let state = at(&second).state().await.unwrap();
         assert_eq!(state.head, before);

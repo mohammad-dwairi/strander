@@ -1,0 +1,46 @@
+.nothing {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 14px;
+}
+
+.outline {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px dashed var(--line-control);
+  border-radius: 12px;
+}
+
+.done {
+  display: flex;
+  margin: 18px 0 10px;
+  color: var(--done);
+}
+
+.done > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.words {
+  margin-top: 2px;
+  color: var(--text-muted);
+  line-height: 20px;
+}
+
+.action {
+  display: flex;
+  margin-top: 12px;
+}
+
+.action > button {
+  flex: 1;
+}

@@ -1,6 +1,6 @@
 import type { FC, KeyboardEvent } from 'react'
 
-import { Button, Buttons, TextArea } from '@components/controls'
+import { Button, TextArea } from '@components/controls'
 import styles from '../git.module.css'
 
 export interface MessageFormProps {
@@ -37,14 +37,15 @@ export const MessageForm: FC<MessageFormProps> = ({ message, onMessage, canCommi
         isReadOnly={isCommitting}
         maxLength={20_000}
       />
-      <Buttons>
-        <Button isDisabled={!canCommit} onPress={() => onCommit(true)}>
-          Commit and push
-        </Button>
+      {/* They fill the width, and the one that is used most is the larger one. */}
+      <div className={styles.answers}>
         <Button kind="primary" type="submit" isDisabled={!canCommit}>
           Commit
         </Button>
-      </Buttons>
+        <Button isDisabled={!canCommit} onPress={() => onCommit(true)}>
+          Commit and push
+        </Button>
+      </div>
     </form>
   )
 }

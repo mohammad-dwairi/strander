@@ -340,7 +340,7 @@ describe('Git in the built app', () => {
     await rollback.click()
     await expect($('[role=dialog]')).toHaveText(expect.stringContaining('This can’t be undone.'))
     expect(readFileSync(`${FOLDER}/${FILE}`, 'utf8')).toBe(BEFORE)
-    await $('[role=dialog]').$('button=Rollback').click()
+    await $('[role=dialog]').$('button=Rollback 1 file').click()
 
     await expect($('[role=dialog]')).not.toExist()
     expect(readFileSync(`${FOLDER}/${FILE}`, 'utf8')).toBe(AFTER)

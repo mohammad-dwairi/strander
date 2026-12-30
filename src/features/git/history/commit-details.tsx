@@ -11,12 +11,13 @@ export interface CommitDetailsProps {
   readonly codebase: CodebaseOfProject
   /** The hash of the chosen commit, or nothing before there is one. */
   readonly commit?: string
+  readonly now: Date
   /** Shows what the commit changed in a file. */
   readonly onOpen: (commit: string, path: string) => void
 }
 
 /** The files that a commit changed, and what it says. */
-export const CommitDetails: FC<CommitDetailsProps> = ({ codebase, commit, onOpen }) => {
+export const CommitDetails: FC<CommitDetailsProps> = ({ codebase, commit, now, onOpen }) => {
   const { data, error } = useCommit(codebase, commit)
   return (
     <section aria-label="Commit details" className={styles.details}>
@@ -29,7 +30,7 @@ export const CommitDetails: FC<CommitDetailsProps> = ({ codebase, commit, onOpen
       {data && (
         <>
           <Files read={data} onOpen={(path) => onOpen(data.commit.id, path)} />
-          <About key={data.commit.id} read={data} />
+          <About key={data.commit.id} read={data} now={now} />
         </>
       )}
     </section>

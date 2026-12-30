@@ -336,7 +336,7 @@ describe('Git in a codebase', () => {
     await user.type(screen.getByRole('textbox', { name: 'Commit message' }), 'Ask once')
     await user.keyboard('{Meta>}{Enter}{/Meta}')
 
-    await screen.findByText('No uncommitted changes.')
+    await screen.findByText('Nothing to commit')
     expect(asked).toEqual([
       [
         'commit_files',
@@ -351,9 +351,14 @@ describe('Git in a codebase', () => {
         }
       ]
     ])
-    const message = screen.getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Commit message'
-    })
+    // Nothing is there to be said of it until a file is changed again.
+    expect(screen.queryByRole('textbox', { name: 'Commit message' })).toBeNull()
+    state = { ...state!, changes: [{ path: 'new.rs', kind: 'modified' }] }
+    const message = await screen.findByRole<HTMLTextAreaElement>(
+      'textbox',
+      { name: 'Commit message' },
+      { timeout: 4000 }
+    )
     expect(message.value).toBe('')
   })
 
@@ -370,9 +375,9 @@ describe('Git in a codebase', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Commit message' }), 'Ask once')
     await user.click(await button('Commit and push'))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('Pull first')
+    expect((await screen.findByRole('alert')).textContent).toContain('origin has newer commits')
     expect(asked.map(([command]) => command)).toEqual(['commit_files'])
-    await user.click(await button('Dismiss'))
+    await user.click(await button('Not now'))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -433,9 +438,11 @@ describe('Git in a codebase', () => {
       ['Unversioned Files', '1'],
       ['src/cart.rs', '2']
     ])
-    await user.click(await button('Collapse all'))
+    await user.click(panel('Commit').getByRole('button', { name: 'More' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Collapse all' }))
     expect(rows()).toHaveLength(2)
-    await user.click(await button('Expand all'))
+    await user.click(panel('Commit').getByRole('button', { name: 'More' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Expand all' }))
     expect(rows()).toHaveLength(5)
   })
 
@@ -450,10 +457,13 @@ describe('Git in a codebase', () => {
     await user.keyboard('{Control>}a{/Control}{Alt>}{Meta>}z{/Meta}{/Alt}')
 
     const dialog = within(await screen.findByRole('dialog'))
-    expect(dialog.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['old.rs', 'src/main.rs'])
+    expect(dialog.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'old.rsDeleted',
+      'main.rssrcModified'
+    ])
     expect(dialog.getByText(/This can’t be undone\./)).toBeTruthy()
     expect(asked).toEqual([])
-    await user.click(dialog.getByRole('button', { name: 'Rollback' }))
+    await user.click(dialog.getByRole('button', { name: 'Rollback 2 files' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(asked).toMatchObject([['rollback_files', { paths: ['old.rs', 'src/main.rs'] }]])
@@ -604,7 +614,8 @@ describe('Git in a codebase', () => {
   it('should ask how to put both sides together when a pull cannot tell', async () => {
     failing.pull_commits = { code: 'git.diverged' }
     await open('Code')
-    await user.click(await button('Pull from origin/main'))
+    await user.click(await button('Branch main'))
+    await user.click(await screen.findByRole('menuitem', { name: /^Pull/ }))
     const rebase = await button('Rebase')
     failing = {}
     await user.click(rebase)
@@ -613,6 +624,86 @@ describe('Git in a codebase', () => {
     expect(asked[0]).toMatchObject(['pull_commits', { kind: 'rebase' }])
     await user.click(await button('Push 2 commits to origin/main'))
     await waitFor(() => expect(asked).toHaveLength(2))
+  })
+
+  it('should offer the one thing that is right to do with the branch, and say what came of it', async () => {
+    const isOffered = async (change: Partial<GitState>, name: string | null) => {
+      state = { ...state!, upstream: 'origin/main', ahead: 0, behind: 0, ...change }
+      localStorage.clear()
+      const { unmount } = await open('Commit')
+      await screen.findByRole('button', { name: 'Branch main' })
+      const offered = panel('Commit')
+        .queryAllByRole('button', { name: /^(Pull|Push|Fetch)/ })
+        .map((one) => one.getAttribute('aria-label') ?? one.textContent)
+      expect(offered).toEqual([name])
+      unmount()
+    }
+    await isOffered({ ahead: 2 }, 'Push 2 commits to origin/main')
+    await isOffered({ behind: 1 }, 'Pull 1 commit from origin/main')
+    await isOffered({ ahead: 2, behind: 1 }, 'Pull and push 2 commits to origin/main')
+    await isOffered({ upstream: null }, 'Push')
+    await isOffered({}, 'Fetch')
+
+    localStorage.clear()
+    state = { ...state!, ahead: 2 }
+    await open('Commit')
+    await user.click(await button(/^Push/))
+    expect(await screen.findByText('Pushed 2 commits')).toBeTruthy()
+    await user.click(await button('Dismiss'))
+    expect(screen.queryByText('Pushed 2 commits')).toBeNull()
+    state = { ...state, ahead: 0 }
+    await user.click(await button('Branch main'))
+    await user.click(await screen.findByRole('menuitem', { name: /^Push/ }))
+    expect(await screen.findByText('Nothing to push')).toBeTruthy()
+  })
+
+  it('should pull before it pushes, and push nothing when the pull stops at a merge conflict', async () => {
+    state = { ...state!, behind: 3 }
+    failing.pull_commits = {
+      code: 'git.conflict',
+      details: { files: ['src/main.rs'], said: 'CONFLICT <b>in</b> src/main.rs' }
+    }
+    await open('Commit')
+    await user.click(await button(/^Pull and push/))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The pull stopped: a merge conflict')
+    expect(alert.textContent).toContain('main.rs was changed on both sides. Your files are as they were.')
+    expect(asked).toEqual([])
+    expect(screen.queryByLabelText('What Git said')).toBeNull()
+    await user.click(await button('Show what Git said'))
+    expect(screen.getByLabelText('What Git said').textContent).toBe('CONFLICT <b>in</b> src/main.rs')
+
+    // What is asked in between does not lose the push.
+    failing.pull_commits = { code: 'git.diverged' }
+    await user.click(await button(/^Pull and push/))
+    const merge = await button('Merge')
+    expect(asked).toEqual([])
+    failing = {}
+    await user.click(merge)
+    await waitFor(() => expect(asked.map(([command]) => command)).toEqual(['pull_commits', 'push_commits']))
+    expect(asked[0][1]).toMatchObject({ kind: 'merge' })
+  })
+
+  it('should count many files that are rolled back, and list them by their folders', async () => {
+    const changes = Array.from({ length: 100 }, (_, at) => ({
+      path: `${at < 60 ? 'src/cart' : 'tests'}/file-${at}.rs`,
+      kind: at % 10 === 0 ? ('removed' as const) : ('modified' as const)
+    }))
+    state = { ...state!, changes }
+    await open('Commit')
+    await user.click(await panel('Commit').findByText('Changes'))
+    await user.click(await button('Rollback'))
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Rollback 100 files?' }))
+    expect(dialog.getByText('90 modified')).toBeTruthy()
+    expect(dialog.getByText('10 deleted')).toBeTruthy()
+    const names = () => dialog.getAllByRole('row').map((row) => row.getAttribute('aria-label'))
+    expect(names().slice(0, 2)).toEqual(['src/cart', 'src/cart/file-0.rs'])
+    await user.click(within(dialog.getAllByRole('row')[0]).getByRole('button'))
+    expect(names()).toEqual(['src/cart', 'tests'])
+    await user.click(dialog.getByRole('button', { name: 'Rollback 100 files' }))
+    await waitFor(() => expect(asked).toHaveLength(1))
+    expect(asked[0][1].paths).toHaveLength(100)
   })
 
   it('should commit nothing while a merge is not finished', async () => {
@@ -689,6 +780,15 @@ describe('the commits of a codebase', () => {
     await waitFor(() => expect(listed.at(-1)?.branch).toBeNull())
     await user.type(screen.getByRole('searchbox', { name: 'Find a commit' }), 'xyz')
     await screen.findByText(/No commit has this/)
+  })
+
+  it('should say how the history begins while there is no commit', async () => {
+    state = { ...state!, head: null, upstream: null, ahead: 0 }
+    branches = []
+    commits = []
+    await open('Git')
+    expect(await screen.findByText('No commits yet')).toBeTruthy()
+    expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
   it('should read more of them as the person scrolls', async () => {

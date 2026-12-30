@@ -17,6 +17,7 @@ import { BranchesColumn } from './branches-column'
 import { CommitDetails } from './commit-details'
 import { CommitList } from './commit-list'
 import styles from './history-panel.module.css'
+import { NoCommits } from './no-commits'
 
 export interface CommitsViewProps {
   readonly codebase: CodebaseOfProject
@@ -45,6 +46,7 @@ export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onVie
   /** The commit where a new branch starts, or null for what is checked out, while its name is asked for. */
   const [newAt, setNewAt] = useState<Commit | null>()
   const commit = useSettled(view.commit, 80)
+  const isNew = state?.head === null && branches.data?.length === 0
   const isBusy = tasks.current !== undefined
   return (
     <>
@@ -58,15 +60,21 @@ export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onVie
           onNew={() => setNewAt(null)}
           onCreatePull={onCreatePull}
         />
-        <CommitList
-          codebase={codebase}
-          view={view}
-          current={state?.branch}
-          now={now}
-          onView={onView}
-          onNewBranch={isBusy ? undefined : setNewAt}
-        />
-        <CommitDetails codebase={codebase} commit={view.commit && commit} onOpen={onOpen} />
+        {isNew ? (
+          <NoCommits />
+        ) : (
+          <>
+            <CommitList
+              codebase={codebase}
+              view={view}
+              current={state?.branch}
+              now={now}
+              onView={onView}
+              onNewBranch={isBusy ? undefined : setNewAt}
+            />
+            <CommitDetails codebase={codebase} commit={view.commit && commit} now={now} onOpen={onOpen} />
+          </>
+        )}
       </div>
       {newAt !== undefined && (
         <NewBranch at={newAt?.id} from={startWords(newAt, state)} tasks={tasks} onClose={() => setNewAt(undefined)} />
