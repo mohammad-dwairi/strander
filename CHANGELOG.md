@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.4.0](https://github.com/mohammad-dwairi/strander/compare/v0.3.0...v0.4.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* start with a fresh database, and drop what reads old data ([#147](https://github.com/mohammad-dwairi/strander/issues/147))
+
+### Features
+
+* add Strander to Claude Code or Codex with one press ([#161](https://github.com/mohammad-dwairi/strander/issues/161)) ([8ec574e](https://github.com/mohammad-dwairi/strander/commit/8ec574ec470ae93ca8643f0a4372d71db06c6239))
+* answer a comment of a pull request on GitHub ([#162](https://github.com/mohammad-dwairi/strander/issues/162)) ([3c17693](https://github.com/mohammad-dwairi/strander/commit/3c17693e732f6a0e1e7d457e263764fde215720d))
+* color the names of functions, and say what happened to each line of a change ([#173](https://github.com/mohammad-dwairi/strander/issues/173)) ([0048131](https://github.com/mohammad-dwairi/strander/commit/004813109ab932c0272d71455cd440d9a37966c8))
+* draw canvases anew ([#165](https://github.com/mohammad-dwairi/strander/issues/165)) ([f32f801](https://github.com/mohammad-dwairi/strander/commit/f32f80104e4e5380f2ed969787886a9127cb5717))
+* draw Home and the page of a workspace anew ([#170](https://github.com/mohammad-dwairi/strander/issues/170)) ([01e367c](https://github.com/mohammad-dwairi/strander/commit/01e367cb86e2e9211e5ca44f879128a594fb536d))
+* draw the HTML in a text of GitHub as blocks of ours ([#166](https://github.com/mohammad-dwairi/strander/issues/166)) ([43b84bb](https://github.com/mohammad-dwairi/strander/commit/43b84bb617c55b76565f208615896fc17cd9d677))
+* draw the page of a project anew ([#172](https://github.com/mohammad-dwairi/strander/issues/172)) ([bf4a040](https://github.com/mohammad-dwairi/strander/commit/bf4a0403bd02d87754b91568d70a9c36bc6cee6f))
+* draw the trackers anew ([#155](https://github.com/mohammad-dwairi/strander/issues/155)) ([02b42b7](https://github.com/mohammad-dwairi/strander/commit/02b42b76e5757b3f5794f10421e21431c9594ed6))
+* drop plans and the import of JSON files ([#145](https://github.com/mohammad-dwairi/strander/issues/145)) ([8fbb346](https://github.com/mohammad-dwairi/strander/commit/8fbb346eede5ab62b7564751b5e43007a97fca55))
+* give AI apps an icon and a panel of their own ([#154](https://github.com/mohammad-dwairi/strander/issues/154)) ([bb76ed6](https://github.com/mohammad-dwairi/strander/commit/bb76ed61559d59a142ba8a6dd845863e9fdcc02a))
+* give code its new look, with IntelliJ as a seventh theme ([#157](https://github.com/mohammad-dwairi/strander/issues/157)) ([592cf32](https://github.com/mohammad-dwairi/strander/commit/592cf32df88691ec079b1a10a8580d4f7d125aa9))
+* give copies, Activity, keyboard shortcuts and Details their new look ([#163](https://github.com/mohammad-dwairi/strander/issues/163)) ([56227f4](https://github.com/mohammad-dwairi/strander/commit/56227f457a6c2d98a1ede7fb7e8a061b8d9ce311))
+* give documents their new look ([#152](https://github.com/mohammad-dwairi/strander/issues/152)) ([d380bc4](https://github.com/mohammad-dwairi/strander/commit/d380bc43153c13f63e5b63dfd0dafdf018eca1fd))
+* give empty places their new look, and fix what a review found ([#167](https://github.com/mohammad-dwairi/strander/issues/167)) ([23d9369](https://github.com/mohammad-dwairi/strander/commit/23d93691f640f7e134b797f43408389e03acf3ad))
+* give Git its new look, with one button for the branch ([#151](https://github.com/mohammad-dwairi/strander/issues/151)) ([c065b8b](https://github.com/mohammad-dwairi/strander/commit/c065b8b9c66b72caef2ab5df043aec3089cd5bf9))
+* give pull requests their new look, with what the branch can do ([#156](https://github.com/mohammad-dwairi/strander/issues/156)) ([2528eee](https://github.com/mohammad-dwairi/strander/commit/2528eee58e8bd49f1cf6b6b2b47c531a157f4f2c))
+* give Strander its own colors, type and controls ([#148](https://github.com/mohammad-dwairi/strander/issues/148)) ([1716601](https://github.com/mohammad-dwairi/strander/commit/1716601e74f7816e9f4f3328b1747244dd8823be))
+* give tabs, contents, lists and search their new look ([#160](https://github.com/mohammad-dwairi/strander/issues/160)) ([56d33d3](https://github.com/mohammad-dwairi/strander/commit/56d33d3f5dc587a444a7c0664173d5c53bf5dce3))
+* give the page faces, hints and a switch ([#150](https://github.com/mohammad-dwairi/strander/issues/150)) ([3ab6bed](https://github.com/mohammad-dwairi/strander/commit/3ab6bed428fa252293ccd8064b6d614265009619))
+* give the terminal, HTML pages, closing and opening their new look ([#159](https://github.com/mohammad-dwairi/strander/issues/159)) ([01ddf1d](https://github.com/mohammad-dwairi/strander/commit/01ddf1d2933cd428f5a243176fbe361d8b641e1e))
+* hold a workspace and its open projects in one tray ([#149](https://github.com/mohammad-dwairi/strander/issues/149)) ([f51add9](https://github.com/mohammad-dwairi/strander/commit/f51add96d4111d01e3aab62485d4d08a7893b97c))
+* move what the person does, and nothing else ([#176](https://github.com/mohammad-dwairi/strander/issues/176)) ([059dcc9](https://github.com/mohammad-dwairi/strander/commit/059dcc9566d2fe12e21a8c3555ffd338ff779098))
+* offer templates in an empty document ([#146](https://github.com/mohammad-dwairi/strander/issues/146)) ([fc6bdca](https://github.com/mohammad-dwairi/strander/commit/fc6bdca2fd156a4fe4be2d62f098c2777b84e73b))
+* require macOS 14 or newer ([#143](https://github.com/mohammad-dwairi/strander/issues/143)) ([3062b69](https://github.com/mohammad-dwairi/strander/commit/3062b693efd4437d48d81df24cadf55be81ee130))
+* say how to begin in an empty tracker ([#169](https://github.com/mohammad-dwairi/strander/issues/169)) ([b60dec0](https://github.com/mohammad-dwairi/strander/commit/b60dec07729a7d7c13753bc25baf20013b669dd3))
+* show the images of a pull request, from GitHub's own servers alone ([#164](https://github.com/mohammad-dwairi/strander/issues/164)) ([42efd87](https://github.com/mohammad-dwairi/strander/commit/42efd8702323378d4f8e1983b5c69d83b8cd3243))
+* start with a fresh database, and drop what reads old data ([#147](https://github.com/mohammad-dwairi/strander/issues/147)) ([05dee69](https://github.com/mohammad-dwairi/strander/commit/05dee6900ffc780055d300566cd8c28e5908c5a0))
+* write a new pull request on a page of its own, and comment on lines by dragging ([#158](https://github.com/mohammad-dwairi/strander/issues/158)) ([f22987c](https://github.com/mohammad-dwairi/strander/commit/f22987ceab06ef6def1e29d68959d55f49293c5a))
+
+
+### Bug Fixes
+
+* keep the menu of blocks at its line, and finish the last screens ([#171](https://github.com/mohammad-dwairi/strander/issues/171)) ([a73b5c4](https://github.com/mohammad-dwairi/strander/commit/a73b5c4ce88c7213d7b8e2142ae061cf561ac844))
+* let Git and pull requests fit a small window, and match their drawings ([#168](https://github.com/mohammad-dwairi/strander/issues/168)) ([e75ac61](https://github.com/mohammad-dwairi/strander/commit/e75ac6163ae58a0c493279cabe3180df9f28ef9b))
+* let the whole bar for hidden lines hear a press, and draw new files as new ([#175](https://github.com/mohammad-dwairi/strander/issues/175)) ([3b0edde](https://github.com/mohammad-dwairi/strander/commit/3b0eddeb94021f01aefdfd5a8259eea61bb01890))
+* match the shell, Home and the dialogs with their drawings ([#174](https://github.com/mohammad-dwairi/strander/issues/174)) ([e3ef0e6](https://github.com/mohammad-dwairi/strander/commit/e3ef0e63951b23553853e5a991aac8f20b6e2c47))
+
+
+### Build System
+
+* take fixed versions of what the tools for the tests bring in ([#142](https://github.com/mohammad-dwairi/strander/issues/142)) ([986acd1](https://github.com/mohammad-dwairi/strander/commit/986acd1f196bd0c37c75bfaeeb2b12397999e8d4))
+
+
+### Tests
+
+* start a stand-in program only once no process still writes it ([#153](https://github.com/mohammad-dwairi/strander/issues/153)) ([88531f7](https://github.com/mohammad-dwairi/strander/commit/88531f76a8402e44b141c44242efda34a85f4655))
+
 ## [0.3.0](https://github.com/mohammad-dwairi/strander/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
