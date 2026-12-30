@@ -28,6 +28,8 @@ export interface ReviewProps {
   readonly writing: readonly OpenComment[]
   readonly onWrite: (comment: OpenComment) => void
   readonly onStop: (id: string) => void
+  /** Where a comment is answered. */
+  readonly answerTo: (comment: number, author: string) => ReactNode
 }
 
 /** What a pull request is for, what stands in its way, and what was said about it. */
@@ -38,6 +40,7 @@ export const PullRequestOverview: FC<PullRequestOverviewProps> = ({
   writing,
   onWrite,
   onStop,
+  answerTo,
   now,
   linked,
   onOpenFile
@@ -131,7 +134,7 @@ export const PullRequestOverview: FC<PullRequestOverviewProps> = ({
                     {addedWords(moment.count)}
                   </Happened>
                 ) : (
-                  <OneRemark remark={moment.remark} now={now} onOpenFile={onOpenFile} />
+                  <OneRemark remark={moment.remark} now={now} answerTo={answerTo} onOpenFile={onOpenFile} />
                 )}
               </li>
             ))}

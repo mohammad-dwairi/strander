@@ -1,6 +1,6 @@
 import type { FC } from 'react'
-import { Button } from 'react-aria-components'
 
+import { Button } from '@components/controls'
 import styles from './activity-panel.module.css'
 
 interface OneDayProps {
@@ -13,7 +13,7 @@ interface OneDayProps {
 export const OneDay: FC<OneDayProps> = ({ name, onShowAll }) => (
   <div className={styles.only}>
     <p role="status">Only {name.replace(/^(Today|Yesterday)$/, (word) => word.toLowerCase())}</p>
-    <Button className={styles.action} onPress={onShowAll}>
+    <Button kind="quiet" onPress={onShowAll}>
       Show all
     </Button>
   </div>

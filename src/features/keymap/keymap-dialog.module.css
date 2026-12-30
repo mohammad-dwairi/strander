@@ -1,7 +1,3 @@
-.about {
-  color: var(--text-muted);
-}
-
 .top {
   display: flex;
   align-items: center;
@@ -9,15 +5,24 @@
 }
 
 .search {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.search > svg {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .find {
   box-sizing: border-box;
   width: 100%;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 10px 0 34px;
   border: 1px solid var(--line-field);
   border-radius: 6px;
   background: var(--bg-field);
@@ -43,105 +48,202 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
-/* It keeps its height while less is found, so that nothing jumps. */
-.list {
-  height: min(520px, calc(100vh - 320px));
-  margin: 0 -20px;
-  padding: 0 20px;
+/* It keeps its height while less is found, so that nothing jumps. Both sides reach the edges of the dialog. */
+.both {
+  display: grid;
+  flex: none;
+  grid-template-columns: 216px minmax(0, 1fr);
+  height: min(404px, calc(100vh - 280px));
+  margin: 0 -20px -6px;
+  border: solid var(--line-soft);
+  border-width: 1px 0;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
   overflow: auto;
-  border-top: 1px solid var(--line-control);
+  border-right: 1px solid var(--line-soft);
+}
+
+.group {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-default);
+  text-align: left;
+}
+
+.group[data-hovered] {
+  background: color-mix(in srgb, var(--text-strong) 6%, transparent);
+  color: var(--text-strong);
+}
+
+.group[aria-current] {
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.list {
+  padding: 0 24px 14px 28px;
+  overflow: auto;
 }
 
 .heading {
-  margin: 16px 0 4px;
+  margin: 0;
+  padding: 14px 0 6px;
   color: var(--text-strong);
   font-size: 13px;
+  line-height: 20px;
   font-weight: 600;
 }
 
 .rows {
-  margin: 0 -8px;
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
 }
 
-.action {
-  border-radius: 6px;
-}
-
-.action:hover,
-.action:focus-within,
-.action[data-asked] {
-  background: var(--bg-row-hover);
-}
-
+/* What changes the keys stands over the end of the row, and the row makes room for it while somebody is there. */
 .row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 4px 0 8px;
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-}
-
-.chord,
-.fixed {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 12px;
   border-radius: 6px;
-  background: var(--bg-tab);
   color: var(--text-strong);
 }
 
-.chord kbd,
-.fixed {
-  padding: 0 0 0 8px;
-  font: inherit;
+.row:is(:hover, :focus-within, [data-recording]) {
+  background: color-mix(in srgb, var(--text-strong) 6%, transparent);
 }
 
-.fixed {
-  margin-right: 30px;
-  padding: 0 8px;
-  color: var(--text-default);
+.row:is(:hover, :focus-within):not([data-recording]):has(.ways) {
+  padding-right: 44px;
 }
 
-/* What takes one away is there for whoever is at the row. */
-.chord button {
+.row:is(:hover, :focus-within):not([data-recording]):has(.ways[data-two]) {
+  padding-right: 80px;
+}
+
+.ways {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
   opacity: 0;
 }
 
-.action:hover .chord button,
-.action:focus-within .chord button {
+.row:is(:hover, :focus-within):not([data-recording]) > .ways {
   opacity: 1;
 }
 
-.asked {
-  color: var(--accent);
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.end {
-  width: 26px;
+.changed {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--under-way);
+}
+
+/* It looks like a key. */
+.chord,
+.asked {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-strong);
+  font: inherit;
+  letter-spacing: 0.06em;
+}
+
+.row > button[data-kind='quiet'] {
+  margin-left: 0;
+}
+
+.chord kbd {
+  font: inherit;
+}
+
+.asked {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.chord button {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  opacity: 0;
+}
+
+.chord button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.row:is(:hover, :focus-within) > .chord:has(button) {
+  padding-right: 26px;
+}
+
+.row:is(:hover, :focus-within) > .chord button {
+  opacity: 1;
+}
+
+.none {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .note {
-  padding: 0 8px 8px;
+  margin: 0;
+  padding: 2px 12px 8px;
   color: var(--text-muted);
+  line-height: 20px;
 }
 
 .note[data-refusal] {
   color: var(--text-danger);
 }
 
-.choice {
-  padding: 0 8px 8px;
+.taken {
+  margin: 2px 12px 12px;
 }
 
 .nothing {
+  margin: 0;
   padding: 16px 0;
   color: var(--text-muted);
+  line-height: 20px;
 }

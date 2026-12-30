@@ -15,7 +15,8 @@ export const ResetAll: FC<ResetAllProps> = ({ changed, onReset }) => {
   const [isResetting, setResetting] = useState(false)
   return (
     <Button
-      kind={isResetting ? 'danger' : 'secondary'}
+      kind={isResetting ? 'danger' : 'quiet'}
+      icon={isResetting ? undefined : 'undo'}
       onPress={() => {
         if (isResetting) {
           resetAll()
@@ -25,7 +26,7 @@ export const ResetAll: FC<ResetAllProps> = ({ changed, onReset }) => {
       }}
       onBlur={() => setResetting(false)}
     >
-      {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all'}
+      {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all…'}
     </Button>
   )
 }

@@ -71,6 +71,8 @@ pub enum GitHubError {
     NotShown,
     #[error("There is no such pull request.")]
     NoPullRequest,
+    #[error("This is no image that is shown here.")]
+    NoImage,
     #[error("GitHub cannot be reached.")]
     Unreachable,
     #[error("GitHub answers no more questions for now.")]

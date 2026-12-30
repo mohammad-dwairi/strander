@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { type CSSProperties, type FC, type ReactNode, useId } from 'react'
 import { Checkbox, Heading, Label, Radio, RadioGroup } from 'react-aria-components'
 
 import { Banner, Button, Buttons, Icon } from '@components/controls'
@@ -11,6 +11,9 @@ import { type Format, formats } from './formats'
 export interface PartOfCopy {
   readonly href: string
   readonly name: string
+  readonly icon: ReactNode
+  /** How much of it goes, or why it stays here. */
+  readonly about: ReactNode
   /** Whether it goes with the copy. */
   readonly isIn: boolean
 }
@@ -26,6 +29,15 @@ export interface CopyFormProps {
   readonly isWaiting: boolean
   readonly onSave: () => void
   readonly onClose: () => void
+  /** The colors of the window, which the copy beside it does not have. */
+  readonly look: CSSProperties
+}
+
+const actionWords = (format: Format, isPending: boolean, hasFailed: boolean) => {
+  if (isPending && format !== 'pdf') {
+    return 'Saving…'
+  }
+  return hasFailed ? 'Try again' : formats[format].action
 }
 
 /** What a copy is saved as, and what goes with it. */
@@ -38,37 +50,42 @@ export const CopyForm: FC<CopyFormProps> = ({
   isPending,
   isWaiting,
   onSave,
-  onClose
-}) => (
-  <form
-    className={styles.side}
-    onSubmit={(event) => {
-      event.preventDefault()
-      onSave()
-    }}
-  >
-    <Heading slot="title" className={styles.title}>
-      Save a copy
-    </Heading>
-    <div className={styles.choices}>
-      <RadioGroup value={format} onChange={(format) => onFormat(format as Format)} className={styles.group}>
-        <Label className={styles.label}>Format</Label>
-        {(Object.keys(formats) as Format[]).map((id) => (
-          <Radio key={id} value={id} className={styles.choice}>
-            <span aria-hidden className={styles.dot} />
-            <span>
-              <span className={styles.name}>{formats[id].name}</span>
-              <span className={styles.about}>{formats[id].about}</span>
-            </span>
-          </Radio>
-        ))}
-      </RadioGroup>
-      {parts.length > 0 && (
+  onClose,
+  look
+}) => {
+  const id = useId()
+  return (
+    <form
+      style={look}
+      className={styles.side}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSave()
+      }}
+    >
+      <Heading slot="title" className={styles.title}>
+        Save a copy
+      </Heading>
+      <div className={styles.choices}>
+        <RadioGroup value={format} onChange={(format) => onFormat(format as Format)} className={styles.group}>
+          <Label className={styles.label}>Format</Label>
+          {(Object.keys(formats) as Format[]).map((id) => (
+            <Radio key={id} value={id} className={styles.choice}>
+              <span aria-hidden className={styles.dot} />
+              <span>
+                <span className={styles.name}>{formats[id].name}</span>
+                <span className={styles.about}>{formats[id].about}</span>
+              </span>
+            </Radio>
+          ))}
+        </RadioGroup>
         <div role="group" aria-label="Goes with it" className={styles.group}>
           <p className={styles.label}>Goes with it</p>
-          {parts.map(({ href, name, isIn }) => (
+          {parts.map(({ href, name, icon, about, isIn }, at) => (
             <Checkbox
               key={href}
+              aria-label={name}
+              aria-describedby={`${id}-${at}`}
               isSelected={isIn}
               onChange={(isSelected) => onIn(href, isSelected)}
               className={styles.choice}
@@ -76,21 +93,33 @@ export const CopyForm: FC<CopyFormProps> = ({
               <span aria-hidden className={styles.check}>
                 <Icon name="check" />
               </span>
-              <span className={styles.name}>{name}</span>
+              <span>
+                <span className={styles.what}>
+                  {icon}
+                  <span className={styles.name}>{name}</span>
+                </span>
+                <span id={`${id}-${at}`} className={styles.about}>
+                  {about}
+                </span>
+              </span>
             </Checkbox>
           ))}
-          <p className={styles.hint}>Whoever gets the copy sees these as they are now. It does not change with them.</p>
+          <p className={styles.hint} data-alone={parts.length === 0 || undefined}>
+            {parts.length > 0
+              ? 'Whoever gets the copy sees these as they are now. It does not change with them.'
+              : 'This document shows nothing else of Strander, so only its text goes.'}
+          </p>
         </div>
-      )}
-      {error && <Banner>{errorWords(error)}</Banner>}
-    </div>
-    <footer className={styles.footer}>
-      <Buttons>
-        <Button onPress={onClose}>Cancel</Button>
-        <Button kind="primary" type="submit" isPending={isPending} isDisabled={isWaiting}>
-          {formats[format].action}
-        </Button>
-      </Buttons>
-    </footer>
-  </form>
-)
+      </div>
+      <footer className={styles.footer}>
+        {error && <Banner title="The copy was not saved">{errorWords(error)}</Banner>}
+        <Buttons>
+          <Button onPress={onClose}>Cancel</Button>
+          <Button isAnswer kind="primary" type="submit" isPending={isPending} isDisabled={isWaiting}>
+            {actionWords(format, isPending, error !== null)}
+          </Button>
+        </Buttons>
+      </footer>
+    </form>
+  )
+}

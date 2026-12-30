@@ -1,4 +1,4 @@
-//! The review of a pull request, which stays here until the person sends it.
+//! The review of a pull request, which stays here until the person sends it, and their answers to comments.
 
 use serde::Deserialize;
 use strander_core::code::github::{self, GitHub, Verdict};
@@ -70,6 +70,20 @@ pub struct ReviewToSend {
     #[ts(type = "string")]
     head: CommitId,
     verdict: Verdict,
+}
+
+/// An answer to a comment below some lines of a pull request.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct AnswerToSend {
+    codebase: CodebaseOfProject,
+    number: u32,
+    /// The one that it answers, as GitHub counts them.
+    #[ts(type = "number")]
+    comment: u64,
+    #[ts(type = "string")]
+    text: CommentText,
 }
 
 /// What the person wants to say of a pull request and did not send yet.
@@ -145,4 +159,16 @@ pub async fn send_review(
     let Checked(args) = args;
     let at = args.codebase.review(&records, args.number).await?;
     Ok(github::send(&github, &records, at, &args.head, args.verdict).await?)
+}
+
+/// Sends an answer to a comment to GitHub, because the person asked for it.
+#[tauri::command]
+pub async fn send_answer(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<AnswerToSend>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github::answer(&github, &repository, args.number, args.comment, &args.text).await?)
 }

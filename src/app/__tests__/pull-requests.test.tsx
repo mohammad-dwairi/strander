@@ -2,11 +2,13 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
+import type { AnswerToSend } from '@ipc/types/answer-to-send'
 import type { FileStatesOfPullRequest } from '@ipc/types/file-states-of-pull-request'
 import type { GitHubPlace } from '@ipc/types/github-place'
+import type { ImageOfPullRequest } from '@ipc/types/image-of-pull-request'
 import type { LinkedPullRequest } from '@ipc/types/linked-pull-request'
 import type { NewPullRequestLink } from '@ipc/types/new-pull-request-link'
 import type { NewReviewComment } from '@ipc/types/new-review-comment'
@@ -89,6 +91,7 @@ const remark = (more: Partial<Remark>): Remark => ({
   isResolved: false,
   isOutdated: false,
   replies: [],
+  answersTo: null,
   isCut: false,
   ...more
 })
@@ -130,6 +133,7 @@ const one: PullRequestRead = {
       line: 12,
       code: ['ask();', `// ${HOSTILE}`],
       isResolved: true,
+      answersTo: 3_000_000_001,
       replies: [{ author: 'lena', isOwn: false, at, text: 'Once' }]
     }),
     remark({ kind: 'approved', author: 'ada' })
@@ -250,7 +254,7 @@ beforeEach(() => {
   asked = []
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
-    if (/pull_request|github|gh_page|review/.test(command)) {
+    if (/pull_request|github|gh_page|review|send_answer/.test(command)) {
       asked.push([command, args])
     }
     if (failing[command]) {
@@ -381,6 +385,24 @@ beforeEach(() => {
       case 'write_review_summary': {
         const { revision, summary } = args as ReviewSummary
         return (review = { ...review, revision: revision + 1, summary })
+      }
+      case 'read_pull_request_image': {
+        const { address } = args as ImageOfPullRequest
+        if (!address.startsWith('https://github.com/')) {
+          throw { kind: 'user', message: 'It is none.', code: 'github.no-image' }
+        }
+        return [...new TextEncoder().encode(address)]
+      }
+      case 'send_answer': {
+        const { comment, text } = args as AnswerToSend
+        const answer = { author: 'me', isOwn: true, at, text }
+        read = {
+          ...read,
+          remarks: read.remarks.map((one) =>
+            one.answersTo === comment ? { ...one, replies: [...one.replies, answer] } : one
+          )
+        }
+        return null
       }
       case 'send_review':
         return (review = { revision: 0, summary: '', comments: [] })
@@ -769,6 +791,97 @@ describe('a pull request and the items of trackers', () => {
 
     expect(screen.queryByRole('button', { name: /^#128 Merged/ })).toBeNull()
     expect(commands()).not.toContain('list_pull_requests_by_number')
+  })
+})
+
+describe('an image in the text of a pull request', () => {
+  /** Reads an image as the web view does: the bytes of a good one say so in these tests. */
+  const readImage = vi.fn(async (blob: Blob) => {
+    if (!(await blob.text()).endsWith('good')) {
+      throw new Error('It is no image.')
+    }
+    return { width: 4096, height: 1024, close: () => {} }
+  })
+
+  beforeEach(() => {
+    readImage.mockClear()
+    vi.stubGlobal('createImageBitmap', readImage)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    return () => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
+  })
+
+  const openWith = async (text: string) => {
+    allowed = 'acme/shop'
+    read = { ...read, text }
+    await open()
+    await user.click(await panel().findByText('Ask once'))
+    return within(await screen.findByRole('article', { name: 'Pull request #128' }))
+  }
+
+  it('should be drawn from its bytes, and never be loaded by the page', async () => {
+    const page = await openWith('![The new price](https://github.com/good)')
+
+    const image = await page.findByRole<HTMLCanvasElement>('img', { name: 'The new price' })
+
+    expect([image.tagName, image.width, image.height]).toEqual(['CANVAS', 2048, 512])
+    // One with a type could be read as a page of its own.
+    expect(readImage.mock.calls[0][0].type).toBe('')
+    expect(document.querySelector('img[src^="http"]')).toBeNull()
+  })
+
+  it.each([
+    ['is on another server', 'https://example.com/good'],
+    ['cannot be drawn', 'https://github.com/broken']
+  ])('should be a line that opens the pull request on GitHub when it %s', async (_, address) => {
+    const page = await openWith(`Before\n\n![](${address})\n\nAfter`)
+
+    await user.click(await page.findByRole('button', { name: 'Show on GitHub' }))
+
+    page.getByText('An image')
+    expect(asked.findLast(([command]) => command === 'open_on_github')?.[1]).toMatchObject({ number: 128 })
+  })
+})
+
+describe('an answer to a comment', () => {
+  const openRemark = async () => {
+    allowed = 'acme/shop'
+    await open()
+    await user.click(await panel().findByText('Ask once'))
+    return within(await screen.findByRole('article', { name: 'Pull request #128' }))
+  }
+  const answers = () => asked.flatMap(([command, args]) => (command === 'send_answer' ? [args] : []))
+
+  it('should go to GitHub by its button alone, once, and stay below the comment', async () => {
+    const page = await openRemark()
+    // One can be given only below the lines of a file.
+    const field = await page.findByRole('textbox', { name: 'Answer mo' })
+    const send = page.getByRole<HTMLButtonElement>('button', { name: 'Send to GitHub' })
+    expect(send.disabled).toBe(true)
+
+    await user.type(field, 'Yes, **twice**.{Enter}{Meta>}{Enter}{/Meta}')
+    await user.click(page.getByRole('radio', { name: /Commits/ }))
+    await user.click(page.getByRole('radio', { name: /Overview/ }))
+    expect(answers()).toEqual([])
+    await user.click(page.getByRole('button', { name: 'Send to GitHub' }))
+
+    await page.findByText('twice')
+    expect(answers()).toEqual([expect.objectContaining({ number: 128, comment: 3_000_000_001 })])
+    expect(page.getByRole<HTMLTextAreaElement>('textbox', { name: 'Answer mo' }).value).toBe('')
+  })
+
+  it('should stay where it was written when nobody knows whether it was sent, and not go again by itself', async () => {
+    failing = { send_answer: 'answer.unsure' }
+    const page = await openRemark()
+    await user.type(await page.findByRole('textbox', { name: 'Answer mo' }), 'Yes')
+
+    await user.click(page.getByRole('button', { name: 'Send to GitHub' }))
+
+    await page.findByText(/does not know whether GitHub got your answer/)
+    expect(page.getByRole<HTMLTextAreaElement>('textbox', { name: 'Answer mo' }).value).toBe('Yes')
+    expect(answers()).toHaveLength(1)
   })
 })
 

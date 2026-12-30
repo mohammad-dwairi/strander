@@ -3,12 +3,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::{Value, json, to_value};
+use serde_json::{Value, from_value, json, to_value};
 use strander_core::code::files::CodeError;
 use strander_core::code::git::BranchName;
 use strander_core::code::github::{
-    CreateError, GitHub, GitHubError, NewPullRequest, SendError, Verdict, create,
-    send as send_review, start,
+    AnswerError, CreateError, GitHub, GitHubError, NewPullRequest, SendError, Verdict, answer,
+    create, send as send_review, start,
 };
 use strander_core::foundation::values::{CommitId, GitHubRepository, Id, Line, Way};
 use strander_core::records::{
@@ -190,7 +190,7 @@ fn whole() -> Value {
     let threads = json!([
             {"path": "src/pay.ts", "line": null, "startLine": null, "originalLine": 12, "originalStartLine": 11,
              "diffSide": "LEFT", "isResolved": true, "isOutdated": true,
-             "about": {"nodes": [{"diffHunk": "@@ -10,3 +10,2 @@\n a();\n-b();\n-c();"}]},
+             "about": {"nodes": [{"fullDatabaseId": "3000000001", "diffHunk": "@@ -10,3 +10,2 @@\n a();\n-b();\n-c();"}]},
              "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [
                 said("mo", "2026-12-02T08:00:00Z", "Twice?"), said("lena", "2026-12-02T09:00:00Z", "Once")]}},
             {"path": "src/pay.ts", "line": 1, "startLine": null, "originalLine": 1, "originalStartLine": null,
@@ -245,6 +245,8 @@ async fn should_read_a_pull_request_with_what_was_said_in_its_order() {
     let kinds: Vec<_> = remarks.iter().map(|remark| &remark["kind"]).collect();
     assert_eq!(kinds, ["onFile", "comment", "approved"]);
     assert_eq!(remarks[0]["path"], "src/pay.ts");
+    assert_eq!(remarks[0]["answersTo"], 3_000_000_001_u64);
+    assert_eq!(remarks[1]["answersTo"], Value::Null);
     assert_eq!(
         (&remarks[0]["from"], &remarks[0]["line"]),
         (&json!(11), &json!(12))
@@ -662,6 +664,48 @@ async fn send_review_of_head(
 ) -> Result<(), SendError> {
     let sent = send_review(&fake.gh(), records, review(), &commit(HEAD), verdict).await;
     sent.map(|_| ())
+}
+
+#[tokio::test]
+async fn should_send_an_answer_once_and_to_its_comment_alone() {
+    let fake = Fake::new();
+    let text = serde_json::from_value(json!("Yes, twice.")).unwrap();
+    let gh = fake.gh();
+    let repository = shop();
+    let send = || answer(&gh, &repository, 7, 3_000_000_001, &text);
+
+    send().await.unwrap();
+
+    assert_eq!(
+        fake.read("args0"),
+        "api\n--hostname\ngithub.com\n--method\nPOST\n--input\n-\nrepos/acme/shop/pulls/7/comments/3000000001/replies\n"
+    );
+    let sent: Value = serde_json::from_str(&fake.read("input0")).unwrap();
+    assert_eq!(sent, json!({"body": "Yes, twice."}));
+    assert_eq!(fake.read("count"), "1\n");
+    let pending = "can only have one pending review per pull request";
+    for (number, reason, said, error) in [
+        (1, "", "gh: Not Found (HTTP 404)", AnswerError::Gone),
+        (
+            2,
+            pending,
+            "gh: Unprocessable Entity (HTTP 422)",
+            AnswerError::ReviewPending,
+        ),
+        (3, "", "gh: Bad Gateway (HTTP 502)", AnswerError::Unsure),
+        (
+            4,
+            "",
+            "error connecting to api.github.com",
+            AnswerError::GitHub(GitHubError::Unreachable),
+        ),
+    ] {
+        fake.answers(number, &json!({"errors": [reason]}));
+        fake.fails(number, 1, said);
+        assert_eq!(send().await, Err(error));
+    }
+    assert_eq!(fake.read("count"), "5\n", "nothing was sent again");
+    assert!(serde_json::from_value::<strander_core::records::CommentText>(json!("  ")).is_err());
 }
 
 #[tokio::test]
@@ -1127,4 +1171,55 @@ async fn should_create_a_pull_request_once_and_say_why_when_it_is_not() {
     let other = create(&fake.gh(), &work.codebase, &new).await;
     assert_eq!(other, Err(CreateError::GitHub(GitHubError::NotAllowed)));
     assert!(!fake.at("count").exists());
+}
+
+#[tokio::test]
+async fn should_ask_the_servers_of_github_alone_for_an_image() {
+    let fake = Fake::new();
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x02\x58\0\0\x01\x90\0\xff";
+    let dropped = "https://github.com/user-attachments/assets/0a1b2c3d-1111-2222-3333-444455556666";
+    for number in 0..2 {
+        fs::write(fake.at(&format!("answer{number}")), png).unwrap();
+    }
+    fake.answers(2, &json!({"message": "Moved"}));
+    fake.fails(3, 1, "gh: Not Found (HTTP 404)");
+    let image = |address: &'static str| {
+        let (gh, address) = (fake.gh(), from_value(json!(address)).unwrap());
+        async move { gh.image(&shop(), &address).await }
+    };
+
+    assert_eq!(image(dropped).await.as_deref(), Ok(&png[..]));
+    let own = "https://github.com/acme/shop/raw/main/logo.png";
+    assert_eq!(image(own).await.as_deref(), Ok(&png[..]));
+    // What is no image, whatever the address says, and what is not there.
+    assert_eq!(image(own).await, Err(GitHubError::NoImage));
+    assert_eq!(image(own).await, Err(GitHubError::NotShown));
+    for other in [
+        "https://example.com/logo.png",
+        "https://img.shields.io/badge/a-b-green",
+        "https://github.com/other/shop/raw/main/logo.png",
+        "--input=/etc/passwd",
+        "graphql",
+    ] {
+        assert_eq!(image(other).await, Err(GitHubError::NoImage), "{other}");
+    }
+
+    assert_eq!(
+        fake.read("args0").lines().collect::<Vec<_>>(),
+        [
+            "api",
+            "--hostname",
+            "github.com",
+            "--method",
+            "GET",
+            "--header",
+            "Accept: */*",
+            dropped
+        ]
+    );
+    let asked = fake.read("args1");
+    let expected =
+        "Accept: application/vnd.github.raw\nrepos/acme/shop/contents/logo.png?ref=main\n";
+    assert!(asked.ends_with(expected), "{asked}");
+    assert_eq!(fake.read("count").trim(), "4", "gh was asked for another");
 }

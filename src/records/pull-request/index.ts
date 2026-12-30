@@ -1,5 +1,6 @@
 export { askedOf, type LinkedPulls, linkedPulls } from './linked'
 export {
+  type Answers,
   firstView,
   newPullRequestTabAt,
   newPullRequestTabId,
@@ -19,9 +20,11 @@ export {
   usePullRequest,
   usePullRequestFile,
   usePullRequestFiles,
+  usePullRequestImage,
   usePullRequests,
   usePullRequestStart,
   useReview,
+  useSendAnswer,
   useStartAfterPush,
   useTitles,
   useWriteReview

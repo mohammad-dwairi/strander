@@ -6,6 +6,8 @@
 :root {
   /* The window behind the panels, the panels, and what lies over them. */
   --bg-frame: #232833;
+  /* What a copy for others lies on. */
+  --bg-desk: #111319;
   --bg-panel: #171a21;
   /* Behind the name of a workspace, at the top of its page. */
   --bg-cover: #262b36;
@@ -234,6 +236,7 @@
 
 :root[data-theme='light'] {
   --bg-frame: #e3e7f1;
+  --bg-desk: #eef0f7;
   --bg-panel: #fdfdff;
   /* Behind the name of a workspace, at the top of its page. */
   --bg-cover: #e4e8f3;

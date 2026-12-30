@@ -25,7 +25,7 @@ const PLACES: [&str; 3] = [
 ];
 
 /// What would lead `gh` to another server or repository, or make it tell more than was asked.
-const NOT_FOR_IT: [&str; 7] = [
+const NOT_FOR_IT: [&str; 8] = [
     "GH_HOST",
     "GH_REPO",
     "GH_DEBUG",
@@ -33,6 +33,7 @@ const NOT_FOR_IT: [&str; 7] = [
     "GH_FORCE_TTY",
     "CLICOLOR_FORCE",
     "GH_ENTERPRISE_TOKEN",
+    "GITHUB_ENTERPRISE_TOKEN",
 ];
 
 pub(super) struct Program(PathBuf);

@@ -2,14 +2,15 @@
 //!
 //! The person's own `gh`, GitHub's command-line tool, asks for them, so their key stays with it: Strander never asks for the
 //! key and never sees it. It is asked about the one repository that the person turned this on for, and nothing but
-//! `github.com` is reached. All of it only reads, but [`send`], which sends a review that the person wrote, and
-//! [`create`], which creates a pull request that they wrote.
+//! `github.com` is reached. All of it only reads, but [`send`], which sends a review that the person wrote,
+//! [`answer`], which sends their answer to a comment, and [`create`], which creates a pull request that they wrote.
 //!
 //! What GitHub answers was written by anybody. It is read into the types here, and what does not fit is refused.
 
 mod asking;
 mod creating;
 mod failure;
+mod images;
 mod program;
 mod pull_requests;
 mod repository;
@@ -19,13 +20,14 @@ use std::path::PathBuf;
 
 pub use creating::{CommitToMerge, CreateError, NewPullRequest, PullRequestStart, create, start};
 pub use failure::GitHubError;
+pub use images::WrittenAddress;
 pub use pull_requests::{
     Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, Label, PullRequest,
     PullRequestFiles, PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply,
     ReviewDecision,
 };
 pub use repository::{GitHubPlace, allowed, place, place_of};
-pub use review::{SendError, Verdict, send};
+pub use review::{AnswerError, SendError, Verdict, answer, send};
 
 /// What reaches GitHub for the person.
 #[derive(Debug, Clone, Default)]

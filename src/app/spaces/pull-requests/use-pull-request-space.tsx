@@ -117,7 +117,7 @@ export const usePullRequestSpace = ({
         codebase={codebase}
         number={number}
         view={views[id] ?? firstView}
-        onView={(view) => setViews((all) => ({ ...all, [id]: view }))}
+        onView={(change) => setViews((all) => ({ ...all, [id]: change(all[id] ?? firstView) }))}
         onTerminal={onTerminal}
         linked={linkedTo(codebase.id, number)}
         now={now}

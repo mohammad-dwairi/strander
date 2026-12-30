@@ -1,4 +1,6 @@
-//! A review, which Strander writes to GitHub once the person sends it.
+//! What Strander writes to GitHub about a pull request once the person sends it: a review, or an answer to a comment.
+
+mod answering;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -9,6 +11,7 @@ use super::failure::GitHubError;
 use crate::foundation::programs::Done;
 use crate::foundation::values::{CommitId, Id};
 use crate::records::{DiffSide, RecordError, Records, Review, ReviewAt, ReviewComment};
+pub use answering::{AnswerError, answer};
 
 /// What a review comes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]

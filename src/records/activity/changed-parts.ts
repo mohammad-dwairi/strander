@@ -19,7 +19,7 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
         name,
         {
           name: 'HTML',
-          isNumbered: false,
+          rowsName: 'lines',
           rows: content.html.split('\n').filter((line) => line.trim())
         }
       ]
@@ -72,7 +72,7 @@ const compare = (before: readonly string[], after: readonly string[]) => {
 
 export interface ChangedPart {
   readonly name: string
-  readonly isNumbered: boolean
+  readonly rowsName: string
   readonly before: readonly Row[]
   readonly after: readonly Row[]
 }
@@ -80,12 +80,10 @@ export interface ChangedPart {
 /** The parts that say something else after a change, each with what it said before. */
 export const changedParts = (states: TextStates): ChangedPart[] => {
   const after = partsOf(states, 'after')
-  return partsOf(states, 'before').flatMap(({ name, isNumbered, rows }, at) => {
+  return partsOf(states, 'before').flatMap(({ name, rowsName, rows }, at) => {
     const now = after[at]?.rows ?? []
     const compared = compare(rows, now)
-    return [...compared.before, ...compared.after].some((row) => row.isChanged)
-      ? [{ name, isNumbered, ...compared }]
-      : []
+    return [...compared.before, ...compared.after].some((row) => row.isChanged) ? [{ name, rowsName, ...compared }] : []
   })
 }
 

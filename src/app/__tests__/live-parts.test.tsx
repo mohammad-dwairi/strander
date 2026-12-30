@@ -8,6 +8,7 @@ import { chooseCable, chooseTexture, chooseWidth } from '@components/appearance/
 import type { CodeFilePlaces } from '@ipc/types/code-file-places'
 import type { CodeFileRead } from '@ipc/types/code-file-read'
 import type { CodeSearch } from '@ipc/types/code-search'
+import type { CommandError } from '@ipc/types/command-error'
 import type { CopyToSave } from '@ipc/types/copy-to-save'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { GitState } from '@ipc/types/git-state'
@@ -144,6 +145,9 @@ let saved: ItemChange[]
 
 let copied: CopyToSave | undefined
 
+/** Why a copy cannot be saved. */
+let copyFailure: CommandError | undefined
+
 let inEpic: unknown[]
 
 /** What a file says on the disk, where it is not made up, and what it said in a commit. */
@@ -154,6 +158,7 @@ let inCommit: string | null
 let gitState: Partial<GitState> | null
 
 beforeEach(() => {
+  copyFailure = undefined
   localStorage.clear()
   text = ''
   files = [PRICE, 'src/PriceList.java']
@@ -245,6 +250,9 @@ beforeEach(() => {
           }
         }
       case 'save_copy':
+        if (copyFailure) {
+          throw copyFailure
+        }
         copied = args as CopyToSave
         return true
       case 'change_item': {
@@ -753,6 +761,46 @@ describe('a copy for others', () => {
     expect(lines).toContain('   > - PAY-2 Show the fee (In progress)')
     expect(lines).toContain('   b')
     expect(lines.slice(-2)).toEqual(['2. **C**', ''])
+  })
+
+  const openCopy = async () => {
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Save a copy…' }))
+    return within(await screen.findByRole('dialog', { name: 'Save a copy' }))
+  }
+
+  it('should say how much of each goes, and that code stays here', async () => {
+    text = `[Pay](${TRACKER})\n\n[Price.java](strander://code/shop/src/Price.java)`
+    await open()
+    const view = await openCopy()
+
+    const about = (name: string) =>
+      document.getElementById(view.getByRole('checkbox', { name }).getAttribute('aria-describedby')!)?.textContent
+    await waitFor(() => expect(about('Payments')).toMatch(/^\d+ items?, as (it is|they are) now$/))
+    expect(about('Price.java')).toMatch(/stays here/)
+  })
+
+  it('should say that nothing goes with a text that shows nothing', async () => {
+    text = 'Only words.'
+    await open()
+    const view = await openCopy()
+
+    expect(view.getByText(/shows nothing else of Strander/)).toBeTruthy()
+    expect(view.queryAllByRole('checkbox')).toEqual([])
+  })
+
+  it('should say beside the button that it was not saved, and try again', async () => {
+    text = 'Only words.'
+    copyFailure = { kind: 'internal', code: 'internal', message: '' }
+    await open()
+    const view = await openCopy()
+    await user.click(view.getByRole('radio', { name: /^Markdown/ }))
+    await user.click(view.getByRole('button', { name: 'Save Markdown' }))
+
+    expect(await view.findByText('The copy was not saved')).toBeTruthy()
+    copyFailure = undefined
+    await user.click(view.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(copied?.title).toBe('Prices'))
   })
 
   it('should have what the document shows but code, until the person says so', async () => {

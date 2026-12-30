@@ -82,6 +82,18 @@ impl GitHub {
         serde_json::from_slice(&done.output).map_err(|_| unknown())
     }
 
+    /// What is at `address` on GitHub's servers, byte for byte: a whole address, or one of its REST that leads to a file.
+    pub(super) async fn fetch(&self, address: &str) -> Result<Done, GitHubError> {
+        // The REST tells of a file in JSON unless it is asked for the file itself.
+        let accept = if address.starts_with("https://") {
+            "Accept: */*"
+        } else {
+            "Accept: application/vnd.github.raw"
+        };
+        let args = ["--method", "GET", "--header", accept, address];
+        self.program()?.run(&args, None).await
+    }
+
     /// Sends `what` to an address of GitHub's REST.
     pub(super) async fn post(&self, path: &str, what: &Value) -> Result<Done, GitHubError> {
         let args = ["--method", "POST", "--input", "-", path];

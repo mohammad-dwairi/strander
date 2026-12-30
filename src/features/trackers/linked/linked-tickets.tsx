@@ -20,24 +20,23 @@ export const LinkedTickets: FC<LinkedTicketsProps> = ({ onOpen, ...of }) => {
   }
   return (
     <section>
-      <h3 className={details.label}>Items that link here</h3>
+      <div className={details.head}>
+        <h3 className={details.heading}>Items that link here</h3>
+      </div>
       <ul aria-label="Items that link here" className={details.list}>
         {data.map(({ trackerId, trackerKey, column, ticket }) => (
-          <li key={ticket.id}>
-            <Button className={styles.row} onPress={() => onOpen(trackerId, ticket.id)}>
+          <li key={ticket.id} className={details.link}>
+            <Button className={details.row} onPress={() => onOpen(trackerId, ticket.id)}>
               <KindMark kind={ticket.kind} />
-              <span className={styles.words}>
-                <span className={styles.title}>{ticket.title}</span>
-                <span className={styles.note}>
-                  {trackerKey}-{ticket.number}
-                  {ticket.kind !== 'epic' && (
-                    <>
-                      {' · '}
-                      <StateWord {...column} />
-                    </>
-                  )}
-                </span>
+              <span className={styles.key}>
+                {trackerKey}-{ticket.number}
               </span>
+              <span className={details.name}>{ticket.title}</span>
+              {ticket.kind !== 'epic' && (
+                <span className={styles.state}>
+                  <StateWord {...column} />
+                </span>
+              )}
             </Button>
           </li>
         ))}

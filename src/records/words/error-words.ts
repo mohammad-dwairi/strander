@@ -123,6 +123,7 @@ const reasons: Record<string, string> = {
     'The organization asks for its single sign-on. Allow gh there with “gh auth refresh” in the terminal, then try again.',
   'github.not-shown': 'GitHub does not show this repository to the account that gh uses.',
   'github.no-pull-request': 'This pull request does not exist any more.',
+  'github.no-image': 'This image is not shown here.',
   'github.unreachable': 'GitHub cannot be reached.',
   'github.too-often': 'GitHub answers no more questions of yours for now. Try again in an hour.',
   'github.not-allowed': 'Pull requests are turned off for this repository. Turn them on in the panel “Pull requests”.',
@@ -150,6 +151,11 @@ const reasons: Record<string, string> = {
     'GitHub took none of the comments, because one is about a commit or a line that this pull request does not have any more. Delete that one from your review, then send it again.',
   'review.unsure':
     'The connection broke off, so Strander does not know whether GitHub got your review. Look there before you send it again.',
+  'answer.gone': 'This comment is not on GitHub any more. Refresh to see what is there now.',
+  'answer.review-pending':
+    'You began a review of this pull request on GitHub, which holds your answers back. Submit or discard it there, then send this one.',
+  'answer.unsure':
+    'The connection broke off, so Strander does not know whether GitHub got your answer. Look there before you send it again.',
   'terminal.not-found': 'This terminal is not open any more.',
   'terminal.too-many': 'There are 20 terminals open, which is the most. Close one first.',
   'records.newer-version': 'A newer version of Strander saved your workspaces. Update Strander to open them.',

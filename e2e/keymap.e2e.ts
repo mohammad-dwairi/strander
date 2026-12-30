@@ -22,6 +22,9 @@ const dialog = () => $('[role=dialog]')
 
 const labelled = (label: string) => $(`button[aria-label="${label}"]`)
 
+/** Shows the actions of a group in the dialog. */
+const showGroup = (name: string) => dialog().$('nav[aria-label=Groups]').$(`button=${name}`).click()
+
 const openKeymap = async () => {
   await labelled('Settings').click()
   await $(`.//*[@role="menuitem"][contains(., "Keyboard shortcuts")]`).click()
@@ -74,6 +77,7 @@ describe('the keyboard shortcuts in the built app', () => {
     await contents.waitForExist({ reverse: true })
 
     await openKeymap()
+    await showGroup('Panels')
     await labelled('Add keys for Contents').click()
     await browser.keys(['Meta', 'Shift', 'y'])
     await labelled('Remove ⇧⌘Y from Contents').waitForExist()
@@ -104,10 +108,16 @@ describe('the keyboard shortcuts in the built app', () => {
 
   it('should list every action with room for its keys', async () => {
     await openKeymap()
-    await expect($$('[role=dialog] li')).toBeElementsArrayOfSize({ gte: 90 })
-    const isCut = await browser.execute(() =>
-      [...document.querySelectorAll('[role=dialog] li')].some((row) => row.scrollWidth > row.clientWidth)
-    )
-    expect(isCut).toBe(false)
+    const rows = $$('[role=dialog] li')
+    let listed = 0
+    for (const group of await dialog().$('nav[aria-label=Groups]').$$('button').getElements()) {
+      await group.click()
+      listed += await rows.length
+      const isCut = await browser.execute(() =>
+        [...document.querySelectorAll('[role=dialog] li')].some((row) => row.scrollWidth > row.clientWidth)
+      )
+      expect(isCut).toBe(false)
+    }
+    expect(listed).toBeGreaterThan(90)
   })
 })

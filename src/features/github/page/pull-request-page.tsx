@@ -1,12 +1,20 @@
 import { type FC, type ReactNode, useState } from 'react'
 
 import { Banner } from '@components/controls'
+import { DrawImage } from '@components/markdown'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import { type PullRequestView, useOpenOnGitHub, usePullRequest, useReview } from '@records/pull-request'
+import {
+  type OpenComment,
+  type PullRequestView,
+  useOpenOnGitHub,
+  usePullRequest,
+  useReview
+} from '@records/pull-request'
 import { errorWords } from '@records/words'
 import styles from '../github.module.css'
+import { GitHubImage } from '../images'
 import { GitHubProblem } from '../problem'
-import { SendReview } from '../review'
+import { AnswerField, SendReview } from '../review'
 import { Commits } from './commits'
 import { PullRequestBar } from './pull-request-bar'
 import { PullRequestFiles } from './pull-request-files'
@@ -16,12 +24,27 @@ export interface PullRequestPageProps {
   readonly codebase: CodebaseOfProject
   readonly number: number
   readonly view: PullRequestView
-  readonly onView: (view: PullRequestView) => void
+  /** Is told what changes in the view, whatever that is by then. */
+  readonly onView: (change: (view: PullRequestView) => PullRequestView) => void
   readonly onTerminal: () => void
   /** The items of trackers that it is linked to. */
   readonly linked?: ReactNode
   readonly now: Date
 }
+
+const withComment = (view: PullRequestView, comment: OpenComment): PullRequestView => {
+  const { writing = [] } = view
+  const isThere = writing.some(({ id }) => id === comment.id)
+  return {
+    ...view,
+    writing: isThere ? writing.map((one) => (one.id === comment.id ? comment : one)) : [...writing, comment]
+  }
+}
+
+const withAnswer = (view: PullRequestView, comment: number, text: string): PullRequestView => ({
+  ...view,
+  answers: { ...view.answers, [comment]: text }
+})
 
 /** A pull request: what it says and what is said of it, its commits, and the files that it changes. */
 export const PullRequestPage: FC<PullRequestPageProps> = ({
@@ -37,33 +60,39 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
   const page = useOpenOnGitHub(codebase)
   const { data: review, error: reviewError } = useReview(codebase, number)
   const [isSending, setSending] = useState(false)
-  const writing = view.writing ?? []
-  const others = (id: string) => writing.filter((one) => one.id !== id)
   const own: ReviewProps = {
     review,
-    writing,
-    onWrite: (comment) =>
-      onView({
-        ...view,
-        writing: writing.some(({ id }) => id === comment.id)
-          ? writing.map((one) => (one.id === comment.id ? comment : one))
-          : [...writing, comment]
-      }),
-    onStop: (id) => onView({ ...view, writing: others(id) })
+    writing: view.writing ?? [],
+    onWrite: (comment) => onView((view) => withComment(view, comment)),
+    onStop: (id) => onView((view) => ({ ...view, writing: view.writing?.filter((one) => one.id !== id) })),
+    answerTo: (comment, author) => (
+      <AnswerField
+        codebase={codebase}
+        number={number}
+        comment={comment}
+        author={author}
+        text={view.answers?.[comment] ?? ''}
+        onChange={(text) => onView((view) => withAnswer(view, comment, text))}
+        // What they wrote on meanwhile stays.
+        onSent={(sent) => onView((view) => (view.answers?.[comment] === sent ? withAnswer(view, comment, '') : view))}
+      />
+    )
   }
   const again = () => void refetch()
+  const onGitHub = () => page.mutate(number)
+  const openFile = (path: string) => onView((view) => ({ ...view, part: 'files', path }))
   return (
     <article aria-label={`Pull request #${number}`} className={styles.page}>
       <PullRequestBar
         pull={data}
         review={review}
         part={view.part}
-        onPart={(part) => onView({ ...view, part })}
+        onPart={(part) => onView((view) => ({ ...view, part }))}
         isWaiting={!data && !error}
         isFetching={isFetching}
         onSend={() => setSending(true)}
         onAgain={again}
-        onGitHub={() => page.mutate(number)}
+        onGitHub={onGitHub}
       />
       {[page.error, reviewError].map(
         (error, index) =>
@@ -83,27 +112,24 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
             <GitHubProblem error={error} onAgain={again} onTerminal={onTerminal} />
           </div>
         ))}
-      {data && view.part === 'overview' && (
-        <PullRequestOverview
-          {...own}
-          codebase={codebase}
-          pull={data}
-          now={now}
-          linked={linked}
-          onOpenFile={(path) => onView({ ...view, part: 'files', path })}
-        />
-      )}
-      {data && view.part === 'commits' && <Commits pull={data} now={now} />}
-      {data && view.part === 'files' && (
-        <PullRequestFiles
-          codebase={codebase}
-          pull={data}
-          {...own}
-          now={now}
-          path={view.path}
-          onPath={(path) => onView({ ...view, part: 'files', path })}
-        />
-      )}
+      <DrawImage
+        value={(address, says) => <GitHubImage codebase={codebase} address={address} says={says} onGitHub={onGitHub} />}
+      >
+        {data && view.part === 'overview' && (
+          <PullRequestOverview
+            {...own}
+            codebase={codebase}
+            pull={data}
+            now={now}
+            linked={linked}
+            onOpenFile={openFile}
+          />
+        )}
+        {data && view.part === 'commits' && <Commits pull={data} now={now} />}
+        {data && view.part === 'files' && (
+          <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
+        )}
+      </DrawImage>
       {isSending && data && review && (
         <SendReview codebase={codebase} pull={data} review={review} onClose={() => setSending(false)} />
       )}
