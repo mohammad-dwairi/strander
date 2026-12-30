@@ -8,13 +8,15 @@ import { KindIcon } from '@records/item'
 import styles from '../contents.module.css'
 import { Chevron } from './chevron'
 
+/** Opens the menu of a row below one of its buttons, or alone what can be created in it. */
+export type OpenRowMenu = (id: string, button: Element, isNew?: boolean) => void
+
 export interface ContentsRowProps {
   readonly row: Row
   readonly isOpen: (id: string) => boolean
   /** The id of the row whose menu is open. */
   readonly menuId?: string
-  /** Opens the menu of a row below its button. */
-  readonly onMenu: (id: string, button: Element) => void
+  readonly onMenu: OpenRowMenu
 }
 
 /** The row of a folder with all that is in it, or of an item. */
@@ -40,6 +42,16 @@ export const ContentsRow: FC<ContentsRowProps> = ({ row, ...shared }) => {
           <Button slot="drag" aria-label={`Drag ${name}`} className={`${styles.action} ${styles.grip}`}>
             <Icon name="grip" />
           </Button>
+          {row.folder && (
+            <Button
+              aria-label={`New in ${name}`}
+              aria-haspopup="menu"
+              className={styles.action}
+              onPress={({ target }) => onMenu(id, target, true)}
+            >
+              <Icon name="plus" />
+            </Button>
+          )}
           <Button
             aria-label={`Actions for ${name}`}
             aria-haspopup="menu"

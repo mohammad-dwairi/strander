@@ -9,6 +9,7 @@ import type { Workspace } from '@ipc/types/workspace'
 import { type Movable, type Row, type Spot, treeOf } from '@records/folder'
 import { errorWords } from '@records/words'
 import styles from './contents.module.css'
+import { EmptyContents } from './empty-contents'
 import { KindFilter, NewMenu } from './header'
 import type { Listed } from './lists'
 import { type ContentsActions, ContentsMenu, foldersOf, useRowMenu } from './menu'
@@ -77,6 +78,8 @@ export const Contents: FC<ContentsProps> = ({
   const allFolders = folders ?? NONE
   const own = items.filter(({ kind }) => kind !== 'scratch')
   const isOfProject = projectName !== undefined
+  // Home has its day to begin with.
+  const isOfHome = workspace.isPersonal && !isOfProject
   const folding = useFolding({ folders: allFolders, items: own, isOfProject, openRows, onOpenRows })
   const { kind, kinds, folderIds, isOpen, setOpen, setOpenIn } = folding
   const rows = folders ? treeOf(folders, own, kind) : NONE
@@ -158,7 +161,7 @@ export const Contents: FC<ContentsProps> = ({
         <ContentsTree
           listRef={list}
           label={name}
-          isOfHome={workspace.isPersonal && !isOfProject}
+          isOfHome={isOfHome}
           rows={rows}
           scratchRows={scratchRows}
           folders={allFolders}
@@ -171,11 +174,13 @@ export const Contents: FC<ContentsProps> = ({
           onOpen={on.onOpen}
           onMove={onMove}
         />
+        {!isOfHome && <EmptyContents folders={folders} count={items.length} onNew={() => onNewOpen(true)} />}
       </div>
       {menu && target && (
         <ContentsMenu
           {...place}
           target={target}
+          isNew={menu.isNew}
           at={menu.at}
           onFold={menuFolders.length > 0 ? (isOpening) => setOpenIn(menuFolders, isOpening) : undefined}
           onClose={closeMenu}

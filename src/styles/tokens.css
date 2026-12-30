@@ -78,6 +78,9 @@
 
   /* What is done, passed or saved, and what does not go on until the person acts. */
   --done: #6fd9c2;
+  /* What a search finds, and the one that the person is at. */
+  --found: #544b1d;
+  --found-at: #e9d36c;
   --waiting: #e8a464;
 
   /* What was changed since the last commit: names and marks. */
@@ -289,6 +292,8 @@
 
   --under-way: #474cc0;
   --done: #12716a;
+  --found: #ffe58f;
+  --found-at: #f0c232;
   --waiting: #97500f;
 
   --git-added: #3f6b12;
