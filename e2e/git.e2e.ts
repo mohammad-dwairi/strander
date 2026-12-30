@@ -143,7 +143,7 @@ describe('Git in the built app', () => {
       'return count >= LIMIT;'
     ])
     expect(await styleOf('.cm-merge-b .cm-changedLine[data-change=modified]', 'background-color')).toBe(
-      'rgb(31, 40, 57)'
+      'rgb(45, 49, 66)'
     )
     // The languages come a moment later.
     await browser.waitUntil(async () => (await count('.cm-merge-a .cm-line span[class]')) > 5)
