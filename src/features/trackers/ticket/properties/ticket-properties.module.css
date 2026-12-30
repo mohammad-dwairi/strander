@@ -37,6 +37,11 @@
   text-align: left;
 }
 
+/* What is beside it has room of its own around it. */
+.value:not(:last-child) {
+  padding-right: 0;
+}
+
 .value[data-hovered],
 .value[aria-expanded='true'] {
   background: var(--bg-row-hover);
