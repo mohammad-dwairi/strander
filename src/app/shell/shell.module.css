@@ -23,8 +23,9 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-panel);
+  box-shadow: var(--edge-panel);
 }
 
 .content {

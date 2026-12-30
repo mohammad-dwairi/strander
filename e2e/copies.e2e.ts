@@ -128,7 +128,7 @@ describe('a copy for others in the built app', () => {
       set!.call(slider, '6000')
       slider.dispatchEvent(new Event('input', { bubbles: true }))
     }, heights[0])
-    await $('button=Save web page…').click()
+    await $('button=Save web page').click()
     const page = await saved('How it works.html')
 
     for (const shown of [
@@ -151,14 +151,14 @@ describe('a copy for others in the built app', () => {
       expect(page).not.toContain(id)
     }
     expect(page).toContain("default-src 'none'")
-    await $('button=Save web page…').waitForExist({ reverse: true })
+    await $('button=Save web page').waitForExist({ reverse: true })
   })
 
   it('should be Markdown without what the person left out', async () => {
     await openCopy()
     await $(`.//label[contains(., "Markdown")]`).click()
     await $(`.//label[contains(., "The flow")]`).click()
-    await $('button=Save Markdown…').click()
+    await $('button=Save Markdown').click()
     const text = await saved('How it works.md')
 
     expect(text).toMatch(/^# How it works\n\nRead the test first, \*\*please\*\*\./)

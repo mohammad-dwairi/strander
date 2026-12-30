@@ -8,7 +8,7 @@
   margin: 1.2em 0 1.4em;
   padding: 0 0.9em;
   border: 1px solid var(--line-control);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-raised);
   cursor: default;
   font-size: 1em;
@@ -45,7 +45,7 @@
   margin-left: -6px;
   padding: 1px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   outline: none;
   background: transparent;
   color: var(--text-strong);
@@ -142,7 +142,7 @@
   height: 17em;
   max-height: none;
   padding: 0.8em;
-  border-radius: 10px;
+  border-radius: 9px;
   background: radial-gradient(circle, var(--line-control) 1px, transparent 1.4px) 0 0 / 18px 18px;
   mask-image: none;
 }
@@ -152,7 +152,7 @@
   position: relative;
   height: 24em;
   max-height: none;
-  border-radius: 10px;
+  border-radius: 9px;
   mask-size: 100% 24em;
 }
 
@@ -177,7 +177,7 @@
 .progress > span {
   display: block;
   height: 100%;
-  background: var(--kind-tracker);
+  background: var(--done);
 }
 
 /* A list of the text around it is further in. */
@@ -289,7 +289,7 @@
   display: flex;
   margin-top: 0.4em;
   padding: 0.5em 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--code-ground);
   font-size: 0.87em;
   overflow: hidden;

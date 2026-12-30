@@ -1,5 +1,5 @@
 .card {
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--bg-row-selected);
 }
@@ -12,7 +12,7 @@
   width: 100%;
   padding: 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   outline: none;
   background: transparent;
   text-align: left;
@@ -37,7 +37,7 @@
 }
 
 .pull:last-child {
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 9px 9px;
 }
 
 button.pull:hover {

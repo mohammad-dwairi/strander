@@ -35,7 +35,7 @@ export const Row: FC<RowProps> = ({ reminder: { details, doneAt }, today, onChan
         onChoose={(day) => onChange({ day }, isDone)}
         time={time}
         onChooseTime={(time) => onChange({ time }, isDone)}
-        more={<MenuItem name="Delete reminder" onAction={onDelete} />}
+        more={<MenuItem isDanger name="Delete reminder" onAction={onDelete} />}
       >
         {day === today && time ? time : name}
       </DayMenu>

@@ -85,7 +85,7 @@ export const TicketsOfPullRequest: FC<TicketsOfPullRequestProps> = ({ codebase, 
           placement="bottom start"
           trigger={
             <Button kind="quiet" isDisabled={link.isPending}>
-              Link an item of a tracker…
+              Link an item of a tracker
             </Button>
           }
           rows={rows}

@@ -13,13 +13,15 @@
   white-space: nowrap;
 }
 
+.button[data-focus-visible],
+.icon[data-focus-visible] {
+  outline-offset: 2px;
+}
+
 .secondary {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--line-control);
-}
-
-.secondary[data-hovered] {
-  background: var(--bg-button-hover);
+  color: var(--text-strong);
 }
 
 .quiet {
@@ -29,32 +31,82 @@
   color: var(--text-muted);
 }
 
+.secondary[data-hovered],
 .quiet[data-hovered] {
-  background: var(--bg-row-hover);
-  color: var(--text-default);
+  background: color-mix(in srgb, var(--text-strong) 6%, transparent);
+  color: var(--text-strong);
 }
 
+.secondary[data-pressed],
+.quiet[data-pressed] {
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
+  color: var(--text-strong);
+}
+
+/* In a panel and on a page the main one is calm too. Its colour is stronger only while it is used. */
 .primary {
-  background: var(--action);
-  color: var(--on-colour);
+  --edge: 42%;
+  --fill: 11%;
+
+  background: color-mix(in srgb, var(--accent) var(--fill), var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) var(--edge), var(--line-control));
+  color: var(--text-strong);
 }
 
 .primary[data-hovered] {
-  background: var(--action-hover);
+  --edge: 62%;
+  --fill: 19%;
+}
+
+.primary[data-pressed] {
+  --edge: 62%;
+  --fill: 26%;
 }
 
 .danger {
-  background: var(--danger);
-  color: var(--on-colour);
+  --fill: 9%;
+
+  background: color-mix(in srgb, var(--text-danger) var(--fill), var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-danger) 38%, var(--line-control));
+  color: var(--text-danger);
 }
 
 .danger[data-hovered] {
-  background: var(--danger-hover);
+  --fill: 13%;
 }
 
-.button[data-pending],
+.danger[data-pressed] {
+  --fill: 16%;
+}
+
+/* The answer to what a dialog asks. */
+.answer {
+  --fill: var(--action);
+  --fill-hover: var(--action-hover);
+
+  background: var(--fill);
+  color: var(--on-colour);
+}
+
+.answer[data-kind='danger'] {
+  --fill: var(--danger);
+  --fill-hover: var(--danger-hover);
+}
+
+.answer[data-hovered] {
+  background: var(--fill-hover);
+}
+
+.answer[data-pressed] {
+  background: color-mix(in srgb, var(--fill) 88%, var(--shade));
+}
+
 .button[data-disabled] {
-  opacity: 0.6;
+  opacity: 0.5;
+}
+
+.button[data-pending] {
+  opacity: 0.75;
 }
 
 .icon {
@@ -62,8 +114,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -74,12 +126,12 @@
 .icon[data-large] {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .icon[data-hovered],
 .icon[aria-expanded='true'] {
-  background: var(--bg-frame-hover);
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
   color: var(--text-strong);
 }
 
@@ -87,6 +139,11 @@
 .icon[aria-current],
 .icon[aria-pressed='true'] {
   background: color-mix(in srgb, var(--text-strong) 11%, transparent);
+  color: var(--text-strong);
+}
+
+.icon[data-pressed] {
+  background: color-mix(in srgb, var(--text-strong) 14%, transparent);
   color: var(--text-strong);
 }
 
@@ -101,17 +158,17 @@
 }
 
 .icon[data-disabled] {
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .tooltip {
   display: flex;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
   background: var(--bg-raised);
-  box-shadow: 0 0 0 1px var(--line-control);
-  color: var(--text-default);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-strong);
   font-size: 12px;
 }
 

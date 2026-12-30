@@ -63,7 +63,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
       </p>
       {pull?.state === 'open' && review && (
         <Button kind="primary" onPress={onSend}>
-          Send review…
+          Send review
         </Button>
       )}
       <IconButton icon="fetch" label="Refresh" isDisabled={isFetching} onPress={onAgain} />

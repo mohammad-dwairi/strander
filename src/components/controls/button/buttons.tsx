@@ -11,7 +11,7 @@ export interface ButtonsProps {
 
 /**
  * Where the buttons of a form, a dialog or an empty panel stand, so that they are found at the same place everywhere: at
- * both ends, the main one at the right, with what does nearly the same beside it. In a narrow place they fill the width.
+ * the right, the main one last. In a narrow place they fill the width.
  */
 export const Buttons: FC<ButtonsProps> = ({ children, fills }) => (
   <div className={styles.place}>

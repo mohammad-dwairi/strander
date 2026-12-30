@@ -86,6 +86,7 @@ export const ContentsMenu: FC<ContentsMenuProps> = ({ target, at, onFold, onClos
         {fold}
         <MenuLine />
         <MenuItem
+          isDanger
           icon={<Icon name="trash" />}
           name="Delete…"
           keysOf="delete"
@@ -132,6 +133,7 @@ export const ContentsMenu: FC<ContentsMenuProps> = ({ target, at, onFold, onClos
       {on.pinsOf(item.id)}
       <MenuLine />
       <MenuItem
+        isDanger
         icon={<Icon name="trash" />}
         name="Delete…"
         keysOf="delete"

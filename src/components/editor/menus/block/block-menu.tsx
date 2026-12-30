@@ -87,6 +87,7 @@ export const BlockMenu: FC<BlockMenuProps> = ({ view, level, unit, triggerRef, i
           }}
         />
         <MenuItem
+          isDanger
           icon={<Icon name="trash" />}
           name="Delete"
           onAction={() => {

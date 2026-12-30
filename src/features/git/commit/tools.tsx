@@ -17,7 +17,7 @@ export interface ToolsProps {
 export const Tools: FC<ToolsProps> = ({ canRollBack, onRefresh, onRollBack, onShow, onExpand, onCollapse }) => (
   <div className={styles.tools}>
     <IconButton icon="fetch" label="Refresh" onPress={onRefresh} />
-    <IconButton icon="rollback" label="Rollback…" keysOf="rollback" isDisabled={!canRollBack} onPress={onRollBack} />
+    <IconButton icon="rollback" label="Rollback" keysOf="rollback" isDisabled={!canRollBack} onPress={onRollBack} />
     <IconButton icon="diff" label="Show diff" keysOf="showDiff" isDisabled={!onShow} onPress={() => onShow?.()} />
     <span className={styles.line} />
     <IconButton icon="expand" label="Expand all" onPress={onExpand} />

@@ -42,7 +42,7 @@
 }
 
 .sketch [data-meaning='done'] {
-  fill: var(--canvas-green);
+  fill: var(--done);
 }
 
 .naming {

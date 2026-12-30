@@ -9,7 +9,7 @@
   flex-direction: column;
   padding: 12px 12px 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   outline: none;
   background: var(--bg-card);
   text-align: left;
@@ -28,8 +28,9 @@
   position: relative;
   height: 112px;
   margin-bottom: 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--bg-panel);
+  box-shadow: var(--edge-panel);
 }
 
 .picture > i {
@@ -63,7 +64,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 

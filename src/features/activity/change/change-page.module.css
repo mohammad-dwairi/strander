@@ -58,7 +58,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 9px;
   box-shadow: inset 0 0 0 1px var(--line-soft);
   list-style: none;
 }
@@ -85,7 +85,7 @@
   flex: none;
   min-width: 14px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
 

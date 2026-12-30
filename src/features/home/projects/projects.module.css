@@ -47,7 +47,7 @@
   min-height: 112px;
   padding: 16px;
   border: 1px solid var(--line-soft);
-  border-radius: 10px;
+  border-radius: 9px;
   outline: none;
   background: var(--bg-card);
 }

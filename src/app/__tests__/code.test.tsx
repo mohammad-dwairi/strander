@@ -264,8 +264,8 @@ const open = async () => {
 }
 
 const link = async () => {
-  await user.click(await panel().findByRole('button', { name: 'Link a codebase…' }))
-  await user.click(screen.getByRole('button', { name: 'Choose folder…' }))
+  await user.click(await panel().findByRole('button', { name: 'Link a codebase' }))
+  await user.click(screen.getByRole('button', { name: 'Choose folder' }))
 }
 
 describe('code in a project', () => {
@@ -602,7 +602,7 @@ describe('code in a project', () => {
     chosen = '/Users/someone/code/api'
     await user.click(panel().getByRole('button', { name: 'shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Link a codebase…' }))
-    await user.click(screen.getByRole('button', { name: 'Choose folder…' }))
+    await user.click(screen.getByRole('button', { name: 'Choose folder' }))
     await panel().findByRole('button', { name: 'api' })
 
     // The file stays on screen while the panel shows the other codebase.
@@ -634,7 +634,7 @@ describe('code in a project', () => {
     chosen = '/Users/someone/code/api'
     await user.click(panel().getByRole('button', { name: 'shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Link a codebase…' }))
-    await user.click(screen.getByRole('button', { name: 'Choose folder…' }))
+    await user.click(screen.getByRole('button', { name: 'Choose folder' }))
     await panel().findByRole('button', { name: 'api' })
     await user.click(await row('src'))
     await user.click(await row('main.rs'))
@@ -666,7 +666,7 @@ describe('code in a project', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Unlink “shop”…' }))
     await user.click(screen.getByRole('button', { name: 'Unlink codebase' }))
 
-    await panel().findByRole('button', { name: 'Link a codebase…' })
+    await panel().findByRole('button', { name: 'Link a codebase' })
     expect(tabs().queryByRole('button', { name: 'README.md' })).toBeNull()
     expect(Object.keys(files)).toHaveLength(3)
   })
@@ -837,7 +837,7 @@ describe('the search in code', () => {
     await screen.findByRole('button', { name: 'Code' })
     await user.keyboard('{Shift>}{Meta>}f{/Meta}{/Shift}')
 
-    await panel().findByRole('button', { name: 'Link a codebase…' })
+    await panel().findByRole('button', { name: 'Link a codebase' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

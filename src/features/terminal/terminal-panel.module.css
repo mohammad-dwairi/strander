@@ -6,8 +6,9 @@
   height: var(--height-terminal);
   max-height: 70%;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-panel);
+  box-shadow: var(--edge-panel);
 }
 
 .header {
@@ -44,7 +45,7 @@
   flex: none;
   align-items: center;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .tab:hover,
@@ -62,7 +63,7 @@
   height: 100%;
   padding: 0 4px 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   white-space: nowrap;
 }
@@ -86,7 +87,7 @@
   padding: 0;
   /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
   border: 2px solid transparent;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   background-clip: padding-box;
   color: var(--text-muted);

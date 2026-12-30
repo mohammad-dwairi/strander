@@ -109,7 +109,7 @@ describe('a tracker in the built app', () => {
     await $('section[aria-label=Trackers]').$('button*=Payments').click()
     await expect($('main h1')).toHaveText('Payments')
     await expect($('section[aria-label=Contents]')).not.toBeExisting()
-    await $('button=Start sprint…').click()
+    await $('button=Start sprint').click()
     await $('[role=dialog] button[type=submit]').click()
     await expect($("section[aria-label='Sprint 1']")).toHaveText(expect.stringContaining('0 of 2 items'))
     await expect(card()).toHaveText(expect.stringContaining(title))
@@ -167,7 +167,7 @@ describe('a tracker in the built app', () => {
     writeFileSync(`${FILES}/run.command`, '#!/bin/sh\n')
     const files = $('section[aria-label=Attachments]')
 
-    await files.$('button=Attach files…').click()
+    await files.$('button=Attach files').click()
     await files.$("button[aria-label='Open Offer.pdf']").click()
     await files.$("button[aria-label='Save a copy of run.command']").click()
     await browser.waitUntil(() => existsSync(SAVED))

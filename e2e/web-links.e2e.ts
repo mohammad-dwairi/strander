@@ -118,7 +118,7 @@ describe('a link of the web in the built app', () => {
     const copy = $("[aria-label='The copy']")
     await expect(copy).toHaveText(expect.stringContaining('Raft (https://raft.example/)'))
     await picture('web-link-copy')
-    await $('button=Save web page…').click()
+    await $('button=Save web page').click()
     let page = ''
     await browser.waitUntil(async () => {
       page = await readFile(`${COPIES}/How Raft works.html`, 'utf8').catch(() => '')

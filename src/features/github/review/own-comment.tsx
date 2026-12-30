@@ -57,7 +57,7 @@ export const OwnComment: FC<OwnCommentProps> = ({ codebase, number, comment, isO
           Edit
         </Button>
         <Button kind="quiet" onPress={() => setAsked(true)}>
-          Delete…
+          Delete
         </Button>
       </div>
       {isAsked && (

@@ -6,8 +6,8 @@ import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { RemarkKind } from '@ipc/types/remark-kind'
 import type { ReviewSpot } from '@ipc/types/review-spot'
 
-/** Whether something is well, stands in the way, is under way, or none of these. It gives the colour. */
-export type Tone = 'good' | 'bad' | 'busy' | 'plain'
+/** Whether something is well, failed, waits for somebody, is under way, or none of these. It gives the colour. */
+export type Tone = 'good' | 'bad' | 'waiting' | 'busy' | 'plain'
 
 export interface Said {
   readonly tone: Tone
@@ -18,6 +18,8 @@ export interface Said {
 const good = (words: string): Said => ({ tone: 'good', icon: 'check', words })
 
 const bad = (words: string): Said => ({ tone: 'bad', icon: 'close', words })
+
+const waiting = (words: string): Said => ({ tone: 'waiting', icon: 'warning', words })
 
 const busy = (words: string): Said => ({ tone: 'busy', icon: 'clock', words })
 
@@ -31,13 +33,13 @@ export const checkWords: Record<CheckState, Said> = {
 /** The one thing about a pull request that a row has room for: what stands in its way first. */
 export const rowWords = (one: PullRequest): Said | undefined => {
   if (one.hasConflicts) {
-    return bad('Merge conflicts')
+    return waiting('Merge conflicts')
   }
   if (one.checks === 'failed') {
     return bad('Checks failed')
   }
   if (one.decision === 'changesRequested') {
-    return bad('Changes requested')
+    return waiting('Changes requested')
   }
   if (one.checks === 'running') {
     return busy('Checks running')
@@ -101,10 +103,10 @@ export const stateWords = (pull: PullRequestRead): Said[] => {
   const said: (Said | false | undefined)[] = [
     pull.isDraft && { tone: 'plain', icon: 'pencil', words: 'Draft' },
     pull.decision === 'approved' && good('Approved'),
-    pull.decision === 'changesRequested' && bad('Changes requested'),
+    pull.decision === 'changesRequested' && waiting('Changes requested'),
     pull.decision === 'reviewRequired' && busy('A review is required'),
     pull.hasConflicts === false && good(`No merge conflicts with ${pull.into}`),
-    pull.hasConflicts === true && bad(`Merge conflicts with ${pull.into}`),
+    pull.hasConflicts === true && waiting(`Merge conflicts with ${pull.into}`),
     pull.hasConflicts === null && busy('GitHub is still looking for merge conflicts')
   ]
   return said.filter((one) => one !== false && one !== undefined)

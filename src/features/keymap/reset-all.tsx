@@ -25,7 +25,7 @@ export const ResetAll: FC<ResetAllProps> = ({ changed, onReset }) => {
       }}
       onBlur={() => setResetting(false)}
     >
-      {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all…'}
+      {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all'}
     </Button>
   )
 }

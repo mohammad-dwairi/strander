@@ -82,7 +82,7 @@
 }
 
 .phase[data-state='done'] b {
-  color: var(--tip);
+  color: var(--done);
 }
 
 .phase[data-state='late'] b {

@@ -34,6 +34,7 @@ export const RowMenu: FC<RowMenuProps> = ({ name, at, folder, targets, onCreate,
           />
         )}
         <MenuItem
+          isDanger
           icon={<Icon name="trash" />}
           name={targets.length === 1 ? 'Delete…' : `Delete ${targets.length} items…`}
           keysOf="delete"

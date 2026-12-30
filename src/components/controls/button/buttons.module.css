@@ -6,21 +6,8 @@
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-}
-
-/* The main one, also when it is alone. */
-.buttons > button:last-child {
-  margin-left: auto;
-}
-
-.buttons > button:nth-child(2):not(:last-child) {
-  margin-left: auto;
-}
-
-.buttons > button:nth-child(3) {
-  margin-left: 0;
 }
 
 .buttons[data-fills] > button {

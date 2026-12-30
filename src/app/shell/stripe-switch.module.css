@@ -15,7 +15,7 @@
 .switch::before {
   position: absolute;
   inset: 5px;
-  border-radius: 7px;
+  border-radius: 6px;
   content: '';
 }
 

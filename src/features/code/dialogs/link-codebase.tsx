@@ -20,7 +20,7 @@ export const LinkCodebase: FC<LinkCodebaseProps> = ({ place, onLinked, onClose }
   return (
     <Dialog
       title="Link a codebase"
-      action="Choose folder…"
+      action="Choose folder"
       isPending={link.isPending}
       problem={link.error ? errorWords(link.error) : undefined}
       onSubmit={() =>

@@ -82,7 +82,7 @@ export const Dialog: FC<DialogProps> = ({
                 <Button onPress={onClose}>{leave}</Button>
                 {other && <Button onPress={other.onPress}>{other.words}</Button>}
                 {action && (
-                  <Button kind={kind} type="submit" isPending={isPending} autoFocus={startsAtAction}>
+                  <Button kind={kind} isAnswer type="submit" isPending={isPending} autoFocus={startsAtAction}>
                     {action}
                   </Button>
                 )}

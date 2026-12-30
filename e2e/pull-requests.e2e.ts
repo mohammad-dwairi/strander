@@ -402,7 +402,7 @@ describe('Pull requests in the built app', () => {
   })
 
   it('should send the review as one, with what the person decided', async () => {
-    await $('button=Send review…').click()
+    await $('button=Send review').click()
     await $(`.//label[contains(., "Request changes")]`).click()
     await $('[role=dialog] textarea').click()
     await browser.keys('Close it first.')
@@ -435,7 +435,7 @@ describe('Pull requests in the built app', () => {
   it('should show on the card of a tracker how far the linked one is', async () => {
     const page = $("article[aria-label='Pull request #128']")
     await page.$('button=Overview').click()
-    await page.$('button=Link an item of a tracker…').click()
+    await page.$('button=Link an item of a tracker').click()
     await $(`.//*[@role="menuitem"][contains(., "Reuse the")]`).click()
     await expect(page.$('button=Unlink')).toBeDisplayed()
 
@@ -460,8 +460,8 @@ describe('Pull requests in the built app', () => {
     git('commit', '-q', '--allow-empty', '-m', 'Ask once')
     await $('button[aria-label=Code]').click()
     await $('button[aria-label^=Push]').click()
-    await $('button*=Create pull request…').waitForDisplayed()
-    await $('button*=Create pull request…').click()
+    await $('button*=Create pull request').waitForDisplayed()
+    await $('button*=Create pull request').click()
 
     const dialog = $('[role=dialog]')
     await expect(dialog.$('input[type=text]')).toHaveValue('Ask once')

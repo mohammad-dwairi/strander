@@ -58,7 +58,8 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
           <MenuItem name="Backlog" isCurrent={!sprint} onAction={() => onArrange([{ name: 'sprint', value: null }])} />
         </Submenu>
       )}
-      <MenuItem icon={<Icon name="trash" />} name="Delete…" onAction={onDelete} />
+      <MenuLine />
+      <MenuItem isDanger icon={<Icon name="trash" />} name="Delete…" onAction={onDelete} />
     </>
   )
 }

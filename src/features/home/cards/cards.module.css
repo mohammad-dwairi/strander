@@ -7,7 +7,7 @@
   padding: 14px 16px;
   overflow: hidden;
   border: 1px solid var(--line-soft);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-card);
 }
 
@@ -118,7 +118,7 @@
   flex: 1;
   min-width: 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .place {
@@ -195,7 +195,7 @@
 .number {
   flex: none;
   color: var(--text-strong);
-  font-size: 44px;
+  font-size: 28px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -205,7 +205,7 @@
 .number > span {
   margin-left: 8px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -280,7 +280,7 @@
   grid-auto-rows: minmax(83px, 1fr);
   gap: 10px;
   height: 176px;
-  border-radius: 10px;
+  border-radius: 9px;
   overflow: auto;
 }
 
@@ -316,7 +316,7 @@
   display: block;
   height: 4px;
   margin-top: 9px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--line-control);
 }
 

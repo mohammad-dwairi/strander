@@ -16,7 +16,7 @@
 .find {
   box-sizing: border-box;
   width: 100%;
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
   border: 1px solid var(--line-field);
   border-radius: 6px;
@@ -33,9 +33,14 @@
   display: none;
 }
 
+.find[data-hovered] {
+  border-color: var(--text-muted);
+}
+
 .find[data-focused] {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 /* It keeps its height while less is found, so that nothing jumps. */
@@ -88,7 +93,7 @@
   display: inline-flex;
   align-items: center;
   height: 24px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-tab);
   color: var(--text-strong);
 }

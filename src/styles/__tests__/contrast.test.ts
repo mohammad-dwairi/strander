@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { codeThemes } from '@components/appearance/appearance'
+import buttonCss from '@components/controls/button/button.module.css?raw'
 import codeCss from '../code-themes.css?raw'
 import css from '../tokens.css?raw'
 
@@ -94,6 +95,17 @@ const ofCanvas = ['red', 'orange', 'yellow', 'green', 'cyan', 'purple'].map((nam
 
 const cards = ofCanvas.map((name) => `${name}-ground`)
 
+/** The colours with one more, `mixed`: so much of a colour on a ground. */
+const withMixed = (tokens: Tokens, colour: string, share: number, ground: string): Tokens => {
+  const part = (name: string, start: number) => parseInt(tokens[name].slice(start, start + 2), 16)
+  const mixed = [1, 3, 5].map((start) =>
+    Math.round(share * part(colour, start) + (1 - share) * part(ground, start))
+      .toString(16)
+      .padStart(2, '0')
+  )
+  return { ...tokens, mixed: `#${mixed.join('')}` }
+}
+
 type Pair = [ink: string, least: number, on: string[]]
 
 const pairs: readonly Pair[] = [
@@ -118,6 +130,10 @@ const pairs: readonly Pair[] = [
   ],
   ['line-field', 3, ['bg-field', 'bg-raised', 'bg-panel']],
   ['accent', 3, grounds],
+  ...['done', 'waiting'].flatMap((name): Pair[] => [
+    [name, 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],
+    [name, 3, ['bg-row-selected', 'bg-raised']]
+  ]),
   ['under-way', 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],
   ['running', 3, ['bg-frame', 'bg-raised', 'bg-row-selected']],
   ['agent-working', 4.5, ['bg-frame', 'bg-card']],
@@ -206,21 +222,33 @@ it.each(Object.keys(both))(
   (theme) => {
     const tokens = both[theme]
     const tint = /--announcement-ground: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--bg-panel\)\)/
-    const share = Number(tint.exec(css)?.[1]) / 100
-    const part = (name: string, start: number) => parseInt(tokens[name].slice(start, start + 2), 16)
-    const mixed = [1, 3, 5].map((start) =>
-      Math.round(share * part('accent', start) + (1 - share) * part('bg-panel', start))
-        .toString(16)
-        .padStart(2, '0')
-    )
-    const tinted = { ...tokens, tint: `#${mixed.join('')}` }
+    const tinted = withMixed(tokens, 'accent', Number(tint.exec(css)?.[1]) / 100, 'bg-panel')
 
-    expect(contrast(tinted, 'accent', 'tint')).toBeGreaterThanOrEqual(3)
+    expect(contrast(tinted, 'accent', 'mixed')).toBeGreaterThanOrEqual(3)
     for (const ink of ['text-strong', 'text-default', 'announcement-muted']) {
-      expect(contrast(tinted, ink, 'tint')).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(tinted, ink, 'mixed')).toBeGreaterThanOrEqual(4.5)
     }
   }
 )
+
+it.each(Object.keys(both))('should have buttons with words that are easy to read in the %s theme', (theme) => {
+  const fillsOf = (kind: string) =>
+    [...buttonCss.matchAll(new RegExp(`\\n\\.${kind}(?:\\[[a-z-]+\\])? \\{[^}]*?--fill: (\\d+)%`, 'g'))].map(
+      (found) => Number(found[1]) / 100
+    )
+  const kinds = [
+    ['primary', 'accent', 'text-strong'],
+    ['danger', 'text-danger', 'text-danger']
+  ] as const
+
+  for (const [kind, colour, ink] of kinds) {
+    const fills = fillsOf(kind)
+    expect(fills).toHaveLength(3)
+    for (const fill of fills) {
+      expect(contrast(withMixed(both[theme], colour, fill, 'bg-raised'), ink, 'mixed')).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
 
 /** Their makers decide how strong each word is. The text itself has to be easy to read all the same. */
 it.each(codeThemes.map(({ id }) => id))(

@@ -61,7 +61,7 @@ export const MenuOfSelection: FC<Omit<BoardMenuProps, 'spot'>> = ({ at, on, onCl
         <MenuItem icon={<Icon name="copy" />} name="Duplicate" keysOf="duplicateCards" onAction={on.onDuplicate} />
       )}
       <MenuLine />
-      <MenuItem icon={<Icon name="trash" />} name="Remove" fixedKeys="⌫" onAction={on.onRemove} />
+      <MenuItem isDanger icon={<Icon name="trash" />} name="Remove" fixedKeys="⌫" onAction={on.onRemove} />
     </ContextMenu>
   )
 }

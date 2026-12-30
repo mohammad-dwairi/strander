@@ -77,7 +77,7 @@ export const TrackerHeader: FC<TrackerHeaderProps> = ({
       <MenuItem icon={<Icon name="open" />} name="Open in new window" onAction={onOpenWindow} />
       {pins}
       <MenuLine />
-      <MenuItem icon={<Icon name="trash" />} name="Delete tracker…" onAction={onDelete} />
+      <MenuItem isDanger icon={<Icon name="trash" />} name="Delete tracker…" onAction={onDelete} />
     </MoreMenu>
   </header>
 )

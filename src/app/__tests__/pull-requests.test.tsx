@@ -599,7 +599,7 @@ describe('a review of a pull request', () => {
     await user.click(own().getByRole('button', { name: 'Save comment' }))
     await own().findByText('Fine')
 
-    await user.click(own().getByRole('button', { name: 'Delete…' }))
+    await user.click(own().getByRole('button', { name: 'Delete' }))
     ;(await dialog()).getByText(/This can’t be undone/)
     await user.click(await button('Delete comment'))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Your review' })).toBeNull())
@@ -612,7 +612,7 @@ describe('a review of a pull request', () => {
     await openOne()
 
     within(screen.getByRole('region', { name: 'Your review' })).getByText(authorApp)
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
     ;(await dialog()).getByText(/Claude Code drafted 1 comment/)
   })
 
@@ -625,7 +625,7 @@ describe('a review of a pull request', () => {
     await openOne()
     screen.getByText('On an older commit')
 
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
     ;(await dialog()).getByText(/1 of them goes as a review before it/)
     await user.click(screen.getByRole('radio', { name: /Request changes/ }))
     await user.click(await button('Send to GitHub'))
@@ -643,12 +643,12 @@ describe('a review of a pull request', () => {
 
   it('should keep the summary when it is not sent now', async () => {
     await openOne()
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
     await user.type(screen.getByRole('textbox', { name: 'Summary' }), 'Later')
     await user.click(await button('Cancel'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
     const field = screen.getByRole('textbox', { name: 'Summary' })
     expect((field as HTMLTextAreaElement).value).toBe('Later')
     expect(commands()).not.toContain('send_review')
@@ -658,7 +658,7 @@ describe('a review of a pull request', () => {
     review = { revision: 0, summary: '', comments: [draft()] }
     failing = { send_review: 'review.another-pending' }
     await openOne()
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
     await user.click(await button('Send to GitHub'))
 
     await screen.findByText(/You began another review/)
@@ -670,7 +670,7 @@ describe('a review of a pull request', () => {
   it('should offer what GitHub allows alone', async () => {
     read = { ...one, isOwn: true }
     await openOne()
-    await user.click(await button('Send review…'))
+    await user.click(await button('Send review'))
 
     const choice = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name }).disabled
     expect([/^Comment/, /^Approve/, /^Request changes/].map(choice)).toEqual([false, true, true])
@@ -679,7 +679,7 @@ describe('a review of a pull request', () => {
   it('should have nothing to send for one that is not open any more', async () => {
     read = { ...one, state: 'merged' }
     await openOne()
-    expect(screen.queryByRole('button', { name: 'Send review…' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send review' })).toBeNull()
 
     await user.click(await button('pay.ts, line 12'))
     await user.click(await button('Comment on the selected lines'))
@@ -689,7 +689,7 @@ describe('a review of a pull request', () => {
 
 describe('a pull request and the items of trackers', () => {
   const link = async () => {
-    await user.click(await button('Link an item of a tracker…'))
+    await user.click(await button('Link an item of a tracker'))
     await user.click(await screen.findByRole('menuitem', { name: /PAY-4 Pay at once/ }))
     await button('Unlink PAY-4')
   }
@@ -758,7 +758,7 @@ describe('a new pull request', () => {
   const openForm = async () => {
     allowed = 'acme/shop'
     const view = await open()
-    await user.click(await button('Create pull request…'))
+    await user.click(await button('Create pull request'))
     return view
   }
 
@@ -802,7 +802,7 @@ describe('a new pull request', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'next' }))
     await form.findByRole('button', { name: 'Merge into next' })
     await user.click(form.getByRole('button', { name: 'Cancel' }))
-    await user.click(await button('Create pull request…'))
+    await user.click(await button('Create pull request'))
     form = await dialog()
     await form.findByRole('button', { name: 'Merge into next' })
 
@@ -882,11 +882,11 @@ describe('a new pull request', () => {
     await open()
     await user.click(await button('Code'))
     await user.click(await button('Push'))
-    await user.click(await button('Create pull request…'))
+    await user.click(await button('Create pull request'))
     await (await dialog()).findByRole('textbox', { name: 'Title' })
     await user.keyboard('{Escape}')
     await user.click(await button('Dismiss'))
-    expect(screen.queryByRole('button', { name: 'Create pull request…' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create pull request' })).toBeNull()
 
     await user.click(await button('Pull requests'))
     await user.click(panel().getByRole('button', { name: 'More' }))
