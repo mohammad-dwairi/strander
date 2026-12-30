@@ -34,7 +34,7 @@ describe('a document that starts from a template in the built app', () => {
       projectId,
       id,
       folderId: null,
-      details: { title: 'Begun document', content: { kind: 'document', text: '' } }
+      details: { title: 'Begun document', content: { kind: 'document', text: '', screens: 'headings' } }
     })
     await reload()
     await enter(workspace)
