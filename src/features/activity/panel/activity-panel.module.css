@@ -28,24 +28,21 @@
 .content {
   flex: 1;
   min-height: 0;
-  padding: 8px 8px 12px;
+  padding: 4px 6px 12px;
   overflow: auto;
 }
 
-.day {
-  margin-bottom: 16px;
-}
-
-.label,
-.nothing {
-  padding: 0 6px;
-  color: var(--text-muted);
+.day:not(:first-child) {
+  margin-top: 10px;
 }
 
 .label {
-  margin: 0 0 4px;
+  margin: 0;
+  padding: 4px 14px;
+  color: var(--text-muted);
   font-size: 12px;
-  font-weight: 500;
+  line-height: 18px;
+  font-weight: 400;
 }
 
 .list {
@@ -54,79 +51,129 @@
   list-style: none;
 }
 
+/* The two buttons stand over the row, because one button cannot be in another. It leaves them their room. */
+.entry {
+  --room: 0;
+
+  position: relative;
+}
+
+.entry[data-actions='1'] {
+  --room: 18px;
+}
+
+.entry[data-actions='2'] {
+  --room: 44px;
+}
+
 .row {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(var(--room), auto);
+  gap: 0 10px;
   box-sizing: border-box;
   width: 100%;
-  padding: 6px;
+  padding: 8px 12px 8px 14px;
   border: 0;
   border-radius: 6px;
   background: transparent;
+  line-height: 20px;
   text-align: left;
 }
 
 .row > svg {
-  flex: none;
+  margin-top: 2px;
 }
 
-.row[data-hovered] {
+.entry:hover > .row {
   background: var(--bg-row-hover);
 }
 
-.words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.row[aria-current],
+.entry:hover > .row[aria-current] {
+  background: var(--bg-row-selected);
 }
 
 .name {
   overflow: hidden;
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* It goes on in the next line, so that the time at its end stays in sight. */
-.about {
-  overflow-wrap: anywhere;
+.time {
+  justify-self: end;
   color: var(--text-muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.name {
-  color: var(--text-strong);
-}
-
-/* Under the words of the row, which begin after its icon. */
-.actions {
-  display: flex;
-  gap: 14px;
-  padding: 0 6px 6px 30px;
-}
-
-.action {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
+.about {
+  grid-column: 2;
+  color: var(--text-muted);
   font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-.action[data-hovered] {
-  text-decoration: underline;
+.app {
+  color: var(--under-way);
+  font-weight: 500;
 }
 
-.action[data-disabled] {
+.row[data-undone] > .name {
+  text-decoration: line-through;
+}
+
+.row[data-undone] > :is(.name, svg) {
   opacity: 0.6;
+}
+
+.actions {
+  position: absolute;
+  top: 27px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+}
+
+.actions > button {
+  width: 24px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+.failed {
+  margin: 2px 6px 6px;
 }
 
 .only {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  padding: 0 6px;
+  height: 36px;
+  margin: 2px 6px 4px;
+  padding: 0 6px 0 12px;
+  border-radius: 9px;
+  background: var(--bg-raised);
   color: var(--text-strong);
+}
+
+.only > p {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  padding: 12px 14px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.empty {
+  --outline-width: 150px;
+  --outline-gap: 9px;
+
+  padding: 36px 2px 0;
 }

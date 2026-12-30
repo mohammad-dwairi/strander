@@ -19,14 +19,19 @@
   display: flex;
   flex: none;
   flex-direction: column;
+  box-sizing: border-box;
   width: 320px;
+  border-right: 1px solid var(--line-soft);
+  background: var(--bg-panel);
+  color: var(--text-default);
 }
 
 /* The buttons of the window are above it. */
 .title {
-  padding: 44px 20px 14px;
+  padding: 56px 20px 0;
   color: var(--text-strong);
   font-size: 18px;
+  line-height: 25px;
   font-weight: 600;
 }
 
@@ -34,31 +39,35 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   min-height: 0;
-  padding: 6px 12px 20px;
+  padding: 22px 20px;
   overflow: auto;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .label {
-  padding: 0 8px;
-  margin-bottom: 4px;
-  color: var(--text-default);
-  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--text-strong);
+  line-height: 20px;
+  font-weight: 600;
 }
 
 .choice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  line-height: 18px;
+}
+
+.choice[data-selected]:has(> .dot) {
+  background: var(--bg-row-selected);
 }
 
 .choice[data-hovered] {
@@ -72,17 +81,40 @@
 .name {
   display: block;
   color: var(--text-strong);
+  font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+/* An icon and the name beside it. */
+.what {
+  display: flex;
+  gap: 8px;
+}
+
+.what > :first-child:not(:last-child) {
+  flex: none;
+  margin-top: 1px;
 }
 
 .about,
 .hint {
   display: block;
   color: var(--text-muted);
+  font-size: 12px;
+}
+
+.about {
+  margin-top: 2px;
 }
 
 .hint {
-  padding: 6px 8px 0;
+  padding-top: 10px;
+}
+
+.hint[data-alone] {
+  padding-top: 0;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .dot {
@@ -119,7 +151,9 @@
 }
 
 .footer {
-  padding: 14px 20px 20px;
+  display: grid;
+  gap: 14px;
+  padding: 14px 20px 18px;
 }
 
 .desk {
@@ -127,7 +161,7 @@
   min-width: 0;
   overflow: auto;
   outline: none;
-  background: var(--bg-panel);
+  padding: 40px 24px;
 }
 
 .desk:focus-visible {
@@ -148,7 +182,10 @@
 
 .desk > .sheet {
   margin: 0 auto;
-  padding: 48px 40px 72px;
+  padding: 52px 56px 60px;
+  border-radius: 6px;
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-dialog);
 }
 
 /* As wide as the text on A4, also in print, so that every line ends where it does here. A smaller paper gets all of it smaller. */
@@ -236,10 +273,13 @@
 
   .desk {
     overflow: visible;
+    padding: 0;
   }
 
   .desk > .sheet {
     padding: 0;
+    background: none;
+    box-shadow: none;
     print-color-adjust: exact;
   }
 

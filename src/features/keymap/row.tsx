@@ -1,8 +1,9 @@
 import type { FC } from 'react'
 
-import { Button, Buttons, IconButton } from '@components/controls'
+import { Button, IconButton } from '@components/controls'
 import { type Action, type ActionId, type Chord, isChanged } from '@components/keymap'
 import styles from './keymap-dialog.module.css'
+import { Taken } from './taken'
 
 /** The search, while it waits for keys as an action does. */
 export const FIND = 'find-by-keys'
@@ -22,8 +23,6 @@ export interface Asking {
 
 export const addId = (id: string) => `add-keys-${id}`
 
-const nameOf = ({ name, group }: Action) => `“${name}” (${group})`
-
 interface RowProps {
   readonly action: Action
   readonly keys: readonly Chord[]
@@ -39,26 +38,37 @@ export const Row: FC<RowProps> = ({ action, keys, asking, onAdd, onRemove, onRes
   const { id, name } = action
   const { isRecording = false, refusal, taken, note } = asking ?? {}
   return (
-    <li className={styles.action} data-asked={asking && true}>
-      <div className={styles.row}>
-        <span className={styles.name}>{name}</span>
+    <li>
+      <div className={styles.row} data-recording={isRecording || undefined}>
+        <span className={styles.name}>
+          {name}
+          {isChanged(id) && <span role="img" aria-label="Changed by you" className={styles.changed} />}
+        </span>
         {keys.map((chord) => (
           <span key={chord} className={styles.chord}>
             <kbd>{chord}</kbd>
             <IconButton icon="close" label={`Remove ${chord} from ${name}`} onPress={() => onRemove(chord)} />
           </span>
         ))}
-        {isRecording && <span className={styles.asked}>Press the keys…</span>}
-        <span className={styles.end}>
+        {keys.length === 0 && !isRecording && <span className={styles.none}>No keys</span>}
+        {isRecording && (
+          <>
+            <span className={styles.asked}>Press the keys…</span>
+            <Button kind="quiet" onPress={onCancel}>
+              Cancel
+            </Button>
+          </>
+        )}
+        <span className={styles.ways} data-two={isChanged(id) || undefined}>
           {isChanged(id) && <IconButton icon="undo" label={`Reset ${name}`} onPress={onReset} />}
+          <IconButton
+            id={addId(id)}
+            icon="plus"
+            label={`Add keys for ${name}`}
+            aria-pressed={isRecording}
+            onPress={onAdd}
+          />
         </span>
-        <IconButton
-          id={addId(id)}
-          icon="plus"
-          label={`Add keys for ${name}`}
-          aria-pressed={isRecording}
-          onPress={onAdd}
-        />
       </div>
       <div role="status">
         {(refusal ?? note) && (
@@ -66,22 +76,8 @@ export const Row: FC<RowProps> = ({ action, keys, asking, onAdd, onRemove, onRes
             {refusal ?? note}
           </p>
         )}
-        {taken && (
-          <p className={styles.note}>
-            {taken.chord} is used for {taken.by.map(nameOf).join(' and ')}.
-          </p>
-        )}
       </div>
-      {taken && (
-        <div className={styles.choice}>
-          <Buttons>
-            <Button onPress={onCancel}>Cancel</Button>
-            <Button kind="primary" autoFocus onPress={() => onTake(taken.chord)}>
-              Use it here instead
-            </Button>
-          </Buttons>
-        </div>
-      )}
+      {taken && <Taken {...taken} onTake={() => onTake(taken.chord)} onCancel={onCancel} />}
     </li>
   )
 }

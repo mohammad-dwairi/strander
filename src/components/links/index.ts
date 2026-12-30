@@ -22,6 +22,7 @@ export {
   type LiveControls,
   type LivePart,
   shownAs,
+  type Told,
   type WebForm
 } from './live'
 export { noteOfRecord, recordAddress, recordAt, type RecordKind } from './record-links'

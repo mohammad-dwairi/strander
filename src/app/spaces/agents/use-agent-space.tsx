@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react'
 
 import { StripeSwitch } from '@app/shell'
 import type { Tab } from '@app/tabs'
+import { Icon } from '@components/controls'
 import { ActivityPanel, ChangePage } from '@features/activity'
 import { AgentsPanel, AgentWorkProvider, AskedLabel, useAskedNow } from '@features/agents'
 import type { Activity } from '@ipc/types/activity'
@@ -10,7 +11,7 @@ import type { Agent } from '@ipc/types/agent'
 import type { Claim } from '@ipc/types/claim'
 import type { OpenNow } from '@ipc/types/open-now'
 import type { Project } from '@ipc/types/project'
-import { changeTabAt, changeTabId, PlaceIcon, titleOf, useActivity, useActivityOfDay } from '@records/activity'
+import { changeTabAt, changeTabId, titleOf, useActivity, useActivityOfDay } from '@records/activity'
 import { stateOf, useAgents, useNoteOpen } from '@records/agent'
 import { pullRequestTabId } from '@records/pull-request'
 import { trackerTabId } from '@records/tracker'
@@ -45,6 +46,8 @@ export interface AgentSpaceProps {
   readonly now: Date
   /** What the person has open, for the apps that ask. */
   readonly open: Pick<OpenNow, 'recordId' | 'codebaseId' | 'file' | 'pullRequest'>
+  /** The id of the tab on screen. */
+  readonly tabId?: string
   /** The day whose activity the person looks at, or nothing for what was done last. */
   readonly day?: string
   readonly onAllDays: () => void
@@ -66,6 +69,7 @@ export const useAgentSpace = ({
   projects,
   now,
   open,
+  tabId,
   day,
   onAllDays,
   isShown,
@@ -145,6 +149,7 @@ export const useAgentSpace = ({
         day={day}
         projects={projects}
         now={now}
+        openId={changeTabAt(tabId)}
         onAllDays={onAllDays}
         onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
         onShowChange={(change) => {
@@ -161,7 +166,7 @@ export const useAgentSpace = ({
       return (
         change && {
           id,
-          icon: <PlaceIcon place={change.place} />,
+          icon: <Icon name="diff" />,
           title: `${titleOf(change.place)}, changes`
         }
       )

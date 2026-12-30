@@ -9,6 +9,7 @@ import { CopiedPart } from './copied-part'
 import { CopyForm } from './copy-form'
 import styles from './copy-view.module.css'
 import type { Format } from './formats'
+import { frameLook } from './frame-look'
 
 const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
 
@@ -33,6 +34,7 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
   /** How high each page of HTML is. Nobody but the person can see where one ends, because it is sealed. */
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map())
   const [format, setFormat] = useState<Format>('web')
+  const [look] = useState(frameLook)
   const sheet = useRef<HTMLElement>(null)
   const [date] = useState(() => day.format(new Date()))
   const { make, isPending, error } = useMakeCopy(sheet, { title, text, tree, date })
@@ -91,7 +93,17 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
           <CopyForm
             format={format}
             onFormat={setFormat}
-            parts={parts.map(({ href, words }) => ({ href, name: names?.get(href) ?? words, isIn: isIn(href) }))}
+            parts={parts.map(({ href, words }) => {
+              const { icon, about } = live?.tell?.(href) ?? {}
+              const stays = fileOf(href) !== undefined && !isIn(href)
+              return {
+                href,
+                name: names?.get(href) ?? words,
+                icon,
+                about: stays ? 'Code stays here until you choose it' : about,
+                isIn: isIn(href)
+              }
+            })}
             onIn={(href, isIn) => setSaid(new Map(said).set(href, isIn))}
             error={error}
             isPending={isPending}
@@ -103,8 +115,15 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
               }
             }}
             onClose={onClose}
+            look={look}
           />
-          <div tabIndex={0} role="region" aria-label="The copy" className={styles.desk}>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="The copy"
+            style={{ background: look['--bg-desk'] }}
+            className={styles.desk}
+          >
             <article ref={sheet} data-on-paper={format === 'pdf' || undefined} className={styles.sheet}>
               <h1 className={styles.heading}>{title}</h1>
               <LiveContext value={drawn}>

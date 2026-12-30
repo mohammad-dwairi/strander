@@ -400,6 +400,12 @@ describe('an app at work', () => {
     await user.click(await button('Activity'))
     await user.click(await button(/^Show changes/))
     const rows = within(await screen.findByRole('region', { name: 'After' }))
+    expect(screen.getByText('1 added')).toBeTruthy()
+    expect(
+      activityPanel()
+        .getByRole('button', { name: /^Under 400 ms.*Changed it/ })
+        .getAttribute('aria-current')
+    ).toBe('true')
     expect(rows.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
       'Price the basket.',
       'Keep it open.Added'
@@ -416,7 +422,7 @@ describe('an app at work', () => {
     activity = [changed, { ...changed, id: 6, did: { do: 'comment' } }, { ...changed, id: 5, undoneBy: 9 }]
     await openGoals()
     await user.click(await button('Activity'))
-    await activityPanel().findByText(/^Claude Code · Changed it/)
+    await activityPanel().findByRole('button', { name: /Claude Code · Changed it/ })
 
     await user.click(activityPanel().getByRole('button', { name: /^Redo/ }))
     await user.click(activityPanel().getByRole('button', { name: /^Undo: Changed/ }))

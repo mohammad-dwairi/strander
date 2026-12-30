@@ -36,15 +36,20 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
       </header>
       <div className={styles.content}>
         <section>
-          <h3 className={styles.label}>Linked here</h3>
-          {linked.length > 0 && (
+          <div className={styles.head}>
+            <h3 className={styles.heading}>Linked here</h3>
+            {others.length > 0 && (
+              <LinkPicker isSmall label="Link another item" items={others} onPick={(id) => change(id, true)} />
+            )}
+          </div>
+          {linked.length > 0 ? (
             <LinkedItems label="Linked here" items={linked} onOpen={onOpen} onRemove={(id) => change(id, false)} />
-          )}
-          {others.length > 0 && (
-            <LinkPicker label="Link another item" items={others} onPick={(id) => change(id, true)} />
-          )}
-          {linked.length + others.length === 0 && (
-            <p className={styles.nothing}>There is nothing else here to link to yet.</p>
+          ) : (
+            <p className={styles.none}>
+              {others.length > 0
+                ? 'Link what belongs to it, and it is one press away.'
+                : 'There is nothing else here to link to yet.'}
+            </p>
           )}
           {link.error && <Banner>{errorWords(link.error)}</Banner>}
         </section>

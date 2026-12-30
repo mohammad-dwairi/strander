@@ -26,13 +26,33 @@
 }
 
 .content {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 16px;
   min-height: 0;
-  padding: 8px 8px 12px;
+  padding: 0 6px 12px;
   overflow: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 14px 2px 4px 8px;
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.none {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--text-muted);
+  line-height: 20px;
 }
 
 .label {
@@ -53,14 +73,15 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
   min-width: 0;
   height: 28px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
+  color: var(--text-strong);
   text-align: left;
 }
 
@@ -114,6 +135,23 @@
 .remove[data-hovered] {
   background: var(--bg-frame-hover);
   color: var(--text-strong);
+}
+
+/* What takes a link away is there for whoever is at the row. */
+.unlink {
+  display: flex;
+  flex: none;
+  padding-right: 4px;
+  opacity: 0;
+}
+
+.unlink > button {
+  width: 24px;
+  height: 24px;
+}
+
+.link:is(:hover, :focus-within) > .unlink {
+  opacity: 1;
 }
 
 .add {

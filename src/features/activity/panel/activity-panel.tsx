@@ -1,25 +1,17 @@
 import { type FC, useState } from 'react'
-import { Button } from 'react-aria-components'
 
-import { Banner, Dialog, IconButton } from '@components/controls'
+import { Banner, IconButton } from '@components/controls'
 import type { Activity } from '@ipc/types/activity'
 import type { Project } from '@ipc/types/project'
-import {
-  deletedByUndo,
-  didWords,
-  hasTexts,
-  PlaceIcon,
-  shownOf,
-  titleOf,
-  useActivity,
-  useActivityOfDay,
-  useUndoChange
-} from '@records/activity'
+import { deletedByUndo, shownOf, titleOf, useActivity, useActivityOfDay, useUndoChange } from '@records/activity'
 import { dayName, dayOf } from '@records/reminder'
-import { errorWords, momentWords } from '@records/words'
+import { errorWords } from '@records/words'
 import { useWorkspaceName } from '@records/workspace'
 import { AboutDay } from './about-day'
 import styles from './activity-panel.module.css'
+import { AskDelete } from './ask-delete'
+import { Entry } from './entry'
+import { NothingChanged } from './nothing-changed'
 import { OneDay } from './one-day'
 
 export interface ActivityPanelProps {
@@ -31,6 +23,8 @@ export interface ActivityPanelProps {
   /** The projects of the workspace, whose names are said where it is the activity of all of them. */
   readonly projects?: readonly Project[]
   readonly now: Date
+  /** The change that the page beside shows. */
+  readonly openId?: number
   readonly onOpen: (activity: Activity) => void
   readonly onShowChange: (activity: Activity) => void
   readonly onHide: () => void
@@ -45,6 +39,7 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
   day: only,
   projects = [],
   now,
+  openId,
   onOpen,
   onShowChange,
   onHide,
@@ -76,8 +71,12 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
       </header>
       <div className={styles.content}>
         {only && onAllDays && <OneDay name={dayName(only, today)} onShowAll={onAllDays} />}
-        {!only && data?.length === 0 && <p className={styles.nothing}>What you change will be listed here.</p>}
-        {error && <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>}
+        {!only && data?.length === 0 && <NothingChanged />}
+        {error && (
+          <div className={styles.failed}>
+            <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>
+          </div>
+        )}
         {days.map((day) => (
           <section key={day} className={styles.day}>
             {!only && <h3 className={styles.label}>{dayName(day, today)}</h3>}
@@ -85,54 +84,25 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
               {shown
                 .filter((one) => doneOn(one) === day)
                 .map((one) => {
-                  const { id, app, at, place, undoneBy } = one
-                  const did = didWords(one)
-                  const title = titleOf(place, workspaceName)
-                  const isUndone = undoneBy !== null
-                  const isForGood = deletedByUndo(one) !== undefined
+                  const { id, undoneBy } = one
                   return (
-                    <li key={id} className={styles.entry}>
-                      <Button className={styles.row} onPress={() => onOpen(one)}>
-                        <PlaceIcon place={place} />
-                        <span className={styles.words}>
-                          <span className={styles.name}>{title}</span>
-                          <span className={styles.about}>
-                            {[
-                              ...(isUndone ? ['Undone'] : app ? [app] : []),
-                              did,
-                              ...whereWords(one),
-                              momentWords(at, new Date(at))
-                            ].join(' · ')}
-                          </span>
-                        </span>
-                      </Button>
-                      {app !== null && (
-                        <span className={styles.actions}>
-                          {hasTexts(one) && !isUndone && (
-                            <Button
-                              aria-label={`Show changes: ${did}, ${title}`}
-                              className={styles.action}
-                              onPress={() => onShowChange(one)}
-                            >
-                              Show changes
-                            </Button>
-                          )}
-                          {!(isUndone && isForGood) && !one.isKept && one.did.do !== 'take-back' && (
-                            <Button
-                              aria-label={`${isUndone ? 'Redo' : 'Undo'}: ${did}, ${title}`}
-                              className={styles.action}
-                              isDisabled={undoing.isPending}
-                              onPress={() => (isForGood ? setAsked(one) : undo(undoneBy ?? id))}
-                            >
-                              {isUndone ? 'Redo' : 'Undo'}
-                            </Button>
-                          )}
-                        </span>
-                      )}
+                    <Entry
+                      key={id}
+                      activity={one}
+                      title={titleOf(one.place, workspaceName)}
+                      where={whereWords(one)}
+                      isOpen={id === openId}
+                      isPending={undoing.isPending}
+                      onOpen={() => onOpen(one)}
+                      onShowChange={() => onShowChange(one)}
+                      onTurn={() => (deletedByUndo(one) ? setAsked(one) : undo(undoneBy ?? id))}
+                    >
                       {undoing.error && undoing.variables.id === (undoneBy ?? id) && (
-                        <Banner>{errorWords(undoing.error)}</Banner>
+                        <div className={styles.failed}>
+                          <Banner>{errorWords(undoing.error)}</Banner>
+                        </div>
                       )}
-                    </li>
+                    </Entry>
                   )
                 })}
             </ul>
@@ -141,23 +111,14 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
         {only && data && <AboutDay listed={data.length} />}
       </div>
       {asked && (
-        <Dialog
-          title={`Delete ${deletedByUndo(asked)}?`}
-          action="Delete it"
-          kind="danger"
-          onSubmit={() => {
+        <AskDelete
+          activity={asked}
+          onDelete={() => {
             undo(asked.id)
             setAsked(undefined)
           }}
           onClose={() => setAsked(undefined)}
-        >
-          <p>
-            {asked.place.in === 'folder'
-              ? `To undo what ${asked.app} did, the folder is deleted. What is in it stays, where the folder was.`
-              : `To undo what ${asked.app} did, it is deleted with everything in it.`}{' '}
-            This can’t be undone.
-          </p>
-        </Dialog>
+        />
       )}
     </section>
   )

@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
+import { IconButton } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { KindIcon } from '@records/item'
 import styles from './details.module.css'
@@ -23,9 +23,9 @@ export const LinkedItems: FC<LinkedItemsProps> = ({ label, items, onOpen, onRemo
           <KindIcon kind={kind} />
           <span className={styles.name}>{title}</span>
         </Button>
-        <Button aria-label={`Remove the link to ${title}`} className={styles.remove} onPress={() => onRemove(id)}>
-          <Icon name="close" />
-        </Button>
+        <span className={styles.unlink}>
+          <IconButton icon="close" label="Remove the link" of={title} onPress={() => onRemove(id)} />
+        </span>
       </li>
     ))}
   </ul>

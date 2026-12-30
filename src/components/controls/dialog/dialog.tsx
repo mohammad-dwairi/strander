@@ -10,6 +10,10 @@ export interface DialogProps {
   readonly children: ReactNode
   /** The mark of whom or what it is about, before the title. */
   readonly mark?: ReactNode
+  /** What it is about, in one sentence right under the title. */
+  readonly about?: string
+  /** What stands at the end of the line of the title, such as a way to take all of it back. */
+  readonly end?: ReactNode
   /** The words of the action, which name it: "Create project". Nothing where there is only something to look at. */
   readonly action?: string
   /** Another way to do it, beside the action. */
@@ -18,8 +22,8 @@ export interface DialogProps {
   readonly leave?: string
   /** Whether it comes without being asked for, so that it is read out at once. */
   readonly isAlert?: boolean
-  /** For a long list, which needs the room. */
-  readonly isWide?: boolean
+  /** For a long list, which needs the room, and `most` for one with a list of its groups beside it. */
+  readonly isWide?: boolean | 'most'
   readonly kind?: 'primary' | 'danger'
   /** Whether the action has the focus at the start, so that Return does it where there is no field to write in. */
   readonly startsAtAction?: boolean
@@ -40,6 +44,8 @@ export const Dialog: FC<DialogProps> = ({
   title,
   children,
   mark,
+  end,
+  about,
   action,
   other,
   leave = 'Cancel',
@@ -76,7 +82,9 @@ export const Dialog: FC<DialogProps> = ({
             <Heading slot="title" className={styles.title}>
               {title}
             </Heading>
+            {end && <div className={styles.end}>{end}</div>}
           </div>
+          {about && <p className={styles.about}>{about}</p>}
           <form onSubmit={submit} className={styles.form}>
             <div className={styles.body}>
               {children}

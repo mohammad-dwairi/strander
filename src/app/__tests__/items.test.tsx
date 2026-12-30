@@ -643,7 +643,7 @@ describe('links', () => {
     await expectAccessible()
     await user.click(
       details().getByRole('button', {
-        name: 'Remove the link to Under 400 ms'
+        name: 'Remove the link: Under 400 ms'
       })
     )
 

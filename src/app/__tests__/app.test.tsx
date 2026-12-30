@@ -349,6 +349,7 @@ describe('the keyboard shortcuts', () => {
   const has = (keys: string, name: string) =>
     dialog().queryByRole('button', { name: `Remove ${keys} from ${name}` }) !== null
   const recorded = () => dialog().queryAllByText('Press the keys…')
+  const showGroup = (name: string) => user.click(dialog().getByRole('button', { name }))
 
   beforeEach(resetAll)
   afterEach(resetAll)
@@ -357,8 +358,16 @@ describe('the keyboard shortcuts', () => {
     await show()
     await pickSetting('Keyboard shortcuts…')
     await expectAccessible()
-    expect(dialog().getAllByRole('listitem').length).toBeGreaterThan(90)
+    const names = within(dialog().getByRole('navigation', { name: 'Groups' })).getAllByRole('button')
+    expect(names[0].getAttribute('aria-current')).toBe('true')
+    let listed = 0
+    for (const name of names) {
+      await user.click(name)
+      listed += dialog().getAllByRole('listitem').length
+    }
+    expect(listed).toBeGreaterThan(90)
 
+    await user.click(dialog().getByRole('searchbox'))
     await user.keyboard('closing')
     expect(dialog().queryAllByRole('listitem')).toEqual([])
     await user.clear(dialog().getByRole('searchbox'))
@@ -366,7 +375,7 @@ describe('the keyboard shortcuts', () => {
     expect(has('⌥F12', 'Terminal')).toBe(true)
     expect(has('⌘[', 'Back')).toBe(false)
 
-    await user.click(dialog().getByRole('button', { name: 'Find by pressing keys' }))
+    await user.click(dialog().getByRole('button', { name: 'Press keys to find' }))
     await user.keyboard('{Meta>}[BracketLeft]{/Meta}')
     expect(dialog().getAllByRole('listitem')).toHaveLength(1)
     expect(has('⌘[', 'Back')).toBe(true)
@@ -401,13 +410,15 @@ describe('the keyboard shortcuts', () => {
     await pickSetting('Keyboard shortcuts…')
     await add('Home')
     await user.keyboard('{Meta>}n{/Meta}')
-    expect(dialog().getByText('⌘N is used for “New” (Everywhere).')).toBeTruthy()
+    expect(dialog().getByText('⌘N is used for New (Everywhere)')).toBeTruthy()
     expect(has('⌘N', 'Home')).toBe(false)
     await user.click(dialog().getByRole('button', { name: 'Use it here instead' }))
     expect(has('⌘N', 'Home')).toBe(true)
     expect(has('⌘N', 'New')).toBe(false)
+    expect(dialog().getAllByRole('img', { name: 'Changed by you' })).toHaveLength(2)
 
     await user.click(dialog().getByRole('button', { name: 'Reset New' }))
+    expect(dialog().queryAllByRole('img', { name: 'Changed by you' })).toEqual([])
     expect(has('⌘N', 'Home')).toBe(false)
     expect(has('⌘N', 'New')).toBe(true)
   })
@@ -431,11 +442,12 @@ describe('the keyboard shortcuts', () => {
   it('should say where the keys still do something else, and reset all after a question', async () => {
     await show()
     await pickSetting('Keyboard shortcuts…')
+    await showGroup('Git')
     await add('Push')
     await user.keyboard('{Meta>}b{/Meta}')
     expect(dialog().getByText('In a text, ⌘B still does “Bold”.')).toBeTruthy()
 
-    await user.click(dialog().getByRole('button', { name: 'Reset all' }))
+    await user.click(dialog().getByRole('button', { name: 'Reset all…' }))
     expect(has('⌘B', 'Push')).toBe(true)
     await user.click(dialog().getByRole('button', { name: 'Reset 1 action' }))
     expect(has('⌘B', 'Push')).toBe(false)
