@@ -112,6 +112,7 @@
   --heading-weight: 700;
   --heading-size: 15px;
   --subheading-size: 15px;
+  --task-size: 1.2308em;
 
   flex: 1;
   min-width: 0;

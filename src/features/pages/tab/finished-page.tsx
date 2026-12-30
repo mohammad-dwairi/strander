@@ -25,7 +25,7 @@ export const FinishedPage: FC<Pick<PageTabProps, 'place' | 'isTurned'>> = ({ pla
       {error && <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>}
       {shown && html !== undefined && (
         <>
-          {hasCode(html) && <RunBar run={run} onRun={onRun} onStop={onStop} />}
+          {hasCode(html) && <RunBar place={place} run={run} onRun={onRun} onStop={onStop} />}
           <div className={styles.shown}>
             {run === 'running' ? <RunningPage {...shown} onFail={onFail} /> : <PageFrame {...shown} />}
           </div>

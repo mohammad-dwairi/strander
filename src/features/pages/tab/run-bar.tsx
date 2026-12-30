@@ -2,21 +2,24 @@ import type { FC } from 'react'
 
 import { Icon } from '@components/controls'
 import type { CommandError } from '@ipc/types/command-error'
+import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import { errorWords } from '@records/words'
 import { PageLine } from './page-line'
 import styles from './page-tab.module.css'
+import { StoppedLine } from './stopped-line'
 
 /** How it is with the code of a page. `changed` is one that was stopped because the page is another one now. */
 export type Run = 'still' | 'running' | 'changed' | CommandError
 
 interface RunBarProps {
+  readonly place: ItemOfPlace
   readonly run: Run
   readonly onRun: () => void
   readonly onStop: () => void
 }
 
 /** Says that a page has code in it, which only the person starts, and what became of that. */
-export const RunBar: FC<RunBarProps> = ({ run, onRun, onStop }) => {
+export const RunBar: FC<RunBarProps> = ({ place, run, onRun, onStop }) => {
   if (typeof run === 'object') {
     return (
       <PageLine
@@ -38,12 +41,7 @@ export const RunBar: FC<RunBarProps> = ({ run, onRun, onStop }) => {
     )
   }
   return run === 'changed' ? (
-    <PageLine
-      icon={<Icon name="info" />}
-      title="Stopped: the page changed"
-      about="Press Run to start what is there now."
-      action={{ name: 'Run', kind: 'primary', onPress: onRun }}
-    />
+    <StoppedLine place={place} onRun={onRun} />
   ) : (
     <PageLine
       icon={<Icon name="code" />}

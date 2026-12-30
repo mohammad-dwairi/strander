@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import { Banner, Button } from '@components/controls'
 import type { Activity } from '@ipc/types/activity'
 import { changedParts, didWords, titleOf, useChangedText, useUndoChange } from '@records/activity'
-import { errorWords, sentenceMoment } from '@records/words'
+import { errorTitle, errorWords, sentenceMoment } from '@records/words'
 import { useWorkspaceName } from '@records/workspace'
 import styles from './change-page.module.css'
 import { ChangedPart } from './changed-part'
@@ -47,7 +47,7 @@ export const ChangePage: FC<ChangePageProps> = ({ workspaceId, activity, now, on
           {isUndone ? 'Redo' : 'Undo'}
         </Button>
       </header>
-      {undoing.error && <Banner>{errorWords(undoing.error)}</Banner>}
+      {undoing.error && <Banner title={errorTitle(undoing.error)}>{errorWords(undoing.error)}</Banner>}
       {error && <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>}
       {parts?.length === 0 && (
         <p className={styles.nothing}>No words were changed, only where things are or how they look.</p>

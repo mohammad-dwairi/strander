@@ -27,6 +27,10 @@
   color: var(--code-field);
 }
 
+.plain {
+  color: var(--code-text);
+}
+
 .comment {
   color: var(--code-comment);
   font-style: italic;

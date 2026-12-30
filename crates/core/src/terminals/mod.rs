@@ -54,6 +54,8 @@ pub enum TerminalError {
     NotFound,
     #[error("There are {MOST} terminals open, which is the most.")]
     TooMany,
+    #[error("The folder of the codebase is not there.")]
+    FolderMissing,
     #[error("The terminal failed: {0}")]
     System(String),
 }
@@ -102,7 +104,7 @@ impl Terminals {
     ///
     /// # Errors
     ///
-    /// Fails when there are too many, and when the system starts no shell.
+    /// Fails when there are too many, when the folder is not there, and when the system starts no shell.
     pub async fn open(
         self: &Arc<Self>,
         id: Id,
@@ -122,8 +124,10 @@ impl Terminals {
             if open.len() >= MOST {
                 return Err(TerminalError::TooMany);
             }
-            // A codebase can be on a disk that is not connected.
-            let folder = folder.filter(|folder| folder.is_dir());
+            // A codebase can be on a disk that is not connected. In another folder, a command would do something else than it says.
+            if folder.as_ref().is_some_and(|folder| !folder.is_dir()) {
+                return Err(TerminalError::FolderMissing);
+            }
             let starts_in = folder.as_ref().unwrap_or(&terminals.folder);
             let shell = Shell::start(starts_in, terminals.has_locale, size, line)?;
             let folder = (folder.as_deref().and_then(Path::file_name))

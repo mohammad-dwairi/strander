@@ -6,6 +6,7 @@ import { drawSelection, EditorView, highlightSpecialChars, lineNumbers } from '@
 import { findPanel } from '../find'
 import { languageOf } from '../languages'
 import { colours } from './colours'
+import { nameColours } from './name-colours'
 import { look, SELECTING } from './theme'
 
 /** The nonce that the page's content policy gives to the styles that are added while the app runs. */
@@ -26,6 +27,7 @@ export const shownCode = (name: string) => {
     highlightSelectionMatches(),
     search({ top: true, createPanel: findPanel }),
     syntaxHighlighting(colours),
+    nameColours,
     look,
     language.of([])
   ]

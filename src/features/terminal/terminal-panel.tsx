@@ -27,7 +27,7 @@ interface TerminalPanelProps {
 
 /** The terminals at the bottom of the window, each under a tab. */
 export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
-  const { list, byUse, currentId, error } = useTerminals(terminals)
+  const { list, byUse, currentId, failure } = useTerminals(terminals)
   const [asked, setAsked] = useState<TerminalWithProgram>()
   const [renamedId, setRenamedId] = useState<string>()
   const current = list.find(({ id }) => id === currentId)
@@ -158,9 +158,11 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
         </div>
         <IconButton icon="minus" label="Hide terminal" keysOf="showTerminal" onPress={terminals.hide} />
       </header>
-      {error && (
+      {failure && (
         <div className={styles.problem}>
-          <Banner onRetry={terminals.open}>{errorWords(error)}</Banner>
+          <Banner title={failure.hasOpened ? undefined : 'The terminal did not open'} onRetry={terminals.open}>
+            {errorWords(failure.error)}
+          </Banner>
         </div>
       )}
       {current && <TerminalScreen key={current.id} screen={current.screen} />}

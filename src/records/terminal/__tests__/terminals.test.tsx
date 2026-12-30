@@ -325,7 +325,9 @@ describe('the terminals', () => {
 
     terminals.show()
 
-    expect((await screen.findByRole('alert')).textContent).toContain('There are 20 terminals open')
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /The terminal did not open.*There are 20 terminals open/
+    )
     expect(terminals.state().list).toEqual([])
   })
 })

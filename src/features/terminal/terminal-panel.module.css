@@ -158,11 +158,6 @@
   clip-path: inset(50%);
 }
 
-.close svg {
-  width: 13px;
-  height: 13px;
-}
-
 .close[data-hovered] {
   background-color: var(--bg-frame-hover);
   color: var(--text-strong);

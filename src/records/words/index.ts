@@ -1,4 +1,4 @@
-export { errorWords } from './error-words'
+export { errorTitle, errorWords } from './error-words'
 export {
   agoWords,
   dayAndMonth,

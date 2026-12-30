@@ -109,8 +109,8 @@
   top: 0.3em;
   left: -1.7333em;
   box-sizing: border-box;
-  width: 1.0667em;
-  height: 1.0667em;
+  width: var(--task-size, 1.0667em);
+  height: var(--task-size, 1.0667em);
   border-radius: 0.2em;
   box-shadow: inset 0 0 0 1px var(--line-field);
 }

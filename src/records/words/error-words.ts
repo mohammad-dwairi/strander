@@ -163,7 +163,7 @@ const reasons: Record<string, string> = {
     'The file with your workspaces is damaged or missing, so Strander left it untouched. Restore the folder io.dwairi.strander from a backup, then try again.',
   'change.not-found': 'What was changed there is gone, so it cannot be undone any more.',
   'change.undone': 'This was undone already.',
-  'change.changed-since': 'This was changed again since, so undoing it would lose something newer. Change it by hand.',
+  'change.changed-since': 'Undoing this would lose something newer. Change it by hand.',
   'change.stays': 'This cannot be undone here. Change it by hand.',
   'agents.damaged':
     'What you allowed could not be read or saved, so nothing was changed. Make sure that there is space on the disk. If the file agents.json in the folder io.dwairi.strander is damaged, remove it, then try again.',
@@ -171,6 +171,13 @@ const reasons: Record<string, string> = {
     'Strander could not open its connection for apps. Quit Strander, open it again, then try once more.',
   'arguments.invalid': 'Strander did not accept what you wrote. Check each field and try again.'
 }
+
+const titles: Record<string, string> = {
+  'change.changed-since': 'It was changed again since'
+}
+
+/** What a failure is, for those that have more to say than what the person can do. */
+export const errorTitle = ({ code }: CommandError): string | undefined => titles[code]
 
 /** What a person can do about a failure. */
 export const errorWords = ({ code, details }: CommandError) => {
