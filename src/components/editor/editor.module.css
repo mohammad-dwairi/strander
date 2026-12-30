@@ -415,6 +415,11 @@
   box-shadow: var(--shadow-raised);
 }
 
+.atLine {
+  position: fixed;
+  z-index: 10;
+}
+
 .kinds {
   box-sizing: border-box;
   width: 232px;

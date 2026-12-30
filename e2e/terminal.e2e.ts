@@ -199,6 +199,8 @@ describe('the terminal in the built app', () => {
     await showsSoon('still here')
     await panel().$('button=Server').click()
     await showsSoon('went on')
+    // Its cross is there under the pointer alone.
+    await panel().$('button=Local').moveTo()
     await panel().$("button[aria-label='Close Local']").click()
     await browser.waitUntil(async () => (await names()).length === 1)
   })

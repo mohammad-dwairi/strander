@@ -11,6 +11,8 @@ lerna-debug.log*
 /target/
 
 node_modules
+# What tsc -b remembers
+*.tsbuildinfo
 dist
 dist-ssr
 *.local

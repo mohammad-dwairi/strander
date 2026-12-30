@@ -114,6 +114,7 @@
 }
 
 .lost {
+  color: var(--text-muted);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -295,7 +295,7 @@ describe('the terminals', () => {
   })
 
   it('should put the terminals without room into a menu that counts them, the one used last beside the open one', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(344)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       return new DOMRect(0, 0, this.dataset.tab ? 100 : 28, 28)
     })

@@ -63,11 +63,13 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
   if (!lost && !end.error) {
     return null
   }
+  const isSeveral = lost && lost.running.length + lost.unsaved.length + lost.comments.length > 1
   return (
     <Dialog
       isAlert
       kind="danger"
       title="Close this window?"
+      about={isSeveral ? 'These end with it. What you saved stays.' : undefined}
       action="Close window"
       isPending={end.isPending}
       problem={end.error ? errorWords(end.error) : undefined}
