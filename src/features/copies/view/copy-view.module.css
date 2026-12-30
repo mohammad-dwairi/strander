@@ -180,6 +180,7 @@
   --heading-font: var(--font-display);
   --heading-size: 21px;
   --subheading-size: 18px;
+  --heading-weight: 700;
 
   box-sizing: border-box;
   max-width: 760px;
@@ -203,7 +204,7 @@
 }
 
 .heading {
-  margin: 0 0 24px;
+  margin: 0 0 16px;
   color: var(--text-strong);
   font-family: var(--font-display);
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- the name of a document on its sheet */
@@ -237,6 +238,25 @@
 
 .sheet [data-copied]:has(div[data-kind='page']) .height {
   display: flex;
+}
+
+.sheet :is(h2, h3) {
+  margin-bottom: 0.8em;
+}
+
+.sheet th {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* On paper a line is enough, and no color of a state is chosen by whoever gets it. */
+.sheet [data-copied] > section {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.sheet [data-copied] [data-meaning] {
+  color: var(--text-muted);
 }
 
 /* What is a control here is a word there. */

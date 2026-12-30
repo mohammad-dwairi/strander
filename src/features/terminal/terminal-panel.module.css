@@ -58,6 +58,11 @@
   color: var(--text-strong);
 }
 
+/* Room for the cross of the one under the pointer. */
+.tabs[data-measuring] {
+  padding-right: 24px;
+}
+
 /* It has no room. All are there while the row is measured, without the button that some go into. */
 .tabs:not([data-measuring]) .tab[data-hidden],
 .tabs[data-measuring] .more {
@@ -142,25 +147,15 @@
   color: var(--text-muted);
 }
 
-/* Only the open one and the one under the pointer have it in sight, over the end of the name. The keys reach all. */
-.tab[data-open] .name:not(:last-child) {
+/* Only the open one and the one under the pointer have it in sight, after the name. The keys reach all. */
+.tab:is([data-open], :hover, :has(.close[data-focus-visible])) .name:not(:last-child) {
   padding-right: 4px;
 }
 
-.tab:not([data-open]) .close {
+.tab:not([data-open], :hover) .close:not([data-focus-visible]) {
   position: absolute;
   right: 0;
   clip-path: inset(50%);
-}
-
-.tab:not([data-open]):hover .close,
-.tab:not([data-open]) .close[data-focus-visible] {
-  clip-path: none;
-}
-
-.tab:not([data-open]):hover .name:not(:last-child),
-.tab:not([data-open]):has(.close[data-focus-visible]) .name {
-  mask-image: linear-gradient(to left, transparent 24px, var(--text-strong) 40px);
 }
 
 .close svg {

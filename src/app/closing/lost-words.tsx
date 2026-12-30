@@ -12,7 +12,7 @@ interface LostWordsProps {
 /** From this many of a kind on, they are in a list. */
 const LIST = 3
 
-/** Says what ends with the window: in one sentence when it is one thing, and by its kind otherwise. */
+/** Says what ends with the window: in one sentence when it is one thing, and by its kind under a sentence of the dialog otherwise. */
 export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, comments } }) => {
   const kinds = [running, unsaved, comments]
   if (kinds.flat().length === 1) {
@@ -34,7 +34,6 @@ export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, commen
   const common = { isList: lists > 0, isShort: lists > 1, listFrom: LIST }
   return (
     <div className={styles.lost}>
-      <p>These end with it. What you saved stays.</p>
       <LostGroup
         {...common}
         icon={<Icon name="terminal" />}
