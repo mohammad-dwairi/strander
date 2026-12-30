@@ -163,16 +163,13 @@ fn should_read_a_worktree_only_while_the_person_allows_it() {
 #[cfg(unix)]
 #[test]
 fn should_give_what_a_hook_says_to_the_person_and_not_to_the_log() {
-    use std::os::unix::fs::PermissionsExt;
-
     let disk = tempfile::tempdir().unwrap();
     let folder = disk.path().canonicalize().unwrap();
     git(&folder, &["init"]);
     set_up(&folder);
     let hook = folder.join(".git/hooks/pre-commit");
     fs::create_dir_all(hook.parent().unwrap()).unwrap();
-    fs::write(&hook, "#!/bin/sh\necho hidden_reason\nexit 1\n").unwrap();
-    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    crate::support::put_program(&hook, "#!/bin/sh\necho hidden_reason\nexit 1\n");
     fs::write(folder.join("main.rs"), "").unwrap();
     let data = tempfile::tempdir().unwrap();
     let (_app, window) = app_with(data.path(), &folder);

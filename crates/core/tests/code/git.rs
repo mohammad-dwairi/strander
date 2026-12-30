@@ -1,7 +1,6 @@
 //! Git in a codebase, with the Git of this machine and repositories of its own.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -11,6 +10,8 @@ use strander_core::code::git::{
     BranchName, ChangeKind, Commits, GitError, LabelKind, Message, PullKind, Repository,
 };
 use strander_core::foundation::values::{CommitId, Way};
+
+use crate::program::put_program;
 
 /// A folder with repositories, which nothing else than a test changes.
 struct Disk(tempfile::TempDir);
@@ -78,8 +79,7 @@ fn git(folder: &Path, args: &[&str]) -> String {
 /// Puts a program in place of a hook, or anywhere else.
 fn script(path: &Path, lines: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, format!("#!/bin/sh\n{lines}\n")).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    put_program(path, &format!("#!/bin/sh\n{lines}\n"));
 }
 
 fn at(folder: &Path) -> Repository {
