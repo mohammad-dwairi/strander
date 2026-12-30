@@ -6,10 +6,11 @@ import styles from './window-picture.module.css'
 
 export interface WindowPictureProps {
   readonly name: string
+  readonly initials: string | null
 }
 
-/** The window of a new workspace, in front of that of Home, with the strands of the projects that it will have. */
-export const WindowPicture: FC<WindowPictureProps> = ({ name }) => (
+/** The window of a workspace, in front of that of Home, with the strands of the projects in it. */
+export const WindowPicture: FC<WindowPictureProps> = ({ name, initials }) => (
   <>
     <div className={styles.home}>
       <Icon name="home" />
@@ -22,7 +23,7 @@ export const WindowPicture: FC<WindowPictureProps> = ({ name }) => (
       </div>
       <div className={styles.page}>
         <div className={styles.name}>
-          <Mark name={name} size={24} />
+          <Mark name={name} initials={initials} size={24} />
           <span>{name || 'Your workspace'}</span>
         </div>
         <svg viewBox="0 0 336 70" className={styles.strands}>

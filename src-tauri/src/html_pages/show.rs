@@ -72,7 +72,7 @@ mod tests {
         let records = Records::new(folder.path());
         let workspace = Id::new();
         records
-            .create_workspace(workspace, from_value(json!("Acme")).unwrap())
+            .create_workspace(workspace, from_value(json!("Acme")).unwrap(), None)
             .await
             .unwrap();
         let [made, document] = [Id::new(), Id::new()];

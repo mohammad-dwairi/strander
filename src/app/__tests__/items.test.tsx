@@ -41,6 +41,7 @@ const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }
@@ -141,7 +142,7 @@ beforeEach(() => {
         timesClosed += 1
         return null
       case 'list_workspaces':
-        return [acme, { ...acme, id: STUDIO, name: 'Studio', isPersonal: false }]
+        return [acme, { ...acme, id: STUDIO, name: 'Studio', initials: null, isPersonal: false }]
       case 'list_projects':
         return [checkout, teach]
       case 'read_last_saved':

@@ -23,6 +23,7 @@ const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
   revision: 1,
   name: 'Acme',
+  initials: null,
   isPersonal: false,
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'
@@ -32,6 +33,7 @@ const personal: Workspace = {
   ...acme,
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea2',
   name: 'Personal',
+  initials: null,
   isPersonal: true
 }
 
@@ -176,11 +178,12 @@ beforeEach(() => {
         return workspace
       }
       case 'change_workspace': {
-        const { name, ...change } = args as WorkspaceChange
+        const { name, initials, ...change } = args as WorkspaceChange
         const workspace = at(workspaces, 'workspace', change)
         const changed = {
           ...workspace,
           name,
+          initials,
           revision: workspace.revision + 1
         }
         workspaces = workspaces.map((other) => (other === workspace ? changed : other))
@@ -604,7 +607,7 @@ describe('the workspaces', () => {
     await waitFor(() => expect(opened).toHaveLength(1))
 
     fireEvent.contextMenu(card)
-    await user.click(screen.getByRole('menuitem', { name: 'Rename…' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Settings…' }))
     await user.clear(field('Name'))
     await user.type(field('Name'), 'Acme Labs{Enter}')
     await waitFor(async () => (await workspacesAtHome()).getByRole('button', { name: /^Acme Labs/ }))
@@ -737,10 +740,14 @@ describe('a workspace', () => {
   it('should be renamed, also after a change from elsewhere, which is told first', async () => {
     await show()
     await enter('Acme')
-    await pickSetting('Rename workspace…')
+    await pickSetting('Workspace settings…')
     workspaces = [personal, { ...acme, revision: 4 }]
     await user.clear(field('Name'))
-    await user.type(field('Name'), 'Acme Labs{Enter}')
+    await user.type(field('Name'), 'Acme Labs')
+    // The letters follow the name until the person types some.
+    expect(field('Badge')).toHaveProperty('value', 'AL')
+    await user.clear(field('Badge'))
+    await user.type(field('Badge'), 'Lx{Enter}')
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('changed after you opened it')
 
@@ -748,6 +755,12 @@ describe('a workspace', () => {
 
     await mainAgain()
     await waitFor(() => expect(title()).toBe('Acme Labs'))
+    expect(workspaces[1].initials).toBe('Lx')
+
+    await pickSetting('Workspace settings…')
+    await user.clear(field('Badge'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(workspaces[1].initials).toBeNull())
   })
 
   it('should say why its projects cannot be read, create none meanwhile, and try again', async () => {

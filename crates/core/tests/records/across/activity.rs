@@ -24,7 +24,7 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     let folder = tempfile::tempdir().unwrap();
     let person = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    (person.create_workspace(id(WORKSPACE), name).await).unwrap();
+    (person.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (person
         .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
@@ -459,7 +459,7 @@ async fn should_keep_the_activity_of_a_workspace_to_itself() {
     let (_folder, person, app) = records().await;
     change(&app, 1, goals("Ask once", "headings")).await;
     let name = Line::parse("Private").unwrap();
-    (person.create_workspace(id(0xa2), name).await).unwrap();
+    (person.create_workspace(id(0xa2), name, None).await).unwrap();
     let one = activity(&person).await[0].id;
 
     let other = person.list_activity(id(0xa2), None, 100).await;
@@ -535,7 +535,10 @@ async fn should_find_only_what_is_in_the_workspace_or_the_project_that_is_looked
     );
     of_workspace.await.unwrap();
     let other = Line::parse("Other").unwrap();
-    person.create_workspace(id(0xa2), other).await.unwrap();
+    person
+        .create_workspace(id(0xa2), other, None)
+        .await
+        .unwrap();
     let elsewhere = person.create_item(id(0xa2), None, id(3), None, own("Price", ""));
     elsewhere.await.unwrap();
     let find = async |project: Option<Id>, text: &str, most: usize| {
@@ -582,7 +585,10 @@ async fn should_look_up_what_a_link_names_in_its_own_workspace_alone() {
     let made = person.create_item(id(WORKSPACE), project, id(4), None, details);
     made.await.unwrap();
     let other = Line::parse("Other").unwrap();
-    person.create_workspace(id(0xa2), other).await.unwrap();
+    person
+        .create_workspace(id(0xa2), other, None)
+        .await
+        .unwrap();
     let look_up = async |workspace: usize, one: Id| {
         let found = person.look_up(id(workspace), one).await.unwrap();
         to_value(found.map(|found| (found.what, found.title, found.project_id))).unwrap()

@@ -25,6 +25,7 @@ const acme = {
   id: id(1),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }

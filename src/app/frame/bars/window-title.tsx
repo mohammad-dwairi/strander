@@ -34,7 +34,7 @@ export const WindowTitle: FC = () => {
         onBack={places.back && (() => ways.step(-1))}
         onForward={places.forward && (() => ways.step(1))}
         onArrangePage={() => state.setArranging(true)}
-        onRenameWorkspace={() => ways.renameWorkspace(workspace.id)}
+        onWorkspaceSettings={() => ways.openWorkspaceSettings(workspace.id)}
         onSearch={() => ways.search('all')}
         onShowAll={() => ways.showAll('project')}
         onProjectSettings={() => asks.setDialog('project-settings')}

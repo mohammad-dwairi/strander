@@ -16,9 +16,13 @@ fn should_create_rename_and_list_a_workspace() {
     assert_eq!(created["revision"], 1);
     assert_eq!(created["name"], "Acme");
 
-    let change = json!({"id": ID, "revision": 1, "name": "Acme Labs"});
+    let change = json!({"id": ID, "revision": 1, "name": "Acme Labs", "initials": "AL"});
     let changed = call("change_workspace", change.clone()).unwrap();
     assert_eq!(changed["revision"], 2);
+    assert_eq!(
+        (&created["initials"], &changed["initials"]),
+        (&Value::Null, &json!("AL"))
+    );
     // Personal is there without anybody creating it, before all others.
     let all = call("list_workspaces", json!({})).unwrap();
     assert_eq!(all[0]["isPersonal"], true);
@@ -40,6 +44,11 @@ fn should_create_rename_and_list_a_workspace() {
     );
     assert_eq!(
         call("create_workspace", json!({"id": ID, "name": ""})).unwrap_err()["code"],
+        "arguments.invalid"
+    );
+    let three = json!({"id": ID, "name": "Acme", "initials": "ABC"});
+    assert_eq!(
+        call("create_workspace", three).unwrap_err()["code"],
         "arguments.invalid"
     );
 }

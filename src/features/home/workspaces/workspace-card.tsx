@@ -3,7 +3,7 @@ import { Button } from 'react-aria-components'
 
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
-import { Mark } from '@records/project'
+import { WorkspaceMark } from '@records/workspace'
 import cards from '../cards/cards.module.css'
 import { LastProjects } from './last-projects'
 import { useWaiting } from './use-waiting'
@@ -23,7 +23,7 @@ export const WorkspaceCard: FC<WorkspaceCardProps> = ({ workspace, now, recentFi
   return (
     <Button className={`${cards.press} ${own.card}`} onPress={onEnter}>
       <span className={own.named}>
-        <Mark name={workspace.name} size={32} />
+        <WorkspaceMark workspace={workspace} size={32} />
         <span className={own.words}>
           <span className={own.name}>{workspace.name}</span>
           <span data-tone={waiting?.tone} className={cards.about}>

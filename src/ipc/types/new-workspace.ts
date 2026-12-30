@@ -3,4 +3,4 @@
 /**
  * A workspace to create. The page makes the id and keeps it for "Try again", so one intent makes one workspace.
  */
-export type NewWorkspace = { id: string, name: string, };
+export type NewWorkspace = { id: string, name: string, initials: string | null, };

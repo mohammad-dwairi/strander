@@ -20,12 +20,17 @@ impl Records {
     /// # Errors
     ///
     /// Fails when there are [`MOST_WORKSPACES`](super::MOST_WORKSPACES) beside Personal already, and when the records cannot be read or written.
-    pub async fn create_workspace(&self, id: Id, name: Line<80>) -> Result<Workspace, RecordError> {
-        self.on_disk(move |store| store.create_workspace(id, name))
+    pub async fn create_workspace(
+        &self,
+        id: Id,
+        name: Line<80>,
+        initials: Option<Line<2>>,
+    ) -> Result<Workspace, RecordError> {
+        self.on_disk(move |store| store.create_workspace(id, name, initials))
             .await
     }
 
-    /// Gives the workspace `id` another name, when it still is at `revision`.
+    /// Gives the workspace `id` this name and these letters of its badge, when it still is at `revision`.
     ///
     /// # Errors
     ///
@@ -35,8 +40,9 @@ impl Records {
         id: Id,
         revision: u32,
         name: Line<80>,
+        initials: Option<Line<2>>,
     ) -> Result<Workspace, RecordError> {
-        self.on_disk(move |store| store.change_workspace(id, revision, name))
+        self.on_disk(move |store| store.change_workspace(id, revision, name, initials))
             .await
     }
 

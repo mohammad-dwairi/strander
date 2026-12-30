@@ -45,7 +45,10 @@ fn choices(choices: Value) -> Vec<TicketProperty> {
 async fn records(uses_sprints: bool) -> (tempfile::TempDir, Records, Tracker) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
-    (records.create_workspace(id(WORKSPACE), line("Acme")).await).unwrap();
+    (records
+        .create_workspace(id(WORKSPACE), line("Acme"), None)
+        .await)
+        .unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
     project.await.unwrap();
@@ -140,7 +143,7 @@ async fn should_keep_the_trackers_of_a_project_from_every_other() {
     create(&records, 1, "task", json!([])).await;
     let (other_workspace, other_project) = (id(0xa2), id(0xb2));
     (records
-        .create_workspace(other_workspace, line("Mine"))
+        .create_workspace(other_workspace, line("Mine"), None)
         .await)
         .unwrap();
     for (workspace, project) in [(id(WORKSPACE), other_project), (other_workspace, id(0xb3))] {

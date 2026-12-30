@@ -31,13 +31,14 @@ const workspace = {
   id: id('ea1'),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }
 
 const acme = {
   ...workspace,
-  ...{ id: id('ea9'), name: 'Acme', isPersonal: false }
+  ...{ id: id('ea9'), name: 'Acme', initials: null, isPersonal: false }
 }
 
 const project = {

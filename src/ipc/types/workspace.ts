@@ -10,6 +10,10 @@ export type Workspace = { id: string,
  */
 revision: number, name: string, 
 /**
+ * The letters of its badge that the person chose, or an emoji. Without them they come from its name.
+ */
+initials: string | null, 
+/**
  * Whether it is Personal. It keeps its name, and scratches and reminders are in it alone.
  */
 isPersonal: boolean, createdAt: string, updatedAt: string, };

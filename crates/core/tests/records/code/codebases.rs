@@ -19,7 +19,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    (records.create_workspace(id(WORKSPACE), name).await).unwrap();
+    (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     for project in [PROJECT, OTHER] {
         let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
         (records

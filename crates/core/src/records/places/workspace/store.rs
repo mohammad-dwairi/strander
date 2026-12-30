@@ -34,6 +34,7 @@ impl Store {
         &self,
         id: Id,
         name: Line<80>,
+        initials: Option<Line<2>>,
     ) -> Result<Workspace, RecordError> {
         self.write(|transaction| {
             if let Some(workspace) = find(transaction, id)? {
@@ -52,6 +53,7 @@ impl Store {
                 id,
                 revision: 1,
                 name,
+                initials,
                 is_personal: false,
                 created_at: now,
                 updated_at: now,
@@ -71,6 +73,7 @@ impl Store {
         id: Id,
         revision: u32,
         name: Line<80>,
+        initials: Option<Line<2>>,
     ) -> Result<Workspace, RecordError> {
         self.write(|transaction| {
             let before = find(transaction, id)?.ok_or(RecordError::WorkspaceNotFound)?;
@@ -84,12 +87,13 @@ impl Store {
             let after = Workspace {
                 revision: revision + 1,
                 name,
+                initials,
                 updated_at: now,
                 ..before.clone()
             };
             transaction.execute(
-                "UPDATE workspaces SET revision = ?2, name = ?3, updated_at = ?4 WHERE id = ?1",
-                params![id, after.revision, after.name, Moment(now)],
+                "UPDATE workspaces SET revision = ?2, name = ?3, initials = ?4, updated_at = ?5 WHERE id = ?1",
+                params![id, after.revision, after.name, after.initials, Moment(now)],
             )?;
             let operation = Operation::begin(transaction, id, None, now)?;
             operation.changed(Record::Workspace, id, &before, &after)?;
@@ -141,6 +145,7 @@ pub(in crate::records) fn begin_personal(transaction: &Transaction<'_>) -> Resul
         id: Id::new(),
         revision: 1,
         name: Line::parse("Personal").expect("it breaks no rule"),
+        initials: None,
         is_personal: true,
         created_at: now,
         updated_at: now,
@@ -176,12 +181,13 @@ fn find(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<Option<Worksp
 
 fn insert(transaction: &Transaction<'_>, workspace: &Workspace) -> rusqlite::Result<()> {
     transaction.execute(
-        "INSERT INTO workspaces (id, revision, name, created_at, updated_at, is_personal)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO workspaces (id, revision, name, initials, created_at, updated_at, is_personal)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             workspace.id,
             workspace.revision,
             workspace.name,
+            workspace.initials,
             Moment(workspace.created_at),
             Moment(workspace.updated_at),
             workspace.is_personal
@@ -196,6 +202,7 @@ fn workspace_of(row: &Row<'_>) -> rusqlite::Result<Workspace> {
         id: row.get("id")?,
         revision: row.get("revision")?,
         name: row.get("name")?,
+        initials: row.get("initials")?,
         is_personal: row.get("is_personal")?,
         created_at,
         updated_at,

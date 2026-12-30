@@ -5,7 +5,7 @@ import type { SearchKind } from '@features/search'
 import type { Folder } from '@ipc/types/folder'
 
 export type OpenDialog =
-  | 'rename-workspace'
+  | 'workspace-settings'
   | 'new-workspace'
   | 'new-reminder'
   | 'new-project'
@@ -42,7 +42,7 @@ export const useAsks = () => {
   const [asked, setAsked] = useState<Elsewhere>()
   /** The workspace that waits for the person to say in which window it opens, and the one that gets another name. */
   const [enteredId, setEnteredId] = useState<string>()
-  const [renamedId, setRenamedId] = useState<string>()
+  const [settingsOf, setSettingsOf] = useState<string>()
   /** The document of which a copy for others is made. */
   const [copiedId, setCopiedId] = useState<string>()
   /** Where the page of an item was pressed with the right button. */
@@ -69,8 +69,8 @@ export const useAsks = () => {
     setAsked,
     enteredId,
     setEnteredId,
-    renamedId,
-    setRenamedId,
+    settingsOf,
+    setSettingsOf,
     copiedId,
     setCopiedId,
     menuAt,

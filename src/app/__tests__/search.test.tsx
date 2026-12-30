@@ -19,6 +19,7 @@ const workspace = {
   id: id('ea1'),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }
@@ -238,7 +239,7 @@ describe('the search in everything', () => {
   })
 
   it('should lead to another workspace by its name, in this window or in a new one', async () => {
-    workspaces = [workspace, { ...workspace, id: id('ea5'), name: 'Acme Labs', isPersonal: false }]
+    workspaces = [workspace, { ...workspace, id: id('ea5'), name: 'Acme Labs', initials: null, isPersonal: false }]
     await start()
     await user.keyboard(twice)
     expect(textsOf(await group('Workspaces'))).toEqual(['ALAcme Labs⌃2'])

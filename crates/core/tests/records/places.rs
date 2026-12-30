@@ -24,11 +24,15 @@ fn details(name: &str) -> ProjectDetails {
         .expect("the details are valid")
 }
 
+fn letters() -> Line<2> {
+    Line::parse("Lx").expect("they are two")
+}
+
 /// Records with one workspace, which has no project.
 async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().expect("a temporary folder");
     let records = Records::new(folder.path());
-    let created = records.create_workspace(acme(), line("Acme")).await;
+    let created = records.create_workspace(acme(), line("Acme"), None).await;
     created.expect("it is created");
     (folder, records)
 }
@@ -52,7 +56,7 @@ async fn should_have_personal_alone_at_first() {
     assert_eq!(workspaces.len(), 1);
     assert!(workspaces[0].is_personal && workspaces[0].name == line("Personal"));
     let id = workspaces[0].id;
-    let renamed = records.change_workspace(id, 1, line("Mine")).await;
+    let renamed = records.change_workspace(id, 1, line("Mine"), None).await;
     assert_eq!(renamed, Err(RecordError::PersonalStays));
     assert_eq!(records.list_projects(id).await, Ok(vec![]));
     assert_eq!(records.list_workspaces().await, Ok(workspaces));
@@ -62,14 +66,23 @@ async fn should_have_personal_alone_at_first() {
 async fn should_create_a_workspace_once_and_rename_it_only_at_its_revision() {
     let (_folder, records) = records().await;
 
-    let again = records.create_workspace(acme(), line("Another")).await;
-    let renamed = records.change_workspace(acme(), 1, line("Acme Labs")).await;
-    let late = records.change_workspace(acme(), 1, line("Too late")).await;
-    let missing = records.change_workspace(id(1), 1, line("Nothing")).await;
+    let again = records
+        .create_workspace(acme(), line("Another"), None)
+        .await;
+    let renamed = records
+        .change_workspace(acme(), 1, line("Acme Labs"), Some(letters()))
+        .await;
+    let late = records
+        .change_workspace(acme(), 1, line("Too late"), None)
+        .await;
+    let missing = records
+        .change_workspace(id(1), 1, line("Nothing"), None)
+        .await;
 
     assert_eq!(again.expect("it is there").name, line("Acme"));
     let renamed = renamed.expect("it is renamed");
     assert_eq!((renamed.revision, &renamed.name), (2, &line("Acme Labs")));
+    assert_eq!(renamed.initials, Some(letters()));
     assert_eq!(late, Err(RecordError::WorkspaceChanged));
     assert_eq!(missing, Err(RecordError::WorkspaceNotFound));
     let workspaces = records.list_workspaces().await.unwrap();
@@ -80,11 +93,13 @@ async fn should_create_a_workspace_once_and_rename_it_only_at_its_revision() {
 async fn should_refuse_one_workspace_too_many() {
     let (_folder, records) = records().await;
     for number in 1..MOST_WORKSPACES {
-        let created = records.create_workspace(id(number), line("One more")).await;
+        let created = records
+            .create_workspace(id(number), line("One more"), None)
+            .await;
         created.expect("it is created");
     }
 
-    let result = records.create_workspace(id(999), line("Last")).await;
+    let result = records.create_workspace(id(999), line("Last"), None).await;
 
     assert_eq!(result, Err(RecordError::TooManyWorkspaces));
 }
@@ -93,7 +108,10 @@ async fn should_refuse_one_workspace_too_many() {
 async fn should_keep_the_projects_of_one_workspace_from_another() {
     let (_folder, records) = records().await;
     let home = id(0xb0);
-    records.create_workspace(home, line("Home")).await.unwrap();
+    records
+        .create_workspace(home, line("Home"), None)
+        .await
+        .unwrap();
     let project = id(1);
     let created = records.create_project(acme(), project, details("Checkout speed"), Colour::Blue);
     created.await.expect("it is created");
@@ -235,7 +253,7 @@ async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that
     fs::write(&path, &text).unwrap();
     let records = Records::new(folder.path());
 
-    let result = records.create_workspace(acme(), line("Acme")).await;
+    let result = records.create_workspace(acme(), line("Acme"), None).await;
 
     assert!(matches!(result, Err(RecordError::Damaged(_))), "{result:?}");
     assert_eq!(fs::read_to_string(&path).unwrap(), text);

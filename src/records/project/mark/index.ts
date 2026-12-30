@@ -1,1 +1,1 @@
-export { Mark } from './mark'
+export { Mark, type MarkProps } from './mark'
