@@ -13,6 +13,7 @@ import { clipboardText, paste } from './clipboard'
 import { focus } from './focus'
 import { hints } from './hints'
 import { actionKeys, keys, plainKeymap } from './keys'
+import { linesOfStep } from './lines-of-step'
 import { marked } from './marked'
 import { presses } from './presses'
 import { markdownRules } from './rules'
@@ -48,6 +49,7 @@ export const pluginsFor = ({ level, hasScreens, hasLive, keepsLines, placeholder
   focus,
   marked,
   boxLooks,
+  ...(hasLive ? [linesOfStep] : []),
   wholeTables,
   hints(placeholder),
   presses
