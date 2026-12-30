@@ -28,6 +28,8 @@ pub struct Agent {
     /// What it says that it does or did, in its own words.
     #[ts(type = "string | null")]
     pub summary: Option<Text<500>>,
+    /// What the person answered last, until it goes on.
+    pub answered: Option<Answered>,
     /// Whether it is still connected.
     pub is_here: bool,
 }
@@ -56,6 +58,16 @@ pub struct Question {
     /// The answers to choose from. There can be none, and the person can always write another one.
     #[ts(type = "string[]")]
     pub choices: Vec<Line<200>>,
+}
+
+/// A question that the person answered, with what they said.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct Answered {
+    #[ts(type = "string")]
+    pub question: Text<1000>,
+    #[ts(type = "string")]
+    pub answer: Line<2000>,
 }
 
 /// What the person answers.
@@ -100,6 +112,7 @@ impl Session {
                 at: OffsetDateTime::now_utc(),
                 about: None,
                 summary: None,
+                answered: None,
                 is_here: true,
             },
             connection,
@@ -112,6 +125,7 @@ impl Session {
     pub(crate) fn note_call(&mut self) {
         self.is_shown = true;
         self.agent.at = OffsetDateTime::now_utc();
+        self.agent.answered = None;
         if self.agent.status == AgentStatus::Finished {
             self.agent.status = AgentStatus::Working;
             self.agent.summary = None;
@@ -154,9 +168,16 @@ impl Session {
 
     /// Takes the answer of the person, when it is to the question that is open.
     pub(crate) fn answer(&mut self, answer: &Answer) -> bool {
-        if self.answer_to(answer.question_id) != AnswerState::Open {
+        let AgentStatus::Asking { question } = &self.agent.status else {
+            return false;
+        };
+        if question.id != answer.question_id {
             return false;
         }
+        self.agent.answered = Some(Answered {
+            question: question.text.clone(),
+            answer: answer.text.clone(),
+        });
         self.answered = Some(answer.clone());
         self.agent.status = AgentStatus::Working;
         self.agent.at = OffsetDateTime::now_utc();
@@ -199,6 +220,21 @@ mod tests {
             AnswerState::Answered(Line::parse("Yes").unwrap())
         );
         assert_eq!(session.agent.status, AgentStatus::Working);
+    }
+
+    #[test]
+    fn should_show_the_answer_until_the_app_goes_on() {
+        let (mut session, id) = asking();
+
+        session.answer(&answer(id));
+        let answered = Answered {
+            question: Text::parse("Ship it?").unwrap(),
+            answer: Line::parse("Yes").unwrap(),
+        };
+        assert_eq!(session.agent.answered, Some(answered));
+
+        session.note_call();
+        assert_eq!(session.agent.answered, None);
     }
 
     #[test]

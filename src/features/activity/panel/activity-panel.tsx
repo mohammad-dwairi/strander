@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useState } from 'react'
+import { type FC, useState } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Banner, Dialog, IconButton } from '@components/controls'
@@ -31,8 +31,6 @@ export interface ActivityPanelProps {
   /** The projects of the workspace, whose names are said where it is the activity of all of them. */
   readonly projects?: readonly Project[]
   readonly now: Date
-  /** What stands above the list, such as the apps that are at work. */
-  readonly children?: ReactNode
   readonly onOpen: (activity: Activity) => void
   readonly onShowChange: (activity: Activity) => void
   readonly onHide: () => void
@@ -47,7 +45,6 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
   day: only,
   projects = [],
   now,
-  children,
   onOpen,
   onShowChange,
   onHide,
@@ -78,7 +75,6 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
         <IconButton icon="minus" label="Hide activity" onPress={onHide} />
       </header>
       <div className={styles.content}>
-        {children}
         {only && onAllDays && <OneDay name={dayName(only, today)} onShowAll={onAllDays} />}
         {!only && data?.length === 0 && <p className={styles.nothing}>What you change will be listed here.</p>}
         {error && <Banner onRetry={() => void refetch()}>{errorWords(error)}</Banner>}

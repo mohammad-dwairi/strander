@@ -82,10 +82,6 @@
   line-height: 34px;
 }
 
-.fresh {
-  margin-bottom: -6px;
-}
-
 .hint {
   margin-top: 6px;
   color: var(--text-muted);

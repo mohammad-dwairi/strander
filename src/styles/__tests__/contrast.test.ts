@@ -140,10 +140,8 @@ const pairs: readonly Pair[] = [
   ['running', 3, ['bg-frame', 'bg-raised', 'bg-row-selected']],
   ['agent-working', 4.5, ['bg-frame', 'bg-card']],
   ['agent-working', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
-  ['agent-asking', 4.5, ['agent-asking-ground', 'bg-card']],
-  ['agent-asking', 3, ['bg-panel', 'bg-row-selected', 'bg-row-hover']],
   ['agent-line', 3, ['bg-tab']],
-  ['text-strong', 4.5, ['agent-asking-ground', 'agent-ground']],
+  ['text-strong', 4.5, ['agent-ground']],
   ['text-default', 4.5, ['agent-ground']],
   ['text-muted', 4.5, ['agent-ground']],
   ...['added', 'removed'].flatMap((name): Pair[] => [

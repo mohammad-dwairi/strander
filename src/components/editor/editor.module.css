@@ -574,9 +574,43 @@
   color: var(--text-muted);
 }
 
-/* What an app has just written, as long as it is at work. */
-.marked {
-  padding: 2px 0;
+/* What an app has just written, as long as it is at work. The line stands beside the text, also of one in a list. */
+.text .marked {
+  position: relative;
+}
+
+.text .marked::before {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(-16px - var(--lists) * 22px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--agent-line);
+  content: '';
+}
+
+.wrote {
+  display: inline-block;
+  height: 18px;
+  margin-left: 10px;
+  padding: 0 6px;
   border-radius: 3px;
-  background: var(--agent-ground);
+  background: color-mix(in srgb, var(--agent-line) 15%, transparent);
+  color: var(--agent-working);
+  font-family:
+    Inter,
+    -apple-system,
+    sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 18px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.wrote:first-child {
+  display: table;
+  margin: 0 0 10px;
 }

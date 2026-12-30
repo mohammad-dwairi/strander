@@ -1,3 +1,2 @@
-export { AgentCard } from './agent-card'
-export { AgentPill } from './agent-pill'
+export { AgentCard, type AgentCardProps } from './agent-card'
 export { StateDot } from './state-dot'

@@ -1,58 +1,91 @@
-import type { Node } from 'prosemirror-model'
+import type { Node, ResolvedPos } from 'prosemirror-model'
 import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 
 import { sentencesOf } from '@components/sentences'
 import styles from '../editor.module.css'
+import { isList, nodes } from '../schema'
 
-interface Marked {
-  /** The letters of the sentences that are marked, as `newSentences` gives them. */
+/** Sentences of a text that are marked, such as the ones that an app has just written. */
+export interface Marked {
+  /** The letters of each of them, as `newSentences` gives them. */
   readonly letters: ReadonlySet<string>
+  /** Whose they are, which stands at the heading above them: "Claude Code wrote here". */
+  readonly words: string
+  /** The same with the time. */
+  readonly title: string
+}
+
+interface Shown {
+  readonly marked?: Marked
   readonly shown: DecorationSet
 }
 
-const NONE: ReadonlySet<string> = new Set()
+const markedKey = new PluginKey<Shown>('marked')
 
-const markedKey = new PluginKey<Marked>('marked')
+/** Whether one of the sentences is in a block. */
+const hasOneOf = (block: Node, letters: ReadonlySet<string>) =>
+  block
+    .textBetween(0, block.content.size, '\n', '\n')
+    .split('\n')
+    .some((line) => sentencesOf(line).some((sentence) => letters.has(sentence.letters)))
 
-const draw = (doc: Node, letters: ReadonlySet<string>) => {
-  if (letters.size === 0) {
+const listsAround = (place: ResolvedPos) =>
+  Array.from({ length: place.depth + 1 }, (_, depth) => place.node(depth)).filter(isList).length
+
+const note = ({ words, title }: Marked) => {
+  const shown = document.createElement('span')
+  shown.className = styles.wrote
+  shown.contentEditable = 'false'
+  shown.textContent = words
+  shown.title = title
+  return shown
+}
+
+const draw = (doc: Node, marked?: Marked) => {
+  if (!marked || marked.letters.size === 0) {
     return DecorationSet.empty
   }
   const shown: Decoration[] = []
+  /** Where the note of the part goes, until it is there: at the end of its heading, or before a text without one. */
+  let notedAt: number | undefined = 0
   doc.descendants((node, at) => {
     if (!node.isTextblock) {
       return
     }
-    // Each sign that is no letter counts as one, so that a place in the words is a place in the block.
-    const words = node.textBetween(0, node.content.size, '\n', '\n')
-    for (const { 0: line, index } of words.matchAll(/[^\n]+/g)) {
-      for (const { from, to, letters: own } of sentencesOf(line)) {
-        if (letters.has(own)) {
-          const start = at + 1 + index
-          shown.push(
-            Decoration.inline(start + from, start + to, {
-              class: styles.marked
-            })
-          )
-        }
-      }
+    if (node.type === nodes.heading) {
+      notedAt = at + node.nodeSize - 1
     }
+    if (!hasOneOf(node, marked.letters)) {
+      return
+    }
+    if (notedAt !== undefined) {
+      shown.push(Decoration.widget(notedAt, () => note(marked), { side: 1, ignoreSelection: true, key: marked.title }))
+      notedAt = undefined
+    }
+    shown.push(
+      Decoration.node(at, at + node.nodeSize, {
+        class: styles.marked,
+        'data-marked': '',
+        style: `--lists: ${listsAround(doc.resolve(at))}`
+      })
+    )
   })
   return DecorationSet.create(doc, shown)
 }
 
-/** Marks sentences of a text, such as the ones that an app has just written. It changes nothing of what is said. */
-export const marked: Plugin<Marked> = new Plugin({
+/** Marks sentences of a text. It changes nothing of what is said. */
+export const marked: Plugin<Shown> = new Plugin({
   key: markedKey,
   state: {
-    init: () => ({ letters: NONE, shown: DecorationSet.empty }),
-    apply: (tr, before) => {
-      const letters = (tr.getMeta(markedKey) as ReadonlySet<string> | undefined) ?? before.letters
-      if (letters === before.letters && !tr.docChanged) {
+    init: (): Shown => ({ shown: DecorationSet.empty }),
+    apply: (tr, before): Shown => {
+      const said = tr.getMeta(markedKey) as { readonly marked?: Marked } | undefined
+      if (!said && !tr.docChanged) {
         return before
       }
-      return { letters, shown: draw(tr.doc, letters) }
+      const marked = said ? said.marked : before.marked
+      return { marked, shown: draw(tr.doc, marked) }
     }
   },
   props: {
@@ -61,8 +94,8 @@ export const marked: Plugin<Marked> = new Plugin({
 })
 
 /** Says which sentences are marked from now on. */
-export const mark = (view: EditorView, letters: ReadonlySet<string> = NONE) => {
-  if (markedKey.getState(view.state)?.letters !== letters) {
-    view.dispatch(view.state.tr.setMeta(markedKey, letters))
+export const mark = (view: EditorView, marked?: Marked) => {
+  if (markedKey.getState(view.state)?.marked !== marked) {
+    view.dispatch(view.state.tr.setMeta(markedKey, { marked }))
   }
 }
