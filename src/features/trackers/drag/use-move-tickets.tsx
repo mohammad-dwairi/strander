@@ -1,4 +1,12 @@
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 
 import { type ActionId, actionIn } from '@components/keymap'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
@@ -12,6 +20,8 @@ export interface MoveTicketsOptions {
   readonly targets: readonly Target[]
   /** The target beside another one that the keys lead to at the left and the right, where there is any. */
   readonly beside?: (targetId: string, by: 1 | -1) => string | undefined
+  /** Draws the ticket that is dragged. Without it, its name goes with the pointer. */
+  readonly drawn?: (ticket: TicketSummary) => ReactNode
   readonly onTask: (id: string, task: TicketTask) => void
   readonly onOpen: (id: string) => void
   readonly onOpenTab: (id: string) => void
@@ -22,7 +32,16 @@ export interface MoveTicketsOptions {
 export type TicketHandlers = ReturnType<ReturnType<typeof useMoveTickets>['handlers']>
 
 /** Moves the tickets of a view between its lists: with the pointer, with the keys, and from their menu. */
-export const useMoveTickets = ({ work, targets, beside, onTask, onOpen, onOpenTab, onDelete }: MoveTicketsOptions) => {
+export const useMoveTickets = ({
+  work,
+  targets,
+  beside,
+  drawn,
+  onTask,
+  onOpen,
+  onOpenTab,
+  onDelete
+}: MoveTicketsOptions) => {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number }>()
   const byId = new Map(targets.map((target) => [target.id, target]))
   const change = (id: string, targetId: string, at: number) => {
@@ -38,7 +57,13 @@ export const useMoveTickets = ({ work, targets, beside, onTask, onOpen, onOpenTa
   }
   const drag = useTicketDrag({
     canDrop: (id, targetId, at) => change(id, targetId, at) !== undefined,
-    onDrop: put
+    onDrop: put,
+    drawn:
+      drawn &&
+      ((id) => {
+        const ticket = work.ticket(id)
+        return ticket && drawn(ticket)
+      })
   })
 
   /** The ticket that the keys moved is another element once it stands elsewhere, which takes the focus then. */

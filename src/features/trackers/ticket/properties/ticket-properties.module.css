@@ -1,14 +1,20 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
 .row {
   display: flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 30px;
 }
 
 .name {
   flex: none;
-  width: 76px;
-  padding-left: 6px;
+  align-self: flex-start;
+  width: 92px;
   color: var(--text-muted);
+  line-height: 30px;
 }
 
 .value,
@@ -16,10 +22,11 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  height: 28px;
+  min-height: 28px;
   padding: 0 8px;
+  color: var(--text-strong);
 }
 
 .value {
@@ -42,7 +49,7 @@
 
 /* As large as every other value here. In a list it is a note beside the name. */
 .value > [data-meaning] {
-  font-size: inherit;
+  font-size: 13px;
 }
 
 .value > [data-meaning='to-do'] {
@@ -52,8 +59,6 @@
 .mark {
   display: flex;
   flex: none;
-  justify-content: center;
-  width: 16px;
 }
 
 .value svg {
@@ -68,6 +73,35 @@
 
 .day {
   padding: 0 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
+  padding: 5px 0;
+}
+
+.chip {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 18px;
+  padding: 0 7px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-default);
+  font-size: 11px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .label {
@@ -97,4 +131,39 @@
   display: flex;
   flex: none;
   width: 16px;
+}
+
+/* Its rows stand at the edge of what is around them, and their ground reaches out of it. */
+.links > ul,
+.links > button {
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+}
+
+.links > button,
+.links :is(li button:first-child, li > span) {
+  gap: 10px;
+  height: 30px;
+}
+
+/* What takes a link away lies over the end of its row, which has all of the room until then. */
+.links li {
+  position: relative;
+}
+
+.links li > button:last-child:not(:first-child) {
+  position: absolute;
+  right: 2px;
+  margin: 0;
+  background: var(--bg-row-hover);
+}
+
+.links > ul {
+  color: var(--text-strong);
+}
+
+.links > h3 {
+  margin-top: 16px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line-soft);
 }

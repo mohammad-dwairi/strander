@@ -9,6 +9,8 @@ export interface TicketDragOptions {
   readonly canDrop: (id: string, targetId: string, at: number) => boolean
   /** Puts a ticket into a target, with `at` others before it. */
   readonly onDrop: (id: string, targetId: string, at: number) => void
+  /** Draws the ticket that is dragged. Without it, its name goes with the pointer. */
+  readonly drawn?: (id: string) => ReactNode
 }
 
 /** How near to an edge of what scrolls the pointer moves it, and how far at each frame, in pixels. */
@@ -39,6 +41,8 @@ export const useTicketDrag = (options: TicketDragOptions) => {
     }
     const card = down.currentTarget
     const scroller = card.closest<HTMLElement>('[data-scroller]')
+    const { left, top, width } = card.getBoundingClientRect()
+    const grab = { x: down.clientX - left, y: down.clientY - top, width }
     let at: { x: number; y: number } | undefined
     let place: { targetId: string; at: number } | undefined
 
@@ -49,7 +53,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
       const found = placeAt(at, id, scroller)
       const isOffered = found && latest.current.canDrop(id, found.targetId, found.at)
       place = isOffered ? found : undefined
-      shown.set({ name, ...at, ...(isOffered && found) })
+      shown.set({ id, name, grab, ...at, ...(isOffered && found) })
     }
     const scroll = () => {
       if (!at) {
@@ -87,7 +91,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
     })
   }
 
-  const over: ReactNode = <DragOver shown={shown} />
+  const over: ReactNode = <DragOver shown={shown} drawn={options.drawn} />
 
   return {
     onPointerDown,

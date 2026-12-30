@@ -41,7 +41,17 @@ export const LabelPicker: FC<LabelPickerProps> = ({ labels, known, onChange }) =
       }}
     >
       <Button aria-label="Labels" className={styles.value}>
-        <span className={styles.cut}>{labels.join(', ') || 'None'}</span>
+        {labels.length === 0 ? (
+          'None'
+        ) : (
+          <span className={styles.chips}>
+            {labels.map((label) => (
+              <span key={label} className={styles.chip}>
+                {label}
+              </span>
+            ))}
+          </span>
+        )}
       </Button>
       <Popover className={finding.popover} placement="bottom start">
         <Dialog aria-label="Labels" className={finding.picker}>

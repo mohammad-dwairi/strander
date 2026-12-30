@@ -26,6 +26,8 @@ export const askedOf = (codebases: readonly Codebase[], links: readonly LinkedPu
 
 /** What the views of a tracker know of the pull requests that its tickets are linked to. */
 export interface LinkedPulls {
+  /** The title of one, or nothing when it was not read. */
+  readonly title: (link: LinkedPullRequest) => string | undefined
   /** What there is to say of one, or nothing when it was not read. */
   readonly said: (link: LinkedPullRequest) => Said | undefined
   /** Opens one, where it can be. */
@@ -37,13 +39,15 @@ export const linkedPulls = (
   codebases: readonly Codebase[],
   read: ReadonlyMap<string, readonly PullRequest[]>,
   onOpen: (link: LinkedPullRequest) => void
-): LinkedPulls => ({
-  said: (link) => {
-    if (!isThere(codebases, link)) {
-      return undefined
-    }
-    const one = read.get(link.codebaseId)?.find(({ number }) => number === link.number)
-    return one && linkedWords(one)
-  },
-  opens: (link) => (isThere(codebases, link) ? () => onOpen(link) : undefined)
-})
+): LinkedPulls => {
+  const found = (link: LinkedPullRequest) =>
+    isThere(codebases, link) ? read.get(link.codebaseId)?.find(({ number }) => number === link.number) : undefined
+  return {
+    title: (link) => found(link)?.title,
+    said: (link) => {
+      const one = found(link)
+      return one && linkedWords(one)
+    },
+    opens: (link) => (isThere(codebases, link) ? () => onOpen(link) : undefined)
+  }
+}

@@ -21,9 +21,11 @@ export interface TicketBodyProps {
   readonly summary: TicketSummary
   readonly writings: TicketWritings
   readonly now: Date
-  /** Whether it stands beside a board, where there is less room, with its properties between its texts. */
+  /** Whether it stands beside a board, where there is less room, with its properties under its text. */
   readonly isBeside?: boolean
-  readonly children?: ReactNode
+  readonly properties?: ReactNode
+  /** What it is linked to, which the details have beside a page. */
+  readonly links?: ReactNode
   readonly onOpen: (id: string) => void
 }
 
@@ -35,7 +37,8 @@ export const TicketBody: FC<TicketBodyProps> = ({
   writings,
   now,
   isBeside = false,
-  children,
+  properties,
+  links,
   onOpen
 }) => {
   const { id, kind } = summary
@@ -53,7 +56,7 @@ export const TicketBody: FC<TicketBodyProps> = ({
     <div className={styles.body} data-beside={isBeside || undefined}>
       {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}
       {writing && <TicketText id={id} draft={writing.draft} writings={writings} isBeside={isBeside} />}
-      {children}
+      {properties}
       {task.error && <Banner>{errorWords(task.error)}</Banner>}
       {ticket && kind !== 'epic' && <Criteria criteria={ticket.criteria} onTask={run} />}
       {kind === 'epic' && <EpicItems work={work} parts={parts} onOpen={onOpen} />}
@@ -79,6 +82,7 @@ export const TicketBody: FC<TicketBodyProps> = ({
           onAdd={(title) => run({ do: 'create', start: { kind: 'subtask', title, partOf: id } }, newId())}
         />
       )}
+      {links}
       {ticket && (
         <section aria-label="Attachments">
           <Heading>Attachments</Heading>

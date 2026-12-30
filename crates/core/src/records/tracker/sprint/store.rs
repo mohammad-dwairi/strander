@@ -73,6 +73,17 @@ pub(in crate::records) fn of_tracker(
         .collect()
 }
 
+/// The sprint that runs in a tracker, of which there is one at most.
+pub(in crate::records) fn running(
+    transaction: &Transaction<'_>,
+    tracker: Id,
+) -> rusqlite::Result<Option<Sprint>> {
+    transaction
+        .prepare_cached("SELECT * FROM sprints WHERE tracker_id = ?1 AND state = ?2")?
+        .query_row(params![tracker, Word(SprintState::Running)], sprint_of)
+        .optional()
+}
+
 pub(in crate::records) fn find(
     transaction: &Transaction<'_>,
     tracker: Id,

@@ -453,7 +453,7 @@ describe('Pull requests in the built app', () => {
 
     await page.$('button*=Reuse the connection').click()
     await $('main').$('button=Shop work').click()
-    const pull = $(`.//button[contains(., "#128")][contains(., "Merged")]`)
+    const pull = $('main button[aria-label="Pull request #128 merged"]')
     await expect(pull).toBeDisplayed()
     await pull.click()
 

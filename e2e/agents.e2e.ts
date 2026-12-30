@@ -133,8 +133,7 @@ describe('an AI app that uses the built app', () => {
     await entry.waitForDisplayed()
     await $('button[aria-label=Trackers]').click()
     await $('section[aria-label=Trackers]').$('button*=Payments').click()
-    const moved = $('main li > [data-agent]')
-    await expect(moved).toHaveText(expect.stringMatching(/Moved by Claude Code/))
+    await expect($('main li > [data-agent] [role=img][aria-label^="Moved by Claude Code"]')).toBeDisplayed()
     await browser.execute(() => (document.documentElement.dataset.theme = 'light'))
     await picture('ticket-light')
     await browser.execute(() => (document.documentElement.dataset.theme = 'dark'))
@@ -223,7 +222,7 @@ describe('an AI app that uses the built app', () => {
     await show('Activity')
     await activity().$("//button[contains(., 'Payments')][contains(., 'Created')]").click()
 
-    await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder) has it'))
+    await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder)'))
     await show('AI apps')
     await expect($("section[aria-label='Claude Code (Tester)']")).toBeDisplayed()
     await picture('team')
@@ -231,6 +230,6 @@ describe('an AI app that uses the built app', () => {
     await app.do('change_ticket', {
       ...{ ticket: 'TEAM-1', column: done, agent: 'Builder' }
     })
-    await expect($('main').$('button*=Pay by card')).not.toHaveText(expect.stringContaining('has it'))
+    await expect($(`main ul[aria-label='${done}']`).$('button*=Pay by card')).toBeDisplayed()
   })
 })

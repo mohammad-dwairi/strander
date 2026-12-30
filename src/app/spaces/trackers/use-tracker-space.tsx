@@ -1,4 +1,5 @@
 import { LinkedTickets, TicketsOfPullRequest, TrackerList, TrackersPanel } from '@features/trackers'
+import { dayOf } from '@records/reminder'
 import { trackerTabId } from '@records/tracker'
 import { isGone } from './is-gone'
 import { placeAt } from './place-at'
@@ -13,7 +14,7 @@ import { viewOf } from './view-of'
  */
 export const useTrackerSpace = (options: TrackerSpaceOptions) => {
   const space = useOpenTrackers(options)
-  const { workspaceId, projectId, openId, trackers, list, ask, newTracker, newTicket, open, onOpenWindow } = space
+  const { workspaceId, projectId, openId, trackers, list, ask, newTracker, newTicket, open, onOpenWindow, now } = space
   const { place, work, isOpen } = placeAt(space, openId)
   return {
     viewOf: (id?: string) => viewOf(space, id),
@@ -26,6 +27,7 @@ export const useTrackerSpace = (options: TrackerSpaceOptions) => {
     panel: (onHide: () => void) => (
       <TrackersPanel
         trackers={list}
+        today={dayOf(now)}
         error={trackers.error}
         onRetry={() => void trackers.refetch()}
         work={isOpen ? work : undefined}
@@ -55,7 +57,7 @@ export const useTrackerSpace = (options: TrackerSpaceOptions) => {
         />
       ),
 
-    list: <TrackerList trackers={list} onOpen={open} onNew={newTracker} />,
+    list: <TrackerList trackers={list} today={dayOf(now)} onOpen={open} onNew={newTracker} />,
 
     dialogs: <TrackerDialogs space={space} />
   }

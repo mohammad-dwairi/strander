@@ -9,7 +9,7 @@
 }
 
 .kind[data-ticket='story'] {
-  color: var(--canvas-green);
+  color: var(--git-added);
 }
 
 .kind[data-ticket='task'],
@@ -18,11 +18,11 @@
 }
 
 .kind[data-ticket='bug'] {
-  color: var(--canvas-red);
+  color: var(--text-danger);
 }
 
 .kind[data-ticket='epic'] {
-  color: var(--canvas-purple);
+  color: var(--kind-canvas);
 }
 
 .priority {
@@ -30,16 +30,16 @@
   fill: var(--line-control);
 }
 
+.priority [data-lit] {
+  fill: var(--text-default);
+}
+
 .priority[data-priority='urgent'] [data-lit] {
-  fill: var(--canvas-red);
+  fill: var(--text-danger);
 }
 
 .priority[data-priority='high'] [data-lit] {
-  fill: var(--canvas-orange);
-}
-
-.priority[data-priority='medium'] [data-lit] {
-  fill: var(--canvas-yellow);
+  fill: var(--text-strong);
 }
 
 .priority[data-priority='low'] [data-lit] {
@@ -49,26 +49,44 @@
 .points {
   box-sizing: border-box;
   flex: none;
-  min-width: 20px;
-  padding: 1px 6px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
   border-radius: 9px;
-  background: var(--bg-row-selected);
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
   color: var(--text-default);
   font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
   text-align: center;
 }
 
 .state {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--text-muted);
   font-size: 12px;
 }
 
-.state[data-meaning='doing'] {
+.stateName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  flex: none;
+  color: var(--text-muted);
+}
+
+:is(.state, .mark)[data-meaning='doing'] {
   color: var(--under-way);
 }
 
-.state[data-meaning='done'] {
+:is(.state, .mark)[data-meaning='done'] {
   color: var(--done);
 }
 
@@ -76,6 +94,20 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--ink, var(--line-field));
+}
+
+.progress {
+  display: flex;
+  flex: none;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line-control);
+}
+
+.progress > span {
+  border-radius: 3px;
+  background: var(--done);
 }

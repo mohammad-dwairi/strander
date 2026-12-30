@@ -1,4 +1,4 @@
-import { type FC, useRef, useState } from 'react'
+import { type FC, useId, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
@@ -23,6 +23,7 @@ export interface NewLineProps {
 /** A button that becomes a field for as many lines as the person has: Return makes one, and leaves room for the next. */
 export const NewLine: FC<NewLineProps> = ({ label, placeholder, maxLength, isOpen, onOpenChange, onAdd }) => {
   const [text, setText] = useState('')
+  const hint = useId()
   const isLeft = useRef(false)
   const add = async () => {
     const line = text.trim()
@@ -50,35 +51,41 @@ export const NewLine: FC<NewLineProps> = ({ label, placeholder, maxLength, isOpe
     )
   }
   return (
-    <input
-      aria-label={label}
-      placeholder={placeholder}
-      value={text}
-      maxLength={maxLength}
-      // The person asked for the field to write in it.
-      autoFocus
-      className={styles.field}
-      onFocus={() => (isLeft.current = false)}
-      onChange={({ target }) => setText(target.value.replace(controls, ' '))}
-      onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing) {
-          return
-        }
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          void add()
-        }
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          close()
-        }
-      }}
-      onBlur={() => {
-        // What is typed is kept, wherever the person goes on.
-        if (!isLeft.current) {
-          void add().then((isMade) => isMade && onOpenChange(false))
-        }
-      }}
-    />
+    <div>
+      <input
+        aria-label={label}
+        aria-describedby={hint}
+        placeholder={placeholder}
+        value={text}
+        maxLength={maxLength}
+        // The person asked for the field to write in it.
+        autoFocus
+        className={styles.field}
+        onFocus={() => (isLeft.current = false)}
+        onChange={({ target }) => setText(target.value.replace(controls, ' '))}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) {
+            return
+          }
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            void add()
+          }
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            close()
+          }
+        }}
+        onBlur={() => {
+          // What is typed is kept, wherever the person goes on.
+          if (!isLeft.current) {
+            void add().then((isMade) => isMade && onOpenChange(false))
+          }
+        }}
+      />
+      <p id={hint} className={styles.hint}>
+        Return adds it, Esc closes
+      </p>
+    </div>
   )
 }

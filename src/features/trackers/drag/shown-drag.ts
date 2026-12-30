@@ -8,7 +8,10 @@ interface Box {
 
 /** A ticket on its way with the pointer. */
 export interface Drag {
+  readonly id: string
   readonly name: string
+  /** Where on the ticket the pointer holds it, and how wide it is. */
+  readonly grab: { readonly x: number; readonly y: number; readonly width: number }
   readonly x: number
   readonly y: number
   /** The target under the pointer, and the line where the ticket goes in it. */

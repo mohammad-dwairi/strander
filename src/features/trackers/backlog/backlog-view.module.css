@@ -1,7 +1,7 @@
 .scroller {
   flex: 1;
   min-height: 0;
-  padding: 12px 14px 20px;
+  padding: 0 16px 4px;
   overflow: auto;
   container: tracker / inline-size;
 }
@@ -9,8 +9,10 @@
 /* Its rows and the line under them start at one edge. */
 .section {
   --line-inset: 10px;
+  --line-gap: 10px;
+  --line-height: 34px;
 
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   padding: 6px;
   border-radius: 9px;
   box-shadow: inset 0 0 0 1px var(--line-soft);
@@ -19,9 +21,9 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 4px 0 10px;
+  gap: 12px;
+  height: 36px;
+  padding: 0 6px 0 10px;
 }
 
 .name {
@@ -33,11 +35,14 @@
 
 .badge {
   flex: none;
-  padding: 1px 8px;
-  border-radius: 9px;
-  background: var(--diff-modified);
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--under-way) 15%, transparent);
   color: var(--under-way);
   font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
 }
 
 .note {
@@ -45,14 +50,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.goal {
-  padding: 0 10px 8px;
-  overflow-wrap: anywhere;
 }
 
 .rows {
@@ -67,27 +66,63 @@
 }
 
 .past {
-  margin-top: 18px;
-  padding: 0 6px;
+  padding-bottom: 12px;
 }
 
 .pastName {
-  padding: 0 10px 4px;
+  padding: 4px 16px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
+.past .rows {
+  padding: 0 6px;
+}
+
 .past > button {
-  margin-left: 2px;
+  margin-left: 6px;
 }
 
 .finished {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 32px;
+  gap: 10px;
+  height: 34px;
   padding: 0 10px;
+  white-space: nowrap;
+}
+
+.pastSprint {
+  flex: none;
+  width: 66px;
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.days {
+  flex: none;
+  width: 190px;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.goal {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* Beside an open item there is room for the goal and what came of it. */
+@container tracker (width < 640px) {
+  .days {
+    display: none;
+  }
 }

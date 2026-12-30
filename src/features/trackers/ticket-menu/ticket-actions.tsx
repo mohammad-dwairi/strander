@@ -1,7 +1,7 @@
 import { Icon, MenuItem, MenuLine, Submenu } from '@components/controls'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
-import { isWork, priorities, PriorityMark, priorityWords, type Work } from '@records/tracker'
+import { isWork, priorities, PriorityMark, priorityWords, StateMark, type Work } from '@records/tracker'
 
 export interface TicketActionsProps {
   readonly work: Work
@@ -22,12 +22,13 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
       {onOpenTab && <MenuLine />}
       {isMoved && (
         <Submenu icon={<Icon name="tracker" />} name="Status">
-          {work.columns.map(({ id, name }) => (
+          {work.columns.map((column) => (
             <MenuItem
-              key={id}
-              name={name}
-              isCurrent={id === ticket.columnId}
-              onAction={() => onArrange([{ name: 'column', value: id }])}
+              key={column.id}
+              icon={<StateMark meaning={column.meaning} isFurther={work.isFurther(column)} />}
+              name={column.name}
+              isCurrent={column.id === ticket.columnId}
+              onAction={() => onArrange([{ name: 'column', value: column.id }])}
             />
           ))}
         </Submenu>

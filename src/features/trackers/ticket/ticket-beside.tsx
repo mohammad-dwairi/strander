@@ -5,10 +5,10 @@ import { KindMark, useTicketTask } from '@records/tracker'
 import { ticketActions } from '../ticket-menu'
 import { TicketBody } from './body'
 import type { OfTicket } from './of-ticket'
-import { TicketProperties, type TicketPropertiesProps } from './properties'
+import { LinkedHere, type LinkedHereProps, TicketProperties } from './properties'
 import styles from './ticket-views.module.css'
 
-export interface TicketBesideProps extends OfTicket, Omit<TicketPropertiesProps, 'onOpen'> {
+export interface TicketBesideProps extends OfTicket, Omit<LinkedHereProps, 'isBeside'> {
   readonly onOpenTab: () => void
   readonly onDelete: () => void
   readonly onClose: () => void
@@ -44,22 +44,17 @@ export const TicketBeside: FC<TicketBesideProps> = ({
         <IconButton icon="close" label="Close" onPress={onClose} />
       </header>
       <div className={styles.content}>
-        <TicketBody key={summary.id} {...of} isBeside>
-          <div className={styles.properties}>
-            <TicketProperties
-              {...{
-                tracker,
-                work,
-                summary,
-                now,
-                items,
-                onOpen,
-                onOpenItem,
-                pulls
-              }}
-            />
-          </div>
-        </TicketBody>
+        <TicketBody
+          key={summary.id}
+          {...of}
+          isBeside
+          properties={
+            <div className={styles.properties}>
+              <TicketProperties {...{ tracker, work, summary, now, onOpen }} />
+            </div>
+          }
+          links={<LinkedHere {...{ tracker, summary, items, pulls, onOpenItem }} isBeside />}
+        />
       </div>
     </section>
   )

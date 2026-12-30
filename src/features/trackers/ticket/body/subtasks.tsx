@@ -1,6 +1,7 @@
 import { type FC, useState } from 'react'
 import { Button as RowButton } from 'react-aria-components'
 
+import { Hint } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { StateWord, type Work } from '@records/tracker'
 import { NewLine } from '../../new-line'
@@ -34,9 +35,11 @@ export const Subtasks: FC<SubtasksProps> = ({ work, parts, onOpen, onDone, onAdd
             <li key={part.id} className={styles.line} data-done={isDone || undefined}>
               <Check label={part.title} isSelected={isDone} onChange={(isDone) => void onDone(part, isDone)} />
               <RowButton className={styles.part} onPress={() => onOpen(part.id)}>
+                <Hint text={part.title} className={styles.name}>
+                  {part.title}
+                </Hint>
+                {column.meaning === 'doing' && <StateWord {...column} isFurther={work.isFurther(column)} hasMark />}
                 <span className={styles.key}>{work.keyOf(part)}</span>
-                <span className={styles.name}>{part.title}</span>
-                {column.meaning === 'doing' && <StateWord {...column} />}
               </RowButton>
             </li>
           )

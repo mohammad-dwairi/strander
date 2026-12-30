@@ -143,7 +143,8 @@ const answer = (command: string, args: never): unknown => {
         tracker: structuredClone(tracker),
         open: tickets.filter(
           ({ summary }) => summary.columnId !== 'done' && !['epic', 'subtask'].includes(summary.kind)
-        ).length
+        ).length,
+        running: sprints.find(({ state }) => state === 'running') ?? null
       }))
     case 'read_board':
       if (!trackers[0]) {
@@ -629,6 +630,7 @@ describe('an item of a tracker', () => {
     await user.type(beside.getByRole('textbox', { name: 'Write a comment' }), 'The bank says **no**')
     await user.click(beside.getByRole('button', { name: 'Comment' }))
     expect((await beside.findByText('no')).tagName).toBe('STRONG')
+    beside.getByText('You')
 
     await user.click(beside.getByRole('button', { name: 'Priority' }))
     await choose('Urgent')

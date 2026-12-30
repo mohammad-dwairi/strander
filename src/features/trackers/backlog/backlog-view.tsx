@@ -1,15 +1,16 @@
-import { type FC, type ReactNode, useState } from 'react'
+import type { FC, ReactNode } from 'react'
 
-import { Button, Icon, MenuItem, MoreMenu } from '@components/controls'
+import { Button, Hint, Icon, MenuItem, MoreMenu } from '@components/controls'
 import type { Sprint } from '@ipc/types/sprint'
 import type { TicketProperty } from '@ipc/types/ticket-property'
-import { count, daysWords, found, pointsOf, resultWords, type Target } from '@records/tracker'
+import { count, daysWords, found, leftWords, pointsOf, type Target } from '@records/tracker'
 import { useShown, type ViewProps } from '../board'
 import { useMoveTickets } from '../drag'
 import { NewLine } from '../new-line'
 import { MOST_TITLE } from '../ticket'
 import { TicketRow } from '../ticket-card'
 import styles from './backlog-view.module.css'
+import { FinishedSprints } from './finished-sprints'
 
 /** What a person asks for about a sprint from the backlog. */
 export type SprintAsk = 'edit' | 'start' | 'finish' | 'delete'
@@ -27,6 +28,8 @@ export interface BacklogViewProps extends Omit<ViewProps, 'tickets'> {
 interface Section extends Target {
   readonly name: string
   readonly note: string
+  /** What there is no room for in the note. */
+  readonly more?: string
   readonly sprint?: Sprint
   readonly empty: string
   /** What a ticket that is made here starts with. */
@@ -58,7 +61,6 @@ export const BacklogView: FC<BacklogViewProps> = ({
 }) => {
   const { tracker, columns, running, openSprints, finished } = work
   const { usesSprints } = tracker.details
-  const [isPastShown, setPastShown] = useState(false)
   const more = useShown()
   const tickets = found(work, work.work, find)
 
@@ -73,18 +75,35 @@ export const BacklogView: FC<BacklogViewProps> = ({
       sprint,
       tickets: mine,
       note: [
-        details.days && daysWords(details.days, today),
-        count(mine.length),
-        isRunning ? `${pointsOf(mine.filter(work.isDone))} of ${count(points, 'point')}` : count(points, 'point')
+        details.goal,
+        sentence(
+          details.days && !isRunning && daysWords(details.days, today),
+          count(points, 'point'),
+          details.days && isRunning && leftWords(details.days, today).toLowerCase()
+        )
       ]
         .filter(Boolean)
-        .join(' · '),
+        .join('. '),
+      more: [
+        details.goal,
+        sentence(
+          details.days && daysWords(details.days, today),
+          count(mine.length),
+          `${pointsOf(mine.filter(work.isDone))} of ${count(points, 'point')} done`
+        )
+      ]
+        .filter(Boolean)
+        .join('. '),
       empty: 'Drag items here to plan this sprint.',
       change: ({ sprintId }) => (sprintId === id ? [] : [{ name: 'sprint', value: id }]),
       start: [{ name: 'sprint', value: id }],
       action: (
         <>
-          {isRunning && <Button onPress={() => onSprint('finish', sprint)}>Finish sprint</Button>}
+          {isRunning && (
+            <Button kind="quiet" onPress={() => onSprint('finish', sprint)}>
+              Finish sprint
+            </Button>
+          )}
           {!running && mine.length > 0 && <Button onPress={() => onSprint('start', sprint)}>Start sprint</Button>}
           <MoreMenu>
             <MenuItem icon={<Icon name="pencil" />} name="Goal and dates…" onAction={() => onSprint('edit', sprint)} />
@@ -108,7 +127,8 @@ export const BacklogView: FC<BacklogViewProps> = ({
       id: BACKLOG,
       name: 'Backlog',
       tickets: mine,
-      note: `${count(mine.length)} · ${count(pointsOf(mine), 'point')}`,
+      note: count(mine.length),
+      more: `${count(mine.length)}, ${count(pointsOf(mine), 'point')}`,
       empty: find.trim() ? 'Nothing here has these words.' : 'Nothing waits here.',
       change: (ticket) => (work.sprintOf(ticket) ? [{ name: 'sprint', value: null }] : []),
       start: [],
@@ -146,10 +166,15 @@ export const BacklogView: FC<BacklogViewProps> = ({
           <header className={styles.header}>
             <h2 className={styles.name}>{section.name}</h2>
             {section.sprint?.state === 'running' && <span className={styles.badge}>Running</span>}
-            <span className={styles.note}>{section.note}</span>
+            <Hint
+              text={section.more ?? section.note}
+              saysMore={section.more !== undefined}
+              className={`selectable ${styles.note}`}
+            >
+              {section.note}
+            </Hint>
             {section.action}
           </header>
-          {section.sprint?.details.goal && <p className={`selectable ${styles.goal}`}>{section.sprint.details.goal}</p>}
           <ul aria-label={section.name} className={styles.rows}>
             {section.tickets.slice(0, more.shown(section.id)).map((ticket) => (
               <li key={ticket.id}>
@@ -167,7 +192,7 @@ export const BacklogView: FC<BacklogViewProps> = ({
           {section.tickets.length === 0 && <p className={styles.empty}>{section.empty}</p>}
           <NewLine
             label="Add an item"
-            placeholder="What needs doing? Return adds it"
+            placeholder="What needs doing?"
             maxLength={MOST_TITLE}
             isOpen={addingTo === section.id}
             onOpenChange={(isOpen) => onAddingTo((id) => (isOpen ? section.id : id === section.id ? undefined : id))}
@@ -175,31 +200,11 @@ export const BacklogView: FC<BacklogViewProps> = ({
           />
         </section>
       ))}
-      {usesSprints && finished.length > 0 && (
-        <section aria-label="Finished sprints" className={styles.past}>
-          <h2 className={styles.pastName}>Finished sprints</h2>
-          <ul className={styles.rows}>
-            {finished.slice(0, isPastShown ? undefined : FEW).map(({ id, number, details, result }) => (
-              <li key={id} className={styles.finished}>
-                <span className={styles.name}>Sprint {number}</span>
-                <span className={styles.note}>
-                  {[details.days && daysWords(details.days, today), details.goal].filter(Boolean).join(' · ')}
-                </span>
-                {result && <span>{resultWords(result)}</span>}
-              </li>
-            ))}
-          </ul>
-          {finished.length > FEW && !isPastShown && (
-            <Button kind="quiet" onPress={() => setPastShown(true)}>
-              {`Show all ${finished.length}`}
-            </Button>
-          )}
-        </section>
-      )}
+      {usesSprints && finished.length > 0 && <FinishedSprints sprints={finished} today={today} />}
       {over}
     </div>
   )
 }
 
-/** How many of the finished sprints are shown until the person asks for all. */
-const FEW = 5
+/** What there is to say, with a comma between each. */
+const sentence = (...said: readonly (string | false | null | undefined)[]) => said.filter(Boolean).join(', ')

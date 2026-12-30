@@ -144,6 +144,22 @@ describe('a tracker in the built app', () => {
     })
   })
 
+  it('should keep every card as large, whatever it holds and whatever is open beside the board', async () => {
+    const sizes = () =>
+      browser.execute(() =>
+        [...document.querySelectorAll('main [data-ticket-id]')].map((one) => {
+          const { width, height } = one.getBoundingClientRect()
+          return `${Math.round(width)} by ${Math.round(height)}`
+        })
+      )
+    await expect(card()).toBeDisplayed()
+    expect(new Set(await sizes())).toEqual(new Set(['224 by 125']))
+    await card().click()
+    await expect($("section[aria-label='PAY-3']")).toBeDisplayed()
+    expect(new Set(await sizes())).toEqual(new Set(['224 by 125']))
+    await $("section[aria-label='PAY-3'] button[aria-label=Close]").click()
+  })
+
   it('should open a card beside the board and in a tab, and lead to what is linked and back', async () => {
     await card().click()
     await expect($("section[aria-label='PAY-3'] > header h2")).toHaveText('PAY-3')

@@ -9,9 +9,11 @@ interface NoSprintProps {
 
 /** What stands in place of the board while no sprint runs. */
 export const NoSprint: FC<NoSprintProps> = ({ onOpenBacklog }) => (
-  <div className={styles.none}>
+  <div className={styles.noSprint}>
     <h2>No sprint is running</h2>
     <p>Plan one in the backlog and start it. Its items then stand here.</p>
-    <Button onPress={onOpenBacklog}>Open the backlog</Button>
+    <Button kind="primary" onPress={onOpenBacklog}>
+      Open the backlog
+    </Button>
   </div>
 )

@@ -5,6 +5,11 @@ export const dayAndMonth = new Intl.DateTimeFormat('en-GB', {
 
 export const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
 
+export const dayAndShortMonth = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short'
+})
+
 const dayInShort = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
