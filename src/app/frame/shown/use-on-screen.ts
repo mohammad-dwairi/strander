@@ -64,7 +64,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     projectId: project?.id,
     codebases: codebases.data,
     codebase: git.data ? codebase : undefined,
-    branch: git.data?.branch,
+    state: git.data,
     files: codeFiles,
     now,
     tabs: places.tabs,

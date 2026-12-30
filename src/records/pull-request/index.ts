@@ -2,6 +2,7 @@ export { askedOf, type LinkedPulls, linkedPulls } from './linked'
 export { firstView, type OpenComment, pullRequestTabAt, pullRequestTabId, type PullRequestView } from './places'
 export {
   useAllowPullRequests,
+  useBranchNow,
   useCreatePullRequest,
   useGitHubPlace,
   useLinkedPulls,
@@ -14,17 +15,23 @@ export {
   usePullRequestStart,
   useReview,
   useStartAfterPush,
+  useTitles,
   useWriteReview
 } from './queries'
-export { SaidOf } from './said'
+export { SaidOf } from './said-of'
+export { SignOf } from './sign-of'
+export { type Moment, talkOf } from './talk'
 export {
+  addedWords,
   checksWords,
   checkWords,
   commitWords,
   draftedWords,
   goesWords,
   linesWords,
+  mergeWords,
   remarkWords,
+  restWords,
   rowWords,
   stateWords
 } from './words'

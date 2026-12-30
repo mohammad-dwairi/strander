@@ -4,8 +4,8 @@ import { Banner, Button, Buttons, TextArea } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { linesWords, type OpenComment, useWriteReview } from '@records/pull-request'
 import { errorWords } from '@records/words'
-import styles from '../github.module.css'
 import { MOST_LETTERS } from './limits'
+import styles from './talk.module.css'
 
 export interface CommentFormProps {
   readonly codebase: CodebaseOfProject
@@ -36,8 +36,7 @@ export const CommentForm: FC<CommentFormProps> = ({ codebase, number, open, onCh
   }
   return (
     <div
-      className={styles.remark}
-      data-is-own
+      className={styles.form}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && isBlank) {
           close()
@@ -58,7 +57,7 @@ export const CommentForm: FC<CommentFormProps> = ({ codebase, number, open, onCh
       {keep.error && <Banner>{errorWords(keep.error)}</Banner>}
       <Buttons>
         <Button onPress={close}>Cancel</Button>
-        <Button isDisabled={isBlank} isPending={keep.isPending} onPress={add}>
+        <Button kind="primary" isDisabled={isBlank} isPending={keep.isPending} onPress={add}>
           {isNew ? 'Add to review' : 'Save comment'}
         </Button>
       </Buttons>

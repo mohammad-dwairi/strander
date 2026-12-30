@@ -3,21 +3,27 @@ import { Collection, Header, ListBox, ListBoxSection, ListLayout, Virtualizer } 
 
 import type { PullRequest } from '@ipc/types/pull-request'
 import type { PullRequests } from '@ipc/types/pull-requests'
-import styles from '../github.module.css'
 import { Row } from './row'
+import styles from './rows.module.css'
 
-const ROW_HEIGHT = 44
+const ROW_HEIGHT = 48
 
-const HEADING_HEIGHT = 30
+const HEADING_HEIGHT = 28
 
 export interface PullRequestListProps {
   readonly list: PullRequests
   readonly openNumber?: number
   readonly onOpen: (number: number) => void
+  readonly now: Date
 }
 
 /** The open pull requests, those that wait for the person first. */
-export const PullRequestList: FC<PullRequestListProps> = ({ list: { waiting, own, others }, openNumber, onOpen }) => {
+export const PullRequestList: FC<PullRequestListProps> = ({
+  list: { waiting, own, others },
+  openNumber,
+  onOpen,
+  now
+}) => {
   const groups = [
     { id: 'waiting', title: 'Waiting for your review', rows: waiting },
     { id: 'own', title: 'Yours', rows: own },
@@ -41,7 +47,6 @@ export const PullRequestList: FC<PullRequestListProps> = ({ list: { waiting, own
               onOpen(Number(key))
             }
           }}
-          renderEmptyState={() => <p className={styles.note}>There are no open pull requests.</p>}
         >
           {({ id, title, rows }) => (
             <ListBoxSection id={id}>
@@ -50,7 +55,7 @@ export const PullRequestList: FC<PullRequestListProps> = ({ list: { waiting, own
                 <span className={styles.count}>{rows.length}</span>
               </Header>
               <Collection items={rows.map((one) => ({ ...one, id: one.number }))}>
-                {(one: PullRequest) => <Row one={one} />}
+                {(one: PullRequest) => <Row one={one} now={now} />}
               </Collection>
             </ListBoxSection>
           )}

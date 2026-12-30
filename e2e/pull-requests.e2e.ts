@@ -64,6 +64,12 @@ const row = (number: number, title: string, more: object = {}) => ({
   updatedAt: at,
   state: 'OPEN',
   isDraft: false,
+  isCrossRepository: false,
+  headRepositoryOwner: { login: 'acme' },
+  headRefName: 'keep-connection',
+  baseRefName: 'main',
+  labels: { nodes: [{ name: 'speed', color: '1d76db' }] },
+  latestOpinionatedReviews: { nodes: [] },
   mergeable: 'MERGEABLE',
   reviewDecision: null,
   statusCheckRollup: { state: 'SUCCESS' },
@@ -74,6 +80,7 @@ const all = (nodes: unknown[]) => ({ pageInfo: {}, nodes })
 
 const said = (login: string, body: string) => ({
   author: { login },
+  viewerDidAuthor: login === 'mo',
   createdAt: at,
   body,
   isMinimized: false,
@@ -130,11 +137,7 @@ const writeAnswers = () => {
           createdAt: at,
           state: 'OPEN',
           body: `Each payment opened a **new** connection, which took 180 ms.\n\n${hostileSamples.map(({ text }) => text).join('\n\n')}`,
-          isCrossRepository: false,
-          headRepositoryOwner: { login: 'acme' },
-          headRefName: 'keep-connection',
           headRefOid: HEAD,
-          baseRefName: 'main',
           baseRefOid: BASE,
           reviewDecision: 'REVIEW_REQUIRED',
           additions: 3,
@@ -170,6 +173,7 @@ const writeAnswers = () => {
           reviews: all([
             {
               author: { login: 'ada' },
+              viewerDidAuthor: false,
               submittedAt: at,
               state: 'CHANGES_REQUESTED',
               body: 'One question below.'
@@ -180,7 +184,10 @@ const writeAnswers = () => {
               path: 'src/payment.ts',
               diffSide: 'RIGHT',
               line: 2,
+              startLine: null,
               originalLine: 2,
+              originalStartLine: null,
+              about: { nodes: [{ diffHunk: '@@ -1,4 +1,4 @@\n export function pay() {\n-  open();\n+  reuse();' }] },
               isResolved: false,
               isOutdated: false,
               comments: all([said('ada', 'What if the bank closes it?'), said('lena', 'Then it opens a new one.')])
@@ -306,8 +313,8 @@ describe('Pull requests in the built app', () => {
 
     rmSync(`${GH}/refusal`)
     await panel().$('button=Look again').click()
-    await expect(option('Keep the connection')).toHaveText(expect.stringContaining('Checks failed'))
-    await expect(option('Move the prices')).toHaveText(expect.stringContaining('Merge conflicts'))
+    await expect(option('Keep the connection').$('[aria-label="Checks failed"]')).toBeDisplayed()
+    await expect(option('Move the prices').$('[aria-label="Merge conflicts"]')).toBeDisplayed()
   })
 
   it('should show a pull request, and nothing in its text should act', async () => {
@@ -326,7 +333,7 @@ describe('Pull requests in the built app', () => {
   })
 
   it('should show the changes of the file that a remark is about', async () => {
-    await $('button=payment.ts, line 2').click()
+    await $("button[aria-label='Show payment.ts in Files']").click()
 
     await expect($("[aria-label='Files of the pull request'] [aria-selected=true]")).toHaveText(
       expect.stringContaining('payment.ts')
@@ -488,7 +495,7 @@ describe('Pull requests in the built app', () => {
     await $(`.//*[@role="menuitem"][contains(., "Turn off for")]`).click()
 
     await expect(panel().$('button*=Turn on for')).toBeDisplayed()
-    await expect($("button[aria-label='Close #128']")).not.toExist()
+    await expect($("button[aria-label^='Close #128']")).not.toExist()
     expect(existsSync(`${GH}/gh`)).toBe(true)
   })
 })

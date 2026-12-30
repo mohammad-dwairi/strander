@@ -11,7 +11,8 @@ use crate::support::{app_choosing, call, logged, open, put_program};
 const LIST: &str = r#"{"data": {"viewer": {"login": "mo"}, "waiting": {"nodes": []}, "own": {"nodes": []},
   "repository": {"pullRequests": {"pageInfo": {"hasNextPage": false}, "nodes": [{"number": 7,
     "title": "hidden_title", "author": {"login": "hidden_author"}, "updatedAt": "2026-12-01T08:00:00Z",
-    "state": "OPEN", "isDraft": false, "mergeable": "MERGEABLE", "reviewDecision": null, "statusCheckRollup": null}]}}}}"#;
+    "state": "OPEN", "isDraft": false, "isCrossRepository": false, "headRefName": "faster", "baseRefName": "main",
+    "mergeable": "MERGEABLE", "reviewDecision": null, "statusCheckRollup": null}]}}}}"#;
 
 fn set_remote(folder: &Path, address: &str) {
     let mut git = Command::new("git");
