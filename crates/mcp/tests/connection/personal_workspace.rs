@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use strander_agents::OpenNow;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{AppName, ProjectDetails, TicketSpot, TrackerAt, TrackerKey};
+use strander_core::records::{AppName, Colour, ProjectDetails, TicketSpot, TrackerAt, TrackerKey};
 
 use super::support::*;
 
@@ -15,7 +15,10 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
         name: Line::parse("Secret house").unwrap(),
         description: Text::default(),
     };
-    (mac.records.create_project(mine, project, details).await).unwrap();
+    (mac.records
+        .create_project(mine, project, details, Colour::Blue)
+        .await)
+        .unwrap();
     link_code_in(mac, mine, project, &mac.folder.path().join("house")).await;
     let make = async |project: Option<Id>, kind: &str| {
         let mut content = json!({ "kind": kind, "text": "secret" });

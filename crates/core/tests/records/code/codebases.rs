@@ -5,7 +5,9 @@ use std::path::Path;
 
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
-use strander_core::records::{Codebase, CodebaseFolder, MOST_CODEBASES, RecordError, Records};
+use strander_core::records::{
+    Codebase, CodebaseFolder, Colour, MOST_CODEBASES, RecordError, Records,
+};
 
 use crate::support::id;
 
@@ -21,7 +23,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     for project in [PROJECT, OTHER] {
         let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
         (records
-            .create_project(id(WORKSPACE), id(project), details)
+            .create_project(id(WORKSPACE), id(project), details, Colour::Blue)
             .await)
             .unwrap();
     }

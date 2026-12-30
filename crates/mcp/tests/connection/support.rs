@@ -11,7 +11,7 @@ use std::time::Duration;
 use strander_agents::{Agents, AgentsState, Helper, OpenNow};
 use strander_core::code::github::GitHub;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{AppName, CodebaseFolder, ProjectDetails, Records};
+use strander_core::records::{AppName, CodebaseFolder, Colour, ProjectDetails, Records};
 use strander_mcp::Server;
 use tempfile::TempDir;
 
@@ -47,7 +47,7 @@ pub(crate) async fn mac() -> Mac {
         description: Text::default(),
     };
     records
-        .create_project(workspace, project, details)
+        .create_project(workspace, project, details, Colour::Blue)
         .await
         .unwrap();
     let agents = agents(folder.path(), &records);

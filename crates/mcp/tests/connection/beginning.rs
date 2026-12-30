@@ -6,7 +6,7 @@ use std::fs;
 use std::process::Command;
 use strander_agents::OpenNow;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{CodebaseFolder, ProjectDetails};
+use strander_core::records::{CodebaseFolder, Colour, ProjectDetails};
 
 use super::support::*;
 
@@ -24,7 +24,9 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
         name: Line::parse("Garden").unwrap(),
         description: Text::default(),
     };
-    let created = mac.records.create_project(mac.workspace, other, details);
+    let created = mac
+        .records
+        .create_project(mac.workspace, other, details, Colour::Blue);
     created.await.unwrap();
     let open = OpenNow {
         project_id: Some(other),
@@ -146,7 +148,9 @@ async fn should_tell_an_allowed_app_of_its_project_at_its_start_and_no_other_one
         name: Line::parse("Garden").unwrap(),
         description: Text::default(),
     };
-    let created = mac.records.create_project(mac.workspace, second, details);
+    let created = mac
+        .records
+        .create_project(mac.workspace, second, details, Colour::Blue);
     created.await.unwrap();
     link_code(&mac, second, &shop).await;
     let told = told_in(&mac, &shop).await;

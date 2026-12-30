@@ -25,6 +25,7 @@ impl Store {
         workspace: Id,
         id: Id,
         details: ProjectDetails,
+        colour: Colour,
     ) -> Result<Project, RecordError> {
         self.write(|transaction| {
             workspace::check(transaction, workspace)?;
@@ -47,7 +48,7 @@ impl Store {
                 id,
                 workspace_id: workspace,
                 revision: 1,
-                colour: Colour::FIRST,
+                colour,
                 details,
                 created_at: now,
                 updated_at: now,

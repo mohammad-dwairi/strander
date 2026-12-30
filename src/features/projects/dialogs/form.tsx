@@ -1,6 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react'
 
 import { Dialog, TextArea, TextField } from '@components/controls'
+import type { Colour } from '@ipc/types/colour'
 import type { CommandError } from '@ipc/types/command-error'
 import type { ProjectDetails } from '@ipc/types/project-details'
 import { errorWords } from '@records/words'
@@ -8,6 +9,12 @@ import { errorWords } from '@records/words'
 interface FormProps {
   readonly title: string
   readonly action: string
+  /** What a project is, for who makes one. */
+  readonly about?: string
+  /** The colour that is chosen, which the dialog has at once. */
+  readonly colour: Colour
+  /** What is typed so far, drawn beside it. */
+  readonly picture?: (details: ProjectDetails) => ReactNode
   readonly details?: ProjectDetails
   readonly isPending: boolean
   readonly error: CommandError | null
@@ -18,14 +25,16 @@ interface FormProps {
   readonly onClose: () => void
 }
 
-export const Form: FC<FormProps> = ({ details, error, more, onSubmit, ...dialog }) => {
+export const Form: FC<FormProps> = ({ details, error, more, picture, onSubmit, ...dialog }) => {
   const [name, setName] = useState(details?.name ?? '')
   const [description, setDescription] = useState(details?.description ?? '')
+  const typed = { name: name.trim(), description: description.trim() }
   return (
     <Dialog
       {...dialog}
+      picture={picture?.(typed)}
       problem={error ? errorWords(error) : undefined}
-      onSubmit={() => onSubmit({ name: name.trim(), description: description.trim() })}
+      onSubmit={() => onSubmit(typed)}
     >
       <TextField
         label="Name"

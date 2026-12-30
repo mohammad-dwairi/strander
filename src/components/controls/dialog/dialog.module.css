@@ -25,9 +25,32 @@
 
 .dialog {
   display: flex;
-  flex-direction: column;
   max-height: calc(100vh - 48px);
   outline: none;
+}
+
+.task {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picture {
+  position: relative;
+  flex: none;
+  width: 240px;
+  overflow: hidden;
+  border-right: 1px solid var(--line-soft);
+  border-radius: 12px 0 0 12px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-board));
+}
+
+/* The task needs the room more than its picture does. */
+@media (width < 640px) {
+  .picture {
+    display: none;
+  }
 }
 
 .head {

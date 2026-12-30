@@ -3,8 +3,8 @@
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
-    Activity, AppName, CodebaseFolder, FoundKind, ItemDetails, PinPage, RecordError, Records,
-    ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
+    Activity, AppName, CodebaseFolder, Colour, FoundKind, ItemDetails, PinPage, RecordError,
+    Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
 };
 
 use crate::support::id;
@@ -27,7 +27,7 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     (person.create_workspace(id(WORKSPACE), name).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (person
-        .create_project(id(WORKSPACE), id(PROJECT), details)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
         .await)
         .unwrap();
     let created = person.create_item(
@@ -831,7 +831,7 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
 
     // The same for a project.
     let details = from_value(json!({"name": "New", "description": ""})).unwrap();
-    app.create_project(workspace, id(0xb2), details)
+    app.create_project(workspace, id(0xb2), details, Colour::Blue)
         .await
         .unwrap();
     let project = Some(id(0xb2));
@@ -901,7 +901,10 @@ async fn should_keep_personal_from_whoever_may_not_use_it() {
     let (_folder, person, app) = records().await;
     let mine = personal(&person).await;
     let details = from_value(json!({"name": "House", "description": "Under the hill"})).unwrap();
-    (person.create_project(mine, id(0xb2), details).await).unwrap();
+    (person
+        .create_project(mine, id(0xb2), details, Colour::Blue)
+        .await)
+        .unwrap();
     let of_house = Some(id(0xb2));
     (person
         .create_item(mine, of_house, id(2), None, goals("Under", "headings"))

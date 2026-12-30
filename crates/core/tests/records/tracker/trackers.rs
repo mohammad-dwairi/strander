@@ -3,8 +3,8 @@
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::Line;
 use strander_core::records::{
-    Board, MOST_TRACKERS, RecordError, Records, Sprint, SprintState, Ticket, TicketProperty,
-    TicketSpot, Tracker, TrackerAt, TrackerKey,
+    Board, Colour, MOST_TRACKERS, RecordError, Records, Sprint, SprintState, Ticket,
+    TicketProperty, TicketSpot, Tracker, TrackerAt, TrackerKey,
 };
 
 use crate::support::id;
@@ -47,7 +47,7 @@ async fn records(uses_sprints: bool) -> (tempfile::TempDir, Records, Tracker) {
     let records = Records::new(folder.path());
     (records.create_workspace(id(WORKSPACE), line("Acme")).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-    let project = records.create_project(id(WORKSPACE), id(PROJECT), details);
+    let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
     project.await.unwrap();
     let details = from_value(json!({"name": "Work", "usesSprints": uses_sprints})).unwrap();
     let tracker = records.create_tracker(at(TRACKER), key("PAY"), details);
@@ -145,7 +145,10 @@ async fn should_keep_the_trackers_of_a_project_from_every_other() {
         .unwrap();
     for (workspace, project) in [(id(WORKSPACE), other_project), (other_workspace, id(0xb3))] {
         let details = from_value(json!({"name": "Other", "description": ""})).unwrap();
-        (records.create_project(workspace, project, details).await).unwrap();
+        (records
+            .create_project(workspace, project, details, Colour::Blue)
+            .await)
+            .unwrap();
         let elsewhere = TrackerAt {
             workspace_id: workspace,
             project_id: project,

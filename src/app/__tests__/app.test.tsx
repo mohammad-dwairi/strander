@@ -188,8 +188,7 @@ beforeEach(() => {
       case 'create_project': {
         const project: Project = {
           ...checkout,
-          ...(args as NewProject),
-          colour: 'blue'
+          ...(args as Required<NewProject>)
         }
         created.push(args)
         kept = [...kept, project]
@@ -775,6 +774,7 @@ describe('a new project', () => {
     await startProject()
     await user.type(field('Name'), 'First week')
     await user.type(description(), 'For new people.{Enter}{Enter}They ship.')
+    await user.click(screen.getByRole('radio', { name: 'Gold' }))
     await expectAccessible()
 
     await user.click(screen.getByRole('button', { name: 'Create project' }))
@@ -788,7 +788,8 @@ describe('a new project', () => {
         details: {
           name: 'First week',
           description: 'For new people.\n\nThey ship.'
-        }
+        },
+        colour: 'gold'
       }
     ])
     expect(screen.queryByRole('dialog')).toBeNull()

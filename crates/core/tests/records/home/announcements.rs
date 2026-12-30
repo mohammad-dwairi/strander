@@ -3,7 +3,7 @@
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
 use strander_core::records::{
-    AnnouncementDetails, AppName, MOST_ANNOUNCEMENTS, RecordError, Records,
+    AnnouncementDetails, AppName, Colour, MOST_ANNOUNCEMENTS, RecordError, Records,
 };
 
 use crate::support::id;
@@ -22,7 +22,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     (records.create_workspace(id(WORKSPACE), name).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
-        .create_project(id(WORKSPACE), id(PROJECT), details)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
         .await)
         .unwrap();
     (folder, records)

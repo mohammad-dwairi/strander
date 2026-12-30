@@ -28,6 +28,9 @@ pub struct NewProject {
     #[ts(type = "string")]
     id: Id,
     details: ProjectDetails,
+    /// Without one it has the first.
+    #[ts(optional)]
+    colour: Option<Colour>,
 }
 
 /// New details and the colour for a project, and the revision they were chosen on.
@@ -76,8 +79,12 @@ pub async fn create_project(
         workspace_id,
         id,
         details,
+        colour,
     }) = args;
-    Ok(records.create_project(workspace_id, id, details).await?)
+    let colour = colour.unwrap_or(Colour::FIRST);
+    Ok(records
+        .create_project(workspace_id, id, details, colour)
+        .await?)
 }
 
 /// Replaces the details and the colour of a project.
