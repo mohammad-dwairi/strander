@@ -2,11 +2,11 @@ import type { FC } from 'react'
 import { Button as RowButton } from 'react-aria-components'
 
 import { IconButton } from '@components/controls'
+import { initialsOf } from '@components/face'
 import type { Agent } from '@ipc/types/agent'
 import type { WorkPlace } from '@ipc/types/work-place'
 import { PlaceIcon, titleOf } from '@records/activity'
 import { stateOf, stateWords, useDismiss } from '@records/agent'
-import { initialsOf } from '@components/face'
 import styles from './agents.module.css'
 import { Ask } from './ask'
 
