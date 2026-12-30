@@ -37,6 +37,8 @@ pub(crate) struct Connection {
 #[derive(Default)]
 struct OpenFor {
     open: Option<OpenNow>,
+    /// What the other windows show. Of one that it may not know of nothing is said.
+    elsewhere: Vec<OpenNow>,
     /// Whether something is open that the app may not know of.
     is_kept_back: bool,
 }
@@ -111,10 +113,15 @@ impl Connection {
                 Ok(self.note(&caller, done))
             }
             action => {
-                let OpenFor { open, is_kept_back } = self.open().await;
+                let OpenFor {
+                    open,
+                    elsewhere,
+                    is_kept_back,
+                } = self.open().await;
                 let claims = self.apps.state().claims.by_ticket();
                 let around = Around {
                     open: open.as_ref(),
+                    elsewhere: &elsewhere,
                     is_kept_back,
                     uses_personal: self.uses_personal(),
                     app: &self.app,
@@ -186,15 +193,23 @@ impl Connection {
 
     /// What the person has open, when the app may know it.
     async fn open(&self) -> OpenFor {
-        let open = self.apps.state().open.clone();
+        let (open, mut elsewhere) = {
+            let state = self.apps.state();
+            let elsewhere: Vec<_> = state.open.others().cloned().collect();
+            (state.open.front().cloned(), elsewhere)
+        };
         let Some(now) = &open else {
             return OpenFor::default();
         };
         // Whatever is not among the workspaces that it is told of is kept back, also when these cannot be read.
         let known = self.records(&self.app).list_workspaces().await;
-        let is_known = known.is_ok_and(|all| all.iter().any(|one| one.id == now.workspace_id));
+        let known = known.unwrap_or_default();
+        let is_known = |open: &OpenNow| known.iter().any(|one| one.id == open.workspace_id);
+        elsewhere.retain(is_known);
+        let is_known = is_known(now);
         OpenFor {
             open: open.filter(|_| is_known),
+            elsewhere,
             is_kept_back: !is_known,
         }
     }

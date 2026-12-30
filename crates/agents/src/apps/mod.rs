@@ -13,7 +13,7 @@ use tokio::task;
 
 use crate::access::{Access, Helper};
 use crate::claims::Claims;
-use crate::open::OpenNow;
+use crate::open::OpenWindows;
 use crate::sessions::Session;
 
 /// The apps as they are now. Clones are the same.
@@ -33,7 +33,7 @@ struct Shared {
 #[derive(Default)]
 pub(crate) struct State {
     pub(crate) access: Access,
-    pub(crate) open: Option<OpenNow>,
+    pub(crate) open: OpenWindows,
     pub(crate) sessions: Vec<Session>,
     pub(crate) claims: Claims,
     /// The apps that the person has not decided about, and which connection asks.

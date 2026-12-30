@@ -139,6 +139,7 @@ impl Agents {
             let mut state = self.0.apps.state();
             state.waiting.clear();
             state.sessions.clear();
+            state.open.clear();
             state.claims.end_all();
         }
         self.0.apps.changed();
@@ -266,8 +267,24 @@ impl Agents {
         self.0.apps.changed();
     }
 
-    pub fn note_open(&self, open: OpenNow) {
-        self.0.apps.state().open = Some(open);
+    /// Takes what the window of this label shows.
+    pub fn note_open(&self, window: &str, open: OpenNow) {
+        self.0.apps.state().open.note(window, open);
+    }
+
+    /// The person went to a window, which counts for "this" until they go to another one.
+    pub fn note_front(&self, window: &str) {
+        self.0.apps.state().open.came_to_front(window);
+    }
+
+    /// The person closed a window that goes on out of sight.
+    pub fn note_hidden(&self, window: &str) {
+        self.0.apps.state().open.hid(window);
+    }
+
+    /// A window is gone, and with it what it showed.
+    pub fn forget_window(&self, window: &str) {
+        self.0.apps.state().open.forget(window);
     }
 
     fn snapshot(&self) -> AgentsState {

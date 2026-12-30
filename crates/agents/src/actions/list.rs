@@ -78,7 +78,7 @@ macro_rules! actions {
 
 actions! {
     GetContext(Nothing), "get_context", "See what is open", true,
-        "Says what the person has open in Strander right now: the project, the document or ticket on screen, and the code: the folder of the codebase on this Mac, its branch and changed files, the open file and the selected lines. Call it whenever the person says \"this\" or \"here\". It can be another project than the one that you work for: list_projects says which that is. Strander only says where the code is: go to that folder and work there with your own tools.";
+        "Says what the person has open in Strander right now, in the window that they used last: the project, the document or ticket on screen, and the code: the folder of the codebase on this Mac, its branch and changed files, the open file and the selected lines. Call it whenever the person says \"this\" or \"here\", also when you did before, because they move on. It can be unrelated to what they ask, or of another project than the one that you work for: list_projects says which that is. What their other windows show is named in `other_windows`. Strander only says where the code is: go to that folder and work there with your own tools.";
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace that you may use with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,

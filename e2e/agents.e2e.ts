@@ -90,6 +90,19 @@ describe('an AI app that uses the built app', () => {
     expect(JSON.stringify(await context)).toContain(documentId)
   })
 
+  it('should be told of each window as long as it is open', async () => {
+    const isTold = (says: (context: Record<string, unknown>) => boolean) =>
+      browser.waitUntil(async () => says(await app.do('get_context', {})))
+    await browser.keys(['Shift', 'F4'])
+    await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
+    await isTold(({ other_windows }) => Array.isArray(other_windows) && other_windows.length === 1)
+
+    await browser.switchToWindow('window-2')
+    await call('end_window', {}).catch(() => {})
+    await browser.switchToWindow('main')
+    await isTold((context) => !('other_windows' in context) && JSON.stringify(context).includes(documentId))
+  })
+
   it('should be seen while it writes, and have that undone', async () => {
     const document = await app.do('read_item', { id: documentId })
     await app.do('report_status', {

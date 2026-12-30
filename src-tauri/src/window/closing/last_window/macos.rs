@@ -5,6 +5,7 @@ use std::ptr::NonNull;
 use block2::RcBlock;
 use objc2_app_kit::{NSWindow, NSWindowDidExitFullScreenNotification};
 use objc2_foundation::{NSNotification, NSNotificationCenter};
+use strander_agents::Agents;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
 use super::{Closing, Step};
@@ -90,7 +91,10 @@ pub(crate) fn bring_back<R: Runtime>(app: &AppHandle<R>) {
 fn take<R: Runtime>(window: &WebviewWindow<R>, step: &Step) {
     let done = match step {
         Step::Nothing => Ok(()),
-        Step::Hide => window.hide(),
+        Step::Hide => {
+            window.state::<Agents>().note_hidden(window.label());
+            window.hide()
+        }
         Step::LeaveFullScreen => window.set_fullscreen(false),
     };
     if let Err(error) = done {

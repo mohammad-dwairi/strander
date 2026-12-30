@@ -1,6 +1,7 @@
 //! What the person has on screen.
 
 mod code;
+mod elsewhere;
 
 use serde_json::{Value, json};
 use strander_core::foundation::values::Id;
@@ -12,6 +13,10 @@ use super::places::KEPT_BACK;
 use super::projects::describe_workspace;
 use super::refusal::Refusal;
 use crate::open::OpenNow;
+
+/// An app that asks for something else is not to turn to what happens to be on screen.
+const CAN_BE_UNRELATED: &str = "This is what the person looks at, and it can be unrelated to what they ask you. Go by it only when \
+their words point at something without naming it. When they could mean something else too, ask before you change anything.";
 
 pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Done, Refusal> {
     if around.is_kept_back {
@@ -29,7 +34,7 @@ pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Do
     let workspaces = records.list_workspaces().await?;
     let workspace = (workspaces.iter().find(|one| one.id == open.workspace_id))
         .ok_or_else(|| Refusal::new("The workspace that was open is gone."))?;
-    let mut says = json!({ "workspace": describe_workspace(workspace) });
+    let mut says = json!({ "workspace": describe_workspace(workspace), "note": CAN_BE_UNRELATED });
     if let Some(id) = open.project_id {
         let projects = records.list_projects(open.workspace_id).await?;
         if let Some(project) = projects.iter().find(|project| project.id == id) {
@@ -41,7 +46,10 @@ pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Do
             says["codebase"] = open_code(records, open, id).await?;
         }
     } else {
-        says["note"] = "The person is on the home page of the workspace, in no project.".into();
+        says["note"] = format!(
+            "The person is on the home page of the workspace, in no project. {CAN_BE_UNRELATED}"
+        )
+        .into();
     }
     if let Some(pull) = &open.pull_request {
         says["pull_request"] = json!({
@@ -52,6 +60,9 @@ pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Do
     if let Some(id) = open.record_id {
         // What was just deleted is not open any more.
         says["on_screen"] = on_screen(records, id).await.unwrap_or(Value::Null);
+    }
+    if !around.elsewhere.is_empty() {
+        says["other_windows"] = elsewhere::describe(records, &workspaces, around.elsewhere).await?;
     }
     Ok(Done::read(says))
 }
