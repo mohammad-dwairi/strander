@@ -1,0 +1,173 @@
+.room {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+
+  /* What always stays empty beside the tray, to move the window by, and the room within its edge. */
+  padding-right: 62px;
+}
+
+.tray {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+  margin-right: -6px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--tray);
+}
+
+.lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.lead[data-home] {
+  padding-left: 7px;
+}
+
+.lead[data-hovered],
+.arrow[data-hovered],
+.arrow[aria-expanded='true'],
+.tab:hover {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
+}
+
+/* What is on screen lies in the tray as the panels lie in the window. */
+.lead[aria-current],
+.tab[data-open] {
+  background: var(--bg-panel);
+  color: var(--text-strong);
+}
+
+.projects {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* A name is cut when there is little room, but never to less than a few letters. Then projects go into the arrow. */
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.tab[data-long] {
+  flex-shrink: 1;
+  min-width: 76px;
+}
+
+.tab[data-open] {
+  font-weight: 500;
+}
+
+.tab[data-open][data-long] {
+  flex-shrink: 0.25;
+  min-width: 150px;
+}
+
+.room:not([data-measuring]) .tab[data-hidden],
+.room[data-measuring] .count {
+  display: none;
+}
+
+/* The place that a project leaves while it is dragged. */
+.tab[data-dragged] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tab[data-dragged] > * {
+  visibility: hidden;
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In sight on the project that is open and on the one under the pointer, and for the keyboard when it gets there. */
+.close {
+  position: absolute;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: 0 4px 0 -8px;
+  padding: 0;
+  /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  background-clip: padding-box;
+  color: inherit;
+  clip-path: inset(50%);
+}
+
+.tab:hover .close,
+.tab[data-open] .close,
+.close[data-focus-visible] {
+  position: static;
+  clip-path: none;
+}
+
+.close[data-hovered] {
+  background-color: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
+
+.arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 26px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.arrow:has(.count) {
+  padding: 0 4px 0 6px;
+}
+
+.count {
+  color: var(--text-muted);
+  font-size: 12px;
+}

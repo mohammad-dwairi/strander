@@ -28,3 +28,13 @@
   align-items: center;
   gap: 12px;
 }
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved > svg {
+  color: var(--done);
+}

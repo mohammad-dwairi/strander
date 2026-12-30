@@ -65,6 +65,7 @@ export const useTabOrder = ({ tabs, onMove, menuStart, menuEnd, onMenu, dropAt, 
     tab: (id: string, className: string) => ({
       className: id === dragged?.id ? `${className} ${styles.dragged}` : className,
       'data-tab': id,
+      'data-dragged': id === dragged?.id || undefined,
       'data-keys': 'tabs',
       'data-menu': id === tabs[ofMenu]?.id || undefined,
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => onKeyDown(event, id),

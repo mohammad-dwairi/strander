@@ -78,7 +78,7 @@ describe('a second window of the built app', () => {
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
     await browser.switchToWindow('window-2')
     await expect(heading()).toHaveText(project)
-    expect(await $$("nav[aria-label='Open projects']").length).toBe(0)
+    expect(await $$("nav[aria-label='Open projects'] [aria-label^='Close ']").length).toBe(1)
   })
 
   it('should show what is written in the other one, and the other way round', async () => {

@@ -15,6 +15,9 @@ const LONG = 10
 /** The same with what it belongs to, which needs room too. */
 const LONG_WITH_OF = 18
 
+/** How wide the button for the tabs without room is, with two digits. */
+const MORE = 56
+
 const nameOf = ({ title, of }: Tab) => (of ? `${title} · ${of}` : title)
 
 export interface TabsProps {
@@ -71,7 +74,7 @@ export const Tabs: FC<TabsProps> = ({
   dropAt
 }) => {
   const row = useRef<HTMLElement>(null)
-  const hidden = useRoom(row, byUse, openId)
+  const hidden = useRoom(row, { byUse, openId, more: MORE })
   const isHidden = ({ id }: Tab) => hidden.includes(id)
   const order = useTabOrder({
     // A tab moves past those that nobody sees.
@@ -138,7 +141,7 @@ export const Tabs: FC<TabsProps> = ({
       className={styles.tabs}
     >
       {onHome && (
-        <span className={styles.tab} data-home data-open={!openId || undefined}>
+        <span className={styles.tab} data-kept data-open={!openId || undefined}>
           <Button aria-current={openId ? undefined : 'page'} className={styles.name} onPress={onHome}>
             <Icon name="page" />
             Overview

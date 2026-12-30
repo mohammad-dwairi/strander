@@ -217,7 +217,8 @@ describe('a window that was opened beside another one', () => {
     await showBeside()
 
     expect(document.title).toBe('Checkout speed')
-    expect(screen.queryByRole('navigation', { name: 'Open projects' })).toBe(null)
+    const open = within(screen.getByRole('navigation', { name: 'Open projects' }))
+    expect(open.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['Checkout speed', ''])
     expect(localStorage.getItem(key)).toBe(JSON.stringify({ projectIds: [garden.id] }))
   })
 

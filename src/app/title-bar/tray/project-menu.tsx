@@ -3,15 +3,15 @@ import { Button } from 'react-aria-components'
 
 import { Icon, Menu, MenuItem, MenuLine, MenuSection } from '@components/controls'
 import type { Project } from '@ipc/types/project'
-import { Mark } from '@records/project'
-import styles from './title-bar.module.css'
+import { Strand } from '@records/project'
+import styles from './tray.module.css'
 
 export interface ProjectMenuProps {
-  /** The project on screen, or nothing for Home. */
+  /** The project on screen, or nothing for the page of the workspace. */
   readonly project?: Project
-  /** The projects that have a tab, in the order of the tabs. */
-  readonly open: readonly Project[]
-  /** The others that the person opened last. */
+  /** The open projects that find no room in the tray. */
+  readonly hidden: readonly Project[]
+  /** The projects that are not open, the one that the person was in last first. */
   readonly recent: readonly Project[]
   readonly onGoTo: (id: string) => void
   /** Goes to the page with all projects. */
@@ -22,41 +22,37 @@ export interface ProjectMenuProps {
   readonly onCloseProject: () => void
 }
 
-/** Names the project on screen, and leads to the others. */
+/** The arrow at the end of the tray, which leads to the projects that are not in it, and counts the open ones. */
 export const ProjectMenu: FC<ProjectMenuProps> = ({
   project,
-  open,
+  hidden,
   recent,
   onGoTo,
   onShowAll,
   onOpenWindow,
   onCloseProject
 }) => {
-  const name = project?.details.name
-  const row = ({ id, colour, details }: Project) => (
-    <MenuItem
-      key={id}
-      id={id}
-      icon={<Mark name={details.name} colour={colour} size="small" />}
-      name={details.name}
-      isCurrent={id === project?.id}
-      onAction={() => onGoTo(id)}
-    />
+  const count = hidden.length
+  const row = ({ id, colour, details: { name } }: Project) => (
+    <MenuItem key={id} id={id} icon={<Strand colour={colour} />} name={name} onAction={() => onGoTo(id)} />
   )
   return (
     <Menu
       label="Projects"
       trigger={
-        <Button className={styles.switcher} aria-label={name && `${name}, go to another project`}>
-          {project && <Mark name={project.details.name} colour={project.colour} size="medium" />}
-          <span className={styles.name}>{name ?? 'Choose a project'}</span>
+        <Button
+          data-kept
+          aria-label={count > 0 ? `Choose a project, ${count} more open` : 'Choose a project'}
+          className={styles.arrow}
+        >
+          {count > 0 && <span className={styles.count}>+{count}</span>}
           <Icon name="chevron-down" />
         </Button>
       }
     >
-      {open.length > 0 && <MenuSection title="Open projects">{open.map(row)}</MenuSection>}
+      {count > 0 && <MenuSection title="Open projects">{hidden.map(row)}</MenuSection>}
       {recent.length > 0 && <MenuSection title="Recent projects">{recent.map(row)}</MenuSection>}
-      {open.length + recent.length > 0 && <MenuLine />}
+      {count + recent.length > 0 && <MenuLine />}
       <MenuItem icon={<Icon name="folder" />} name="All projects" onAction={onShowAll} />
       {project && <MenuItem icon={<Icon name="open" />} name="Open project in new window" onAction={onOpenWindow} />}
       {project && (

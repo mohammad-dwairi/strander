@@ -11,13 +11,12 @@ import { useFrameModel } from '../model'
 export const WindowStatus: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { workspace, places, records, code, now, writings, codeFiles, ticketWritings, terminals } = state
-  const { list, project, own, ofProject, folderList } = records
+  const { list, own, ofProject, folderList } = records
   const { item, listed, file, tracker, pull } = onScreen.sides.used
   return (
     <StatusBar
       workspace={workspace}
       projects={list}
-      project={project}
       items={[...(own.data ?? []), ...(ofProject.data ?? [])]}
       item={item}
       within={

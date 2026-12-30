@@ -240,7 +240,7 @@ const enter = async () => {
 const goTo = async (name: string) => {
   await user.click(
     screen.getByRole('button', {
-      name: /^Choose a project$|go to another project$/
+      name: 'Choose a project'
     })
   )
   await user.click(screen.getByRole('menuitem', { name }))
@@ -505,8 +505,7 @@ describe('a project that the person comes back to', () => {
     await user.click(homeButton())
     expect(main().getByRole('textbox', { name: 'Write something down' })).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Choose a project' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Checkout speed' }))
+    await user.click(screen.getByRole('button', { name: 'Checkout speed' }))
 
     await main().findByRole('heading', { level: 1, name: 'Raft in one page' })
     expect(tab('Raft in one page')).toBeTruthy()
