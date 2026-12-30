@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.0](https://github.com/mohammad-dwairi/strander/compare/v0.4.0...v0.5.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* pinned notes in place of announcements ([#184](https://github.com/mohammad-dwairi/strander/issues/184))
+
+### Features
+
+* draw every card of a project alike, and create the next one after the last ([#180](https://github.com/mohammad-dwairi/strander/issues/180)) ([497dd74](https://github.com/mohammad-dwairi/strander/commit/497dd748db2b85695b9116ef7f3d8f1faea77c66))
+* give a new project its color and a picture of what it is ([#182](https://github.com/mohammad-dwairi/strander/issues/182)) ([de0cf8c](https://github.com/mohammad-dwairi/strander/commit/de0cf8c97910f8d05e069134001c346fa1debc78))
+* pinned notes in place of announcements ([#184](https://github.com/mohammad-dwairi/strander/issues/184)) ([83845fa](https://github.com/mohammad-dwairi/strander/commit/83845fa5a419196bc1be2346085efa0e67215052))
+* share each row of Home and a workspace's page equally ([#179](https://github.com/mohammad-dwairi/strander/issues/179)) ([7cefcb5](https://github.com/mohammad-dwairi/strander/commit/7cefcb57029e7fadc380b488e08269222eef6a31))
+* show what each thing is before it is created ([#183](https://github.com/mohammad-dwairi/strander/issues/183)) ([517d5da](https://github.com/mohammad-dwairi/strander/commit/517d5da6946648be639cad94812e4370caee5ff9))
+
+
+### Bug Fixes
+
+* show how to begin in the empty panel of Home ([#178](https://github.com/mohammad-dwairi/strander/issues/178)) ([a081008](https://github.com/mohammad-dwairi/strander/commit/a081008c64aced506d172c140f6f39f3f0c9d6a6))
+
+
+### Tests
+
+* take what was said to a screen reader away after each test ([#177](https://github.com/mohammad-dwairi/strander/issues/177)) ([b6710d9](https://github.com/mohammad-dwairi/strander/commit/b6710d9c037c438865c55d959674d70dee7d7612))
+
 ## [0.4.0](https://github.com/mohammad-dwairi/strander/compare/v0.3.0...v0.4.0) (2026-12-30)
 
 
