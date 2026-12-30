@@ -746,7 +746,7 @@ describe('a copy for others', () => {
     const view = await screen.findByRole('dialog', { name: 'Save a copy' })
     await within(view).findByRole('checkbox', { name: 'Price.java' })
     await user.click(within(view).getByRole('radio', { name: /^Markdown/ }))
-    await user.click(within(view).getByRole('button', { name: 'Save Markdown…' }))
+    await user.click(within(view).getByRole('button', { name: 'Save Markdown' }))
 
     await waitFor(() => expect(copied).toBeDefined())
     const lines = (copied!.copy as { text: string }).text.split('\n')
@@ -773,7 +773,7 @@ describe('a copy for others', () => {
     })
     expect(code).toHaveProperty('checked', false)
     await user.click(within(view).getByRole('radio', { name: /^Markdown/ }))
-    await user.click(within(view).getByRole('button', { name: 'Save Markdown…' }))
+    await user.click(within(view).getByRole('button', { name: 'Save Markdown' }))
 
     await waitFor(() => expect(copied?.title).toBe('Prices'))
     const written = (copied!.copy as { text: string }).text
@@ -787,7 +787,7 @@ describe('a copy for others', () => {
     const again = await openCopy()
     await user.click(await within(again).findByRole('checkbox', { name: 'Price.java' }))
     await user.click(within(again).getByRole('radio', { name: /^Markdown/ }))
-    await user.click(within(again).getByRole('button', { name: 'Save Markdown…' }))
+    await user.click(within(again).getByRole('button', { name: 'Save Markdown' }))
     await waitFor(() => expect((copied!.copy as { text: string }).text).toContain(`> \`\`\`\n> // ${PRICE}`))
   })
 })

@@ -442,7 +442,7 @@ describe('Git in a codebase', () => {
   it('should roll back what is selected, but no unversioned file, once the person has confirmed it', async () => {
     await open('Commit')
     const rollback = await screen.findByRole<HTMLButtonElement>('button', {
-      name: 'Rollback…'
+      name: 'Rollback'
     })
     expect(rollback.disabled).toBe(true)
     await user.click(panel('Commit').getByText('cart.rs'))
@@ -474,13 +474,13 @@ describe('Git in a codebase', () => {
     await user.dblClick(await panel('Commit').findByText('main.rs'))
     const before = text
 
-    await user.click(await button('Rollback'))
+    await user.click(await button('Rollback of these lines'))
 
     await waitFor(() => expect(text).toBe('fn main() {\n}\n'))
     await screen.findByText('This file has no uncommitted changes.')
     await user.click(await button('Undo rollback'))
     await waitFor(() => expect(text).toBe(before))
-    expect(await button('Rollback')).toBeTruthy()
+    expect(await button('Rollback of these lines')).toBeTruthy()
     expect(asked).toEqual([])
   })
 
@@ -490,7 +490,7 @@ describe('Git in a codebase', () => {
 
     await screen.findByRole('article', { name: 'Changes in cart.rs' })
     await screen.findByLabelText('cart.rs, Working tree')
-    expect(screen.queryByRole('button', { name: 'Rollback' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Rollback of these lines' })).toBeNull()
   })
 
   it('should show who wrote the lines of a file, and the commit of one', async () => {
@@ -718,7 +718,7 @@ describe('the commits of a codebase', () => {
     await user.click(await button('Fetch'))
     const git = within(screen.getByRole('region', { name: 'Git' }))
     expect(await git.findByRole('alert')).toBeTruthy()
-    await user.click(git.getByRole('button', { name: 'New branch…' }))
+    await user.click(git.getByRole('button', { name: 'New branch' }))
     await user.keyboard('faster still{Enter}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(asked).toMatchObject([['create_branch', { name: 'faster-still' }]])

@@ -154,7 +154,7 @@ describe('Git in the built app', () => {
     await $("button[aria-label='Open the file']").click()
 
     await browser.waitUntil(async () => (await count('.cm-change[data-change=modified]')) === 3)
-    expect(await styleOf('.cm-change[data-change=modified]', 'background-color')).toBe('rgb(127, 168, 255)')
+    expect(await styleOf('.cm-change[data-change=modified]', 'background-color')).toBe('rgb(169, 179, 255)')
   })
 
   const onDisk = () => readFileSync(`${FOLDER}/${FILE}`, 'utf8')
@@ -335,7 +335,7 @@ describe('Git in the built app', () => {
   it('should roll back a file, and only once it is confirmed', async () => {
     writeFileSync(`${FOLDER}/${FILE}`, BEFORE)
     await nameIn('Commit', 'Basket.java').click()
-    const rollback = $("button[aria-label='Rollback…']")
+    const rollback = $("button[aria-label='Rollback']")
     await rollback.waitForEnabled()
     await rollback.click()
     await expect($('[role=dialog]')).toHaveText(expect.stringContaining('This can’t be undone.'))
@@ -360,12 +360,12 @@ describe('Git in the built app', () => {
     ]
     await choose('Appearance', 'Light')
     await choose('Code theme', 'Dracula')
-    expect(await grounds()).toEqual(['rgb(233, 234, 238)', 'rgb(255, 251, 235)'])
+    expect(await grounds()).toEqual(['rgb(227, 231, 241)', 'rgb(255, 251, 235)'])
 
     await reload()
     // The home page of the workspace says that it is the new page.
     await expect($('main h1')).toExist()
-    expect(await styleOf('body', 'background-color')).toBe('rgb(233, 234, 238)')
+    expect(await styleOf('body', 'background-color')).toBe('rgb(227, 231, 241)')
     // The next start of these tests has the same profile.
     await browser.execute(() => localStorage.clear())
   })

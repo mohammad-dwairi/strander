@@ -65,7 +65,7 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
                     name="Edit"
                     onAction={() => setEditing({ id: comment.id, text: comment.text })}
                   />
-                  <MenuItem icon={<Icon name="trash" />} name="Delete…" onAction={() => setDeleted(comment)} />
+                  <MenuItem isDanger icon={<Icon name="trash" />} name="Delete…" onAction={() => setDeleted(comment)} />
                 </MoreMenu>
               </header>
               {isEditing ? (

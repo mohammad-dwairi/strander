@@ -44,6 +44,7 @@ export const Announcements: FC<AnnouncementsProps> = ({ workspaceId, projectId, 
                   <MoreMenu>
                     <MenuItem icon={<Icon name="pencil" />} name="Edit…" onAction={() => setTask({ do: 'edit', id })} />
                     <MenuItem
+                      isDanger
                       icon={<Icon name="trash" />}
                       name="Delete…"
                       onAction={() => setTask({ do: 'delete', id })}

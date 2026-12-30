@@ -84,12 +84,13 @@ export const BacklogView: FC<BacklogViewProps> = ({
       start: [{ name: 'sprint', value: id }],
       action: (
         <>
-          {isRunning && <Button onPress={() => onSprint('finish', sprint)}>Finish sprint…</Button>}
-          {!running && mine.length > 0 && <Button onPress={() => onSprint('start', sprint)}>Start sprint…</Button>}
+          {isRunning && <Button onPress={() => onSprint('finish', sprint)}>Finish sprint</Button>}
+          {!running && mine.length > 0 && <Button onPress={() => onSprint('start', sprint)}>Start sprint</Button>}
           <MoreMenu>
             <MenuItem icon={<Icon name="pencil" />} name="Goal and dates…" onAction={() => onSprint('edit', sprint)} />
             {!isRunning && (
               <MenuItem
+                isDanger
                 icon={<Icon name="trash" />}
                 name="Delete sprint…"
                 onAction={() => onSprint('delete', sprint)}

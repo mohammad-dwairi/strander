@@ -54,6 +54,12 @@ kbd.end {
   color: var(--text-strong);
 }
 
+/* What deletes. It is always the last one. */
+.item[data-danger],
+.item[data-danger][data-focused] {
+  color: var(--text-danger);
+}
+
 .item[data-disabled] {
   opacity: 0.5;
 }
@@ -61,7 +67,7 @@ kbd.end {
 .separator {
   height: 1px;
   margin: 5px 8px;
-  background: var(--line-control);
+  background: var(--line-soft);
 }
 
 .name {

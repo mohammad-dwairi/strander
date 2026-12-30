@@ -1,6 +1,6 @@
 import { type FC, type ReactNode, useSyncExternalStore } from 'react'
 
-import { ContextMenu, Icon, MenuItem, MoreMenu } from '@components/controls'
+import { ContextMenu, Icon, MenuItem, MenuLine, MoreMenu } from '@components/controls'
 import { isUnsaved, type Writing, type Writings } from '@records/item'
 import styles from './item-actions.module.css'
 import { ShowItems } from './show-items'
@@ -43,7 +43,8 @@ export const ItemActions: FC<ItemActionsProps> = ({
       <ShowItems id={id} writings={writings} onPresent={onPresent} onCopyOut={onCopyOut} file={file} />
       {onMove && <MenuItem icon={<Icon name="move" />} name="Move to…" onAction={onMove} />}
       {pins}
-      <MenuItem icon={<Icon name="trash" />} name="Delete" onAction={onDelete} />
+      <MenuLine />
+      <MenuItem isDanger icon={<Icon name="trash" />} name="Delete" onAction={onDelete} />
     </>
   )
   return (

@@ -15,6 +15,8 @@ export interface MenuItemProps extends Pick<AriaMenuItemProps, 'id' | 'isDisable
   readonly name: string
   /** Whether it is the one that is open. */
   readonly isCurrent?: boolean
+  /** Whether it deletes something, which is said in red. It is the last one of its menu. */
+  readonly isDanger?: boolean
   /** What does the same by keys, which the person can change. */
   readonly keysOf?: ActionId
   /** Keys that do the same and stay as they are, such as "⌘Z". */
@@ -23,10 +25,19 @@ export interface MenuItemProps extends Pick<AriaMenuItemProps, 'id' | 'isDisable
   readonly detail?: string
 }
 
-export const MenuItem: FC<MenuItemProps> = ({ icon, name, isCurrent, keysOf, fixedKeys, detail, ...props }) => {
+export const MenuItem: FC<MenuItemProps> = ({
+  icon,
+  name,
+  isCurrent,
+  isDanger,
+  keysOf,
+  fixedKeys,
+  detail,
+  ...props
+}) => {
   const keys = useShownKeys(keysOf) ?? fixedKeys
   return (
-    <AriaMenuItem {...props} textValue={name} className={styles.item}>
+    <AriaMenuItem {...props} textValue={name} data-danger={isDanger} className={styles.item}>
       {icon}
       <Text slot="label" className={styles.name}>
         {name}

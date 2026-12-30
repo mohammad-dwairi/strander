@@ -33,7 +33,7 @@ export const SprintBar: FC<SprintBarProps> = ({ sprint: { id, number, details },
       <span>
         {part} of {words}
       </span>
-      <Button onPress={onFinish}>Finish sprint…</Button>
+      <Button onPress={onFinish}>Finish sprint</Button>
     </section>
   )
 }

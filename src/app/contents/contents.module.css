@@ -6,8 +6,9 @@
   width: var(--width-contents);
   max-width: 40%;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-panel);
+  box-shadow: var(--edge-panel);
 }
 
 .header {
@@ -200,7 +201,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   outline: none;
   background: transparent;
   color: var(--text-muted);

@@ -577,14 +577,14 @@ describe('sprints', () => {
   it('should be started and finished, and give back what is left', async () => {
     fill(true)
     await open('Trackers')
-    await press('Start sprint…')
+    await press('Start sprint')
     await user.type(screen.getByRole('textbox', { name: /Goal/ }), 'Pay without a card')
     await press('Start sprint')
     // Its board is shown, with its own items alone.
     await screen.findByText('Pay without a card')
     expect(list('To do')).toHaveLength(2)
 
-    await press('Finish sprint…')
+    await press('Finish sprint')
     expect(screen.getByText(/0 of 2 items are done/)).toBeTruthy()
     await press('Finish sprint')
     await screen.findByRole('region', { name: 'Finished sprints' })
@@ -646,7 +646,7 @@ describe('an item of a tracker', () => {
     await open('Trackers')
     await user.click(await screen.findByRole('button', { name: /PAY-2/ }))
     const beside = region('PAY-2')
-    await user.click(await beside.findByRole('button', { name: 'Attach files…' }))
+    await user.click(await beside.findByRole('button', { name: 'Attach files' }))
 
     // Each click does the most that Strander allows for the kind of the file.
     await user.click(await beside.findByRole('button', { name: 'Open Offer.pdf' }))
@@ -671,7 +671,7 @@ describe('an item of a tracker', () => {
     await user.click(await screen.findByRole('button', { name: /PAY-2/ }))
     const beside = region('PAY-2')
 
-    await user.click(await beside.findByRole('button', { name: 'Attach files…' }))
+    await user.click(await beside.findByRole('button', { name: 'Attach files' }))
 
     expect((await beside.findByRole('alert')).textContent).toBe(
       '“film.mov” was not attached. A file can have 100 MB at most.'

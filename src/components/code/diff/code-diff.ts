@@ -82,7 +82,7 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
     button.type = 'button'
     button.textContent = '»'
     button.title = 'Rollback'
-    button.setAttribute('aria-label', 'Rollback')
+    button.setAttribute('aria-label', 'Rollback of these lines')
     button.addEventListener('mousedown', (event) => {
       // The view would write into the side itself, and past the file.
       event.stopPropagation()

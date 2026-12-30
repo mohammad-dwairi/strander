@@ -65,7 +65,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
           <div className={styles.danger}>
             <p className={styles.what}>Deletes the project and everything in it. This can’t be undone.</p>
             <Button isDisabled={change.isPending} onPress={() => setDeleting(true)}>
-              Delete project…
+              Delete project
             </Button>
           </div>
         }

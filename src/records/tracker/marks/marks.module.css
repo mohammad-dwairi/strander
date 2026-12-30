@@ -69,13 +69,13 @@
 }
 
 .state[data-meaning='done'] {
-  color: var(--canvas-green);
+  color: var(--done);
 }
 
 .dot {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--ink, var(--line-field));
 }

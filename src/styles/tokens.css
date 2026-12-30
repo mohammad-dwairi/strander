@@ -5,47 +5,49 @@
  */
 :root {
   /* The window behind the panels, the panels, and what lies over them. */
-  --bg-frame: #26272b;
-  --bg-panel: #191a1d;
+  --bg-frame: #232833;
+  --bg-panel: #171a21;
   /* Behind the name of a workspace, at the top of its page. */
-  --bg-cover: #262d43;
-  --bg-raised: #212328;
-  --bg-field: #191a1d;
-  --bg-tab: #25272c;
-  --bg-card: #25272c;
-  --bg-row-hover: #24262b;
-  --bg-row-selected: #34363c;
-  --bg-frame-hover: #383a41;
-  --bg-button-hover: #2b2d33;
-  --bg-scrim: rgb(10 10 12 / 55%);
+  --bg-cover: #262b36;
+  --bg-raised: #1f232d;
+  --bg-field: #171a21;
+  --bg-tab: #272c3a;
+  --bg-card: #20242e;
+  --bg-row-hover: #1f232d;
+  --bg-row-selected: #2b3052;
+  --bg-frame-hover: #3a3e49;
+  --bg-button-hover: #2c2f39;
+  --bg-scrim: rgb(8 11 26 / 55%);
 
-  --text-strong: #eef0f4;
-  --text-default: #d3d5db;
-  --text-muted: #9c9ea8;
-  --text-danger: #ef9280;
+  --text-strong: #f1f3fc;
+  --text-default: #d0d4e2;
+  --text-muted: #99a0b5;
+  --text-danger: #f29a8a;
 
-  --line-soft: #2b2c31;
-  --line-control: #45474f;
-  --line-field: #75777f;
+  --line-soft: #282d39;
+  --line-control: #434a5d;
+  --line-field: #767e95;
 
   /* What is chosen or can be pressed. A project gives these its own colour, at the end of this file. */
-  --accent: #7fa8ff;
-  --action: #3a66cc;
-  --action-hover: #3f6dd6;
+  --accent: #a9b3ff;
+  --action: #5257c9;
+  --action-hover: #5c61cc;
   --danger: #b0432f;
   --danger-hover: #b84a35;
   --on-colour: #ffffff;
+  /* What a filled button gets darker with while it is pressed. */
+  --shade: #000000;
 
   /* The icon of each kind of item and of a tracker, and of code that a document shows. */
-  --kind-document: #d8b56f;
-  --kind-canvas: #b99cf0;
+  --kind-document: #e0bb70;
+  --kind-canvas: #bfa3f5;
   --kind-page: #f08ba4;
   --kind-scratch: #7cc2a3;
-  --kind-tracker: #5fb9c4;
+  --kind-tracker: #63c3cd;
   --kind-code: #e29a5b;
 
   /* The strands beside a document. Nothing is read from them alone, so they are brighter than the icons. */
-  --strand: #50535d;
+  --strand: #515a75;
   --strand-kind-document: #f2c46d;
   --strand-kind-canvas: #b79cff;
   --strand-kind-page: #ff8fab;
@@ -54,31 +56,35 @@
   --strand-kind-code: #f2a066;
 
   /* What a program in the terminal means by the name of a colour. */
-  --term-black: #000000;
-  --term-red: #f0524f;
-  --term-green: #5c962c;
-  --term-yellow: #a68a0d;
-  --term-blue: #3993d4;
-  --term-magenta: #a771bf;
-  --term-cyan: #00a3a3;
-  --term-white: #bcbec4;
-  --term-bright-black: #868a93;
-  --term-bright-red: #ff5a68;
-  --term-bright-green: #4fc414;
-  --term-bright-yellow: #e5bf00;
-  --term-bright-blue: #1fb0ff;
-  --term-bright-magenta: #ed7eed;
-  --term-bright-cyan: #00e5e5;
-  --term-bright-white: #ffffff;
+  --term-black: #7e87a3;
+  --term-red: #f2917f;
+  --term-green: #9ccb77;
+  --term-yellow: #e3b566;
+  --term-blue: #8fb0ff;
+  --term-magenta: #caa6f0;
+  --term-cyan: #68d2be;
+  --term-white: #c3c8da;
+  --term-bright-black: #8b93ad;
+  --term-bright-red: #ffab9b;
+  --term-bright-green: #b6e08f;
+  --term-bright-yellow: #f2ca84;
+  --term-bright-blue: #adc5ff;
+  --term-bright-magenta: #dcc0fa;
+  --term-bright-cyan: #8be6d3;
+  --term-bright-white: #f1f3fb;
 
   /* What is being worked on. It says something, so it has the same colour in every project. */
-  --under-way: #7fa8ff;
+  --under-way: #a9b3ff;
+
+  /* What is done, passed or saved, and what does not go on until the person acts. */
+  --done: #6fd9c2;
+  --waiting: #e8a464;
 
   /* What was changed since the last commit: names and marks. */
-  --git-added: #7cc28a;
-  --git-modified: #7fa8ff;
-  --git-removed: #ef9280;
-  --git-conflicted: #e29a5b;
+  --git-added: #9ccb74;
+  --git-modified: #a9b3ff;
+  --git-removed: #f29a8a;
+  --git-conflicted: #e8a464;
   --git-ignored: #aba562;
 
   /* The lines between the commits. They only tell one from the other. */
@@ -90,25 +96,25 @@
   --graph-cyan: #5fb9c4;
 
   /* What an app does here: whether it works or waits for the person, and what it has just written. */
-  --running: #7cc28a;
-  --agent-working: #7cc28a;
-  --agent-asking: #e29a5b;
-  --agent-asking-ground: #38312e;
-  --agent-line: #7fa8ff;
-  --agent-ground: #26324a;
+  --running: #a9b3ff;
+  --agent-working: #a9b3ff;
+  --agent-asking: #e8a464;
+  --agent-asking-ground: #2a2627;
+  --agent-line: #a9b3ff;
+  --agent-ground: #2a2e3e;
 
   /* What a change put into a text, and what it took out. */
-  --text-added: #7cc28a;
-  --text-added-ground: #2c3634;
-  --text-removed: #ef9280;
-  --text-removed-ground: #3a2f33;
+  --text-added: #9ccb74;
+  --text-added-ground: #263026;
+  --text-removed: #f29a8a;
+  --text-removed-ground: #362a31;
 
   /* An announcement: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
   --announcement-ground: color-mix(in srgb, var(--accent) 20%, var(--bg-panel));
-  --announcement-muted: #b4b5bf;
+  --announcement-muted: #b3b9cc;
 
   /* The sign of a tip in a text. */
-  --tip: #7cc28a;
+  --tip: #6fd9c2;
 
   /* What is beside each other in a chart, in this order, so that everybody can tell them apart. */
   --chart-1: #5b86e8;
@@ -120,24 +126,24 @@
   --marker: #ff6b5e;
 
   /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
-  --mark-workspace: #565963;
+  --mark-workspace: #565f7a;
   --mark-teal: #23757a;
   --mark-purple: #7d4f9e;
   --mark-red: #a24b3d;
-  --mark-blue: #4a62b0;
+  --mark-blue: #2c6cab;
   --mark-pink: #a8447a;
   --mark-orange: #a85a12;
   --mark-gold: #7d6912;
   --mark-green: #3a7842;
-  --glow-home: #3a3c45;
-  --glow-teal: #1f4e53;
-  --glow-purple: #4d3860;
-  --glow-red: #5f362f;
-  --glow-blue: #35426d;
-  --glow-pink: #5d3049;
-  --glow-orange: #61401f;
-  --glow-gold: #4f4722;
-  --glow-green: #2a5130;
+  --glow-home: #414961;
+  --glow-teal: #2e5361;
+  --glow-purple: #52446f;
+  --glow-red: #614348;
+  --glow-blue: #315074;
+  --glow-pink: #634061;
+  --glow-orange: #634937;
+  --glow-gold: #524f37;
+  --glow-green: #37554a;
 
   /* The window's own buttons, as the Mac draws them. */
   --window-close: #ff5f57;
@@ -146,40 +152,40 @@
   --window-sign: #26272b;
 
   /* The colours that a person gives to cards and lines of a canvas, and the ground of a card in each. */
-  --canvas-red: #ee8a82;
-  --canvas-orange: #e29a5b;
-  --canvas-yellow: #d8bf5e;
-  --canvas-green: #7cc28a;
-  --canvas-cyan: #5fb9c4;
-  --canvas-purple: #a78bf0;
-  --canvas-red-ground: #3a2f33;
-  --canvas-orange-ground: #38312e;
-  --canvas-yellow-ground: #37362e;
-  --canvas-green-ground: #2c3634;
-  --canvas-cyan-ground: #28353b;
-  --canvas-purple-ground: #312f40;
+  --canvas-red: #ee9084;
+  --canvas-orange: #eca463;
+  --canvas-yellow: #d9c559;
+  --canvas-green: #85c98c;
+  --canvas-cyan: #63c0c7;
+  --canvas-purple: #b9a3f5;
+  --canvas-red-ground: #352b2f;
+  --canvas-orange-ground: #352d2a;
+  --canvas-yellow-ground: #323229;
+  --canvas-green-ground: #263230;
+  --canvas-cyan-ground: #223138;
+  --canvas-purple-ground: #2e2d3f;
 
   /* A sheet of paper on a canvas, the light one and the dark one: its ground, and what is drawn on it. */
-  --paper-light: #f5f1e6;
+  --paper-light: #f7f4ec;
   --paper-light-raised: #e9e3d4;
   --paper-light-hover: #e7e0d0;
   --paper-light-selected: #dbd2bd;
   --paper-light-strong: #22201c;
   --paper-light-default: #3a372f;
-  --paper-light-muted: #635e53;
+  --paper-light-muted: #655f54;
   --paper-light-danger: #a33320;
-  --paper-light-line: #d9d0bd;
-  --paper-light-control: #beb39c;
+  --paper-light-line: #e0d9ca;
+  --paper-light-control: #c5bca9;
   --paper-light-field: #82796a;
-  --paper-light-accent: #2f5fc4;
-  --paper-light-tip: #1f6e35;
+  --paper-light-accent: #474cc0;
+  --paper-light-tip: #12716a;
   --paper-light-chart-1: #2f62d0;
   --paper-light-chart-2: #8a490e;
   --paper-light-chart-3: #0f8a5f;
   --paper-light-chart-4: #7a4fd0;
   --paper-light-note: #f0dfa0;
   --paper-light-note-line: #94771a;
-  --paper-dark: #2b2926;
+  --paper-dark: #2a2825;
   --paper-dark-raised: #37342f;
   --paper-dark-hover: #38352f;
   --paper-dark-selected: #46423b;
@@ -187,59 +193,65 @@
   --paper-dark-default: #dcd6ca;
   --paper-dark-muted: #aaa396;
   --paper-dark-danger: #ef9280;
-  --paper-dark-accent: #7fa8ff;
-  --paper-dark-tip: #7cc28a;
+  --paper-dark-accent: #a9b3ff;
+  --paper-dark-tip: #6fd9c2;
   --paper-dark-chart-1: #5b86e8;
   --paper-dark-chart-2: #c77f3c;
   --paper-dark-chart-3: #1fa081;
   --paper-dark-chart-4: #9477dc;
   --paper-dark-note: #37362e;
   --paper-dark-note-line: #d8bf5e;
-  --paper-dark-line: #3f3b35;
-  --paper-dark-control: #59534a;
+  --paper-dark-line: #3d3934;
+  --paper-dark-control: #57514a;
   --paper-dark-field: #8b8477;
 
   --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
   --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
-  --shadow-raised: 0 0 0 1px var(--line-control), 0 24px 70px rgb(0 0 0 / 55%);
+  --shadow-raised: 0 0 0 1px var(--line-control), 0 6px 18px rgb(8 11 26 / 38%);
+  /* What lies over the window and stops it. */
+  --shadow-dialog: 0 0 0 1px var(--line-control), 0 20px 56px rgb(8 11 26 / 55%);
+
+  /* The light on the upper edge of a panel. It shines from above, as on the metal of the logo. */
+  --edge-panel: inset 0 1px 0 color-mix(in srgb, var(--light) 34%, transparent), inset 0 0 0 1px var(--line-soft);
+  --light: #abb5ff;
 }
 
 :root[data-theme='light'] {
-  --bg-frame: #e9eaee;
-  --bg-panel: #ffffff;
+  --bg-frame: #e3e7f1;
+  --bg-panel: #fdfdff;
   /* Behind the name of a workspace, at the top of its page. */
-  --bg-cover: #dee3f1;
-  --bg-raised: #f7f8fa;
-  --bg-field: #ffffff;
-  --bg-tab: #eceef2;
+  --bg-cover: #e4e8f3;
+  --bg-raised: #f4f6fb;
+  --bg-field: #fdfdff;
+  --bg-tab: #eceffa;
   --bg-card: #ffffff;
-  --bg-row-hover: #f0f1f5;
-  --bg-row-selected: #dde4f2;
-  --bg-frame-hover: #d9dce3;
-  --bg-button-hover: #eaecf1;
-  --bg-scrim: rgb(40 42 50 / 35%);
+  --bg-row-hover: #f0f2f9;
+  --bg-row-selected: #dfe2fb;
+  --bg-frame-hover: #d5d9e3;
+  --bg-button-hover: #e7e9ee;
+  --bg-scrim: rgb(35 42 66 / 35%);
 
-  --text-strong: #17181c;
-  --text-default: #33353c;
-  --text-muted: #5c5f69;
+  --text-strong: #171b26;
+  --text-default: #333949;
+  --text-muted: #586078;
   --text-danger: #a8301c;
 
-  --line-soft: #e2e4e9;
-  --line-control: #c3c6ce;
-  --line-field: #82858f;
+  --line-soft: #e1e5ef;
+  --line-control: #c0c7d9;
+  --line-field: #7e869c;
 
-  --accent: #2f62d0;
-  --action-hover: #315abc;
+  --accent: #474cc0;
+  --action-hover: #474bb4;
   --danger-hover: #9c3826;
 
-  --kind-document: #8f670f;
-  --kind-canvas: #7a4fd0;
+  --kind-document: #8a620c;
+  --kind-canvas: #744acb;
   --kind-page: #b5305a;
-  --kind-scratch: #2d7f5b;
-  --kind-tracker: #217c88;
+  --kind-scratch: #2a7a57;
+  --kind-tracker: #1c7580;
   --kind-code: #97500f;
 
-  --strand: #bcc0cb;
+  --strand: #b6bed3;
   --strand-kind-document: #eaae35;
   --strand-kind-canvas: #9468f0;
   --strand-kind-page: #e0507e;
@@ -247,28 +259,31 @@
   --strand-kind-tracker: #22aeb0;
   --strand-kind-code: #ec8640;
 
-  --term-red: #c4271f;
-  --term-green: #2f7a1f;
-  --term-yellow: #7d6200;
-  --term-blue: #1f6bbb;
-  --term-magenta: #8f4aa8;
-  --term-cyan: #00757a;
-  --term-white: #6b6e77;
-  --term-bright-black: #62656f;
-  --term-bright-red: #cf2f2b;
-  --term-bright-green: #387914;
-  --term-bright-yellow: #876800;
-  --term-bright-blue: #1a70c6;
-  --term-bright-magenta: #a63fa6;
-  --term-bright-cyan: #00797f;
-  --term-bright-white: #4f525a;
+  --term-black: #3b4259;
+  --term-red: #b23a29;
+  --term-green: #3d7a1f;
+  --term-yellow: #8a5b00;
+  --term-blue: #3f51c7;
+  --term-magenta: #8740a0;
+  --term-cyan: #0c7566;
+  --term-white: #5b6279;
+  --term-bright-black: #636a82;
+  --term-bright-red: #c24331;
+  --term-bright-green: #457f24;
+  --term-bright-yellow: #936200;
+  --term-bright-blue: #4c5fd6;
+  --term-bright-magenta: #974db1;
+  --term-bright-cyan: #10796a;
+  --term-bright-white: #454c63;
 
-  --under-way: #2f62d0;
+  --under-way: #474cc0;
+  --done: #12716a;
+  --waiting: #97500f;
 
-  --git-added: #1f6e35;
-  --git-modified: #2a59be;
+  --git-added: #3f6b12;
+  --git-modified: #474cc0;
   --git-removed: #a8301c;
-  --git-conflicted: #8a490e;
+  --git-conflicted: #97500f;
   --git-ignored: #655e14;
 
   --graph-blue: #2f62d0;
@@ -278,56 +293,60 @@
   --graph-orange: #8a490e;
   --graph-cyan: #217c88;
 
-  --announcement-muted: #4f525c;
+  --announcement-muted: #4a5269;
 
-  --tip: #1f6e35;
+  --tip: #12716a;
   --chart-1: #2f62d0;
-  --chart-2: #8a490e;
-  --chart-3: #0f8a5f;
-  --chart-4: #7a4fd0;
+  --chart-2: #b3661f;
+  --chart-3: #0f7f63;
+  --chart-4: #7a55c7;
 
   --marker: #d92d20;
 
-  --running: #1f6e35;
-  --agent-working: #1f6e35;
+  --running: #474cc0;
+  --agent-working: #474cc0;
   --agent-asking: #97500f;
-  --agent-asking-ground: #faeddf;
-  --agent-line: #2f62d0;
-  --agent-ground: #dfe8fb;
+  --agent-asking-ground: #f4ede9;
+  --agent-line: #474cc0;
+  --agent-ground: #ebebf9;
 
-  --text-added: #1f6e35;
-  --text-added-ground: #e5f3e8;
+  --text-added: #3f6b12;
+  --text-added-ground: #edf4e2;
   --text-removed: #a8301c;
   --text-removed-ground: #fbeae8;
 
-  --glow-home: #d5d9e3;
-  --glow-teal: #b9dfe0;
-  --glow-purple: #dccbeb;
-  --glow-red: #f0cfc6;
-  --glow-blue: #c8d4f5;
-  --glow-pink: #f3cbdf;
-  --glow-orange: #f5d6b4;
-  --glow-gold: #ece2b0;
-  --glow-green: #c5e3c6;
+  --glow-home: #cbd2e6;
+  --glow-teal: #c0dae2;
+  --glow-purple: #d5cee9;
+  --glow-red: #e1d0d3;
+  --glow-blue: #c6d8ed;
+  --glow-pink: #e3cee2;
+  --glow-orange: #e4d4c8;
+  --glow-gold: #dfdcc6;
+  --glow-green: #c7dcd3;
 
   --window-disabled: #c4c6cc;
 
-  --canvas-red: #b3362b;
+  --canvas-red: #a83a2c;
   --canvas-orange: #97500f;
-  --canvas-yellow: #776000;
-  --canvas-green: #1f6e35;
-  --canvas-cyan: #126a75;
-  --canvas-purple: #6a45c0;
-  --canvas-red-ground: #fbeae8;
-  --canvas-orange-ground: #faeddf;
-  --canvas-yellow-ground: #f8f2d8;
-  --canvas-green-ground: #e5f3e8;
-  --canvas-cyan-ground: #e0f1f3;
-  --canvas-purple-ground: #eeeafb;
+  --canvas-yellow: #77640c;
+  --canvas-green: #2c7637;
+  --canvas-cyan: #1c7480;
+  --canvas-purple: #6a4fc4;
+  --canvas-red-ground: #f9e0e0;
+  --canvas-orange-ground: #fae9dc;
+  --canvas-yellow-ground: #faf4d8;
+  --canvas-green-ground: #ddf0e2;
+  --canvas-cyan-ground: #daeff3;
+  --canvas-purple-ground: #e9e4fc;
 
   --shadow-card: 0 1px 4px rgb(30 34 50 / 14%);
   --shadow-page: 0 1px 3px rgb(30 34 50 / 18%), 0 8px 24px rgb(30 34 50 / 12%);
-  --shadow-raised: 0 0 0 1px var(--line-control), 0 18px 50px rgb(30 34 50 / 22%);
+  --shadow-raised: 0 0 0 1px var(--line-control), 0 6px 18px rgb(8 11 26 / 14%);
+  --shadow-dialog: 0 0 0 1px var(--line-control), 0 20px 56px rgb(8 11 26 / 24%);
+
+  --light: #7680ea;
+  --action: #4d52c4;
 }
 
 /*
@@ -335,105 +354,105 @@
  * that no button looks like one that deletes.
  */
 :root[data-project='teal'] {
-  --bg-row-selected: #2b393c;
+  --bg-row-selected: #24363d;
   --accent: #63c0c7;
   --action: #23757a;
-  --action-hover: #27808a;
+  --action-hover: #307d82;
 }
 
 :root[data-project='purple'] {
-  --bg-row-selected: #3a3344;
+  --bg-row-selected: #343143;
   --accent: #c3a0ea;
   --action: #7d4f9e;
-  --action-hover: #875aa8;
+  --action-hover: #855aa4;
 }
 
 :root[data-project='red'] {
-  --bg-row-selected: #3e342f;
+  --bg-row-selected: #3b3130;
   --accent: #e8a37c;
   --action: #96562a;
-  --action-hover: #9f5d2f;
+  --action-hover: #9c6037;
 }
 
 :root[data-project='blue'] {
-  --bg-row-selected: #30374a;
-  --accent: #8fa9f5;
-  --action: #4a62b0;
-  --action-hover: #526abb;
+  --bg-row-selected: #293645;
+  --accent: #82bdf5;
+  --action: #2c6cab;
+  --action-hover: #3975b0;
 }
 
 :root[data-project='green'] {
-  --bg-row-selected: #2e3a30;
+  --bg-row-selected: #2a3833;
   --accent: #85c98c;
   --action: #3a7842;
-  --action-hover: #408349;
+  --action-hover: #46804d;
 }
 
 :root[data-project='gold'] {
-  --bg-row-selected: #393729;
+  --bg-row-selected: #38372b;
   --accent: #d9c559;
   --action: #7d6912;
-  --action-hover: #857017;
+  --action-hover: #857220;
 }
 
 :root[data-project='orange'] {
-  --bg-row-selected: #3e3528;
+  --bg-row-selected: #3c3329;
   --accent: #f2ad4e;
   --action: #a05a0c;
-  --action-hover: #a8600f;
+  --action-hover: #a6641b;
 }
 
 :root[data-project='pink'] {
-  --bg-row-selected: #402f39;
+  --bg-row-selected: #3c303d;
   --accent: #f09ac4;
   --action: #a8447a;
-  --action-hover: #b04a82;
+  --action-hover: #ad4f82;
 }
 
 :root[data-theme='light'][data-project='teal'] {
-  --bg-row-selected: #d5e9ea;
+  --bg-row-selected: #d8e7eb;
   --accent: #217c88;
-  --action-hover: #1d676c;
+  --action-hover: #206c70;
 }
 
 :root[data-theme='light'][data-project='purple'] {
-  --bg-row-selected: #e9dff2;
+  --bg-row-selected: #e7deef;
   --accent: #7a49a3;
-  --action-hover: #6e448c;
+  --action-hover: #734991;
 }
 
 :root[data-theme='light'][data-project='red'] {
-  --bg-row-selected: #f5e4d8;
+  --bg-row-selected: #ede0d9;
   --accent: #a0541f;
-  --action-hover: #844a22;
+  --action-hover: #8a4f27;
 }
 
 :root[data-theme='light'][data-project='blue'] {
-  --bg-row-selected: #dde4f7;
-  --accent: #3f5cc0;
-  --action-hover: #3f559c;
+  --bg-row-selected: #d7e3ef;
+  --accent: #1f659f;
+  --action-hover: #28639d;
 }
 
 :root[data-theme='light'][data-project='green'] {
-  --bg-row-selected: #dcecdc;
+  --bg-row-selected: #dae7de;
   --accent: #2f7a3a;
-  --action-hover: #31663a;
+  --action-hover: #356e3d;
 }
 
 :root[data-theme='light'][data-project='gold'] {
-  --bg-row-selected: #f2ebcb;
+  --bg-row-selected: #e6e3d6;
   --accent: #77640c;
-  --action-hover: #695810;
+  --action-hover: #736111;
 }
 
 :root[data-theme='light'][data-project='orange'] {
-  --bg-row-selected: #f8e6cd;
+  --bg-row-selected: #ece0d4;
   --accent: #985500;
-  --action-hover: #874b0a;
+  --action-hover: #93530b;
 }
 
 :root[data-theme='light'][data-project='pink'] {
-  --bg-row-selected: #f8dfeb;
+  --bg-row-selected: #efdce8;
   --accent: #a83a76;
-  --action-hover: #8f3a68;
+  --action-hover: #9b3f70;
 }

@@ -16,7 +16,7 @@ paths:
   a menu, and 12 after the mark of a project. The rows of every tree are 24 high, and 16 further in for each level. What stands
   in a panel begins where its title does. The pages of a project are one column of 680. What creates something in a list is a
   "+" at the end of its title.
-- **Icons have the sizes of IntelliJ**: in the bars around the panels `LargeIcon`, of 20 in buttons of 30, and within a panel `Icon`, of 16 in buttons of 26.
+- **Icons have the sizes of IntelliJ**: in the bars around the panels `LargeIcon`, of 20 in buttons of 30, and within a panel `Icon`, of 16 in buttons of 28.
 - **An icon at the left changes the panel beside it, and nothing else.** To open something leaves the panel as it is.
 - **Always in sight is what a person uses often.** What is done seldom to an item is in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, and
   nowhere else: most people of an organization will only read one.
@@ -24,7 +24,8 @@ paths:
   page with all, which is searched by typing. The projects are never listed in the contents. Show and count only what the core gave.
 - **The order of tabs is the person's own**, at the next launch too. A new row of tabs takes `components/controls/tab-order/`.
 - **Before something is deleted**, Strander says what goes, and then "This can’t be undone.", in these words each time. Before a project is deleted, the person types its name.
-- **A view has one button that is filled**, for what a person comes to do there. The main button is the last one, at the right.
+- **A view has one main button**, for what a person comes to do there. It is the last one, at the right. It is calm, and filled with its colour only where a dialog asks.
+- **A button has no three dots.** In a menu they say that a question comes. What deletes is last in its menu, and red.
 - **Behaviour of controls** comes from React Aria Components, but for the menu of "/" and the search, whose rows come later.
 
 ## Colours and themes

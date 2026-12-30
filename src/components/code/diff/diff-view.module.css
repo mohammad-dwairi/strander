@@ -89,7 +89,7 @@
   /* The first line of each side has as much above it. */
   margin-top: 8px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   color: var(--text-muted);
   font:
     15px/19px ui-monospace,

@@ -10,11 +10,15 @@
 }
 
 .said[data-tone='good'] {
-  color: var(--git-added);
+  color: var(--done);
 }
 
 .said[data-tone='bad'] {
   color: var(--text-danger);
+}
+
+.said[data-tone='waiting'] {
+  color: var(--waiting);
 }
 
 .said[data-tone='busy'] {

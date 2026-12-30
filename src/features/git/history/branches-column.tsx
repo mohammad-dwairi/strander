@@ -33,9 +33,9 @@ export const BranchesColumn: FC<BranchesColumnProps> = ({
       <header className={styles.top}>
         <h3 className={styles.label}>Branches</h3>
         <IconButton icon="fetch" label="Fetch" isDisabled={isBusy} onPress={() => void tasks.run({ do: 'fetch' })} />
-        <IconButton icon="plus" label="New branch…" isDisabled={isBusy} onPress={onNew} />
+        <IconButton icon="plus" label="New branch" isDisabled={isBusy} onPress={onNew} />
         {onCreatePull && current && (
-          <IconButton icon="pull-request" label="Create pull request…" isDisabled={isBusy} onPress={onCreatePull} />
+          <IconButton icon="pull-request" label="Create pull request" isDisabled={isBusy} onPress={onCreatePull} />
         )}
       </header>
       {tasks.failed?.task.do === 'fetch' && (

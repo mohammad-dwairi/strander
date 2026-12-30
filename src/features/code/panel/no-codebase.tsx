@@ -13,7 +13,7 @@ export const NoCodebase: FC<NoCodebaseProps> = ({ onLink }) => (
     <p>Link the folder of your code to read and change it beside your documents.</p>
     <Buttons>
       <Button kind="primary" onPress={onLink}>
-        Link a codebase…
+        Link a codebase
       </Button>
     </Buttons>
   </div>

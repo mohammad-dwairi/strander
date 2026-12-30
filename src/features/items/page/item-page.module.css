@@ -76,7 +76,7 @@
 
 /* A scratch asks for nothing, and its name is seldom one that somebody gave it. */
 .page[data-kind='scratch'] .title {
-  font-size: 27px;
+  font-size: 28px;
   line-height: 1.2;
 }
 

@@ -61,7 +61,7 @@ export const TicketField: FC<TicketFieldProps> = ({ tickets, chosen, onChange })
           placement="bottom start"
           trigger={
             <Button kind="quiet" aria-label={row && 'Link another item'}>
-              {row ? 'Change…' : 'Link an item of a tracker…'}
+              {row ? 'Change' : 'Link an item of a tracker'}
             </Button>
           }
           rows={rows.map(({ id, name, kind }) => ({

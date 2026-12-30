@@ -53,7 +53,12 @@ export const Attachments: FC<AttachmentsProps> = ({ tracker, ticketId, attachmen
                     <MenuItem icon={<Icon name="document" />} name="Open" onAction={() => run('open', attachment)} />
                   )}
                   <MenuItem icon={<Icon name="down" />} name="Save a copy…" onAction={() => run('save', attachment)} />
-                  <MenuItem icon={<Icon name="trash" />} name="Delete…" onAction={() => setDeleted(attachment)} />
+                  <MenuItem
+                    isDanger
+                    icon={<Icon name="trash" />}
+                    name="Delete…"
+                    onAction={() => setDeleted(attachment)}
+                  />
                 </MoreMenu>
               </li>
             )
@@ -69,7 +74,7 @@ export const Attachments: FC<AttachmentsProps> = ({ tracker, ticketId, attachmen
         }}
       >
         <Icon name="plus" />
-        Attach files…
+        Attach files
       </ChipButton>
       {deleted && (
         <Dialog

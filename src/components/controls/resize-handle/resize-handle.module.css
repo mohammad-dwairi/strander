@@ -4,7 +4,7 @@
   top: 0;
   bottom: 0;
   width: 9px;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: col-resize;
   touch-action: none;
   z-index: 1;

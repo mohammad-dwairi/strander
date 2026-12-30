@@ -25,7 +25,7 @@ export const AfterPush: FC<AfterPushProps> = ({ codebase, branch, pushedAt, onCr
     <div className={styles.offer}>
       {data.is === 'ready' ? (
         <Button icon="pull-request" onPress={onCreate}>
-          Create pull request…
+          Create pull request
         </Button>
       ) : (
         <Button icon="pull-request" onPress={() => onOpen(data.number)}>
