@@ -1,0 +1,6 @@
+.naming {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  align-items: start;
+  gap: 12px;
+}

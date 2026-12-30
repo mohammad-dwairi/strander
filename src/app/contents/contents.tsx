@@ -45,6 +45,9 @@ export interface ContentsProps extends ContentsActions {
   readonly onNewOpen: (isOpen: boolean) => void
   /** Asks for an announcement on the home page of what is open. */
   readonly onAnnounce: () => void
+  /** Asks for a tracker, and for a folder of code. */
+  readonly onTrack: () => void
+  readonly onLinkCode: () => void
   /** Asks for a reminder. */
   readonly onRemind: () => void
 }
@@ -72,6 +75,8 @@ export const Contents: FC<ContentsProps> = ({
   isNewOpen,
   onNewOpen,
   onAnnounce,
+  onTrack,
+  onLinkCode,
   onRemind,
   ...on
 }) => {
@@ -117,6 +122,8 @@ export const Contents: FC<ContentsProps> = ({
           isOpen={isNewOpen}
           onOpenChange={onNewOpen}
           onAnnounce={onAnnounce}
+          onTrack={onTrack}
+          onLinkCode={onLinkCode}
           onRemind={onRemind}
         />
         <IconButton

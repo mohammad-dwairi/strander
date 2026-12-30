@@ -10,7 +10,7 @@ import { ThemeChoices } from './theme-choices'
 
 export interface SettingsMenuProps {
   readonly workspace: Workspace
-  readonly onRenameWorkspace: () => void
+  readonly onWorkspaceSettings: () => void
   /** Whether the page of the workspace is on screen. */
   readonly isOnPage: boolean
   /** Begins to move the parts of that page. */
@@ -31,7 +31,7 @@ export interface SettingsMenuProps {
 /** The menu of the gear: what is about the open project or workspace, and what holds for this Mac. */
 export const SettingsMenu: FC<SettingsMenuProps> = ({
   workspace,
-  onRenameWorkspace,
+  onWorkspaceSettings,
   isOnPage,
   onArrangePage,
   project,
@@ -51,7 +51,7 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
     >
       {!project && !workspace.isPersonal && (
         <MenuSection title={`Workspace: ${workspace.name}`}>
-          <MenuItem icon={<Icon name="pencil" />} name="Rename workspace…" onAction={onRenameWorkspace} />
+          <MenuItem icon={<Icon name="gear" />} name="Workspace settings…" onAction={onWorkspaceSettings} />
         </MenuSection>
       )}
       {isOnPage && (

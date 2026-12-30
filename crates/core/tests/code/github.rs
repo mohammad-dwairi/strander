@@ -486,7 +486,7 @@ async fn records() -> (TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    (records.create_workspace(id(1), name).await).unwrap();
+    (records.create_workspace(id(1), name, None).await).unwrap();
     let details = serde_json::from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
         .create_project(id(1), id(2), details, Colour::Blue)

@@ -28,7 +28,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    (records.create_workspace(id(WORKSPACE), name).await).unwrap();
+    (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     create_project(&records, PROJECT).await;
     (folder, records)
 }
@@ -169,7 +169,7 @@ async fn should_reach_an_item_only_through_its_own_workspace_and_project() {
     let (_folder, records) = records().await;
     let other = id(0xa2);
     (records
-        .create_workspace(other, Line::parse("Personal").unwrap())
+        .create_workspace(other, Line::parse("Personal").unwrap(), None)
         .await)
         .unwrap();
     create_project(&records, 0xb2).await;
@@ -342,7 +342,7 @@ async fn should_tell_when_any_project_of_the_workspace_was_last_saved() {
     let (folder, records) = records().await;
     let (workspace, project) = (id(WORKSPACE), Some(id(PROJECT)));
     let name = Line::parse("Personal").unwrap();
-    (records.create_workspace(id(0xa2), name).await).unwrap();
+    (records.create_workspace(id(0xa2), name, None).await).unwrap();
     let saved = async |workspace| {
         let again = Records::new(folder.path());
         again.last_saved(workspace).await.unwrap().at

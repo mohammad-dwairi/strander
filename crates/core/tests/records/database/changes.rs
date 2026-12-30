@@ -22,7 +22,10 @@ fn line(text: &str) -> Line<80> {
 async fn records() -> (tempfile::TempDir, Records, Connection) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
-    (records.create_workspace(id(WORKSPACE), line("Acme")).await).unwrap();
+    (records
+        .create_workspace(id(WORKSPACE), line("Acme"), None)
+        .await)
+        .unwrap();
     let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
     (records
         .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)

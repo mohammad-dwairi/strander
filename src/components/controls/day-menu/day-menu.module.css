@@ -23,6 +23,10 @@
   outline: none;
 }
 
+.calendar {
+  width: 224px;
+}
+
 .month {
   display: flex;
   align-items: center;

@@ -18,6 +18,7 @@ import type { MoveElsewhere } from '@ipc/types/move-elsewhere'
 import type { NewFolder } from '@ipc/types/new-folder'
 import type { NewItem } from '@ipc/types/new-item'
 import { withMove } from '@records/folder/tree'
+import { menuNames } from './menu-names'
 
 const dates = {
   createdAt: '2026-12-01T08:00:00Z',
@@ -30,13 +31,14 @@ const workspace = {
   id: id('ea1'),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }
 
 const acme = {
   ...workspace,
-  ...{ id: id('ea9'), name: 'Acme', isPersonal: false }
+  ...{ id: id('ea9'), name: 'Acme', initials: null, isPersonal: false }
 }
 
 const project = {
@@ -229,7 +231,7 @@ const row = (name: string) => contents().getByRole('row', { name })
 const choose = async (name: string) => user.click(await screen.findByRole('menuitem', { name }))
 
 /** The items of the menu that is open, each with its keys. */
-const actions = () => screen.getAllByRole('menuitem').map(({ textContent }) => textContent)
+const actions = menuNames
 
 const actionsOf = (name: string) => user.click(contents().getByRole('button', { name: `Actions for ${name}` }))
 
@@ -302,7 +304,7 @@ describe('the contents', () => {
     expect(actions()).toEqual([
       'Open',
       'Open on the other side⇧↩',
-      'New scratch',
+      'Scratch',
       'Rename…⇧F6',
       'Duplicate⌘D',
       'Pin to Home',
@@ -338,7 +340,7 @@ describe('a folder', () => {
   it('should need a name, and keep it when it is refused', async () => {
     await showProject()
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await choose('New folder')
+    await choose('Folder')
     await user.keyboard('{Enter}')
     expect(await screen.findByText('Give the folder a name.')).toBeTruthy()
 
@@ -392,8 +394,8 @@ describe('a folder', () => {
 
     await user.click(contents().getByRole('button', { name: 'New in Payments' }))
 
-    expect(actions()).toEqual(['New document', 'New canvas', 'New page from HTML file…', 'New folder'])
-    await choose('New document')
+    expect(actions()).toEqual(['Document', 'Canvas', 'Page from HTML file…', 'Folder'])
+    await choose('Document')
     screen.getByRole('heading', { name: 'New document in “Payments”' })
   })
 })
@@ -409,7 +411,7 @@ describe('contents with nothing in them', () => {
     await screen.findByText('Nothing written yet')
 
     await user.click(screen.getByRole('button', { name: 'New item' }))
-    await choose('New document')
+    await choose('Document')
 
     screen.getByRole('heading', { name: /^New document/ })
   })
@@ -422,7 +424,7 @@ describe('contents with nothing in them', () => {
 
     await user.click(home.getByRole('button', { name: 'New item' }))
 
-    expect(actions()).toEqual(expect.arrayContaining(['New document', 'New folder', 'New reminder']))
+    expect(actions()).toEqual(expect.arrayContaining(['Document', 'Folder', 'Reminder']))
   })
 })
 
@@ -642,13 +644,15 @@ describe('the controls of the contents', () => {
     await showProject()
     await press('New')
     expect(actions()).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New announcement',
-      'New scratch',
-      'New reminder'
+      'Document',
+      'Canvas',
+      'Tracker',
+      'Codebase…',
+      'Page from HTML file…',
+      'Folder',
+      'Announcement',
+      'Scratch',
+      'Reminder'
     ])
   })
 })
@@ -671,7 +675,7 @@ describe("the web page's own menu", () => {
     getSelection()!.removeAllRanges()
 
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await choose('New folder')
+    await choose('Folder')
     expect(isKept(screen.getByRole('textbox', { name: 'Name' }))).toBe(true)
   })
 })

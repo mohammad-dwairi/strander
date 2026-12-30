@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import { Announcements } from '@features/announcements'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
-import { Mark } from '@records/project'
+import { WorkspaceMark } from '@records/workspace'
 import styles from './cover.module.css'
 
 interface CoverProps {
@@ -22,7 +22,8 @@ const MOST_STRANDS = 3
  * The top of the page of a workspace: its name and what is announced there. A cable comes in at the right, with a strand
  * down to each of the first cards, in the colour of its project.
  */
-export const Cover: FC<CoverProps> = ({ workspace: { id: workspaceId, name }, projects, isNew, now }) => {
+export const Cover: FC<CoverProps> = ({ workspace, projects, isNew, now }) => {
+  const { id: workspaceId, name } = workspace
   const strands = isNew
     ? Array.from({ length: MOST_STRANDS }, () => undefined)
     : projects.slice(0, MOST_STRANDS).map(({ colour }) => `var(--project-${colour})`)
@@ -30,7 +31,7 @@ export const Cover: FC<CoverProps> = ({ workspace: { id: workspaceId, name }, pr
     <div className={styles.cover}>
       <div className={styles.inner}>
         <header className={styles.header}>
-          <Mark name={name} size={40} />
+          <WorkspaceMark workspace={workspace} size={40} />
           <h1 className={`selectable ${styles.name}`}>{name}</h1>
         </header>
         <div className={styles.announcements}>

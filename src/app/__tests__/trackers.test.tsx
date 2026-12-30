@@ -334,6 +334,7 @@ beforeEach(() => {
             id: workspaceId,
             revision: 1,
             name: 'Personal',
+            initials: null,
             isPersonal: true,
             ...dates
           }

@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 
+import { type StartOf, StartPicture } from './start-picture'
 import styles from './starts.module.css'
 
 interface StartCardProps {
@@ -8,14 +9,15 @@ interface StartCardProps {
   readonly name: string
   /** What the person gets by it. */
   readonly children: string
-  /** Whether it takes the place of two. */
-  readonly isWide?: boolean
+  /** What is drawn of it. Without one it is a line under the others. */
+  readonly picture?: StartOf
   readonly onPress: () => void
 }
 
 /** Something to begin with, where there is nothing yet. */
-export const StartCard: FC<StartCardProps> = ({ icon, name, children, isWide, onPress }) => (
-  <Button className={styles.card} data-wide={isWide || undefined} onPress={onPress}>
+export const StartCard: FC<StartCardProps> = ({ icon, name, children, picture, onPress }) => (
+  <Button className={styles.card} data-line={!picture || undefined} onPress={onPress}>
+    {picture && <StartPicture of={picture} />}
     <span className={styles.name}>
       {icon}
       <span>{name}</span>

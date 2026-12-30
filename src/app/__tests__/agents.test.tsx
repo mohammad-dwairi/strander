@@ -37,7 +37,7 @@ const at = (hour: number, minute: number) => new Date(2027, 0, 13, hour, minute)
 const dates = { createdAt: at(8, 0), updatedAt: at(8, 0) }
 
 const workspace: Workspace = {
-  ...{ id: id('ea1'), revision: 1, name: 'Personal', isPersonal: true },
+  ...{ id: id('ea1'), revision: 1, name: 'Personal', initials: null, isPersonal: true },
   ...dates
 }
 
@@ -130,7 +130,7 @@ beforeEach(() => {
           workspace,
           ...['Acme', 'Family'].map((name, at) => ({
             ...workspace,
-            ...{ id: id(`ea${at + 2}`), name, isPersonal: false }
+            ...{ id: id(`ea${at + 2}`), name, initials: null, isPersonal: false }
           }))
         ]
       case 'list_projects':

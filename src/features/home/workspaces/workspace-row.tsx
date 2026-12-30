@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import type { Workspace } from '@ipc/types/workspace'
-import { Mark } from '@records/project'
+import { WorkspaceMark } from '@records/workspace'
 import { Row } from '../cards'
 import { useWaiting } from './use-waiting'
 import own from './workspaces.module.css'
@@ -18,7 +18,7 @@ export const WorkspaceRow: FC<WorkspaceRowProps> = ({ workspace, now, onEnter })
   return (
     <span className={own.row}>
       <Row
-        icon={<Mark name={workspace.name} size={28} />}
+        icon={<WorkspaceMark workspace={workspace} size={28} />}
         name={workspace.name}
         place={waiting?.words}
         tone={waiting?.tone}

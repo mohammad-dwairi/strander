@@ -22,9 +22,9 @@ const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-${last.padStart(12, '0')}`
 
 const dates = { createdAt: '2026-12-22T08:00:00Z', updatedAt: '2026-12-22T08:00:00Z' }
 
-const home: Workspace = { id: id('e1'), name: 'Home', isPersonal: true, revision: 1, ...dates }
+const home: Workspace = { id: id('e1'), name: 'Home', initials: null, isPersonal: true, revision: 1, ...dates }
 
-const acme: Workspace = { ...home, id: id('e2'), name: 'Acme', isPersonal: false }
+const acme: Workspace = { ...home, id: id('e2'), name: 'Acme', initials: null, isPersonal: false }
 
 const projectOf = (at: number, name: string, description = ''): Project => ({
   ...{ id: id(`a${at}`), workspaceId: acme.id, revision: 1, colour: 'teal' },

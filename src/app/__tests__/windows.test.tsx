@@ -51,6 +51,7 @@ const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
   revision: 1,
   name: 'Acme',
+  initials: null,
   isPersonal: true,
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'

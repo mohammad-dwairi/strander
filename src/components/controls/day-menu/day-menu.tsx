@@ -1,24 +1,13 @@
-import { type CalendarDate, parseDate } from '@internationalized/date'
 import { type FC, type ReactNode, useRef, useState } from 'react'
-import {
-  Button,
-  Calendar,
-  CalendarCell,
-  CalendarGrid,
-  Dialog,
-  Form,
-  Heading,
-  Menu,
-  MenuTrigger,
-  Popover
-} from 'react-aria-components'
+import { Button, Dialog, Form, Menu, MenuTrigger, Popover } from 'react-aria-components'
 
 import { type TypedTime, typedTime } from '@components/time'
-import { Button as PushButton, IconButton } from '../button'
+import { Button as PushButton } from '../button'
 import { TimeField } from '../fields'
 import { Icon } from '../icon'
 import { MenuItem, MenuLine } from '../menu'
 import menuStyles from '../menu/menu.module.css'
+import { DayCalendar } from './day-calendar'
 import styles from './day-menu.module.css'
 
 export interface DayMenuProps {
@@ -64,8 +53,6 @@ export const DayMenu: FC<DayMenuProps> = ({
   const [isCalendar, setCalendar] = useState(false)
   /** What is typed as the time, while it is asked for. */
   const [typed, setTyped] = useState<TypedTime>()
-  const from = parseDate(first)
-  const value = chosen && chosen >= first ? parseDate(chosen) : null
   return (
     <>
       <MenuTrigger>
@@ -103,26 +90,14 @@ export const DayMenu: FC<DayMenuProps> = ({
         placement="bottom end"
       >
         <Dialog aria-label={label} className={styles.dialog}>
-          <Calendar<CalendarDate>
-            aria-label="Another day"
-            autoFocus
-            minValue={from}
-            defaultValue={value}
-            defaultFocusedValue={value ?? from}
-            onChange={(day) => {
+          <DayCalendar
+            first={first}
+            chosen={chosen}
+            onChoose={(day) => {
               setCalendar(false)
-              onChoose(day.toString())
+              onChoose(day)
             }}
-          >
-            <header className={styles.month}>
-              <Heading className={styles.name} />
-              <IconButton slot="previous" icon="chevron-left" label="Previous" />
-              <IconButton slot="next" icon="chevron-right" label="Next" />
-            </header>
-            <CalendarGrid className={styles.grid}>
-              {(date) => <CalendarCell date={date} className={styles.day} />}
-            </CalendarGrid>
-          </Calendar>
+          />
         </Dialog>
       </Popover>
       <Popover

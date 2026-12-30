@@ -6,6 +6,8 @@ CREATE TABLE workspaces (
   id TEXT NOT NULL UNIQUE,
   revision INTEGER NOT NULL,
   name TEXT NOT NULL,
+  -- The letters of its badge that the person chose. Null when they come from its name.
+  initials TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   -- When something in it was last saved, but for its name and its projects' details. Null when nothing ever was.

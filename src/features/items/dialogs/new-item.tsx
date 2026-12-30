@@ -1,58 +1,22 @@
-import { type FC, useState } from 'react'
-import { v7 as newId } from 'uuid'
+import type { FC } from 'react'
 
-import { Dialog, TextField } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
 import type { Item } from '@ipc/types/item'
-import type { ItemKind } from '@ipc/types/item-kind'
-import { emptyDetails, kindWords, useCreateItem } from '@records/item'
-import { errorWords } from '@records/words'
+import { NewCanvas } from './new-canvas'
+import { NewDocument } from './new-document'
 
 export interface NewItemProps {
   readonly workspaceId: string
   /** Nothing for the workspace itself. */
   readonly projectId: string | null
-  readonly kind: ItemKind
+  /** A page is written elsewhere, so it comes from a file. A scratch has no name to ask for. */
+  readonly kind: 'document' | 'canvas'
   /** The folder it goes into, or nothing for the top level. */
   readonly folder?: Folder
   readonly onCreated: (item: Item) => void
   readonly onClose: () => void
 }
 
-/** Asks for the name of a new item. What it says is written in its place. */
-export const NewItem: FC<NewItemProps> = ({ workspaceId, projectId, kind, folder, onCreated, onClose }) => {
-  const [id] = useState(() => newId())
-  const [title, setTitle] = useState('')
-  const create = useCreateItem()
-  const { one } = kindWords[kind]
-  return (
-    <Dialog
-      title={folder ? `New ${one} in “${folder.name}”` : `New ${one}`}
-      action={`Create ${one}`}
-      isPending={create.isPending}
-      problem={create.error ? errorWords(create.error) : undefined}
-      onSubmit={() =>
-        create.mutate(
-          {
-            workspaceId,
-            projectId,
-            id,
-            folderId: folder?.id ?? null,
-            details: emptyDetails(title.trim(), kind)
-          },
-          { onSuccess: onCreated }
-        )
-      }
-      onClose={onClose}
-    >
-      <TextField
-        label="Name"
-        value={title}
-        onChange={setTitle}
-        validate={(title) => (title.trim() ? null : `Give the ${one} a name.`)}
-        maxLength={120}
-        autoFocus
-      />
-    </Dialog>
-  )
-}
+/** Asks for the name of a new item, and what it starts with. What it says is written in its place. */
+export const NewItem: FC<NewItemProps> = (props) =>
+  props.kind === 'canvas' ? <NewCanvas {...props} /> : <NewDocument {...props} />

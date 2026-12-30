@@ -17,17 +17,28 @@ const later: readonly PartId[] = ['needs', 'finished', 'activity']
 export const NewWorkspacePage: FC<NewWorkspacePageProps> = ({ workspace: { name }, ...props }) => (
   <>
     <Starts>
-      <StartCard icon={<Icon name="folder" />} name="Create the first project" onPress={props.onCreateProject}>
+      <StartCard
+        picture="project"
+        icon={<Icon name="project" />}
+        name="Create the first project"
+        onPress={props.onCreateProject}
+      >
         Its strand takes the color that you choose, here and in the tray.
       </StartCard>
       <StartCard
+        picture="document"
         icon={<KindIcon kind="document" />}
         name={`Write something for all of ${name}`}
         onPress={props.onWrite}
       >
         A document that belongs to no single project.
       </StartCard>
-      <StartCard icon={<Icon name="announcement" />} name="Announce something" onPress={props.onAnnounce}>
+      <StartCard
+        picture="note"
+        icon={<Icon name="announcement" />}
+        name="Announce something"
+        onPress={props.onAnnounce}
+      >
         It stands at the top of this page until you take it away.
       </StartCard>
     </Starts>

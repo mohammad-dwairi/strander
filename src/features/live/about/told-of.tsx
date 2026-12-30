@@ -17,7 +17,7 @@ const ofItem: Record<ItemKind, string> = {
 const ofRecord = (workspaceId: string, href: string, { what, projectId, id }: FoundRecord): Told => {
   switch (what.type) {
     case 'project':
-      return { icon: <Icon name="folder" />, about: 'Its name and what it is for' }
+      return { icon: <Icon name="project" />, about: 'Its name and what it is for' }
     case 'tracker':
       return {
         icon: <TrackerIcon />,

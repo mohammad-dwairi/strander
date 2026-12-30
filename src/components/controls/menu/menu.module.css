@@ -81,6 +81,24 @@ kbd.end {
   white-space: nowrap;
 }
 
+.menu:has(.about) {
+  width: 432px;
+  max-width: none;
+}
+
+.name:has(+ .about) {
+  flex: none;
+  width: 148px;
+  color: var(--text-strong);
+}
+
+.about {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .heading {
   padding: 6px 8px 4px;
   color: var(--text-muted);

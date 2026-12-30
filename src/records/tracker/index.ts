@@ -21,7 +21,16 @@ export {
   useTrackersAt,
   useWork
 } from './queries'
-export { daysWords, laneWords, leftWords, resultWords, ticketWords, usualPoints, workKinds } from './ticket-words'
+export {
+  daysWords,
+  kindMeans,
+  laneWords,
+  leftWords,
+  resultWords,
+  ticketWords,
+  usualPoints,
+  workKinds
+} from './ticket-words'
 export { isTicketUnsaved, type TicketWritings } from './ticket-writings'
 export { useTicketWriting } from './use-ticket-writing'
 export { firstView, isBoard, type TrackerView } from './view'

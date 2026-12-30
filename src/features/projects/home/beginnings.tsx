@@ -16,17 +16,22 @@ export interface BeginningsProps {
 /** What a person can begin a project with, one press each. */
 export const Beginnings: FC<BeginningsProps> = ({ onCreate, onNewTracker, onLinkCodebase, onShowApps }) => (
   <Starts isDense>
-    <StartCard isWide icon={<KindIcon kind="document" />} name="Document" onPress={() => onCreate('document')}>
-      Write on an empty page, or start from a template: a plan, a decision, meeting notes or a walkthrough.
+    <StartCard
+      picture="document"
+      icon={<KindIcon kind="document" />}
+      name="Document"
+      onPress={() => onCreate('document')}
+    >
+      Write, or start from a template.
     </StartCard>
-    <StartCard icon={<KindIcon kind="canvas" />} name="Canvas" onPress={() => onCreate('canvas')}>
-      Cards, shapes and lines on a board without an end.
+    <StartCard picture="canvas" icon={<KindIcon kind="canvas" />} name="Canvas" onPress={() => onCreate('canvas')}>
+      Cards, shapes and lines.
     </StartCard>
-    <StartCard icon={<TrackerIcon />} name="Tracker" onPress={onNewTracker}>
-      Tickets on a board, with sprints when you want them.
+    <StartCard picture="tracker" icon={<TrackerIcon />} name="Tracker" onPress={onNewTracker}>
+      Tickets on a board.
     </StartCard>
-    <StartCard icon={<Icon name="code" />} name="Codebase" onPress={onLinkCodebase}>
-      Link a folder of this Mac, and its files and Git are here.
+    <StartCard picture="code" icon={<Icon name="code" />} name="Codebase" onPress={onLinkCodebase}>
+      A folder of this Mac.
     </StartCard>
     <StartCard icon={<Icon name="agent" />} name="Connect an AI app" onPress={onShowApps}>
       Claude Code or Codex reads and writes here with you.

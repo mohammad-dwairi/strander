@@ -75,7 +75,7 @@ describe('projects that are open in the built app', () => {
     await expect(page.$('p*=Nothing is in this project yet')).toBeDisplayed()
 
     await page.$('button*=Canvas').click()
-    await $('[role=dialog] input').setValue('The flow')
+    await $('[role=dialog] input:not([type=radio])').setValue('The flow')
     await $('button=Create canvas').click()
     await expect($('[role=dialog]')).not.toExist()
     await $("//*[@role='row'][contains(., 'Overview')]").click()

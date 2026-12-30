@@ -17,11 +17,13 @@ import type { Reminder } from '@ipc/types/reminder'
 import type { WindowSought } from '@ipc/types/window-sought'
 import type { Workspace } from '@ipc/types/workspace'
 import type { WorkspaceChange } from '@ipc/types/workspace-change'
+import { menuName, menuNames } from './menu-names'
 
 const acme: Workspace = {
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea1',
   revision: 1,
   name: 'Acme',
+  initials: null,
   isPersonal: false,
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'
@@ -31,6 +33,7 @@ const personal: Workspace = {
   ...acme,
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ea2',
   name: 'Personal',
+  initials: null,
   isPersonal: true
 }
 
@@ -175,11 +178,12 @@ beforeEach(() => {
         return workspace
       }
       case 'change_workspace': {
-        const { name, ...change } = args as WorkspaceChange
+        const { name, initials, ...change } = args as WorkspaceChange
         const workspace = at(workspaces, 'workspace', change)
         const changed = {
           ...workspace,
           name,
+          initials,
           revision: workspace.revision + 1
         }
         workspaces = workspaces.map((other) => (other === workspace ? changed : other))
@@ -603,7 +607,7 @@ describe('the workspaces', () => {
     await waitFor(() => expect(opened).toHaveLength(1))
 
     fireEvent.contextMenu(card)
-    await user.click(screen.getByRole('menuitem', { name: 'Rename…' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Settings…' }))
     await user.clear(field('Name'))
     await user.type(field('Name'), 'Acme Labs{Enter}')
     await waitFor(async () => (await workspacesAtHome()).getByRole('button', { name: /^Acme Labs/ }))
@@ -649,20 +653,19 @@ describe('the workspaces', () => {
     await goTo('Garden')
     await user.click(screen.getByRole('button', { name: 'New' }))
 
-    const group = (name: string) =>
-      within(screen.getByRole('group', { name }))
-        .getAllByRole('menuitem')
-        .map(({ textContent }) => textContent)
+    const group = (name: string) => within(screen.getByRole('group', { name })).getAllByRole('menuitem').map(menuName)
     expect(group('In Garden')).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New announcement'
+      'Document',
+      'Canvas',
+      'Tracker',
+      'Codebase…',
+      'Page from HTML file…',
+      'Folder',
+      'Announcement'
     ])
-    expect(group('In Home')).toEqual(['New scratch', 'New reminder'])
+    expect(group('In Home, only for you')).toEqual(['Scratch', 'Reminder'])
     await expectAccessible()
-    await user.click(screen.getByRole('menuitem', { name: /^New scratch/ }))
+    await user.click(screen.getByRole('menuitem', { name: /^Scratch/ }))
 
     // It is on screen there at once.
     await waitFor(() =>
@@ -675,8 +678,8 @@ describe('the workspaces', () => {
   it('should take a reminder for Home from anywhere, and leave the person where they are', async () => {
     await comeBackTo(acme)
     await user.click(screen.getByRole('button', { name: 'New' }))
-    await user.click(screen.getByRole('menuitem', { name: 'New reminder' }))
-    expect(screen.getByText('It will be on Home.')).toBeTruthy()
+    await user.click(screen.getByRole('menuitem', { name: 'Reminder' }))
+    expect(screen.getByText(/Only you see it, on Home/)).toBeTruthy()
     expect(field('Time')).toBeTruthy()
     await expectAccessible()
     await user.type(field('What to think of'), ' Call the bank {Enter}')
@@ -689,6 +692,23 @@ describe('the workspaces', () => {
       })
     ])
     expect(title()).toBe('Acme')
+  })
+
+  it('should take a reminder for a day in the calendar', async () => {
+    await comeBackTo(acme)
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Reminder' }))
+    await user.type(field('What to think of'), 'Renew the certificate')
+    await user.click(screen.getByRole('radio', { name: 'Another day' }))
+    await expectAccessible()
+    await user.click(screen.getAllByRole('button', { name: 'Next' })[0])
+    await user.click(screen.getByRole('button', { name: /\b15\b/ }))
+    await user.click(screen.getByRole('button', { name: 'Set reminder' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(created).toEqual([
+      expect.objectContaining({ details: expect.objectContaining({ day: expect.stringMatching(/-15$/) }) })
+    ])
   })
 
   it('should say why the workspaces cannot be read, and try again', async () => {
@@ -720,10 +740,14 @@ describe('a workspace', () => {
   it('should be renamed, also after a change from elsewhere, which is told first', async () => {
     await show()
     await enter('Acme')
-    await pickSetting('Rename workspace…')
+    await pickSetting('Workspace settings…')
     workspaces = [personal, { ...acme, revision: 4 }]
     await user.clear(field('Name'))
-    await user.type(field('Name'), 'Acme Labs{Enter}')
+    await user.type(field('Name'), 'Acme Labs')
+    // The letters follow the name until the person types some.
+    expect(field('Badge')).toHaveProperty('value', 'AL')
+    await user.clear(field('Badge'))
+    await user.type(field('Badge'), 'Lx{Enter}')
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('changed after you opened it')
 
@@ -731,6 +755,12 @@ describe('a workspace', () => {
 
     await mainAgain()
     await waitFor(() => expect(title()).toBe('Acme Labs'))
+    expect(workspaces[1].initials).toBe('Lx')
+
+    await pickSetting('Workspace settings…')
+    await user.clear(field('Badge'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(workspaces[1].initials).toBeNull())
   })
 
   it('should say why its projects cannot be read, create none meanwhile, and try again', async () => {
@@ -1203,18 +1233,16 @@ describe('the projects that are open', () => {
 
     await user.keyboard('{Meta>}n{/Meta}')
 
-    expect(
-      within(screen.getByRole('menu', { name: 'New' }))
-        .getAllByRole('menuitem')
-        .map(({ textContent }) => textContent)
-    ).toEqual([
-      'New document',
-      'New canvas',
-      'New page from HTML file…',
-      'New folder',
-      'New announcement',
-      'New scratch',
-      'New reminder'
+    expect(menuNames()).toEqual([
+      'Document',
+      'Canvas',
+      'Tracker',
+      'Codebase…',
+      'Page from HTML file…',
+      'Folder',
+      'Announcement',
+      'Scratch',
+      'Reminder'
     ])
   })
 })

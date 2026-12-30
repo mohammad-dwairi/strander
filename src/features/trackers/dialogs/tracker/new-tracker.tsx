@@ -8,8 +8,8 @@ import { cleanKey, isKey, keyFor, MOST_KEY, useCreateTracker } from '@records/tr
 import { MOST_NAME } from '../limits'
 import styles from '../tracker-dialogs.module.css'
 import { wordsOf } from '../words-of'
+import { BoardPicture } from './board-picture'
 import { KindCard } from './kind-card'
-import { Sketch } from './sketch'
 
 export interface NewTrackerProps {
   readonly workspaceId: string
@@ -30,6 +30,8 @@ export const NewTracker: FC<NewTrackerProps> = ({ workspaceId, projectId, onCrea
   return (
     <Dialog
       title="New tracker"
+      about="Tickets on a board. Each one is a piece of work that moves on until it is done."
+      top={<BoardPicture name={name.trim()} ticketKey={key} hasSprints={kind === 'scrum'} />}
       action="Create tracker"
       isPending={create.isPending}
       problem={wordsOf(create.error)}
@@ -45,14 +47,6 @@ export const NewTracker: FC<NewTrackerProps> = ({ workspaceId, projectId, onCrea
       }
       onClose={onClose}
     >
-      <RadioGroup aria-label="Kind of tracker" value={kind} onChange={setKind} className={styles.kinds}>
-        <KindCard value="simple" name="Simple" about="A board where work flows from one column to the next.">
-          <Sketch columns={[3, 2, 1]} />
-        </KindCard>
-        <KindCard value="scrum" name="Scrum" about="The same board, with a backlog and sprints.">
-          <Sketch columns={[2, 1, 3]} />
-        </KindCard>
-      </RadioGroup>
       <div className={styles.naming}>
         <TextField
           label="Name"
@@ -70,6 +64,10 @@ export const NewTracker: FC<NewTrackerProps> = ({ workspaceId, projectId, onCrea
           maxLength={MOST_KEY}
         />
       </div>
+      <RadioGroup aria-label="Kind of tracker" value={kind} onChange={setKind} className={styles.kinds}>
+        <KindCard value="simple" name="Simple" about="A board where work flows from one column to the next." />
+        <KindCard value="scrum" name="Scrum" about="The same board, with a backlog and sprints." />
+      </RadioGroup>
       <p className={styles.help}>
         Its items are called {key || 'KEY'}-1, {key || 'KEY'}-2 and so on. You can turn sprints on or off later.
       </p>

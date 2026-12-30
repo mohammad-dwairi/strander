@@ -18,9 +18,11 @@ pub struct NewWorkspace {
     id: Id,
     #[ts(type = "string")]
     name: Line<80>,
+    #[ts(type = "string | null")]
+    initials: Option<Line<2>>,
 }
 
-/// A new name for a workspace, and the revision it was written on.
+/// The name and the letters of a workspace from now on, and the revision they were written on.
 #[derive(Debug, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -30,6 +32,8 @@ pub struct WorkspaceChange {
     revision: u32,
     #[ts(type = "string")]
     name: Line<80>,
+    #[ts(type = "string | null")]
+    initials: Option<Line<2>>,
 }
 
 /// The workspace to ask about.
@@ -57,18 +61,25 @@ pub async fn create_workspace(
     records: State<'_, Records>,
     args: Checked<NewWorkspace>,
 ) -> Result<Workspace, CommandError> {
-    let Checked(NewWorkspace { id, name }) = args;
-    Ok(records.create_workspace(id, name).await?)
+    let Checked(NewWorkspace { id, name, initials }) = args;
+    Ok(records.create_workspace(id, name, initials).await?)
 }
 
-/// Gives a workspace another name.
+/// Gives a workspace another name, or other letters.
 #[tauri::command]
 pub async fn change_workspace(
     records: State<'_, Records>,
     args: Checked<WorkspaceChange>,
 ) -> Result<Workspace, CommandError> {
-    let Checked(WorkspaceChange { id, revision, name }) = args;
-    Ok(records.change_workspace(id, revision, name).await?)
+    let Checked(WorkspaceChange {
+        id,
+        revision,
+        name,
+        initials,
+    }) = args;
+    Ok(records
+        .change_workspace(id, revision, name, initials)
+        .await?)
 }
 
 /// When an item of a workspace was last saved, in whichever of its projects.

@@ -24,6 +24,7 @@ const workspace = {
   id: id('ea1'),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }

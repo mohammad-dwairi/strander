@@ -15,7 +15,7 @@ export interface WorkspaceActions {
   /** Asks in which window it opens. */
   readonly onEnter: (id: string) => void
   readonly onEnterNewWindow: (id: string) => void
-  readonly onRename: (id: string) => void
+  readonly onSettings: (id: string) => void
   readonly onCreate: () => void
 }
 
@@ -36,7 +36,7 @@ export const Workspaces: FC<WorkspacesProps> = ({
   recentFirst,
   onEnter,
   onEnterNewWindow,
-  onRename,
+  onSettings,
   onCreate
 }) => {
   /** The workspace whose menu is open, and where. */
@@ -86,7 +86,7 @@ export const Workspaces: FC<WorkspacesProps> = ({
       {menu && ofMenu && (
         <ContextMenu label={`Actions for ${ofMenu.name}`} at={menu.at} onClose={() => setMenu(undefined)}>
           <MenuItem icon={<Icon name="open" />} name="Open in new window" onAction={() => onEnterNewWindow(menu.id)} />
-          <MenuItem icon={<Icon name="pencil" />} name="Rename…" onAction={() => onRename(menu.id)} />
+          <MenuItem icon={<Icon name="gear" />} name="Settings…" onAction={() => onSettings(menu.id)} />
         </ContextMenu>
       )}
     </div>

@@ -40,6 +40,8 @@ export const LeftContents: FC = () => {
       isNewOpen={asks.isNewOpen}
       onNewOpen={asks.setNewOpen}
       onAnnounce={() => asks.setDialog('new-announcement')}
+      onTrack={onScreen.trackers.newTracker}
+      onLinkCode={() => asks.setDialog('link-codebase')}
       onRemind={() => asks.setDialog('new-reminder')}
     />
   )

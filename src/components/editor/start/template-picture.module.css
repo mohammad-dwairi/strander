@@ -1,0 +1,124 @@
+.page {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  bottom: -12px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 16px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-strong);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.title {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  font: 700 15px/20px var(--font-display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.title[data-empty] {
+  color: var(--text-muted);
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.heading {
+  margin-top: 6px;
+  font: 700 12px/16px var(--font-display);
+}
+
+.line {
+  flex: none;
+  width: 88%;
+  height: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--line-field) 30%, transparent);
+}
+
+.heading + .line {
+  width: 72%;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task::before {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--line-field);
+  border-radius: 3px;
+  content: '';
+}
+
+.task > .line {
+  width: 55%;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 600;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line-control);
+  border-radius: 3px;
+  color: var(--text-muted);
+}
+
+.table > span {
+  height: 20px;
+  padding: 0 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px var(--line-soft);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-left: 26px;
+  font-weight: 600;
+}
+
+.step::before {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  text-align: center;
+  content: attr(data-number);
+}

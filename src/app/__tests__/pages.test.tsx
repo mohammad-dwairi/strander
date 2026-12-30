@@ -25,6 +25,7 @@ const workspace = {
   id: id('ea1'),
   revision: 1,
   name: 'Personal',
+  initials: null,
   isPersonal: true,
   ...dates
 }
@@ -283,7 +284,7 @@ describe('a page of HTML', () => {
       await user.click(screen.getByRole('button', { name: 'New' }))
       await user.click(
         await screen.findByRole('menuitem', {
-          name: 'New page from HTML file…'
+          name: 'Page from HTML file…'
         })
       )
     }

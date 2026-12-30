@@ -23,6 +23,8 @@ export const NewFolder: FC<NewFolderProps> = ({ place, parent, onCreated, onClos
   return (
     <Dialog
       title={parent ? `New folder in “${parent.name}”` : 'New folder'}
+      sign={{ icon: 'folder', of: 'folder' }}
+      about="Keeps things together in Contents."
       action="Create folder"
       isPending={create.isPending}
       problem={create.error ? errorWords(create.error) : undefined}

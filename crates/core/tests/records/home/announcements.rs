@@ -19,7 +19,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    (records.create_workspace(id(WORKSPACE), name).await).unwrap();
+    (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
         .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
@@ -91,7 +91,7 @@ async fn should_keep_the_announcements_of_a_place_from_every_other() {
     let (_folder, records) = records().await;
     let (workspace, project, other) = (id(WORKSPACE), Some(id(PROJECT)), id(0xa2));
     let name = Line::parse("Home").unwrap();
-    records.create_workspace(other, name).await.unwrap();
+    records.create_workspace(other, name, None).await.unwrap();
     let freeze = says("Code freeze", "");
     let made = records.create_announcement(workspace, project, id(1), freeze.clone());
     made.await.unwrap();

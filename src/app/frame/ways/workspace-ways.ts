@@ -76,9 +76,9 @@ export const workspaceWaysOf = (state: FrameState, { leave }: Leaving) => {
       leave()
       places.goHomeOf()
     },
-    renameWorkspace: (id: string) => {
-      asks.setRenamedId(id)
-      asks.setDialog('rename-workspace')
+    openWorkspaceSettings: (id: string) => {
+      asks.setSettingsOf(id)
+      asks.setDialog('workspace-settings')
     }
   }
 }

@@ -9,7 +9,7 @@ import { Tray, type TrayProps } from './tray'
 export interface ToolbarProps
   extends
     TrayProps,
-    Pick<SettingsMenuProps, 'onRenameWorkspace' | 'onArrangePage' | 'onProjectSettings' | 'onAccess' | 'onKeymap'> {
+    Pick<SettingsMenuProps, 'onWorkspaceSettings' | 'onArrangePage' | 'onProjectSettings' | 'onAccess' | 'onKeymap'> {
   /** Goes to Home, or nothing where the tray is that of Home, and in a window that is for a workspace alone. */
   readonly onHome?: () => void
   /** Whether a reminder waits at Home. */
@@ -31,7 +31,7 @@ export const Toolbar: FC<ToolbarProps> = ({
   onForward,
   onHome,
   isDue,
-  onRenameWorkspace,
+  onWorkspaceSettings,
   onArrangePage,
   onSearch,
   onProjectSettings,
@@ -75,7 +75,7 @@ export const Toolbar: FC<ToolbarProps> = ({
       </span>
       <SettingsMenu
         workspace={workspace}
-        onRenameWorkspace={onRenameWorkspace}
+        onWorkspaceSettings={onWorkspaceSettings}
         isOnPage={isOnPage}
         onArrangePage={onArrangePage}
         project={project}

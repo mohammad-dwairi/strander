@@ -1,29 +1,31 @@
 import { type FC, useState } from 'react'
 import { v7 as newId } from 'uuid'
 
-import { DayMenu, Dialog, TextField, TimeField } from '@components/controls'
+import { Choices, DayCalendar, Dialog, TextField, TimeField } from '@components/controls'
 import { typedTime } from '@components/time'
 import { silenceWords, useNotifications, whenWords } from '@records/notification'
 import { clockOf, dayName, dayOf, nearDays, useCreateReminder } from '@records/reminder'
 import { errorWords } from '@records/words'
-import styles from './new-reminder.module.css'
 
 export interface NewReminderProps {
   /** The id of Personal, which every reminder is in. */
   readonly personalId: string
   readonly now: Date
-  /** Whether the person is there, and sees it once it is set. */
-  readonly isThere: boolean
   readonly onClose: () => void
 }
 
+/** Any day but the few that are offered by name. */
+const OTHER = 'other'
+
 /** Asks for a reminder, wherever the person is. */
-export const NewReminder: FC<NewReminderProps> = ({ personalId, now, isThere, onClose }) => {
+export const NewReminder: FC<NewReminderProps> = ({ personalId, now, onClose }) => {
   const [id] = useState(() => newId())
   const [text, setText] = useState('')
   const today = dayOf(now)
   const [day, setDay] = useState(today)
+  const [isOther, setOther] = useState(false)
   const [typed, setTyped] = useState(() => typedTime())
+  const isNear = nearDays(today).some((near) => near.day === day)
   const notifications = useNotifications()
   const help =
     notifications?.standing === 'unavailable'
@@ -33,6 +35,8 @@ export const NewReminder: FC<NewReminderProps> = ({ personalId, now, isThere, on
   return (
     <Dialog
       title="New reminder"
+      sign={{ icon: 'bell', of: 'reminder' }}
+      about="Tells you about something on the day you choose. Only you see it, on Home."
       action="Set reminder"
       isPending={isPending}
       problem={error ? errorWords(error) : undefined}
@@ -60,21 +64,22 @@ export const NewReminder: FC<NewReminderProps> = ({ personalId, now, isThere, on
         maxLength={300}
         autoFocus
       />
-      <div className={styles.day}>
-        <span>Day</span>
-        <DayMenu
-          label={`${dayName(day, today)}, change the day`}
-          tone="set"
-          days={nearDays(today)}
-          first={today}
-          chosen={day}
-          onChoose={setDay}
-        >
-          {dayName(day, today)}
-        </DayMenu>
-      </div>
+      <Choices
+        label="Day"
+        value={isOther ? OTHER : day}
+        onChange={(id) => {
+          setOther(id === OTHER)
+          if (id !== OTHER) {
+            setDay(id)
+          }
+        }}
+        choices={[
+          ...nearDays(today).map(({ day, name }) => ({ id: day, name })),
+          { id: OTHER, name: isOther && !isNear ? dayName(day, today) : 'Another day' }
+        ]}
+      />
+      {isOther && <DayCalendar first={today} chosen={day} onChoose={setDay} />}
       <TimeField typed={typed} onType={setTyped} help={help} />
-      {!isThere && <p className={styles.where}>It will be on Home.</p>}
     </Dialog>
   )
 }

@@ -41,7 +41,7 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       toOthers={{
         onEnter: ways.enter,
         onEnterNewWindow: ways.enterNewWindow,
-        onRename: ways.renameWorkspace,
+        onSettings: ways.openWorkspaceSettings,
         onCreate: () => asks.setDialog('new-workspace')
       }}
       now={now}

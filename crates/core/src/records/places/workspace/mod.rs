@@ -25,6 +25,9 @@ pub struct Workspace {
     pub revision: u32,
     #[ts(type = "string")]
     pub name: Line<80>,
+    /// The letters of its badge that the person chose, or an emoji. Without them they come from its name.
+    #[ts(type = "string | null")]
+    pub initials: Option<Line<2>>,
     /// Whether it is Personal. It keeps its name, and scratches and reminders are in it alone.
     pub is_personal: bool,
     #[serde(with = "time::serde::rfc3339")]

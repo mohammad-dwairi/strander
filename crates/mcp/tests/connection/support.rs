@@ -41,7 +41,10 @@ pub(crate) async fn mac() -> Mac {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
-    records.create_workspace(workspace, name).await.unwrap();
+    records
+        .create_workspace(workspace, name, None)
+        .await
+        .unwrap();
     let details = ProjectDetails {
         name: Line::parse("Payments").unwrap(),
         description: Text::default(),
