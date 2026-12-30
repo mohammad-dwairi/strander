@@ -1214,23 +1214,23 @@ describe('the frame', () => {
         { keys: '[/MouseLeft]', target: edge(), coords: { clientX: to } }
       ])
     await show()
-    expect(width()).toBe('258')
+    expect(width()).toBe('298')
     await drag(350)
-    expect(width()).toBe('308')
+    expect(width()).toBe('348')
     edge().focus()
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}')
-    expect(width()).toBe('324')
+    expect(width()).toBe('364')
 
     cleanup()
     await show()
 
-    expect(width()).toBe('324')
+    expect(width()).toBe('364')
     await drag(-900)
     expect(width()).toBe('220')
     await drag(9000)
     expect(width()).toBe('640')
     await user.dblClick(edge())
-    expect(width()).toBe('258')
+    expect(width()).toBe('298')
   })
 
   it("should draw the window's buttons in full screen alone, where the Mac hides its own", async () => {

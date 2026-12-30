@@ -32,7 +32,7 @@ it('should take what an app writes meanwhile, and keep the cursor', async () => 
   render(
     <StrictMode>
       <QueryClientProvider client={cache}>
-        <PageFile place={place} writings={writings} />
+        <PageFile place={place} writings={writings} onShowPage={() => {}} />
       </QueryClientProvider>
     </StrictMode>
   )

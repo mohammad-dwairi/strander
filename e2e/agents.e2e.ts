@@ -28,13 +28,6 @@ describe('an AI app that uses the built app', () => {
   const app = new AiApp()
   const activity = () => $("section[aria-label='Activity']")
   const card = () => $("section[aria-label='Claude Code']")
-  /** Shows one of the panels at the right, which take turns. */
-  const show = async (panel: 'Activity' | 'AI apps') => {
-    const button = $(`button[aria-label^='${panel}']`)
-    if ((await button.getAttribute('aria-pressed')) !== 'true') {
-      await button.click()
-    }
-  }
 
   before(async () => {
     await browser.switchToWindow('main')
@@ -73,12 +66,9 @@ describe('an AI app that uses the built app', () => {
     await $('header button[aria-label=Settings]').click()
     await $("//*[@role='menuitem'][contains(., 'AI access')]").click()
     await $("//label[.//*[@role='switch']]").click()
+    await expect($('code')).toHaveText(expect.stringMatching(/^claude mcp add .* strander[a-z-]*-e2e -- /))
     await picture('access')
     await $('button=Done').click()
-    await show('AI apps')
-    await $("section[aria-label='AI apps']").$('button=Claude Code').click()
-    await expect($('code')).toHaveText(expect.stringMatching(/^claude mcp add .* strander[a-z-]*-e2e -- /))
-    await picture('connect')
 
     await app.greet('claude-code')
     const context = app.do('get_context', {})
@@ -100,12 +90,15 @@ describe('an AI app that uses the built app', () => {
       replace: [{ find: '- [ ] Look up taxes', with: '- [ ] Keep one connection open.\n- [ ] Look up taxes' }]
     })
 
-    const written = $('main article [data-marked]')
+    const written = $("//main//article//span[contains(@class, 'marked')]")
     await expect(written).toHaveText('Keep one connection open.')
-    await expect($('main article')).toHaveText(expect.stringContaining('Claude Code wrote here'))
+    await expect($('main article')).toHaveText(expect.stringMatching(/Claude Code, \d\d:\d\d/))
+    // An earlier run can have left it open.
+    if (!(await activity().isExisting())) {
+      await $('header button[data-state]').click()
+    }
     await expect(card()).toHaveText(expect.stringContaining('Working'))
     await picture('working')
-    await show('Activity')
     await activity().$('button=Show changes').click()
     await expect($("//section[@aria-label='After']")).toHaveText(expect.stringContaining('Added'))
     await picture('changes')
@@ -195,8 +188,6 @@ describe('an AI app that uses the built app', () => {
       question: 'How often should checkout try again after a timeout?',
       choices: ['Once', 'Twice, with a pause between', 'Never']
     })
-    await $("button[aria-label='AI apps, 1 waiting for you']").waitForDisplayed()
-    await show('AI apps')
     const choice = card().$('button=Twice, with a pause between')
     await choice.waitForDisplayed()
     await picture('question')
@@ -220,11 +211,9 @@ describe('an AI app that uses the built app', () => {
     }
     await app.do('claim_ticket', { ticket: 'TEAM-1', agent: 'Builder' })
     await app.do('claim_ticket', { ticket: 'TEAM-2', agent: 'Tester' })
-    await show('Activity')
     await activity().$("//button[contains(., 'Payments')][contains(., 'Created')]").click()
 
     await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder) has it'))
-    await show('AI apps')
     await expect($("section[aria-label='Claude Code (Tester)']")).toBeDisplayed()
     await picture('team')
     const done = (columns as { name: string }[]).at(-1)!.name

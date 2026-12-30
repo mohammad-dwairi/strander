@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import { Details } from '@features/items'
 import { useFrameModel } from '../model'
 
-/** What is at the right of the page: the ticket that is open beside its board, and the details, Activity or the AI apps. */
+/** What is at the right of the page: the ticket that is open beside its board, and the details or Activity. */
 export const RightPanel: FC = () => {
   const { state, onScreen, ways } = useFrameModel()
   const { workspace, records, panels } = state
@@ -29,7 +29,6 @@ export const RightPanel: FC = () => {
         </Details>
       )}
       {agents.panel}
-      {agents.apps}
     </>
   )
 }

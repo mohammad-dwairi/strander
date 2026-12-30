@@ -73,7 +73,7 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       onOpenProjectWindow={(projectId) => tasks.openWindow({ projectId })}
       onCreateProject={() => ways.create('project')}
       onShowAllProjects={() => ways.showAll('project')}
-      onShowAgents={() => panels.showApps(true)}
+      onShowActivity={() => panels.showActivity(true, true)}
       day={panels.activityDay}
       onDay={panels.showDay}
       onOpenTicket={({ projectId, trackerId, id }) =>

@@ -23,15 +23,6 @@ pub enum ReviewDecision {
     ReviewRequired,
 }
 
-/// A label that a repository gives to its pull requests.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, rename = "LabelOfPullRequest")]
-pub struct Label {
-    pub name: String,
-    /// Six digits of the base 16, such as `1d76db`.
-    pub color: Option<String>,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]

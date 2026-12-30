@@ -15,13 +15,11 @@ export interface Said {
   readonly words: string
 }
 
-const good = (words: string): Said => ({ tone: 'good', icon: 'done', words })
+const good = (words: string): Said => ({ tone: 'good', icon: 'check', words })
 
-const bad = (words: string): Said => ({ tone: 'bad', icon: 'failed', words })
+const bad = (words: string): Said => ({ tone: 'bad', icon: 'close', words })
 
 const waiting = (words: string): Said => ({ tone: 'waiting', icon: 'warning', words })
-
-const discussed = (words: string): Said => ({ tone: 'waiting', icon: 'comment', words })
 
 const busy = (words: string): Said => ({ tone: 'busy', icon: 'clock', words })
 
@@ -32,35 +30,30 @@ export const checkWords: Record<CheckState, Said> = {
   skipped: { tone: 'plain', icon: 'minus', words: 'Skipped' }
 }
 
-const draft: Said = { tone: 'plain', icon: 'draft', words: 'Draft' }
-
-/** What stands in the way of a pull request, the hardest first, or nothing. */
-const inTheWay = (one: PullRequest): Said | undefined => {
+/** The one thing about a pull request that a row has room for: what stands in its way first. */
+export const rowWords = (one: PullRequest): Said | undefined => {
   if (one.hasConflicts) {
     return waiting('Merge conflicts')
   }
   if (one.checks === 'failed') {
     return bad('Checks failed')
   }
-  return one.decision === 'changesRequested' ? discussed('Changes requested') : undefined
-}
-
-/** The one thing about a pull request that a row has a sign for: what stands in its way first. */
-export const rowWords = (one: PullRequest): Said => {
-  const said = inTheWay(one)
-  if (said) {
-    return said
-  }
-  if (one.isDraft) {
-    return draft
+  if (one.decision === 'changesRequested') {
+    return waiting('Changes requested')
   }
   if (one.checks === 'running') {
     return busy('Checks running')
   }
-  return one.decision === 'approved' ? good('Approved') : { tone: 'plain', icon: 'circle', words: 'Open' }
+  if (one.decision === 'approved') {
+    return good('Approved')
+  }
+  if (one.checks === 'passed') {
+    return good('Checks passed')
+  }
+  return undefined
 }
 
-/** The same for one that a ticket is linked to, which can be merged by now. */
+/** The same for one that a ticket is linked to, which can be merged by now. Something is always said of it. */
 export const linkedWords = (one: PullRequest): Said => {
   if (one.state === 'merged') {
     return good('Merged')
@@ -69,28 +62,10 @@ export const linkedWords = (one: PullRequest): Said => {
     return bad('Closed')
   }
   const said = rowWords(one)
-  return said.words === 'Open' && one.checks === 'passed' ? good('Checks passed') : said
-}
-
-/** Who approved it, by their names. */
-const approvedWords = (names: readonly string[]) =>
-  good(names.length > 0 ? `Approved by ${new Intl.ListFormat('en-US').format(names)}` : 'Approved')
-
-const conflictWords = (into: string, hasConflicts: boolean) =>
-  hasConflicts ? waiting(`Merge conflicts with ${into}`) : good(`No merge conflicts with ${into}`)
-
-/** All that a row knows of a pull request, for the pointer that rests on it. */
-export const restWords = (one: PullRequest): Said[] => {
-  const said: (Said | false | undefined)[] = [
-    one.isDraft && draft,
-    one.decision === 'changesRequested' && discussed('Changes requested'),
-    (one.decision === 'approved' || one.approvedBy.length > 0) && approvedWords(one.approvedBy),
-    one.checks === 'failed' && bad('Checks failed'),
-    one.checks === 'running' && busy('Checks running'),
-    one.checks === 'passed' && good('Checks passed'),
-    one.hasConflicts && conflictWords(one.into, true)
-  ]
-  return said.filter((one) => one !== false && one !== undefined)
+  if (said) {
+    return said
+  }
+  return one.isDraft ? { tone: 'plain', icon: 'pencil', words: 'Draft' } : { tone: 'plain', words: 'Open' }
 }
 
 const count = (checks: readonly Check[], state: CheckState) => checks.filter((check) => check.state === state).length
@@ -117,7 +92,7 @@ export const checksWords = (checks: readonly Check[]): Said | undefined => {
   return good(`${passed} ${passed === 1 ? 'check' : 'checks'} passed`)
 }
 
-/** What its reviews come to, or that it was merged or closed. */
+/** What is to be said of a pull request before it can be merged, or that it was. */
 export const stateWords = (pull: PullRequestRead): Said[] => {
   if (pull.state === 'merged') {
     return [good('Merged')]
@@ -126,20 +101,15 @@ export const stateWords = (pull: PullRequestRead): Said[] => {
     return [bad('Closed without a merge')]
   }
   const said: (Said | false | undefined)[] = [
-    pull.isDraft && draft,
-    pull.decision === 'changesRequested' && discussed('Changes requested'),
-    (pull.decision === 'approved' || pull.approvedBy.length > 0) && approvedWords(pull.approvedBy),
-    pull.decision === 'reviewRequired' && busy('A review is required')
+    pull.isDraft && { tone: 'plain', icon: 'pencil', words: 'Draft' },
+    pull.decision === 'approved' && good('Approved'),
+    pull.decision === 'changesRequested' && waiting('Changes requested'),
+    pull.decision === 'reviewRequired' && busy('A review is required'),
+    pull.hasConflicts === false && good(`No merge conflicts with ${pull.into}`),
+    pull.hasConflicts === true && waiting(`Merge conflicts with ${pull.into}`),
+    pull.hasConflicts === null && busy('GitHub is still looking for merge conflicts')
   ]
   return said.filter((one) => one !== false && one !== undefined)
-}
-
-/** Whether it can be merged as it is, or nothing once it is not open any more. */
-export const mergeWords = ({ state, into, hasConflicts }: PullRequestRead): Said | undefined => {
-  if (state !== 'open') {
-    return undefined
-  }
-  return hasConflicts === null ? busy('GitHub is still looking for merge conflicts') : conflictWords(into, hasConflicts)
 }
 
 /** What somebody did, after their name. */
@@ -178,8 +148,5 @@ export const draftedWords = (apps: readonly string[]): string => {
   const some = apps.length === 1 ? '1 comment' : `${apps.length} comments`
   return `${names} drafted ${some}. On GitHub, everything is sent in your name.`
 }
-
-/** What somebody did who has some commits in it, after their name. */
-export const addedWords = (count: number) => `added ${commitWords(count)}`
 
 export const commitWords = (count: number) => (count === 1 ? '1 commit' : `${count} commits`)

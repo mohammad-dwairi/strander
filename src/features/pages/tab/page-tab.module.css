@@ -17,15 +17,55 @@
   overflow: hidden;
 }
 
-/* Says that the page has code, and runs or stops it. */
-.code {
+/* What is there, and the one thing to do. */
+.line {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 12px 6px 16px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px 0 16px;
   border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-panel);
+}
+
+.said {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.said > svg {
+  flex: none;
+}
+
+.said[data-failed] > svg {
+  color: var(--text-danger);
+}
+
+.title {
+  flex: none;
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.about {
+  overflow: hidden;
   color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Its code runs. */
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--running);
 }
 
 .shown,

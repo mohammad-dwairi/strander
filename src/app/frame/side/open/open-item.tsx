@@ -29,7 +29,16 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
     )
   }
   if (item.kind === 'page') {
-    return <PageTab key={place.id} place={place} isFileShown={pageFiles.isShown(side, item.id)} writings={writings} />
+    return (
+      <PageTab
+        key={place.id}
+        place={place}
+        isFileShown={pageFiles.isShown(side, item.id)}
+        onShowPage={() => pageFiles.switchFile(side, item.id)}
+        isTurned={pageFiles.isTurned(item.id)}
+        writings={writings}
+      />
+    )
   }
   return (
     <ItemLinks

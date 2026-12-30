@@ -23,6 +23,8 @@ export interface ItemActionsProps {
   /** Where the page was pressed with the right button, which opens the same menu there. */
   readonly menuAt?: { readonly x: number; readonly y: number }
   readonly onMenuClose: () => void
+  /** What stands beside the menu. */
+  readonly beside?: ReactNode
 }
 
 /** What can be done with the open item, and whether what is typed in it is saved. */
@@ -36,7 +38,8 @@ export const ItemActions: FC<ItemActionsProps> = ({
   onCopyOut,
   file,
   menuAt,
-  onMenuClose
+  onMenuClose,
+  beside
 }) => {
   const writing = useSyncExternalStore(writings.subscribe, writings.all).get(id)
   const words = writing && stateWords(writing)
@@ -54,6 +57,7 @@ export const ItemActions: FC<ItemActionsProps> = ({
       <span role="status" className={styles.state}>
         {words === 'Saved' ? <VisuallyHidden elementType="span">{words}</VisuallyHidden> : words}
       </span>
+      {beside}
       <MoreMenu>{items}</MoreMenu>
       {menuAt && (
         <ContextMenu label="More" at={menuAt} onClose={onMenuClose}>

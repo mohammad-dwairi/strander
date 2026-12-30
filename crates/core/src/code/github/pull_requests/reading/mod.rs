@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use super::listing::PullRequestState;
-use super::{CheckState, Label, ReviewDecision};
+use super::{CheckState, ReviewDecision};
 use crate::code::github::GitHub;
 use crate::code::github::GitHubError;
 use crate::code::github::asking::OfRepository;
@@ -61,9 +61,6 @@ pub struct PullRequestRead {
     pub from: String,
     /// The branch that it goes into.
     pub into: String,
-    pub labels: Vec<Label>,
-    /// Who approved it, and did not take that back since.
-    pub approved_by: Vec<String>,
     /// The last commit of the branch that it goes into, and its own.
     #[ts(type = "string")]
     pub base: CommitId,
@@ -111,8 +108,6 @@ pub struct CommitOfPullRequest {
 pub struct Remark {
     pub kind: RemarkKind,
     pub author: String,
-    /// Whether the person wrote it.
-    pub is_own: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub at: OffsetDateTime,
@@ -121,12 +116,8 @@ pub struct Remark {
     /// The file that it is about.
     #[ts(type = "string | null")]
     pub path: Option<Way>,
-    /// The first of the lines there, which is the only one of most. Nothing when it is about the whole file.
-    pub from: Option<u32>,
-    /// The last one, below which it stands.
+    /// The line there. Nothing when it is about the whole file.
     pub line: Option<u32>,
-    /// What stood on the last of these lines when it was written.
-    pub code: Vec<String>,
     /// Which state of the file that line is in.
     pub side: DiffSide,
     /// Whether somebody marked it as done.
@@ -154,11 +145,9 @@ pub enum RemarkKind {
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Reply {
     pub author: String,
-    pub is_own: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub at: OffsetDateTime,

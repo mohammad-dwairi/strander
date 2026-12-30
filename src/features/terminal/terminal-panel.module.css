@@ -36,8 +36,7 @@
 
   /* Room for the ring of the focus, which what scrolls would cut. */
   padding: 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .tab {
@@ -59,7 +58,57 @@
   color: var(--text-strong);
 }
 
+/* It has no room. All are there while the row is measured, without the button that some go into. */
+.tabs:not([data-measuring]) .tab[data-hidden],
+.tabs[data-measuring] .more {
+  display: none;
+}
+
+/* The terminals without room, and how many they are. */
+.more {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 7px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.more[data-hovered],
+.more[aria-expanded='true'] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}
+
+.kept {
+  flex: none;
+}
+
+/* As wide as an icon, so that the names below each other begin at one place. */
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+}
+
+/* A program runs in it. */
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--running);
+}
+
 .name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   height: 100%;
   padding: 0 4px 0 10px;
   border: 0;

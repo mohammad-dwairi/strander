@@ -17,6 +17,12 @@
   padding-left: 6px;
 }
 
+/* Where the bar of the window is, while it cannot be drawn. */
+.barless {
+  flex: none;
+  height: 40px;
+}
+
 .panel {
   display: flex;
   flex: 1;

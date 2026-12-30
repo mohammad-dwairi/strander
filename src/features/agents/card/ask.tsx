@@ -25,15 +25,12 @@ export const Ask: FC<AskProps> = ({ question }) => {
   }
   return (
     <>
-      {question.choices.length > 0 && (
-        <div className={styles.choices}>
-          {question.choices.map((choice, at) => (
-            <RowButton key={at} className={styles.choice} isDisabled={isSent} onPress={() => send(choice)}>
-              {choice}
-            </RowButton>
-          ))}
-        </div>
-      )}
+      <p className={styles.question}>{question.text}</p>
+      {question.choices.map((choice, at) => (
+        <RowButton key={at} className={styles.choice} isDisabled={isSent} onPress={() => send(choice)}>
+          {choice}
+        </RowButton>
+      ))}
       <form className={styles.other} onSubmit={submit}>
         <TextField
           aria-label={question.choices.length ? 'Another answer' : 'Answer'}

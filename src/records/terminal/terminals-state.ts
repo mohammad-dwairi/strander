@@ -12,6 +12,8 @@ export interface OpenTerminal {
 export interface TerminalsState {
   readonly isShown: boolean
   readonly list: readonly OpenTerminal[]
+  /** The ids of all, the one used last first. */
+  readonly byUse: readonly string[]
   /** The one on screen. */
   readonly currentId?: string
   /** Why the last one did not open, or broke off. */

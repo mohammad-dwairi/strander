@@ -13,12 +13,11 @@ export const useFreshParts = (id: string): ReadonlyMap<string, FreshPart> => {
     // The last one comes first, so it says who and when.
     for (const { app, at, states } of changes) {
       for (const [name, letters] of addedBy(states)) {
-        const { letters: known, ...note } = parts.get(name) ?? {
-          words: `${app} wrote here`,
-          title: `${app}, ${momentWords(at, now)}`,
+        const { who, letters: known } = parts.get(name) ?? {
+          who: `${app}, ${momentWords(at, now)}`,
           letters: []
         }
-        parts.set(name, { ...note, letters: new Set([...known, ...letters]) })
+        parts.set(name, { who, letters: new Set([...known, ...letters]) })
       }
     }
     return parts

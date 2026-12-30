@@ -1,6 +1,7 @@
 //! The pull requests of a repository, as a `gh` gives them that only repeats what a test tells it.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 use serde_json::{Value, json, to_value};
@@ -16,8 +17,6 @@ use strander_core::records::{
     TicketSpot, TrackerAt, TrackerKey,
 };
 use tempfile::TempDir;
-
-use crate::program::put_program;
 
 const BASE: &str = "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8";
 const HEAD: &str = "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b";
@@ -40,7 +39,8 @@ impl Fake {
              case \"$*\" in *--input*) cat > input$n;; esac\n\
              cat error$n >&2 2>/dev/null\ncat answer$n 2>/dev/null\nexit $(cat code$n 2>/dev/null || echo 0)\n"
         );
-        put_program(&fake.at("gh"), &script);
+        fs::write(fake.at("gh"), script).unwrap();
+        fs::set_permissions(fake.at("gh"), fs::Permissions::from_mode(0o755)).unwrap();
         fake
     }
 
@@ -77,8 +77,6 @@ fn commit(id: &str) -> CommitId {
 fn row(number: u32, more: &Value) -> Value {
     let mut row = json!({"number": number, "title": format!("Change {number}"), "author": {"login": "lena"},
         "updatedAt": "2026-12-01T08:00:00Z", "state": "OPEN", "isDraft": false, "mergeable": "MERGEABLE",
-        "isCrossRepository": false, "headRepositoryOwner": {"login": "acme"}, "headRefName": "faster",
-        "baseRefName": "main", "labels": {"nodes": []}, "latestOpinionatedReviews": {"nodes": []},
         "reviewDecision": null, "statusCheckRollup": null});
     for (name, value) in more.as_object().unwrap() {
         row[name] = value.clone();
@@ -92,11 +90,7 @@ async fn should_list_each_open_pull_request_once_and_ask_about_the_one_repositor
     let waiting = row(
         7,
         &json!({"title": "Ask \u{202e}ecno\n<b>", "mergeable": "CONFLICTING",
-        "reviewDecision": "CHANGES_REQUESTED", "statusCheckRollup": {"state": "FAILURE"},
-        "isCrossRepository": true, "headRepositoryOwner": {"login": "lena"},
-        "labels": {"nodes": [{"name": "speed\u{202e}", "color": "1d76db"}, {"name": "x", "color": "red;}"}]},
-        "latestOpinionatedReviews": {"nodes": [{"author": {"login": "ada"}, "state": "APPROVED"},
-            {"author": {"login": "mo"}, "state": "CHANGES_REQUESTED"}]}}),
+        "reviewDecision": "CHANGES_REQUESTED", "statusCheckRollup": {"state": "FAILURE"}}),
     );
     let own = row(
         8,
@@ -117,9 +111,7 @@ async fn should_list_each_open_pull_request_once_and_ask_about_the_one_repositor
     assert_eq!(
         list["waiting"],
         json!([{"number": 7, "title": "Ask ecno <b>", "author": "lena", "updatedAt": "2026-12-01T08:00:00Z",
-            "state": "open", "isDraft": false, "from": "lena:faster", "into": "main",
-            "labels": [{"name": "speed", "color": "1d76db"}, {"name": "x", "color": null}], "approvedBy": ["ada"],
-            "hasConflicts": true, "decision": "changesRequested", "checks": "failed"}])
+            "state": "open", "isDraft": false, "hasConflicts": true, "decision": "changesRequested", "checks": "failed"}])
     );
     assert_eq!(list["own"][0]["number"], 8);
     assert_eq!(list["own"][0]["checks"], "running");
@@ -182,25 +174,16 @@ async fn should_say_what_linked_pull_requests_come_to_also_once_they_are_merged(
 }
 
 fn whole() -> Value {
-    let said = |login: &str, at: &str, text: &str| json!({"author": {"login": login}, "viewerDidAuthor": login == "mo", "createdAt": at, "body": text, "isMinimized": false, "state": "SUBMITTED"});
+    let said = |login: &str, at: &str, text: &str| json!({"author": {"login": login}, "createdAt": at, "body": text, "isMinimized": false, "state": "SUBMITTED"});
     let all = |nodes: Value| json!({"pageInfo": {"hasPreviousPage": false}, "nodes": nodes});
-    let hidden = json!({"author": null, "viewerDidAuthor": false, "createdAt": "2026-12-01T09:00:00Z", "body": "Buy", "isMinimized": true});
-    let draft = json!({"author": {"login": "mo"}, "viewerDidAuthor": true, "createdAt": "2026-12-01T09:00:00Z", "body": "Not sent",
+    let hidden = json!({"author": null, "createdAt": "2026-12-01T09:00:00Z", "body": "Buy", "isMinimized": true});
+    let draft = json!({"author": {"login": "mo"}, "createdAt": "2026-12-01T09:00:00Z", "body": "Not sent",
         "isMinimized": false, "state": "PENDING"});
-    let threads = json!([
-            {"path": "src/pay.ts", "line": null, "startLine": null, "originalLine": 12, "originalStartLine": 11,
-             "diffSide": "LEFT", "isResolved": true, "isOutdated": true,
-             "about": {"nodes": [{"diffHunk": "@@ -10,3 +10,2 @@\n a();\n-b();\n-c();"}]},
-             "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [
-                said("mo", "2026-12-02T08:00:00Z", "Twice?"), said("lena", "2026-12-02T09:00:00Z", "Once")]}},
-            {"path": "src/pay.ts", "line": 1, "startLine": null, "originalLine": 1, "originalStartLine": null,
-             "diffSide": "RIGHT", "isResolved": false, "isOutdated": false, "about": {"nodes": []},
-             "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [draft]}}]);
     json!({
         "number": 7, "title": "Ask once", "author": {"login": "lena"}, "viewerDidAuthor": false,
         "createdAt": "2026-12-01T08:00:00Z", "state": "OPEN", "isDraft": false, "body": "Why: <b>it is slow</b>",
         "isCrossRepository": true, "headRepositoryOwner": {"login": "lena"}, "headRefName": "faster",
-        "headRefOid": HEAD, "labels": null, "latestOpinionatedReviews": null, "baseRefName": "main", "baseRefOid": BASE, "mergeable": "UNKNOWN",
+        "headRefOid": HEAD, "baseRefName": "main", "baseRefOid": BASE, "mergeable": "UNKNOWN",
         "reviewDecision": "REVIEW_REQUIRED", "additions": 12, "deletions": 3, "changedFiles": 2,
         "statusCheckRollup": {"contexts": all(json!([
             {"__typename": "CheckRun", "name": "Linux", "status": "COMPLETED", "conclusion": "SUCCESS",
@@ -213,9 +196,14 @@ fn whole() -> Value {
             "authoredDate": "2026-12-01T07:00:00Z", "author": {"name": "Lena"}}}])),
         "comments": all(json!([said("mo", "2026-12-03T08:00:00Z", "Thanks"), hidden])),
         "reviews": all(json!([
-            {"author": {"login": "mo"}, "viewerDidAuthor": true, "submittedAt": "2026-12-02T08:00:00Z", "state": "COMMENTED", "body": ""},
-            {"author": {"login": "ada"}, "viewerDidAuthor": false, "submittedAt": "2026-12-04T08:00:00Z", "state": "APPROVED", "body": ""}])),
-        "reviewThreads": all(threads),
+            {"author": {"login": "mo"}, "submittedAt": "2026-12-02T08:00:00Z", "state": "COMMENTED", "body": ""},
+            {"author": {"login": "ada"}, "submittedAt": "2026-12-04T08:00:00Z", "state": "APPROVED", "body": ""}])),
+        "reviewThreads": all(json!([
+            {"path": "src/pay.ts", "line": null, "originalLine": 12, "diffSide": "LEFT", "isResolved": true, "isOutdated": true,
+             "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [
+                said("mo", "2026-12-02T08:00:00Z", "Twice?"), said("lena", "2026-12-02T09:00:00Z", "Once")]}},
+            {"path": "src/pay.ts", "line": 1, "originalLine": 1, "diffSide": "RIGHT", "isResolved": false, "isOutdated": false,
+             "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [draft]}}])),
     })
 }
 
@@ -245,13 +233,7 @@ async fn should_read_a_pull_request_with_what_was_said_in_its_order() {
     let kinds: Vec<_> = remarks.iter().map(|remark| &remark["kind"]).collect();
     assert_eq!(kinds, ["onFile", "comment", "approved"]);
     assert_eq!(remarks[0]["path"], "src/pay.ts");
-    assert_eq!(
-        (&remarks[0]["from"], &remarks[0]["line"]),
-        (&json!(11), &json!(12))
-    );
-    assert_eq!(remarks[0]["code"], json!(["b();", "c();"]));
-    assert_eq!(remarks[0]["isOwn"], true);
-    assert_eq!(remarks[0]["replies"][0]["isOwn"], false);
+    assert_eq!(remarks[0]["line"], 12);
     assert_eq!(remarks[0]["side"], "before");
     assert_eq!(remarks[0]["replies"][0]["text"], "Once");
     assert!(!read.to_string().contains("Not sent"), "nobody has sent it");
@@ -879,10 +861,7 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
     fake.answers(0, &json!({"name": "main"}));
     fake.answers(1, &json!([]));
     let first = work.start(&fake, None).await;
-    assert_eq!(
-        first,
-        json!({"is": "notPushed", "branch": faster, "commits": 2})
-    );
+    assert_eq!(first, json!({"is": "notPushed", "branch": faster}));
 
     work.git(&["push", "-q", "--set-upstream", "origin", "HEAD"]);
     fs::write(work.folder.path().join("work/x"), "").unwrap();

@@ -6,8 +6,7 @@ use time::OffsetDateTime;
 use super::{PullRequest, PullRequestState, PullRequests, without_repeats};
 use crate::code::github::pull_requests::ReviewDecision;
 use crate::code::github::pull_requests::answer::{
-    Actor, LabelOnGitHub, Mergeable, Nodes, Opinion, Page, approved_by, branch_of, check_state,
-    labels_of, line, name_of,
+    Actor, Mergeable, Nodes, Page, check_state, line, name_of,
 };
 
 #[derive(Deserialize)]
@@ -37,14 +36,6 @@ pub(super) struct Row {
     updated_at: OffsetDateTime,
     state: PullRequestState,
     is_draft: bool,
-    is_cross_repository: bool,
-    head_repository_owner: Option<Actor>,
-    head_ref_name: String,
-    base_ref_name: String,
-    #[serde(default)]
-    labels: Option<Nodes<LabelOnGitHub>>,
-    #[serde(default)]
-    latest_opinionated_reviews: Option<Nodes<Opinion>>,
     mergeable: Mergeable,
     review_decision: Option<ReviewDecision>,
     status_check_rollup: Option<Rollup>,
@@ -90,14 +81,6 @@ impl Row {
             updated_at: self.updated_at,
             state: self.state,
             is_draft: self.is_draft,
-            from: branch_of(
-                &self.head_ref_name,
-                self.head_repository_owner,
-                self.is_cross_repository,
-            ),
-            into: line(&self.base_ref_name),
-            labels: labels_of(self.labels),
-            approved_by: approved_by(self.latest_opinionated_reviews),
             has_conflicts: self.mergeable == Mergeable::Conflicting,
             decision: self.review_decision,
             checks: (self.status_check_rollup).map(|rollup| check_state(&rollup.state)),

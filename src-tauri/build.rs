@@ -63,7 +63,6 @@ const COMMANDS: &[&str] = &[
     "forget_agent",
     "go_to_terminal",
     "import_page",
-    "is_terminal_busy",
     "link_codebase",
     "link_items",
     "link_ticket",

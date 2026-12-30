@@ -1,5 +1,5 @@
 export { AccessDialog, ApprovalDialog } from './access'
-export { AgentsPanel, AskedLabel, useAskedNow } from './panel'
+export { AgentCard, AgentPill } from './card'
 export {
   AgentHere,
   AgentWorkProvider,

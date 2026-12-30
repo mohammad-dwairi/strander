@@ -1,11 +1,10 @@
 import { type FC, useState } from 'react'
 
-import { Dialog, Icon } from '@components/controls'
+import { Dialog } from '@components/controls'
 import type { WaitingApp } from '@ipc/types/waiting-app'
 import { useDecide } from '@records/agent'
 import { errorWords } from '@records/words'
 import { useWorkspaces } from '@records/workspace'
-import { AppMark } from '../mark'
 import styles from './access.module.css'
 import { PersonalSwitch } from './personal-switch'
 
@@ -47,7 +46,6 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
   return (
     <Dialog
       isAlert
-      mark={<AppMark app={app} />}
       title={covered === null ? `Let “${app}” use Strander?` : `Let “${app}” do more in Strander?`}
       action="Allow"
       leave="Don’t allow"
@@ -97,10 +95,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           </div>
         )}
         <div>
-          <dt data-can="yes">
-            <Icon name="done" />
-            It can read and change what is there
-          </dt>
+          <dt>It can read and change what is there</dt>
           <dd>
             Projects and folders, documents, canvases, pages, trackers with their items and sprints, announcements,
             links to pull requests, pins, and comments in your reviews of pull requests. Each change is in Activity,
@@ -108,20 +103,14 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           </dd>
         </div>
         <div>
-          <dt>
-            <Icon name="folder" />
-            It learns where your code is
-          </dt>
+          <dt>It learns where your code is</dt>
           <dd>
             The folders you linked, and the file and lines you have open. What it may do there is up to that app and its
             own permissions.
           </dd>
         </div>
         <div>
-          <dt data-can="no">
-            <Icon name="failed" />
-            It can’t
-          </dt>
+          <dt>It can’t</dt>
           <dd>
             Delete anything but what it created itself, send a review, change your workspaces, or use your settings,
             terminal, Git or code files through Strander.
@@ -129,8 +118,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
         </div>
       </dl>
       <p className={styles.warning}>
-        <Icon name="warning" />
-        <span>Strander can’t check that this name is true. Allow it only if you connected {app} just now.</span>
+        Strander can’t check that this name is true. Allow it only if you connected {app} just now.
       </p>
     </Dialog>
   )

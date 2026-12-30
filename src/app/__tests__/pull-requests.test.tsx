@@ -65,10 +65,6 @@ const row = (number: number, title: string, more: Partial<PullRequest> = {}): Pu
   updatedAt: at,
   state: 'open',
   isDraft: false,
-  from: 'faster',
-  into: 'main',
-  labels: [],
-  approvedBy: [],
   hasConflicts: false,
   decision: null,
   checks: null,
@@ -78,13 +74,10 @@ const row = (number: number, title: string, more: Partial<PullRequest> = {}): Pu
 const remark = (more: Partial<Remark>): Remark => ({
   kind: 'comment',
   author: 'mo',
-  isOwn: false,
   at,
   text: '',
   path: null,
-  from: null,
   line: null,
-  code: [],
   side: 'after',
   isResolved: false,
   isOutdated: false,
@@ -106,8 +99,6 @@ const one: PullRequestRead = {
   text: `It is **slow**. ${HOSTILE}`,
   from: 'lena:faster',
   into: 'main',
-  labels: [{ name: 'speed', color: '1d76db' }],
-  approvedBy: ['ada'],
   base: BASE,
   head: HEAD,
   hasConflicts: false,
@@ -126,11 +117,9 @@ const one: PullRequestRead = {
       kind: 'onFile',
       text: 'Twice?',
       path: 'src/pay.ts',
-      from: 11,
       line: 12,
-      code: ['ask();', `// ${HOSTILE}`],
       isResolved: true,
-      replies: [{ author: 'lena', isOwn: false, at, text: 'Once' }]
+      replies: [{ author: 'lena', at, text: 'Once' }]
     }),
     remark({ kind: 'approved', author: 'ada' })
   ],
@@ -424,13 +413,13 @@ describe('the pull requests of a codebase', () => {
 
     await user.click(await button('Turn on for shop'))
     await user.click(await panel().findByRole('option', { name: /Ask once/ }))
-    await button(/^Close #128/)
+    await button('Close #128')
     await user.click(panel().getByRole('button', { name: 'More' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Turn off for shop' }))
 
     await button('Turn on for shop')
     expect(allowed).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Close #128/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Close #128' })).toBeNull()
   })
 
   it('should stay offline when the remote leads to another repository since', async () => {
@@ -458,13 +447,11 @@ describe('the pull requests of a codebase', () => {
     const { container } = await open()
 
     const rows = await panel().findAllByRole('option')
-    const signs = rows.map((row) =>
-      within(row)
-        .getAllByRole('img')
-        .map((sign) => sign.getAttribute('aria-label'))
-    )
-    expect(signs).toEqual([['Checks failed'], ['Draft'], ['Merge conflicts']])
-    expect(rows[0].textContent).toMatch(/^Ask once#128 lena\d+ d$/)
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Ask once#128 lenaChecks failed',
+      'Later#131 moDraftChecks running',
+      'Other#119 lenaMerge conflicts'
+    ])
     for (const name of ['Waiting for your review', 'Yours', 'Others']) {
       expect(panel().getByText(name)).toBeDefined()
     }
@@ -482,7 +469,7 @@ describe('the pull requests of a codebase', () => {
 
     await panel().findByText('brew install gh')
     panel().getByText('gh auth login')
-    await user.click(await button('download gh'))
+    await user.click(await button('Open the download page'))
     expect(commands()).toContain('open_gh_page')
     failing = {}
     await user.click(await button('Look again'))
@@ -511,7 +498,7 @@ describe('the pull requests of a codebase', () => {
 
     await user.click(await button('Refresh'))
 
-    await panel().findByText(/GitHub cannot be reached. You see the pull requests as they were today at/)
+    await panel().findByText(/GitHub cannot be reached. You see the pull requests as they were at/)
     panel().getByRole('option', { name: /Ask once/ })
   })
 
@@ -529,21 +516,18 @@ describe('the pull requests of a codebase', () => {
     page.getByText('A review is required')
     page.getByText('No merge conflicts with main')
     page.getByText('Resolved')
-    page.getByText('Approved by ada')
-    within(page.getByRole('list', { name: 'Labels' })).getByText('speed')
-    page.getByText('lines 11 to 12')
     page.getByText('Once')
     expect(container.querySelector('article [onerror]')).toBeNull()
     expect((await axe.run(container)).violations).toEqual([])
 
-    await user.click(page.getByRole('radio', { name: /^Commits/ }))
+    await user.click(page.getByRole('radio', { name: 'Commits' }))
     within(page.getByRole('list', { name: 'Commits' })).getByText('9e8d7c6')
   })
 
   it('should show the changes of a file since the branch parted', async () => {
     await openOne()
 
-    await user.click(await button('Show pay.ts in Files'))
+    await user.click(await button('pay.ts, line 12'))
 
     const list = await screen.findByRole('listbox', {
       name: 'Files of the pull request'
@@ -578,7 +562,7 @@ describe('a review of a pull request', () => {
 
   it('should keep a comment on the selected lines, and send nothing', async () => {
     await openOne()
-    await user.click(await button('Show pay.ts in Files'))
+    await user.click(await button('pay.ts, line 12'))
     await user.click(await button('Comment on the selected lines'))
 
     const field = await screen.findByRole('textbox', {
@@ -697,7 +681,7 @@ describe('a review of a pull request', () => {
     await openOne()
     expect(screen.queryByRole('button', { name: 'Send review' })).toBeNull()
 
-    await user.click(await button('Show pay.ts in Files'))
+    await user.click(await button('pay.ts, line 12'))
     await user.click(await button('Comment on the selected lines'))
     await screen.findByText('This pull request is not open any more.')
   })
@@ -750,7 +734,7 @@ describe('a pull request and the items of trackers', () => {
     await user.click(await button('Remove the link to #128'))
 
     await waitFor(() => expect(linked).toEqual([]))
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^#128 Merged/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^#128 / })).toBeNull())
   })
 
   it('should ask nothing about one of a repository that the person did not turn on', async () => {
@@ -761,7 +745,7 @@ describe('a pull request and the items of trackers', () => {
 
     await screen.findByText('#128', { selector: 'span > span' })
 
-    expect(screen.queryByRole('button', { name: /^#128 Merged/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^#128 / })).toBeNull()
     expect(commands()).not.toContain('list_pull_requests_by_number')
   })
 })
@@ -791,7 +775,7 @@ describe('a new pull request', () => {
     await user.type(title, ' only')
     await user.click(form.getByRole('button', { name: 'Create draft' }))
 
-    await button(/^Close #132/)
+    await button('Close #132')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(sent()).toEqual([
       {
@@ -824,58 +808,42 @@ describe('a new pull request', () => {
 
     await user.click(form.getByRole('button', { name: 'Create pull request' }))
 
-    await button(/^Close #132/)
+    await button('Close #132')
     expect(sent()).toMatchObject([{ title: 'Mine', into: 'next', isDraft: false }])
     expect(linked).toEqual([])
   })
 
-  it('should push first when GitHub does not have the commits, and create nothing by itself', async () => {
-    allowed = 'acme/shop'
-    start = { is: 'notPushed', branch: 'pay-4-faster', commits: 2 }
-    await open()
-    await panel().findByText('2 commits are only on this Mac')
+  it('should push first when GitHub does not have the commits', async () => {
+    start = { is: 'notPushed', branch: 'pay-4-faster' }
+    await openForm()
 
-    await user.click(await button('Push, then create'))
+    await user.click(await (await dialog()).findByRole('button', { name: 'Push' }))
 
     await (await dialog()).findByRole('textbox', { name: 'Title' })
     expect(sent()).toEqual([])
   })
 
-  it('should not go on to create one when the push failed', async () => {
-    allowed = 'acme/shop'
-    start = { is: 'notPushed', branch: 'pay-4-faster', commits: 1 }
-    failing = { push_commits: 'git.refused' }
-    await open()
-
-    await user.click(await button('Push, then create'))
-
-    await panel().findByText('The push failed')
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it.each<[PullRequestStart, string]>([
-    [{ is: 'noBranch' }, 'Check out a branch to propose a change.'],
-    [{ is: 'elsewhere', branch: 'x' }, 'It goes to a remote that is not on GitHub.'],
-    [{ is: 'intoItself', branch: 'main', into: 'main' }, 'Create a branch to propose a change.'],
-    [{ is: 'nothingNew', branch: 'x', into: 'main' }, 'It has no commit that main doesn’t have.']
-  ])('should offer nothing to create for %o, and say why', async (is, words) => {
-    allowed = 'acme/shop'
+  it.each<[PullRequestStart, RegExp]>([
+    [{ is: 'noBranch' }, /no branch/],
+    [{ is: 'elsewhere', branch: 'x' }, /not on GitHub/],
+    [{ is: 'intoItself', branch: 'main', into: 'main' }, /new branch/],
+    [{ is: 'nothingNew', branch: 'x', into: 'main' }, /no commit that/]
+  ])('should have nothing to create for %o', async (is, words) => {
     start = is
-    await open()
+    await openForm()
 
-    const card = within(await panel().findByRole('region', { name: 'Checked-out branch' }))
-    await card.findByText(words)
-    expect(card.queryByRole('button')).toBeNull()
+    const form = await dialog()
+    await waitFor(() => expect(form.getByRole('status').textContent).toMatch(words))
+    expect(form.getAllByRole('button').at(-1)!.textContent).toBe('Close')
   })
 
   it('should lead to the one that is there already', async () => {
-    allowed = 'acme/shop'
     start = { is: 'open', number: 131 }
-    await open()
+    await openForm()
 
-    await user.click(await button('Open #131'))
+    await user.click(await (await dialog()).findByRole('button', { name: 'Open #131' }))
 
-    await button(/^Close #131/)
+    await button('Close #131')
   })
 
   it('should say so when nobody knows whether it was created, and what GitHub has by now', async () => {
@@ -905,7 +873,7 @@ describe('a new pull request', () => {
     expect(made.textContent).toContain('could not be linked')
     await user.click(await button('Open #132'))
 
-    await button(/^Close #132/)
+    await button('Close #132')
     expect(sent()).toHaveLength(1)
   })
 

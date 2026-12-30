@@ -173,18 +173,6 @@ impl Terminals {
         blocking(move || shell.resize(size)).await
     }
 
-    /// Whether a program runs in the terminal's shell, which would end with it. No terminal runs none.
-    ///
-    /// # Errors
-    ///
-    /// Fails only when the app is ending.
-    pub async fn is_busy(&self, id: Id) -> Result<bool, TerminalError> {
-        let Ok(shell) = self.find(id) else {
-            return Ok(false);
-        };
-        blocking(move || Ok(shell.is_busy())).await
-    }
-
     /// The programs that run in the terminals of every window, that of the oldest terminal first.
     pub fn running(&self) -> Vec<Running> {
         let open = self.lock();

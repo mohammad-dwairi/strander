@@ -25,11 +25,7 @@ pub enum PullRequestStart {
     /// The branch goes to a remote that is not on GitHub.
     Elsewhere { branch: String },
     /// It has commits that GitHub has not.
-    NotPushed {
-        branch: String,
-        /// How many of them no remote has, as far as this Mac knows.
-        commits: u32,
-    },
+    NotPushed { branch: String },
     /// There is an open one already.
     Open { number: u32 },
     /// Its commits go to the very branch that they would be merged into.
@@ -79,8 +75,7 @@ pub async fn start(
         return Ok(PullRequestStart::Open { number });
     }
     if state.upstream.is_none() || state.ahead > 0 || !github.has(&head).await? {
-        let commits = repository.commits_only_here().await?;
-        return Ok(PullRequestStart::NotPushed { branch, commits });
+        return Ok(PullRequestStart::NotPushed { branch });
     }
     let new = github.new_commits(&to, &into, &head).await?;
     if new.count == 0 {

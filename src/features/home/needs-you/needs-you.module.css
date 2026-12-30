@@ -1,4 +1,4 @@
 .asking {
   display: flex;
-  color: var(--waiting);
+  color: var(--agent-asking);
 }

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 
 import source from '../../../../src-tauri/src/commands/error.rs?raw'
 import { errorWords } from '../error-words'
-import { agoWords, momentWords, sentenceMoment } from '../moments'
+import { momentWords, sentenceMoment } from '../moments'
 import { sizeWords } from '../size-words'
 
 it.each([
@@ -42,17 +42,4 @@ it('should have words of its own for every code that a person can act on', () =>
       details: { id: '42' }
     })
   ).toContain('42')
-})
-
-it.each([
-  [-5, 'now'],
-  [0, 'now'],
-  [59, '59 min'],
-  [60, '1 h'],
-  [24 * 60, '1 d'],
-  [364 * 24 * 60, '364 d'],
-  [800 * 24 * 60, '2 y']
-])('should tell that something was %d minutes ago as %s', (minutes, words) => {
-  const now = new Date(2027, 0, 12, 18)
-  expect(agoWords(new Date(now.getTime() - minutes * 60_000).toISOString(), now)).toBe(words)
 })

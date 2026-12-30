@@ -20,5 +20,22 @@ export const closeTerminal = (id: string) =>
 export const goToTerminal = (id: string) =>
   call('go_to_terminal', { id }).catch(() => logError('The window of a terminal could not be shown'))
 
-/** Whether a program runs in it. An answer that does not come counts as yes, so that the person is asked. */
-export const isTerminalBusy = (id: string) => call('is_terminal_busy', { id }).catch(() => true)
+export interface TerminalWithProgram {
+  /** The terminal. */
+  readonly id: string
+  /** What the program is called, unless the system does not tell. */
+  readonly program: string | null
+}
+
+/**
+ * Those of some terminals in which a program runs, which would end with them. When no answer comes, that is all of them, so
+ * that the person is asked.
+ */
+export const programsIn = async (ids: readonly string[]): Promise<readonly TerminalWithProgram[]> => {
+  try {
+    const running = await call('list_running_programs', {})
+    return running.filter(({ id }) => ids.includes(id))
+  } catch {
+    return ids.map((id) => ({ id, program: null }))
+  }
+}

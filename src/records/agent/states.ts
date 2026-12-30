@@ -20,17 +20,19 @@ export const stateOf = ({ status, at, isHere }: Agent, now: Date): State => {
 /** Whether it is at work now, so that what it does is shown where it does it. */
 export const isAtWork = (agent: Agent, now: Date) => ['asking', 'working'].includes(stateOf(agent, now))
 
-/** What an app does now, in a few words. */
-export const stateWords = (agent: Agent, now: Date) => {
+/** A state in a few words, or in all of them where there is room. */
+export const stateWords = (agent: Agent, now: Date, isLong = false) => {
   switch (stateOf(agent, now)) {
     case 'asking':
       return 'Needs your answer'
     case 'working':
-      return agent.answered ? 'Got your answer' : 'Working'
+      return 'Working'
     case 'finished':
-      return `Finished ${sentenceMoment(agent.at, now)}`
+      return isLong ? `Finished ${sentenceMoment(agent.at, now)}` : 'Finished'
     case 'quiet':
-      return `Quiet since ${momentWords(agent.at, now)}`
+      return isLong
+        ? `Quiet since ${momentWords(agent.at, now)}. It did not say that it finished.`
+        : `Quiet since ${momentWords(agent.at, now)}`
   }
 }
 

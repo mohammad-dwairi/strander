@@ -6,11 +6,7 @@ import type { Reply } from "./reply";
 /**
  * Something that was said about a pull request, and what others answered to it.
  */
-export type Remark = { kind: RemarkKind, author: string, 
-/**
- * Whether the person wrote it.
- */
-isOwn: boolean, at: string, 
+export type Remark = { kind: RemarkKind, author: string, at: string, 
 /**
  * In Markdown. A review can say nothing but its decision.
  */
@@ -20,17 +16,9 @@ text: string,
  */
 path: string | null, 
 /**
- * The first of the lines there, which is the only one of most. Nothing when it is about the whole file.
- */
-from: number | null, 
-/**
- * The last one, below which it stands.
+ * The line there. Nothing when it is about the whole file.
  */
 line: number | null, 
-/**
- * What stood on the last of these lines when it was written.
- */
-code: Array<string>, 
 /**
  * Which state of the file that line is in.
  */

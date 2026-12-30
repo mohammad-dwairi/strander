@@ -7,8 +7,7 @@ import type { ReviewComment } from '@ipc/types/review-comment'
 import { nameOf } from '@records/codebase'
 import { linesWords, type OpenComment, useWriteReview } from '@records/pull-request'
 import { errorWords } from '@records/words'
-import { Mark } from './mark'
-import { Saying } from './saying'
+import styles from '../github.module.css'
 
 export interface OwnCommentProps {
   readonly codebase: CodebaseOfProject
@@ -26,51 +25,41 @@ export const OwnComment: FC<OwnCommentProps> = ({ codebase, number, comment, isO
   const { remove } = useWriteReview(codebase, number)
   const { id, revision, text, commit, path, side, from, to, authorApp } = comment
   return (
-    <>
-      <Saying
-        name={authorApp ?? undefined}
-        by={authorApp ? 'app' : 'own'}
-        when={
-          onOpenFile ? (
-            <>
-              on{' '}
-              <Button kind="quiet" onPress={() => onOpenFile(path)}>
-                {`${nameOf(path)}, ${linesWords(comment)}`}
-              </Button>
-            </>
-          ) : (
-            `on ${linesWords(comment)}`
-          )
-        }
-        marks={
+    <div className={styles.remark} data-is-own>
+      <p className={styles.who}>
+        <strong>{authorApp ?? 'You'}</strong>{' '}
+        {onOpenFile ? (
           <>
-            <Mark of="not-sent" />
-            {isOlder && <Mark of="older" />}
-          </>
-        }
-        actions={
-          <>
-            <Button
-              kind="quiet"
-              onPress={() =>
-                onEdit({
-                  id,
-                  revision,
-                  text,
-                  spot: { commit, path, side, from, to }
-                })
-              }
-            >
-              Edit
-            </Button>
-            <Button kind="quiet" onPress={() => setAsked(true)}>
-              Delete
+            on{' '}
+            <Button kind="quiet" onPress={() => onOpenFile(path)}>
+              {`${nameOf(path)}, ${linesWords(comment)}`}
             </Button>
           </>
-        }
-      >
-        <Markdown text={text} level={3} />
-      </Saying>
+        ) : (
+          from < to && `on ${linesWords(comment)}`
+        )}
+        <span className={styles.mark}>Not sent</span>
+        {isOlder && <span className={styles.mark}>On an older commit</span>}
+      </p>
+      <Markdown text={text} level={3} />
+      <div className={styles.does}>
+        <Button
+          kind="quiet"
+          onPress={() =>
+            onEdit({
+              id,
+              revision,
+              text,
+              spot: { commit, path, side, from, to }
+            })
+          }
+        >
+          Edit
+        </Button>
+        <Button kind="quiet" onPress={() => setAsked(true)}>
+          Delete
+        </Button>
+      </div>
       {isAsked && (
         <Dialog
           title="Delete comment?"
@@ -84,6 +73,6 @@ export const OwnComment: FC<OwnCommentProps> = ({ codebase, number, comment, isO
           <p>The comment is deleted from your review. This can’t be undone.</p>
         </Dialog>
       )}
-    </>
+    </div>
   )
 }

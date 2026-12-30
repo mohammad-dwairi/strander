@@ -7,26 +7,6 @@ fragment Row on PullRequest {
   updatedAt
   state
   isDraft
-  isCrossRepository
-  headRepositoryOwner {
-    login
-  }
-  headRefName
-  baseRefName
-  labels(first: 20) {
-    nodes {
-      name
-      color
-    }
-  }
-  latestOpinionatedReviews(first: 20) {
-    nodes {
-      author {
-        login
-      }
-      state
-    }
-  }
   mergeable
   reviewDecision
   statusCheckRollup {

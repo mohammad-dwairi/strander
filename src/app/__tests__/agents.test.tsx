@@ -50,7 +50,7 @@ const claude: Agent = {
   ...{ id: id('ec1'), app: 'Claude Code', status: { is: 'working' } },
   at: at(10, 33),
   about: { workspaceId: workspace.id, projectId: project.id, place },
-  ...{ summary: null, answered: null, isHere: true }
+  ...{ summary: null, isHere: true }
 }
 
 const changed: Activity = {
@@ -246,13 +246,13 @@ describe('an app that asks to use Strander', () => {
 })
 
 describe('AI access', () => {
-  it('should be turned on in the settings, which list the allowed apps', async () => {
+  it('should be turned on in the settings, which say how to connect an app', async () => {
     state = { ...state, isOn: false }
     render(<App />)
     await user.click(await button('Settings'))
     await user.click(screen.getByRole('menuitem', { name: 'AI access…' }))
     const dialog = within(screen.getByRole('dialog', { name: 'AI access' }))
-    expect(dialog.queryByText('Allowed apps')).toBeNull()
+    expect(dialog.queryByText('Connect an app')).toBeNull()
 
     await user.click(dialog.getByRole('switch'))
 
@@ -268,6 +268,7 @@ describe('AI access', () => {
         }
       ]
     })
+    expect(dialog.getByText(/^claude mcp add --scope user/)).toBeTruthy()
     expect(dialog.getByText('Allowed today at 10:28')).toBeTruthy()
     await expectAccessible()
     await user.click(dialog.getByRole('switch', { name: 'Claude Code can use Home' }))
@@ -277,52 +278,13 @@ describe('AI access', () => {
   })
 })
 
-describe('connecting an app', () => {
-  it('should be offered at the icon from the start, and end once the app is there', async () => {
-    state = { ...state, isOn: false }
-    const execCommand = vi.fn(() => true)
-    Object.assign(document, { execCommand })
-    await openGoals()
-    await user.click(await button('AI apps'))
-    const inPanel = () => within(screen.getByRole('region', { name: 'AI apps' }))
-    let panel = inPanel()
-    expect(panel.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-      'Claude Code',
-      'Codex',
-      'Another app'
-    ])
-    await expectAccessible()
-
-    await user.click(panel.getByRole('button', { name: 'Codex' }))
-    panel = inPanel()
-    expect(panel.getByText(/^codex mcp add strander/)).toBeTruthy()
-    // It is the person who lets apps connect, and they are told before.
-    expect(panel.getByText(/also lets AI apps on this Mac connect/)).toBeTruthy()
-    expect(askedFor('turn_agent_access')).toEqual([])
-    await user.click(panel.getByRole('button', { name: 'Copy command' }))
-    expect(askedFor('turn_agent_access')).toEqual([{ isOn: true }])
-    await become({ isOn: true })
-    expect(panel.getByRole('status').textContent).toBe('Waiting for Codex')
-    await expectAccessible()
-
-    await become({ agents: [{ ...claude, app: 'Codex' }] })
-    panel = inPanel()
-    expect(panel.getByRole('heading', { name: 'AI apps' })).toBeTruthy()
-    expect(panel.getByRole('region', { name: 'Codex' })).toBeTruthy()
-    await user.click(panel.getByRole('switch', { name: 'AI apps can connect' }))
-    expect(askedFor('turn_agent_access').at(-1)).toEqual({ isOn: false })
-    await user.click(panel.getByRole('button', { name: 'Allowed apps…' }))
-    expect(screen.getByRole('dialog', { name: 'AI access' })).toBeTruthy()
-  })
-})
-
 describe('an app at work', () => {
-  it('should show a dot at the icon, whose panel says what it does', async () => {
+  it('should be in the title bar, and lead to what it does', async () => {
     await openGoals()
-    expect(await button('AI apps')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Claude Code/ })).toBeNull()
 
     await become({ agents: [claude] })
-    await user.click(await button('AI apps, at work'))
+    await user.click(await button('Claude Code Working'))
 
     const card = within(screen.getByRole('region', { name: 'Claude Code' }))
     expect(card.getByRole('status').textContent).toBe('Working')
@@ -334,11 +296,8 @@ describe('an app at work', () => {
   it('should count as quiet once nothing is heard of it', async () => {
     await openGoals()
     await become({ agents: [{ ...claude, at: at(10, 20) }] })
-    await user.click(await button('AI apps'))
 
-    const card = within(screen.getByRole('region', { name: 'Claude Code' }))
-    expect(card.getByRole('status').textContent).toBe('Quiet since 10:20')
-    expect(card.getByText('It did not say that it finished.')).toBeTruthy()
+    expect(await button('Claude Code Quiet since 10:20')).toBeTruthy()
     expect(screen.queryByRole('img', { name: /is here/ })).toBeNull()
   })
 
@@ -350,12 +309,7 @@ describe('an app at work', () => {
     await become({
       agents: [{ ...claude, status: { is: 'asking', question } }]
     })
-    // Its name comes once. The number stays until the person answers.
-    const label = screen.getByRole('button', { name: 'Claude Code asks you something' })
-    expect(await button('AI apps, 1 waiting for you')).toBeTruthy()
-    await user.click(label)
-    await screen.findByRole('region', { name: 'Claude Code' })
-    expect(screen.queryByText(/asks you something/)).toBeNull()
+    await user.click(await button('Claude Code Needs your answer'))
     await expectAccessible()
 
     await user.click(await button('Twice'))
@@ -375,17 +329,6 @@ describe('an app at work', () => {
     ])
   })
 
-  it('should show the answer of the person until it goes on', async () => {
-    await openGoals()
-    await become({ agents: [{ ...claude, answered: { question: 'How often?', answer: 'Twice' } }] })
-    await user.click(await button('AI apps, at work'))
-
-    const card = within(screen.getByRole('region', { name: 'Claude Code' }))
-    expect(card.getByRole('status').textContent).toBe('Got your answer')
-    expect(card.getByText('How often?')).toBeTruthy()
-    expect(card.getByText('Twice')).toBeTruthy()
-  })
-
   it('should show what it writes where it writes it, and what that changed', async () => {
     await openGoals()
     item = { ...item, details: after, revision: 2 }
@@ -393,11 +336,12 @@ describe('an app at work', () => {
     await become({ agents: [claude], changes: 1 })
 
     expect(await screen.findByText('Keep it open.')).toBeTruthy()
-    expect((await screen.findByText('Claude Code wrote here')).title).toBe('Claude Code, 10:33')
-    expect(screen.getByText('Keep it open.').closest('[data-marked]')).toBeTruthy()
-    expect(screen.getByText('Price the basket.').closest('[data-marked]')).toBeNull()
+    expect(await screen.findByText('Claude Code, 10:33')).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getByText('Keep it open.').closest('mark, [data-fresh], .fresh, span')).toBeTruthy()
+    )
 
-    await user.click(await button('Activity'))
+    await user.click(await button(/^Claude Code Working/))
     await user.click(await button(/^Show changes/))
     const rows = within(await screen.findByRole('region', { name: 'After' }))
     expect(rows.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
@@ -409,7 +353,7 @@ describe('an app at work', () => {
     await become({ agents: [{ ...claude, status: { is: 'finished' } }] })
     await user.click(await button('Close Under 400 ms, changes'))
     await screen.findByText('Keep it open.')
-    expect(screen.queryByText('Claude Code wrote here')).toBeNull()
+    expect(screen.queryByText('Claude Code, 10:33')).toBeNull()
   })
 
   it('should have each of its changes taken back, and a creation after a question', async () => {

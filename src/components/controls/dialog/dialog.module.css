@@ -26,15 +26,8 @@
   outline: none;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 20px 12px;
-}
-
 .title {
-  min-width: 0;
+  padding: 18px 20px 12px;
   color: var(--text-strong);
   font-size: 18px;
   line-height: 25px;

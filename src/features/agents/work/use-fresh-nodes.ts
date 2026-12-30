@@ -13,10 +13,7 @@ export const useFreshNodes = (id: string) => {
     const [last] = changes
     return {
       nodes,
-      note:
-        nodes.size > 0
-          ? { words: `${last.app} changed this`, title: `${last.app}, ${momentWords(last.at, now)}` }
-          : undefined
+      who: nodes.size > 0 ? `${last.app}, ${momentWords(last.at, now)}` : undefined
     }
   }, [changes, now])
 }

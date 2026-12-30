@@ -1,8 +1,7 @@
 import { type FC, useRef } from 'react'
 import { Button } from 'react-aria-components'
 
-import { useRoom } from '@app/tabs'
-import { Icon, MenuItem, useTabOrder } from '@components/controls'
+import { Icon, MenuItem, useRoom, useTabOrder } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import { Strand } from '@records/project'
 import { Lead, type LeadProps } from './lead'

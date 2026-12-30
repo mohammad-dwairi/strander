@@ -9,7 +9,7 @@ import { useNeeds } from './use-needs'
 
 /** What the page of a workspace has and Home does not: what waits there, and how its work goes. */
 export const useWorkspaceViews = (
-  { workspace: { id: workspaceId }, now, projects, onShowAgents, onOpenTicket }: HomeProps,
+  { workspace: { id: workspaceId }, now, projects, onShowActivity, onOpenTicket }: HomeProps,
   data?: Pulse
 ): PartViews => {
   const today = dayOf(now)
@@ -28,7 +28,7 @@ export const useWorkspaceViews = (
                 needs={needs}
                 today={today}
                 placeOf={placeOf}
-                onAnswer={onShowAgents}
+                onAnswer={onShowActivity}
                 onOpenTicket={onOpenTicket}
               />
             )

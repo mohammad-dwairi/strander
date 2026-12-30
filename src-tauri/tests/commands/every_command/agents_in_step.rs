@@ -125,7 +125,6 @@ const HAS: &[(&str, Has)] = &[
     ("forget_agent", Nothing(DecidesOnApps)),
     ("go_to_terminal", Nothing(IsOfThePage)),
     ("import_page", Nothing(ReachesTheMac)),
-    ("is_terminal_busy", Nothing(HasItsOwnTools)),
     ("link_codebase", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
     ("link_pull_request", Actions(&["link_pull_request"])),

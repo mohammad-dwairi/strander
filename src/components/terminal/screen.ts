@@ -39,7 +39,7 @@ export const createScreen = ({ onInput, onSize }: ScreenProps): Screen => {
     linkHandler: { activate: () => {} },
     fontFamily: FONT,
     fontSize: 13,
-    lineHeight: 1.2,
+    lineHeight: 1.25,
     cursorBlink: true,
     scrollback: 5000,
     rightClickSelectsWord: false,
@@ -123,7 +123,7 @@ const theme = (): ITheme => {
   return {
     background: colour('bg-panel'),
     foreground: colour('text-default'),
-    cursor: colour('text-default'),
+    cursor: colour('accent'),
     cursorAccent: colour('bg-panel'),
     selectionBackground: colour('bg-row-selected'),
     selectionInactiveBackground: colour('bg-row-hover'),

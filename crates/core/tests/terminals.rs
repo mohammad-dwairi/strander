@@ -274,7 +274,7 @@ async fn should_tell_where_each_program_runs() {
 async fn should_know_whether_a_program_runs() {
     let folder = tempfile::tempdir().unwrap();
     let terminals = terminals(folder.path());
-    assert!(!terminals.is_busy(id(1)).await.unwrap());
+    assert!(terminals.running().is_empty());
     terminals
         .open(id(1), WINDOW, size(80, 24), None)
         .await
@@ -286,14 +286,6 @@ async fn should_know_whether_a_program_runs() {
     for (typed, expected) in [("", false), ("sleep 60\n", true), ("\u{3}", false)] {
         write(&terminals, id(1), typed).await;
         let start = Instant::now();
-        while terminals.is_busy(id(1)).await.unwrap() != expected {
-            assert!(start.elapsed() < LONG, "after {typed:?}");
-            tokio::time::sleep(Duration::from_millis(20)).await;
-            // A program that has only just the terminal can miss the first one.
-            if typed == "\u{3}" {
-                write(&terminals, id(1), typed).await;
-            }
-        }
         // The shell has the name until the program has started in its place.
         let named = if expected {
             vec![Some("sleep".into())]
@@ -303,6 +295,10 @@ async fn should_know_whether_a_program_runs() {
         while programs(&terminals) != named {
             assert!(start.elapsed() < LONG, "after {typed:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
+            // A program that has only just the terminal can miss the first one.
+            if typed == "\u{3}" {
+                write(&terminals, id(1), typed).await;
+            }
         }
     }
     terminals.close(id(1));

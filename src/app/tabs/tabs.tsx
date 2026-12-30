@@ -1,13 +1,12 @@
 import { type FC, useRef } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Icon, MenuItem, MenuLine, type TabOrderProps, useTabOrder } from '@components/controls'
+import { Icon, MenuItem, MenuLine, type TabOrderProps, useRoom, useTabOrder } from '@components/controls'
 import { CloseActions } from './close-actions'
 import { MoreTabs } from './more-tabs'
 import { ShownActions } from './shown-actions'
 import type { Tab } from './tab'
 import styles from './tabs.module.css'
-import { useRoom } from './use-room'
 
 /** A name with more letters than this is still known when its end is cut off. */
 const LONG = 10

@@ -42,6 +42,7 @@ export const WindowTitle: FC = () => {
         onKeymap={() => asks.setDialog('keymap')}
         isSettingsOpen={asks.isSettingsOpen}
         onSettingsOpen={asks.setSettingsOpen}
+        agents={onScreen.agents.pill}
       />
     </TitleBar>
   )

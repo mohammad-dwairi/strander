@@ -20,9 +20,8 @@ use std::path::PathBuf;
 pub use creating::{CreateError, NewPullRequest, PullRequestStart, create, start};
 pub use failure::GitHubError;
 pub use pull_requests::{
-    Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, Label, PullRequest,
-    PullRequestFiles, PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply,
-    ReviewDecision,
+    Check, CheckState, CommitOfPullRequest, FileOfPullRequest, Hunk, PullRequest, PullRequestFiles,
+    PullRequestRead, PullRequestState, PullRequests, Remark, RemarkKind, Reply, ReviewDecision,
 };
 pub use repository::{GitHubPlace, allowed, place, place_of};
 pub use review::{SendError, Verdict, send};

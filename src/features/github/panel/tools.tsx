@@ -7,14 +7,16 @@ import { useOpenOnGitHub, usePullRequests } from '@records/pull-request'
 interface ToolsProps {
   readonly codebase: CodebaseOfProject
   readonly name: string
+  readonly onCreate: () => void
   readonly onTurnOff: () => void
 }
 
-export const Tools: FC<ToolsProps> = ({ codebase, name, onTurnOff }) => {
+export const Tools: FC<ToolsProps> = ({ codebase, name, onCreate, onTurnOff }) => {
   const { refetch, isFetching } = usePullRequests(codebase)
   const page = useOpenOnGitHub(codebase)
   return (
     <>
+      <IconButton icon="plus" label="Create pull request" onPress={onCreate} />
       <IconButton icon="fetch" label="Refresh" isDisabled={isFetching} onPress={() => void refetch()} />
       <MoreMenu>
         <MenuItem name="Open on GitHub" onAction={() => page.mutate(null)} />

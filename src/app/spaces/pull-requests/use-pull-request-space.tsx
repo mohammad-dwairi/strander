@@ -12,9 +12,8 @@ import {
   PullRequestPanel
 } from '@features/github'
 import type { Codebase } from '@ipc/types/codebase'
-import type { GitState } from '@ipc/types/git-state'
 import { codebaseName, type CodeFiles } from '@records/codebase'
-import { firstView, pullRequestTabAt, pullRequestTabId, type PullRequestView, useTitles } from '@records/pull-request'
+import { firstView, pullRequestTabAt, pullRequestTabId, type PullRequestView } from '@records/pull-request'
 
 export interface PullRequestSpaceProps {
   readonly workspaceId: string
@@ -22,8 +21,8 @@ export interface PullRequestSpaceProps {
   readonly codebases?: readonly Codebase[]
   /** The one that is open in the project, when it has Git. */
   readonly codebase?: Codebase
-  /** What is checked out there. */
-  readonly state?: GitState | null
+  /** The branch that is checked out there. */
+  readonly branch?: string | null
   readonly files: CodeFiles
   readonly now: Date
   readonly tabs: readonly string[]
@@ -42,7 +41,7 @@ export const usePullRequestSpace = ({
   projectId,
   codebases,
   codebase,
-  state,
+  branch = null,
   files,
   now,
   tabs,
@@ -52,14 +51,12 @@ export const usePullRequestSpace = ({
   onTerminal,
   linkedTo
 }: PullRequestSpaceProps) => {
-  const branch = state?.branch ?? null
   /** What the person looks at in each pull request, by the id of its tab. */
   const [views, setViews] = useState<Readonly<Record<string, PullRequestView>>>({})
   /** What the person wrote for each branch and did not create yet, also when they looked at something else meanwhile. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, PullRequestDraft>>>({})
   /** The codebase whose branch they create one of. */
   const [creating, setCreating] = useState<string>()
-  const titles = useTitles(tabs.flatMap((id) => pullRequestTabAt(id) ?? []))
   const placeOf = (id?: string) => {
     const place = pullRequestTabAt(id)
     const linked = codebases?.find((one) => one.id === place?.codebaseId)
@@ -70,7 +67,7 @@ export const usePullRequestSpace = ({
 
   const at = projectId && codebase && { workspaceId, projectId, id: codebase.id }
   const isOn = at && codebase.pullRequestsOf !== null
-  const isCreating = Boolean(isOn) && creating === codebase?.id
+  const isCreating = isOn && creating === codebase.id
   const draftId = `${codebase?.id} ${branch}`
   const openNumber = (codebaseId: string, number: number) => onOpen(pullRequestTabId({ codebaseId, number }))
 
@@ -94,7 +91,7 @@ export const usePullRequestSpace = ({
         } satisfies PullRequestOffer)
       : undefined,
     isCovered: isCreating,
-    dialogs: at && isCreating && (
+    dialogs: isCreating && (
       <CreatePullRequest
         codebase={at}
         branch={branch}
@@ -115,14 +112,12 @@ export const usePullRequestSpace = ({
       codebase && <StripeSwitch name="Pull requests" icon="pull-request" isOn={isShown} onPress={onPress} />,
 
     panel: (onHide: () => void) =>
-      at &&
-      state && (
+      at && (
         <PullRequestPanel
           key={codebase.id}
           codebase={at}
           name={codebaseName(codebase)}
           allowed={codebase.pullRequestsOf}
-          checkedOut={{ state, files, isWriting: isCreating }}
           openNumber={open?.codebaseId === codebase.id ? open.number : undefined}
           onOpen={(number) => openNumber(codebase.id, number)}
           onTurnedOff={() => closeOf(codebase.id)}
@@ -140,7 +135,7 @@ export const usePullRequestSpace = ({
         place && {
           id,
           icon: <Icon name="pull-request" />,
-          title: [`#${place.number}`, titles.get(id)].filter(Boolean).join(' ')
+          title: `#${place.number}`
         }
       )
     },

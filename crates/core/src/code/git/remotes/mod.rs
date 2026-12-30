@@ -90,15 +90,6 @@ impl Repository {
         Ok(())
     }
 
-    /// How many commits of what is checked out no branch of a remote has, as far as is known here.
-    pub(in crate::code) async fn commits_only_here(&self) -> Result<u32, GitError> {
-        let git = Git::reading(&self.0).await?;
-        let args = ["rev-list", "--count", "HEAD", "--not", "--remotes"];
-        let done = git.run(&args).await?.well()?;
-        let count = String::from_utf8_lossy(&done.output);
-        Ok(count.trim().parse().unwrap_or(0))
-    }
-
     /// The remote that a new branch goes to.
     pub(in crate::code) async fn remote(&self) -> Result<String, GitError> {
         let done = Git::reading(&self.0).await?.run(&["remote"]).await?;

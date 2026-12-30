@@ -19,8 +19,7 @@ export const Middle: FC = () => {
     '--width-contents': `${sizes.contents.size}px`,
     '--width-details': `${sizes.details.size}px`,
     '--width-ticket': `${sizes.ticket.size}px`,
-    '--width-activity': `${sizes.activity.size}px`,
-    '--width-apps': `${sizes.apps.size}px`
+    '--width-activity': `${sizes.activity.size}px`
   } as CSSProperties
   return (
     <div className={styles.panels} style={heights}>

@@ -9,10 +9,11 @@
 
 .dot[data-state='working'] {
   background: var(--agent-working);
+  animation: breathe 2s ease-in-out infinite;
 }
 
 .dot[data-state='asking'] {
-  background: var(--waiting);
+  background: var(--agent-asking);
 }
 
 .dot[data-state='quiet'] {
@@ -20,7 +21,35 @@
   background: transparent;
 }
 
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
+  white-space: nowrap;
+}
+
+.pill[data-hovered] {
+  background: var(--bg-frame-hover);
+}
+
+.pill[data-state='asking'] {
+  background: var(--agent-asking-ground);
+}
+
 .app {
+  flex: none;
   color: var(--text-strong);
   font-weight: 500;
 }
@@ -36,39 +65,55 @@
   font-size: 12px;
 }
 
-.card[data-state='working'] .state {
+[data-state='working'] > .state,
+[data-state='working'] .names > .state {
   color: var(--agent-working);
 }
 
-.card[data-state='asking'] .state {
-  color: var(--waiting);
+[data-state='asking'] > .state,
+[data-state='asking'] .names > .state {
+  color: var(--agent-asking);
 }
 
-.card[data-state='finished'] .state {
-  color: var(--done);
+.others {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 10px;
+  margin: 0 4px 12px;
   padding: 12px;
   border-radius: 9px;
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
-/* Only a question has a colour of its own. */
 .card[data-state='asking'] {
-  background: color-mix(in srgb, var(--waiting) 9%, var(--bg-panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--waiting) 45%, var(--line-control));
+  box-shadow: inset 0 0 0 1px var(--agent-asking);
 }
 
 .head {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mark-workspace);
+  color: var(--on-colour);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- letters that are a part of the mark */
+  font-size: 9px;
+  font-weight: 600;
 }
 
 .names {
@@ -91,8 +136,8 @@
 
 .question {
   color: var(--text-strong);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 13px;
+  line-height: 1.45;
   white-space: pre-line;
 }
 
@@ -112,38 +157,18 @@
 }
 
 .place {
-  color: var(--text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.answer {
-  display: flex;
-  gap: 8px;
-  color: var(--text-strong);
-  overflow-wrap: anywhere;
-}
-
-.answer > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--done);
-}
-
-.choices {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .choice {
   width: 100%;
-  min-height: 30px;
-  padding: 5px 10px;
+  margin-top: -4px;
+  padding: 7px 12px;
   border: 0;
   border-radius: 6px;
-  background: var(--bg-panel);
+  background: transparent;
   box-shadow: inset 0 0 0 1px var(--line-control);
   color: var(--text-strong);
   text-align: left;
@@ -151,8 +176,7 @@
 }
 
 .choice[data-hovered] {
-  background: color-mix(in srgb, var(--text-strong) 6%, var(--bg-panel));
-  box-shadow: inset 0 0 0 1px var(--line-field);
+  background: var(--bg-button-hover);
 }
 
 .choice[data-disabled] {
@@ -193,13 +217,7 @@
 }
 
 .note {
-  flex: none;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--agent-line) 15%, transparent);
-  color: var(--agent-working);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 18px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
 }

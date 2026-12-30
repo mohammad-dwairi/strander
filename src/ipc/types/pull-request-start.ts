@@ -3,11 +3,7 @@
 /**
  * What stands in the way of a pull request from the branch that is checked out, or what it would say.
  */
-export type PullRequestStart = { "is": "noBranch" } | { "is": "elsewhere", branch: string, } | { "is": "notPushed", branch: string, 
-/**
- * How many of them no remote has, as far as this Mac knows.
- */
-commits: number, } | { "is": "open", number: number, } | { "is": "intoItself", branch: string, into: string, } | { "is": "nothingNew", branch: string, into: string, } | { "is": "ready", branch: string, 
+export type PullRequestStart = { "is": "noBranch" } | { "is": "elsewhere", branch: string, } | { "is": "notPushed", branch: string, } | { "is": "open", number: number, } | { "is": "intoItself", branch: string, into: string, } | { "is": "nothingNew", branch: string, into: string, } | { "is": "ready", branch: string, 
 /**
  * The branch that it would be merged into.
  */

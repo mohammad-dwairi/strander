@@ -1,7 +1,9 @@
 import { type FC, useState } from 'react'
 
 import { Editor } from '@components/editor'
+import { FreshNote } from '@features/agents'
 import { isBlank, textWord } from '@records/item'
+import styles from '../page/item-page.module.css'
 import type { ItemFormProps } from './item-form'
 
 export interface ContentFormProps extends ItemFormProps {
@@ -18,7 +20,8 @@ export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isIn
     return null
   }
   const isScratch = content.kind === 'scratch'
-  return (
+  const written = fresh?.get(textWord)
+  const editor = (
     <Editor
       label={isScratch ? 'Scratch' : textWord}
       text={content.text}
@@ -32,7 +35,17 @@ export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isIn
       isPage={!isInCard}
       isInCard={isInCard}
       autoFocus={wasBlank || isScratch || isInCard}
-      marked={fresh?.get(textWord)}
+      marked={written?.letters}
     />
+  )
+  return (
+    <>
+      {written && (
+        <p className={styles.fresh}>
+          <FreshNote part={written} />
+        </p>
+      )}
+      {editor}
+    </>
   )
 }

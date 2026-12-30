@@ -144,16 +144,6 @@ pub async fn resize_terminal(
     Ok(terminals.resize(args.id, size).await?)
 }
 
-/// Whether a program runs in a terminal, which would end with it.
-#[tauri::command]
-pub async fn is_terminal_busy(
-    terminals: State<'_, Arc<Terminals>>,
-    args: Checked<OpenTerminal>,
-) -> Result<bool, CommandError> {
-    let Checked(args) = args;
-    Ok(terminals.is_busy(args.id).await?)
-}
-
 /// The programs that run in the terminals of every window, that of the oldest terminal first.
 #[tauri::command]
 pub async fn list_running_programs<R: Runtime>(

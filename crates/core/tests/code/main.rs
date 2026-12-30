@@ -5,5 +5,3 @@ mod files;
 mod git;
 #[cfg(unix)]
 mod github;
-#[cfg(unix)]
-mod program;

@@ -4,7 +4,6 @@ import { Button, Buttons, IconButton } from '@components/controls'
 import { GitError } from '@features/git'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useAllowPullRequests, useGitHubPlace } from '@records/pull-request'
-import { BranchCard, type BranchCardProps } from '../branch'
 import styles from '../github.module.css'
 import { Listed } from './listed'
 import { NotOnGitHub } from './not-on-github'
@@ -16,8 +15,6 @@ export interface PullRequestPanelProps {
   readonly name: string
   /** The repository whose pull requests Strander may read, if any. */
   readonly allowed: string | null
-  /** What is checked out there, with the pull request that the person writes of it. */
-  readonly checkedOut: Pick<BranchCardProps, 'state' | 'files' | 'isWriting'>
   /** The number of the pull request on screen. */
   readonly openNumber?: number
   readonly onOpen: (number: number) => void
@@ -35,7 +32,6 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
   codebase,
   name,
   allowed,
-  checkedOut,
   openNumber,
   onOpen,
   onTurnedOff,
@@ -53,16 +49,19 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
       <header className={styles.header}>
         <h2 className={styles.title}>Pull requests</h2>
         {isOn && (
-          <Tools codebase={codebase} name={name} onTurnOff={() => allow.mutate(null, { onSuccess: onTurnedOff })} />
+          <Tools
+            codebase={codebase}
+            name={name}
+            onCreate={onCreate}
+            onTurnOff={() => allow.mutate(null, { onSuccess: onTurnedOff })}
+          />
         )}
         <IconButton icon="minus" label="Hide pull requests" onPress={onHide} />
       </header>
-      {!isOn && (
-        <p className={styles.place}>
-          <span className={styles.codebase}>{name}</span>
-          {repository && <span className={styles.repository}>{repository}</span>}
-        </p>
-      )}
+      <p className={styles.place}>
+        <span className={styles.codebase}>{name}</span>
+        {repository && <span className={styles.repository}>{repository}</span>}
+      </p>
       {place.error && (
         <div className={styles.problem}>
           <GitError error={place.error} />
@@ -92,12 +91,7 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
           </Buttons>
         </div>
       )}
-      {isOn && (
-        <>
-          <BranchCard codebase={codebase} {...checkedOut} onCreate={onCreate} onOpen={onOpen} />
-          <Listed codebase={codebase} openNumber={openNumber} onOpen={onOpen} onTerminal={onTerminal} now={now} />
-        </>
-      )}
+      {isOn && <Listed codebase={codebase} openNumber={openNumber} onOpen={onOpen} onTerminal={onTerminal} now={now} />}
     </section>
   )
 }

@@ -9,27 +9,18 @@
   flex: none;
 }
 
-/* A sign without a tone is quieter than its words. */
-.said[data-tone='plain'] > svg {
-  color: var(--text-muted);
-}
-
-.said[data-tone='good'],
-.said[data-tone='good'] > svg {
+.said[data-tone='good'] {
   color: var(--done);
 }
 
-.said[data-tone='bad'],
-.said[data-tone='bad'] > svg {
+.said[data-tone='bad'] {
   color: var(--text-danger);
 }
 
-.said[data-tone='waiting'],
-.said[data-tone='waiting'] > svg {
+.said[data-tone='waiting'] {
   color: var(--waiting);
 }
 
-.said[data-tone='busy'],
-.said[data-tone='busy'] > svg {
+.said[data-tone='busy'] {
   color: var(--under-way);
 }

@@ -3,6 +3,7 @@ import { highlightSelectionMatches, search } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, highlightSpecialChars, lineNumbers } from '@codemirror/view'
 
+import { findPanel } from '../find'
 import { languageOf } from '../languages'
 import { colours } from './colours'
 import { look, SELECTING } from './theme'
@@ -23,7 +24,7 @@ export const shownCode = (name: string) => {
     ),
     EditorState.tabSize.of(4),
     highlightSelectionMatches(),
-    search({ top: true }),
+    search({ top: true, createPanel: findPanel }),
     syntaxHighlighting(colours),
     look,
     language.of([])

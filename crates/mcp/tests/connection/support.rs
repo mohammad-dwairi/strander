@@ -6,7 +6,6 @@ use rmcp::{ClientHandler, ServiceExt};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 use strander_agents::{Agents, AgentsState, Helper, OpenNow};
 use strander_core::code::github::GitHub;
@@ -169,14 +168,4 @@ pub(crate) fn open_now(mac: &Mac, pull_request: Value) -> OpenNow {
         "codebaseId": null, "file": null, "pullRequest": pull_request }),
     )
     .unwrap()
-}
-
-/// Puts a program at `path`. Another process writes it there: were it this one, a program that another test starts at the same
-/// moment could hold the file open for writing, and Linux starts no such file ("Text file busy").
-pub(crate) fn put_program(path: &Path, script: &str) {
-    let draft = tempfile::NamedTempFile::new().unwrap();
-    fs::write(draft.path(), script).unwrap();
-    let mut install = Command::new("install");
-    install.args(["-m", "755"]).args([draft.path(), path]);
-    assert!(install.status().unwrap().success());
 }

@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 use strander_core::foundation::values::Id;
 use strander_core::records::CodebaseFolder;
@@ -72,7 +73,8 @@ case "$*" in
   *) cat files ;;
 esac
 "#;
-    put_program(&folder.join("gh"), script);
+    fs::write(folder.join("gh"), script).unwrap();
+    fs::set_permissions(folder.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
     id
 }
 

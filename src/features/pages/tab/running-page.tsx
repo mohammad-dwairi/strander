@@ -1,18 +1,20 @@
 import { type FC, useEffect, useEffectEvent, useRef } from 'react'
 
-import { useIsLight, useProjectColour } from '@components/appearance'
-import { Banner } from '@components/controls'
+import { useProjectColour } from '@components/appearance'
+import type { CommandError } from '@ipc/types/command-error'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { PagePlace } from '@ipc/types/page-place'
 import { placePage, stopPage, useRunPage } from '@records/page'
-import { errorWords } from '@records/words'
-import { PageFrame } from '../frame'
+import { PageFrame, useIsPageLight } from '../frame'
 import styles from './page-tab.module.css'
 
 export interface RunningPageProps {
   readonly place: ItemOfPlace
   readonly title: string
   readonly revision: number
+  readonly isTurned?: boolean
+  /** Called when its code could not be started. */
+  readonly onFail: (error: CommandError) => void
 }
 
 const placeOf = (element: Element): PagePlace => {
@@ -50,14 +52,16 @@ const isFree = (element: Element) => {
  * A page of HTML while its code runs. The code is in a view of its own, `src-tauri/src/html_pages/run`, which the system draws above
  * the whole window. So it is hidden while anything of Strander is above the page, and the sealed page below it is seen then.
  */
-export const RunningPage: FC<RunningPageProps> = ({ place, title, revision }) => {
-  const isLight = useIsLight()
+export const RunningPage: FC<RunningPageProps> = ({ place, title, revision, isTurned, onFail }) => {
+  const isLight = useIsPageLight(isTurned)
   const project = useProjectColour() ?? null
   const at = useRef<HTMLDivElement>(null)
-  const { mutateAsync: run, error } = useRunPage()
+  const { mutateAsync: run } = useRunPage()
   const start = useEffectEvent((element: Element) =>
     run({ ...place, revision, isLight, project, place: placeOf(element) })
   )
+
+  const fail = useEffectEvent(onFail)
 
   useEffect(() => {
     const element = at.current!
@@ -78,7 +82,7 @@ export const RunningPage: FC<RunningPageProps> = ({ place, title, revision }) =>
     }
     start(element).then(
       () => !isOver && void follow(),
-      () => undefined
+      (error: CommandError) => !isOver && fail(error)
     )
     return () => {
       isOver = true
@@ -88,11 +92,8 @@ export const RunningPage: FC<RunningPageProps> = ({ place, title, revision }) =>
   }, [place.id, revision, isLight, project])
 
   return (
-    <>
-      {error && <Banner>{errorWords(error)}</Banner>}
-      <div ref={at} className={styles.running}>
-        <PageFrame place={place} title={title} revision={revision} />
-      </div>
-    </>
+    <div ref={at} className={styles.running}>
+      <PageFrame place={place} title={title} revision={revision} isTurned={isTurned} />
+    </div>
   )
 }

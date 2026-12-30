@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { StripeSwitch } from '@app/shell'
 import type { Tab } from '@app/tabs'
 import { ActivityPanel, ChangePage } from '@features/activity'
-import { AgentsPanel, AgentWorkProvider, AskedLabel, useAskedNow } from '@features/agents'
+import { AgentCard, AgentPill, AgentWorkProvider } from '@features/agents'
 import type { Activity } from '@ipc/types/activity'
 import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
 import type { Agent } from '@ipc/types/agent'
@@ -11,10 +11,9 @@ import type { Claim } from '@ipc/types/claim'
 import type { OpenNow } from '@ipc/types/open-now'
 import type { Project } from '@ipc/types/project'
 import { changeTabAt, changeTabId, PlaceIcon, titleOf, useActivity, useActivityOfDay } from '@records/activity'
-import { stateOf, useAgents, useNoteOpen } from '@records/agent'
+import { byUrgency, useAgents, useNoteOpen } from '@records/agent'
 import { pullRequestTabId } from '@records/pull-request'
 import { trackerTabId } from '@records/tracker'
-import styles from './agent-space.module.css'
 
 const NOBODY: readonly Agent[] = []
 
@@ -50,11 +49,6 @@ export interface AgentSpaceProps {
   readonly onAllDays: () => void
   readonly isShown: boolean
   readonly onShow: (isShown: boolean) => void
-  /** Whether the panel of the apps is in sight, which takes turns with the others at the right. */
-  readonly areAppsShown: boolean
-  readonly onShowApps: (areShown: boolean) => void
-  /** Opens what the person allowed. */
-  readonly onAccess: () => void
   /** Opens the tab with that id, or without one the home page. */
   readonly onOpen: (id?: string, projectId?: string) => void
 }
@@ -70,9 +64,6 @@ export const useAgentSpace = ({
   onAllDays,
   isShown,
   onShow,
-  areAppsShown,
-  onShowApps,
-  onAccess,
   onOpen
 }: AgentSpaceProps) => {
   const state = useAgents()
@@ -81,9 +72,6 @@ export const useAgentSpace = ({
   /** The changes that were opened, whose tabs stay also when no list on screen has them any more. */
   const [opened, setOpened] = useState(NOTHING)
   const agents = state?.agents ?? NOBODY
-  const askedNow = useAskedNow(agents)
-  const states = agents.map((agent) => stateOf(agent, now))
-  const asking = states.filter((state) => state === 'asking').length
   useNoteOpen({ workspaceId, projectId: projectId ?? null, ...open })
   const changeOf = (id?: string) => {
     const change = changeTabAt(id)
@@ -107,34 +95,10 @@ export const useAgentSpace = ({
       </AgentWorkProvider>
     ),
 
-    /** The switches of the two panels, for the strip at the right. */
-    buttons: (
-      <>
-        <StripeSwitch name="Activity" icon="clock" isOn={isShown} onPress={() => onShow(!isShown)} />
-        <span className={styles.apps}>
-          <StripeSwitch
-            name="AI apps"
-            icon="agent"
-            isOn={areAppsShown}
-            onPress={() => onShowApps(!areAppsShown)}
-            waiting={asking}
-            news={states.includes('working') ? 'at work' : undefined}
-          />
-          {askedNow && !areAppsShown && <AskedLabel app={askedNow} onPress={() => onShowApps(true)} />}
-        </span>
-      </>
-    ),
+    pill: <AgentPill agents={agents} now={now} isActivityShown={isShown} onPress={() => onShow(!isShown)} />,
 
-    /** The apps, what they ask and how to connect one. */
-    apps: areAppsShown && (
-      <AgentsPanel
-        workspaceId={workspaceId}
-        now={now}
-        onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
-        onAccess={onAccess}
-        onHide={() => onShowApps(false)}
-      />
-    ),
+    /** The switch of the panel, for the strip at the right. */
+    button: <StripeSwitch name="Activity" icon="clock" isOn={isShown} onPress={() => onShow(!isShown)} />,
 
     panel: isShown && (
       <ActivityPanel
@@ -152,7 +116,17 @@ export const useAgentSpace = ({
           onOpen(changeTabId(change.id), change.projectId ?? undefined)
         }}
         onHide={() => onShow(false)}
-      />
+      >
+        {byUrgency(agents, now).map((agent) => (
+          <AgentCard
+            key={agent.id}
+            agent={agent}
+            workspaceId={workspaceId}
+            now={now}
+            onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
+          />
+        ))}
+      </ActivityPanel>
     ),
 
     /** The tab with that id, or nothing for a tab of anything else, or of a change that is not listed any more. */

@@ -8,8 +8,6 @@ import styles from './dialog.module.css'
 export interface DialogProps {
   readonly title: string
   readonly children: ReactNode
-  /** The mark of whom or what it is about, before the title. */
-  readonly mark?: ReactNode
   /** The words of the action, which name it: "Create project". Nothing where there is only something to look at. */
   readonly action?: string
   /** Another way to do it, beside the action. */
@@ -39,7 +37,6 @@ export interface DialogProps {
 export const Dialog: FC<DialogProps> = ({
   title,
   children,
-  mark,
   action,
   other,
   leave = 'Cancel',
@@ -71,12 +68,9 @@ export const Dialog: FC<DialogProps> = ({
     >
       <Modal data-wide={isWide || undefined} className={styles.modal}>
         <AriaDialog role={isAlert ? 'alertdialog' : 'dialog'} className={styles.dialog}>
-          <div className={styles.head}>
-            {mark}
-            <Heading slot="title" className={styles.title}>
-              {title}
-            </Heading>
-          </div>
+          <Heading slot="title" className={styles.title}>
+            {title}
+          </Heading>
           <form onSubmit={submit} className={styles.form}>
             <div className={styles.body}>
               {children}

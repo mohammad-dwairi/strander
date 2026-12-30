@@ -4,7 +4,7 @@ import { StripeSwitch } from '@app/shell'
 import { useFrameModel } from '../model'
 import styles from './stripe.module.css'
 
-/** The strip at the right: the details, Activity and the AI apps, which take turns. */
+/** The strip at the right: the details and Activity, which take turns. */
 export const RightStripe: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { panels } = state
@@ -19,7 +19,7 @@ export const RightStripe: FC = () => {
           onPress={() => panels.showDetails(!areDetailsShown)}
         />
       )}
-      {agents.buttons}
+      {agents.button}
     </div>
   )
 }

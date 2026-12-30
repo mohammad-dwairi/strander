@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Strander</title>
+<defs>
+ <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="512" y1="100" x2="512" y2="924">
+  <stop stop-color="#414961"/><stop offset=".5" stop-color="#262b36"/><stop offset="1" stop-color="#15181e"/>
+ </linearGradient>
+ <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="488" y1="416" x2="536" y2="608">
+  <stop stop-color="#303396"/><stop offset=".5" stop-color="#838cff"/><stop offset="1" stop-color="#4143b6"/>
+ </linearGradient>
+ <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="650" y1="248" x2="338" y2="462">
+  <stop stop-color="#f6f7ff"/><stop offset=".5" stop-color="#abb5ff"/><stop offset="1" stop-color="#6973df"/>
+ </linearGradient>
+ <linearGradient id="bottom" gradientUnits="userSpaceOnUse" x1="650" y1="248" x2="338" y2="462">
+  <stop stop-color="#8cebd1"/><stop offset=".5" stop-color="#58c9ba"/><stop offset="1" stop-color="#2a889a"/>
+ </linearGradient>
+ <filter id="outer" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="13.2" stdDeviation="12" flood-color="#10152f" flood-opacity=".28"/></filter>
+ <filter id="middle" x="-25%" y="-30%" width="150%" height="160%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-opacity=".28"/></filter>
+ <filter id="edge" x="-25%" y="-30%" width="150%" height="160%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="8.8" stdDeviation="8" flood-color="#060b21" flood-opacity=".28"/></filter>
+ <!-- what is between the three strands: open at the top, and closed on the way down -->
+ <mask id="strands" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+  <path fill="#fff" d="M0 0H1024V1024H0Z"/>
+  <path d="M200 294.5H800V309.5H200ZM200 350.5H800V365.5H200Z"/>
+ </mask>
+ <mask id="joining" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+  <path fill="#fff" d="M0 385H1024V1024H0Z"/>
+  <path d="M245 389L642 540L642 540L251 375ZM228 436L625 588L625 588L234 423Z"/>
+ </mask>
+</defs>
+<path fill="url(#tile)" stroke="#abb5ff" stroke-opacity=".32" stroke-width="5" filter="url(#outer)" d="M392 100H632C853 100 924 171 924 392V632C924 853 853 924 632 924H392C171 924 100 853 100 632V392C100 171 171 100 392 100Z"/>
+<g filter="url(#middle)"><path fill="url(#fold)" mask="url(#joining)" d="M260 422Q293 350 333 355L744 520Q790 539 779 571L764 602Q731 674 691 669L280 504Q234 485 245 453Z"/></g>
+<g filter="url(#edge)"><path fill="url(#top)" mask="url(#strands)" d="M245 453L325 285Q342 246 386 246H752Q777 246 766 269L713 379Q697 414 655 414H315Q265 414 245 453Z"/></g>
+<g filter="url(#edge)"><path transform="rotate(180 512 512)" fill="url(#bottom)" d="M245 453L325 285Q342 246 386 246H752Q777 246 766 269L713 379Q697 414 655 414H315Q265 414 245 453Z"/></g>
+</svg>
