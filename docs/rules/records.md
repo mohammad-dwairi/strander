@@ -17,7 +17,7 @@ paths:
   it is still there. A test compares all of an item from before with what it is after, and the pull request says at its top what happens to existing items.
 - **Every change is recorded with it**, in the same transaction, by an `Operation` of `records/database/changes/`. Give every new function that
   changes something its own. A move is kept as what it was asked with, and not as places.
-- **Deleted for good means so.** What the changes say of a deleted record goes too, its bytes in `records.db` are written over, and the file of an attachment is
+- **Deleted for good means so.** What the changes say of a deleted record goes too, its bytes in `strander.db` are written over, and the file of an attachment is
   removed. All other changes go after 90 days. Only a database that was set aside still has it.
 
 ## Security

@@ -227,7 +227,7 @@ async fn should_refuse_one_project_too_many() {
 #[tokio::test]
 async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that_takes_its_place() {
     let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("records.db");
+    let path = folder.path().join("strander.db");
     let text = "This was a database once, and now it is something else. ".repeat(99);
     fs::write(&path, &text).unwrap();
     let records = Records::new(folder.path());
@@ -245,7 +245,7 @@ async fn should_never_write_over_a_database_it_cannot_read_and_open_the_one_that
 async fn should_refuse_a_database_that_a_newer_strander_wrote_and_leave_it_as_it_is() {
     let (folder, records) = records().await;
     drop(records);
-    let path = folder.path().join("records.db");
+    let path = folder.path().join("strander.db");
     let database = rusqlite::Connection::open(&path).unwrap();
     database.pragma_update(None, "user_version", 99).unwrap();
     database.close().unwrap();
@@ -262,7 +262,7 @@ async fn should_refuse_a_record_that_does_not_parse_without_telling_what_it_says
     let (folder, records) = records().await;
     let created = records.create_project(acme(), id(1), details("Checkout speed"));
     created.await.expect("it is created");
-    let database = rusqlite::Connection::open(folder.path().join("records.db")).unwrap();
+    let database = rusqlite::Connection::open(folder.path().join("strander.db")).unwrap();
     (database.execute("UPDATE projects SET colour = 'a secret'", [])).unwrap();
 
     let result = records.list_projects(acme()).await;

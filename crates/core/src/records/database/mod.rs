@@ -1,4 +1,4 @@
-//! The database of every record, `records.db` in the data folder: SQLite, in the app itself. Each function here is one
+//! The database of every record, `strander.db` in the data folder: SQLite, in the app itself. Each function here is one
 //! transaction, so that a change and what [`changes`] says of it are both there or neither is, whatever happens to
 //! the app meanwhile. Another process can read and write it at the same time.
 //!

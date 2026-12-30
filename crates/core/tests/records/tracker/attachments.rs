@@ -199,12 +199,12 @@ async fn should_save_over_none_of_its_own_files() {
     let kept = Kept::new().await;
     let file = kept.file("a.txt", b"a");
     kept.attach(STORY, FILE, &file).await.unwrap();
-    let before = fs::read(kept.data("records.db")).unwrap();
-    let mut own = vec![kept.data("records.db"), kept.data("new.txt")];
+    let before = fs::read(kept.data("strander.db")).unwrap();
+    let mut own = vec![kept.data("strander.db"), kept.data("new.txt")];
     #[cfg(unix)]
     {
         let link = kept.folder.path().join("link.txt");
-        std::os::unix::fs::symlink(kept.data("records.db"), &link).unwrap();
+        std::os::unix::fs::symlink(kept.data("strander.db"), &link).unwrap();
         own.push(link);
     }
 
@@ -215,7 +215,7 @@ async fn should_save_over_none_of_its_own_files() {
     let nowhere = kept.save(&kept.folder.path().join("no/folder.txt")).await;
     assert_eq!(nowhere, Err(RecordError::AttachmentNotSaved));
 
-    assert_eq!(fs::read(kept.data("records.db")).unwrap(), before);
+    assert_eq!(fs::read(kept.data("strander.db")).unwrap(), before);
     assert!(!kept.data("new.txt").exists());
 }
 
@@ -260,7 +260,7 @@ async fn should_delete_a_file_for_good() {
         );
         let Kept { folder, records } = kept;
         drop(records);
-        let database = fs::read(folder.path().join("data/records.db")).unwrap();
+        let database = fs::read(folder.path().join("data/strander.db")).unwrap();
         let has_it = database.windows(12).any(|bytes| bytes == b"Secret offer");
         assert!(!has_it, "{what}");
     }

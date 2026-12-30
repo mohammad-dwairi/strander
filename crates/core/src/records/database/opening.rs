@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 use super::{Hooks, changes, on_disk};
 use crate::records::RecordError;
 
-const FILE_NAME: &str = "records.db";
+const FILE_NAME: &str = "strander.db";
 
 /// The version of the tables, which counts from 1. Whoever changes one, or what one says, raises it.
 pub(super) const VERSION: i64 = 1;
@@ -79,7 +79,7 @@ fn set_aside(connection: Connection, data_folder: &Path, found: i64) -> Result<(
     connection.pragma_update(None, "journal_mode", "DELETE")?;
     connection.close().map_err(|(_, error)| error)?;
     let moment = OffsetDateTime::now_utc().unix_timestamp();
-    let name = format!("records-version-{found}-{moment}.db");
+    let name = format!("strander-version-{found}-{moment}.db");
     fs::rename(data_folder.join(FILE_NAME), data_folder.join(&name)).map_err(on_disk)?;
     log::warn!("The database of an older Strander is in {name} now, and a new one begins.");
     Ok(())
@@ -165,7 +165,7 @@ mod tests {
         let mut names: Vec<_> = names.map(|file| file.unwrap().file_name()).collect();
         names.sort();
         assert_eq!(names.len(), 2, "{names:?}");
-        assert!(names[0].to_str().unwrap().starts_with("records-version-1-"));
+        assert!(names[0].to_str().unwrap().starts_with("strander-version-1-"));
         let aside = Connection::open(folder.path().join(&names[0])).unwrap();
         assert_eq!(people(&aside), ["old"]);
         assert_eq!(people(&open(folder.path(), 2, HOOKS).unwrap()), ["new"]);
