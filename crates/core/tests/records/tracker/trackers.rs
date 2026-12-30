@@ -340,7 +340,13 @@ async fn should_count_what_is_open_without_epics_and_subtasks() {
 
     let all = records.list_trackers(id(WORKSPACE), id(PROJECT)).await;
 
-    assert_eq!(all.unwrap()[0].open, 1);
+    let summary = &all.unwrap()[0];
+    let progress = summary.progress;
+    assert_eq!(summary.open, 1);
+    assert_eq!(
+        (progress.tickets, progress.under_way, progress.done),
+        (2, 0, 1)
+    );
 }
 
 async fn start(records: &Records, sprint: &Sprint) -> Result<Sprint, RecordError> {
@@ -380,7 +386,12 @@ async fn should_finish_a_sprint_with_what_was_done_and_move_the_rest() {
     let running = start(&records, &first).await.unwrap();
     assert_eq!(running.state, SprintState::Running);
     let listed = records.list_trackers(id(WORKSPACE), id(PROJECT)).await;
-    assert_eq!(listed.unwrap()[0].running.as_ref(), Some(&running));
+    let listed = listed.unwrap();
+    assert_eq!(listed[0].running.as_ref(), Some(&running));
+    assert_eq!(
+        (listed[0].progress.tickets, listed[0].progress.done),
+        (3, 1)
+    );
     assert_eq!(
         start(&records, &second).await,
         Err(RecordError::SprintRunning)

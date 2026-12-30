@@ -57,6 +57,10 @@ export const useTrackerSpace = (options: TrackerSpaceOptions) => {
         />
       ),
 
+    all: list,
+
+    newTracker,
+
     list: <TrackerList trackers={list} today={dayOf(now)} onOpen={open} onNew={newTracker} />,
 
     dialogs: <TrackerDialogs space={space} />

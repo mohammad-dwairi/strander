@@ -1,4 +1,4 @@
-use super::{Board, TrackerSummary};
+use super::{Board, TrackerProgress, TrackerSummary};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
 use crate::records::database::Store;
@@ -21,10 +21,17 @@ impl Store {
                 tracker.columns = columns_of(transaction, tracker.id)?;
                 let open = ticket::count_open(transaction, tracker.id)?;
                 let running = sprint::running(transaction, tracker.id)?;
+                let sprint = running.as_ref().map(|sprint| sprint.id);
+                let (tickets, under_way, done) = ticket::count(transaction, tracker.id, sprint)?;
                 summaries.push(TrackerSummary {
                     tracker,
                     open,
                     running,
+                    progress: TrackerProgress {
+                        tickets,
+                        under_way,
+                        done,
+                    },
                 });
             }
             Ok(summaries)

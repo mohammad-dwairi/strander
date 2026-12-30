@@ -23,13 +23,16 @@ pub struct ItemsOfPlace {
     pub(super) project_id: Option<Id>,
 }
 
-/// How many of the items of a workspace that were changed last are read.
+/// How many of the items that were changed last are read, and of which project. It is null for all of the workspace.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct RecentItems {
     #[ts(type = "string")]
     workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    project_id: Option<Id>,
     most: u8,
 }
 
@@ -164,7 +167,7 @@ pub async fn list_items(
         .await?)
 }
 
-/// The `most` items of a workspace that were changed last, wherever they are in it, the last one first.
+/// The `most` items of a project or of a whole workspace that were changed last, the last one first.
 #[tauri::command]
 pub async fn list_recent_items(
     records: State<'_, Records>,
@@ -172,7 +175,7 @@ pub async fn list_recent_items(
 ) -> Result<Vec<RecentItem>, CommandError> {
     let Checked(args) = args;
     Ok(records
-        .list_recent_items(args.workspace_id, usize::from(args.most))
+        .list_recent_items(args.workspace_id, args.project_id, usize::from(args.most))
         .await?)
 }
 

@@ -117,6 +117,9 @@ beforeEach(() => {
       case 'list_projects':
         return isOfAcme ? [] : [project]
       case 'list_recent_items':
+        return (isOfProject ? items : []).map((item) => ({ projectId: project.id, item, app: null }))
+      case 'list_codebases':
+      case 'list_trackers':
       case 'list_announcements':
       case 'list_pins':
       case 'list_reminders':

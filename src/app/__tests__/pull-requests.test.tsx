@@ -277,7 +277,7 @@ beforeEach(() => {
     })
     switch (command) {
       case 'list_trackers':
-        return [{ tracker, open: 1, done: 0 }]
+        return [{ tracker, open: 1, running: null, progress: { tickets: 1, underWay: 0, done: 0 } }]
       case 'read_board':
         return { tracker, sprints: [], tickets: [ticketOf(linked)] }
       case 'read_ticket':

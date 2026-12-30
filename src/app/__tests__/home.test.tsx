@@ -67,6 +67,7 @@ const checkout: Project = {
 
 const recent = (last: string, kind: ItemKind, title: string, projectId: string | null, at: Date): RecentItem => ({
   projectId,
+  app: null,
   item: {
     id: id(last),
     folderId: null,

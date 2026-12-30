@@ -70,6 +70,20 @@ describe('projects that are open in the built app', () => {
     await expect(title()).toHaveText(second)
   })
 
+  it('should say what to begin with, and what changed last once there is something', async () => {
+    const page = $('main')
+    await expect(page.$('p*=Nothing is in this project yet')).toBeDisplayed()
+
+    await page.$('button*=Canvas').click()
+    await $('[role=dialog] input').setValue('The flow')
+    await $('button=Create canvas').click()
+    await expect($('[role=dialog]')).not.toExist()
+    await $("//*[@role='row'][contains(., 'Overview')]").click()
+
+    await expect(page.$("ul[aria-label='Changed last']")).toHaveText(/The flow\s*You, /)
+    await expect(page.$('p*=No trackers yet')).toBeDisplayed()
+  })
+
   it('should go into the arrow when they find no room, but never the one on screen', async () => {
     const { width, height } = await browser.getWindowSize()
     const [first] = names

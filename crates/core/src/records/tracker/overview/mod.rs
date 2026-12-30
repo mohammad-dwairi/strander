@@ -19,6 +19,17 @@ pub struct TrackerSummary {
     pub open: u32,
     /// The sprint that runs in it.
     pub running: Option<Sprint>,
+    pub progress: TrackerProgress,
+}
+
+/// How far the running sprint of a tracker is, or without one the whole tracker. It counts no epics and no subtasks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TrackerProgress {
+    pub tickets: u32,
+    pub under_way: u32,
+    pub done: u32,
 }
 
 /// A tracker with all that its board and its backlog show.

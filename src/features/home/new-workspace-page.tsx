@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 
 import { Icon } from '@components/controls'
+import { StartCard, Starts } from '@components/nothing'
 import { KindIcon } from '@records/item'
 import { type PartId, partNames, partWords } from '@records/workspace'
 import { Ghost } from './board'
-import { StartCard } from './cards'
 import cards from './cards/cards.module.css'
 import type { HomeProps } from './home'
 import styles from './home.module.css'
@@ -16,7 +16,7 @@ const later: readonly PartId[] = ['needs', 'finished', 'activity']
 /** What the page of a workspace has while nothing is in it: what to begin with, and what comes there by itself. */
 export const NewWorkspacePage: FC<NewWorkspacePageProps> = ({ workspace: { name }, ...props }) => (
   <>
-    <div className={cards.starts}>
+    <Starts>
       <StartCard icon={<Icon name="folder" />} name="Create the first project" onPress={props.onCreateProject}>
         Its strand takes the color that you choose, here and in the tray.
       </StartCard>
@@ -30,7 +30,7 @@ export const NewWorkspacePage: FC<NewWorkspacePageProps> = ({ workspace: { name 
       <StartCard icon={<Icon name="announcement" />} name="Announce something" onPress={props.onAnnounce}>
         It stands at the top of this page until you take it away.
       </StartCard>
-    </div>
+    </Starts>
     <section className={styles.later}>
       <h2>What comes here by itself</h2>
       <ul className={cards.starts}>

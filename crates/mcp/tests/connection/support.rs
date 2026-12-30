@@ -157,7 +157,10 @@ pub(crate) async fn everything_in(mac: &Mac, workspace: Id) -> Value {
     let records = &mac.records;
     json!([
         records.list_projects(workspace).await.unwrap(),
-        records.list_recent_items(workspace, 100).await.unwrap(),
+        records
+            .list_recent_items(workspace, None, 100)
+            .await
+            .unwrap(),
         records.list_reminders(workspace).await.unwrap(),
         records.list_activity(workspace, None, 100).await.unwrap(),
     ])

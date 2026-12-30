@@ -1,0 +1,19 @@
+.part {
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+
+.title {
+  flex: 1;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}

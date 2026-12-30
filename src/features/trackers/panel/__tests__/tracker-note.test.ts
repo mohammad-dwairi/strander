@@ -10,6 +10,7 @@ const summary = (running: Sprint['details'] | null): TrackerSummary => ({
     details: { name: 'Payments', usesSprints: running !== null }
   },
   open: 5,
+  progress: { tickets: 9, underWay: 2, done: 4 },
   running: running && { id: 's', number: 4, revision: 1, state: 'running', result: null, details: running }
 })
 

@@ -9,7 +9,7 @@ pub(super) mod ticket;
 pub use board::{
     Column, ColumnMeaning, MOST_TRACKERS, Tracker, TrackerAt, TrackerDetails, TrackerKey,
 };
-pub use overview::{Board, TrackerSummary};
+pub use overview::{Board, TrackerProgress, TrackerSummary};
 pub use sprint::{MOST_SPRINTS, Sprint, SprintDays, SprintDetails, SprintResult, SprintState};
 pub use ticket::{
     Attachment, Comment, Criterion, Labels, LinkedPullRequest, LinkedTicket, MOST_ATTACHMENTS,

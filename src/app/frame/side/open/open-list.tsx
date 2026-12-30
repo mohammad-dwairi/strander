@@ -1,15 +1,15 @@
 import type { FC } from 'react'
 
-import { AllOf, type Listed } from '@app/contents'
+import { AllOf, type AllWhat } from '@app/contents'
 import { useFrameModel } from '../../model'
 
 export interface OpenListProps {
-  readonly what: Listed
+  readonly what: AllWhat
 }
 
-/** The page with all of a kind. */
+/** The page with all of them. */
 export const OpenList: FC<OpenListProps> = ({ what }) => {
-  const { state, ways } = useFrameModel()
+  const { state, onScreen, ways } = useFrameModel()
   const { records, now } = state
   return (
     <AllOf
@@ -19,6 +19,7 @@ export const OpenList: FC<OpenListProps> = ({ what }) => {
       items={records.items.data}
       folders={records.folderList}
       now={now}
+      blocked={onScreen.blocked}
       onOpenProject={ways.goTo}
       onOpenItem={ways.openHere}
       onCreate={ways.create}
