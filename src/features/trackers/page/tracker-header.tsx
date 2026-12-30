@@ -14,6 +14,8 @@ export interface TrackerHeaderProps {
   readonly showsBoard: boolean
   /** Whether there is a board, which a tracker with sprints has only while one runs. */
   readonly hasBoard: boolean
+  /** Whether anything is in it. There is nothing to find or to part before. */
+  readonly hasItems: boolean
   readonly onShow: (shows: TrackerView['shows']) => void
   readonly onNew: () => void
   readonly onSwitchSprints: () => void
@@ -38,6 +40,7 @@ export const TrackerHeader: FC<TrackerHeaderProps> = ({
   onView,
   showsBoard,
   hasBoard,
+  hasItems,
   onShow,
   onNew,
   onSwitchSprints,
@@ -55,17 +58,21 @@ export const TrackerHeader: FC<TrackerHeaderProps> = ({
       chosen={showsBoard ? 'board' : 'lists'}
       onChoose={onShow}
     />
-    <SearchField
-      aria-label="Find in this tracker"
-      value={view.find}
-      onChange={(find) => onView({ find })}
-      className={styles.find}
-    >
-      <Icon name="find" />
-      <Input placeholder="Find" className={styles.typed} />
-    </SearchField>
-    {showsBoard && <Swimlanes lanes={view.lanes} onLanes={(lanes) => onView({ lanes, closed: [] })} />}
-    <Button kind="primary" onPress={onNew}>
+    {hasItems ? (
+      <SearchField
+        aria-label="Find in this tracker"
+        value={view.find}
+        onChange={(find) => onView({ find })}
+        className={styles.find}
+      >
+        <Icon name="find" />
+        <Input placeholder="Find" className={styles.typed} />
+      </SearchField>
+    ) : (
+      <span className={styles.space} />
+    )}
+    {hasItems && showsBoard && <Swimlanes lanes={view.lanes} onLanes={(lanes) => onView({ lanes, closed: [] })} />}
+    <Button kind={hasItems ? 'primary' : undefined} onPress={onNew}>
       New item
     </Button>
     <MoreMenu>

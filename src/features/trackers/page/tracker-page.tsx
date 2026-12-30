@@ -48,7 +48,7 @@ export interface TrackerPageProps {
 export const TrackerPage: FC<TrackerPageProps> = ({
   at,
   work,
-  view,
+  view: asked,
   onView,
   now,
   onOpenTab,
@@ -62,6 +62,9 @@ export const TrackerPage: FC<TrackerPageProps> = ({
   const { tracker, running } = work
   const { usesSprints } = tracker.details
   const today = dayOf(now)
+  const hasItems = work.work.length > 0
+  // There is nothing to look for and to part before the first item.
+  const view: TrackerView = hasItems ? asked : { ...asked, find: '', lanes: 'none' }
   const showsBoard = isBoard(view, work)
   const [ask, setAsk] = useState<Ask>()
   const [isRenaming, setRenaming] = useState(false)
@@ -108,6 +111,7 @@ export const TrackerPage: FC<TrackerPageProps> = ({
         onView={onView}
         showsBoard={showsBoard}
         hasBoard={hasBoard}
+        hasItems={hasItems}
         onShow={show}
         onNew={() => onNew(startOf(work, view))}
         onSwitchSprints={() => {

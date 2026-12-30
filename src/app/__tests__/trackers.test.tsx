@@ -523,6 +523,34 @@ describe('the panel of the trackers', () => {
   })
 })
 
+describe('a tracker without an item', () => {
+  it('should say how to begin, and have what looks for and parts items only with the first one', async () => {
+    trackers = [newTracker('tracker', 'Payments', false)]
+    await open('Trackers')
+    await screen.findByText('Write down the first thing that has to be done.')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Swimlanes/ })).toBeNull()
+
+    await user.click(screen.getAllByRole('button', { name: 'Add an item' })[0])
+    await user.type(screen.getByRole('textbox', { name: 'Add an item' }), 'Ask for the code{Enter}')
+
+    expect(await screen.findByRole('searchbox')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Swimlanes/ })).toBeTruthy()
+    expect(screen.queryByText('Write down the first thing that has to be done.')).toBeNull()
+  })
+
+  it('should say what a sprint is until one is planned', async () => {
+    trackers = [newTracker('tracker', 'Payments', true)]
+    await open('Trackers')
+    await screen.findByText('Everything that could be done waits here, the most important first.')
+
+    await user.click(screen.getByRole('button', { name: 'Plan a sprint' }))
+
+    expect(await screen.findByRole('list', { name: 'Sprint 1' })).toBeTruthy()
+    expect(screen.queryByText('No sprint planned')).toBeNull()
+  })
+})
+
 describe('a backlog', () => {
   it('should say of its sprints what they hold, also while something else is looked for', async () => {
     fill(true)

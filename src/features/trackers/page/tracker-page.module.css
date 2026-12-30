@@ -57,6 +57,10 @@
   flex: none;
 }
 
+.space {
+  flex: 1;
+}
+
 .typed {
   flex: 1;
   min-width: 0;
