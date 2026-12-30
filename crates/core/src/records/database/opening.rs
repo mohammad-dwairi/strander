@@ -165,7 +165,12 @@ mod tests {
         let mut names: Vec<_> = names.map(|file| file.unwrap().file_name()).collect();
         names.sort();
         assert_eq!(names.len(), 2, "{names:?}");
-        assert!(names[0].to_str().unwrap().starts_with("strander-version-1-"));
+        assert!(
+            names[0]
+                .to_str()
+                .unwrap()
+                .starts_with("strander-version-1-")
+        );
         let aside = Connection::open(folder.path().join(&names[0])).unwrap();
         assert_eq!(people(&aside), ["old"]);
         assert_eq!(people(&open(folder.path(), 2, HOOKS).unwrap()), ["new"]);
