@@ -1,16 +1,21 @@
 export {
   alwaysStays,
   keepPageLayout,
+  MOST_IN_ROW,
+  moveBy,
   moveTo,
   type PageLayout,
   type PartId,
   partNames,
   type PartSize,
-  partSizes,
+  partsOf,
   partWords,
   type PlacedPart,
   putBack,
-  resize,
+  type Row,
+  type Spot,
+  spotOf,
+  type Step,
   takeOff,
   usePageLayout
 } from './parts'

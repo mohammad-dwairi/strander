@@ -302,7 +302,7 @@ const workspacesAtHome = async () => within(await main().findByRole('region', { 
 
 /** Presses a workspace on Home, which asks in which window it opens. */
 const press = async (name: string) => {
-  const card = await (await workspacesAtHome()).findByRole('button', { name: new RegExp(`${name}$`) })
+  const card = await (await workspacesAtHome()).findByRole('button', { name: new RegExp(`^${name}`) })
   await user.click(card)
   return within(await screen.findByRole('dialog', { name: `Open ${name}` }))
 }
@@ -528,7 +528,7 @@ describe('the workspaces', () => {
   it('should not ask about one that has a window already, but go there', async () => {
     windowsOf = [acme.id]
     await show()
-    await user.click(await (await workspacesAtHome()).findByRole('button', { name: /Acme$/ }))
+    await user.click(await (await workspacesAtHome()).findByRole('button', { name: /^Acme/ }))
 
     await waitFor(() => expect(sought).toEqual([{ workspaceId: acme.id, itemId: null }]))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -586,7 +586,7 @@ describe('the workspaces', () => {
 
   it('should each have keys, which ask nothing', async () => {
     await show()
-    await workspacesAtHome().then((list) => list.findByRole('button', { name: /Acme$/ }))
+    await workspacesAtHome().then((list) => list.findByRole('button', { name: /^Acme/ }))
     await user.keyboard('{Control>}[Digit2]{/Control}')
     await waitFor(() => expect(title()).toBe('Acme'))
 
@@ -598,7 +598,7 @@ describe('the workspaces', () => {
 
   it('should have a menu on Home, to open one in a new window and to rename it', async () => {
     await show()
-    const card = await (await workspacesAtHome()).findByRole('button', { name: /Acme$/ })
+    const card = await (await workspacesAtHome()).findByRole('button', { name: /^Acme/ })
     fireEvent.contextMenu(card)
     await user.click(screen.getByRole('menuitem', { name: 'Open in new window' }))
     await waitFor(() => expect(opened).toHaveLength(1))
@@ -607,7 +607,7 @@ describe('the workspaces', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Rename…' }))
     await user.clear(field('Name'))
     await user.type(field('Name'), 'Acme Labs{Enter}')
-    await waitFor(async () => (await workspacesAtHome()).getByRole('button', { name: /Acme Labs$/ }))
+    await waitFor(async () => (await workspacesAtHome()).getByRole('button', { name: /^Acme Labs/ }))
     await atHome()
   })
 
@@ -734,6 +734,8 @@ describe('a workspace', () => {
   })
 
   it('should say why its projects cannot be read, create none meanwhile, and try again', async () => {
+    // A card of another workspace reads projects too, and only the first to ask is refused.
+    workspaces = [personal]
     failures.list_projects = 'records.damaged'
     await show()
     const alert = await screen.findByRole('alert')
@@ -1064,7 +1066,7 @@ describe('the projects that are open', () => {
       .find((tab) => tab.getAttribute('aria-current'))?.textContent
   const tabButton = (name: string) =>
     within(screen.getByRole('navigation', { name: 'Open projects' }))
-      .getAllByRole('button', { name: new RegExp(`${name}$`) })
+      .getAllByRole('button', { name: new RegExp(`^${name}`) })
       .find((button) => !button.getAttribute('aria-label'))!
   const openBoth = async () => {
     await show('Checkout speed')

@@ -20,6 +20,12 @@
   .beside[data-size='large'] {
     align-items: start;
   }
+
+  /* Who did it takes what its words need, and the days have the rest of a half row. */
+  .beside[data-size='medium'] {
+    grid-template-columns: minmax(0, 1fr) min-content;
+    column-gap: 24px;
+  }
 }
 
 /* As high as the three rows of a card beside it, so that nothing of it is cut. */
@@ -401,7 +407,16 @@ i[data-of='apps'] {
 
 .sprints[data-size='medium'] {
   display: flex;
-  gap: 32px;
+  gap: 24px;
+}
+
+/* Two beside each other in half a row leave a title no room for what is left beside it. */
+.sprints[data-size='medium'] .about {
+  display: block;
+}
+
+.sprints[data-size='medium'] .about > * {
+  display: block;
 }
 
 /* Its colour is that of its project, which the lines take. */

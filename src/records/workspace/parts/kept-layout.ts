@@ -2,13 +2,13 @@ import { useSyncExternalStore } from 'react'
 
 import { createListeners } from '@components/listeners'
 import type { PageLayout } from './layout'
-import { alwaysStays, firstParts, type PartId, partSizes, type PlacedPart } from './parts'
+import { alwaysStays, firstRows, MOST_IN_ROW, type PartId } from './parts'
 
 /** The ids of the parts that are off the page, for each workspace, on this Mac. */
 const OFF = 'hidden-parts'
 
-/** The parts on it in their order, each as its id and its size. */
-const ON = 'page-parts'
+/** The rows of the page, each as the ids of its parts. */
+const ON = 'page-rows'
 
 type Kept = Readonly<Record<string, readonly unknown[]>>
 
@@ -45,19 +45,18 @@ const subscribe = (listener: () => void) => {
 
 /** Puts together what was kept with what the page can have: a part that it knows nothing of is new, and comes last. */
 const layoutOf = (isHome: boolean, on: readonly unknown[] = [], off: readonly unknown[] = []): PageLayout => {
-  const first = firstParts(isHome)
-  const isKnown = (id: unknown): id is PartId => first.some((part) => part.id === id)
+  const first = firstRows(isHome)
+  const isKnown = (id: unknown): id is PartId => first.some((row) => row.some((part) => part === id))
   const gone = [...new Set(off.filter(isKnown).filter((id) => !alwaysStays(id)))]
-  const parts = new Map<PartId, PlacedPart>()
-  for (const entry of on) {
-    const [id, kept] = Array.isArray(entry) ? (entry as unknown[]) : []
-    const size = partSizes.find((size) => size === kept)
-    if (isKnown(id) && size && !gone.includes(id)) {
-      parts.set(id, { id, size })
-    }
+  const placed = new Set<PartId>(gone)
+  /** What of a row is not on the page yet, as far as it has room. */
+  const rowOf = (row: readonly unknown[]) => {
+    const parts = [...new Set(row.filter(isKnown))].filter((id) => !placed.has(id)).slice(0, MOST_IN_ROW)
+    parts.forEach((id) => placed.add(id))
+    return parts
   }
-  const others = first.filter(({ id }) => !parts.has(id) && !gone.includes(id))
-  return { parts: [...parts.values(), ...others], off: gone }
+  const rows = [...on.filter((row) => Array.isArray(row)), ...first].map(rowOf)
+  return { rows: rows.filter((row) => row.length > 0), off: gone }
 }
 
 /** How the page of a workspace is arranged. */
@@ -78,12 +77,8 @@ const keep = (key: string, workspaceId: string, list: readonly unknown[]) => {
 }
 
 /** Keeps how the person arranged that page, or without a layout that it is as it was at the start. */
-export const keepPageLayout = (workspaceId: string, { parts, off }: PageLayout = { parts: [], off: [] }) => {
-  keep(
-    ON,
-    workspaceId,
-    parts.map(({ id, size }) => [id, size])
-  )
+export const keepPageLayout = (workspaceId: string, { rows, off }: PageLayout = { rows: [], off: [] }) => {
+  keep(ON, workspaceId, rows)
   keep(OFF, workspaceId, off)
   listeners.tell()
 }

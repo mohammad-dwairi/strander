@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { Banner } from '@components/controls'
 import { errorWords } from '@records/words'
+import { partsOf } from '@records/workspace'
 import { Board, useArranged } from './board'
 import { Cover } from './cover'
 import { Failures } from './failures'
@@ -17,7 +18,7 @@ export const WorkspacePage: FC<HomeProps> = (props) => {
   const { views: shared, recent, pulse, pins } = useViews(props)
   const arranged = useArranged(workspace.id, false)
   const views = { ...shared, ...useWorkspaceViews(props, pulse.data) }
-  const first = arranged.layout.parts.find(({ id }) => views[id]?.draw)
+  const [first] = partsOf(arranged.layout, (id) => views[id]?.draw !== undefined)
   // The cable leads into the cards, so it is there only while these come first and stand beside each other.
   const isCabled = !isArranging && first?.id === 'projects' && first.size === 'large'
   const isNew = !isArranging && recent.hasNone && projects?.length === 0

@@ -1,6 +1,16 @@
 import { type FC, useLayoutEffect, useRef, useState } from 'react'
 
-import { moveTo, type PageLayout, type PartId, partNames, putBack, resize, takeOff } from '@records/workspace'
+import {
+  alwaysStays,
+  moveBy,
+  type PartId,
+  partNames,
+  partsOf,
+  putBack,
+  spotOf,
+  type Step,
+  takeOff
+} from '@records/workspace'
 import styles from './board.module.css'
 import { Cell } from './cell'
 import { PartMenu } from './part-menu'
@@ -18,15 +28,14 @@ interface BoardProps {
   readonly untitled?: PartId
 }
 
-/** The parts of the page in the person's own order, each as large as they want it. */
+/** The parts of the page in the person's own rows. Those of a row share it equally. */
 export const Board: FC<BoardProps> = ({ arranged, views, isArranging, onArrange, untitled }) => {
   const { board, layout, drag, change } = arranged
   const tray = useRef<HTMLDivElement>(null)
   const startDrag = usePartDrag(arranged, tray)
   const [menu, setMenu] = useState<{ readonly id: PartId; readonly x: number; readonly y: number }>()
   const [said, setSaid] = useState('')
-  const ofMenu = layout.parts.find(({ id }) => id === menu?.id)
-  const shown = layout.parts.filter(({ id }) => isArranging || views[id]?.draw)
+  const shown = partsOf(layout, (id) => isArranging || views[id]?.draw !== undefined)
 
   /** The part that the keys moved is put elsewhere in the page, where its grip loses the focus. */
   const moving = useRef<PartId>(undefined)
@@ -38,16 +47,16 @@ export const Board: FC<BoardProps> = ({ arranged, views, isArranging, onArrange,
       moving.current = undefined
     }
   })
-  const step = (id: PartId, by: 1 | -1) => {
-    const to = layout.parts.findIndex((part) => part.id === id) + by
-    if (to < 0 || to >= layout.parts.length) {
+  const step = (id: PartId, by: Step) => {
+    const next = moveBy(layout, id, by)
+    if (next === layout) {
       return
     }
     moving.current = id
-    setSaid(`${partNames[id]} is ${to + 1} of ${layout.parts.length}`)
-    change(moveTo(layout, id, to))
+    const { row, at } = spotOf(next, id)
+    setSaid(`${partNames[id]} is ${at + 1} of ${next.rows[row].length} in row ${row + 1} of ${next.rows.length}`)
+    change(next)
   }
-  const changeTo = (how: (layout: PageLayout) => PageLayout) => () => change(how(layout))
 
   return (
     <>
@@ -62,14 +71,18 @@ export const Board: FC<BoardProps> = ({ arranged, views, isArranging, onArrange,
             isUntitled={untitled === part.id && !isArranging}
             onDown={(event) => startDrag(event, part.id)}
             onStep={(by) => step(part.id, by)}
-            onSize={(size) => change(resize(layout, part.id, size))}
-            onTakeOff={changeTo((layout) => takeOff(layout, part.id))}
+            onTakeOff={() => change(takeOff(layout, part.id))}
             onMenu={(event) => {
               event.preventDefault()
+              // What always stays has nothing to choose while the page is arranged already.
+              if (isArranging && alwaysStays(part.id)) {
+                return
+              }
               setMenu({ id: part.id, x: event.clientX, y: event.clientY })
             }}
           />
         ))}
+        {drag?.target?.line && <span aria-hidden className={styles.line} style={drag.target.line} />}
       </div>
       {isArranging && (
         <Tray
@@ -85,12 +98,11 @@ export const Board: FC<BoardProps> = ({ arranged, views, isArranging, onArrange,
       <p role="status" className={styles.said}>
         {isArranging && said}
       </p>
-      {menu && ofMenu && (
+      {menu && (
         <PartMenu
-          part={ofMenu}
+          id={menu.id}
           at={menu}
-          onSize={(size) => change(resize(layout, menu.id, size))}
-          onTakeOff={changeTo((layout) => takeOff(layout, menu.id))}
+          onTakeOff={() => change(takeOff(layout, menu.id))}
           onArrange={isArranging ? undefined : () => onArrange(true)}
           onClose={() => setMenu(undefined)}
         />

@@ -1,55 +1,41 @@
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { track } from '@features/canvas'
-import { alwaysStays, moveTo, type PartId, putBack, takeOff } from '@records/workspace'
+import { alwaysStays, MOST_IN_ROW, moveTo, type PageLayout, type PartId, spotOf, takeOff } from '@records/workspace'
 import { scrollerOf, scrollNear } from './scroll-near'
-import { nearestSpot, type Rows } from './spot'
-import type { Arranged } from './use-arranged'
+import { type Box, type Point, targetAt } from './spot'
+import type { Arranged, Target } from './use-arranged'
 
 /** The widest that a part is while the pointer holds it, so that a large one covers less of the others. */
 const WIDEST = 380
 
-/** Where the pointer holds a part that is taken from the bar, and the farthest below its top that it holds any. */
-const FROM_TRAY = { x: 0.5, y: 0.1 }
-
+/** The farthest below its top that the pointer holds a part. */
 const LOWEST = 200
 
-/** The height of a small part that was not on the page yet. */
-const NEW_HEIGHT = 210
-
-const cellOf = (board: HTMLElement, id: PartId) => board.querySelector<HTMLElement>(`:scope > [data-part="${id}"]`)
-
-const isOver = (tray: HTMLElement | null, { x, y }: { readonly x: number; readonly y: number }) => {
+const isOver = (tray: HTMLElement | null, { x, y }: Point) => {
   const box = tray?.getBoundingClientRect()
   // Whoever goes past it to the edge of the window means it too.
   return box !== undefined && x >= box.left && x <= box.right && y >= box.top
 }
 
-/** The height that each part has by itself, and not by what stands beside it. */
-const heightsOn = (board: HTMLElement) => {
-  board.style.alignItems = 'start'
-  const heights = new Map<string, number>()
-  for (const cell of board.querySelectorAll<HTMLElement>(':scope > [data-part]')) {
-    heights.set(cell.dataset.part!, cell.offsetHeight)
+/** Where a part would go from a point of the window, unless it would stay where it is. */
+const targetOn = (board: HTMLElement, layout: PageLayout, id: PartId, { x, y }: Point): Target | undefined => {
+  const { left, top } = board.getBoundingClientRect()
+  const { columnGap, rowGap } = getComputedStyle(board)
+  const boxOf = (part: PartId): Box => {
+    const box = board.querySelector(`:scope > [data-part="${part}"]`)!.getBoundingClientRect()
+    return { left: box.left - left, top: box.top - top, width: box.width, height: box.height }
   }
-  board.style.alignItems = ''
-  return heights
-}
-
-const rowsOf = (board: HTMLElement): Rows => {
-  const { gridTemplateColumns, columnGap, rowGap } = getComputedStyle(board)
-  return {
-    width: board.offsetWidth,
-    columns: gridTemplateColumns.split(' ').length,
-    columnGap: parseFloat(columnGap) || 0,
-    rowGap: parseFloat(rowGap) || 0
-  }
+  const gaps = { row: parseFloat(rowGap) || 0, column: parseFloat(columnGap) || 0 }
+  const target = targetAt(id, layout.rows, boxOf, gaps, { x: x - left, y: y - top }, MOST_IN_ROW)
+  const next = moveTo(layout, id, target.spot)
+  return next !== layout ? { ...target, sharing: next.rows[spotOf(next, id).row].length } : undefined
 }
 
 /**
- * Drags a part with the pointer to another place of the page, onto the bar, or from there back. The page already is as
- * a drop would leave it, and Escape brings back how it was. The events are those of the pointer and not of the
- * browser's drag and drop, which the window refuses.
+ * Drags a part with the pointer to another place of the page, onto the bar, or from there back. A line shows where it goes, and
+ * Escape leaves everything as it was. The events are those of the pointer and not of the browser's drag and drop, which the
+ * window refuses.
  */
 export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | null>) => {
   const latest = useRef(arranged)
@@ -68,15 +54,16 @@ export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | nu
       return
     }
     const cell = down.currentTarget.getBoundingClientRect()
-    const grip = isFromTray
-      ? FROM_TRAY
-      : { x: (down.clientX - cell.left) / cell.width, y: (down.clientY - cell.top) / cell.height }
+    const grip = { x: (down.clientX - cell.left) / cell.width, y: (down.clientY - cell.top) / cell.height }
     const scroller = scrollerOf(board)
-    let at: { x: number; y: number } | undefined
-    let heights: ReturnType<typeof heightsOn>
+    let at: Point | undefined
 
+    const liftedOne = () =>
+      (isFromTray ? tray.current : board)?.querySelector<HTMLElement>(
+        isFromTray ? `[data-chip="${id}"] > *` : `:scope > [data-part="${id}"] > *`
+      )
     const show = () => {
-      const lifted = cellOf(board, id)?.firstElementChild as HTMLElement | null | undefined
+      const lifted = liftedOne()
       if (!at || !lifted) {
         return
       }
@@ -87,22 +74,15 @@ export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | nu
       lifted.style.transform = `translate(${at.x - box.left - x}px, ${at.y - box.top - y}px) scale(${Math.min(1, WIDEST / box.width)})`
     }
     const follow = () => {
-      const { drag, showDrag } = latest.current
-      if (!at || !drag) {
+      if (!at) {
         return
       }
+      const { layout, drag, showDrag } = latest.current
       const isOverTray = isOver(tray.current, at)
-      const { left, top } = board.getBoundingClientRect()
-      const { parts } = drag.layout
-      const now = parts.findIndex((part) => part.id === id)
-      const spot = isOverTray
-        ? now
-        : nearestSpot(id, parts, (part) => heights.get(part) ?? NEW_HEIGHT, rowsOf(board), {
-            x: at.x - left,
-            y: at.y - top
-          })
-      if (spot !== now || isOverTray !== drag.isOverTray) {
-        showDrag({ id, layout: spot === now ? drag.layout : moveTo(drag.layout, id, spot), isOverTray })
+      const target = isOverTray ? undefined : targetOn(board, layout, id, at)
+      const next = { id, target, isOverTray: isOverTray && !isFromTray }
+      if (JSON.stringify(next) !== JSON.stringify(drag)) {
+        showDrag(next)
       }
       show()
     }
@@ -116,8 +96,7 @@ export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | nu
       requestAnimationFrame(scroll)
     }
     const end = () => {
-      const lifted = cellOf(board, id)?.firstElementChild as HTMLElement | null | undefined
-      lifted?.style.removeProperty('transform')
+      liftedOne()?.style.removeProperty('transform')
       at = undefined
       hold.current = undefined
       giveUp.current = undefined
@@ -127,27 +106,23 @@ export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | nu
     hold.current = show
     track(down, {
       onMove: ({ clientX: x, clientY: y }) => {
-        if (!giveUp.current || (!at && isFromTray && isOver(tray.current, { x, y }))) {
+        if (!giveUp.current) {
           return
         }
         const isFirst = !at
         at = { x, y }
+        follow()
         if (isFirst) {
-          const { layout, showDrag } = latest.current
-          heights = heightsOn(board)
-          showDrag({ id, layout: isFromTray ? putBack(layout, id) : layout, isOverTray: false })
           requestAnimationFrame(scroll)
-        } else {
-          follow()
         }
       },
       onDrop: () => {
-        const { drag, change } = latest.current
-        // What always stays goes back to where it was, and so does what came from the bar.
-        if (!drag || (drag.isOverTray && (isFromTray || alwaysStays(id)))) {
-          return
+        const { layout, drag, change } = latest.current
+        if (drag?.target) {
+          change(moveTo(layout, id, drag.target.spot))
+        } else if (drag?.isOverTray && !alwaysStays(id)) {
+          change(takeOff(layout, id))
         }
-        change(drag.isOverTray ? takeOff(drag.layout, id) : drag.layout)
       },
       onEnd: () => giveUp.current?.()
     })

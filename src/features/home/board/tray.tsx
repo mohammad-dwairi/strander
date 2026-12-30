@@ -29,9 +29,16 @@ const icons: Readonly<Record<PartId, IconName>> = {
   pins: 'pin'
 }
 
+/** What each part of a row gets, by how many share it. */
+const shares = ['', 'half of the row', 'a third of the row']
+
 const wordsFor = (off: readonly PartId[], drag?: Drag) => {
   if (drag?.isOverTray) {
     return alwaysStays(drag.id) ? `${partNames[drag.id]} always stays on Home` : 'Let go to take it off the page'
+  }
+  if (drag?.target) {
+    const { sharing } = drag.target
+    return sharing > 1 ? `Let go to give each of them ${shares[sharing - 1]}` : 'Let go to give it a row of its own'
   }
   return off.length > 0 ? 'Not on this page' : 'Drag a part here to take it off the page'
 }
@@ -41,7 +48,13 @@ export const Tray: FC<TrayProps> = ({ tray, off, drag, onDown, onPutBack, onRese
   <div ref={tray} role="group" aria-label="Arrange this page" data-over={drag?.isOverTray} className={styles.tray}>
     <span className={styles.words}>{wordsFor(off, drag)}</span>
     {off.map((id) => (
-      <span key={id} className={styles.chip} onPointerDownCapture={(event) => onDown(event, id)}>
+      <span
+        key={id}
+        data-chip={id}
+        data-held={drag?.id === id || undefined}
+        className={styles.chip}
+        onPointerDownCapture={(event) => onDown(event, id)}
+      >
         <PlainButton aria-label={`Put ${partNames[id]} back on this page`} onPress={() => onPutBack(id)}>
           <Icon name={icons[id]} />
           {partNames[id]}
