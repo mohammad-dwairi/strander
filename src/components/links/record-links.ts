@@ -22,7 +22,7 @@ export const recordAt = (address?: string | null): RecordLink | undefined => {
  * null. Nothing while it is not known.
  */
 export const noteOfRecord = (words: string, name?: string | null) =>
-  name === null ? ' (gone)' : name && name !== words ? ` (${name})` : ''
+  name === null ? ' (gone)' : name && name.toLowerCase() !== words.toLowerCase() ? ` (${name})` : ''
 
 /** The address of a record. macOS does not know it, so nothing outside of Strander opens anything by it. */
 export const recordAddress = ({ kind, id }: RecordLink) => `strander://${kind}/${id}`

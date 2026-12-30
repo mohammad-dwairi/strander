@@ -13,7 +13,7 @@ describe('Markdown', () => {
     expect(drawn.textContent.trim()).toBe(words)
     expect(
       drawn.querySelectorAll(
-        'a, script, style, img, svg:not([data-diagram] > *), iframe, form, button, meta, [style]:not([data-look] *, [data-diagram] > *), .foreign'
+        'a, script, style, img, svg:not([data-diagram] > *, [data-answer] > span > *), iframe, form, button, meta, [style]:not([data-look] *, [data-diagram] > *), .foreign'
       )
     ).toHaveLength(0)
     expect('hostile' in window).toBe(false)
@@ -52,4 +52,20 @@ describe('Markdown', () => {
 
     expect(container.querySelector('strong')!.textContent).toBe('fine')
   })
+})
+
+it('should give the words of a code their colours, and change none of them', async () => {
+  const code = 'const total = 5\n\ntotal'
+  render(<Markdown text={`\`\`\`ts\n${code}\n\`\`\``} level={2} />)
+
+  expect(await screen.findByText('const')).toHaveProperty('className', expect.stringContaining('keyword'))
+  expect(document.querySelector('pre')!.textContent.trim()).toBe(code)
+})
+
+it('should show a sign beside a question that nobody answered, and none beside an answer', () => {
+  const signsIn = (text: string) => draw(text).querySelectorAll('[data-answer] > span > svg').length
+
+  expect(signsIn('<!-- answer -->\n> **Which shop?**')).toBe(1)
+  cleanup()
+  expect(signsIn('<!-- answer -->\n> **Which shop?**\n>\n> The first.')).toBe(0)
 })

@@ -1,0 +1,50 @@
+/* The words of a language, in the colours that `code-themes.css` names. */
+.keyword {
+  color: var(--code-keyword);
+}
+
+.string {
+  color: var(--code-string);
+}
+
+.escape {
+  color: var(--code-escape);
+}
+
+.number {
+  color: var(--code-number);
+}
+
+.function {
+  color: var(--code-function);
+}
+
+.annotation {
+  color: var(--code-annotation);
+}
+
+.field {
+  color: var(--code-field);
+}
+
+.comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.emphasis {
+  font-style: italic;
+}
+
+.gone {
+  text-decoration: line-through;
+}
+
+.wrong {
+  color: var(--text-danger);
+}

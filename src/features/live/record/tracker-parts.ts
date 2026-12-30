@@ -101,9 +101,9 @@ export const epicsOf = (work: Work) => {
     : epics.toSorted((one, other) => Number(one.done === one.count) - Number(other.done === other.count))
 }
 
-/** What a tracker has beside the tickets that are shown, in words, or nothing when these are all. */
+/** What a tracker has beside the tickets that are shown, in words, or nothing when these are all or are done. */
 export const restWords = (
-  { shown, more, done, count }: Pick<ReturnType<typeof partsOfTracker>, 'shown' | 'more' | 'done' | 'count'>,
+  { shown, more, count }: Pick<ReturnType<typeof partsOfTracker>, 'shown' | 'more' | 'count'>,
   view?: TrackerView
 ) => {
   if (view && shown.length === 0) {
@@ -118,6 +118,5 @@ export const restWords = (
   if (shown.length === 0) {
     return `All ${count} are done.`
   }
-  const parts = [more > 0 && `${more} more to do`, done > 0 && `${done} done`]
-  return parts.filter(Boolean).join(', and ')
+  return more > 0 ? `${more} more to do` : ''
 }

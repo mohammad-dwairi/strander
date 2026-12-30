@@ -6,6 +6,7 @@ import { TrackerIcon, useWork } from '@records/tracker'
 import { errorWords } from '@records/words'
 import styles from '../live.module.css'
 import { Controls, Part, useIsCompact } from '../part'
+import { Done } from './done'
 import { Epics } from './epics'
 import type { OfTracker } from './live-record'
 import { Tickets } from './tickets'
@@ -27,7 +28,7 @@ export const LiveTracker: FC<OfTracker & { readonly href: string }> = ({ tracker
         <>
           {fact}
           {parts?.sprint && <span>Sprint {parts.sprint.number}</span>}
-          {view && !isCompact && <span>{viewName(view)}</span>}
+          {!isCompact && (view ? <span>{viewName(view)}</span> : <Done parts={parts} />)}
         </>
       }
       choices={

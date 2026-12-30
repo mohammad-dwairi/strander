@@ -1,17 +1,20 @@
 import { type Command, type EditorState, TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import { type FC, useEffect, useState } from 'react'
+import { type FC, useEffect, useEffectEvent, useState } from 'react'
 import { ToggleButton } from 'react-aria-components'
 
 import { Icon, type IconName } from '@components/controls'
 import { type ActionId, actionIn, shownKeys } from '@components/keymap'
-import { linkAt, setLink, toggle } from '../commands'
+import { linkAt, setLink, toggle, turnInto } from '../commands'
 import styles from '../editor.module.css'
+import type { Level } from '../kinds'
 import { chooseLink, liveIn } from '../links'
 import { hasFocus } from '../plugins'
 import { marks } from '../schema'
+import { focusText } from '../view'
 import { Address } from './address'
 import { Bar } from './bar'
+import { TurnMenu } from './turn-menu'
 
 const formats = [
   { mark: 'strong', name: 'Bold', icon: 'bold', action: 'bold' },
@@ -33,40 +36,18 @@ const formats = [
 export interface FormatBarProps {
   readonly view: EditorView
   readonly state: EditorState
+  readonly level: Level
 }
 
 /** What can be done with the words that are selected, above them. The keys of a link open its address at once. */
-export const FormatBar: FC<FormatBarProps> = ({ view, state }) => {
+export const FormatBar: FC<FormatBarProps> = ({ view, state, level }) => {
   const [isLinking, setLinking] = useState(false)
-  const [isPressed, setPressed] = useState(false)
+  const isPressed = useSelecting(view, () => setLinking(true))
+  const [isTurning, setTurning] = useState(false)
   const { selection } = state
   const isText = selection instanceof TextSelection && !selection.$from.parent.type.spec.code
   const link = isText ? linkAt(state) : undefined
   const hasWords = isText && !selection.empty
-
-  useEffect(() => {
-    const down = (event: globalThis.MouseEvent) => setPressed(view.dom.contains(event.target as Node))
-    const up = () => setPressed(false)
-    const onKey = (event: KeyboardEvent) => {
-      if (actionIn('text', event) !== 'link') {
-        return
-      }
-      event.preventDefault()
-      if (liveIn(view.state)) {
-        void chooseLink(view)
-      } else {
-        setLinking(true)
-      }
-    }
-    window.addEventListener('mousedown', down)
-    window.addEventListener('mouseup', up)
-    view.dom.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', down)
-      window.removeEventListener('mouseup', up)
-      view.dom.removeEventListener('keydown', onKey)
-    }
-  }, [view])
 
   const run = (command: Command) => {
     command(view.state, view.dispatch)
@@ -91,8 +72,8 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state }) => {
       </Bar>
     )
   }
-  // While the pointer still selects, a bar would be in its way.
-  if (!hasWords || isPressed || !hasFocus(state)) {
+  // While the pointer still selects, a bar would be in its way. Its own menu has the focus while it is open.
+  if (!hasWords || isPressed || !(hasFocus(state) || isTurning)) {
     return null
   }
   return (
@@ -124,6 +105,48 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state }) => {
           Link <kbd>{shownKeys('link')}</kbd>
         </span>
       </ToggleButton>
+      <TurnMenu
+        state={state}
+        level={level}
+        isOpen={isTurning}
+        onOpenChange={(isOpen) => {
+          setTurning(isOpen)
+          if (!isOpen) {
+            focusText(view)
+          }
+        }}
+        onChoose={(id) => run(turnInto[id])}
+      />
     </Bar>
   )
+}
+
+/** Whether the pointer selects words now. The keys of a link ask for its address. */
+const useSelecting = (view: EditorView, onLink: () => void) => {
+  const [isPressed, setPressed] = useState(false)
+  const link = useEffectEvent(onLink)
+  useEffect(() => {
+    const down = (event: globalThis.MouseEvent) => setPressed(view.dom.contains(event.target as Node))
+    const up = () => setPressed(false)
+    const onKey = (event: KeyboardEvent) => {
+      if (actionIn('text', event) !== 'link') {
+        return
+      }
+      event.preventDefault()
+      if (liveIn(view.state)) {
+        void chooseLink(view)
+      } else {
+        link()
+      }
+    }
+    window.addEventListener('mousedown', down)
+    window.addEventListener('mouseup', up)
+    view.dom.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', down)
+      window.removeEventListener('mouseup', up)
+      view.dom.removeEventListener('keydown', onKey)
+    }
+  }, [view])
+  return isPressed
 }

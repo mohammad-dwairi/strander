@@ -5,7 +5,7 @@ import type { EditorView } from 'prosemirror-view'
 
 import type { Offer } from '../kinds'
 import { links } from '../links'
-import { boxLooks } from '../looks'
+import { boxLooks, codeColours } from '../looks'
 import { nodes } from '../schema'
 import { wholeTables } from '../table'
 import type { ReadOptions } from '../text'
@@ -49,6 +49,7 @@ export const pluginsFor = ({ level, hasScreens, hasLive, keepsLines, placeholder
   focus,
   marked,
   boxLooks,
+  codeColours,
   ...(hasLive ? [linesOfStep] : []),
   wholeTables,
   hints(placeholder),

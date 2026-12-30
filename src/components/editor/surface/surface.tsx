@@ -66,7 +66,7 @@ export const Surface: FC<SurfaceProps> = (props) => {
           {!isInCard && <BlockHandle view={view} state={state} level={level} />}
           <SlashMenu view={view} state={state} offer={{ level, hasScreens, hasLive }} />
           <TableMenu view={view} state={state} />
-          <FormatBar view={view} state={state} />
+          <FormatBar view={view} state={state} level={level} />
           {options.asked && (
             <LinkMenu
               at={options.asked.at}

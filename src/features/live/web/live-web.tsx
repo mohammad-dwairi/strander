@@ -17,9 +17,10 @@ export const LiveWeb: FC<LiveWebProps> = ({ address }) => {
     <Part
       icon={<Icon name="link" />}
       title={ownWords(words, address) ?? address.replace(/^https?:\/\//, '')}
-      // Nobody can follow a link in a copy, so it says all of the address there.
-      fact={<span className={styles.address}>{openWeb ? siteOf(address) : address}</span>}
       onOpen={openWeb && (() => openWeb(address))}
-    />
+    >
+      {/* Nobody can follow a link in a copy, so it says all of the address there. */}
+      <p className={styles.address}>{openWeb ? siteOf(address) : address}</p>
+    </Part>
   )
 }

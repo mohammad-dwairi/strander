@@ -5,6 +5,7 @@ import { Icon } from '@components/controls'
 import { Diagram, isDiagram } from '@components/diagram'
 import { fileOf, isOwn, linesAt, recordAt } from '@components/links'
 import { type NoteKind, noteKinds } from './boxes'
+import { Code } from './code'
 import { drawTable } from './drawn-table'
 import { Folded } from './folded'
 import { Address, FileLink, RecordLink, WebLink } from './links'
@@ -18,18 +19,19 @@ export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProp
 /** Keeps the addresses of Strander's own too, which `Address` would not show and nothing else follows. */
 export const urlTransform = (url: string) => (isOwn(url) ? url : defaultUrlTransform(url))
 
-/** The text of a block of code when it is a diagram, which is drawn and not shown as code. */
-const diagramIn = (node: Props<'pre'>['node']) => {
+/** A block of code that says its language, with its text. */
+const codeIn = (node: Props<'pre'>['node']) => {
   const [code] = node?.children ?? []
   if (code?.type !== 'element' || code.tagName !== 'code') {
     return undefined
   }
   const { className } = code.properties
-  if (!Array.isArray(className) || !className.includes('language-mermaid')) {
+  const says = Array.isArray(className) ? className.find((one) => String(one).startsWith('language-')) : undefined
+  if (!says) {
     return undefined
   }
   const text = code.children.map((child) => (child.type === 'text' ? child.value : '')).join('')
-  return isDiagram('mermaid', text) ? text : undefined
+  return { language: String(says).slice('language-'.length), text }
 }
 
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
@@ -65,11 +67,11 @@ const elements: Components = {
     />
   ),
   pre: ({ node, children }: Props<'pre'>) => {
-    const diagram = diagramIn(node)
-    if (diagram !== undefined) {
-      return <Diagram text={diagram} />
+    const code = codeIn(node)
+    if (!code) {
+      return <pre>{children}</pre>
     }
-    return <pre>{children}</pre>
+    return isDiagram(code.language, code.text) ? <Diagram text={code.text} /> : <Code {...code} />
   },
   aside: ({ node, children }: Props<'aside'>) => {
     const kind = node?.properties.dataNote as NoteKind
@@ -81,6 +83,19 @@ const elements: Components = {
         </span>
         {children}
       </aside>
+    )
+  },
+  section: ({ node, children }: Props<'section'>) => {
+    const { dataAnswer, ariaLabel } = node?.properties ?? {}
+    return (
+      <section aria-label={ariaLabel} data-answer={dataAnswer}>
+        {dataAnswer === 'open' && (
+          <span className={styles.sign}>
+            <Icon name="answer" />
+          </span>
+        )}
+        {children}
+      </section>
     )
   },
   ol: ({ node, children, start }: Props<'ol'>) => {
