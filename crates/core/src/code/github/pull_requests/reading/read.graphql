@@ -16,6 +16,20 @@ query ($owner: String!, $name: String!, $number: Int!) {
         login
       }
       headRefName
+      labels(first: 20) {
+        nodes {
+          name
+          color
+        }
+      }
+      latestOpinionatedReviews(first: 20) {
+        nodes {
+          author {
+            login
+          }
+          state
+        }
+      }
       headRefOid
       baseRefName
       baseRefOid
@@ -73,6 +87,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           author {
             login
           }
+          viewerDidAuthor
           createdAt
           body
           isMinimized
@@ -86,6 +101,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           author {
             login
           }
+          viewerDidAuthor
           submittedAt
           state
           body
@@ -98,10 +114,17 @@ query ($owner: String!, $name: String!, $number: Int!) {
         nodes {
           path
           line
+          startLine
           originalLine
+          originalStartLine
           diffSide
           isResolved
           isOutdated
+          about: comments(first: 1) {
+            nodes {
+              diffHunk
+            }
+          }
           comments(first: 30) {
             pageInfo {
               hasNextPage
@@ -110,6 +133,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
               author {
                 login
               }
+              viewerDidAuthor
               createdAt
               body
               state

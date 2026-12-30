@@ -15,3 +15,10 @@ export const SaidOf: FC<SaidOfProps> = ({ said: { tone, icon, words } }) => (
     {words}
   </span>
 )
+
+/** The same where there is room for its sign alone. */
+export const SignOf: FC<SaidOfProps> = ({ said: { tone, icon, words } }) => (
+  <span role="img" aria-label={words} className={styles.said} data-tone={tone}>
+    {icon && <Icon name={icon} />}
+  </span>
+)

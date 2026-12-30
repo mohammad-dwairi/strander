@@ -9,7 +9,7 @@ use serde_json::json;
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use super::{CheckState, ReviewDecision};
+use super::{CheckState, Label, ReviewDecision};
 use crate::code::github::GitHub;
 use crate::code::github::GitHubError;
 use crate::code::github::asking::OfRepository;
@@ -106,6 +106,13 @@ pub struct PullRequest {
     pub updated_at: OffsetDateTime,
     pub state: PullRequestState,
     pub is_draft: bool,
+    /// The branch that it comes from, with its owner when that is in another repository.
+    pub from: String,
+    /// The branch that it goes into.
+    pub into: String,
+    pub labels: Vec<Label>,
+    /// Who approved it, and did not take that back since.
+    pub approved_by: Vec<String>,
     /// Whether it cannot be merged because of what the other branch got since. GitHub can need a moment to know.
     pub has_conflicts: bool,
     pub decision: Option<ReviewDecision>,

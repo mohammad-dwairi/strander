@@ -1,12 +1,15 @@
 import type { FC } from 'react'
 
-import { Button } from '@components/controls'
 import { Markdown } from '@components/markdown'
 import type { Remark } from '@ipc/types/remark'
-import { nameOf } from '@records/codebase'
+import type { Reply } from '@ipc/types/reply'
 import { remarkWords } from '@records/pull-request'
-import { sentenceMoment } from '@records/words'
-import styles from '../github.module.css'
+import { exactMoment, sentenceMoment } from '@records/words'
+import { AboutLines } from './about-lines'
+import { Happened } from './happened'
+import { Mark } from './mark'
+import { Saying } from './saying'
+import styles from './talk.module.css'
 
 interface OneRemarkProps {
   readonly remark: Remark
@@ -15,41 +18,48 @@ interface OneRemarkProps {
   readonly onOpenFile?: (path: string) => void
 }
 
+/** The signs of what is more than a comment. */
+const decided = {
+  reviewed: { icon: 'comment' },
+  approved: { icon: 'done', tone: 'good' },
+  changesRequested: { icon: 'comment', tone: 'waiting' },
+  dismissed: { icon: 'minus' }
+} as const
+
 /** Something that somebody said, with what others answered. */
 export const OneRemark: FC<OneRemarkProps> = ({ remark, now, onOpenFile }) => {
-  const { kind, author, at, text, path, line, replies } = remark
-  const place = path && `${nameOf(path)}${line === null ? '' : `, line ${line}`}`
+  const { kind, isOwn, author, at, text, path, replies } = remark
+  const by = (who: Reply) => (who.isOwn ? 'own' : 'other')
+  const when = (at: string) => <time title={exactMoment(at)}>{sentenceMoment(at, now)}</time>
   return (
-    <div className={styles.remark}>
-      <p className={styles.who}>
-        <strong>{author}</strong> {kind === 'onFile' && !onOpenFile ? 'commented' : remarkWords[kind]}{' '}
-        {kind === 'onFile' &&
-          onOpenFile &&
-          (path && place ? (
-            <Button kind="quiet" onPress={() => onOpenFile(path)}>
-              {place}
-            </Button>
-          ) : (
-            'a file'
-          ))}{' '}
-        {sentenceMoment(at, now)}
-        {remark.isResolved && <span className={styles.mark}>Resolved</span>}
-        {remark.isOutdated && <span className={styles.mark}>Outdated</span>}
-      </p>
-      {text.trim() && <Markdown text={text} level={3} />}
-      {replies.length > 0 && (
-        <ol className={styles.replies}>
-          {replies.map((reply, index) => (
-            <li key={`${reply.at} ${index}`}>
-              <p className={styles.who}>
-                <strong>{reply.author}</strong> answered {sentenceMoment(reply.at, now)}
-              </p>
-              <Markdown text={reply.text} level={3} />
-            </li>
-          ))}
-        </ol>
+    <div className={styles.talk}>
+      {kind !== 'comment' && kind !== 'onFile' && (
+        <Happened {...decided[kind]} who={isOwn ? 'You' : author} at={at} now={now}>
+          {remarkWords[kind]}
+        </Happened>
       )}
-      {remark.isCut && <p className={styles.quiet}>There are more answers on GitHub.</p>}
+      {onOpenFile && path && <AboutLines remark={remark} path={path} onOpenFile={onOpenFile} />}
+      {text.trim() && (
+        <Saying
+          name={author}
+          by={by(remark)}
+          when={when(at)}
+          marks={
+            <>
+              {remark.isResolved && <Mark of="resolved" />}
+              {remark.isOutdated && <Mark of="outdated" />}
+            </>
+          }
+        >
+          <Markdown text={text} level={3} />
+        </Saying>
+      )}
+      {replies.map((reply, index) => (
+        <Saying key={`${reply.at} ${index}`} name={reply.author} by={by(reply)} when={when(reply.at)}>
+          <Markdown text={reply.text} level={3} />
+        </Saying>
+      ))}
+      {remark.isCut && <p className={styles.more}>There are more answers on GitHub.</p>}
     </div>
   )
 }

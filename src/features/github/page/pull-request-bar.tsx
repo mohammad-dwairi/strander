@@ -51,6 +51,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
         </ToggleButton>
         <ToggleButton id="commits" className={styles.part}>
           Commits
+          {pull && <span className={styles.count}>{pull.commits.length}</span>}
         </ToggleButton>
         <ToggleButton id="files" className={styles.part}>
           Files
@@ -59,7 +60,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
       </ToggleButtonGroup>
       <p role="status" className={styles.doing}>
         {isWaiting && 'Asking GitHub…'}
-        {notSent > 0 && notSentWords(notSent)}
+        {notSent > 0 && <span className={styles.notSent}>{notSentWords(notSent)}</span>}
       </p>
       {pull?.state === 'open' && review && (
         <Button kind="primary" onPress={onSend}>
@@ -67,7 +68,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
         </Button>
       )}
       <IconButton icon="fetch" label="Refresh" isDisabled={isFetching} onPress={onAgain} />
-      <IconButton icon="open" label="Open on GitHub" onPress={onGitHub} />
+      <IconButton icon="github" label="Open on GitHub" onPress={onGitHub} />
     </div>
   )
 }
