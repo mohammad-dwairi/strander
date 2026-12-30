@@ -1,4 +1,4 @@
-import { $, $$, browser, expect } from '@wdio/globals'
+import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { enter } from './enter'
@@ -21,9 +21,13 @@ const call = (command: string, args: object) =>
 describe('projects that are open in the built app', () => {
   const workspaceId = newId()
   const workspace = `Workspace ${workspaceId}`
-  const names = ['First', 'Second'].map((name) => `${name} ${newId()}`)
+  const names = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'].map((name) => `${name} ${newId()}`)
   const tab = (name: string) => $("nav[aria-label='Open projects']").$(`button*=${name}`)
   const title = () => $('main h1')
+  /** The workspace at the start of the tray, which leads to its page. */
+  const lead = () => $("header button[aria-label$='go to its page']")
+  /** The arrow at the end of the open projects. */
+  const arrow = () => $("header button[aria-label^='Choose a project']")
 
   before(async () => {
     await browser.switchToWindow('main')
@@ -39,25 +43,52 @@ describe('projects that are open in the built app', () => {
     await enter(workspace)
   })
 
-  it('should each have a tab, and have it again after a new start', async () => {
-    for (const name of names) {
+  it('should each have a tab, also on the page of the workspace and after a new start', async () => {
+    const [first, second] = names
+    for (const name of [first, second]) {
       await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
       await expect(title()).toHaveText(name)
-      await $("header button[aria-label$='go to its page']").click()
+      await lead().click()
       await expect(title()).toHaveText(workspace)
-      expect(await $$('nav').length).toBe(0)
+      await expect(tab(name)).toBeDisplayed()
     }
 
     await reload()
     await enter(workspace)
 
-    // Home has no tabs, so the way to them is one of the projects.
-    await $('main').$(`//*[@role='option'][contains(., '${names[1]}')]`).click()
-    await tab(names[0]).click()
-    await expect(title()).toHaveText(names[0])
-    await $(`button[aria-label='Close ${names[0]}']`).click()
-    await expect(title()).toHaveText(names[1])
-    // The title bar alone names the one that is left.
-    expect(await $$("nav [aria-label^='Close ']").length).toBe(0)
+    await tab(first).click()
+    await expect(title()).toHaveText(first)
+    await $(`button[aria-label='Close ${first}']`).click()
+    await expect(tab(first)).not.toExist()
+    await expect(title()).toHaveText(second)
+  })
+
+  it('should go into the arrow when they find no room, but never the one on screen', async () => {
+    const { width, height } = await browser.getWindowSize()
+    const [first] = names
+    for (const name of names) {
+      await lead().click()
+      await expect(title()).toHaveText(workspace)
+      await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
+      await expect(title()).toHaveText(name)
+    }
+
+    await browser.setWindowSize(960, 600)
+    await expect(arrow()).toHaveAttribute('aria-label', expect.stringMatching(/, [1-9] more open$/))
+    await expect(tab(names[5])).toBeDisplayed()
+    await expect(tab(first)).not.toBeDisplayed()
+    // Something stays empty beside it, to move the window by.
+    const empty = await browser.execute(() => {
+      const box = (label: string) =>
+        document.querySelector(`header button[aria-label${label}]`)!.getBoundingClientRect()
+      return box("='Search'").left - box("^='Choose a project'").right
+    })
+    expect(empty).toBeGreaterThanOrEqual(56)
+
+    await arrow().click()
+    await $(`//*[@role='menuitem'][contains(., '${first}')]`).click()
+    await expect(title()).toHaveText(first)
+    await expect(tab(first)).toBeDisplayed()
+    await browser.setWindowSize(width, height)
   })
 })

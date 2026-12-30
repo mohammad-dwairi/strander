@@ -1,0 +1,38 @@
+.strand {
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.strand[data-colour='blue'] {
+  background: var(--project-blue);
+}
+
+.strand[data-colour='teal'] {
+  background: var(--project-teal);
+}
+
+.strand[data-colour='green'] {
+  background: var(--project-green);
+}
+
+.strand[data-colour='gold'] {
+  background: var(--project-gold);
+}
+
+.strand[data-colour='orange'] {
+  background: var(--project-orange);
+}
+
+.strand[data-colour='red'] {
+  background: var(--project-red);
+}
+
+.strand[data-colour='pink'] {
+  background: var(--project-pink);
+}
+
+.strand[data-colour='purple'] {
+  background: var(--project-purple);
+}

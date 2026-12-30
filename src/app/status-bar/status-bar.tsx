@@ -1,5 +1,6 @@
 import { type FC, Fragment, type ReactNode } from 'react'
 
+import { Icon } from '@components/controls'
 import { UnsavedFiles } from '@features/code'
 import { Unsaved } from '@features/items'
 import type { ItemSummary } from '@ipc/types/item-summary'
@@ -16,7 +17,6 @@ import styles from './status-bar.module.css'
 export interface StatusBarProps {
   readonly workspace?: Workspace
   readonly projects?: readonly Project[]
-  readonly project?: Project
   /** Every item that is read, of the open project and of the workspace itself. */
   readonly items?: readonly ItemSummary[]
   /** The item on screen, or nothing for a home page. */
@@ -35,11 +35,10 @@ export interface StatusBarProps {
   readonly now: Date
 }
 
-/** Where the window is, and when something in the workspace was last saved. */
+/** The way to what is on screen within its project, and when something in the workspace was last saved. */
 export const StatusBar: FC<StatusBarProps> = ({
   workspace,
   projects = [],
-  project,
   items = [],
   item,
   within = [],
@@ -58,13 +57,7 @@ export const StatusBar: FC<StatusBarProps> = ({
     .map(({ updatedAt }) => updatedAt)
     .concat(lastSaved ?? [], savedBefore ?? [])
     .map((moment) => Date.parse(moment))
-  const path = workspace
-    ? [
-        workspace.name,
-        ...(project ? [project.details.name] : []),
-        ...(item ? [...within, item.title] : (way ?? (list ? [list] : [])))
-      ]
-    : []
+  const path = item ? [...within, item.title] : (way ?? (list ? [list] : []))
   return (
     <footer className={styles.bar}>
       <span className={styles.path}>
@@ -80,7 +73,12 @@ export const StatusBar: FC<StatusBarProps> = ({
       <Unsaved writings={ticketWritings} />
       <span className={styles.end}>
         {running}
-        {saved.length > 0 && <span>Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}</span>}
+        {saved.length > 0 && (
+          <span className={styles.saved}>
+            <Icon name="check" />
+            Saved {momentWords(new Date(Math.max(...saved)).toISOString(), now)}
+          </span>
+        )}
       </span>
     </footer>
   )

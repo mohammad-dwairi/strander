@@ -64,35 +64,6 @@
   flex: none;
 }
 
-/* Where the window is already, so nothing about it looks like it can be pressed. */
-.home {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px 0 5px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text-strong) 11%, transparent);
-  color: var(--text-strong);
-}
-
-.title {
-  flex: none;
-  max-width: 240px;
-  padding: 0 6px;
-  overflow: hidden;
-  color: var(--text-strong);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.slash {
-  flex: none;
-  color: var(--text-muted);
-}
-
 .way {
   position: relative;
   flex: none;
@@ -109,39 +80,6 @@
   box-shadow: 0 0 0 2px var(--bg-frame);
   content: '';
   pointer-events: none;
-}
-
-.switcher {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  max-width: 240px;
-  height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-}
-
-.switcher[data-hovered],
-.switcher[aria-expanded='true'] {
-  background: var(--bg-frame-hover);
-}
-
-.switcher > svg {
-  flex: none;
-}
-
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.space {
-  flex: 1;
-  align-self: stretch;
 }
 
 .swatch {

@@ -881,7 +881,7 @@ describe('what was worked on last', () => {
 
     await main().findByRole('heading', { level: 1, name: 'Raft in one page' })
     expect(screen.getByRole('treegrid', { name: 'Contents' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Checkout speed, go to/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Checkout speed', current: 'page' })).toBeTruthy()
   })
 
   it('should be beside Home by day, all of it, and open from there', async () => {

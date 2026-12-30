@@ -268,7 +268,7 @@ describe('the contents', () => {
     await waitFor(() => expect(rows()).toContain('3 Errors'))
     expect(row('Errors').getAttribute('aria-selected')).toBe('true')
     const path = screen.getByRole('contentinfo').textContent
-    expect(path).toContain('Checkout speed›Payments›API›Errors')
+    expect(path).toContain('Payments›API›Errors')
 
     // The person can fold it all the same.
     await user.click(row('Payments'))

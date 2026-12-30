@@ -145,6 +145,19 @@
   --glow-gold: #524f37;
   --glow-green: #37554a;
 
+  /* The strand of each project, in the colour that it gives to what is chosen in it. */
+  --project-blue: #82bdf5;
+  --project-teal: #63c0c7;
+  --project-green: #85c98c;
+  --project-gold: #d9c559;
+  --project-orange: #f2ad4e;
+  --project-red: #e8a37c;
+  --project-pink: #f09ac4;
+  --project-purple: #c3a0ea;
+
+  /* What holds a workspace and its open projects in the title bar. It lets the glow through. */
+  --tray: rgb(11 14 24 / 26%);
+
   /* The window's own buttons, as the Mac draws them. */
   --window-close: #ff5f57;
   --window-zoom: #28c840;
@@ -324,6 +337,17 @@
   --glow-orange: #e4d4c8;
   --glow-gold: #dfdcc6;
   --glow-green: #c7dcd3;
+
+  --project-blue: #1f659f;
+  --project-teal: #217c88;
+  --project-green: #2f7a3a;
+  --project-gold: #77640c;
+  --project-orange: #985500;
+  --project-red: #a0541f;
+  --project-pink: #a83a76;
+  --project-purple: #7a49a3;
+
+  --tray: rgb(51 69 111 / 9%);
 
   --window-disabled: #c4c6cc;
 

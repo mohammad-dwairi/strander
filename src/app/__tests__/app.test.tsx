@@ -253,6 +253,10 @@ const atHome = () => screen.findByRole('textbox', { name: 'Write something down'
 
 /** Goes to a project that was open last, by the title bar's menu. */
 const goTo = async (name: string) => {
+  const tab = projectTab(name)
+  if (tab) {
+    return user.click(tab)
+  }
   await openProjects()
   await user.click(screen.getByRole('menuitem', { name }))
 }
@@ -265,7 +269,10 @@ const expectAccessible = async () => {
 }
 
 const projectTab = (name: string) =>
-  within(screen.getByRole('navigation', { name: 'Open projects' })).queryByRole('button', { name })
+  screen
+    .queryAllByRole('navigation', { name: 'Open projects' })
+    .flatMap((row) => within(row).queryAllByRole('button', { name }))
+    .at(0)
 
 /** The title bar's way to Home. */
 const homeButton = () =>
@@ -281,7 +288,7 @@ const goHome = async () => {
 const openProjects = () =>
   user.click(
     screen.getByRole('button', {
-      name: /^Choose a project$|go to another project$/
+      name: /^Choose a project/
     })
   )
 
@@ -474,7 +481,7 @@ describe('the workspaces', () => {
 
   it('should be on Home, and each ask in which window it opens', async () => {
     await show()
-    expect(bar().getByText('Home').getAttribute('aria-current')).toBe('page')
+    expect(bar().getByText('Home').closest('[aria-current]')).toBeTruthy()
     const dialog = await press('Acme')
     await expectAccessible()
     await user.click(dialog.getByRole('button', { name: 'Cancel' }))
@@ -533,8 +540,7 @@ describe('the workspaces', () => {
 
     // It begins with its page again, and what was open there still is.
     await enter('Acme')
-    await openProjects()
-    expect(within(screen.getByRole('group', { name: 'Open projects' })).getByText('Garden')).toBeTruthy()
+    expect(projectTab('Garden')).toBeTruthy()
   })
 
   it('should not be where Strander starts, which is always Home', async () => {
@@ -956,7 +962,7 @@ describe('hundreds of projects', () => {
   const inMenu = (group: string) =>
     within(screen.getByRole('group', { name: group }))
       .getAllByRole('menuitem')
-      .map(({ textContent }) => textContent?.slice(2))
+      .map(({ textContent }) => textContent)
   const recents = async () => {
     await screen.findByRole('listbox', { name: 'Projects' })
     await openProjects()
@@ -980,8 +986,7 @@ describe('hundreds of projects', () => {
     expect(await recents()).toEqual([299, 298, 297, 296, 295, 294].map(nameOf))
     await goTo('Project 296')
     await user.click(homeButton())
-    await openProjects()
-    await user.click(screen.getByRole('menuitem', { name: 'Project 296' }))
+    await goTo('Project 296')
     await openProjects()
     await user.click(screen.getByRole('menuitem', { name: 'Close project' }))
     expect(await recents()).toEqual([296, 299, 298, 297, 295, 294].map(nameOf))
@@ -1013,7 +1018,8 @@ describe('hundreds of projects', () => {
   it('should be reached from the title bar, whose menu has only the last ones', async () => {
     await show('Project 299')
     await openProjects()
-    expect(inMenu('Open projects')).toEqual(['Project 299'])
+    // The open one is in sight beside it.
+    expect(screen.queryByRole('group', { name: 'Open projects' })).toBeNull()
     expect(inMenu('Recent projects')).toEqual([298, 297, 296, 295, 294, 293].map(nameOf))
     await expectAccessible()
 
@@ -1039,12 +1045,11 @@ describe('the projects that are open', () => {
     within(screen.getByRole('navigation', { name: 'Open projects' }))
       .getAllByRole('button')
       .filter((tab) => !tab.getAttribute('aria-label'))
-      .map(({ textContent }) => textContent?.replace(/^[A-Z]{2}/, ''))
+      .map(({ textContent }) => textContent)
   const current = () =>
     within(screen.getByRole('navigation', { name: 'Open projects' }))
       .getAllByRole('button')
-      .find((tab) => tab.getAttribute('aria-current'))
-      ?.textContent?.replace(/^[A-Z]{2}/, '')
+      .find((tab) => tab.getAttribute('aria-current'))?.textContent
   const tabButton = (name: string) =>
     within(screen.getByRole('navigation', { name: 'Open projects' }))
       .getAllByRole('button', { name: new RegExp(`${name}$`) })
@@ -1055,12 +1060,12 @@ describe('the projects that are open', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Teach consensus' }))
   }
 
-  it('should each have one tab from the second one on, which leads to it', async () => {
+  it('should each have a tab beside the workspace, which leads to it, also from its page', async () => {
     await show()
     expect(screen.queryByRole('navigation', { name: /Open/ })).toBeNull()
     await screen.findByRole('listbox', { name: 'Projects' })
     await goTo('Checkout speed')
-    expect(screen.queryByRole('navigation', { name: /Open/ })).toBeNull()
+    expect(tabs()).toEqual(['Checkout speed'])
     expect(homeButton()).toBeTruthy()
     await openProjects()
     await user.click(screen.getByRole('menuitem', { name: 'Teach consensus' }))
@@ -1070,8 +1075,8 @@ describe('the projects that are open', () => {
 
     await user.click(homeButton())
     await atHome()
-    // They stay open, and have no place on Home.
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(tabs()).toEqual(['Checkout speed', 'Teach consensus'])
+    expect(current()).toBeUndefined()
     await goTo('Checkout speed')
 
     expect(title()).toBe('Checkout speed')
@@ -1112,7 +1117,7 @@ describe('the projects that are open', () => {
     await user.click(projectTab('Close Checkout speed')!)
 
     expect(title()).toBe('Teach consensus')
-    expect(screen.queryByRole('navigation', { name: /Open/ })).toBeNull()
+    expect(tabs()).toEqual(['Teach consensus'])
   })
 
   it('should be reached with ⌥⌘] and ⌥⌘[, around the ends', async () => {
@@ -1161,8 +1166,7 @@ describe('the projects that are open', () => {
     await show()
 
     await atHome()
-    await openProjects()
-    expect(within(screen.getByRole('group', { name: 'Open projects' })).getAllByRole('menuitem')).toHaveLength(1)
+    expect(tabs()).toEqual(['Teach consensus'])
   })
 
   it('should stand in the order that the person gives them, also at the next launch', async () => {

@@ -128,6 +128,7 @@ const pairs: readonly Pair[] = [
     4.5,
     ['mark-workspace', ...ofProjects.map((name) => `mark-${name}`), 'action', 'action-hover', 'danger', 'danger-hover']
   ],
+  ...ofProjects.map((name): Pair => [`project-${name}`, 3, ['bg-frame', 'bg-panel', 'bg-raised', 'bg-row-hover']]),
   ['line-field', 3, ['bg-field', 'bg-raised', 'bg-panel']],
   ['accent', 3, grounds],
   ...['done', 'waiting'].flatMap((name): Pair[] => [

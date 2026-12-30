@@ -601,7 +601,7 @@ describe('a link in a sentence', () => {
 
 describe('a link to another project', () => {
   const ask = () => screen.findByRole('dialog', { name: 'Go to another project?' })
-  const isIn = (name: string) => screen.queryByRole('button', { name: `${name}, go to another project` })
+  const isIn = (name: string) => screen.queryByRole('button', { name, current: 'page' })
 
   it('should ask before it leaves the one on screen, which the way back does not', async () => {
     text = `See [Raft](strander://item/${raft.id}).`

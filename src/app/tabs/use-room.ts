@@ -2,21 +2,26 @@ import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useState } 
 
 import { withoutRoom } from './room'
 
-/** How wide the button for the tabs without room is, with two digits. */
-const MORE = 56
+export interface RoomOptions {
+  /** The ids of the tabs, the one used last first. */
+  readonly byUse: readonly string[]
+  readonly openId?: string
+  /** How wide what counts the tabs without room is, with two digits. */
+  readonly more: number
+}
 
 /** Measures the tabs of a row at their narrowest, all of them in it, and gives the ids of those without room. */
-const measured = (row: HTMLElement, byUse: readonly string[], openId?: string) => {
+const measured = (row: HTMLElement, { byUse, openId, more }: RoomOptions) => {
   row.dataset.measuring = ''
   const { columnGap, paddingLeft, paddingRight } = getComputedStyle(row)
   const gap = parseFloat(columnGap) || 0
-  const home = row.querySelector<HTMLElement>('[data-home]')
+  const kept = [...row.querySelectorAll<HTMLElement>('[data-kept]')]
   const tabs = [...row.querySelectorAll<HTMLElement>('[data-tab]')]
   const inside = row.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0)
   const room = {
-    width: inside - (home ? home.getBoundingClientRect().width + gap : 0),
+    width: inside - kept.reduce((sum, one) => sum + one.getBoundingClientRect().width + gap, 0),
     gap,
-    more: MORE,
+    more,
     widths: new Map(tabs.map((tab) => [tab.dataset.tab!, tab.getBoundingClientRect().width]))
   }
   delete row.dataset.measuring
@@ -24,11 +29,11 @@ const measured = (row: HTMLElement, byUse: readonly string[], openId?: string) =
   return row.clientWidth > 0 ? withoutRoom(room, byUse, openId) : []
 }
 
-/** The ids of the tabs that find no room in their row. */
-export const useRoom = (row: RefObject<HTMLElement | null>, byUse: readonly string[], openId?: string) => {
+/** The ids of the tabs that find no room in their row. What has `data-kept` always stays in it. */
+export const useRoom = (row: RefObject<HTMLElement | null>, options: RoomOptions) => {
   const [hidden, setHidden] = useState<readonly string[]>([])
   const measure = useEffectEvent(() => {
-    const next = measured(row.current!, byUse, openId)
+    const next = measured(row.current!, options)
     setHidden((before) => (before.join('\n') === next.join('\n') ? before : next))
   })
   // At each change of the row, before it is drawn: a name, an icon and the tab on screen change how wide it is.
