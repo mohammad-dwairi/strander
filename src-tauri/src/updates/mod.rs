@@ -1,9 +1,10 @@
-//! A newer Strander: whether there is one, and putting it in the place of this one. Nothing here happens but by a press of the person:
-//! Strander never looks by itself.
+//! A newer Strander: whether there is one, and putting it in the place of this one. Strander looks at its start and once a day, as
+//! [`by_itself`] says. It downloads, installs and restarts only by a press of the person.
 //!
 //! The windows share what is known, so that one can show what another began. This file knows the steps, and [`from_github`]
 //! where a version comes from.
 
+mod by_itself;
 mod from_github;
 
 use std::pin::Pin;
@@ -14,6 +15,7 @@ use strander_core::records::DATABASE_VERSION;
 use thiserror::Error;
 use ts_rs::TS;
 
+pub use by_itself::start;
 pub use from_github::plugin;
 
 /// Why there is no newer Strander now.
@@ -190,7 +192,8 @@ impl Updates {
         }
     }
 
-    fn state(&self) -> UpdateState {
+    /// What is known by now, without a word to GitHub.
+    pub fn state(&self) -> UpdateState {
         let known = self.known();
         UpdateState {
             current: self.current.clone(),

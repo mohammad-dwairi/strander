@@ -80,7 +80,7 @@ async fn install(update: Update, progress: Progress) -> Result<(), UpdateError> 
 }
 
 /// Whether this program is in an app, which is what the updater replaces. Of any other one it would replace the folder.
-fn is_in_app() -> bool {
+pub(super) fn is_in_app() -> bool {
     cfg!(target_os = "macos")
         && std::env::current_exe()
             .is_ok_and(|program| program.to_string_lossy().contains(".app/Contents/MacOS/"))

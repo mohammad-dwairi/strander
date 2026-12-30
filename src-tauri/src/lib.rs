@@ -95,6 +95,8 @@ pub fn run() {
             manage_system(app.handle(), app.path().home_dir()?, own, &data_folder);
             window::open_all(app.handle(), &data_folder)?;
             notifications::start(app.handle());
+            #[cfg(not(feature = "e2e"))]
+            updates::start(app.handle());
             Ok(())
         })
         .build(context())

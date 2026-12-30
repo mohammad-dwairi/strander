@@ -30,6 +30,8 @@ export interface FrameProps extends Typed {
   /** What the person pressed a notification about, until `onShown`. */
   readonly shown?: ShownInFrame
   readonly onShown: () => void
+  /** Opens what there is about a newer Strander. */
+  readonly onUpdate: () => void
   /** Goes to another workspace in this window, where the person left it or to what they come for. */
   readonly onWorkspace: (id: string, first?: Arrival) => void
 }

@@ -22,7 +22,8 @@ export const useKeptOfWindow = () => {
   const [shown, setShown] = useState<ShownInFrame>()
   const [isUpdating, setUpdating] = useState(false)
   const onShown = useCallback(() => setShown(undefined), [])
-  const onShow = (shown: Shown) => (shown.is === 'update' ? setUpdating(true) : setShown(shown))
+  const onUpdate = useCallback(() => setUpdating(true), [])
+  const onShow = (shown: Shown) => (shown.is === 'update' ? onUpdate() : setShown(shown))
   const endUpdating = () => setUpdating(false)
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
@@ -40,5 +41,5 @@ export const useKeptOfWindow = () => {
     }
   }, [writings, codeFiles, ticketWritings])
 
-  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow, isUpdating, endUpdating }
+  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow, onUpdate, isUpdating, endUpdating }
 }

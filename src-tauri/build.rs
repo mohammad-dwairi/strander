@@ -129,6 +129,7 @@ const COMMANDS: &[&str] = &[
     "unlink_pull_request",
     "read_terminal",
     "read_ticket",
+    "read_update",
     "read_worktree",
     "read_worktree_file",
     "rename_code_entry",

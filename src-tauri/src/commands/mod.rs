@@ -40,6 +40,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         app::terminals::write_terminal,
         app::updates::check_update,
         app::updates::install_update,
+        app::updates::read_update,
         app::updates::restart_app,
         app::windows::end_window,
         app::windows::find_window,

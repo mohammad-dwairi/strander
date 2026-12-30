@@ -378,6 +378,8 @@ export interface Commands {
   tell_windows: { args: Record<string, never>; result: null }
   /** Asks GitHub for a newer version, or says how far one is that is being installed. */
   check_update: { args: Record<string, never>; result: UpdateState }
+  /** The same as it is known by now. GitHub is asked nothing. */
+  read_update: { args: Record<string, never>; result: UpdateState }
   /** Answers once it is installed. */
   install_update: { args: VersionToInstall; result: UpdateState }
   /** Ends every window and starts the version that was installed. */
@@ -550,6 +552,7 @@ export const commandNames = Object.keys({
   open_window: true,
   tell_windows: true,
   check_update: true,
+  read_update: true,
   install_update: true,
   restart_app: true,
   read_notifications: true,

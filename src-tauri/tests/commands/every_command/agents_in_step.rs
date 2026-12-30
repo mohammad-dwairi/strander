@@ -80,6 +80,7 @@ const HAS: &[(&str, Has)] = &[
     ("change_workspace", Nothing(Workspace)),
     ("check_code_files", Nothing(HasItsOwnTools)),
     ("check_update", Nothing(ReplacesStrander)),
+    ("read_update", Nothing(ReplacesStrander)),
     ("choose_notifications", Nothing(IsOfThePage)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),

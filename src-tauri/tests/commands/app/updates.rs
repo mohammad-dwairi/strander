@@ -64,6 +64,21 @@ fn should_say_what_is_new_and_whether_it_starts_empty() {
 }
 
 #[test]
+fn should_say_what_an_earlier_look_found_without_another_one() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app_with(folder.path(), DATABASE_VERSION, |_| {
+        Box::pin(async { Ok(()) })
+    });
+    let window = open(&app);
+    let read = || call(&window, "read_update", json!({ "args": {} })).unwrap();
+    assert_eq!(read()["found"], Value::Null);
+
+    let found = check(&window).unwrap();
+
+    assert_eq!(read(), found);
+}
+
+#[test]
 fn should_install_only_the_version_that_the_person_read_about() {
     let folder = tempfile::tempdir().unwrap();
     let installs = Arc::new(AtomicUsize::new(0));

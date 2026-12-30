@@ -6,7 +6,7 @@ import { updateKey } from './cache'
 /** How long until it is asked again how much is here, in milliseconds. GitHub is asked nothing meanwhile. */
 const SOON = 300
 
-/** Whether there is a newer Strander, which is looked up when the person asks for it and never by itself. */
+/** Whether there is a newer Strander, which is looked up on GitHub each time that the person asks. */
 export const useUpdate = () =>
   useQuery({
     queryKey: updateKey,

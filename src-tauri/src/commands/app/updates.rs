@@ -1,4 +1,4 @@
-//! A newer version of Strander, which the person asks for, installs and starts by a press each.
+//! A newer version of Strander, which the person installs and starts by a press each.
 
 use serde::Deserialize;
 use strander_core::foundation::values::Line;
@@ -26,6 +26,16 @@ pub async fn check_update(
 ) -> Result<UpdateState, CommandError> {
     let Checked(NoArguments {}) = args;
     Ok(updates.check().await?)
+}
+
+/// Says what is known of a newer version, without a look for one.
+#[tauri::command]
+pub async fn read_update(
+    updates: State<'_, Updates>,
+    args: Checked<NoArguments>,
+) -> Result<UpdateState, CommandError> {
+    let Checked(NoArguments {}) = args;
+    Ok(updates.state())
 }
 
 /// Downloads that version and puts it in the place of this one.
