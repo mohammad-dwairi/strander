@@ -8,6 +8,7 @@ import { App } from '@app/start'
 import type { Activity } from '@ipc/types/activity'
 import type { ActivityDuring } from '@ipc/types/activity-during'
 import type { Agent } from '@ipc/types/agent'
+import type { Pin } from '@ipc/types/pin'
 import type { Project } from '@ipc/types/project'
 import type { Pulse } from '@ipc/types/pulse'
 import type { PulseOf } from '@ipc/types/pulse-of'
@@ -43,6 +44,8 @@ let pulse: Pulse
 
 let agents: Agent[]
 
+let pins: Pin[]
+
 let askedFor: PulseOf[]
 
 /** What was done on the day that is asked for. */
@@ -59,6 +62,7 @@ beforeEach(() => {
   projects = [projectOf(1, 'Checkout speed', 'Pay within 400 ms.'), projectOf(2, 'Mobile app')]
   recents = []
   agents = []
+  pins = []
   askedFor = []
   ofDay = []
   askedDays = []
@@ -76,6 +80,8 @@ beforeEach(() => {
         return projects
       case 'list_recent_items':
         return recents
+      case 'list_pins':
+        return pins
       case 'read_pulse':
         askedFor.push(args as PulseOf)
         return pulse
@@ -242,6 +248,7 @@ it('should lead to what waits for the person: a question of an app here, and a l
     { ...late, id: id('d1'), name: 'PAY-3', due: '2027-01-12' },
     { ...late, id: id('d2'), name: 'PAY-4', due: '2027-01-13' }
   ]
+  localStorage.setItem('page-rows', JSON.stringify({ [acme.id]: [['projects', 'needs']] }))
   await show()
   const needs = () => within(main().getByRole('list', { name: 'Needs you' })).getAllByRole('button')
 
@@ -258,8 +265,8 @@ it('should lead to what waits for the person: a question of an app here, and a l
 })
 
 const START = [
-  ...['projects large', 'needs medium', 'continue small', 'finished medium'],
-  ...['sprints small', 'activity small', 'pins medium']
+  ...['projects large', 'needs medium', 'continue medium', 'finished medium'],
+  ...['sprints medium', 'activity medium', 'pins medium']
 ]
 
 it('should be arranged from the menu of the gear, and keep that for this workspace alone', async () => {
@@ -272,25 +279,25 @@ it('should be arranged from the menu of the gear, and keep that for this workspa
   expect(within(part('Pinned')!).getByText('What you pin with the right button on an item.')).toBeTruthy()
   await expectAccessible()
 
-  const sizes = within(main().getByRole('radiogroup', { name: 'Size of Projects' }))
-  await user.click(sizes.getByRole('radio', { name: 'Small' }))
   await press('Take Continue off this page')
+  expect(parts().slice(0, 3)).toEqual(['projects large', 'needs large', 'finished medium'])
   screen.getByRole('button', { name: 'Move Projects with the arrow keys' }).focus()
-  await user.keyboard('{ArrowRight}')
+  await user.keyboard('{ArrowDown}')
 
-  expect(parts().slice(0, 3)).toEqual(['needs medium', 'projects small', 'finished medium'])
+  expect(parts().slice(0, 3)).toEqual(['needs medium', 'projects medium', 'finished medium'])
   expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Projects with the arrow keys')
-  expect(screen.getByText('Projects is 2 of 6')).toBeTruthy()
+  expect(screen.getByText('Projects is 2 of 2 in row 1 of 3')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('hidden-parts')!)).toEqual({ [acme.id]: ['continue'] })
-  expect(localStorage.getItem('page-parts')).toMatch(new RegExp(`^{"${acme.id}":[^{}]*}$`))
+  expect(localStorage.getItem('page-rows')).toMatch(new RegExp(`^{"${acme.id}":[^{}]*}$`))
 
   await user.click(bar().getByRole('button', { name: 'Done' }))
 
   expect(main().queryByRole('group', { name: 'Arrange this page' })).toBeNull()
-  expect(parts()).toEqual(['projects small'])
+  // The part beside it has nothing to show, so it has the whole row.
+  expect(parts()).toEqual(['projects large'])
 })
 
-it('should get a part back from the bar, small and at the end, or be as it was at the start', async () => {
+it('should get a part back from the bar, in a row of its own at the end, or be as it was at the start', async () => {
   await show()
   await arrange()
   await press('Take Projects off this page')
@@ -298,7 +305,7 @@ it('should get a part back from the bar, small and at the end, or be as it was a
 
   await press('Put Projects back on this page')
 
-  expect(parts()).toEqual([...START.slice(1), 'projects small'])
+  expect(parts()).toEqual([...START.slice(1), 'projects large'])
   expect(localStorage.getItem('hidden-parts')).toBe('{}')
 
   await user.click(bar().getByRole('button', { name: 'Reset' }))
@@ -306,7 +313,11 @@ it('should get a part back from the bar, small and at the end, or be as it was a
   expect(parts()).toEqual(START)
 })
 
-it.each(['small', 'medium', 'large'] as const)('should be there for everyone when each part is %s', async (size) => {
+it.each([
+  ['small', 3],
+  ['medium', 2],
+  ['large', 1]
+] as const)('should be there for everyone when each part is %s', async (size, inRow) => {
   const ticket = (last: string, name: string, title: string) => ({
     ...{ projectId: projects[0].id, trackerId: id('b1'), id: id(last), kind: 'task' as const, name, title }
   })
@@ -327,9 +338,12 @@ it.each(['small', 'medium', 'large'] as const)('should be there for everyone whe
     ],
     lastFinished: [{ ...ticket('d3', 'PAY-3', 'Price it once'), at: NOW.toISOString(), app: 'Claude Code' }]
   }
-  localStorage.setItem('page-parts', JSON.stringify({ [acme.id]: START.map((one) => [one.split(' ')[0], size]) }))
+  pins = [{ id: id('f1'), projectId: null, kind: 'document', title: 'How we decide' }]
+  const ids = ['projects', 'needs', 'finished', 'sprints', 'activity', 'pins']
+  const rows = ids.map((_, at) => ids.slice(at * inRow, (at + 1) * inRow)).filter((row) => row.length > 0)
+  localStorage.setItem('page-rows', JSON.stringify({ [acme.id]: rows }))
   await show()
-  await waitFor(() => expect(parts()).toHaveLength(5))
+  await waitFor(() => expect(parts()).toEqual(ids.map((id) => `${id} ${size}`)))
 
   await expectAccessible()
   const isThere = (words: string) => main().queryByText(words) !== null
@@ -340,30 +354,16 @@ it.each(['small', 'medium', 'large'] as const)('should be there for everyone whe
   }
 })
 
-it('should leave off what a person hid in 0.1.0, and offer it in the bar', async () => {
-  localStorage.setItem('hidden-parts', JSON.stringify({ [acme.id]: ['activity', 'pins'] }))
-  await show()
-  await arrange()
-
-  expect(parts()).toEqual(START.filter((one) => !/^(activity|pins)/.test(one)))
-  expect(bar().getByRole('button', { name: 'Put Activity back on this page' })).toBeTruthy()
-  expect(bar().getByRole('button', { name: 'Put Pinned back on this page' })).toBeTruthy()
-})
-
-it('should give a part its size with the right button', async () => {
+it('should take a part off with the right button', async () => {
   await show()
   await main().findByRole('listbox', { name: 'Projects' })
-  const open = () => user.pointer({ keys: '[MouseRight]', target: part('Projects')! })
-  await open()
+  await user.pointer({ keys: '[MouseRight]', target: part('Projects')! })
   const menu = within(await screen.findByRole('menu'))
   expect(menu.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
-    ...['Small', 'Medium', 'Large', 'Take off this page', 'Arrange this page…']
+    ...['Take off this page', 'Arrange this page…']
   ])
-  await user.click(menu.getByRole('menuitem', { name: 'Medium' }))
-  expect(parts()).toEqual(['projects medium'])
 
-  await open()
-  await user.click(await screen.findByRole('menuitem', { name: 'Take off this page' }))
+  await user.click(menu.getByRole('menuitem', { name: 'Take off this page' }))
 
   expect(parts()).toEqual([])
 })

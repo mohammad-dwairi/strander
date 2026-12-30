@@ -78,7 +78,6 @@ export const Contents: FC<ContentsProps> = ({
   const allFolders = folders ?? NONE
   const own = items.filter(({ kind }) => kind !== 'scratch')
   const isOfProject = projectName !== undefined
-  // Home has its day to begin with.
   const isOfHome = workspace.isPersonal && !isOfProject
   const folding = useFolding({ folders: allFolders, items: own, isOfProject, openRows, onOpenRows })
   const { kind, kinds, folderIds, isOpen, setOpen, setOpenIn } = folding
@@ -174,14 +173,12 @@ export const Contents: FC<ContentsProps> = ({
           onOpen={on.onOpen}
           onMove={onMove}
         />
-        {!isOfHome && (
-          <EmptyContents
-            workspaceName={isOfProject ? undefined : workspace.name}
-            folders={folders}
-            count={items.length}
-            onNew={() => onNewOpen(true)}
-          />
-        )}
+        <EmptyContents
+          workspace={isOfProject ? undefined : workspace}
+          folders={folders}
+          count={items.length}
+          onNew={() => onNewOpen(true)}
+        />
       </div>
       {menu && target && (
         <ContentsMenu

@@ -1,77 +1,88 @@
-import type { PartSize, PlacedPart } from '@records/workspace'
-
-/** How the parts of a page stand: in rows of so many columns, with gaps between. */
-export interface Rows {
-  readonly width: number
-  readonly columns: number
-  readonly columnGap: number
-  readonly rowGap: number
-}
+import type { PartId, Row, Spot } from '@records/workspace'
 
 export interface Box {
-  readonly x: number
-  readonly y: number
+  readonly left: number
+  readonly top: number
   readonly width: number
   readonly height: number
 }
 
-/** The place that a part has now wins over one that is as near, so that nothing jumps to and fro. */
-const LEAD = 20
-
-const spanOf = (size: PartSize, columns: number) => ({ small: 1, medium: Math.min(2, columns), large: columns })[size]
-
-/** Where a part stands, by the heights that the parts have by themselves. A row is as high as the highest in it. */
-export const boxOf = (
-  id: string,
-  parts: readonly PlacedPart[],
-  heightOf: (id: string) => number,
-  { width, columns, columnGap, rowGap }: Rows
-): Box => {
-  const column = (width - columnGap * (columns - 1)) / columns
-  let top = 0
-  let used = 0
-  let height = 0
-  let box: Box | undefined
-  for (const part of parts) {
-    const span = spanOf(part.size, columns)
-    if (used + span > columns) {
-      if (box) {
-        break
-      }
-      top += height + rowGap
-      used = 0
-      height = 0
-    }
-    height = Math.max(height, heightOf(part.id))
-    if (part.id === id) {
-      box = { x: used * (column + columnGap), y: top, width: span * column + (span - 1) * columnGap, height }
-    }
-    used += span
-  }
-  return { x: 0, y: 0, width: 0, ...box, height }
+export interface Point {
+  readonly x: number
+  readonly y: number
 }
 
-/** How far a point is from a box, and a little of how far from its middle. */
-const farFrom = ({ x, y, width, height }: Box, at: { readonly x: number; readonly y: number }) =>
-  Math.hypot(Math.max(x - at.x, 0, at.x - x - width), Math.max(y - at.y, 0, at.y - y - height)) +
-  Math.hypot(at.x - x - width / 2, at.y - y - height / 2) / 4
+/** How near to the top or the bottom of a row the pointer means a new row there, and at most this part of the row. */
+const EDGE = 40
+
+const EDGE_PART = 0.25
+
+const THICK = 3
+
+/** The box around all of the parts of a row. */
+const around = (boxes: readonly Box[]): Box => {
+  const left = Math.min(...boxes.map((box) => box.left))
+  const top = Math.min(...boxes.map((box) => box.top))
+  return {
+    ...{ left, top },
+    width: Math.max(...boxes.map((box) => box.left + box.width)) - left,
+    height: Math.max(...boxes.map((box) => box.top + box.height)) - top
+  }
+}
+
+/** The middle of the gap before a place in a line of boxes, or where it would be at the ends. */
+const gapAt = (ends: readonly (readonly [number, number])[], at: number, gap: number) => {
+  const after = ends[at]
+  return (after ? after[0] - gap / 2 : ends[at - 1][1] + gap / 2) - THICK / 2
+}
+
+/** The line above or below which a part would go. */
+const lineAcross = (boxes: readonly Box[], at: number, gap: number, { left, width }: Box): Box => ({
+  top: gapAt(
+    boxes.map((box) => [box.top, box.top + box.height]),
+    at,
+    gap
+  ),
+  ...{ left, width, height: THICK }
+})
 
 /**
- * The place among the others where a part would stand nearest to the pointer. Each is tried as if the part was there
- * already, so what counts is where the parts would be and not where they are just now.
+ * Where a part goes that is let go at a point. In the middle of a row it joins that one, between the parts there. Near the top
+ * or the bottom of a row, and on one that is full, it gets a row of its own. The page stands still meanwhile, so what the
+ * pointer is over is what the person sees.
  */
-export const nearestSpot = (
-  id: string,
-  parts: readonly PlacedPart[],
-  heightOf: (id: string) => number,
-  rows: Rows,
-  at: { readonly x: number; readonly y: number }
-) => {
-  const now = parts.findIndex((part) => part.id === id)
-  const others = parts.toSpliced(now, 1)
-  const far = parts.map((_, spot) => {
-    const box = boxOf(id, others.toSpliced(spot, 0, parts[now]), heightOf, rows)
-    return farFrom(box, at) - (spot === now ? LEAD : 0)
-  })
-  return far.indexOf(Math.min(...far))
+export const targetAt = (
+  id: PartId,
+  rows: readonly Row[],
+  boxOf: (id: PartId) => Box,
+  gaps: { readonly row: number; readonly column: number },
+  { x, y }: Point,
+  most: number
+): { readonly spot: Spot; readonly line?: Box } => {
+  if (rows.length === 0) {
+    return { spot: { row: 0 } }
+  }
+  const boxes = rows.map((row) => around(row.map(boxOf)))
+  const far = boxes.map(({ top, height }) => Math.max(top - y, y - top - height, 0))
+  const row = far.indexOf(Math.min(...far))
+  const { top, height } = boxes[row]
+  const edge = Math.min(EDGE, height * EDGE_PART)
+  const isFull = rows[row].filter((other) => other !== id).length >= most
+  if (isFull || y < top + edge || y > top + height - edge) {
+    const to = y < top + height / 2 ? row : row + 1
+    return { spot: { row: to }, line: lineAcross(boxes, to, gaps.row, around(boxes)) }
+  }
+  const parts = rows[row].map(boxOf)
+  // In a narrow page the parts of a row are below each other.
+  if (parts.length > 1 && parts[0].left === parts[1].left) {
+    const at = parts.filter((part) => part.top + part.height / 2 < y).length
+    return { spot: { row, at }, line: lineAcross(parts, at, gaps.row, boxes[row]) }
+  }
+  const at = parts.filter((part) => part.left + part.width / 2 < x).length
+  const left = gapAt(
+    parts.map((part) => [part.left, part.left + part.width]),
+    at,
+    gaps.column
+  )
+  return { spot: { row, at }, line: { ...{ left, top, height }, width: THICK } }
 }

@@ -4,7 +4,7 @@ import { PointedWords } from '@components/controls'
 import type { RunningSprint } from '@ipc/types/running-sprint'
 import { leftIn } from '@records/pulse'
 import { leftWords } from '@records/tracker'
-import { longDayOf } from './day-words'
+import { longDayOf, shortDayOf } from './day-words'
 import styles from './numbers.module.css'
 
 interface SprintChartProps {
@@ -50,8 +50,8 @@ export const SprintChart: FC<SprintChartProps> = ({ sprint, title, colour, today
         </div>
       </PointedWords>
       <p aria-hidden className={styles.dates}>
-        <span>{longDayOf(days.first)}</span>
-        <span>{longDayOf(days.last)}</span>
+        <span>{shortDayOf(days.first)}</span>
+        <span>{shortDayOf(days.last)}</span>
       </p>
     </section>
   )

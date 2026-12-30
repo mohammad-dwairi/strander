@@ -858,7 +858,7 @@ describe('what a workspace has of its own', () => {
     failures.change_item = 'app.internal'
     await write('Text', 'July: ')
     await goHome()
-    await user.click(await main().findByRole('button', { name: /Studio$/ }))
+    await user.click(await main().findByRole('button', { name: /^Studio/ }))
     await user.click(await screen.findByRole('button', { name: /^In this window/ }))
 
     await main().findByRole('heading', { level: 1, name: 'Studio' })

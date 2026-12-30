@@ -19,5 +19,10 @@ afterEach(() => {
   // Without it, the commands one test mocks would answer the next. A test that runs in Node has no window to clear.
   if (typeof window === 'object') {
     clearMocks()
+    // React Aria keeps what it said to a screen reader in the page for seven seconds. It is labelled by the button of
+    // the test before, which is gone, so that the next test would find an image without a name.
+    for (const said of document.querySelectorAll('[data-live-announcer] > [role="log"]')) {
+      said.replaceChildren()
+    }
   }
 })
