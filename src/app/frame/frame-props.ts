@@ -6,6 +6,9 @@ import type { Writings } from '@records/item'
 import type { Terminals } from '@records/terminal'
 import type { TicketWritings } from '@records/tracker'
 
+/** What a frame can show of what the person asked for outside of its window. The rest stands above every frame. */
+export type ShownInFrame = Exclude<Shown, { is: 'update' }>
+
 /** What is typed in the window, which outlives every view of it. */
 export interface Typed {
   readonly writings: Writings
@@ -25,8 +28,10 @@ export interface FrameProps extends Typed {
   readonly first?: Arrival
   readonly terminals: Terminals
   /** What the person pressed a notification about, until `onShown`. */
-  readonly shown?: Shown
+  readonly shown?: ShownInFrame
   readonly onShown: () => void
+  /** Opens what there is about a newer Strander. */
+  readonly onUpdate: () => void
   /** Goes to another workspace in this window, where the person left it or to what they come for. */
   readonly onWorkspace: (id: string, first?: Arrival) => void
 }

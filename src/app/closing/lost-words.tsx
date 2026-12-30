@@ -7,20 +7,22 @@ import { LostGroup } from './lost-group'
 
 interface LostWordsProps {
   readonly lost: Lost
+  /** What it all ends with. */
+  readonly end?: string
 }
 
 /** From this many of a kind on, they are in a list. */
 const LIST = 3
 
 /** Says what ends with the window: in one sentence when it is one thing, and by its kind under a sentence of the dialog otherwise. */
-export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, comments } }) => {
+export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, comments }, end = 'this window' }) => {
   const kinds = [running, unsaved, comments]
   if (kinds.flat().length === 1) {
     const [{ name, place }] = kinds.flat()
     if (running.length > 0) {
       return (
         <p>
-          <strong>{name}</strong> still runs in the terminal “{place}”, and ends with this window.
+          <strong>{name}</strong> still runs in the terminal{place && ` “${place}”`}, and ends with {end}.
         </p>
       )
     }

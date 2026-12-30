@@ -1,6 +1,7 @@
 export {
   closeTerminal,
   goToTerminal,
+  listRunning,
   openTerminal,
   programsIn,
   readTerminal,

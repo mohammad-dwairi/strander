@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent } from 'react'
 
-import type { Shown } from '@ipc/types/shown'
+import type { ShownInFrame } from '../frame-props'
 import type { FrameModel } from './frame-model'
 
 /** Goes to what the person pressed a notification about, or to what they went to from another window. */
 export const useShown = ({ state, ways }: FrameModel) => {
   const { workspace, isAlone, shown, onShown, onWorkspace, panels, records, terminals } = state
-  const show = useEffectEvent((shown: Shown) => {
+  const show = useEffectEvent((shown: ShownInFrame) => {
     if (shown.is === 'terminal') {
       terminals.goTo(shown.id)
       return onShown()

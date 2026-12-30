@@ -35,7 +35,11 @@ Download the `.dmg` of the newest version from [Releases](https://github.com/moh
 and drag Strander into Applications. It needs a Mac with Apple silicon and macOS 14 or newer.
 
 Apple has not checked the app, so macOS blocks it the first time. Try to open it once, then press **Open Anyway** in
-System Settings, under Privacy & Security. Strander does not update itself: a newer version is installed the same way.
+System Settings, under Privacy & Security.
+
+Strander looks for a newer version at its start and once a day, and marks the gear at the top when there is one. It installs it
+only when you press for that, there or under **Check for Updates…** in the Strander menu. Version 0.6.0 and older ones do not
+have that yet, so install the next one by hand.
 
 ## Build it yourself
 

@@ -4,9 +4,12 @@ import { chooseArrows, useAppearance } from '@components/appearance'
 import { Icon, IconButton, Menu, MenuItem, MenuSection } from '@components/controls'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
+import { useKnownUpdate } from '@records/update'
+import styles from '../title-bar.module.css'
 import { DocumentChoices } from './document-choices'
 import { NotificationChoices } from './notification-choices'
 import { ThemeChoices } from './theme-choices'
+import { updateWords } from './update-words'
 
 export interface SettingsMenuProps {
   readonly workspace: Workspace
@@ -24,6 +27,8 @@ export interface SettingsMenuProps {
   readonly onProjectSettings: () => void
   /** Opens what the person says about AI apps. */
   readonly onAccess: () => void
+  /** Opens what there is about a newer Strander. */
+  readonly onUpdate: () => void
   /** Opens the list of all keys. */
   readonly onKeymap: () => void
 }
@@ -39,15 +44,26 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
   onOpenChange,
   onProjectSettings,
   onAccess,
+  onUpdate,
   onKeymap
 }) => {
   const { hasArrows } = useAppearance()
+  const update = updateWords(useKnownUpdate())
   return (
     <Menu
       label="Settings"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      trigger={<IconButton icon="gear" isLarge label="Settings" keysOf="settings" />}
+      trigger={
+        <span className={styles.way} data-dot={update.isNews || undefined}>
+          <IconButton
+            icon="gear"
+            isLarge
+            label={update.isNews ? 'Settings, an update is there' : 'Settings'}
+            keysOf="settings"
+          />
+        </span>
+      }
     >
       {!project && !workspace.isPersonal && (
         <MenuSection title={`Workspace: ${workspace.name}`}>
@@ -65,6 +81,7 @@ export const SettingsMenu: FC<SettingsMenuProps> = ({
         </MenuSection>
       )}
       <MenuSection title="On this Mac">
+        <MenuItem icon={<Icon name="download" />} name={update.name} onAction={onUpdate} />
         <MenuItem icon={<Icon name="agent" />} name="AI access…" onAction={onAccess} />
         <MenuItem icon={<Icon name="keyboard" />} name="Keyboard shortcuts…" keysOf="keymap" onAction={onKeymap} />
         <MenuItem

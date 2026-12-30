@@ -38,11 +38,11 @@ pub struct WindowNews {
     closings: u32,
     /// Whether there is no other window.
     is_alone: bool,
-    /// What the person pressed a notification about, which this window is to show. It is told once.
+    /// What the person asked for outside of this window, such as by a notification, which this window is to show. It is told once.
     shows: Option<Shown>,
 }
 
-/// What a window is to show, because of a press on a notification or in another window.
+/// What a window is to show, because of a press on a notification, in the menu bar or in another window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "is", rename_all = "lowercase")]
 #[ts(export)]
@@ -54,6 +54,8 @@ pub enum Shown {
     },
     /// The AI apps that wait for the person.
     Agents,
+    /// Whether there is a newer Strander.
+    Update,
     /// Home, or an item that is there.
     Home {
         #[ts(type = "string | null")]

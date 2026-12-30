@@ -64,6 +64,10 @@ fn should_refuse_what_tauri_and_its_plugins_offer_beside_the_grants() {
         "plugin:window-state|restore_state",
         "plugin:window-state|filename",
         "plugin:log|log",
+        "plugin:updater|check",
+        "plugin:updater|download",
+        "plugin:updater|download_and_install",
+        "plugin:updater|install",
     ] {
         let reply = call(&window, command, json!({}));
 

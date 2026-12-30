@@ -38,7 +38,7 @@ pub use content::{
     MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, RecentItem, Scratch, Screens, Shape,
     ShapeNode, Side, TextNode, Width,
 };
-pub use database::{Actor, AppName};
+pub use database::{Actor, AppName, VERSION as DATABASE_VERSION};
 use database::{Hooks, Store};
 pub use error::RecordError;
 pub use home::{

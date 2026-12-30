@@ -20,6 +20,9 @@ export const closeTerminal = (id: string) =>
 export const goToTerminal = (id: string) =>
   call('go_to_terminal', { id }).catch(() => logError('The window of a terminal could not be shown'))
 
+/** The programs that run in the terminals of every window. When no answer comes it fails, so that nobody takes that for none. */
+export const listRunning = () => call('list_running_programs', {})
+
 export interface TerminalWithProgram {
   /** The terminal. */
   readonly id: string

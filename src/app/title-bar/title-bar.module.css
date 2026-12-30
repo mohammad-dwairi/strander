@@ -85,7 +85,7 @@
   flex: none;
 }
 
-.way[data-due]::after {
+.way[data-dot]::after {
   position: absolute;
   top: 5px;
   right: 4px;

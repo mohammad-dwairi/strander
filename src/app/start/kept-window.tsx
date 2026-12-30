@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { ClosingWindow } from '@app/closing'
+import { ClosingWindow, Updating } from '@app/closing'
 import { useKeptOfWindow } from './use-kept-of-window'
 import { Window } from './window'
 import { WindowError } from './window-error'
@@ -10,7 +10,7 @@ import { WindowError } from './window-error'
  * and the person is asked before they close it meanwhile.
  */
 export const KeptWindow: FC = () => {
-  const { onShow, ...kept } = useKeptOfWindow()
+  const { onShow, isUpdating, endUpdating, ...kept } = useKeptOfWindow()
   const { writings, codeFiles, ticketWritings, terminals } = kept
   return (
     <>
@@ -24,6 +24,15 @@ export const KeptWindow: FC = () => {
         terminals={terminals}
         onShow={onShow}
       />
+      {isUpdating && (
+        <Updating
+          writings={writings}
+          codeFiles={codeFiles}
+          ticketWritings={ticketWritings}
+          terminals={terminals}
+          onClose={endUpdating}
+        />
+      )}
     </>
   )
 }

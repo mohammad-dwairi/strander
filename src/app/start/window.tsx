@@ -20,7 +20,15 @@ interface OpenWorkspace {
  * The window: Home, until the person goes to a workspace from there. One that was opened for a workspace has that one alone,
  * and one that comes back at a launch has what was on its screen.
  */
-export const Window: FC<KeptOfWindow> = ({ writings, codeFiles, ticketWritings, terminals, shown, onShown }) => {
+export const Window: FC<KeptOfWindow> = ({
+  writings,
+  codeFiles,
+  ticketWritings,
+  terminals,
+  shown,
+  onShown,
+  onUpdate
+}) => {
   useWatchAgents()
   const workspaces = useWorkspaces()
   const [comesBack] = useState(beginWindow)
@@ -50,6 +58,7 @@ export const Window: FC<KeptOfWindow> = ({ writings, codeFiles, ticketWritings, 
       terminals={terminals}
       shown={shown}
       onShown={onShown}
+      onUpdate={onUpdate}
       onWorkspace={(id, first) => {
         if (id === workspace.id) {
           return

@@ -30,7 +30,7 @@ it('should tell a moment by its time today and by its day before', () => {
 })
 
 it('should have words of its own for every code that a person can act on', () => {
-  const codes = [...source.matchAll(/"((?:workspace|project|item|records)\.[a-z-]+|arguments\.invalid)"/g)]
+  const codes = [...source.matchAll(/"((?:workspace|project|item|records|update)\.[a-z-]+|arguments\.invalid)"/g)]
   const other = errorWords({ kind: 'internal', code: 'other', message: '' })
 
   expect(codes.length).toBeGreaterThan(14)

@@ -1,0 +1,34 @@
+/* A version can have many changes. They scroll, and the buttons stay in sight. */
+.notes {
+  --text-size: 13px;
+  --text-height: 1.55;
+
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line-soft);
+  appearance: none;
+}
+
+.bar::-webkit-progress-bar {
+  background: var(--line-soft);
+}
+
+.bar::-webkit-progress-value {
+  background: var(--accent);
+}

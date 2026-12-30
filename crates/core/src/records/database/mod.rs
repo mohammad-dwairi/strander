@@ -18,7 +18,8 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use crate::records::RecordError;
 pub use changes::{Actor, AppName};
-use opening::{VERSION, open};
+pub use opening::VERSION;
+use opening::open;
 
 /// The database, which the first call opens, for somebody who reads and changes it. The calls of this process run one at a
 /// time, and each blocks on the disk. Clones share the database.

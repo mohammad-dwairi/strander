@@ -14,6 +14,7 @@ import type { ProjectChange } from '@ipc/types/project-change'
 import type { ProjectDeletion } from '@ipc/types/project-deletion'
 import type { ProjectsOfWorkspace } from '@ipc/types/projects-of-workspace'
 import type { Reminder } from '@ipc/types/reminder'
+import type { UpdateState } from '@ipc/types/update-state'
 import type { WindowSought } from '@ipc/types/window-sought'
 import type { Workspace } from '@ipc/types/workspace'
 import type { WorkspaceChange } from '@ipc/types/workspace-change'
@@ -100,6 +101,11 @@ let windowsOf: string[]
 /** The day of a reminder, when there is one. */
 let dueOn: string | undefined
 
+/** What the core knows of a newer Strander, and how often GitHub was asked. */
+let update: UpdateState
+
+let looks: number
+
 beforeEach(() => {
   localStorage.clear()
   workspaces = [personal, acme]
@@ -112,6 +118,8 @@ beforeEach(() => {
   noted = []
   windowsOf = []
   dueOn = undefined
+  update = { current: '0.6.0', found: null, stage: { is: 'waiting' } }
+  looks = 0
   const at = <Kept extends { id: string; revision: number }>(
     list: Kept[],
     kind: string,
@@ -153,6 +161,11 @@ beforeEach(() => {
         return []
       case 'list_reminders':
         return dueOn ? [dueReminder(dueOn)] : []
+      case 'check_update':
+        looks += 1
+        return update
+      case 'read_update':
+        return update
       case 'open_window':
         opened.push(args)
         return null
@@ -897,6 +910,7 @@ describe('a project', () => {
 
     expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
       'Arrange this page…',
+      'Check for updates…',
       'AI access…',
       'Keyboard shortcuts…',
       'Back and forward arrows',
@@ -904,6 +918,34 @@ describe('a project', () => {
       'Code theme',
       'Document defaults'
     ])
+  })
+
+  it('should mark the gear when there is a newer Strander, and show it when that is pressed', async () => {
+    const found = { version: '0.7.0', notes: '* pins', startsEmpty: false }
+    update = { ...update, found }
+    await show()
+    await user.click(await screen.findByRole('button', { name: 'Settings, an update is there' }))
+    await expectAccessible()
+    expect(looks).toBe(0)
+
+    await user.click(screen.getByRole('menuitem', { name: 'Update to Strander 0.7.0…' }))
+
+    expect((await screen.findByRole('dialog')).textContent).toContain('0.7.0')
+    expect(looks).toBe(1)
+  })
+
+  it('should say in the menu how far a newer Strander is', async () => {
+    const found = { version: '0.7.0', notes: '', startsEmpty: false }
+    for (const [stage, gear, name] of [
+      [{ is: 'downloading', percent: 4 }, 'Settings', 'Updating to Strander 0.7.0…'],
+      [{ is: 'installed' }, 'Settings, an update is there', 'Restart for Strander 0.7.0…']
+    ] as const) {
+      update = { ...update, found, stage }
+      await show()
+      await user.click(await screen.findByRole('button', { name: gear }))
+      expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+      cleanup()
+    }
   })
 
   it('should give the app and the code the colours that the person chooses', async () => {

@@ -12,6 +12,7 @@ use crate::notifications::{Drawn, NotificationStanding, Notifications};
 use crate::system::dialogs::{Files, FolderChoice, Wanted};
 use crate::system::open::{Apps, Browser, FileOpener, InstalledApp};
 use crate::system::trash::Trash;
+use crate::updates::Updates;
 
 /// The files that are chosen, and where copies go.
 const FILES: &str = "/tmp/strander-e2e-files";
@@ -42,6 +43,8 @@ pub(crate) fn stand_in<R: Runtime>(
     }));
     app.manage(apps());
     app.manage(Trash::new(set_aside));
+    let current = app.package_info().version.to_string();
+    app.manage(Updates::new(current, || Box::pin(async { Ok(None) })));
     let drawn = Drawn::new(NotificationStanding::Undecided).written_to(NOTIFICATIONS);
     app.manage(Notifications::new(data_folder, drawn));
 }
