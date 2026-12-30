@@ -5,7 +5,7 @@ import type { Activity } from '@ipc/types/activity'
 import type { Project } from '@ipc/types/project'
 import { deletedByUndo, shownOf, titleOf, useActivity, useActivityOfDay, useUndoChange } from '@records/activity'
 import { dayName, dayOf } from '@records/reminder'
-import { errorWords } from '@records/words'
+import { errorTitle, errorWords } from '@records/words'
 import { useWorkspaceName } from '@records/workspace'
 import { AboutDay } from './about-day'
 import styles from './activity-panel.module.css'
@@ -99,7 +99,7 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
                     >
                       {undoing.error && undoing.variables.id === (undoneBy ?? id) && (
                         <div className={styles.failed}>
-                          <Banner>{errorWords(undoing.error)}</Banner>
+                          <Banner title={errorTitle(undoing.error)}>{errorWords(undoing.error)}</Banner>
                         </div>
                       )}
                     </Entry>

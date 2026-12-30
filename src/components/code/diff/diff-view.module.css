@@ -87,6 +87,38 @@
   min-height: 100%;
 }
 
+.view :global(.cm-mergeViewEditors) {
+  position: relative;
+}
+
+/* One over the bars of both sides, which hear the pointer. */
+.view :global(.cm-sharedBar) {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* The two arrows of the icon that expands. */
+.view :global(.cm-sharedBar)::before {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: path('M4 5.6 8 1.6 12 5.6 11.1 6.5 8 3.4 4.9 6.5zM4 10.4 8 14.4 12 10.4 11.1 9.5 8 12.6 4.9 9.5z');
+  content: '';
+}
+
+.view:has(:global(.cm-collapsedLines):hover) :global(.cm-sharedBar) {
+  color: var(--text-default);
+}
+
 .view :global(.cm-merge-revert) {
   width: 26px;
 }

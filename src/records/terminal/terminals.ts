@@ -3,13 +3,12 @@ import { v7 as newId } from 'uuid'
 import { moved } from '@components/controls'
 import { createListeners } from '@components/listeners'
 import { createScreen } from '@components/terminal'
-import type { CommandError } from '@ipc/types/command-error'
 import type { TerminalStart } from '@ipc/types/terminal-start'
 import { watchAdding } from './adding'
 import { connect } from './connect'
 import { freeName } from './free-name'
 import { closeTerminal } from './queries'
-import type { Start, Terminals, TerminalsState } from './terminals-state'
+import type { Start, TerminalFailure, Terminals, TerminalsState } from './terminals-state'
 
 export const createTerminals = (): Terminals => {
   const { subscribe, tell } = createListeners()
@@ -30,7 +29,7 @@ export const createTerminals = (): Terminals => {
   const hasFocus = () => current()?.screen.hasFocus() ?? false
 
   /** Takes one out of the list. Its neighbour takes its place, and the focus when it is to go on in the terminals. */
-  const drop = (id: string, keepsFocus: boolean, error?: CommandError) => {
+  const drop = (id: string, keepsFocus: boolean, failure?: TerminalFailure) => {
     const at = state.list.findIndex((one) => one.id === id)
     if (at < 0) {
       return
@@ -41,14 +40,14 @@ export const createTerminals = (): Terminals => {
     if (keepsFocus && next) {
       next.screen.focus()
     }
-    if (keepsFocus && !next && !error) {
+    if (keepsFocus && !next && !failure) {
       giveBack()
     }
     set({
       list,
       currentId: next?.id,
-      error,
-      isShown: state.isShown && (list.length > 0 || error !== undefined)
+      failure,
+      isShown: state.isShown && (list.length > 0 || failure !== undefined)
     })
     screen.dispose()
   }
@@ -68,7 +67,7 @@ export const createTerminals = (): Terminals => {
           onBytes?.(bytes)
           return screen.write(bytes)
         },
-        onEnd: (error) => drop(id, id === state.currentId && screen.hasFocus(), error),
+        onEnd: (failure) => drop(id, id === state.currentId && screen.hasFocus(), failure),
         isOpen: () => isOpen(id)
       })
     )
@@ -78,7 +77,7 @@ export const createTerminals = (): Terminals => {
       isShown: true,
       list: [...state.list, { id, name, screen }],
       currentId: id,
-      error: undefined
+      failure: undefined
     })
   }
 
@@ -124,7 +123,7 @@ export const createTerminals = (): Terminals => {
       if (hasFocus()) {
         giveBack()
       }
-      set({ isShown: false, error: undefined })
+      set({ isShown: false, failure: undefined })
     },
     hasFocus,
     open,

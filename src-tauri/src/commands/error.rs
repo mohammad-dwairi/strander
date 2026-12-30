@@ -319,6 +319,7 @@ impl From<TerminalError> for CommandError {
         let code = match error {
             TerminalError::NotFound => "terminal.not-found",
             TerminalError::TooMany => "terminal.too-many",
+            TerminalError::FolderMissing => "codebase.folder-missing",
             TerminalError::System(_) => return Self::internal(error),
         };
         Self::user(code, error.to_string())

@@ -98,25 +98,21 @@ async fn should_run_the_shell_in_the_folder_with_a_terminal_and_letters_of_every
 }
 
 #[tokio::test]
-async fn should_start_in_the_folder_it_is_opened_in_while_that_is_there() {
+async fn should_start_in_the_folder_it_is_opened_in_and_in_no_other_when_that_is_gone() {
     let home = tempfile::tempdir().unwrap();
     let codebase = tempfile::tempdir().unwrap();
     let terminals = terminals(home.path());
 
-    for (number, folder, starts_in) in [
-        (1, codebase.path().to_owned(), codebase.path()),
-        (2, codebase.path().join("gone"), home.path()),
-    ] {
-        (terminals
-            .open(id(number), WINDOW, size(200, 24), Some(folder), None)
-            .await)
-            .unwrap();
-        write(&terminals, id(number), "echo \"in=$(pwd -P)=\"\n").await;
-        let starts_in = starts_in.canonicalize().unwrap();
-        let expected = format!("in={}=", starts_in.to_str().unwrap());
-        read_until(&terminals, id(number), &expected).await;
-        terminals.close(id(number));
-    }
+    let open = |number, folder| terminals.open(id(number), WINDOW, size(200, 24), folder, None);
+    open(1, Some(codebase.path().to_owned())).await.unwrap();
+    write(&terminals, id(1), "echo \"in=$(pwd -P)=\"\n").await;
+    let starts_in = codebase.path().canonicalize().unwrap();
+    let expected = format!("in={}=", starts_in.to_str().unwrap());
+    read_until(&terminals, id(1), &expected).await;
+    terminals.close(id(1));
+
+    let gone = open(2, Some(codebase.path().join("gone"))).await;
+    assert!(matches!(gone, Err(TerminalError::FolderMissing)));
 }
 
 #[tokio::test]

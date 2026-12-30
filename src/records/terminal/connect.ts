@@ -1,6 +1,7 @@
 import type { CommandError } from '@ipc/types/command-error'
 import type { TerminalStart } from '@ipc/types/terminal-start'
 import { closeTerminal, openTerminal, readTerminal, resizeTerminal, writeTerminal } from './queries'
+import type { TerminalFailure } from './terminals-state'
 
 /** The most that is sent at once, in UTF-16 code units. In bytes it is under the limit of the core in every language. */
 const PART = 16_000
@@ -16,7 +17,7 @@ export const firstPart = (text: string) => {
 
 interface Listener {
   readonly onBytes: (bytes: Uint8Array) => Promise<void>
-  readonly onEnd: (error?: CommandError) => void
+  readonly onEnd: (failure?: TerminalFailure) => void
   /** Whether the person still has it open. */
   readonly isOpen: () => boolean
 }
@@ -51,7 +52,7 @@ export const connect = (id: string, begin: TerminalStart, { onBytes, onEnd, isOp
         await onBytes(bytes)
       }
     } catch (error) {
-      onEnd(error as CommandError)
+      onEnd({ error: error as CommandError, hasOpened: isRunning })
     } finally {
       isRunning = false
     }

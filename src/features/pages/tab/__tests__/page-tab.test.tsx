@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
+import type { Activity } from '@ipc/types/activity'
 import type { Item } from '@ipc/types/item'
 import { createWritings } from '@records/item/writing/writings'
 import { PageTab } from '../page-tab'
@@ -24,6 +25,17 @@ const itemOf = (title: string, html: string, revision: number): Item => ({
   updatedAt: '2026-12-01T08:00:00Z'
 })
 
+const CHANGED: Activity = {
+  id: 1,
+  app: 'Codex',
+  projectId: null,
+  place: { in: 'item', id: place.id, kind: 'page', title: 'Load times' },
+  did: { do: 'change', parts: ['content'] },
+  undoneBy: null,
+  isKept: false,
+  at: '2026-12-01T09:00:00Z'
+}
+
 const ONE = '<script>one()</script>'
 
 const TWO = '<script>two()</script>'
@@ -35,7 +47,7 @@ it('should never run code that was written after the person pressed Run', async 
     if (command === 'run_page') {
       ran.push(args.revision)
     }
-    return null
+    return command === 'list_activity' ? [CHANGED] : null
   })
   const cache = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
@@ -64,7 +76,9 @@ it('should never run code that was written after the person pressed Run', async 
 
   act(() => void write('Times', TWO, 3))
   await screen.findByRole('button', { name: 'Run' })
-  expect(screen.getByRole('status').textContent).toContain('Stopped: the page changed')
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toMatch(/^Stopped: the page changedCodex, on 1 December/)
+  )
   act(() => void write('Times', ONE, 4))
   await screen.findByRole('button', { name: 'Run' })
   expect(ran).toEqual([1, 2])

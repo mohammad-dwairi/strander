@@ -1,5 +1,5 @@
 import { goToNextChunk, goToPreviousChunk, MergeView } from '@codemirror/merge'
-import { ChangeSet, EditorState } from '@codemirror/state'
+import { ChangeSet, EditorState, Text } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
 import { type Change, changesAt, difference, exactly, rollbackOf } from '../changes'
@@ -13,7 +13,10 @@ import { putWritten } from './line-dragging'
 import { LineNotes } from './line-notes'
 import { type LineWriting, lineWriting, selectedLines, writeToSelection } from './line-writing'
 import { rollbackSign } from './rollback-sign'
+import { sharedBars } from './shared-bars'
 import type { CodeDiff, CodeDiffProps, DiffMenu, DiffRollback } from './types'
+
+const textOf = (text: string) => Text.of(text.split(/\r\n?|\n/))
 
 export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: CodeDiffProps): CodeDiff => {
   let isDisposed = false
@@ -21,6 +24,8 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
   let rollback: DiffRollback | undefined
   let focused: DiffSide = 'after'
   let onMenu: ((menu: DiffMenu) => void) | undefined
+  /** Nothing as long as the two sides are made, which look at each other. */
+  const made: { view?: MergeView } = {}
   const changesNow = () => exactly(view.chunks, view.a.state.doc, view.b.state.doc)
   const rollBack = (wanted: readonly Change[]) => {
     if (!rollback || wanted.length === 0) {
@@ -58,7 +63,7 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
     rollback?.[what]()
     return rollback !== undefined
   }
-  const side = (which: DiffSide, doc: string, label: string) => {
+  const side = (which: DiffSide, doc: string, other: string, label: string) => {
     const code = shownCode(name)
     const changesHere = ({ state: { doc, selection } }: EditorView) =>
       changesAt(changesNow(), which === 'before' ? 'a' : 'b', doc, selection.ranges)
@@ -72,7 +77,8 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
             })
           ]
         : [],
-      lineGrounds,
+      lineGrounds(() => (which === 'before' ? made.view?.b.state.doc : made.view?.a.state.doc) ?? textOf(other)),
+      which === 'after' ? sharedBars : [],
       EditorState.readOnly.of(true),
       EditorState.phrases.of({ '$ unchanged lines': '$ lines that did not change' }),
       codeKeys('diff', {
@@ -101,8 +107,8 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
     ]
     return { doc, extensions, colour: code.colour }
   }
-  const a = side('before', before, labels.before)
-  const b = side('after', now, labels.now)
+  const a = side('before', before, now, labels.before)
+  const b = side('after', now, before, labels.now)
   const view: MergeView = new MergeView({
     a,
     b,
@@ -110,6 +116,7 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
     diffConfig: COMPARING,
     collapseUnchanged: { margin: 4, minSize: 8 }
   })
+  made.view = view
   const notes = new LineNotes(view)
   void a.colour(view.a, () => isDisposed)
   void b.colour(view.b, () => isDisposed)

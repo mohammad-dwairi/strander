@@ -1,8 +1,9 @@
 import { getChunks } from '@codemirror/merge'
-import { type EditorState, type Range, RangeSet, StateField } from '@codemirror/state'
+import { type EditorState, RangeSet, StateField, type Text } from '@codemirror/state'
 import { Decoration, EditorView, gutterLineClass, GutterMarker, gutterWidgetClass } from '@codemirror/view'
 
-import { changeOf } from '../editor'
+import type { LineChange } from '../editor'
+import { changeOfLine } from './line-changes'
 
 class Ground extends GutterMarker {
   constructor(override readonly elementClass: string) {
@@ -18,36 +19,47 @@ const grounds = {
 
 const blank = new Ground('cm-ground-blank')
 
-const groundsOf = (state: EditorState) => {
+/** The text of the other side, now. */
+type Other = () => Text
+
+/** The lines between two places that are not on both sides, with what was done to each. */
+const changedLines = (state: EditorState, other: Other, start = 0, end = state.doc.length) => {
   const { chunks, side } = getChunks(state) ?? { chunks: [] }
-  const found: Range<Ground>[] = []
+  const { doc } = state
+  const found: { at: number; change: LineChange; isWhole: boolean }[] = []
   for (const chunk of chunks) {
     const [from, to] = side === 'a' ? [chunk.fromA, chunk.toA] : [chunk.fromB, chunk.toB]
-    for (let at = from; at < Math.min(to, state.doc.length + 1); at = state.doc.lineAt(at).to + 1) {
-      found.push(grounds[changeOf(chunk)].range(at))
+    const last = Math.min(to - 1, end, doc.length)
+    let at = Math.max(from, start)
+    while (at <= last) {
+      const line = doc.lineAt(at)
+      const docs = side === 'a' ? { a: doc, b: other() } : { a: other(), b: doc }
+      found.push({
+        at: line.from,
+        ...changeOfLine(chunk, side === 'a' ? 'a' : 'b', line.number - doc.lineAt(from).number, docs)
+      })
+      at = line.to + 1
     }
   }
-  return RangeSet.of(found)
+  return found
 }
 
+const groundsOf = (state: EditorState, other: Other) =>
+  RangeSet.of(changedLines(state, other).map(({ at, change }) => grounds[change].range(at)))
+
 /** Says of each line in sight that is not on both sides what was done to it. */
-const changes = EditorView.decorations.of(({ state, viewport }) => {
-  const found: Range<Decoration>[] = []
-  const { chunks, side } = getChunks(state) ?? { chunks: [] }
-  for (const chunk of chunks) {
-    const [from, to] = side === 'a' ? [chunk.fromA, chunk.toA] : [chunk.fromB, chunk.toB]
-    const line = Decoration.line({
-      attributes: { 'data-change': changeOf(chunk) }
-    })
-    const end = Math.min(to, viewport.to + 1, state.doc.length + 1)
-    let at = Math.max(from, viewport.from)
-    while (at < end) {
-      found.push(line.range(at))
-      at = state.doc.lineAt(at).to + 1
-    }
-  }
-  return Decoration.set(found)
-})
+const changes = (other: Other) =>
+  EditorView.decorations.of(({ state, viewport }) =>
+    Decoration.set(
+      changedLines(state, other, viewport.from, viewport.to).map(({ at, change, isWhole }) =>
+        Decoration.line({
+          attributes: { 'data-change': change, ...(isWhole && { 'data-whole': '' }) }
+        }).range(at)
+      )
+    )
+  )
+
+const WORDS = '[data-change=modified]:not([data-whole]) .cm-changedText'
 
 const look = EditorView.theme({
   '.cm-scroller': { cursor: 'text' },
@@ -64,7 +76,7 @@ const look = EditorView.theme({
   '&.cm-merge-a .cm-changedText, &.cm-merge-b .cm-changedText': {
     background: 'none'
   },
-  '&.cm-merge-a [data-change=modified] .cm-changedText, &.cm-merge-b [data-change=modified] .cm-changedText': {
+  [`&.cm-merge-a ${WORDS}, &.cm-merge-b ${WORDS}`]: {
     borderRadius: '2px',
     background: 'var(--diff-words)',
     boxShadow: 'inset 0 0 0 1px var(--diff-words-edge)'
@@ -78,39 +90,27 @@ const look = EditorView.theme({
   '.cm-mergeSpacer, .cm-ground-blank': {
     background: 'repeating-linear-gradient(135deg, var(--diff-blank) 0 5px, var(--code-ground) 5px 10px)'
   },
+  // One bar of `shared-bars.ts` stands over those of both sides.
   '.cm-collapsedLines': {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '8px',
+    boxSizing: 'border-box',
     height: '28px',
-    padding: '0 14px',
-    fontFamily: 'Inter, -apple-system, sans-serif',
-    fontSize: '12px',
-    color: 'var(--text-muted)',
+    padding: '0',
+    overflow: 'hidden',
+    color: 'transparent',
     background: 'var(--bg-raised)',
     cursor: 'default'
   },
-  // The two arrows of the icon that expands.
-  '.cm-collapsedLines::before': {
-    content: '""',
-    width: '16px',
-    height: '16px',
-    background: 'currentColor',
-    clipPath: 'path("M4 5.6 8 1.6 12 5.6 11.1 6.5 8 3.4 4.9 6.5zM4 10.4 8 14.4 12 10.4 11.1 9.5 8 12.6 4.9 9.5z")'
-  },
-  '.cm-collapsedLines:hover': { color: 'var(--text-default)' }
+  '.cm-collapsedLines::before, .cm-collapsedLines::after': { display: 'none' }
 })
 
 /** The look of what differs, whose numbers have the ground of their lines. */
-export const lineGrounds = [
-  changes,
+export const lineGrounds = (other: Other) => [
+  changes(other),
   look,
-
   StateField.define({
-    create: groundsOf,
+    create: (state) => groundsOf(state, other),
     update: (now, { startState, state }) =>
-      getChunks(startState)?.chunks === getChunks(state)?.chunks ? now : groundsOf(state),
+      getChunks(startState)?.chunks === getChunks(state)?.chunks ? now : groundsOf(state, other),
     provide: (field) => gutterLineClass.from(field)
   }),
   gutterWidgetClass.of((view, widget) => (widget.toDOM(view).className === 'cm-mergeSpacer' ? blank : null))

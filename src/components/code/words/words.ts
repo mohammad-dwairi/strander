@@ -2,7 +2,7 @@ import { LanguageDescription } from '@codemirror/language'
 import { highlightTree } from '@lezer/highlight'
 
 import { languages } from '../languages'
-import { colours } from '../look'
+import { colours, functionsIn, namesIn } from '../look'
 
 /** A word of a code that has a colour, by the class that gives it. */
 export interface ColouredWord {
@@ -37,9 +37,16 @@ export const wordsOf = (language: string, code: string): readonly ColouredWord[]
   }
   const words: ColouredWord[] = []
   if (code.length <= MOST) {
-    highlightTree(support.language.parser.parse(code), colours, (from, to, className) =>
-      words.push({ from, to, className })
-    )
+    const tree = support.language.parser.parse(code)
+    const textAt = (from: number, to: number) => code.slice(from, to)
+    const names = new Map(namesIn(tree, textAt, functionsIn(tree, textAt)).map((name) => [name.from, name]))
+    highlightTree(tree, colours, (from, to, className) => {
+      if (!names.has(from)) {
+        words.push({ from, to, className })
+      }
+    })
+    words.push(...names.values())
+    words.sort((one, other) => one.from - other.from)
   }
   return words
 }

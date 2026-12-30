@@ -10,6 +10,12 @@ export interface OpenTerminal {
   readonly screen: Screen
 }
 
+/** Why the last terminal did not open, or broke off. */
+export interface TerminalFailure {
+  readonly error: CommandError
+  readonly hasOpened: boolean
+}
+
 export interface TerminalsState {
   readonly isShown: boolean
   readonly list: readonly OpenTerminal[]
@@ -19,8 +25,7 @@ export interface TerminalsState {
   readonly currentId?: string
   /** The apps that said in a terminal that they have Strander. */
   readonly added: readonly KnownApp[]
-  /** Why the last one did not open, or broke off. */
-  readonly error?: CommandError
+  readonly failure?: TerminalFailure
 }
 
 /**
