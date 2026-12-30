@@ -139,7 +139,7 @@ const tabs = () =>
 describe('the terminals', () => {
   it('should start a shell of the size of the screen, show what it writes, and send what is typed', async () => {
     const { id, view } = await start()
-    expect(called('open_terminal')).toEqual([{ id, columns: 80, rows: 24, codebase: null }])
+    expect(called('open_terminal')).toEqual([{ id, columns: 80, rows: 24, start: { in: 'home' } }])
     expect(terminalHasFocus()).toBe(true)
 
     shells.get(id)!('$ ')

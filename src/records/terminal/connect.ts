@@ -1,5 +1,5 @@
-import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CommandError } from '@ipc/types/command-error'
+import type { TerminalStart } from '@ipc/types/terminal-start'
 import { closeTerminal, openTerminal, readTerminal, resizeTerminal, writeTerminal } from './queries'
 
 /** The most that is sent at once, in UTF-16 code units. In bytes it is under the limit of the core in every language. */
@@ -25,7 +25,7 @@ interface Listener {
  * Joins a screen to a terminal of the core, which starts once the screen knows its size. Commands can overtake each other
  * on their way, so what is typed waits for the answer to what was typed before.
  */
-export const connect = (id: string, codebase: CodebaseOfProject | undefined, { onBytes, onEnd, isOpen }: Listener) => {
+export const connect = (id: string, begin: TerminalStart, { onBytes, onEnd, isOpen }: Listener) => {
   let typed = ''
   let size: readonly [number, number] | undefined
   let hasStarted = false
@@ -36,7 +36,7 @@ export const connect = (id: string, codebase: CodebaseOfProject | undefined, { o
     const [columns, rows] = size!
     size = undefined
     try {
-      await openTerminal(id, columns, rows, codebase)
+      await openTerminal(id, columns, rows, begin)
       // Closed before it was there: nobody would close it later.
       if (!isOpen()) {
         return void closeTerminal(id)

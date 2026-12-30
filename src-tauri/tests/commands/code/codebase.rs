@@ -283,9 +283,10 @@ fn should_open_a_terminal_only_in_a_codebase_that_is_linked() {
     let app = app(data.path());
     let window = open(&app);
     with_project(&window);
-    let args = json!({"id": CODEBASE, "columns": 80, "rows": 24});
+    let start = json!({"in": "codebase", "codebase": codebase()});
+    let args = json!({"id": CODEBASE, "columns": 80, "rows": 24, "start": start});
 
-    let opened = call(&window, "open_terminal", of_codebase(args));
+    let opened = call(&window, "open_terminal", json!({ "args": args }));
 
     assert_eq!(opened.unwrap_err()["code"], "codebase.not-found");
 }

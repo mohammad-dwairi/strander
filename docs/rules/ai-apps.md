@@ -33,6 +33,7 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   cannot check, and says so. When a new Strander lets apps do more than an approval covers, `COVERS` in `access/`, it asks once more and says what is new. It has the actions of `crates/agents` and nothing else: no command, file, terminal, Git, setting or deletion, but to take back what it did itself.
 - Personal is closed to every app until the person opens it to that one. An app without it is told
   nothing of what is in it, neither a name nor that an id is there: not in a list, a search, an overview, Activity or what is on screen. It is told only that there is Personal, and how the person can open it.
+- Strander adds itself to an app only by the command that the person starts or copies, and never writes into the settings of one.
 - The page can allow an app, as it can type into a terminal, so what stands before the terminal stands before this too.
 - What an app writes is text of somebody else like any other. What it says, asks and is told never gets into the log.
 - The helper reaches the Strander that it was built with and no other one, by the identifier of the app.

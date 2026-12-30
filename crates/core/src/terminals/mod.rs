@@ -1,7 +1,8 @@
 //! The terminals of the windows. Each one runs the person's own shell on a terminal device of the system.
 //!
 //! What starts is decided here alone: the shell of the person's account, in their home folder or in that of a codebase
-//! that they linked. Nobody who asks for a terminal can name a program or a variable. What a person types and what a program answers is never logged.
+//! that they linked. Nobody who asks for a terminal can name a program or a variable. One line can be typed into a new one, which is no text of the
+//! page, a record or an AI app: the caller holds it whole. What a person types and what a program answers is never logged.
 
 mod output;
 mod program_name;
@@ -96,8 +97,8 @@ impl Terminals {
         }
     }
 
-    /// Starts the person's shell on a new terminal of a window, in `folder` when there is one. One that has the id already stays as it
-    /// is.
+    /// Starts the person's shell on a new terminal of a window, in `folder` when there is one, and runs `line` in it as if it was typed. A
+    /// terminal that has the id already stays as it is.
     ///
     /// # Errors
     ///
@@ -108,6 +109,7 @@ impl Terminals {
         window: &str,
         size: Size,
         folder: Option<PathBuf>,
+        line: Option<String>,
     ) -> Result<(), TerminalError> {
         let terminals = Arc::clone(self);
         let window = window.to_owned();
@@ -123,7 +125,7 @@ impl Terminals {
             // A codebase can be on a disk that is not connected.
             let folder = folder.filter(|folder| folder.is_dir());
             let starts_in = folder.as_ref().unwrap_or(&terminals.folder);
-            let shell = Shell::start(starts_in, terminals.has_locale, size)?;
+            let shell = Shell::start(starts_in, terminals.has_locale, size, line)?;
             let folder = (folder.as_deref().and_then(Path::file_name))
                 .map(|name| name.to_string_lossy().into_owned());
             let one = Open {

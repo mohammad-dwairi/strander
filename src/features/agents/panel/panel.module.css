@@ -118,6 +118,36 @@
   font-weight: 600;
 }
 
+.step[data-done] .number {
+  box-shadow: inset 0 0 0 1px var(--done);
+  color: var(--done);
+}
+
+.step[data-done] .what {
+  color: var(--text-muted);
+}
+
+.add button {
+  justify-content: center;
+  width: 100%;
+  height: 36px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.link[data-hovered] {
+  text-decoration-color: currentcolor;
+}
+
 .doing {
   display: flex;
   flex: 1;

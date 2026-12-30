@@ -40,11 +40,12 @@ pub(super) struct Shell {
 
 impl Shell {
     /// Starts the shell of the person's account in `folder`, as the one they get in the Mac's own terminal: a login shell,
-    /// which reads the files that set `PATH`.
+    /// which reads the files that set `PATH`. It gets `line` once it writes something, so that the line stands after its prompt.
     pub(super) fn start(
         folder: &Path,
         has_locale: bool,
         size: Size,
+        line: Option<String>,
     ) -> Result<Arc<Self>, TerminalError> {
         let pair = native_pty_system().openpty(measure(size)).map_err(system)?;
         let mut command = CommandBuilder::new_default_prog();
@@ -78,6 +79,7 @@ impl Shell {
         // Threads of their own, because both wait as long as the shell lives.
         let output = Arc::clone(&shell.output);
         let is_gone = Arc::clone(&shell.is_gone);
+        let mut first = line.map(|line| (Arc::clone(&shell), line + "\r"));
         let (all_read, is_all_read) = std::sync::mpsc::channel::<()>();
         thread::spawn(move || {
             let mut bytes = vec![0; 64 * 1024];
@@ -86,6 +88,11 @@ impl Shell {
                 // so one that nobody reads any more would never be gone.
                 if !output.add(&bytes[..count]) && is_gone.load(Ordering::Acquire) {
                     break;
+                }
+                if let Some((shell, line)) = first.take()
+                    && let Err(error) = shell.write(line.as_bytes())
+                {
+                    log::warn!("A shell did not get its first line: {error}");
                 }
             }
             drop(all_read);
