@@ -4,7 +4,7 @@ import { Label, Radio, RadioGroup } from 'react-aria-components'
 import { Button } from '@components/controls'
 import type { Colour } from '@ipc/types/colour'
 import type { Project } from '@ipc/types/project'
-import { Mark, useChangeProject } from '@records/project'
+import { Strand, useChangeProject } from '@records/project'
 import { DeleteProject } from './delete-project'
 import { Form } from './form'
 import styles from './project-settings.module.css'
@@ -51,11 +51,14 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
             orientation="horizontal"
             className={styles.colour}
           >
-            <Label className={styles.label}>Color</Label>
+            <Label className={styles.label}>
+              Color
+              <span aria-hidden>{colours.find(({ id }) => id === colour)!.name}</span>
+            </Label>
             <div className={styles.colours}>
               {colours.map(({ id, name }) => (
                 <Radio key={id} value={id} aria-label={name} className={styles.choice}>
-                  <Mark name={project.details.name} colour={id} size={32} />
+                  <Strand colour={id} />
                 </Radio>
               ))}
             </div>
@@ -64,8 +67,8 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
         apart={
           <div className={styles.danger}>
             <p className={styles.what}>Deletes the project and everything in it. This can’t be undone.</p>
-            <Button isDisabled={change.isPending} onPress={() => setDeleting(true)}>
-              Delete project
+            <Button kind="danger" isDisabled={change.isPending} onPress={() => setDeleting(true)}>
+              Delete project…
             </Button>
           </div>
         }

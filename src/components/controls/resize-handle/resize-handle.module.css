@@ -43,7 +43,10 @@
   transform: translateY(4px);
 }
 
-.handle:hover::after,
-.handle:active::after {
+.handle:hover::after {
   background: var(--line-field);
+}
+
+.handle:active::after {
+  background: var(--accent);
 }

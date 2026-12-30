@@ -23,7 +23,7 @@ export const OpenWorkspace: FC<OpenWorkspaceProps> = ({ workspace, onHere, onNew
     }
   }
   return (
-    <Dialog title={`Open ${workspace.name}`} isWide onClose={onClose}>
+    <Dialog title={`Open ${workspace.name}`} onClose={onClose}>
       <div className={styles.choices} onKeyDownCapture={onKeyDownCapture}>
         <Button autoFocus className={styles.choice} onPress={onHere}>
           <span aria-hidden className={styles.picture}>

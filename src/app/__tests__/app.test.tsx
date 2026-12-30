@@ -937,7 +937,7 @@ describe('a project', () => {
   it('should be deleted once its name is typed, and lead back to Home', async () => {
     await show('Teach consensus')
     await pickSetting('Project settings…')
-    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    await user.click(screen.getByRole('button', { name: 'Delete project…' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Delete “Teach consensus”?' }))
     await expectAccessible()
     await user.keyboard('{Enter}')
@@ -960,7 +960,7 @@ describe('a project', () => {
     await show('Teach consensus')
     await pickSetting('Project settings…')
     await user.type(field('Name'), ' well')
-    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    await user.click(screen.getByRole('button', { name: 'Delete project…' }))
 
     await user.keyboard('{Escape}')
 

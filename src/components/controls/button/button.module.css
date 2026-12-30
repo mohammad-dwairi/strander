@@ -72,11 +72,11 @@
 }
 
 .danger[data-hovered] {
-  --fill: 13%;
+  --fill: 16%;
 }
 
 .danger[data-pressed] {
-  --fill: 16%;
+  --fill: 20%;
 }
 
 /* The answer to what a dialog asks. */

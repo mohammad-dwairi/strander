@@ -17,7 +17,7 @@ const LONG_WITH_OF = 18
 /** How wide the button for the tabs without room is, with two digits. */
 const MORE = 56
 
-const nameOf = ({ title, of }: Tab) => (of ? `${title} · ${of}` : title)
+const nameOf = ({ title, part = '', of }: Tab) => title + part + (of ? ` · ${of}` : '')
 
 export interface TabsProps {
   readonly tabs: readonly Tab[]
@@ -148,7 +148,7 @@ export const Tabs: FC<TabsProps> = ({
         </span>
       )}
       {tabs.map((tab) => {
-        const { id, icon, title, of, change } = tab
+        const { id, icon, title, part, of, change } = tab
         return (
           <span
             key={id}
@@ -159,6 +159,8 @@ export const Tabs: FC<TabsProps> = ({
             data-hidden={isHidden(tab) || undefined}
           >
             <Button
+              // Or it is read with a space before what is always there.
+              aria-label={part && nameOf(tab)}
               aria-current={id === openId ? 'page' : undefined}
               className={styles.name}
               onPress={() => onOpen(id)}
@@ -167,6 +169,7 @@ export const Tabs: FC<TabsProps> = ({
               <span className={styles.title} data-change={change}>
                 {title}
               </span>
+              {part && <span className={styles.part}>{part}</span>}
               {of && <span className={styles.of}> · {of}</span>}
             </Button>
             <Button aria-label={`Close ${nameOf(tab)}`} className={styles.close} onPress={() => onClose([id])}>

@@ -20,7 +20,7 @@ export const Submenu: FC<SubmenuProps> = ({ icon, name, children }) => (
         <Icon name="chevron-right" />
       </span>
     </AriaMenuItem>
-    <Popover className={styles.popover} offset={-4} crossOffset={-5}>
+    <Popover className={styles.popover} offset={9} crossOffset={-3}>
       <AriaMenu aria-label={name} className={styles.menu}>
         {children}
       </AriaMenu>

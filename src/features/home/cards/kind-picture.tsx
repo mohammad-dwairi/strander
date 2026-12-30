@@ -30,7 +30,7 @@ export const KindPicture: FC<KindPictureProps> = ({ kind }) => {
   if (kind === 'tracker') {
     return (
       <span aria-hidden className={styles.picture}>
-        <svg viewBox="0 0 200 100" fill="var(--line-control)">
+        <svg viewBox="0 0 200 100" fill="var(--line-field)" fillOpacity="0.4">
           {[0, 1, 2].map((column) => (
             <g key={column} transform={`translate(${column * 68} 0)`}>
               <rect width="64" height={[22, 30, 18][column]} rx="4" />

@@ -55,7 +55,8 @@ export const SprintForm: FC<SprintDialogProps & { readonly isStart: boolean }> =
       onClose={onClose}
     >
       <TextField
-        label="Goal (optional)"
+        label="Goal"
+        isOptional
         placeholder="What is true once it is over?"
         value={goal}
         onChange={setGoal}

@@ -7,7 +7,14 @@ import styles from './fields.module.css'
 export type TextFieldProps = OwnProps & Omit<AriaTextFieldProps, 'children' | 'className' | 'style'>
 
 /** One line of text. Its form shows a problem once the person submits. */
-export const TextField: FC<LineFieldProps> = ({ label, help, placeholder, isSelectedOnFocus, ...props }) => (
+export const TextField: FC<LineFieldProps> = ({
+  label,
+  isOptional,
+  help,
+  placeholder,
+  isSelectedOnFocus,
+  ...props
+}) => (
   <AriaTextField
     {...props}
     className={styles.field}
@@ -17,6 +24,6 @@ export const TextField: FC<LineFieldProps> = ({ label, help, placeholder, isSele
       }
     }}
   >
-    <Parts label={label} help={help} placeholder={placeholder} />
+    <Parts label={label} isOptional={isOptional} help={help} placeholder={placeholder} />
   </AriaTextField>
 )

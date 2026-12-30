@@ -7,7 +7,9 @@
   position: fixed;
   z-index: -1;
   inset: 0;
-  background: radial-gradient(720px 520px at 150px 0, var(--glow), transparent);
+  background:
+    radial-gradient(900px 300px at 62% -60px, color-mix(in srgb, var(--light) 16%, transparent), transparent),
+    linear-gradient(var(--glow), var(--bg-frame) 190px);
   content: '';
   pointer-events: none;
 }
@@ -20,7 +22,7 @@
   height: 40px;
 
   /* The start leaves room for the window's controls, which the Mac draws over the bar. */
-  padding: 0 5px 0 85px;
+  padding: 0 5px 0 80px;
 }
 
 .top[data-glow='home'] {
@@ -62,6 +64,20 @@
 .arrows {
   display: flex;
   flex: none;
+}
+
+/* They belong together, so they stand closer than the others. */
+.arrows > :last-child {
+  margin-left: -2px;
+}
+
+.arrows + .way {
+  margin: 0 4px 0 9px;
+}
+
+.search {
+  flex: none;
+  margin-right: 6px;
 }
 
 .way {

@@ -21,5 +21,9 @@ export const Unsaved: FC<UnsavedProps> = ({ writings }) => {
   if (failed.length === 0) {
     return null
   }
-  return <span className={styles.unsaved}>Not saved: {failed.map(({ saved }) => saved.title).join(', ')}</span>
+  return (
+    <span data-unsaved className={styles.unsaved}>
+      Not saved: {failed.map(({ saved }) => saved.title).join(', ')}
+    </span>
+  )
 }

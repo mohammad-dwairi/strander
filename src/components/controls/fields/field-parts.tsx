@@ -6,13 +6,17 @@ import type { TextFieldProps } from './text-field'
 
 export interface OwnProps {
   readonly label: string
+  /** Whether it can be left empty, which stands quietly beside its name. */
+  readonly isOptional?: boolean
   readonly help?: string
   readonly placeholder?: string
 }
 
-export const Parts: FC<OwnProps & { readonly rows?: number }> = ({ label, help, placeholder, rows }) => (
+export const Parts: FC<OwnProps & { readonly rows?: number }> = ({ label, isOptional, help, placeholder, rows }) => (
   <>
-    <Label className={styles.label}>{label}</Label>
+    <Label className={styles.label}>
+      {label} {isOptional && <span className={styles.optional}>(optional)</span>}
+    </Label>
     {rows ? (
       <AriaTextArea className={`${styles.input} ${styles.area}`} placeholder={placeholder} rows={rows} />
     ) : (

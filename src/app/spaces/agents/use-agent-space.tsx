@@ -173,7 +173,8 @@ export const useAgentSpace = ({
         change && {
           id,
           icon: <Icon name="diff" />,
-          title: `${titleOf(change.place)}, changes`
+          title: titleOf(change.place),
+          part: ', changes'
         }
       )
     },
@@ -184,6 +185,7 @@ export const useAgentSpace = ({
       return {
         /** Whether a change has the page. */
         isOpen: shown !== undefined,
+        way: shown && [titleOf(shown.place)],
         page: shown && (
           <ChangePage
             key={shown.id}

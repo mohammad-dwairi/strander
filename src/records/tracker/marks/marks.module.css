@@ -104,7 +104,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--line-control);
+  background: color-mix(in srgb, var(--line-field) 32%, transparent);
 }
 
 .progress > span {

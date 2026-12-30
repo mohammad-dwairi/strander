@@ -24,8 +24,8 @@ export const MoreTabs: FC<MoreTabsProps> = ({ tabs, onOpen }) => {
         </Button>
       }
     >
-      {tabs.map(({ id, icon, title, of }) => (
-        <MenuItem key={id} id={id} icon={icon} name={title} detail={of} onAction={() => onOpen(id)} />
+      {tabs.map(({ id, icon, title, part = '', of }) => (
+        <MenuItem key={id} id={id} icon={icon} name={title + part} detail={of} onAction={() => onOpen(id)} />
       ))}
     </Menu>
   )

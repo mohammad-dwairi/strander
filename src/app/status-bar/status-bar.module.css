@@ -35,6 +35,15 @@
   gap: 6px;
 }
 
+/* Smaller than an icon, so its line is stronger to be seen as well. */
 .saved > svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
   color: var(--done);
+}
+
+/* Beside what could not be saved it would say the opposite. */
+.bar:has([data-unsaved]) .saved {
+  display: none;
 }

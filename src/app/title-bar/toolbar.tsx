@@ -70,7 +70,9 @@ export const Toolbar: FC<ToolbarProps> = ({
         </span>
       )}
       <Tray {...tray} />
-      <IconButton icon="find" isLarge label="Search" keysOf="searchAll" onPress={onSearch} />
+      <span className={styles.search}>
+        <IconButton icon="find" isLarge label="Search" keysOf="searchAll" onPress={onSearch} />
+      </span>
       <SettingsMenu
         workspace={workspace}
         onRenameWorkspace={onRenameWorkspace}

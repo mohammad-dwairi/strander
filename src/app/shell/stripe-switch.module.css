@@ -50,8 +50,8 @@
 /* As on the way to Home. */
 .switch[data-news]::after {
   position: absolute;
-  top: 7px;
-  right: 6px;
+  top: 9px;
+  right: 8px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

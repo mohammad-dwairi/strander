@@ -5,48 +5,56 @@
 }
 
 .label {
-  color: var(--text-default);
+  color: var(--text-strong);
   font-weight: 500;
+}
+
+.label > span {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .colours {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
-/* The mark of the project in each colour. A ring is around the chosen one, and another one around the focus. */
+/* The strand of the project in each colour. A ring is around the chosen one, and another one around the focus. */
 .choice {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.choice > span {
+  width: 4px;
+  height: 16px;
 }
 
 .choice[data-hovered] {
-  box-shadow:
-    0 0 0 2px var(--bg-raised),
-    0 0 0 4px var(--line-control);
+  box-shadow: inset 0 0 0 1px var(--line-control);
 }
 
 .choice[data-selected] {
-  box-shadow:
-    0 0 0 2px var(--bg-raised),
-    0 0 0 4px var(--text-strong);
+  box-shadow: 0 0 0 2px var(--text-strong);
 }
 
 .choice[data-focus-visible] {
   outline: 2px solid var(--accent);
-  outline-offset: 5px;
+  outline-offset: 3px;
 }
 
-/* Apart from what is changed often, at the end. */
 .danger {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line-control);
 }
 
 .what {
-  color: var(--text-muted);
+  line-height: 20px;
 }

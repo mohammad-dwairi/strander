@@ -89,7 +89,7 @@ export const Dialog: FC<DialogProps> = ({
             <div className={styles.body}>
               {children}
               {problem && <Banner>{problem}</Banner>}
-              {apart}
+              {apart && <div className={styles.apart}>{apart}</div>}
             </div>
             <footer className={styles.footer}>
               <Buttons>

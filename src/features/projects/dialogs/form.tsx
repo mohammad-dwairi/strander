@@ -36,7 +36,9 @@ export const Form: FC<FormProps> = ({ details, error, more, onSubmit, ...dialog 
         autoFocus
       />
       <TextArea
-        label="Description (optional)"
+        label="Description"
+        isOptional
+        rows={2}
         placeholder="What is this project about?"
         value={description}
         onChange={setDescription}
