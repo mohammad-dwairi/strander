@@ -84,3 +84,9 @@ export const shownAs = (href: string, form: Form) => {
 
 /** Nothing for a text whose links lead nowhere, such as one that somebody else wrote. */
 export const LiveContext = createContext<Live | undefined>(undefined)
+
+/**
+ * Opens an address of the web in the person's browser, for a text that has no other links to follow, such as one of
+ * GitHub. Nothing of Strander can be opened from such a text.
+ */
+export const OpenWebContext = createContext<Live['openWeb']>(undefined)

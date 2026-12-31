@@ -23,6 +23,7 @@ export {
   LiveContext,
   type LiveControls,
   type LivePart,
+  OpenWebContext,
   shownAs,
   type Told,
   type WebForm

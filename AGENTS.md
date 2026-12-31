@@ -119,7 +119,7 @@ The file of each area has them in full. This is what every change has to know.
 - The core reaches the network for three things alone: Git's pull and push, the pull requests that the person turned on, with their images, and the
   releases of Strander on GitHub, at the start, once a day and when the person checks. It installs only what the owner's key signed, for the version that it is called.
 - The person alone, by a press, sends something to GitHub, links a folder, attaches or saves a file, opens another app or the browser, opens a terminal, adds
-  Strander to an AI app there, runs the code of a page, and downloads an update, installs it and restarts. No text, launch or action of an AI app does it, and a link of the web in an item opens the browser only when the person presses it.
+  Strander to an AI app there, runs the code of a page, and downloads an update, installs it and restarts. No text, launch or action of an AI app does it, and a link of the web in an item or a text of GitHub opens the browser only when the person presses it.
 - The processes that can be started are the person's shell, Git in a codebase that they linked, `gh`, and the app for a file that they open. Each is
   started in one place, which decides every argument. Tauri's updater starts what puts an update in place, and Strander again.
 - Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page. Of the

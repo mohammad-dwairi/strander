@@ -17,6 +17,9 @@ import { reload } from './reload'
 /** Where the build of these tests looks for `gh`. This one answers with the files beside it, and reaches nothing. */
 const GH = '/tmp/strander-e2e-gh'
 
+/** Where the build that is tested writes down what it would have opened. */
+const BROWSER = '/tmp/strander-e2e-browser'
+
 const REMOTE = 'https://github.com/acme/shop.git'
 
 const BASE = '4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8'
@@ -145,7 +148,7 @@ const writeAnswers = () => {
           viewerDidAuthor: false,
           createdAt: at,
           state: 'OPEN',
-          body: `Each payment opened a **new** connection, which took 180 ms.\n\n${hostileSamples.map(({ text }) => text).join('\n\n')}`,
+          body: `Each payment opened a **new** connection, which took 180 ms. See [the plan](https://shop.example/plan).\n\n${hostileSamples.map(({ text }) => text).join('\n\n')}`,
           headRefOid: HEAD,
           baseRefOid: BASE,
           reviewDecision: 'REVIEW_REQUIRED',
@@ -284,6 +287,7 @@ describe('Pull requests in the built app', () => {
   before(async () => {
     rmSync(GH, { recursive: true, force: true })
     mkdirSync(GH)
+    rmSync(BROWSER, { force: true })
     writeAnswers()
     startEmpty()
     execFileSync('git', ['config', 'remote.origin.url', REMOTE], {
@@ -346,6 +350,16 @@ describe('Pull requests in the built app', () => {
     )
     expect(found).toBe(0)
     expect(await browser.execute(() => (window as { hostile?: unknown }).hostile)).toBeFalsy()
+  })
+
+  it('should open a link of the web in the browser once the person presses it', async () => {
+    const page = $("article[aria-label='Pull request #128']")
+    await expect(page.$('p*=Each payment')).toHaveText(expect.stringContaining('the plan (shop.example)'))
+    expect(existsSync(BROWSER)).toBe(false)
+
+    await page.$('button=the plan').click()
+
+    await browser.waitUntil(() => existsSync(BROWSER) && readFileSync(BROWSER, 'utf8') === 'https://shop.example/plan')
   })
 
   it('should show the changes of the file that a remark is about', async () => {

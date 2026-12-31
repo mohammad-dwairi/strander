@@ -1,5 +1,6 @@
 export { Address } from './address'
 export { FileLink } from './file-link'
+export { isPressable } from './is-pressable'
 export { linkAlone } from './link-alone'
 export { ownLinksIn } from './own-links'
 export { RecordLink } from './record-link'

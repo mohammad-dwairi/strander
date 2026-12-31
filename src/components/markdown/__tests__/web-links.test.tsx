@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { type Live, LiveContext } from '@components/links'
+import { type Live, LiveContext, OpenWebContext } from '@components/links'
 import { Markdown } from '../markdown'
 
 afterEach(cleanup)
@@ -72,4 +72,41 @@ it('should say no address twice when the words are code or bold', async () => {
 
   await screen.findByText(/A/)
   expect(container.textContent).toBe('A src/a.ts and https://web.invalid/a.')
+})
+
+it('should open nothing but the web in a text of GitHub, and always say the site', async () => {
+  const openWeb = vi.fn()
+  const words = [
+    '[https://bank.invalid](https://web.invalid/a)',
+    '[Run](javascript:alert(1))',
+    '[Sign in](https://bank.invalid@web.invalid)',
+    '[Item](strander://item/01a2cd20-5f5b-7000-8000-000000000001)',
+    '<a href="https://web.invalid/b" onclick="alert(1)">B</a>',
+    '<!-- link: card -->\n[Card](https://web.invalid/c)'
+  ].join('\n\n')
+  const { container } = render(
+    <OpenWebContext value={openWeb}>
+      <Markdown text={words} level={3} from="github" />
+    </OpenWebContext>
+  )
+
+  await screen.findByText(/Run/)
+  expect(screen.getAllByRole('button').map((link) => link.textContent)).toEqual(['https://bank.invalid', 'B', 'Card'])
+  expect(container.textContent).toContain('https://bank.invalid (web.invalid)')
+  await userEvent.click(screen.getByRole('button', { name: 'Card' }))
+  expect(openWeb.mock.calls).toEqual([['https://web.invalid/c']])
+})
+
+it('should have the site pressed when more than words is in a link', async () => {
+  const openWeb = vi.fn()
+  const { container } = render(
+    <OpenWebContext value={openWeb}>
+      <Markdown text="[![Built](https://web.invalid/badge.svg)](https://web.invalid/build)" level={3} from="github" />
+    </OpenWebContext>
+  )
+
+  const link = await screen.findByRole('button', { name: '(web.invalid)' })
+  expect(container.querySelector('button button')).toBeNull()
+  await userEvent.click(link)
+  expect(openWeb.mock.calls).toEqual([['https://web.invalid/build']])
 })
