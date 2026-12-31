@@ -1,7 +1,7 @@
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::sorting::deal_out;
+use super::sorting::natural;
 use super::{Folder, MOST_FOLDERS};
 use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
@@ -124,21 +124,17 @@ impl Store {
             rows.retain(|row| !row.is_scratch);
             let ids = |rows: &[Beside]| rows.iter().map(|row| row.id).collect::<Vec<_>>();
             let before = ids(&rows);
-            // Of two with one name the older one comes first.
-            rows.sort_by_key(|row| row.number);
-            let mut places: Vec<_> = rows.iter().map(|row| row.place).collect();
-            deal_out(
-                (rows.iter().zip(&mut places))
-                    .map(|(row, place)| (row.record_is_item(), row.name.as_str(), place))
-                    .collect(),
-            );
-            for (row, place) in rows.iter_mut().zip(places) {
+            let places: Vec<_> = rows.iter().map(|row| row.place).collect();
+            // The folders come first, and of two with one name the older one.
+            rows.sort_by_cached_key(|row| {
+                let is_item = matches!(row.record, Record::Item);
+                (is_item, natural(&row.name), row.number)
+            });
+            for (row, place) in rows.iter().zip(places) {
                 if row.place != place {
-                    row.place = place;
                     order::place(transaction, row.id, place)?;
                 }
             }
-            rows.sort_by_key(|row| row.place);
             at.begin(transaction, OffsetDateTime::now_utc())?
                 .sorted(id, &before, &ids(&rows))
         })
