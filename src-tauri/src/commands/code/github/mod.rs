@@ -4,8 +4,6 @@
 pub(in crate::commands) mod pull_requests;
 pub(in crate::commands) mod reviews;
 
-use std::io;
-
 use serde::Deserialize;
 use strander_core::code::github::{self, GitHubError, GitHubPlace};
 use strander_core::foundation::values::GitHubRepository;
@@ -15,7 +13,7 @@ use ts_rs::TS;
 
 use crate::commands::arguments::{Checked, NoArguments};
 use crate::commands::code::CodebaseOfProject;
-use crate::commands::error::CommandError;
+use crate::commands::error::{CommandError, taken};
 use crate::system::open::Browser;
 
 /// The repository whose pull requests Strander may read for a codebase.
@@ -112,7 +110,11 @@ pub async fn open_on_github(
 ) -> Result<(), CommandError> {
     let Checked(args) = args;
     let repository = args.codebase.on_github(&records).await?;
-    opened(browser.show(&repository, args.number))
+    taken(
+        browser.show(&repository, args.number),
+        "github.no-browser",
+        "No app opened the page.",
+    )
 }
 
 /// Opens the page where GitHub gives `gh` in the person's browser.
@@ -122,16 +124,9 @@ pub async fn open_gh_page(
     args: Checked<NoArguments>,
 ) -> Result<(), CommandError> {
     let Checked(NoArguments {}) = args;
-    opened(browser.show_gh())
-}
-
-fn opened(is_open: io::Result<bool>) -> Result<(), CommandError> {
-    match is_open {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(CommandError::user(
-            "github.no-browser",
-            "No app opened the page.",
-        )),
-        Err(error) => Err(CommandError::internal(error)),
-    }
+    taken(
+        browser.show_gh(),
+        "github.no-browser",
+        "No app opened the page.",
+    )
 }

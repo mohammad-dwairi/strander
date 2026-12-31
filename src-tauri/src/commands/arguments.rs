@@ -4,9 +4,11 @@
 //! come from `strander_core::foundation::values` or refuse what is out of their limit in another way while the structure is read, so a
 //! command never runs on arguments it would refuse.
 
-use serde::de::Deserialize;
+use serde::Deserialize;
+use strander_core::foundation::values::Id;
 use tauri::Runtime;
 use tauri::ipc::{CommandArg, CommandItem, InvokeBody, InvokeError};
+use ts_rs::TS;
 
 use super::error::CommandError;
 
@@ -33,6 +35,39 @@ impl<'de, T: Deserialize<'de>, R: Runtime> CommandArg<'de, R> for Checked<T> {
 }
 
 /// The arguments of a command that needs none.
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NoArguments {}
+
+/// The place that a command is about: a project, or the workspace itself when `projectId` is null. The field is never left
+/// out, here and in every other structure with it, so that a project that was forgotten is not taken for the workspace.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct OnePlace {
+    #[ts(type = "string")]
+    pub workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[ts(type = "string | null")]
+    pub project_id: Option<Id>,
+}
+
+/// The workspace that a command is about.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct OneWorkspace {
+    #[ts(type = "string")]
+    pub workspace_id: Id,
+}
+
+/// The project that a command is about.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct OneProject {
+    #[ts(type = "string")]
+    pub workspace_id: Id,
+    #[ts(type = "string")]
+    pub project_id: Id,
+}

@@ -3,8 +3,6 @@ use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
 
-use super::secrets::Secrets;
-
 /// What a masked value is replaced with.
 const MASK: &str = "[masked]";
 
@@ -55,19 +53,17 @@ static TOKEN_SHAPES: LazyLock<[(Regex, &str); 4]> = LazyLock::new(|| {
     ]
 });
 
-/// Masks secrets in a text before it is written to the log: registered values, values of fields named as secret, and
-/// common token shapes. It also writes the home folder as `~`. It is a net under the rule that code never logs a
-/// secret or a person's text, not a guarantee: a secret in another encoding or of an unknown shape passes it.
+/// Masks secrets in a text before it is written to the log: values of fields named as secret, and common token
+/// shapes. It also writes the home folder as `~`. It is a net under the rule that code never logs a secret or a person's
+/// text, not a guarantee: a secret in another encoding or of an unknown shape passes it.
 #[derive(Debug, Clone)]
 pub struct Masker {
     home: Option<Regex>,
-    secrets: Secrets,
 }
 
 impl Masker {
-    /// A masker for the person's `home` folder and the values in `secrets`. A home that is the root, or that is not
-    /// Unicode, is left as it is.
-    pub fn new(home: Option<&Path>, secrets: Secrets) -> Self {
+    /// A masker for the person's `home` folder. A home that is the root, or that is not Unicode, is left as it is.
+    pub fn new(home: Option<&Path>) -> Self {
         let home = home
             .and_then(Path::to_str)
             .map(|home| home.trim_end_matches('/'))
@@ -78,14 +74,13 @@ impl Masker {
                 Regex::new(&format!(r"(?i){}{after}", regex::escape(home)))
                     .expect("an escaped path is a valid pattern")
             });
-        Self { home, secrets }
+        Self { home }
     }
 
     /// Returns `text` with every secret masked and the home folder written as `~`.
     pub fn mask(&self, text: &str) -> String {
-        let mut text = self.secrets.mask(text, MASK);
-        text = COOKIE_HEADER
-            .replace_all(&text, format!("${{1}}{MASK}"))
+        let mut text = COOKIE_HEADER
+            .replace_all(text, format!("${{1}}{MASK}"))
             .into_owned();
         text = SECRET_FIELD
             .replace_all(&text, |field: &Captures| {
@@ -114,18 +109,7 @@ mod tests {
     use super::*;
 
     fn masker() -> Masker {
-        Masker::new(Some(Path::new("/Users/someone")), Secrets::default())
-    }
-
-    #[test]
-    fn should_mask_a_registered_value() {
-        let secrets = Secrets::default();
-        let masker = Masker::new(None, secrets.clone());
-        secrets.register("q8Zr-kept-in-memory");
-
-        let masked = masker.mask("the state q8Zr-kept-in-memory did not match");
-
-        assert_eq!(masked, "the state [masked] did not match");
+        Masker::new(Some(Path::new("/Users/someone")))
     }
 
     #[test]
@@ -232,7 +216,7 @@ mod tests {
 
     #[test]
     fn should_leave_paths_alone_when_the_home_is_the_root() {
-        let masker = Masker::new(Some(Path::new("/")), Secrets::default());
+        let masker = Masker::new(Some(Path::new("/")));
 
         assert_eq!(masker.mask("/Users/a"), "/Users/a");
     }

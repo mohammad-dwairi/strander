@@ -9,6 +9,7 @@ use strander_agents::Agents;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
 use super::{Closing, Step};
+use crate::window::focus::is_seen;
 
 /// Has the window hidden once it left full screen because the person closed it.
 ///
@@ -56,16 +57,13 @@ pub(crate) fn close<R: Runtime>(window: &WebviewWindow<R>) {
 pub(crate) fn bring_back<R: Runtime>(app: &AppHandle<R>) {
     let windows = app.webview_windows();
     let closing = app.state::<Closing>();
-    let is_seen = |window: &&WebviewWindow<R>| {
-        window.is_visible().unwrap_or_default() && !window.is_minimized().unwrap_or_default()
-    };
     let closed = windows
         .values()
         .find(|window| closing.is_closed(window.label()));
     let window = match closed {
         Some(window) => window,
         // The Mac brings them to the front by itself.
-        None if windows.values().any(|window| is_seen(&window)) => return,
+        None if windows.values().any(is_seen) => return,
         None => match windows.values().next() {
             Some(window) => window,
             None => return,

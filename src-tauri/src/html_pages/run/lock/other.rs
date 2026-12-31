@@ -4,6 +4,7 @@ use webkit2gtk::WebViewExt;
 use wry::{ProxyConfig, ProxyEndpoint, WebView, WebViewBuilder, WebViewExtUnix};
 
 use crate::html_pages::run::RunError;
+use crate::no_network;
 
 pub(in crate::html_pages::run) struct Lock;
 
@@ -17,14 +18,14 @@ pub(in crate::html_pages::run) fn end(view: &WebView) {
 
 #[expect(clippy::unused_self, reason = "the lock of macOS has rules in it")]
 impl Lock {
-    /// No program of a person can listen on this port, which is the one to discard what comes.
+    /// Leads everything there.
     pub(in crate::html_pages::run) fn on<'b>(
         &self,
         builder: WebViewBuilder<'b>,
     ) -> WebViewBuilder<'b> {
         builder.with_proxy_config(ProxyConfig::Http(ProxyEndpoint {
-            host: "127.0.0.1".to_owned(),
-            port: "9".to_owned(),
+            host: no_network::HOST.to_owned(),
+            port: no_network::PORT.to_owned(),
         }))
     }
 

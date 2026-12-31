@@ -2,12 +2,12 @@ import type { FC } from 'react'
 
 import { Dialog } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { useDeleteFolder } from '@records/folder'
 import { errorWords } from '@records/words'
 
 export interface DeleteFolderProps {
-  readonly place: ItemsOfPlace
+  readonly place: OnePlace
   readonly folder: Folder
   /** The folder it is in, or nothing at the top level. */
   readonly parent?: Folder

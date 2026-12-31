@@ -44,7 +44,8 @@ describe('a copy for others in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     const tracker = { workspaceId, projectId, id: boardId }
     await call('create_tracker', {

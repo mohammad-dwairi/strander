@@ -29,6 +29,15 @@ fn bad_calls(valid: &Map<String, Value>) -> Vec<(String, Value)> {
             with("unknown", &oversized),
         ),
     ];
+    if valid.contains_key("projectId") {
+        // Such a call would be about the workspace itself.
+        let mut args = valid.clone();
+        args.remove("projectId");
+        calls.push((
+            "a project that was forgotten".into(),
+            json!({ "args": args }),
+        ));
+    }
     let ids = (valid.iter()).filter_map(|(field, value)| Some((field, value.as_str()?)));
     for (field, id) in ids.filter(|(_, text)| uuid::Uuid::try_parse(text).is_ok()) {
         let of_version_4 = json!(id.replace("-7", "-4"));

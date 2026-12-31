@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Icon } from '@components/controls'
 import type { Destination } from '@ipc/types/destination'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { type Movable, pathTo, treeOf, type WorkspaceToMoveTo } from '@records/folder'
 import { Mark } from '@records/project'
 import { WorkspaceMark } from '@records/workspace'
@@ -33,7 +33,7 @@ const inOrder = (folders: readonly Folder[]): readonly Folder[] => {
 export const placesIn = (
   { workspace, folders, projects }: WorkspaceToMoveTo,
   what: Movable,
-  from: ItemsOfPlace
+  from: OnePlace
 ): readonly Place[] => {
   const workspaceId = workspace.id
   const within = (

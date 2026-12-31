@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 
+import type { OnePlace } from '@ipc/types/one-place'
 import type { PinnedNote } from '@ipc/types/pinned-note'
-import type { PinnedNotesOfPlace } from '@ipc/types/pinned-notes-of-place'
 import { useChangePinnedNote } from '@records/pinned-note'
 import { Form } from './form'
 
 export interface EditPinnedNoteProps {
-  readonly place: PinnedNotesOfPlace
+  readonly place: OnePlace
   /** The pinned note as it is now: a save is on its revision. */
   readonly note: PinnedNote
   readonly onClose: () => void

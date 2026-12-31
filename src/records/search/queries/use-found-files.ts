@@ -2,16 +2,12 @@ import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 
 import { call } from '@ipc/commands'
 import type { Codebase } from '@ipc/types/codebase'
-import type { CodebasesOfProject } from '@ipc/types/codebases-of-project'
 import type { CommandError } from '@ipc/types/command-error'
+import type { OneProject } from '@ipc/types/one-project'
 import { inCodeTurn } from './cache'
 
 /** The files of several codebases whose names fit to a text, one codebase after another. Nothing is looked for without one. */
-export const useFoundFiles = (
-  { workspaceId, projectId }: CodebasesOfProject,
-  codebases: readonly Codebase[],
-  sought: string
-) =>
+export const useFoundFiles = ({ workspaceId, projectId }: OneProject, codebases: readonly Codebase[], sought: string) =>
   useQuery<readonly { readonly codebase: Codebase; readonly path: string }[], CommandError>({
     queryKey: ['files-to-link', codebases.map(({ id }) => id), sought],
     queryFn: sought

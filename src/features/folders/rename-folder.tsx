@@ -2,13 +2,13 @@ import { type FC, useState } from 'react'
 
 import { Dialog } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { useChangeFolder } from '@records/folder'
 import { errorWords } from '@records/words'
 import { NameField } from './name-field'
 
 export interface RenameFolderProps {
-  readonly place: ItemsOfPlace
+  readonly place: OnePlace
   readonly folder: Folder
   readonly onClose: () => void
 }

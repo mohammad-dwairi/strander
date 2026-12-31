@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 
 import type { Destination } from '@ipc/types/destination'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import type { Workspace } from '@ipc/types/workspace'
 import styles from './move-to.module.css'
 
 interface ConsequencesProps {
-  readonly from: ItemsOfPlace
+  readonly from: OnePlace
   readonly to: Destination
   readonly left?: Workspace
   readonly entered?: Workspace

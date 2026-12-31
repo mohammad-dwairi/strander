@@ -8,17 +8,17 @@ use std::thread;
 use log::{Level, Log, Record};
 use serde_json::{Value, json};
 use strander_core::foundation::config::LogLevel;
-use strander_core::foundation::logging::{Masker, Secrets};
+use strander_core::foundation::logging::Masker;
 use strander_lib::logging::{builder, install};
 use tauri::App;
 use tauri::test::{MockRuntime, mock_builder};
 
 /// A logger as the app makes it, writing to `folder`, with the app it was made for.
-fn logger(folder: &Path, level: LogLevel, secrets: &Secrets) -> (App<MockRuntime>, Box<dyn Log>) {
+fn logger(folder: &Path, level: LogLevel) -> (App<MockRuntime>, Box<dyn Log>) {
     let app = mock_builder()
         .build(strander_lib::context())
         .expect("the app builds");
-    let masker = Masker::new(Some(Path::new("/Users/someone")), secrets.clone());
+    let masker = Masker::new(Some(Path::new("/Users/someone")));
     let (_, _, logger) = builder(folder.to_path_buf(), level, masker)
         .split(app.handle())
         .expect("the log opens");
@@ -52,16 +52,12 @@ fn text(folder: &Path) -> String {
 }
 
 #[test]
-fn should_never_write_a_registered_secret_a_bearer_token_or_a_signed_token() {
+fn should_never_write_a_bearer_token_or_a_signed_token() {
     let folder = tempfile::tempdir().unwrap();
-    let secrets = Secrets::default();
-    let (_app, logger) = logger(folder.path(), LogLevel::Info, &secrets);
-    let secret = "9f8e-per-launch-token-7d6c";
+    let (_app, logger) = logger(folder.path(), LogLevel::Info);
     let bearer = "Zm9vYmFyYmF6cXV4";
     let signed = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJwZXJzb24ifQ.c2lnbmF0dXJlLWJ5dGVz";
-    secrets.register(secret);
 
-    write(&*logger, Level::Info, &format!("listening with {secret}"));
     write(
         &*logger,
         Level::Info,
@@ -75,7 +71,7 @@ fn should_never_write_a_registered_secret_a_bearer_token_or_a_signed_token() {
     write(&*logger, Level::Info, "read /Users/someone/Library/a.json");
 
     let text = text(folder.path());
-    for value in [secret, bearer, signed, "/Users/someone"] {
+    for value in [bearer, signed, "/Users/someone"] {
         assert!(
             !text.contains(value),
             "a value to mask reached the file:\n{text}"
@@ -88,7 +84,6 @@ fn should_never_write_a_registered_secret_a_bearer_token_or_a_signed_token() {
     assert_eq!(
         messages,
         [
-            json!("listening with [masked]"),
             json!("sent Authorization: [masked]"),
             json!("the ID token [masked] expired"),
             json!("read ~/Library/a.json"),
@@ -99,7 +94,7 @@ fn should_never_write_a_registered_secret_a_bearer_token_or_a_signed_token() {
 #[test]
 fn should_keep_five_files_of_at_most_5_mb() {
     let folder = tempfile::tempdir().unwrap();
-    let (_app, logger) = logger(folder.path(), LogLevel::Info, &Secrets::default());
+    let (_app, logger) = logger(folder.path(), LogLevel::Info);
     let message = "x".repeat(1_000_000);
 
     for _ in 0..40 {
@@ -116,7 +111,7 @@ fn should_keep_five_files_of_at_most_5_mb() {
 #[test]
 fn should_write_only_records_at_the_level_and_above() {
     let folder = tempfile::tempdir().unwrap();
-    let (_app, logger) = logger(folder.path(), LogLevel::Warn, &Secrets::default());
+    let (_app, logger) = logger(folder.path(), LogLevel::Warn);
 
     write(&*logger, Level::Info, "an info line");
     write(&*logger, Level::Warn, "a warn line");
@@ -132,7 +127,7 @@ fn should_keep_the_core_to_300_lines_and_300_warnings_a_minute_in_the_app_s_log(
     let app = mock_builder()
         .build(strander_lib::context())
         .expect("the app builds");
-    let masker = Masker::new(Some(Path::new("/Users/someone")), Secrets::default());
+    let masker = Masker::new(Some(Path::new("/Users/someone")));
     install(
         app.handle(),
         folder.path().to_path_buf(),
@@ -166,7 +161,7 @@ fn should_go_on_without_the_log_when_its_folder_cannot_be_made() {
     let app = mock_builder()
         .build(strander_lib::context())
         .expect("the app builds");
-    let masker = Masker::new(None, Secrets::default());
+    let masker = Masker::new(None);
 
     install(app.handle(), folder.clone(), LogLevel::Info, masker);
 

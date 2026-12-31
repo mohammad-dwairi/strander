@@ -3,13 +3,13 @@ import { v7 as newId } from 'uuid'
 
 import { Dialog } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { useCreateFolder } from '@records/folder'
 import { errorWords } from '@records/words'
 import { NameField } from './name-field'
 
 export interface NewFolderProps {
-  readonly place: ItemsOfPlace
+  readonly place: OnePlace
   /** The folder it goes into, or nothing for the top level. */
   readonly parent?: Folder
   readonly onCreated: (folder: Folder) => void

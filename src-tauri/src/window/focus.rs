@@ -19,6 +19,11 @@ pub(crate) fn is_in_front<R: Runtime>(app: &AppHandle<R>) -> bool {
     (app.webview_windows().values()).any(|window| window.is_focused().unwrap_or_default())
 }
 
+/// Whether a window is in sight, and neither closed nor in the Dock.
+pub(super) fn is_seen<R: Runtime>(window: &WebviewWindow<R>) -> bool {
+    window.is_visible().unwrap_or_default() && !window.is_minimized().unwrap_or_default()
+}
+
 /// Brings a window to the front, also when all of them are closed or in the Dock, and has its page show something: the one that
 /// the person is in, or else one that is in sight. The reminders are on Home, so a window that leads there comes first for them.
 pub(crate) fn bring_to<R: Runtime>(app: &AppHandle<R>, shown: Shown) {
@@ -78,9 +83,6 @@ fn best_of<R: Runtime>(
     app: &AppHandle<R>,
     windows: Vec<WebviewWindow<R>>,
 ) -> Option<WebviewWindow<R>> {
-    let is_seen = |window: &WebviewWindow<R>| {
-        window.is_visible().unwrap_or_default() && !window.is_minimized().unwrap_or_default()
-    };
     let in_use = focused(app);
     (windows.iter())
         .find(|window| (in_use.as_ref()).is_some_and(|used| used.label() == window.label()))

@@ -2,7 +2,6 @@ import { invoke } from '@tauri-apps/api/core'
 
 import type { Activity } from './types/activity'
 import type { ActivityDuring } from './types/activity-during'
-import type { ActivityIn } from './types/activity-in'
 import type { AgentAccess } from './types/agent-access'
 import type { AgentApp } from './types/agent-app'
 import type { AgentDecision } from './types/agent-decision'
@@ -32,7 +31,6 @@ import type { CodeFolders } from './types/code-folders'
 import type { CodeSearch } from './types/code-search'
 import type { Codebase } from './types/codebase'
 import type { CodebaseOfProject } from './types/codebase-of-project'
-import type { CodebasesOfProject } from './types/codebases-of-project'
 import type { ColumnName } from './types/column-name'
 import type { CommandError } from './types/command-error'
 import type { CommentChange } from './types/comment-change'
@@ -70,7 +68,6 @@ import type { ItemLink } from './types/item-link'
 import type { ItemMove } from './types/item-move'
 import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
-import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
 import type { LinkedEntryTo } from './types/linked-entry-to'
 import type { LinkedFolder } from './types/linked-folder'
@@ -101,8 +98,11 @@ import type { NoticeChoices } from './types/notice-choices'
 import type { NotificationsState } from './types/notifications-state'
 import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
 import type { OneAttachment } from './types/one-attachment'
+import type { OnePlace } from './types/one-place'
+import type { OneProject } from './types/one-project'
 import type { OneTicket } from './types/one-ticket'
 import type { OneTracker } from './types/one-tracker'
+import type { OneWorkspace } from './types/one-workspace'
 import type { OpenNow } from './types/open-now'
 import type { OpenTerminal } from './types/open-terminal'
 import type { PageLine } from './types/page-line'
@@ -116,12 +116,9 @@ import type { PinChoice } from './types/pin-choice'
 import type { PinnedNote } from './types/pinned-note'
 import type { PinnedNoteChange } from './types/pinned-note-change'
 import type { PinnedNoteDeletion } from './types/pinned-note-deletion'
-import type { PinnedNotesOfPlace } from './types/pinned-notes-of-place'
-import type { PinsOfPlace } from './types/pins-of-place'
 import type { Project } from './types/project'
 import type { ProjectChange } from './types/project-change'
 import type { ProjectDeletion } from './types/project-deletion'
-import type { ProjectsOfWorkspace } from './types/projects-of-workspace'
 import type { Pull } from './types/pull'
 import type { PullRequest } from './types/pull-request'
 import type { PullRequestAccess } from './types/pull-request-access'
@@ -141,7 +138,6 @@ import type { RecordSearch } from './types/record-search'
 import type { Reminder } from './types/reminder'
 import type { ReminderChange } from './types/reminder-change'
 import type { ReminderDeletion } from './types/reminder-deletion'
-import type { RemindersOfWorkspace } from './types/reminders-of-workspace'
 import type { Review } from './types/review'
 import type { ReviewCommentChange } from './types/review-comment-change'
 import type { ReviewCommentDeletion } from './types/review-comment-deletion'
@@ -149,7 +145,6 @@ import type { ReviewSummary } from './types/review-summary'
 import type { ReviewToSend } from './types/review-to-send'
 import type { Rollback } from './types/rollback'
 import type { RunningProgram } from './types/running-program'
-import type { SavedInWorkspace } from './types/saved-in-workspace'
 import type { Sprint } from './types/sprint'
 import type { SprintChange } from './types/sprint-change'
 import type { SprintDeletion } from './types/sprint-deletion'
@@ -167,7 +162,6 @@ import type { Tracker } from './types/tracker'
 import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
-import type { TrackersOfProject } from './types/trackers-of-project'
 import type { UpdateState } from './types/update-state'
 import type { VersionToInstall } from './types/version-to-install'
 import type { WindowNews } from './types/window-news'
@@ -186,7 +180,7 @@ export interface Commands {
   add_review_comment: { args: NewReviewComment; result: Review }
   change_review_comment: { args: ReviewCommentChange; result: Review }
   delete_review_comment: { args: ReviewCommentDeletion; result: Review }
-  list_pins: { args: PinsOfPlace; result: Pin[] }
+  list_pins: { args: OnePlace; result: Pin[] }
   read_review: { args: PullRequestOfCodebase; result: Review }
   link_pull_request: { args: NewPullRequestLink; result: Ticket }
   list_pull_requests_by_number: {
@@ -262,7 +256,7 @@ export interface Commands {
   move_linked_entry: { args: LinkedEntryTo; result: string }
   copy_linked_entry: { args: LinkedEntryTo; result: string }
   link_items: { args: ItemLink; result: null }
-  list_pinned_notes: { args: PinnedNotesOfPlace; result: PinnedNote[] }
+  list_pinned_notes: { args: OnePlace; result: PinnedNote[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
   list_apps: { args: Record<string, never>; result: InstalledApp[] }
   list_branches: { args: CodebaseOfProject; result: Branch[] }
@@ -276,12 +270,12 @@ export interface Commands {
     result: PullRequestFiles
   }
   list_code_folders: { args: CodeFolders; result: CodeFolder[] }
-  list_codebases: { args: CodebasesOfProject; result: Codebase[] }
-  list_folders: { args: ItemsOfPlace; result: Folder[] }
-  list_items: { args: ItemsOfPlace; result: ItemSummary[] }
-  list_projects: { args: ProjectsOfWorkspace; result: Project[] }
+  list_codebases: { args: OneProject; result: Codebase[] }
+  list_folders: { args: OnePlace; result: Folder[] }
+  list_items: { args: OnePlace; result: ItemSummary[] }
+  list_projects: { args: OneWorkspace; result: Project[] }
   list_recent_items: { args: RecentItems; result: RecentItem[] }
-  list_reminders: { args: RemindersOfWorkspace; result: Reminder[] }
+  list_reminders: { args: OneWorkspace; result: Reminder[] }
   /** In the terminals of every window. */
   list_running_programs: { args: Record<string, never>; result: RunningProgram[] }
   list_workspaces: { args: Record<string, never>; result: Workspace[] }
@@ -331,7 +325,7 @@ export interface Commands {
   /** Nothing when the file still is as the page has it. */
   read_code_file: { args: CodeFileRead; result: CodeFile | null }
   read_item: { args: ItemOfPlace; result: Item }
-  read_last_saved: { args: SavedInWorkspace; result: LastSaved }
+  read_last_saved: { args: OneWorkspace; result: LastSaved }
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] }
   resize_terminal: { args: TerminalSize; result: null }
@@ -360,7 +354,7 @@ export interface Commands {
   finish_sprint: { args: SprintEnd; result: Sprint }
   link_ticket: { args: TicketLink; result: Ticket }
   list_linked_tickets: { args: TicketsOfItem; result: LinkedTicket[] }
-  list_trackers: { args: TrackersOfProject; result: TrackerSummary[] }
+  list_trackers: { args: OneProject; result: TrackerSummary[] }
   read_board: { args: OneTracker; result: Board }
   read_ticket: { args: OneTicket; result: Ticket }
   rename_column: { args: ColumnName; result: Tracker }
@@ -371,7 +365,7 @@ export interface Commands {
   allow_personal: { args: AgentInPersonal; result: AgentsState }
   forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
-  list_activity: { args: ActivityIn; result: Activity[] }
+  list_activity: { args: OnePlace; result: Activity[] }
   list_activity_during: { args: ActivityDuring; result: Activity[] }
   read_pulse: { args: PulseOf; result: Pulse }
   note_open: { args: OpenNow; result: null }
@@ -410,36 +404,39 @@ export interface Commands {
 
 export type CommandName = keyof Commands
 
-/** The names in `Commands`, which a test compares with the core's own list. */
-export const commandNames = Object.keys({
+/**
+ * Whether the other windows have records to read again after a command. Code and Git they look at by themselves. A test compares
+ * the names with the core's own list.
+ */
+export const changesRecords: Record<CommandName, boolean> = {
   add_review_comment: true,
   change_review_comment: true,
   delete_review_comment: true,
-  list_pins: true,
-  read_review: true,
+  list_pins: false,
+  read_review: false,
   link_pull_request: true,
-  list_pull_requests_by_number: true,
-  list_tickets_of_pull_request: true,
+  list_pull_requests_by_number: false,
+  list_tickets_of_pull_request: false,
   set_pin: true,
   unlink_pull_request: true,
-  start_pull_request: true,
-  create_pull_request: true,
-  send_answer: true,
+  start_pull_request: false,
+  create_pull_request: false,
+  send_answer: false,
   send_review: true,
   write_review_summary: true,
   allow_pull_requests: true,
   allow_worktrees: true,
-  find_pull_requests: true,
-  find_records: true,
-  list_pull_requests: true,
-  list_pull_request_files: true,
-  open_code_file: true,
-  open_gh_page: true,
-  open_web_page: true,
-  open_on_github: true,
-  read_pull_request: true,
-  read_pull_request_file: true,
-  read_pull_request_image: true,
+  find_pull_requests: false,
+  find_records: false,
+  list_pull_requests: false,
+  list_pull_request_files: false,
+  open_code_file: false,
+  open_gh_page: false,
+  open_web_page: false,
+  open_on_github: false,
+  read_pull_request: false,
+  read_pull_request_file: false,
+  read_pull_request_image: false,
   attach_files: true,
   change_pinned_note: true,
   change_folder: true,
@@ -447,10 +444,10 @@ export const commandNames = Object.keys({
   change_project: true,
   change_reminder: true,
   change_workspace: true,
-  close_terminal: true,
-  commit_files: true,
+  close_terminal: false,
+  commit_files: false,
   create_pinned_note: true,
-  create_branch: true,
+  create_branch: false,
   create_folder: true,
   create_item: true,
   create_project: true,
@@ -462,74 +459,74 @@ export const commandNames = Object.keys({
   delete_item: true,
   delete_project: true,
   delete_reminder: true,
-  fetch_commits: true,
-  check_code_files: true,
-  create_code_entry: true,
-  rename_code_entry: true,
-  delete_code_entry: true,
-  find_code_files: true,
-  find_code_lines: true,
-  go_to_terminal: true,
+  fetch_commits: false,
+  check_code_files: false,
+  create_code_entry: false,
+  rename_code_entry: false,
+  delete_code_entry: false,
+  find_code_files: false,
+  find_code_lines: false,
+  go_to_terminal: false,
   import_page: true,
   link_codebase: true,
   link_folder: true,
   link_chosen_folder: true,
   link_chosen_codebase: true,
-  list_linked_folders: true,
+  list_linked_folders: false,
   unlink_folder: true,
-  move_linked_entry: true,
-  copy_linked_entry: true,
+  move_linked_entry: false,
+  copy_linked_entry: false,
   link_items: true,
-  list_pinned_notes: true,
-  list_apps: true,
-  list_branches: true,
-  list_commits: true,
-  list_worktrees: true,
-  list_code_folders: true,
-  list_codebases: true,
-  list_folders: true,
-  list_items: true,
-  list_projects: true,
-  list_recent_items: true,
-  list_reminders: true,
-  list_running_programs: true,
-  list_workspaces: true,
-  look_up_record: true,
+  list_pinned_notes: false,
+  list_apps: false,
+  list_branches: false,
+  list_commits: false,
+  list_worktrees: false,
+  list_code_folders: false,
+  list_codebases: false,
+  list_folders: false,
+  list_items: false,
+  list_projects: false,
+  list_recent_items: false,
+  list_reminders: false,
+  list_running_programs: false,
+  list_workspaces: false,
+  look_up_record: false,
   move_folder: true,
   move_elsewhere: true,
   move_item: true,
-  open_attachment: true,
-  open_extension: true,
-  open_terminal: true,
-  pull_commits: true,
-  push_commits: true,
-  read_code_file: true,
-  read_blame: true,
-  read_commit: true,
-  read_worktree: true,
-  read_worktree_file: true,
-  read_commit_file: true,
-  read_committed_file: true,
-  read_git_state: true,
-  read_item: true,
-  read_last_saved: true,
-  rollback_files: true,
-  run_page: true,
-  place_page: true,
-  stop_page: true,
-  print_copy: true,
-  save_attachment: true,
-  save_copy: true,
-  save_extension: true,
+  open_attachment: false,
+  open_extension: false,
+  open_terminal: false,
+  pull_commits: false,
+  push_commits: false,
+  read_code_file: false,
+  read_blame: false,
+  read_commit: false,
+  read_worktree: false,
+  read_worktree_file: false,
+  read_commit_file: false,
+  read_committed_file: false,
+  read_git_state: false,
+  read_item: false,
+  read_last_saved: false,
+  rollback_files: false,
+  run_page: false,
+  place_page: false,
+  stop_page: false,
+  print_copy: false,
+  save_attachment: false,
+  save_copy: false,
+  save_extension: false,
   sort_folder: true,
-  read_terminal: true,
-  resize_terminal: true,
-  switch_branch: true,
+  read_terminal: false,
+  resize_terminal: false,
+  switch_branch: false,
   unlink_codebase: true,
   unlink_items: true,
-  write_code_file: true,
-  write_log: true,
-  write_terminal: true,
+  write_code_file: false,
+  write_log: false,
+  write_terminal: false,
   add_comment: true,
   add_criterion: true,
   arrange_ticket: true,
@@ -548,10 +545,10 @@ export const commandNames = Object.keys({
   delete_tracker: true,
   finish_sprint: true,
   link_ticket: true,
-  list_linked_tickets: true,
-  list_trackers: true,
-  read_board: true,
-  read_ticket: true,
+  list_linked_tickets: false,
+  list_trackers: false,
+  read_board: false,
+  read_ticket: false,
   rename_column: true,
   start_sprint: true,
   answer_agent: true,
@@ -559,33 +556,27 @@ export const commandNames = Object.keys({
   dismiss_agent: true,
   allow_personal: true,
   forget_agent: true,
-  list_activity: true,
-  list_activity_during: true,
-  read_pulse: true,
-  note_open: true,
-  read_change: true,
+  list_activity: false,
+  list_activity_during: false,
+  read_pulse: false,
+  note_open: false,
+  read_change: false,
   turn_agent_access: true,
   undo_change: true,
-  watch_agents: true,
-  end_window: true,
-  note_window: true,
-  find_window: true,
-  open_window: true,
-  tell_windows: true,
-  check_update: true,
-  read_update: true,
-  install_update: true,
-  restart_app: true,
-  read_notifications: true,
+  watch_agents: false,
+  end_window: false,
+  note_window: false,
+  find_window: false,
+  open_window: false,
+  tell_windows: false,
+  check_update: false,
+  read_update: false,
+  install_update: false,
+  restart_app: false,
+  read_notifications: false,
   choose_notifications: true,
-  watch_window: true
-} satisfies Record<CommandName, true>)
-
-/** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
-const quiet =
-  /^(check|end|fetch|find|install|is|list|look|note|open|place|print|read|resize|restart|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$|_linked_entry$/
-
-export const changesNothing = (name: CommandName) => quiet.test(name)
+  watch_window: false
+}
 
 let hasOthers = false
 
@@ -604,7 +595,7 @@ export const call = async <Name extends CommandName>(
 ): Promise<Commands[Name]['result']> => {
   try {
     const result = await invoke<Commands[Name]['result']>(name, { args })
-    if (hasOthers && !changesNothing(name)) {
+    if (hasOthers && changesRecords[name]) {
       invoke('tell_windows', { args: {} }).catch(() => logError('The other windows could not be told of a change'))
     }
     return result

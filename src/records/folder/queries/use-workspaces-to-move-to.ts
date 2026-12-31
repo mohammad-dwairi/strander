@@ -2,12 +2,12 @@ import { queryOptions, useQueries } from '@tanstack/react-query'
 
 import { call } from '@ipc/commands'
 import type { CommandError } from '@ipc/types/command-error'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { projectsOf } from '@records/project'
 import { useWorkspaces } from '@records/workspace'
 import { listKey, type WorkspaceToMoveTo } from './cache'
 
-const foldersOf = (place: ItemsOfPlace) =>
+const foldersOf = (place: OnePlace) =>
   queryOptions({
     queryKey: listKey(place),
     queryFn: () => call('list_folders', { ...place })

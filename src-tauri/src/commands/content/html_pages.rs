@@ -75,6 +75,7 @@ pub async fn run_page<R: Runtime>(
     args: Checked<PageToRun>,
 ) -> Result<(), CommandError> {
     let Checked(asked) = args;
+    let turn = run::Turn::next(window.label());
     let at = PageAt {
         workspace: asked.workspace_id,
         project: asked.project_id,
@@ -89,7 +90,7 @@ pub async fn run_page<R: Runtime>(
         project: asked.project.as_ref().map(Line::as_str),
     };
     let file = html_pages::running(&page.html, look);
-    run::start(&window, file, asked.place.into())
+    run::start(&window, turn, file, asked.place.into())
         .await
         .map_err(CommandError::internal)
 }

@@ -7,7 +7,7 @@ use tauri::State;
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OnePlace};
 use crate::commands::error::CommandError;
 
 /// How much of what was done is listed.
@@ -36,18 +36,6 @@ pub struct ActivityDuring {
     during: During,
 }
 
-/// The workspace, or one project of it, whose activity is read.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct ActivityIn {
-    #[ts(type = "string")]
-    workspace_id: Id,
-    #[serde(deserialize_with = "Option::deserialize")]
-    #[ts(type = "string | null")]
-    project_id: Option<Id>,
-}
-
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -61,7 +49,7 @@ pub struct ChangeRef {
 #[tauri::command]
 pub async fn list_activity(
     records: State<'_, Records>,
-    args: Checked<ActivityIn>,
+    args: Checked<OnePlace>,
 ) -> Result<Vec<Activity>, CommandError> {
     let Checked(args) = args;
     Ok(records

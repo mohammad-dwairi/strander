@@ -1,5 +1,6 @@
 //! What draws the notifications: the system, or whatever stands for it.
 
+#[cfg(any(test, feature = "e2e"))]
 mod drawn;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -11,6 +12,7 @@ use std::pin::Pin;
 use serde::Serialize;
 use ts_rs::TS;
 
+#[cfg(any(test, feature = "e2e"))]
 pub use drawn::Drawn;
 #[cfg(target_os = "macos")]
 pub(super) use macos::Mac;

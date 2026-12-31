@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use rmcp::ServiceExt;
 use rmcp::transport::stdio;
-use strander_core::foundation::config::Config;
+use strander_core::foundation::config::Environment;
 
 pub use server::Server;
 
@@ -21,14 +21,14 @@ pub use server::Server;
 /// # Errors
 ///
 /// Fails when the environment is not one of Strander, and when the app does not speak the protocol.
-pub fn run(configuration: &str, identifier: &str) -> Result<(), Error> {
-    let config = Config::load(configuration).map_err(Error::other)?;
+pub fn run(identifier: &str) -> Result<(), Error> {
+    let environment = Environment::read().map_err(Error::other)?;
     let folder = dirs::data_dir().ok_or_else(|| Error::other("There is no home folder."))?;
-    let folder = config.data_folder(&folder.join(identifier));
+    let folder = environment.data_folder(&folder.join(identifier));
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
-    let works_in = (config.environment.agent_folder).or_else(|| std::env::current_dir().ok());
+    let works_in = (environment.agent_folder).or_else(|| std::env::current_dir().ok());
     runtime.block_on(serve(&folder, works_in))
 }
 

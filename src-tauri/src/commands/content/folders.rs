@@ -6,8 +6,7 @@ use strander_core::records::{Destination, Folder, Records};
 use tauri::State;
 use ts_rs::TS;
 
-use super::items::ItemsOfPlace;
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OnePlace};
 use crate::commands::error::CommandError;
 
 /// A folder to create, at the top level when `parentId` is null. The page makes the id and keeps it for "Try again", so one
@@ -117,7 +116,7 @@ pub struct FolderDeletion {
 #[tauri::command]
 pub async fn list_folders(
     records: State<'_, Records>,
-    args: Checked<ItemsOfPlace>,
+    args: Checked<OnePlace>,
 ) -> Result<Vec<Folder>, CommandError> {
     let Checked(args) = args;
     Ok(records

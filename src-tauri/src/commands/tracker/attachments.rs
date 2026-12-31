@@ -11,7 +11,7 @@ use tauri::State;
 use ts_rs::TS;
 
 use crate::commands::arguments::Checked;
-use crate::commands::error::CommandError;
+use crate::commands::error::{CommandError, taken};
 use crate::system::dialogs::{Files, Wanted};
 use crate::system::open::FileOpener;
 
@@ -101,14 +101,11 @@ pub async fn open_attachment(
     let file = records
         .lend_attachment(args.tracker, args.ticket_id, args.id)
         .await?;
-    match app.open(file).await {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(CommandError::user(
-            "attachment.no-app",
-            "No app opened the file.",
-        )),
-        Err(error) => Err(CommandError::internal(error)),
-    }
+    taken(
+        app.open(file).await,
+        "attachment.no-app",
+        "No app opened the file.",
+    )
 }
 
 /// Lets the person choose where a copy of an attached file goes, and says whether they did.

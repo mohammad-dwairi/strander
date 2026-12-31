@@ -43,12 +43,11 @@ mod tests {
     use serde_json::{Value, json};
     use time::macros::datetime;
 
-    use super::super::Secrets;
     use super::*;
 
     #[test]
     fn should_write_one_line_of_json_with_the_message_masked() {
-        let masker = Masker::new(None, Secrets::default());
+        let masker = Masker::new(None);
 
         let line = line_at(
             &masker,

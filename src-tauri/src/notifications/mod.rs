@@ -21,7 +21,9 @@ use tokio::sync::Notify;
 
 use crate::window::Windows;
 
-pub use center::{Center, Drawn, Notification, NotificationStanding};
+#[cfg(any(test, feature = "e2e"))]
+pub use center::Drawn;
+pub use center::{Center, Notification, NotificationStanding};
 pub use press::pressed;
 pub use settings::NotificationsState;
 

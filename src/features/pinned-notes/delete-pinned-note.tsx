@@ -1,13 +1,13 @@
 import type { FC } from 'react'
 
 import { Dialog } from '@components/controls'
+import type { OnePlace } from '@ipc/types/one-place'
 import type { PinnedNote } from '@ipc/types/pinned-note'
-import type { PinnedNotesOfPlace } from '@ipc/types/pinned-notes-of-place'
 import { useDeletePinnedNote } from '@records/pinned-note'
 import { errorWords } from '@records/words'
 
 interface DeletePinnedNoteProps {
-  readonly place: PinnedNotesOfPlace
+  readonly place: OnePlace
   readonly note: PinnedNote
   readonly onClose: () => void
 }

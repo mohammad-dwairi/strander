@@ -1,14 +1,13 @@
 use strander_lib::commands::error::CommandError;
 
-use crate::support::{HOME, SECRETS, log_folder, logged};
+use crate::support::{HOME, log_folder, logged};
 
 #[test]
 fn should_log_the_cause_of_an_internal_error_masked_under_its_id() {
     log_folder();
-    SECRETS.register("s3cr3t-of-a-service");
 
     let error = CommandError::internal(format!(
-        "refresh with s3cr3t-of-a-service failed in {HOME}/Strander"
+        "refresh with password=hunter2 failed in {HOME}/Strander"
     ));
 
     let page = serde_json::to_value(&error).unwrap();
@@ -20,6 +19,6 @@ fn should_log_the_cause_of_an_internal_error_masked_under_its_id() {
     assert_eq!(line["level"], "ERROR");
     assert_eq!(
         line["message"],
-        format!("Internal error {id}: refresh with [masked] failed in ~/Strander")
+        format!("Internal error {id}: refresh with password=[masked] failed in ~/Strander")
     );
 }

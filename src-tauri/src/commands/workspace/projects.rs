@@ -6,17 +6,8 @@ use strander_core::records::{Colour, Project, ProjectDetails, Records};
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OneWorkspace};
 use crate::commands::error::CommandError;
-
-/// The workspace whose projects are read.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct ProjectsOfWorkspace {
-    #[ts(type = "string")]
-    workspace_id: Id,
-}
 
 /// A project to create. The page makes the id and keeps it for "Try again", so one intent makes one project.
 #[derive(Debug, Deserialize, TS)]
@@ -28,9 +19,7 @@ pub struct NewProject {
     #[ts(type = "string")]
     id: Id,
     details: ProjectDetails,
-    /// Without one it has the first.
-    #[ts(optional)]
-    colour: Option<Colour>,
+    colour: Colour,
 }
 
 /// New details and the colour for a project, and the revision they were chosen on.
@@ -63,9 +52,9 @@ pub struct ProjectDeletion {
 #[tauri::command]
 pub async fn list_projects(
     records: State<'_, Records>,
-    args: Checked<ProjectsOfWorkspace>,
+    args: Checked<OneWorkspace>,
 ) -> Result<Vec<Project>, CommandError> {
-    let Checked(ProjectsOfWorkspace { workspace_id }) = args;
+    let Checked(OneWorkspace { workspace_id }) = args;
     Ok(records.list_projects(workspace_id).await?)
 }
 
@@ -81,7 +70,6 @@ pub async fn create_project(
         details,
         colour,
     }) = args;
-    let colour = colour.unwrap_or(Colour::FIRST);
     Ok(records
         .create_project(workspace_id, id, details, colour)
         .await?)
