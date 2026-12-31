@@ -19,9 +19,7 @@ pub struct NewProject {
     #[ts(type = "string")]
     id: Id,
     details: ProjectDetails,
-    /// Without one it has the first.
-    #[ts(optional)]
-    colour: Option<Colour>,
+    colour: Colour,
 }
 
 /// New details and the colour for a project, and the revision they were chosen on.
@@ -72,7 +70,6 @@ pub async fn create_project(
         details,
         colour,
     }) = args;
-    let colour = colour.unwrap_or(Colour::FIRST);
     Ok(records
         .create_project(workspace_id, id, details, colour)
         .await?)

@@ -277,7 +277,7 @@ describe('Pull requests in the built app', () => {
     await call('create_workspace', { id, name })
     const projectId = newId()
     const details = { name: 'Checkout', description: '' }
-    await call('create_project', { workspaceId: id, id: projectId, details })
+    await call('create_project', { workspaceId: id, id: projectId, details, colour: 'blue' })
     const tracker = { workspaceId: id, projectId, id: newId() }
     await call('create_tracker', {
       tracker,

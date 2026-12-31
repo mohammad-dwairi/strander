@@ -14,7 +14,8 @@ pub fn with_project(window: &WebviewWindow<MockRuntime>) {
     let workspace = json!({"id": WORKSPACE, "name": "Acme"});
     call(window, "create_workspace", json!({ "args": workspace })).unwrap();
     let details = json!({"name": "Checkout", "description": ""});
-    let project = json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": details});
+    let project =
+        json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": details, "colour": "blue"});
     call(window, "create_project", json!({ "args": project })).unwrap();
 }
 

@@ -44,7 +44,8 @@ describe('projects that are open in the built app', () => {
       await call('create_project', {
         workspaceId,
         id: newId(),
-        details: { name, description: '' }
+        details: { name, description: '' },
+        colour: 'blue'
       })
     }
     await reload()

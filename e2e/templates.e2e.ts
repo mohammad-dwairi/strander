@@ -28,7 +28,7 @@ describe('a document that starts from a template in the built app', () => {
   before(async () => {
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', { workspaceId, id: projectId, details: { name, description: '' } })
+    await call('create_project', { workspaceId, id: projectId, details: { name, description: '' }, colour: 'blue' })
     await call('create_item', {
       workspaceId,
       projectId,

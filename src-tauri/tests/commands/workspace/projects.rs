@@ -24,7 +24,7 @@ fn should_create_change_list_and_delete_a_project() {
     call("create_workspace", workspace).unwrap();
     let created = call(
         "create_project",
-        json!({"workspaceId": WORKSPACE, "id": ID, "details": details("Before")}),
+        json!({"workspaceId": WORKSPACE, "id": ID, "details": details("Before"), "colour": "blue"}),
     )
     .unwrap();
     assert_eq!(created["id"], ID);
@@ -88,7 +88,7 @@ fn should_refuse_details_that_break_a_rule_and_create_nothing() {
         with("/description", json!(null)),
         json!({"name": "Checkout speed", "description": "", "goal": "Another field"}),
     ] {
-        let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details} });
+        let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details, "colour": "blue"} });
 
         let error = call(&window, "create_project", args).unwrap_err();
 

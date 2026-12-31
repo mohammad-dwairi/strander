@@ -32,7 +32,8 @@ describe('the search over everything in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name, description: '' }
+      details: { name, description: '' },
+      colour: 'blue'
     })
     await call('create_item', {
       workspaceId,

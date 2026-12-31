@@ -205,7 +205,7 @@ beforeEach(() => {
       case 'create_project': {
         const project: Project = {
           ...checkout,
-          ...(args as Required<NewProject>)
+          ...(args as NewProject)
         }
         created.push(args)
         kept = [...kept, project]

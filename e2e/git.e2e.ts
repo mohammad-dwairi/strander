@@ -105,7 +105,7 @@ describe('Git in the built app', () => {
     await call('create_workspace', { id, name })
     const projectId = newId()
     const details = { name: 'Checkout', description: '' }
-    await call('create_project', { workspaceId: id, id: projectId, details })
+    await call('create_project', { workspaceId: id, id: projectId, details, colour: 'blue' })
     await call('link_codebase', { workspaceId: id, projectId, id: newId() })
     await reload()
     await enter(name)

@@ -51,7 +51,8 @@ describe('a second window of the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: project, description: '' }
+      details: { name: project, description: '' },
+      colour: 'blue'
     })
     await call('create_item', {
       workspaceId,

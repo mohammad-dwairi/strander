@@ -72,7 +72,8 @@ describe('two sides of the page in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     for (const [title, count] of [
       ['How prices are made', 80],
