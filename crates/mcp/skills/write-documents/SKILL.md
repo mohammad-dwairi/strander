@@ -1,12 +1,12 @@
 ---
 name: write-documents
-description: Write or change a document, a scratch or a page of HTML in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, or a report with a layout of its own.
+description: Write or change a document, a scratch, a page of HTML or a tour of code in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, a report with a layout of its own, or a tour.
 ---
 
 # Write in Strander
 
 Choose what it is. A document explains or records something. A plan is one too:
-the skill plan-the-work has the headings of it. A canvas shows how things fit together. A page of HTML is a finished thing to look at: see below. A scratch is a quick note of the person alone.
+the skill plan-the-work has the headings of it. A canvas shows how things fit together. A page of HTML is a finished thing to look at, and a tour leads through code: see below. A scratch is a quick note of the person alone.
 
 1. Look with `search` whether it is there already, and change that one instead of writing a second one.
 2. Give it a name that says what is in it. The name stands above the text, so do not repeat it there.
@@ -140,9 +140,30 @@ Take it for how a request goes through the code, for a change that others should
 - Three to eight steps are read to the end. Say why something is so, because the code says what it does.
 - It stands at the top of the text, and not in a list or in a quote. Steps that somebody has to do are a task list or tickets instead.
 
+## Make a tour of the code
+
+A tour is read in the code itself: the steps at the left, the file of the open one beside them with its lines marked, and Previous and
+Next. Take one with `create_tour` when somebody wants to know how a feature works, where to start in a codebase, or what to read
+first. A walkthrough is for a few lines within a document, and a tour when the code is what is read.
+
+1. Read all of the code first, and find the way through it that explains it: from what sets it off to what comes out for a feature, and
+   from the outside in for a codebase. Leave out files that nobody needs for it.
+2. Its `text` is the full picture: what this is and where it starts and ends, in two or three sentences. A mermaid block may show how the
+   parts fit together. Strander lists the files by itself.
+3. A step has one idea, 3 to 25 lines that show it, and a short paragraph or two. When it takes more, make it two steps.
+   Say why the code is as it is, and what would go wrong otherwise. Five to twelve steps are read to the end.
+4. Its title says what there is to understand, "The card is charged once", and never the name of a function alone.
+5. `file` begins with the name of the folder of the codebase, as in a link to a file: shop/src/price.ts. Count the lines in the file as it is,
+   and give the `commit` of git rev-parse HEAD. When a file has changes that are not committed, say so to the person: without a commit
+   Strander cannot follow its lines.
+6. A text can lead to other lines and files with links as above. One to other lines of the same file moves the marks there, for a long step
+   that explains its lines part by part. One to another file lets the reader look around and come back to the step.
+7. To bring one up to date, read it with `read_item` and ask git diff for each step's file since its `commit`. Correct what is not
+   true any more with `change_steps`, and give the lines as they are in the new `commit` for each step that you looked at. Leave the others alone.
+
 ## Show what is in Strander
 
-A link can lead to what is kept there: strander://item/ID for a document, a canvas or a page, strander://tracker/ID,
+A link can lead to what is kept there: strander://item/ID for a document, a canvas, a page or a tour, strander://tracker/ID,
 strander://ticket/ID and strander://project/ID. An ID is one that you read there and never made up. The words of the link are the name
 of what it leads to.
 

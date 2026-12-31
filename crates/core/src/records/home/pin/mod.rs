@@ -36,6 +36,7 @@ pub enum PinnedKind {
     Document,
     Canvas,
     Page,
+    Tour,
     Scratch,
     Tracker,
 }

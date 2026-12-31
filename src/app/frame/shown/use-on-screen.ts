@@ -3,7 +3,7 @@ import type { Stop } from '@app/places'
 import { useAgentSpace, useLinkedFolderSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
 import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
-import { projectKinds } from '@records/item'
+import { createdKinds } from '@records/item'
 import type { FrameState } from '../state'
 import { isGone } from './is-gone'
 import { type PageSide, sidesOf } from './sides-of'
@@ -35,7 +35,7 @@ const toldOf = (
 
 /** What nobody can create while the list it goes into cannot be read: the core would refuse it too. */
 const blockedBy = ({ items, ofPersonal, projects }: FrameState['records']): readonly Listed[] => [
-  ...(items.data ? [] : projectKinds),
+  ...(items.data ? [] : createdKinds),
   ...(ofPersonal.data ? [] : (['scratch'] as const)),
   ...(projects.data ? [] : (['project'] as const))
 ]

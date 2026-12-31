@@ -31,13 +31,7 @@ impl Store {
             folder::check(transaction, into, to.folder_id)?;
             let item = item::find(transaction, from, id)?;
             let (record, was_in) = match &item {
-                Some(item) => {
-                    let is_personal = check_personal(transaction, into.workspace).is_ok();
-                    if !(item.details.content.kind()).is_in(into.project, is_personal) {
-                        return Err(RecordError::ItemElsewhere);
-                    }
-                    (Record::Item, item.folder_id)
-                }
+                Some(item) => (Record::Item, item.folder_id),
                 None => {
                     let all = folders(transaction, from)?;
                     let folder = folder::find(&all, id).map_err(|_| RecordError::ItemNotFound)?;
@@ -47,6 +41,10 @@ impl Store {
                 }
             };
             let moved = with_all_in_it(transaction, id)?;
+            let is_personal = check_personal(transaction, into.workspace).is_ok();
+            for (_, id) in moved.iter().filter(|(is_folder, _)| !is_folder) {
+                item::kind_of(transaction, from, *id)?.check_in(into.project, is_personal)?;
+            }
             check_room(transaction, into, &moved)?;
 
             let first = place_for(transaction, into, to.folder_id, None)?;

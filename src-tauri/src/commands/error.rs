@@ -129,6 +129,7 @@ impl From<RecordError> for CommandError {
             RecordError::ItemChanged => "item.changed",
             RecordError::ItemOfOtherKind => "item.other-kind",
             RecordError::ItemElsewhere => "item.elsewhere",
+            RecordError::TourWithoutProject => "item.tour-without-project",
             RecordError::AlreadyThere => "item.already-there",
             RecordError::LinkToItself => "item.link-to-itself",
             RecordError::TooManyItems => "item.too-many",

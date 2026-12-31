@@ -39,6 +39,8 @@ pub enum RecordError {
     ItemOfOtherKind,
     #[error("Scratches and reminders are in Personal alone, and in none of its projects.")]
     ItemElsewhere,
+    #[error("A tour is in a project, because only a project has code.")]
+    TourWithoutProject,
     #[error("A scratch is in no folder.")]
     ScratchInFolder,
     #[error("The folder does not exist in this place.")]

@@ -1,0 +1,23 @@
+.strand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.strand[data-changed] {
+  color: var(--waiting);
+}
+
+.strand > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+}
+
+.strand > rect {
+  fill: currentColor;
+}

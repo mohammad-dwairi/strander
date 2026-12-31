@@ -1,14 +1,16 @@
-import type { ItemKind } from '@ipc/types/item-kind'
-import { kindWords } from '@records/item'
+import { type CreatedKind, kindWords } from '@records/item'
 
 /** What a person can create. */
-export type Listed = ItemKind | 'project'
+export type Listed = CreatedKind | 'project'
 
 /** What there is a page with all of: one of these, or every item whatever its kind. */
 export type AllWhat = Listed | 'item'
 
 const words: Record<AllWhat, { readonly one: string; readonly many: string }> = {
-  ...kindWords,
+  document: kindWords.document,
+  canvas: kindWords.canvas,
+  page: kindWords.page,
+  scratch: kindWords.scratch,
   project: { one: 'project', many: 'Projects' },
   item: { one: 'item', many: 'Items' }
 }
@@ -19,7 +21,7 @@ const abouts: Record<AllWhat, string> = {
   page: 'A page of HTML that an app or a person made.',
   scratch: 'Something to write down now, without a place for it yet.',
   project: 'What belongs to one goal: documents, trackers, and code.',
-  item: 'Documents, canvases, and pages of HTML.'
+  item: 'Documents, canvases, pages of HTML, and tours of code.'
 }
 
 /** What they are for, where there is none yet. */

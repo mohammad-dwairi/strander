@@ -49,7 +49,7 @@ const elements: Components = {
     const link = { words: node ? wordsOf(node) : '', children }
     const file = fileOf(href)
     if (file) {
-      return <FileLink file={file} line={linesAt(href)?.from} {...link} />
+      return <FileLink file={file} lines={linesAt(href)} {...link} />
     }
     return href && recordAt(href) ? <RecordLink href={href} {...link} /> : <WebLink to={href} {...link} />
   },

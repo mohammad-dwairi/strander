@@ -2,6 +2,7 @@ export { type ChangeColour, changeWords, colourOf, coloursOf, countsOf, countWor
 export { choose, type CommitDraft, emptyDraft, isChosen } from './drafts'
 export { checkedOutWords, groupsOf, headWords, type HistoryView, remoteOf, shortHash, wholeHistory } from './history'
 export {
+  type FileOfCommit,
   type GitOutcome,
   type GitTask,
   type GitTasks,
@@ -10,6 +11,8 @@ export {
   useBranches,
   useCommit,
   useCommitFile,
+  useCommitFiles,
+  useCommitOf,
   useCommits,
   useCommitted,
   useFreshCommits,

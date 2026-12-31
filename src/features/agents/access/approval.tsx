@@ -17,7 +17,8 @@ const added: Readonly<Record<number, string>> = {
   5: 'Pin things to your home pages, and unpin them.',
   6: 'Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.',
   7: 'Create pages of HTML and change them. A page can’t reach the internet, your files, or anything else in Strander.',
-  8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.'
+  8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.',
+  9: 'Create tours of your code and change them. A tour says which files and lines to read, and why. Strander shows an app no code.'
 }
 
 /** How many workspaces are named. */
@@ -101,9 +102,9 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
             It can read and change what is there
           </dt>
           <dd>
-            Projects and folders, documents, canvases, pages, trackers with their items and sprints, pinned notes, links
-            to pull requests, pins, and comments in your reviews of pull requests. Each change is in Activity, where you
-            can undo it. What it reads goes to the company behind its AI.
+            Projects and folders, documents, canvases, pages, tours of code, trackers with their items and sprints,
+            pinned notes, links to pull requests, pins, and comments in your reviews of pull requests. Each change is in
+            Activity, where you can undo it. What it reads goes to the company behind its AI.
           </dd>
         </div>
         <div>

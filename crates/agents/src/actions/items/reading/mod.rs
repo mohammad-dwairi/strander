@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::records::{Content, Item, Records, Screens};
 
-use super::canvases;
+use super::{canvases, tours};
 use crate::actions::done::{Done, moment};
 use crate::actions::places;
 use crate::actions::refusal::Refusal;
@@ -19,14 +19,14 @@ const LONGEST_READ: usize = 44_000;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItem {
-    /// The id of a document, a canvas, a page or a scratch.
+    /// The id of a document, a canvas, a page, a tour or a scratch.
     pub(in crate::actions) id: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItems {
-    /// The ids of documents, canvases, pages and scratches, 100 at most.
+    /// The ids of documents, canvases, pages, tours and scratches, 100 at most.
     pub(in crate::actions) ids: Vec<String>,
 }
 
@@ -111,6 +111,7 @@ fn describe(item: &Item) -> Value {
         Content::Page(page) => says["html"] = json!(page.html),
         Content::Scratch(scratch) => says["text"] = json!(scratch.text),
         Content::Canvas(canvas) => canvases::describe(canvas, &mut says),
+        Content::Tour(tour) => tours::describe(tour, &mut says),
     }
     says
 }

@@ -8,6 +8,12 @@
   gap: 14px;
 }
 
+.steps {
+  margin: 0;
+  padding-left: 24px;
+  line-height: 20px;
+}
+
 .board {
   display: block;
   width: 100%;

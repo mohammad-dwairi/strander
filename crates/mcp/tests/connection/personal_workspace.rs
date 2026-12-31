@@ -36,6 +36,8 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     let canvas = make(Some(project), canvas).await;
     let page = json!({ "kind": "page", "html": "<p>secret</p>" });
     let page = make(Some(project), page).await;
+    let tour = json!({ "kind": "tour", "text": "secret", "steps": [] });
+    let tour = make(Some(project), tour).await;
     let name = Line::parse("Secret folder").unwrap();
     let folder = (mac.records).create_folder(mine, Some(project), Id::new(), None, name);
     let folder = folder.await.unwrap().id;
@@ -66,7 +68,7 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     (
         mine,
         json!({ "workspace": mine, "project": project, "scratch": scratch, "document": document,
-            "canvas": canvas, "page": page, "folder": folder, "note": note, "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
+            "canvas": canvas, "page": page, "tour": tour, "folder": folder, "note": note, "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
     )
 }
 
@@ -147,6 +149,16 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             "create_page",
             json!({ "title": "New", "html": "<p>1</p>" }),
             "workspace",
+        ),
+        (
+            "create_tour",
+            json!({ "title": "New", "text": "", "steps": [{ "title": "New", "text": "", "file": "house/a.ts" }] }),
+            "project",
+        ),
+        (
+            "change_tour",
+            json!({ "revision": 1, "title": "New" }),
+            "id",
         ),
         ("create_folder", json!({ "name": "New" }), "workspace"),
         ("sort_folder", json!({}), "project"),

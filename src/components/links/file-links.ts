@@ -80,8 +80,8 @@ export interface FileLinks {
   readonly foundIn: ReadonlyMap<string, string>
   /** Has these looked for from now on. */
   readonly ask: (files: readonly string[]) => void
-  /** Shows a file in Strander, with the cursor in a line where one is named. */
-  readonly open: (file: string, line?: number) => void
+  /** Shows a file in Strander, at the lines that are named. */
+  readonly open: (file: string, lines?: LinesAt) => void
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */

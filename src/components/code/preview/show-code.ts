@@ -1,8 +1,9 @@
 import { EditorState } from '@codemirror/state'
-import { Decoration, EditorView, lineNumbers } from '@codemirror/view'
+import { Decoration, EditorView } from '@codemirror/view'
 
 import { shownCode } from '../look'
 import { type CodePlace, placeIn } from '../place'
+import { drawnLines, linesLook } from './drawn-lines'
 import type { ShownLine } from './follow-lines'
 
 export interface ShownCodeProps {
@@ -22,26 +23,8 @@ const found = Decoration.mark({ class: 'cm-found' })
 const look = EditorView.theme({
   '.cm-scroller': { cursor: 'text' },
   '.cm-foundLine': { backgroundColor: 'var(--code-line)' },
-  '.cm-found': { backgroundColor: 'var(--code-found)' },
-  '.cm-line[data-change=added]': { backgroundColor: 'var(--diff-added)' },
-  '.cm-line[data-change=removed]': { backgroundColor: 'var(--diff-removed)' }
+  '.cm-found': { backgroundColor: 'var(--code-found)' }
 })
-
-/** Gives lines out of a file the numbers that they have there, and the ground of what was done to them. */
-const partOf = (lines: readonly ShownLine[]) => [
-  lineNumbers({
-    formatNumber: (at) =>
-      // The gutter asks for a number of nines too, to be as wide as the widest.
-      String(at > lines.length ? (lines.findLast(({ number }) => number)?.number ?? '') : (lines[at - 1].number ?? ''))
-  }),
-  EditorView.decorations.of(({ state }) =>
-    Decoration.set(
-      lines.flatMap(({ change }, at) =>
-        change ? [Decoration.line({ attributes: { 'data-change': change } }).range(state.doc.line(at + 1).from)] : []
-      )
-    )
-  )
-]
 
 /** Draws the lines around a place in a file, to read alone, until the function that it returns is called. */
 export const showCode = (host: HTMLElement, { name, text, place, lines }: ShownCodeProps) => {
@@ -52,7 +35,7 @@ export const showCode = (host: HTMLElement, { name, text, place, lines }: ShownC
     extensions: [
       code.extensions,
       look,
-      lines ? partOf(lines) : [],
+      lines ? [linesLook, drawnLines(lines)] : [],
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
       EditorView.contentAttributes.of({ 'aria-label': name }),

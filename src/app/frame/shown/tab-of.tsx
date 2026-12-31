@@ -3,6 +3,7 @@ import type { AgentSpace, LinkedFolderSpace, PullRequestSpace, TrackerSpace } fr
 import type { Tab } from '@app/tabs'
 import { codebaseName, type CodeTab, codeTabAt, codeTitle, FileIcon, nameOf } from '@records/codebase'
 import { namesColour, shortHash } from '@records/git'
+import { KindIcon } from '@records/item'
 import type { OpenCode, OpenRecords } from '../state'
 
 /** What a tab of a file shows of it, beside the file as it is. */
@@ -75,7 +76,7 @@ export const tabOf = (
   return (
     open && {
       id,
-      icon: <ListedIcon what={open.kind} />,
+      icon: <KindIcon kind={open.kind} />,
       title: open.title,
       isDocument: open.kind === 'document'
     }

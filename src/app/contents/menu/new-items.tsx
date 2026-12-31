@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Icon, MenuItem } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemKind } from '@ipc/types/item-kind'
-import { KindIcon, newWords } from '@records/item'
+import { type CreatedKind, KindIcon, newWords } from '@records/item'
 import type { Listed } from '../lists'
 import type { ContentsActions } from './contents-actions'
 
@@ -17,14 +16,14 @@ interface CreateItemsProps {
 const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 
 /** What each is, for the menu that has all that can be created. */
-const kindAbout: Record<ItemKind, string> = {
+const kindAbout: Record<CreatedKind, string> = {
   document: 'Text, tables, and diagrams',
   canvas: 'Cards, shapes, and lines',
   page: 'Shown as it is',
   scratch: 'A quick note'
 }
 
-const newItem = (kind: ItemKind, { blocked, on, folder }: CreateItemsProps, isTold: boolean) => (
+const newItem = (kind: CreatedKind, { blocked, on, folder }: CreateItemsProps, isTold: boolean) => (
   <MenuItem
     icon={<KindIcon kind={kind} />}
     name={capital(newWords(kind))}

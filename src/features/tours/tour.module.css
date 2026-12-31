@@ -1,0 +1,28 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.tour {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+}
+
+/* The steps never take more than half, and leave the code its room when two sides are open. */
+.tour > :first-child {
+  flex: none;
+  width: min(var(--width-tour), 50%);
+}
+
+.beside {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--code-ground);
+}
