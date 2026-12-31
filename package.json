@@ -53,7 +53,6 @@
     "prosemirror-model": "^1.26.0",
     "prosemirror-schema-list": "^1.6.1",
     "prosemirror-state": "^1.4.4",
-    "prosemirror-transform": "^1.13.1",
     "prosemirror-view": "^1.45.0",
     "react": "^19.1.0",
     "react-aria-components": "^1.23.0",
