@@ -1,6 +1,7 @@
 import type { EditorView } from 'prosemirror-view'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
+import { scrollerOf } from '@components/scroller'
 import { type Gap, gapsFor, type Unit } from '../../schema'
 import { scaleOf } from '../../view'
 import { boxOf } from './unit-beside'
@@ -26,15 +27,6 @@ const SLACK = 4
 
 /** How near the edge of the page the pointer makes it scroll, in pixels. */
 const EDGE = 48
-
-const scrollerOf = (element: Element): Element | undefined => {
-  for (let around = element.parentElement; around; around = around.parentElement) {
-    if (getComputedStyle(around).overflowY === 'auto') {
-      return around
-    }
-  }
-  return undefined
-}
 
 /** The gap that is nearest to a height, with its place on the screen. */
 const nearestGap = (view: EditorView, gaps: readonly Gap[], y: number) =>
