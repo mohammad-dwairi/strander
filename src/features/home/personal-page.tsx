@@ -1,8 +1,10 @@
 import type { FC } from 'react'
 
+import { Button } from '@components/controls'
 import { PinnedNotes } from '@features/pinned-notes'
 import { useReminders } from '@records/reminder'
 import { dayWords } from '@records/words'
+import { takeOff } from '@records/workspace'
 import { Begin } from './begin'
 import { Board, type PartViews, useArranged } from './board'
 import { Capture } from './capture'
@@ -24,6 +26,24 @@ export const PersonalPage: FC<HomeProps> = (props) => {
   const isNew = recent.hasNone && reminders.data?.length === 0 && projects?.length === 0
   const views: PartViews = {
     ...shared,
+    begin: {
+      draw: () => (
+        <Begin
+          onCreateProject={props.onCreateProject}
+          onCreateWorkspace={toOthers.onCreate}
+          onShowAgents={props.onShowAgents}
+        />
+      ),
+      action: () => (
+        <Button
+          kind="quiet"
+          aria-label="Hide Begin with"
+          onPress={() => arranged.change(takeOff(arranged.layout, 'begin'))}
+        >
+          Hide
+        </Button>
+      )
+    },
     workspaces: {
       draw: (size) => <Workspaces {...toOthers} size={size} workspaces={others} now={now} recentFirst={recentFirst} />
     },
@@ -64,17 +84,7 @@ export const PersonalPage: FC<HomeProps> = (props) => {
         />
         <PinnedNotes workspaceId={workspace.id} projectId={null} now={now} />
         {isNew && (
-          <>
-            <p className={styles.hint}>Keep a thought, or give it a day and Strander reminds you. Only you see Home.</p>
-            <section aria-label="Begin with" className={styles.begin}>
-              <h2>Begin with</h2>
-              <Begin
-                onCreateProject={props.onCreateProject}
-                onCreateWorkspace={toOthers.onCreate}
-                onShowAgents={props.onShowAgents}
-              />
-            </section>
-          </>
+          <p className={styles.hint}>Keep a thought, or give it a day and Strander reminds you. Only you see Home.</p>
         )}
         <Failures
           layout={arranged.layout}
