@@ -10,7 +10,6 @@ default-run = "strander"
 # A name of its own, because on Windows a library and a binary of one name collide:
 # https://github.com/rust-lang/cargo/issues/8519
 name = "strander_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
 # A WebDriver server inside the app, for the tests in `e2e/`. Debug builds only; `pnpm check:app` turns it on.

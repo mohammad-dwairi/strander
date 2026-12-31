@@ -37,7 +37,6 @@ pub mod system;
 pub mod updates;
 pub mod window;
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let environment = Environment::read().unwrap_or_else(|error| {
         eprintln!("Strander cannot start. {error}");
