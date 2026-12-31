@@ -1,14 +1,13 @@
 import type { Command, EditorState } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import type { FC, ReactNode } from 'react'
-import { ToggleButton, Toolbar } from 'react-aria-components'
+import type { FC } from 'react'
+import { Toolbar } from 'react-aria-components'
 
-import { Icon, type IconName } from '@components/controls'
-import { shownKeys } from '@components/keymap'
 import { kindAt, linkAt, toggle, turnInto } from '../commands'
 import styles from '../editor.module.css'
 import { marks } from '../schema'
 import { formats } from './format-bar'
+import { Tool } from './tool'
 
 interface FieldToolsProps {
   readonly label: string
@@ -30,67 +29,46 @@ export const FieldTools: FC<FieldToolsProps> = ({ label, view, state, run, onLin
   const { selection, doc, storedMarks } = state
   const { from, to, empty, $from } = selection
   const link = linkAt(state)
-  const kind = kindAt(state)
-  const tool = (
-    name: string,
-    icon: IconName,
-    isOn: boolean,
-    onPress: () => void,
-    tip: ReactNode,
-    isDisabled = false
-  ) => (
-    <ToggleButton
-      key={name}
-      aria-label={name}
-      preventFocusOnPress
-      isDisabled={!view || isDisabled}
-      isSelected={isOn}
-      onChange={onPress}
-      className={styles.format}
-    >
-      <Icon name={icon} />
-      <span aria-hidden className={styles.tip}>
-        {tip}
-      </span>
-    </ToggleButton>
-  )
+  const now = kindAt(state)
+  const isWaiting = !view
   return (
     <Toolbar aria-label={`Tools of ${label}`} className={styles.tools}>
       <span>{label}</span>
       {formats
         .filter(({ mark }) => mark !== 'strike')
-        .map(({ mark, name, icon, action }) =>
-          tool(
-            name,
-            icon,
-            empty
-              ? marks[mark].isInSet(storedMarks ?? $from.marks()) !== undefined
-              : doc.rangeHasMark(from, to, marks[mark]),
-            () => run(toggle(mark)),
-            <>
-              {name} <kbd>{shownKeys(action)}</kbd>
-            </>
-          )
-        )}
-      {kinds.map((one) =>
-        tool(
-          one.name,
-          one.icon,
-          kind === one.kind,
-          () => run(turnInto[kind === one.kind ? 'text' : one.kind]),
-          one.name
-        )
-      )}
-      {tool(
-        'Link',
-        'link',
-        link !== undefined,
-        onLink,
-        <>
-          Link <kbd>{shownKeys('link')}</kbd>
-        </>,
-        empty && !link
-      )}
+        .map(({ mark, name, icon, action }) => (
+          <Tool
+            key={mark}
+            name={name}
+            icon={icon}
+            keysOf={action}
+            isOn={
+              empty
+                ? marks[mark].isInSet(storedMarks ?? $from.marks()) !== undefined
+                : doc.rangeHasMark(from, to, marks[mark])
+            }
+            isDisabled={isWaiting}
+            onPress={() => run(toggle(mark))}
+          />
+        ))}
+      {kinds.map(({ kind, name, icon }) => (
+        <Tool
+          key={kind}
+          name={name}
+          icon={icon}
+          isOn={now === kind}
+          isDisabled={isWaiting}
+          onPress={() => run(turnInto[now === kind ? 'text' : kind])}
+        />
+      ))}
+      <Tool
+        name="Link"
+        icon="link"
+        keysOf="link"
+        isOn={link !== undefined}
+        isDisabled={isWaiting || (empty && !link)}
+        onPress={onLink}
+      />
     </Toolbar>
   )
 }
