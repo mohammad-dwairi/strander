@@ -55,14 +55,15 @@ export const PickDialog: FC<PickDialogProps> = ({
   const menu = useRef<HTMLDivElement>(null)
   /** Whether the person pressed Return before what they typed was found. */
   const [isAwaited, setAwaited] = useState(false)
-  const pickFirst = useEffectEvent(() => {
+  const pickFirst = () => {
     if (rows.length > 0) {
       onPick(rows[0].id)
     }
-  })
+  }
+  const pickAwaited = useEffectEvent(pickFirst)
   useEffect(() => {
     if (isAwaited && !isLooking) {
-      pickFirst()
+      pickAwaited()
     }
   }, [isAwaited, isLooking])
   /** Rows that come after the last letter have none that is chosen. Return takes the first one, which looks chosen then. */
@@ -76,8 +77,8 @@ export const PickDialog: FC<PickDialogProps> = ({
     }
     if (isLooking) {
       setAwaited(true)
-    } else if (rows.length > 0) {
-      onPick(rows[0].id)
+    } else {
+      pickFirst()
     }
   }
   return (
