@@ -51,7 +51,7 @@ pub(super) async fn list(records: &Records, takes: ListContents) -> Result<Done,
             .collect::<Vec<_>>(),
         "items": shown.collect::<Vec<_>>(),
     });
-    let left = items.len().saturating_sub(skip + MOST_ITEMS);
+    let left = items.len().saturating_sub(skip).saturating_sub(MOST_ITEMS);
     if left > 0 {
         says["more_items"] = left.into();
     }
