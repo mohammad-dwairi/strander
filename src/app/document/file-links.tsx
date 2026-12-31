@@ -12,21 +12,28 @@ export interface LinkedPlace {
 
 export interface FileLinksProps {
   readonly place: OnePlace
-  /** The codebases and the linked folders of the project, once they are known. */
-  readonly roots?: readonly FileRoot[]
+  /** The codebases and the linked folders of the project, as far as they are known. */
+  readonly roots: readonly FileRoot[]
+  /** Whether these are all, so that a file that is in none of them is nowhere. */
+  readonly areAll: boolean
   readonly onOpen: (file: LinkedPlace, line?: number) => void
   readonly children: ReactNode
 }
 
 /** Lets the links of an item to files open these, and say when one is gone. */
-export const FileLinks: FC<FileLinksProps> = ({ place: { workspaceId, projectId }, roots, onOpen, children }) => {
+export const FileLinks: FC<FileLinksProps> = ({
+  place: { workspaceId, projectId },
+  roots,
+  areAll,
+  onOpen,
+  children
+}) => {
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set())
   const known = useLinkedFiles(workspaceId, projectId, roots, asked)
   const openNow = useRef<Links['open']>(undefined)
   useLayoutEffect(() => {
     openNow.current = (file, line) => {
-      const at = known.findIndex((files) => files?.[file])
-      const root = roots?.[at]
+      const root = roots.find((_, at) => known[at]?.[file])
       if (root) {
         onOpen({ root, path: file.slice(codebaseName(root).length + 1) }, line)
       }
@@ -39,26 +46,26 @@ export const FileLinks: FC<FileLinksProps> = ({ place: { workspaceId, projectId 
   )
   const links = useMemo<Links>(() => {
     const states = new Map<string, FileState>()
-    // Outside a project no folder is linked.
-    const linked = projectId ? roots : []
-    if (linked) {
-      for (const file of asked) {
-        // Two folders can have one name, and the file is in one of them.
-        const own = known.filter((_, at) => file.startsWith(`${codebaseName(linked[at])}/`))
-        if (own.length === 0) {
-          states.set(file, 'unlinked')
-        } else if (own.some((files) => files?.[file])) {
-          states.set(file, 'there')
-        } else if (own.every((files) => files?.[file] === false)) {
-          states.set(file, 'gone')
-        }
+    const foundIn = new Map<string, string>()
+    for (const file of asked) {
+      const root = roots.find((_, at) => known[at]?.[file])
+      if (root) {
+        states.set(file, 'there')
+        foundIn.set(file, root.id)
+        continue
+      }
+      // Two folders can have one name, and the file is in one of them.
+      const own = known.filter((_, at) => file.startsWith(`${codebaseName(roots[at])}/`))
+      if (areAll && own.every((files) => files?.[file] === false)) {
+        states.set(file, own.length === 0 ? 'unlinked' : 'gone')
       }
     }
     return {
       states,
+      foundIn,
       ask,
       open: (file, line) => openNow.current?.(file, line)
     }
-  }, [asked, ask, known, projectId, roots])
+  }, [areAll, asked, ask, known, roots])
   return <FileLinksContext value={links}>{children}</FileLinksContext>
 }

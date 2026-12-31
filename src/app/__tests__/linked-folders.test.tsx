@@ -69,6 +69,12 @@ let isTaken: boolean
 /** What stood in the last one of them then. */
 let written: string | undefined
 
+/** The linked folder whose disk is not there. */
+let ejected: string | undefined
+
+/** Whether nothing can be known of a file for now. */
+let isLost: boolean
+
 /** When every file was changed, as the disk says it. */
 let changedAt: string
 
@@ -129,6 +135,8 @@ beforeEach(() => {
   gitAsked = []
   opened = []
   isTaken = true
+  ejected = undefined
+  isLost = false
   changedAt = dates.createdAt
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
@@ -161,6 +169,9 @@ beforeEach(() => {
       }
       case 'find_code_files': {
         const { codebase, sought } = args as CodeSearch
+        if (codebase.id === ejected) {
+          refuse('code.not-found')
+        }
         const start = `${codebase.id}/`
         const ways = Object.keys(files).flatMap((one) => (one.startsWith(start) ? one.slice(start.length) : []))
         return {
@@ -263,6 +274,9 @@ beforeEach(() => {
         return text === 'broken' ? refuse('code.no-image') : [...new TextEncoder().encode(text)]
       }
       case 'look_at_linked_file':
+        if (isLost) {
+          refuse('code.not-found')
+        }
         return {
           size: 1_200_000,
           changedAt,
@@ -697,7 +711,39 @@ describe('a document that leads to a linked folder', () => {
     await waitFor(() => expect(image.queryByRole('img', { name: 'c.gif' })).toBeNull())
   })
 
-  it('should find the files of linked folders for a link', async () => {
+  it('should take the file from the folder that has it when two have one name', async () => {
+    codebases = [
+      { ...folderAt(id('f03'), '/Users/someone/code/Research'), readsWorktrees: false, pullRequestsOf: null }
+    ]
+    files[`${id('f03')}/logo.png`] = 'no text'
+    files[`${INVOICES}/may.log`] = 'long'
+    linked = [...linked, folderAt(id('f04'), '/Volumes/Old/Invoices')]
+    text = '[room](strander://code/Research/plans/room%201.png)\n\n[may](strander://code/Invoices/may.log)'
+    await openDocument()
+
+    await (await part('room 1.png')).findByRole('img', { name: 'room 1.png' })
+    const may = await part('may.log')
+    await waitFor(() => expect(document.querySelector('[aria-busy=true]')).toBeNull())
+    expect(may.queryByText(/larger|exist/)).toBeNull()
+  })
+
+  it('should draw an image again once it can be read again', async () => {
+    const draws = vi.spyOn(globalThis, 'createImageBitmap')
+    text = '[room](strander://code/Research/plans/room%201.png)'
+    await openDocument()
+    const room = await part('room 1.png')
+    await waitFor(() => expect(room.getByRole('img', { name: 'room 1.png' }).hidden).toBe(false))
+    const before = draws.mock.calls.length
+    isLost = true
+    await waitFor(() => expect(room.queryByRole('img', { name: 'room 1.png' })).toBeNull(), { timeout: 7000 })
+    isLost = false
+    await room.findByRole('img', { name: 'room 1.png' }, { timeout: 7000 })
+
+    await waitFor(() => expect(draws.mock.calls.length).toBeGreaterThan(before))
+  }, 20_000)
+
+  it('should find the files of linked folders for a link, also when another one is not there', async () => {
+    ejected = INVOICES
     await user.click(await openDocument())
     await user.keyboard('/link')
     await user.click(await screen.findByRole('option', { name: /^Link/ }))

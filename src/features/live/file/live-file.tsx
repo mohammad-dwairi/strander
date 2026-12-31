@@ -12,7 +12,7 @@ export interface LiveFileProps {
   /** The name of a folder of the Mac and the way in it, such as `shop/src/Price.java`. */
   readonly file: string
   readonly words: string
-  /** Those with that name, which can be more than one. */
+  /** The folders of the Mac that are linked to the project. */
   readonly roots: readonly FileRoot[]
   readonly project: OneProject
 }
@@ -33,8 +33,9 @@ export const LiveFile: FC<LiveFileProps> = ({ file, words, roots, project }) => 
   if (state === 'unlinked') {
     return <Nothing words={words}>{file.slice(0, slash)} is not linked to this project.</Nothing>
   }
-  const folders = roots.filter(({ isCodebase }) => !isCodebase).map(({ id }) => ({ ...project, id }))
-  const isDrawn = folders.length > 0 && isImage(path)
+  const rootId = links?.foundIn.get(file)
+  const root = roots.find(({ id }) => id === rootId)
+  const isDrawn = root !== undefined && !root.isCodebase && isImage(path)
   const folder = path.slice(0, Math.max(0, path.lastIndexOf('/')))
   // They can be elsewhere in the file by now, which the lines themselves show.
   const linesWords = at && isCompact && (at.from === at.to ? `Line ${at.from}` : `Lines ${at.from} to ${at.to}`)
@@ -51,11 +52,11 @@ export const LiveFile: FC<LiveFileProps> = ({ file, words, roots, project }) => 
       }
       onOpen={() => links?.open(file, at?.from)}
     >
-      {state === 'there' &&
+      {root &&
         (isDrawn ? (
-          <LiveImage folders={folders} path={path} />
+          <LiveImage key={root.id} folder={{ ...project, id: root.id }} path={path} />
         ) : (
-          <Start roots={roots} project={project} path={path} at={at} />
+          <Start key={root.id} root={root} project={project} path={path} at={at} />
         ))}
     </Part>
   )

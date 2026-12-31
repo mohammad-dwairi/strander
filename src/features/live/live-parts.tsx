@@ -4,7 +4,7 @@ import { type ChosenLink, fileOf, type Live, LiveContext, recordAt, webAddress }
 import { LinkPicker, nameOfRecord } from '@features/search'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { codebaseName, type FileRoot } from '@records/codebase'
+import type { FileRoot } from '@records/codebase'
 import type { Writings } from '@records/item'
 import { useAllLookedUp } from '@records/lookup'
 import { useOpenWebPage } from '@records/web-link'
@@ -19,18 +19,16 @@ export interface LivePartsProps {
   /** The item whose text it is. */
   readonly place: ItemOfPlace
   /** Those of its project. */
-  readonly roots?: readonly FileRoot[]
+  readonly roots: readonly FileRoot[]
   readonly writings: Writings
   readonly onOpen: (record: FoundRecord) => void
   readonly children: ReactNode
 }
 
-const NONE: readonly FileRoot[] = []
-
 /** Lets the text of an item show trackers, canvases, projects, other items and files as they are now, and open them. */
 export const LiveParts: FC<LivePartsProps> = ({
   place: { workspaceId, projectId, id },
-  roots = NONE,
+  roots,
   writings,
   onOpen,
   children
@@ -102,7 +100,7 @@ export const LiveParts: FC<LivePartsProps> = ({
                 words={words}
                 // Only a project has any.
                 project={{ workspaceId, projectId: projectId! }}
-                roots={roots.filter((one) => file.startsWith(`${codebaseName(one)}/`))}
+                roots={roots}
               />
             )}
           </Controls>

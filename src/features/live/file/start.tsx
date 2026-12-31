@@ -13,20 +13,18 @@ import { MoreLines } from './more-lines'
 const LINES = 14
 
 interface StartProps {
-  readonly roots: readonly FileRoot[]
+  /** The one that has the file. */
+  readonly root: FileRoot
   readonly project: OneProject
   readonly path: string
   readonly at?: LinesAt
 }
 
-export const Start: FC<StartProps> = ({ roots: [{ id, isCodebase }, ...others], project, path, at }) => {
+export const Start: FC<StartProps> = ({ root: { id, isCodebase }, project, path, at }) => {
   const codebase = { ...project, id }
   const { data, error } = useCodeText(codebase, path, { isWatched: true })
-  if (error && others.length > 0) {
-    return <Start key={others[0].id} roots={others} project={project} path={path} at={at} />
-  }
-  // What is no text there, such as a PDF, is shown by its own app, to which its tab has the way.
-  if (!isCodebase && error?.code === 'code.no-text') {
+  // What is not shown as text there, such as a PDF, has its own app, to which its tab has the way.
+  if (!isCodebase && ['code.no-text', 'code.too-large'].includes(error?.code ?? '')) {
     return null
   }
   if (error) {

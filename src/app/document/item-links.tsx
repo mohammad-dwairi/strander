@@ -18,9 +18,9 @@ export interface ItemLinksProps {
 
 /** Lets the text of an item lead to what is in Strander and to files of the Mac, and show it as it is now. */
 export const ItemLinks: FC<ItemLinksProps> = ({ place, writings, onOpenFile, onOpenRecord, children }) => {
-  const roots = useFileRoots(place)
+  const { roots, areAll } = useFileRoots(place)
   return (
-    <FileLinks place={place} roots={roots} onOpen={onOpenFile}>
+    <FileLinks place={place} roots={roots} areAll={areAll} onOpen={onOpenFile}>
       <LiveParts place={place} roots={roots} writings={writings} onOpen={onOpenRecord}>
         {children}
       </LiveParts>

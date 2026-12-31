@@ -14,13 +14,22 @@ export const useFoundFiles = ({ workspaceId, projectId }: OneProject, roots: rea
       ? ({ signal }) =>
           inCodeTurn(signal, async () => {
             const found = []
+            const failures: unknown[] = []
             for (const root of roots) {
               signal.throwIfAborted()
-              const { files } = await call('find_code_files', {
-                codebase: { workspaceId, projectId, id: root.id },
-                sought
-              })
-              found.push(...files.map(({ path }) => ({ root, path })))
+              try {
+                const { files } = await call('find_code_files', {
+                  codebase: { workspaceId, projectId, id: root.id },
+                  sought
+                })
+                found.push(...files.map(({ path }) => ({ root, path })))
+              } catch (error) {
+                failures.push(error)
+              }
+            }
+            // One that is on a disk that is not there takes nothing from the others.
+            if (failures.length > 0 && failures.length === roots.length) {
+              throw failures[0]
             }
             return found
           })
