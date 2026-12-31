@@ -7,6 +7,8 @@ import { v7 as newId } from 'uuid'
 import { FOLDER, REMOTE, startEmpty } from './codebase'
 import { call } from './core'
 import { enter } from './enter'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const FILE = 'src/shop/Basket.java'
@@ -90,20 +92,13 @@ describe('Git in the built app', () => {
     await browser.switchToWindow('main')
     const id = newId()
     const name = `Workspace ${id}`
-    await call('create_workspace', { id, name })
     const projectId = newId()
-    const details = { name: 'Checkout', description: '' }
-    await call('create_project', { workspaceId: id, id: projectId, details, colour: 'blue' })
+    await createProject({ workspaceId: id, workspace: name, projectId, name: 'Checkout' })
     await call('link_codebase', { workspaceId: id, projectId, id: newId() })
     await reload()
     await enter(name)
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click()
-    const button = $('button[aria-label=Code]')
-    await button.waitForDisplayed()
-    // It is open already when it was at the last start.
-    if ((await button.getAttribute('aria-pressed')) === 'false') {
-      await button.click()
-    }
+    await showPanel('Code')
   })
 
   it('should count what was changed and colour it in the tree', async () => {

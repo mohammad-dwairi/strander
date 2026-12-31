@@ -3,7 +3,9 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter, goHome } from './enter'
+import { press } from './hands'
 import { picture } from './picture'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const heading = () => $('main h1')
@@ -19,9 +21,7 @@ const write = async (words: string) => {
     getSelection()!.collapseToEnd()
   })
   await browser.pause(100)
-  for (const key of words) {
-    await browser.keys(key)
-  }
+  await press(words)
 }
 
 describe('a second window of the built app', () => {
@@ -34,13 +34,7 @@ describe('a second window of the built app', () => {
 
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: project, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name: project })
     await call('create_item', {
       workspaceId,
       projectId,

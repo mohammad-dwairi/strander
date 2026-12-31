@@ -3,6 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const dialog = () => $('[role=dialog]')
@@ -30,13 +31,7 @@ describe('the keyboard shortcuts in the built app', () => {
   before(async () => {
     await browser.switchToWindow('main')
     const projectId = newId()
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     await call('create_item', {
       workspaceId,
       projectId,

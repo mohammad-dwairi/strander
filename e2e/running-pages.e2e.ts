@@ -5,6 +5,7 @@ import { v7 as newId } from 'uuid'
 
 import { call, refusalOf } from './core'
 import { enter } from './enter'
+import { createProject } from './project'
 import { reload } from './reload'
 
 /** Where the app of the tests writes the title of a page that runs, as no script can look into one. */
@@ -132,16 +133,7 @@ describe('a page of HTML whose code runs', () => {
   before(async () => {
     await new Promise<void>((resolve) => web.listen(0, '127.0.0.1', resolve))
     await browser.switchToWindow('main')
-    await call('create_workspace', {
-      id: workspaceId,
-      name: `Running ${workspaceId}`
-    })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: `Running ${workspaceId}`, projectId })
   })
 
   after(() => {

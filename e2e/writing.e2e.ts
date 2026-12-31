@@ -3,6 +3,8 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
 
 describe('a document that is written in the built app', () => {
@@ -15,13 +17,7 @@ describe('a document that is written in the built app', () => {
 
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name })
     await call('create_item', {
       workspaceId,
       projectId,
@@ -53,9 +49,7 @@ describe('a document that is written in the built app', () => {
     await browser.pause(100)
 
     await browser.keys('Enter')
-    for (const key of '- [Raft](https://web.invalid/raft) is **it**') {
-      await browser.keys(key)
-    }
+    await press('- [Raft](https://web.invalid/raft) is **it**')
 
     await $('main').$('li*=Raft').$('strong=it').waitForDisplayed()
     await $('main').$('span=Saved').waitForDisplayed()
@@ -70,11 +64,6 @@ describe('a document that is written in the built app', () => {
   })
 
   it('should have an answer and a folded note from its menu, and fold the note when it is left', async () => {
-    const press = async (keys: readonly string[]) => {
-      for (const key of keys) {
-        await browser.keys(key)
-      }
-    }
     // Out of the list, onto an empty line.
     await press(['Enter', 'Enter', ...'/answer', 'Enter'])
     await press([...'Does it hold?', 'Enter', ...'Yes. By a margin.', 'Enter'])
@@ -104,11 +93,6 @@ describe('a document that is written in the built app', () => {
     const main = $('main')
     await main.$('p=One leader takes every write.').click()
     await browser.keys('End')
-    const press = async (keys: readonly string[]) => {
-      for (const key of keys) {
-        await browser.keys(key)
-      }
-    }
     await press(['Enter', ...'/walk', 'Enter', ...'Ask', 'Enter'])
     await press([...'The shop asks.', 'Enter', 'Enter', ...'Answer'])
 
@@ -130,16 +114,12 @@ describe('a document that is written in the built app', () => {
     const main = $('main')
     await main.$('p=One leader takes every write.').click()
     await browser.keys('End')
-    for (const key of ['Enter', ...'/diagram', 'Enter']) {
-      await browser.keys(key)
-    }
+    await press(['Enter', ...'/diagram', 'Enter'])
 
     const drawing = (first: string) => main.$(`svg[aria-label="Diagram of ${first}, Is it right?, Next step"]`)
     await drawing('First step').waitForDisplayed()
     // Its first words are selected, to be written over.
-    for (const key of 'Ask') {
-      await browser.keys(key)
-    }
+    await press('Ask')
     await drawing('Ask').waitForDisplayed()
     const code = main.$('code*=flowchart LR')
     await expect(code).toBeDisplayed()

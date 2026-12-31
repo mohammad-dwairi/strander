@@ -7,6 +7,8 @@ import type { ChainablePromiseElement } from 'webdriverio'
 
 import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
 
 /** The colour that is on screen near the top left corner of an element: no script can look into the frame of a page. */
@@ -93,16 +95,7 @@ describe('a page of HTML in the built app', () => {
   before(async () => {
     await new Promise<void>((resolve) => web.listen(0, '127.0.0.1', resolve))
     await browser.switchToWindow('main')
-    await call('create_workspace', {
-      id: workspaceId,
-      name: `Pages ${workspaceId}`
-    })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: `Pages ${workspaceId}`, projectId })
   })
 
   after(() => web.close())
@@ -152,9 +145,7 @@ describe('a page of HTML in the built app', () => {
       getSelection()!.collapseToEnd()
     })
     await browser.pause(100)
-    for (const key of '<style>html{background:rgb(0 255 0)}') {
-      await browser.keys(key)
-    }
+    await press('<style>html{background:rgb(0 255 0)}')
     await $('main').$('span=Saved').waitForDisplayed()
 
     await choose('Hide file')

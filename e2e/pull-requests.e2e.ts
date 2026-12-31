@@ -8,6 +8,9 @@ import { AiApp } from './ai-app'
 import { FOLDER, startEmpty } from './codebase'
 import { call } from './core'
 import { enter } from './enter'
+import { openMenuOf } from './hands'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
 
 /** Where the build of these tests looks for `gh`. This one answers with the files beside it, and reaches nothing. */
@@ -262,10 +265,8 @@ describe('Pull requests in the built app', () => {
     await browser.switchToWindow('main')
     const id = newId()
     const name = `Workspace ${id}`
-    await call('create_workspace', { id, name })
     const projectId = newId()
-    const details = { name: 'Checkout', description: '' }
-    await call('create_project', { workspaceId: id, id: projectId, details, colour: 'blue' })
+    await createProject({ workspaceId: id, workspace: name, projectId, name: 'Checkout' })
     const tracker = { workspaceId: id, projectId, id: newId() }
     await call('create_tracker', {
       tracker,
@@ -283,12 +284,7 @@ describe('Pull requests in the built app', () => {
     await reload()
     await enter(name)
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click()
-    const button = $("button[aria-label='Pull requests']")
-    await button.waitForDisplayed()
-    // It is open already when it was at the last start.
-    if ((await button.getAttribute('aria-pressed')) === 'false') {
-      await button.click()
-    }
+    await showPanel('Pull requests')
   })
 
   it('should ask nothing until it is turned on, and then guide to gh and to signing in', async () => {
@@ -344,21 +340,7 @@ describe('Pull requests in the built app', () => {
   it('should write a comment on a line, and send nothing before the person does', async () => {
     const line = $('.cm-merge-b').$(`.//*[contains(@class, "cm-line")][contains(., "ask();")]`)
     const field = $('article textarea')
-    // The driver's press with the right button brings no "contextmenu".
-    await browser.execute(
-      (line) => {
-        const { x, y } = line.getBoundingClientRect()
-        line.dispatchEvent(
-          new MouseEvent('contextmenu', {
-            bubbles: true,
-            cancelable: true,
-            clientX: x + 20,
-            clientY: y + 5
-          })
-        )
-      },
-      await line.getElement()
-    )
+    await openMenuOf(line)
     await $(`.//*[@role="menuitem"][contains(., "Comment on the lines")]`).click()
     await expect(field).toBeFocused()
     await $('article').$('button=Cancel').click()

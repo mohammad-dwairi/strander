@@ -3,6 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const SHIFT = '\uE008'
@@ -15,13 +16,7 @@ describe('the search over everything in the built app', () => {
 
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name })
     await call('create_item', {
       workspaceId,
       projectId,

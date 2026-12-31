@@ -6,6 +6,8 @@ import { Key } from 'webdriverio'
 import { FOLDER, startEmpty } from './codebase'
 import { call } from './core'
 import { enter } from './enter'
+import { openMenuOf } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const FILE = `${FOLDER}/Price.java`
@@ -17,13 +19,6 @@ const side = (name: 'left' | 'right') => $(`[aria-label="at the ${name}"]`)
 const tab = (name: string) => $(`.//main//nav//*[@data-tab][contains(., "${name}")]`)
 
 const widthOf = async (name: 'left' | 'right') => (await side(name).getSize()).width
-
-/** Opens the menu of a tab. The driver's press with the right button brings no "contextmenu". */
-const menuOf = (name: string) =>
-  browser.execute((name) => {
-    const tab = [...document.querySelectorAll('main [data-tab]')].find((tab) => tab.textContent.includes(name))!
-    tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
-  }, name)
 
 /** Drags something to a point of the page, in steps as a hand does. */
 const drag = async (what: ReturnType<typeof tab>, to: { readonly x: number; readonly y: number }) => {
@@ -55,13 +50,7 @@ describe('two sides of the page in the built app', () => {
     const workspaceId = newId()
     const projectId = newId()
     const name = `Split ${workspaceId}`
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     for (const [title, count] of [
       ['How prices are made', 80],
       ['Goals', 1]
@@ -114,7 +103,7 @@ describe('two sides of the page in the built app', () => {
 
   it('should write one document on both, and keep where the other one is', async () => {
     await side('left').$('p=Line 0.').click()
-    await menuOf('How prices')
+    await openMenuOf(tab('How prices'))
     await $('.//*[@role="menuitem"][contains(., "on the other side too")]').click()
     await side('right').$('p=Line 79.').waitForExist()
     const scroller = '[aria-label="at the right"] > :last-child'
@@ -133,7 +122,7 @@ describe('two sides of the page in the built app', () => {
     await $('button[aria-label=Code]').click()
     await $('section[aria-label=Code]').$('[role="row"]*=Price.java').click()
     await tab('Price.java').waitForExist()
-    await menuOf('Price.java')
+    await openMenuOf(tab('Price.java'))
     await $('.//*[@role="menuitem"][contains(., "on the other side too")]').click()
     const text = (name: 'left' | 'right') => side(name).$('.cm-content')
     await text('left').waitForExist()

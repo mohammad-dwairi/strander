@@ -4,6 +4,8 @@ import { v7 as newId } from 'uuid'
 import { hostileSamples } from '../src/components/markdown/__tests__/hostile.ts'
 import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
 
 describe('a canvas in the built app', () => {
@@ -69,13 +71,7 @@ describe('a canvas in the built app', () => {
 
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name })
     await call('create_item', {
       workspaceId,
       projectId,
@@ -151,9 +147,7 @@ describe('a canvas in the built app', () => {
     await $("button[aria-label='Add a card']").click()
     await browser.keys('Enter')
     await browser.waitUntil(() => browser.execute(() => document.activeElement?.getAttribute('aria-label') === 'Card'))
-    for (const key of 'Pays **now**') {
-      await browser.keys(key)
-    }
+    await press('Pays **now**')
     await $('strong=now').waitForDisplayed()
     await browser.keys('Escape')
     await browser.waitUntil(async () => (await lastCard()).text === 'Pays **now**')
@@ -169,9 +163,7 @@ describe('a canvas in the built app', () => {
     await browser.keys('Enter')
     const isWritten = () => browser.execute(() => document.activeElement?.getAttribute('aria-label') === 'Sheet')
     await browser.waitUntil(isWritten)
-    for (const key of '## Notes') {
-      await browser.keys(key)
-    }
+    await press('## Notes')
     for (let line = 0; line < 45; line++) {
       await browser.keys('Enter')
     }

@@ -3,7 +3,9 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
 import { picture } from './picture'
+import { createProject } from './project'
 import { reload } from './reload'
 
 const workspaceId = newId()
@@ -41,13 +43,7 @@ describe('what a document leads to in the built app', () => {
   before(async () => {
     await browser.switchToWindow('main')
     const name = `Links ${workspaceId}`
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     const tracker = { workspaceId, projectId, id: boardId }
     const board = await call<{ columns: { id: string }[] }>('create_tracker', {
       tracker,
@@ -136,14 +132,10 @@ describe('what a document leads to in the built app', () => {
     })
     await browser.pause(100)
     await browser.keys('Enter')
-    for (const key of '/link') {
-      await browser.keys(key)
-    }
+    await press('/link')
     await browser.keys('Enter')
     await $('[role=dialog]').waitForDisplayed()
-    for (const key of 'checkout') {
-      await browser.keys(key)
-    }
+    await press('checkout')
     await $(`.//*[@role="menuitem"][contains(., "Checkout speed")]`).waitForDisplayed()
     await browser.keys('Enter')
 

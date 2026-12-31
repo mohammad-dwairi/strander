@@ -4,6 +4,8 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
 
 /** The files that the build of these tests chooses, where the person would in the dialogs of the system. */
@@ -39,14 +41,7 @@ describe('a tracker in the built app', () => {
   before(async () => {
     await browser.switchToWindow('main')
     await browser.setWindowSize(1440, 900)
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    // With a second one there is a choice to make, also when no other test ran before.
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name })
     await call('create_tracker', {
       tracker,
       key: 'PAY',
@@ -88,12 +83,7 @@ describe('a tracker in the built app', () => {
   })
 
   it('should have a space of its own at the left, and start a sprint in it', async () => {
-    const button = $('button[aria-label=Trackers]')
-    await button.waitForDisplayed()
-    // Strander keeps whether the panel is shown, also from one run of these tests to the next.
-    if ((await button.getAttribute('aria-pressed')) === 'false') {
-      await button.click()
-    }
+    await showPanel('Trackers')
     await $('section[aria-label=Trackers]').$('button*=Payments').click()
     await expect($('main h1')).toHaveText('Payments')
     await expect($('section[aria-label=Contents]')).not.toBeExisting()

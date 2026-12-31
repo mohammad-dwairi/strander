@@ -4,7 +4,9 @@ import { v7 as newId } from 'uuid'
 import { AiApp } from './ai-app'
 import { call } from './core'
 import { enter } from './enter'
+import { showPanel } from './panels'
 import { picture } from './picture'
+import { createProject } from './project'
 import { reload } from './reload'
 
 describe('an AI app that uses the built app', () => {
@@ -15,23 +17,11 @@ describe('an AI app that uses the built app', () => {
   const app = new AiApp()
   const activity = () => $("section[aria-label='Activity']")
   const card = () => $("section[aria-label='Claude Code']")
-  /** Shows one of the panels at the right, which take turns. */
-  const show = async (panel: 'Activity' | 'AI apps') => {
-    const button = $(`button[aria-label^='${panel}']`)
-    if ((await button.getAttribute('aria-pressed')) !== 'true') {
-      await button.click()
-    }
-  }
 
   before(async () => {
     await browser.switchToWindow('main')
     await browser.setWindowSize(1440, 900)
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      ...{ workspaceId, id: projectId },
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     const text =
       '## Approach\n\nMake the calls once, together.\n\n## Steps\n\n- [ ] Price the basket\n- [ ] Look up taxes'
     const content = { kind: 'document', text, screens: 'headings' }
@@ -44,11 +34,7 @@ describe('an AI app that uses the built app', () => {
     await reload()
     await enter(name)
     await $('main').$("//*[@role='option'][contains(., 'Checkout speed')]").click()
-    // An earlier run can have left another panel there.
-    const contents = $('button[aria-label=Contents]')
-    if ((await contents.getAttribute('aria-pressed')) !== 'true') {
-      await contents.click()
-    }
+    await showPanel('Contents')
     await $("//*[@role='row'][contains(., 'Answer in under 400 ms')]").click()
   })
 
@@ -63,7 +49,7 @@ describe('an AI app that uses the built app', () => {
     await $("//label[.//*[@role='switch']]").click()
     await picture('access')
     await $('button=Done').click()
-    await show('AI apps')
+    await showPanel('AI apps')
     await $("section[aria-label='AI apps']").$('button=Claude Desktop').click()
     await $('button=Open in Claude Desktop').click()
     await expect($("section[aria-label='AI apps'] [role=status]")).toHaveText('Waiting for Claude Desktop')
@@ -112,7 +98,7 @@ describe('an AI app that uses the built app', () => {
     await expect($('main article')).toHaveText(expect.stringContaining('Claude Code wrote here'))
     await expect(card()).toHaveText(expect.stringContaining('Working'))
     await picture('working')
-    await show('Activity')
+    await showPanel('Activity')
     await activity().$("button[aria-label^='Show changes']").click()
     await expect($("//section[@aria-label='After']")).toHaveText(expect.stringContaining('Added'))
     await picture('changes')
@@ -205,7 +191,7 @@ describe('an AI app that uses the built app', () => {
       choices: ['Once', 'Twice, with a pause between', 'Never']
     })
     await $("button[aria-label='AI apps, 1 waiting for you']").waitForDisplayed()
-    await show('AI apps')
+    await showPanel('AI apps')
     const choice = card().$('button=Twice, with a pause between')
     await choice.waitForDisplayed()
     await picture('question')
@@ -229,11 +215,11 @@ describe('an AI app that uses the built app', () => {
     }
     await app.do('claim_ticket', { ticket: 'TEAM-1', agent: 'Builder' })
     await app.do('claim_ticket', { ticket: 'TEAM-2', agent: 'Tester' })
-    await show('Activity')
+    await showPanel('Activity')
     await activity().$("//button[contains(., 'Payments')][contains(., 'Created')]").click()
 
     await expect($('main').$('button*=Pay by card')).toHaveText(expect.stringContaining('Claude Code (Builder)'))
-    await show('AI apps')
+    await showPanel('AI apps')
     await expect($("section[aria-label='Claude Code (Tester)']")).toBeDisplayed()
     await picture('team')
     const done = (columns as { name: string }[]).at(-1)!.name

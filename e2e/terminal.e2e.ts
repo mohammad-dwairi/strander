@@ -3,6 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { call, refusalOf } from './core'
 import { enter } from './enter'
+import { openMenuOf, paste } from './hands'
 import { reload } from './reload'
 
 const panel = () => $('section[aria-label=Terminal]')
@@ -24,20 +25,6 @@ const type = async (line: string) => {
 
 /** Presses ⌥F12. */
 const pressKeys = () => browser.keys(['Alt', 'F12'])
-
-/** Pastes `text` into what has the focus. */
-const paste = (text: string) =>
-  browser.execute((text) => {
-    const clipboardData = new DataTransfer()
-    clipboardData.setData('text/plain', text)
-    document.activeElement!.dispatchEvent(
-      new ClipboardEvent('paste', {
-        clipboardData,
-        bubbles: true,
-        cancelable: true
-      })
-    )
-  }, text)
 
 // The words that a test waits for are typed in two parts, so that the typed line itself never has them.
 describe('the terminal in the built app', () => {
@@ -138,11 +125,7 @@ describe('the terminal in the built app', () => {
   })
 
   it('should be renamed from the menu of its tab, and go on in the terminal', async () => {
-    // The driver's press with the right button brings no "contextmenu".
-    await browser.execute(
-      (tab) => tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
-      await panel().$('button=Local').getElement()
-    )
+    await openMenuOf(panel().$('button=Local'))
     await $('span=Rename…').click()
     await $('[role=dialog] input').waitForDisplayed()
     await browser.keys([...'Server', 'Enter'])

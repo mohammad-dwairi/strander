@@ -3,6 +3,8 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
 
 describe('a document that starts from a template in the built app', () => {
@@ -14,8 +16,7 @@ describe('a document that starts from a template in the built app', () => {
 
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', { workspaceId, id: projectId, details: { name, description: '' }, colour: 'blue' })
+    await createProject({ workspaceId, workspace, projectId, name })
     await call('create_item', {
       workspaceId,
       projectId,
@@ -35,9 +36,7 @@ describe('a document that starts from a template in the built app', () => {
     const main = $('main')
     await main.$('button*=Goal, approach').click()
     await main.$('h2=Open questions').waitForDisplayed()
-    for (const key of 'Pay once') {
-      await browser.keys(key)
-    }
+    await press('Pay once')
 
     await main.$('p=Pay once').waitForDisplayed()
     await main.$('span=Saved').waitForDisplayed()
