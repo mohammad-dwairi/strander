@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 
-import { actionIn } from '@components/keymap'
+import { actionIn, asksForMenu } from '@components/keymap'
 import { GRID } from '@records/canvas'
 import { isMaking } from '../../controls'
 import { isElsewhere, isWriting } from '../board-elements'
@@ -95,7 +95,6 @@ const openMenu = (target: Element, { state }: BoardModel) => {
 
 const actOf = (event: KeyboardEvent, model: BoardModel): Act => {
   const { actions, duplicate } = model.doing
-  const { key, shiftKey } = event
   switch (actionIn('canvas', event)) {
     case undefined:
       break
@@ -112,7 +111,7 @@ const actOf = (event: KeyboardEvent, model: BoardModel): Act => {
   if (event.metaKey || event.ctrlKey) {
     return actWithCommand(event, model)
   }
-  if (key === 'ContextMenu' || (key === 'F10' && shiftKey)) {
+  if (asksForMenu(event)) {
     return () => openMenu(event.target as Element, model)
   }
   return actAlone(event, model)

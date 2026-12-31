@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 
-import { actionIn } from '@components/keymap'
+import { actionIn, asksForMenu } from '@components/keymap'
 import { namedIn, useGlide } from '@components/motion'
 import { DragPreview } from './drag-preview'
 import type { Point } from './follow-pointer'
@@ -49,9 +49,8 @@ export const useTabOrder = ({ tabs, onMove: move, menuStart, menuEnd, onMenu, dr
     return true
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
-    const { key, shiftKey } = event
     const action = actionIn('tabs', event)
-    if (key === 'ContextMenu' || (key === 'F10' && shiftKey)) {
+    if (asksForMenu(event)) {
       const { left, bottom } = event.currentTarget.getBoundingClientRect()
       openMenu({ id, at: { x: left, y: bottom } })
     } else if (action === 'moveLeft' || action === 'moveRight') {

@@ -8,7 +8,7 @@ import {
   useState
 } from 'react'
 
-import { type ActionId, actionIn } from '@components/keymap'
+import { type ActionId, actionIn, asksForMenu } from '@components/keymap'
 import { namedIn, type Place, useGlide } from '@components/motion'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { moveInto, type Target, type TicketTask, type Work } from '@records/tracker'
@@ -116,8 +116,7 @@ export const useMoveTickets = ({
           openMenu(id, event.clientX, event.clientY)
         },
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-          const { key, shiftKey } = event
-          if (key === 'ContextMenu' || (key === 'F10' && shiftKey)) {
+          if (asksForMenu(event)) {
             event.preventDefault()
             const { left, bottom } = event.currentTarget.getBoundingClientRect()
             return openMenu(id, left, bottom)

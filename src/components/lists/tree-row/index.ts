@@ -1,1 +1,1 @@
-export { asksForMenu, belowRow, rowOf } from './tree-row'
+export { belowRow, rowOf } from './tree-row'

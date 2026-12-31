@@ -1,4 +1,5 @@
 export { type Action, type ActionId, actions, fixed, groups, type Place, workspaceActions } from './actions'
+export { asksForMenu } from './asks-for-menu'
 export { type Chord, refusalOf } from './chords'
 export {
   actionIn,
