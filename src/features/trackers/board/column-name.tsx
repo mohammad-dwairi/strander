@@ -33,7 +33,7 @@ export const ColumnName: FC<ColumnNameProps> = ({ name, isFirst, onRename, onEnd
       className={styles.renaming}
       onBlur={keep}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== 'Escape') {
+        if (event.nativeEvent.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) {
           return
         }
         isGivenUp.current = event.key === 'Escape'
