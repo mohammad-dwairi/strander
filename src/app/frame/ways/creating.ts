@@ -4,7 +4,7 @@ import type { ItemTask, Listed } from '@app/contents'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { idsIn } from '@records/folder'
-import { copyName, detailsOf, emptyDetails, nextScratchName } from '@records/item'
+import { copyName, detailsOf, nextScratchName } from '@records/item'
 import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
 import type { WorkspaceWays } from './workspace-ways'
@@ -23,7 +23,7 @@ export const creatingOf = (
     if (newScratch.isPending || !personalId) {
       return
     }
-    const details = emptyDetails(nextScratchName(ofPersonal.data ?? []), 'scratch')
+    const details = { title: nextScratchName(ofPersonal.data ?? []), content: { kind: 'scratch', text: '' } } as const
     newScratch.mutate(
       { workspaceId: personalId, projectId: null, id: newId(), folderId: null, details },
       {
