@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use rusqlite::Connection;
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
@@ -481,6 +482,19 @@ async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() 
     assert_eq!(to_value(&unlinked.did).unwrap(), json!({"do": "unlink"}));
     let gone = person.undo_change(id(WORKSPACE), linked.id).await;
     assert_eq!(gone, Err(RecordError::ChangedSince));
+
+    // A ticket that is deleted leaves no name of a repository behind.
+    let link = app.link_pull_request(at, id(11), id(0xf4), to.clone());
+    link.await.unwrap();
+    person.delete_ticket(at, id(11), 1).await.unwrap();
+    let database = Connection::open(folder.path().join("strander.db")).unwrap();
+    let of_repository =
+        "SELECT count(*) FROM changes WHERE record = 'pullrequest' AND record_id = ?1
+                         AND coalesce(before, after) IS NOT NULL";
+    let of_repository = |ticket| -> usize {
+        (database.query_row(of_repository, [id(ticket).to_string()], |row| row.get(0))).unwrap()
+    };
+    assert_eq!([11, 12].map(of_repository), [0, 4]);
 
     // Without the codebase there is nothing to link to any more.
     (person

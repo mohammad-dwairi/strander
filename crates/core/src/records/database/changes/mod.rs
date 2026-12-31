@@ -183,15 +183,15 @@ impl<'t> Operation<'t> {
         self.add(Action::Delete, record, Some(id), Some(value(before)?), None)
     }
 
-    /// A record is deleted for good, as the person was told: of what it said nothing stays.
+    /// A record is deleted for good, as the person was told: of what it said nothing stays, nor of what it was linked to.
     pub(in crate::records) fn deleted_for_good(
         &self,
         record: Record,
         id: Id,
     ) -> Result<(), RecordError> {
         self.transaction.execute(
-            "UPDATE changes SET before = NULL, after = NULL WHERE record_id = ?1 AND record = ?2",
-            params![id, Word(record)],
+            "UPDATE changes SET before = NULL, after = NULL WHERE record_id = ?1",
+            [id],
         )?;
         self.add(Action::Delete, record, Some(id), None, None)
     }
