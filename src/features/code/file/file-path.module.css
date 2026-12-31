@@ -19,7 +19,7 @@
   text-overflow: ellipsis;
 }
 
-.step:last-child,
+.step:nth-last-child(1 of .step),
 .codebase {
   flex-shrink: 1;
 }
@@ -28,4 +28,10 @@
   overflow: hidden;
   color: var(--text-default);
   text-overflow: ellipsis;
+}
+
+.about {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
 }

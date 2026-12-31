@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-look-at-linked-file"
+description = "Enables the look_at_linked_file command without any pre-configured scope."
+commands.allow = ["look_at_linked_file"]
+
+[[permission]]
+identifier = "deny-look-at-linked-file"
+description = "Denies the look_at_linked_file command without any pre-configured scope."
+commands.deny = ["look_at_linked_file"]

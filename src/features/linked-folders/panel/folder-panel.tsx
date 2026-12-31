@@ -15,6 +15,8 @@ import { useEntryDrag } from './use-entry-drag'
 
 /** What can be done with the rows, each of which goes by its way in the tree. */
 export interface EntryActions {
+  /** Opens a file in the app with that identifier. */
+  readonly onOpenIn: (path: string, app: string) => void
   /** Asks for the name of a new file or folder. */
   readonly onCreate: (place: NewCodePlace) => void
   /** Asks for another name. */
@@ -36,7 +38,7 @@ export interface FolderPanelProps {
   readonly linked?: readonly LinkedFolder[]
   readonly error: CommandError | null
   readonly onRetry: () => void
-  /** Why the last files did not move or were not copied. */
+  /** Why the last files did not move, were not copied or did not open. */
   readonly problem?: string
   readonly onDismiss: () => void
   /** The way of the file on screen, in the tree. */
@@ -155,6 +157,7 @@ export const FolderPanel: FC<FolderPanelProps> = ({
               <EntryMenu
                 key={menu.path}
                 {...menu}
+                place={place}
                 targets={within(menu.targets)}
                 rootName={titles.get(menu.path)}
                 canPaste={canPaste}

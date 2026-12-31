@@ -2,10 +2,14 @@ import type { FC } from 'react'
 
 import { ContextMenu, Icon, MenuItem, MenuLine } from '@components/controls'
 import { NewCodeItems, type TreeMenu } from '@features/code'
+import type { LinkedFoldersOfProject } from '@ipc/types/linked-folders-of-project'
 import { nameOf } from '@records/codebase'
+import { entryAt } from '@records/linked-folder'
+import { OpenItems } from '../file'
 import type { EntryActions } from './folder-panel'
 
 interface EntryMenuProps extends TreeMenu {
+  readonly place: LinkedFoldersOfProject
   readonly on: EntryActions
   /** Whether there is something to paste. */
   readonly canPaste: boolean
@@ -14,10 +18,31 @@ interface EntryMenuProps extends TreeMenu {
 }
 
 /** What can be done with the files and folders that are selected, or with a whole linked folder. */
-export const EntryMenu: FC<EntryMenuProps> = ({ path, at, folder, targets = [], rootName, canPaste, on, onClose }) => {
+export const EntryMenu: FC<EntryMenuProps> = ({
+  place,
+  path,
+  at,
+  folder,
+  targets = [],
+  rootName,
+  canPaste,
+  on,
+  onClose
+}) => {
   const isOne = targets.length === 1
+  const file = isOne && !targets[0].isFolder ? entryAt(targets[0].path) : undefined
   return (
     <ContextMenu label={`Actions for ${rootName ?? nameOf(path)}`} at={at} onClose={onClose}>
+      {file && (
+        <>
+          <OpenItems
+            folder={{ ...place, id: file.folderId }}
+            path={file.path}
+            onOpen={(app) => on.onOpenIn(targets[0].path, app)}
+          />
+          <MenuLine />
+        </>
+      )}
       <NewCodeItems folder={folder} onCreate={on.onCreate} />
       <MenuLine />
       {rootName === undefined && (

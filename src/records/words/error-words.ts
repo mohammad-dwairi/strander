@@ -74,6 +74,7 @@ const reasons: Record<string, string> = {
   'code.no-app': 'This app did not open the file. Choose another one in the menu of the file.',
   'code.outside': 'This leads out of the linked folder, so Strander does not open it.',
   'code.no-text': 'This file is no text, so there is nothing to show.',
+  'code.no-image': 'Strander cannot show this image.',
   'code.too-large': 'This file is larger than 2 MB, so Strander does not open it.',
   'code.read-only': 'This file is locked, so it could not be saved.',
   'code.not-allowed': 'Your Mac does not let Strander at this file. Look at its permissions, then try again.',

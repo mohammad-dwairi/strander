@@ -209,6 +209,7 @@ impl From<CodeError> for CommandError {
             CodeError::NotFound => "code.not-found",
             CodeError::Outside => "code.outside",
             CodeError::NoText => "code.no-text",
+            CodeError::NoImage => "code.no-image",
             CodeError::TooLarge => "code.too-large",
             CodeError::ReadOnly => "code.read-only",
             CodeError::NotAllowed => "code.not-allowed",

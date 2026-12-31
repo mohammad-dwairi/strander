@@ -831,6 +831,21 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "look_at_linked_file",
+        valid_args: r#"{"folder": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "Plan.pdf"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "open_linked_file",
+        valid_args: r#"{"folder": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "Plan.pdf", "app": "com.apple.Preview"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_linked_image",
+        valid_args: r#"{"folder": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "Plan.pdf"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "link_chosen_codebase",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}"#,
         fails_with: Some("workspace.not-found"),

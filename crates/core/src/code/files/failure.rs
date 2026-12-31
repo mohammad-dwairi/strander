@@ -13,6 +13,8 @@ pub enum CodeError {
     Outside,
     #[error("The file is no text.")]
     NoText,
+    #[error("The file is no image that is shown.")]
+    NoImage,
     #[error("The file is larger than {LARGEST_FILE} bytes.")]
     TooLarge,
     #[error("The file cannot be written.")]

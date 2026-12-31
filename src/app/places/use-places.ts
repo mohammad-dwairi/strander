@@ -16,6 +16,7 @@ import {
   openedBeside,
   type Place,
   renamed,
+  replaced,
   sideFor,
   tabsIn
 } from './sides'
@@ -232,6 +233,9 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
         at
       }))
     },
+
+    /** Shows something in the tab of something else, on the side in use. The person can go back to that. */
+    showInstead: (id: string, next: string) => change(projectId, (place) => replaced(place, id, next)),
 
     /** Puts a tab before another one of its side, or at the end when that is null. */
     moveItem: (id: string, at: 0 | 1, beforeId: string | null) =>

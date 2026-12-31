@@ -4,7 +4,8 @@ paths:
   - "src/records/linked-folder/**"
   - "src/app/spaces/linked-folders/**"
   - "crates/core/src/records/code/linked_folder/**"
-  - "crates/core/src/code/files/moving/**"
+  - "crates/core/src/code/files/{image,moving}/**"
+  - "src-tauri/src/system/open/app/**"
   - "src-tauri/src/commands/code/linked_folder/**"
 ---
 
@@ -25,5 +26,8 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - A folder that has a `.git` in it is never copied, because nobody but Git writes one. Within one disk it moves whole, as when it gets another name.
 - Files move and are copied by `code/files/moving/` alone, when the person asks for it, and only within the linked folders of one project. Both ways are found by the rules of `code.md`. What cannot move within one disk is copied first, and
   then goes to the Trash, so nothing is ever deleted for good.
+- An image comes to the page as bytes, and only when `code/files/image/` found in them a PNG, a JPEG, a GIF or a WebP that can be drawn, never an SVG. The page draws it on a canvas, so no address of a file and no exception in the content policy is needed for it.
+- A file opens in another app only by a press of the person, in one that `system/open/app` offers for it. Browsers, terminals and whatever else can run what it gets are not offered, and for a kind of file that runs there are the editors of text alone. The app is always named, because the system itself
+  would open such a file by running it.
 - What an AI app may do here is nothing: it is not told of a linked folder, of its files, nor that one is on screen.
 - The clipboard of the Mac gets no file, and gives none: "Copy" and "Paste" there are Strander's own.

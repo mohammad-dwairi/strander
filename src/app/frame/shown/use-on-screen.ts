@@ -87,6 +87,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     onClose,
     onGone,
     onMoved: places.renameItems,
+    onInstead: places.showInstead,
     onShow: () => panels.showLeft('linked folders'),
     onCodebase: (id) => {
       code.open(id)

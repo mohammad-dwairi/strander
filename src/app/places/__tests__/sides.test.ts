@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { closed, itemIn, joined, movedAcross, movedWithin, opened, openedBeside, type Place } from '../sides'
+import { closed, itemIn, joined, movedAcross, movedWithin, opened, openedBeside, type Place, replaced } from '../sides'
 
 /** Reads "a b* | c*", where a star is on what is on screen and the last sign says which side is in use. */
 const place = (text: string, at: 0 | 1 = 0): Place => {
@@ -56,6 +56,11 @@ describe('two sides of the page', () => {
     ['to the left', place('a* | b* c', 1), 1, null, 'a b* | c* @0']
   ] as const)('should move a tab across %s', (_, from, side, before, to) => {
     expect(said(movedAcross(from, 'b', side, before))).toBe(to)
+  })
+
+  it('should show something in the tab of something else on the side in use alone', () => {
+    expect(said(replaced(place('a* b | a* c', 1), 'a', 'd'))).toBe('a* b | d* c @1')
+    expect(said(replaced(place('a* b c'), 'a', 'b'))).toBe('b* c @0')
   })
 
   it('should have an order of their own', () => {

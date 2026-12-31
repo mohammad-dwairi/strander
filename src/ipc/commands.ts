@@ -70,6 +70,9 @@ import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
 import type { LastSaved } from './types/last-saved'
 import type { LinkedEntryTo } from './types/linked-entry-to'
+import type { LinkedFileFacts } from './types/linked-file-facts'
+import type { LinkedFileForApp } from './types/linked-file-for-app'
+import type { LinkedFilePlace } from './types/linked-file-place'
 import type { LinkedFolder } from './types/linked-folder'
 import type { LinkedFolderOfProject } from './types/linked-folder-of-project'
 import type { LinkedFoldersOfProject } from './types/linked-folders-of-project'
@@ -255,6 +258,9 @@ export interface Commands {
   /** Both give the way that it has where it is now. */
   move_linked_entry: { args: LinkedEntryTo; result: string }
   copy_linked_entry: { args: LinkedEntryTo; result: string }
+  look_at_linked_file: { args: LinkedFilePlace; result: LinkedFileFacts }
+  open_linked_file: { args: LinkedFileForApp; result: null }
+  read_linked_image: { args: LinkedFilePlace; result: ArrayBuffer | number[] }
   link_items: { args: ItemLink; result: null }
   list_pinned_notes: { args: OnePlace; result: PinnedNote[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
@@ -476,6 +482,9 @@ export const changesRecords: Record<CommandName, boolean> = {
   unlink_folder: true,
   move_linked_entry: false,
   copy_linked_entry: false,
+  look_at_linked_file: false,
+  open_linked_file: false,
+  read_linked_image: false,
   link_items: true,
   list_pinned_notes: false,
   list_apps: false,

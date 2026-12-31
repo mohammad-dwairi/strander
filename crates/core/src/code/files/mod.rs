@@ -10,6 +10,7 @@
 
 mod creating;
 mod failure;
+mod image;
 mod listing;
 mod moving;
 mod place;
@@ -22,6 +23,7 @@ use std::path::{Path, PathBuf};
 use tokio::task;
 
 pub use failure::CodeError;
+pub(super) use image::is_shown;
 pub use listing::{CodeEntry, CodeFolder, MOST_ENTRIES};
 pub use moving::{CopyName, Moved};
 pub use searching::{

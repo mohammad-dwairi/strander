@@ -1,17 +1,21 @@
 import { mockIPC } from '@tauri-apps/api/mocks'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type { ChosenFolder } from '@ipc/types/chosen-folder'
 import type { CodeEntry } from '@ipc/types/code-entry'
 import type { CodeEntryName } from '@ipc/types/code-entry-name'
 import type { CodeEntryPlace } from '@ipc/types/code-entry-place'
+import type { CodeFileChange } from '@ipc/types/code-file-change'
 import type { CodeFileRead } from '@ipc/types/code-file-read'
 import type { CodeFolders } from '@ipc/types/code-folders'
 import type { LinkedEntryTo } from '@ipc/types/linked-entry-to'
+import type { LinkedFileFacts } from '@ipc/types/linked-file-facts'
+import type { LinkedFileForApp } from '@ipc/types/linked-file-for-app'
+import type { LinkedFilePlace } from '@ipc/types/linked-file-place'
 import type { LinkedFolder } from '@ipc/types/linked-folder'
 import type { LinkedFolderOfProject } from '@ipc/types/linked-folder-of-project'
 import type { NewCodeEntry } from '@ipc/types/new-code-entry'
@@ -46,6 +50,17 @@ let codebases: unknown[]
 
 /** The files by the ids of their linked folders and their ways. */
 let files: Record<string, string>
+
+/** The files that were opened in an app, and whether that one takes them. */
+let opened: string[]
+
+let isTaken: boolean
+
+/** What stood in the last one of them then. */
+let written: string | undefined
+
+/** When every file was changed, as the disk says it. */
+let changedAt: string
 
 /** The names of the commands that asked Git for something. */
 let gitAsked: string[]
@@ -100,6 +115,9 @@ beforeEach(() => {
     [`${INVOICES}/2026/december.txt`]: '12\n'
   }
   gitAsked = []
+  opened = []
+  isTaken = true
+  changedAt = dates.createdAt
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
     switch (command) {
@@ -189,7 +207,39 @@ beforeEach(() => {
         if (text === undefined) {
           refuse('code.not-found')
         }
+        if (path.endsWith('.pdf')) {
+          refuse('code.no-text')
+        }
+        if (path.endsWith('.log')) {
+          refuse('code.too-large')
+        }
         return text === known ? null : { text, stamp: text, canWrite: true }
+      }
+      case 'write_code_file': {
+        const { codebase, path, text } = args as CodeFileChange
+        files[wayOf(codebase, path)] = text
+        return text
+      }
+      case 'read_linked_image': {
+        const { folder, path } = args as LinkedFilePlace
+        const text = files[wayOf(folder, path)]
+        return text === 'broken' ? refuse('code.no-image') : [...new TextEncoder().encode(text)]
+      }
+      case 'look_at_linked_file':
+        return {
+          size: 1_200_000,
+          changedAt,
+          app: { id: 'com.apple.Preview', name: 'Preview' },
+          apps: [
+            { id: 'com.apple.Preview', name: 'Preview' },
+            { id: 'com.adobe.Reader', name: 'Reader' }
+          ]
+        } satisfies LinkedFileFacts
+      case 'open_linked_file': {
+        const { folder, path, app } = args as LinkedFileForApp
+        opened.push(`${path} in ${app}`)
+        written = files[wayOf(folder, path)]
+        return isTaken ? null : refuse('code.no-app')
       }
       default:
         return undefined
@@ -412,6 +462,139 @@ describe('linked folders', () => {
     await open()
     await row('notes.txt')
     const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+    expect(violations).toEqual([])
+  })
+})
+
+describe('files that are no text', () => {
+  beforeEach(() => {
+    files = {
+      [`${RESEARCH}/a.png`]: 'first',
+      [`${RESEARCH}/b.JPG`]: 'second',
+      [`${RESEARCH}/c.gif`]: 'broken',
+      [`${RESEARCH}/contract.pdf`]: '%PDF'
+    }
+    vi.stubGlobal('createImageBitmap', async (blob: Blob) => ({
+      width: 1600,
+      height: blob.size * 200,
+      close: () => {}
+    }))
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    return () => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
+  })
+
+  const button = (name: string | RegExp) => screen.findByRole('button', { name })
+
+  it('should show an image, and the next one in its place', async () => {
+    await open()
+    await openFile('a.png')
+    expect((await screen.findByRole('img', { name: 'a.png' })).style.width).toBe('1600px')
+    await waitFor(() => expect(path()).toBe('Research›a.png1,600 × 1,000, 1.2 MB'))
+    expect(screen.getByText('1 of 3 images')).toBeTruthy()
+
+    await user.click(await button('Zoom in'))
+    expect(screen.getByRole('img', { name: 'a.png' }).style.width).toBe('2000px')
+    await user.click(await button('Next image'))
+    // The person can go on with the same press.
+    expect(document.activeElement).toBe(await button('Next image'))
+    await waitFor(() => expect(path()).toBe('Research›b.JPG1,600 × 1,200, 1.2 MB'))
+    expect(screen.getByRole('img', { name: 'b.JPG' }).style.width).toBe('1600px')
+    expect(tabs().queryByRole('button', { name: /^a\.png/ })).toBeNull()
+
+    await user.click(await button('Next image'))
+    expect(await screen.findByText(/Strander doesn’t show files like this one/)).toBeTruthy()
+  })
+
+  it('should open a file in its own app, or in another one, from its page and from the menu', async () => {
+    await open()
+    await openFile('contract.pdf')
+    expect(await screen.findByText('Strander doesn’t show PDFs. This one opens in its own app.')).toBeTruthy()
+    expect(path()).toBe('Research›contract.pdf1.2 MB')
+    await user.click(await button('Open in Preview'))
+    await user.click(await button('Open with'))
+    await user.click(await screen.findByRole('menuitem', { name: 'Reader' }))
+    await choose('a.png', 'Open in Preview')
+
+    expect(opened).toEqual([
+      'contract.pdf in com.apple.Preview',
+      'contract.pdf in com.adobe.Reader',
+      'a.png in com.apple.Preview'
+    ])
+  })
+
+  it('should fit an image into the room again after one that cannot be shown', async () => {
+    // The room of an element that is not on the page is nothing.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        timer?: ReturnType<typeof setInterval>
+        constructor(readonly tell: (entries: readonly never[]) => void) {}
+        observe(element: HTMLElement) {
+          const size = (length: number) => () => (element.isConnected ? length : 0)
+          Object.defineProperty(element, 'offsetWidth', { configurable: true, get: size(848) })
+          Object.defineProperty(element, 'offsetHeight', { configurable: true, get: size(5000) })
+          this.timer = setInterval(() => this.tell([]), 10)
+        }
+        unobserve() {}
+        disconnect() {
+          clearInterval(this.timer)
+        }
+      }
+    )
+    await open()
+    await openFile('a.png')
+    const isFitted = (name: string) =>
+      waitFor(() => expect(screen.getByRole('img', { name }).style.width).toBe('800px'))
+    await isFitted('a.png')
+    await openFile('c.gif')
+    await screen.findByText(/Strander doesn’t show/)
+    await openFile('b.JPG')
+    await isFitted('b.JPG')
+  })
+
+  it('should read an image again once another app changed it', async () => {
+    await open()
+    await openFile('a.png')
+    await waitFor(() => expect(path()).toContain('1,600 × 1,000'))
+    files[`${RESEARCH}/a.png`] = 'cropped'
+    changedAt = '2026-12-02T08:00:00Z'
+
+    await waitFor(() => expect(path()).toContain('1,600 × 1,400'), { timeout: 4000 })
+  })
+
+  it('should save what is typed before another app gets the file, and say when a text is too long', async () => {
+    files[`${RESEARCH}/notes.txt`] = 'one'
+    files[`${RESEARCH}/server.log`] = 'long'
+    await open()
+    await openFile('notes.txt')
+    const text = await screen.findByRole('textbox', { name: 'notes.txt' })
+    const paste = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(paste, { clipboardData: { getData: () => 'typed ' } })
+    fireEvent(text, paste)
+    await choose('notes.txt', 'Open in Preview')
+    await waitFor(() => expect(written).toBe('typed one'))
+
+    await openFile('server.log')
+    expect(await screen.findByText(/larger than 2 MB/)).toBeTruthy()
+  })
+
+  it('should say that an app did not open a file where the person asked for it', async () => {
+    isTaken = false
+    await open()
+    const article = await openFile('contract.pdf')
+    await user.click(await button('Open in Preview'))
+    const says = /This app did not open the file/
+    expect(await screen.findByText(says)).toBeTruthy()
+    expect(panel().queryByText(says)).toBeNull()
+    await user.click(await button('Dismiss'))
+    expect(screen.queryByText(says)).toBeNull()
+
+    await choose('contract.pdf', 'Open in Preview')
+    expect(await panel().findByText(says)).toBeTruthy()
+    const { violations } = await axe.run(article, { rules: { 'color-contrast': { enabled: false } } })
     expect(violations).toEqual([])
   })
 })

@@ -1,6 +1,7 @@
 //! The ordinary folders that are linked to a project. The page names one by its id, and what is in it by its way within it. The
 //! commands of [`codebase::files`](super::codebase::files) read and change the files of both.
 
+pub(in crate::commands) mod files;
 pub(in crate::commands) mod moving;
 
 use serde::{Deserialize, Serialize};
@@ -49,6 +50,15 @@ impl LinkedFoldersOfProject {
 }
 
 impl LinkedFolderOfProject {
+    /// The files of it.
+    async fn code(&self, records: &Records) -> Result<Code, CommandError> {
+        let project = LinkedFoldersOfProject {
+            workspace_id: self.workspace_id,
+            project_id: self.project_id,
+        };
+        project.code(records, self.id).await
+    }
+
     /// Fails when there is no such project.
     async fn check_project(&self, records: &Records) -> Result<(), CommandError> {
         records

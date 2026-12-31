@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 
 import { Button, Icon } from '@components/controls'
+import { useDrawing } from '@components/image'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { usePullRequestImage } from '@records/pull-request'
 import styles from './images.module.css'
-import { useDrawing } from './use-drawing'
 
 export interface GitHubImageProps {
   readonly codebase: CodebaseOfProject

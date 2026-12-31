@@ -1,7 +1,6 @@
 //! The images of a pull request, which come from GitHub's own servers alone.
 
 mod address;
-mod kind;
 
 use tokio::sync::Semaphore;
 
@@ -9,6 +8,7 @@ use self::address::ImageAddress;
 pub use self::address::WrittenAddress;
 use super::GitHub;
 use super::failure::GitHubError;
+use crate::code::files::is_shown;
 use crate::foundation::values::GitHubRepository;
 
 /// The largest image that is shown, in bytes, which is the most that GitHub takes of one.
@@ -34,7 +34,7 @@ impl GitHub {
         if !done.is_well {
             return Err(done.into());
         }
-        let is_one = !done.is_cut && done.output.len() <= LARGEST && kind::is_shown(&done.output);
+        let is_one = !done.is_cut && done.output.len() <= LARGEST && is_shown(&done.output);
         is_one.then_some(done.output).ok_or(GitHubError::NoImage)
     }
 }

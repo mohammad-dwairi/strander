@@ -37,6 +37,9 @@ export const folderTabAt = (id?: string) => (id?.startsWith(PREFIX) ? entryAt(id
 /** The id that a file has among those that are open in the window. */
 export const fileIdOf = ({ folderId, path }: EntryOnMac) => codeTabId({ codebaseId: folderId, path })
 
+/** Whether a file is an image that Strander draws, as its name says it. */
+export const isImage = (path: string) => /\.(png|jpe?g|gif|webp)$/i.test(path)
+
 /** The name of a linked folder, which is that of the folder itself. */
 export const linkedName = ({ folder }: LinkedFolder) => nameOf(folder)
 

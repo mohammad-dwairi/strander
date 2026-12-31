@@ -1,0 +1,63 @@
+.page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-board);
+}
+
+.room {
+  display: grid;
+  place-content: safe center;
+  height: 100%;
+  overflow: auto;
+}
+
+/* The space below is for the bar, which stands over the image. */
+.image {
+  margin: 24px 24px 72px;
+}
+
+.bar {
+  display: flex;
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  transform: translateX(-50%);
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.count {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.line {
+  align-self: stretch;
+  width: 1px;
+  margin: 5px 4px;
+  background: var(--line-soft);
+}
+
+.level {
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.level[data-hovered] {
+  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
+}

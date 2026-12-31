@@ -1,5 +1,7 @@
 export { useLinkChosen, useLinkFolder } from './use-link-folder'
 export { useLinkedEntries } from './use-linked-entries'
+export { useLinkedFile, useOpenLinkedFile } from './use-linked-file'
 export { useLinkedFolders } from './use-linked-folders'
+export { type MadeSize, useImageSize, useLinkedImage, useNoteImageSize } from './use-linked-image'
 export { useCopyEntries, useMoveEntries, type Went } from './use-move-entries'
 export { useUnlinkFolder } from './use-unlink-folder'

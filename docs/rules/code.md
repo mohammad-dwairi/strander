@@ -36,7 +36,7 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - What is new in a codebase is made by `code/files/creating/` alone, under the same rules for its way. It is empty, it never takes the place of anything, also not of a link that leads nowhere, and a failure leaves no folder behind.
 - What is in a codebase gets another name by `code/files/renaming/` alone, and is deleted by `src-tauri/src/system/trash` alone, when the person asks for it. Both are found by the same rules for their way, the codebase itself is neither, and of a link it is
   the link and never what it leads to. A name never leads to another folder. Strander deletes nothing in a codebase for good: what the Trash does not take stays where it is. No program is started for it.
-- A file of a codebase is opened in another app only when the person asks for it, by `system/open/app`, and by no text, link or launch. The page names the file by its
+- A file of a codebase (`linked-folders.md` has it for the others) is opened in another app only when the person asks for it, by `system/open/app`, and by no text, link or launch. The page names the file by its
   way and the app by its identifier, and the core looks both up: the file as it does to read one, and the app among those that the system says open plain text,
   and a few known editors. So no app is there because it runs a kind of file. Terminals and browsers, which can run what they get, are left out. The app is never
   given a folder, because an IDE can run what a project says. The options are Strander's own, and no shell reads them.
