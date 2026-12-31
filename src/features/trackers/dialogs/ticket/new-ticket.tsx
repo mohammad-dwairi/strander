@@ -16,8 +16,8 @@ import {
   useTicketTask,
   workKinds
 } from '@records/tracker'
+import { errorWords } from '@records/words'
 import { MOST_TITLE } from '../../ticket'
-import { wordsOf } from '../words-of'
 
 export interface NewTicketProps {
   readonly at: TrackerAt
@@ -53,7 +53,7 @@ export const NewTicket: FC<NewTicketProps> = ({ at, kind: firstKind, properties,
       }
       action="Create"
       isPending={task.isPending}
-      problem={wordsOf(task.error)}
+      problem={errorWords(task.error)}
       onSubmit={() =>
         task.mutate(
           {

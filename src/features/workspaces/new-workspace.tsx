@@ -27,7 +27,7 @@ export const NewWorkspace: FC<NewWorkspaceProps> = ({ onCreated, onClose }) => {
       top={<WindowPicture {...called} />}
       action="Create workspace"
       isPending={isPending}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() => mutate({ id, ...called }, { onSuccess: onCreated })}
       onClose={onClose}
     >

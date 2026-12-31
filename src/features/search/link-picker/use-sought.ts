@@ -1,6 +1,6 @@
 import type { Codebase } from '@ipc/types/codebase'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { useFoundFiles, useFoundRecords } from '@records/search'
+import { isThere, useFoundFiles, useFoundRecords } from '@records/search'
 
 /** What has the words that are typed: records of the workspace but the item itself, and files of the codebases. */
 export const useSought = (
@@ -19,11 +19,7 @@ export const useSought = (
     isAddress,
     records: [projects, items, tickets].flatMap((group) => group?.records ?? []).filter(({ id }) => id !== itemId),
     files: (looked && files.data) || [],
-    isLooking:
-      looked !== '' &&
-      [records, ...(hasCode ? [files] : [])].some(
-        ({ data, error, isPlaceholderData }) => !error && (data === undefined || isPlaceholderData)
-      ),
+    isLooking: looked !== '' && ![records, ...(hasCode ? [files] : [])].every(isThere),
     error: records.error ?? files.error
   }
 }

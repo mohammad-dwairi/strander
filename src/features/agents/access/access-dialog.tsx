@@ -21,7 +21,7 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
   const allow = useAllowPersonal()
   const problem = turn.error ?? forget.error ?? allow.error
   return (
-    <Dialog title="AI access" leave="Done" problem={problem ? errorWords(problem) : undefined} onClose={onClose}>
+    <Dialog title="AI access" leave="Done" problem={errorWords(problem)} onClose={onClose}>
       <AccessSwitch
         isOn={state?.isOn ?? false}
         isDisabled={!state || turn.isPending}

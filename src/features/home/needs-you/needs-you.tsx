@@ -3,6 +3,7 @@ import type { FC } from 'react'
 import { Icon } from '@components/controls'
 import type { Agent } from '@ipc/types/agent'
 import type { LateTicket } from '@ipc/types/late-ticket'
+import { onDay } from '@records/reminder'
 import { KindMark } from '@records/tracker'
 import type { PartSize } from '@records/workspace'
 import { Group, Row } from '../cards'
@@ -10,7 +11,6 @@ import cards from '../cards/cards.module.css'
 import type { Needs } from '../use-needs'
 import own from './needs-you.module.css'
 import { NextNeed } from './next-need'
-import { wasDue } from './was-due'
 
 export interface NeedsYouProps {
   readonly size: PartSize
@@ -55,7 +55,7 @@ export const NeedsYou: FC<NeedsYouProps> = ({ size, needs, today, placeOf, onAns
           icon={<KindMark kind={ticket.kind} />}
           lead={ticket.name}
           name={ticket.title}
-          place={place ? `In ${place}` : isToday ? 'Due today' : `Was due ${wasDue(ticket.due, today)}`}
+          place={place ? `In ${place}` : isToday ? 'Due today' : `Was due ${onDay(ticket.due, today)}`}
           tone={isToday ? undefined : 'late'}
           isStacked
           onPress={() => onOpenTicket(ticket)}

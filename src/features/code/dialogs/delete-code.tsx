@@ -28,7 +28,7 @@ export const DeleteCode: FC<DeleteCodeProps> = ({ files, targets, onDeleted, onC
       kind="danger"
       startsAtAction
       isPending={remove.isPending}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() =>
         remove.mutate(left, {
           onSuccess: ({ gone, error }) => {

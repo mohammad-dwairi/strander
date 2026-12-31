@@ -4,7 +4,7 @@ import { Banner, IconButton } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { useChangeLink } from '@records/item'
 import { errorWords } from '@records/words'
-import { LinkPicker } from '../link-picker'
+import { ItemPicker } from '../item-picker'
 import styles from './details.module.css'
 import { LinkedItems } from './linked-items'
 
@@ -39,7 +39,7 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
           <div className={styles.head}>
             <h3 className={styles.heading}>Linked here</h3>
             {others.length > 0 && (
-              <LinkPicker isSmall label="Link another item" items={others} onPick={(id) => change(id, true)} />
+              <ItemPicker isSmall label="Link another item" items={others} onPick={(id) => change(id, true)} />
             )}
           </div>
           {linked.length > 0 ? (

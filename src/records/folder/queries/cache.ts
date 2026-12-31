@@ -5,7 +5,7 @@ import type { OnePlace } from '@ipc/types/one-place'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 import { readItemsAgain } from '@records/item'
-import { noteSaved } from '@records/saving'
+import { changeRead, noteSaved } from '@records/saving'
 import type { Movable, Spot } from '../tree'
 
 export const listKey = ({ workspaceId, projectId }: OnePlace) => ['folders', workspaceId, projectId]
@@ -23,9 +23,7 @@ export interface WorkspaceToMoveTo {
 
 /** Writes a folder that the core answered with into what is read already. */
 export const write = async (cache: QueryClient, place: OnePlace, folder: Folder) => {
-  const queryKey = listKey(place)
-  await cache.cancelQueries({ queryKey })
-  cache.setQueryData<Folder[]>(queryKey, (folders) =>
+  await changeRead<Folder[]>(cache, listKey(place), (folders) =>
     folders?.some(({ id }) => id === folder.id)
       ? folders.map((other) => (other.id === folder.id ? folder : other))
       : folders && [...folders, folder]

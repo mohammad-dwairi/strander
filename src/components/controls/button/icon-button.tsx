@@ -17,8 +17,6 @@ interface CommonProps extends OwnProps {
   readonly keysOf?: ActionId
   /** Keys that do the same and stay as they are, such as "⌘Z". */
   readonly fixedKeys?: string
-  /** How many there are, beside the icon. The label says it too. */
-  readonly count?: number
 }
 
 /** `isLarge` is for the bars around the panels alone. */
@@ -26,13 +24,12 @@ export type IconButtonProps = CommonProps &
   ({ readonly icon: IconName; readonly isLarge?: false } | { readonly icon: LargeIconName; readonly isLarge: true })
 
 /** An action drawn as an icon alone, which a tooltip names. */
-export const IconButton: FC<IconButtonProps> = ({ label, of, keysOf, fixedKeys, count, icon, isLarge, ...props }) => {
+export const IconButton: FC<IconButtonProps> = ({ label, of, keysOf, fixedKeys, icon, isLarge, ...props }) => {
   const keys = useShownKeys(keysOf) ?? fixedKeys
   return (
     <TooltipTrigger>
       <AriaButton {...props} aria-label={of ? `${label}: ${of}` : label} data-large={isLarge} className={styles.icon}>
         {isLarge ? <LargeIcon name={icon} /> : <Icon name={icon} />}
-        {count !== undefined && <span className={styles.count}>{count}</span>}
         {props.isPending && <ThinLine />}
       </AriaButton>
       <Tooltip className={hintStyles.name}>

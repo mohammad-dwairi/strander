@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import type { NamedTicket } from '@ipc/types/named-ticket'
 import type { Pulse } from '@ipc/types/pulse'
-import { dayName, dayOf } from '@records/reminder'
+import { dayName, dayOf, innerDay } from '@records/reminder'
 import { KindMark } from '@records/tracker'
 import type { PartSize } from '@records/workspace'
 import { Row } from '../cards'
@@ -59,8 +59,7 @@ export const Finished: FC<FinishedProps> = ({ size, pulse: { days, lastFinished 
       </div>
     )
   }
-  const whenOf = (at: string) =>
-    dayName(dayOf(new Date(at)), today).replace(/^(Today|Yes)/, (word) => word.toLowerCase())
+  const whenOf = (at: string) => innerDay(dayName(dayOf(new Date(at)), today))
   return (
     <div data-size={size} className={`${cards.card} ${styles.beside} ${styles.tall}`}>
       {chart}

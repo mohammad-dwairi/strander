@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react'
 
-import { actionIn } from '@components/keymap'
-import { asksForMenu } from '@components/lists'
+import { actionIn, asksForMenu } from '@components/keymap'
 
 /** What a key does with the row that has the focus. */
 export const taskOf = (event: KeyboardEvent) => {

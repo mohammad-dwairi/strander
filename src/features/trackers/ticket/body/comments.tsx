@@ -33,7 +33,10 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
       return
     }
     if (await onTask({ do: 'add-comment', commentId: newId(), text })) {
-      writings.comment(id, '')
+      // What was typed meanwhile is not sent yet.
+      if (writings.comments().get(id) === typed) {
+        writings.comment(id, '')
+      }
     }
   }
   const keep = async ({ id, revision }: Comment) => {
@@ -42,7 +45,8 @@ export const Comments: FC<CommentsProps> = ({ id, comments, writings, now, isSen
       return
     }
     if (await onTask({ do: 'change-comment', commentId: id, revision, text })) {
-      setEditing(undefined)
+      // What was typed meanwhile, here or in another comment, is not saved yet.
+      setEditing((now) => (now?.id === id && now.text === editing?.text ? undefined : now))
     }
   }
   return (

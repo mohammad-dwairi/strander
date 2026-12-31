@@ -38,7 +38,7 @@
   display: none;
 }
 
-/* Where three cards stand beside each other, as in project-cards.module.css. */
+/* Where three cards stand beside each other, as in projects/projects.module.css. */
 @container (width >= 720px) {
   .inner:has(.strands) {
     padding-bottom: 78px;

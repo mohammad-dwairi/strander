@@ -4,7 +4,7 @@ import { Dialog } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
 import { count, useDeleteTicket, type Work } from '@records/tracker'
-import { wordsOf } from '../words-of'
+import { errorWords } from '@records/words'
 
 export interface DeleteTicketProps {
   readonly at: TrackerAt
@@ -25,7 +25,7 @@ export const DeleteTicket: FC<DeleteTicketProps> = ({ at, work, ticket, onDelete
       action={isEpic ? 'Delete epic' : 'Delete item'}
       kind="danger"
       isPending={remove.isPending}
-      problem={wordsOf(remove.error)}
+      problem={errorWords(remove.error)}
       onSubmit={() =>
         remove.mutate({ tracker: at, id: ticket.id, revision: ticket.revision }, { onSuccess: onDeleted })
       }

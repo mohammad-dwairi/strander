@@ -32,7 +32,7 @@ export const Rollback: FC<RollbackProps> = ({ changes, tasks, onClose }) => {
       action={action}
       kind="danger"
       isPending={tasks.current !== undefined}
-      problem={tasks.failed && errorWords(tasks.failed.error)}
+      problem={errorWords(tasks.failed?.error)}
       onSubmit={() =>
         void tasks.run({ do: 'rollback', paths: changes.map(({ path }) => path) }).then((isDone) => isDone && onClose())
       }

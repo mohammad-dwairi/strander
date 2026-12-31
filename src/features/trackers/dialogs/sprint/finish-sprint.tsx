@@ -3,14 +3,14 @@ import { Label, Radio, RadioGroup } from 'react-aria-components'
 
 import { Dialog } from '@components/controls'
 import { count, pointsOf, Progress, useSprintTask, type Work } from '@records/tracker'
+import { errorWords } from '@records/words'
 import type { SprintDialogProps } from '../dialog-props'
 import styles from '../tracker-dialogs.module.css'
-import { wordsOf } from '../words-of'
 
 const TO_BACKLOG = 'backlog'
 
 /** Says how a sprint went, and asks where the rest of it goes. */
-export const FinishSprint: FC<Omit<SprintDialogProps, 'today'> & { readonly work: Work }> = ({
+export const FinishSprint: FC<SprintDialogProps & { readonly work: Work }> = ({
   at,
   sprint,
   work,
@@ -29,7 +29,7 @@ export const FinishSprint: FC<Omit<SprintDialogProps, 'today'> & { readonly work
       title={`Finish Sprint ${sprint.number}?`}
       action="Finish sprint"
       isPending={task.isPending}
-      problem={wordsOf(task.error)}
+      problem={errorWords(task.error)}
       onSubmit={() =>
         task.mutate(
           {

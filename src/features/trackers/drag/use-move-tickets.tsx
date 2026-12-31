@@ -8,7 +8,7 @@ import {
   useState
 } from 'react'
 
-import { type ActionId, actionIn } from '@components/keymap'
+import { type ActionId, actionIn, asksForMenu } from '@components/keymap'
 import { namedIn, type Place, useGlide } from '@components/motion'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { moveInto, type Target, type TicketTask, type Work } from '@records/tracker'
@@ -105,8 +105,9 @@ export const useMoveTickets = ({
         'data-ticket-id': id,
         'data-keys': 'tickets',
         onPointerDown: (event: PointerEvent<HTMLElement>) => drag.onPointerDown(event, id, title),
-        onClick: () => {
-          if (!drag.isEndOfDrag()) {
+        onClick: ({ detail }: MouseEvent) => {
+          // A click of Return or Space has no press before it, and its detail is 0.
+          if (detail === 0 || !drag.isEndOfDrag()) {
             onOpen(id)
           }
         },
@@ -115,8 +116,7 @@ export const useMoveTickets = ({
           openMenu(id, event.clientX, event.clientY)
         },
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-          const { key, shiftKey } = event
-          if (key === 'ContextMenu' || (key === 'F10' && shiftKey)) {
+          if (asksForMenu(event)) {
             event.preventDefault()
             const { left, bottom } = event.currentTarget.getBoundingClientRect()
             return openMenu(id, left, bottom)
@@ -142,7 +142,7 @@ export const useMoveTickets = ({
             ticket={chosen}
             at={menu}
             onClose={() => setMenu(undefined)}
-            onArrange={(properties) => onTask(chosen.id, { do: 'arrange', properties })}
+            onArrange={(property) => onTask(chosen.id, { do: 'arrange', properties: [property] })}
             onOpenTab={() => onOpenTab(chosen.id)}
             onDelete={() => onDelete(chosen)}
           />

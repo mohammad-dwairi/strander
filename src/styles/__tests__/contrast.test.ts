@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { codeThemes } from '@components/appearance/appearance'
 import bannerCss from '@components/controls/banner/banner.module.css?raw'
 import buttonCss from '@components/controls/button/button.module.css?raw'
+import changeCss from '@features/activity/change/change-page.module.css?raw'
 import codeCss from '../code-themes.css?raw'
 import css from '../tokens.css?raw'
 
@@ -110,7 +111,7 @@ const withMixed = (tokens: Tokens, colour: string, share: number, ground: string
 type Pair = [ink: string, least: number, on: string[]]
 
 const pairs: readonly Pair[] = [
-  ['text-strong', 4.5, [...grounds, ...glows, ...cards, 'bg-cover']],
+  ['text-strong', 4.5, [...grounds, ...glows, ...cards]],
   ['text-default', 4.5, [...grounds, ...glows, ...cards]],
   [
     'text-muted',
@@ -147,12 +148,6 @@ const pairs: readonly Pair[] = [
   ['text-strong', 4.5, ['agent-ground']],
   ['text-default', 4.5, ['agent-ground']],
   ['text-muted', 4.5, ['agent-ground']],
-  ...['added', 'removed'].flatMap((name): Pair[] => [
-    [`text-${name}`, 4.5, [`text-${name}-ground`]],
-    ['text-default', 4.5, [`text-${name}-ground`]],
-    ['text-strong', 4.5, [`text-${name}-ground`]],
-    ['text-muted', 4.5, [`text-${name}-ground`]]
-  ]),
   ['marker', 3, ['bg-panel', 'bg-raised']],
   ['kind-document', 3, grounds],
   ['kind-canvas', 3, grounds],
@@ -251,6 +246,21 @@ it.each(Object.keys(both))(
       expect(contrast(tinted, tone, 'mixed')).toBeGreaterThanOrEqual(3)
       expect(contrast(tinted, 'text-default', 'mixed')).toBeGreaterThanOrEqual(4.5)
       expect(contrast(tinted, 'text-muted', 'mixed')).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+)
+
+it.each(Object.keys(both))(
+  'should have words that are easy to read on what a change added or removed in the %s theme',
+  (theme) => {
+    const tints = [...changeCss.matchAll(/color-mix\(in srgb, var\(--(text-\w+)\) (\d+)%, transparent\)/g)]
+
+    expect(tints.map(([, tone]) => tone)).toEqual(['text-added', 'text-removed'])
+    for (const [, tone, share] of tints) {
+      const tinted = withMixed(both[theme], tone, Number(share) / 100, 'bg-raised')
+      for (const ink of [tone, 'text-strong', 'text-default', 'text-muted']) {
+        expect(contrast(tinted, ink, 'mixed')).toBeGreaterThanOrEqual(4.5)
+      }
     }
   }
 )

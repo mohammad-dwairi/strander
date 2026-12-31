@@ -2,6 +2,8 @@ import { type FC, type KeyboardEvent, type MouseEvent, type UIEvent, useMemo, us
 import { Input, ListBox, ListLayout, SearchField, Virtualizer } from 'react-aria-components'
 
 import { ContextMenu, Icon, MenuItem } from '@components/controls'
+import { asksForMenu } from '@components/keymap'
+import { belowRow, rowOf } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { Commit } from '@ipc/types/commit'
 import { type HistoryView, useCommits, useSettled } from '@records/git'
@@ -58,32 +60,25 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
       graph: isWhole ? { ...graph[at], width } : undefined
     }))
   }, [commits, isWhole])
-  const openMenu = (row: HTMLElement | null, x: number, y: number) => {
-    const id = row?.dataset.key
-    if (!id) {
-      return
-    }
+  const openMenu = (id: string, at: { x: number; y: number }) => {
     onView({ ...view, commit: id })
-    setMenu({ id, x, y })
+    setMenu({ id, ...at })
   }
-  const rowAt = (target: EventTarget) => (target as HTMLElement).closest<HTMLElement>('[role=option]')
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault()
-    openMenu(rowAt(event.target), event.clientX, event.clientY)
+    const row = rowOf(event.target)
+    if (row) {
+      openMenu(row.id, { x: event.clientX, y: event.clientY })
+    }
   }
   const onKeyDownCapture = (event: KeyboardEvent) => {
-    const { key, shiftKey } = event
-    if (key !== 'ContextMenu' && !(key === 'F10' && shiftKey)) {
-      return
-    }
-    const row = rowAt(event.target)
+    const row = asksForMenu(event) && rowOf(event.target)
     if (!row) {
       return
     }
     event.preventDefault()
     event.stopPropagation()
-    const { left, bottom } = row.getBoundingClientRect()
-    openMenu(row, left + 24, bottom)
+    openMenu(row.id, belowRow(row.element))
   }
   const chosen = menu && commits.find(({ id }) => id === menu.id)
   const onScroll = ({ target }: UIEvent) => {

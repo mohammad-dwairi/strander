@@ -28,7 +28,7 @@ export const LinkCodebase: FC<LinkCodebaseProps> = ({ place, onLinked, onClose }
       top={<FolderPicture project={project} />}
       action="Choose folder"
       isPending={link.isPending}
-      problem={link.error ? errorWords(link.error) : undefined}
+      problem={errorWords(link.error)}
       onSubmit={() =>
         link.mutate(
           { ...place, id },

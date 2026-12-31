@@ -41,7 +41,7 @@ export const NewForm: FC<NewFormProps> = ({
       action={`Create ${one}`}
       picture={picture?.(title)}
       isPending={create.isPending}
-      problem={create.error ? errorWords(create.error) : undefined}
+      problem={errorWords(create.error)}
       onSubmit={() =>
         create.mutate(
           { workspaceId, projectId, id, folderId: folder?.id ?? null, details: { title, content: contentOf() } },

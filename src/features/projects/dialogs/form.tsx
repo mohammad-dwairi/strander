@@ -30,12 +30,7 @@ export const Form: FC<FormProps> = ({ details, error, more, picture, onSubmit, .
   const [description, setDescription] = useState(details?.description ?? '')
   const typed = { name: name.trim(), description: description.trim() }
   return (
-    <Dialog
-      {...dialog}
-      picture={picture?.(typed)}
-      problem={error ? errorWords(error) : undefined}
-      onSubmit={() => onSubmit(typed)}
-    >
+    <Dialog {...dialog} picture={picture?.(typed)} problem={errorWords(error)} onSubmit={() => onSubmit(typed)}>
       <TextField
         label="Name"
         value={name}

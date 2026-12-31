@@ -9,7 +9,8 @@ export {
   useDeleteItem,
   useImportPage,
   useItem,
-  useItems
+  useItems,
+  useRecentItems
 } from './queries'
 export { useWriting } from './use-writing'
 export {

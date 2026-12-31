@@ -5,9 +5,9 @@ import { v7 as newId } from 'uuid'
 import { Dialog, TextField } from '@components/controls'
 import type { Tracker } from '@ipc/types/tracker'
 import { cleanKey, isKey, keyFor, MOST_KEY, useCreateTracker } from '@records/tracker'
+import { errorWords } from '@records/words'
 import { MOST_NAME } from '../limits'
 import styles from '../tracker-dialogs.module.css'
-import { wordsOf } from '../words-of'
 import { BoardPicture } from './board-picture'
 import { KindCard } from './kind-card'
 
@@ -34,7 +34,7 @@ export const NewTracker: FC<NewTrackerProps> = ({ workspaceId, projectId, onCrea
       top={<BoardPicture name={name.trim()} ticketKey={key} hasSprints={kind === 'scrum'} />}
       action="Create tracker"
       isPending={create.isPending}
-      problem={wordsOf(create.error)}
+      problem={errorWords(create.error)}
       onSubmit={() =>
         create.mutate(
           {

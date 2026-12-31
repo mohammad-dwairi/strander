@@ -25,7 +25,7 @@ export const RenameItem: FC<RenameItemProps> = ({ place, item, writings, onClose
       title={`Rename ${one}`}
       action="Rename"
       isPending={isPending}
-      problem={error && errorWords(error)}
+      problem={errorWords(error)}
       onSubmit={() => {
         setPending(true)
         writings.rename(place, title.trim()).then(onClose, (error) => {

@@ -7,6 +7,7 @@ import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { TrackerAt } from '@ipc/types/tracker-at'
 import { KindMark, StateWord, useLinkPullRequest, useTicketsOfPullRequest, useWork } from '@records/tracker'
 import { errorWords } from '@records/words'
+import { ticketRows } from '../ticket-field'
 import styles from './linked-pull-requests.module.css'
 
 export interface TicketsOfPullRequestProps {
@@ -31,18 +32,9 @@ export const TicketsOfPullRequest: FC<TicketsOfPullRequestProps> = ({ codebase, 
   }
 
   const linked = new Set(data.map(({ ticket }) => ticket.id))
-  const all = [...works.values()].flatMap((work) =>
-    work.tickets
-      .filter(({ id }) => !linked.has(id))
-      .map((ticket) => ({
-        id: ticket.id,
-        name: `${work.keyOf(ticket)} ${ticket.title}`,
-        icon: <KindMark kind={ticket.kind} />,
-        trackerId: work.tracker.id,
-        isDone: work.isDone(ticket)
-      }))
-  )
-  const rows = [...all.filter(({ isDone }) => !isDone), ...all.filter(({ isDone }) => isDone)]
+  const rows = ticketRows(works.values())
+    .filter(({ id }) => !linked.has(id))
+    .map((row) => ({ ...row, icon: <KindMark kind={row.kind} /> }))
   const failed = link.error ?? unlink.error ?? error
   return (
     <section aria-label="Items of trackers">

@@ -2,9 +2,9 @@ import { type FC, useState } from 'react'
 
 import { Dialog, TextField } from '@components/controls'
 import { useChangeTracker } from '@records/tracker'
+import { errorWords } from '@records/words'
 import type { TrackerDialogProps } from '../dialog-props'
 import { MOST_NAME } from '../limits'
-import { wordsOf } from '../words-of'
 
 /** Asks for another name of a tracker. Its key stays, because people wrote it elsewhere. */
 export const RenameTracker: FC<TrackerDialogProps> = ({ at, tracker, onClose }) => {
@@ -15,7 +15,7 @@ export const RenameTracker: FC<TrackerDialogProps> = ({ at, tracker, onClose }) 
       title="Rename the tracker"
       action="Rename"
       isPending={change.isPending}
-      problem={wordsOf(change.error)}
+      problem={errorWords(change.error)}
       onSubmit={() =>
         change.mutate(
           {

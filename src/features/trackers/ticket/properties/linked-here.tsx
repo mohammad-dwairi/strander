@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { Banner } from '@components/controls'
-import { detailsStyles as details, LinkedItems, LinkPicker } from '@features/items'
+import { detailsStyles as details, ItemPicker, LinkedItems } from '@features/items'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
@@ -57,7 +57,7 @@ export const LinkedHere: FC<LinkedHereProps> = ({ tracker, summary, items, pulls
         {linked.length > 0 && <LinkedItems items={linked} onOpen={onOpenItem} onRemove={(id) => link(id, false)} />}
         {!isBeside && pullList}
         {others.length > 0 ? (
-          <LinkPicker label="Link a document, canvas or page" items={others} onPick={(id) => link(id, true)} />
+          <ItemPicker label="Link a document, canvas or page" items={others} onPick={(id) => link(id, true)} />
         ) : (
           linked.length + pullRequests.length === 0 && (
             <p className={details.nothing}>There is no document, canvas or page here to link to yet.</p>

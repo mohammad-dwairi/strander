@@ -1,9 +1,15 @@
+/** A place in the window, or a way in it. */
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+
 /** How far the pointer goes until a press is a drag, in pixels. */
 const SLACK = 4
 
-export interface Tracked {
+interface Tracked {
   /** Called at each move of a drag, with the way from where the pointer was pressed. */
-  readonly onMove: (event: PointerEvent, by: { readonly x: number; readonly y: number }) => void
+  readonly onMove: (event: PointerEvent, by: Point) => void
   /** The pointer was let go after a drag. */
   readonly onDrop?: (event: PointerEvent) => void
   /** The pointer was let go where it was pressed. */

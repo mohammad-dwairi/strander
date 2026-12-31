@@ -6,7 +6,7 @@ import { isWork, priorities, PriorityMark, priorityWords, StateMark, type Work }
 export interface TicketActionsProps {
   readonly work: Work
   readonly ticket: TicketSummary
-  readonly onArrange: (properties: readonly TicketProperty[]) => void
+  readonly onArrange: (property: TicketProperty) => void
   /** Nothing where it has its tab already. */
   readonly onOpenTab?: () => void
   readonly onDelete: () => void
@@ -28,7 +28,7 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
               icon={<StateMark meaning={column.meaning} isFurther={work.isFurther(column)} />}
               name={column.name}
               isCurrent={column.id === ticket.columnId}
-              onAction={() => onArrange([{ name: 'column', value: column.id }])}
+              onAction={() => onArrange({ name: 'column', value: column.id })}
             />
           ))}
         </Submenu>
@@ -41,7 +41,7 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
               icon={<PriorityMark priority={priority} />}
               name={priorityWords[priority]}
               isCurrent={priority === ticket.priority}
-              onAction={() => onArrange([{ name: 'priority', value: priority }])}
+              onAction={() => onArrange({ name: 'priority', value: priority })}
             />
           ))}
         </Submenu>
@@ -53,10 +53,10 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
               key={id}
               name={`Sprint ${number}`}
               isCurrent={id === sprint?.id}
-              onAction={() => onArrange([{ name: 'sprint', value: id }])}
+              onAction={() => onArrange({ name: 'sprint', value: id })}
             />
           ))}
-          <MenuItem name="Backlog" isCurrent={!sprint} onAction={() => onArrange([{ name: 'sprint', value: null }])} />
+          <MenuItem name="Backlog" isCurrent={!sprint} onAction={() => onArrange({ name: 'sprint', value: null })} />
         </Submenu>
       )}
       <MenuLine />

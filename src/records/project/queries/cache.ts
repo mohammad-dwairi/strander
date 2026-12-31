@@ -2,6 +2,7 @@ import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
 import { call } from '@ipc/commands'
 import type { Project } from '@ipc/types/project'
+import { changeRead } from '@records/saving'
 
 export const keyOf = (workspaceId: string) => ['projects', workspaceId]
 
@@ -12,9 +13,6 @@ export const projectsOf = (workspaceId: string) =>
     queryFn: () => call('list_projects', { workspaceId })
   })
 
-/** Writes what a command answered into the list. A read under way can be older than it, so it is stopped first. */
-export const write = async (cache: QueryClient, workspaceId: string, change: (projects: Project[]) => Project[]) => {
-  const queryKey = keyOf(workspaceId)
-  await cache.cancelQueries({ queryKey })
-  cache.setQueryData<Project[]>(queryKey, (projects) => projects && change(projects))
-}
+/** Writes what a command answered into the list. */
+export const write = (cache: QueryClient, workspaceId: string, change: (projects: Project[]) => Project[]) =>
+  changeRead<Project[]>(cache, keyOf(workspaceId), (projects) => projects && change(projects))

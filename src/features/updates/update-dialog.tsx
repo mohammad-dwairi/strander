@@ -76,7 +76,7 @@ export const UpdateDialog: FC<UpdateDialogProps> = ({ isRestarting, problem, onR
       about={`You have ${current}.`}
       action="Update"
       leave="Not now"
-      problem={install.error ? errorWords(install.error) : undefined}
+      problem={errorWords(install.error)}
       onSubmit={() => install.mutate(found.version)}
       onClose={onClose}
     >

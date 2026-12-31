@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react'
 
-import { actionIn } from '@components/keymap'
-import { asksForMenu } from '@components/lists'
+import { actionIn, asksForMenu } from '@components/keymap'
 
 /** What is done with the selected rows. */
 export type RowKey = 'delete' | 'rename' | 'copy' | 'paste'

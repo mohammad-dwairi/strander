@@ -49,7 +49,7 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
       about={isSeveral ? 'These end with it. What you saved stays.' : undefined}
       action="Close window"
       isPending={end.isPending}
-      problem={end.error ? errorWords(end.error) : undefined}
+      problem={errorWords(end.error)}
       onSubmit={leave}
       onClose={() => {
         setLost(undefined)

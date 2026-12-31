@@ -20,7 +20,7 @@ export const NewPinnedNote: FC<NewPinnedNoteProps> = ({ workspace, project, onPo
   const [id] = useState(() => newId())
   const create = useCreatePinnedNote()
   const place = { workspaceId: workspace.id, projectId: project?.id ?? null }
-  const page = project?.details.name ?? (workspace.isPersonal ? 'Home' : workspace.name)
+  const page = project?.details.name ?? workspace.name
   return (
     <Form
       title="New pinned note"

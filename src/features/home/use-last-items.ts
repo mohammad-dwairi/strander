@@ -1,4 +1,4 @@
-import { useRecentItems } from '@records/reminder'
+import { useRecentItems } from '@records/item'
 
 /** How many items the person can go on with from here. */
 const MOST = 3

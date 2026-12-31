@@ -27,7 +27,7 @@ export const NewFolder: FC<NewFolderProps> = ({ place, parent, onCreated, onClos
       about="Keeps things together in Contents."
       action="Create folder"
       isPending={create.isPending}
-      problem={create.error ? errorWords(create.error) : undefined}
+      problem={errorWords(create.error)}
       onSubmit={() =>
         create.mutate({ ...place, id, parentId: parent?.id ?? null, name: name.trim() }, { onSuccess: onCreated })
       }

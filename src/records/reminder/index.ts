@@ -1,9 +1,15 @@
-export { clockOf, dayAfter, dayName, dayOf, dueName, nearDays, shortDayName, startOf } from './days'
 export {
-  useChangeReminder,
-  useCreateReminder,
-  useDeleteReminder,
-  useIsReminderDue,
-  useRecentItems,
-  useReminders
-} from './queries'
+  clockOf,
+  dayAfter,
+  dayName,
+  dayOf,
+  daysBetween,
+  dueName,
+  innerDay,
+  middleOf,
+  nearDays,
+  onDay,
+  shortDayName,
+  startOf
+} from './days'
+export { useChangeReminder, useCreateReminder, useDeleteReminder, useIsReminderDue, useReminders } from './queries'

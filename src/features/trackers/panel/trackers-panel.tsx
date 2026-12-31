@@ -2,6 +2,7 @@ import { type FC, useState } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Banner, ContextMenu, Hint, Icon, IconButton, MenuItem } from '@components/controls'
+import { asksForMenu } from '@components/keymap'
 import type { CommandError } from '@ipc/types/command-error'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
 import { EpicDot, Progress, TrackerIcon, type Work } from '@records/tracker'
@@ -64,6 +65,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
         <ul aria-label="Trackers" className={styles.list}>
           {trackers?.map((summary) => {
             const { id, details } = summary.tracker
+            const isOpen = id === openTrackerId && !openTicketId
             return (
               <li
                 key={id}
@@ -72,8 +74,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
                   setMenu({ id, at: { x: event.clientX, y: event.clientY } })
                 }}
                 onKeyDown={(event) => {
-                  const { key, shiftKey } = event
-                  if (key !== 'ContextMenu' && !(key === 'F10' && shiftKey)) {
+                  if (!asksForMenu(event)) {
                     return
                   }
                   event.preventDefault()
@@ -83,8 +84,8 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
               >
                 <Button
                   className={styles.tracker}
-                  aria-current={id === openTrackerId && !openTicketId ? 'page' : undefined}
-                  data-open={(id === openTrackerId && !openTicketId) || undefined}
+                  aria-current={isOpen ? 'page' : undefined}
+                  data-open={isOpen || undefined}
                   onPress={() => onOpen(id)}
                 >
                   <TrackerIcon />

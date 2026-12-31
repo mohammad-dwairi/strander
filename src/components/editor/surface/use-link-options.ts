@@ -2,6 +2,7 @@ import { type EditorState, NodeSelection, TextSelection } from 'prosemirror-stat
 import type { EditorView } from 'prosemirror-view'
 import { type KeyboardEvent, type MouseEvent, useState } from 'react'
 
+import { asksForMenu } from '@components/keymap'
 import { isOwn, webAddress } from '@components/links'
 import { linkAt } from '../commands'
 import { cellAt } from '../table'
@@ -24,8 +25,7 @@ export const useLinkOptions = (view: EditorView | undefined, state: EditorState,
   }
   /** ⇧F10 opens the menu of the link that the cursor is in, or of the part that is selected. */
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const isAsked = (event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu'
-    if (!view || !isAsked) {
+    if (!view || !asksForMenu(event)) {
       return
     }
     const { selection } = view.state

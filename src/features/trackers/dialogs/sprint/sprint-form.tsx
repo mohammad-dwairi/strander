@@ -3,22 +3,20 @@ import { type FC, useState } from 'react'
 import { DayMenu, Dialog, TextField } from '@components/controls'
 import { dayAfter, dayName, nearDays } from '@records/reminder'
 import { count, useSprintTask } from '@records/tracker'
+import { errorWords } from '@records/words'
 import type { SprintDialogProps } from '../dialog-props'
 import styles from '../tracker-dialogs.module.css'
-import { wordsOf } from '../words-of'
 
 /** How long a sprint is until the person says something else, in days. */
 const USUAL_LENGTH = 14
 
+interface SprintFormProps extends SprintDialogProps {
+  readonly today: string
+  readonly isStart: boolean
+}
+
 /** What a person says about a sprint, before it starts or at any time: what it is for, and its days. */
-export const SprintForm: FC<SprintDialogProps & { readonly isStart: boolean }> = ({
-  at,
-  sprint,
-  today,
-  isStart,
-  onDone,
-  onClose
-}) => {
+export const SprintForm: FC<SprintFormProps> = ({ at, sprint, today, isStart, onDone, onClose }) => {
   const { id, number, revision, details } = sprint
   const [goal, setGoal] = useState(details.goal)
   const [days, setDays] = useState(
@@ -40,7 +38,7 @@ export const SprintForm: FC<SprintDialogProps & { readonly isStart: boolean }> =
       title={isStart ? `Start Sprint ${number}` : `Sprint ${number}`}
       action={isStart ? 'Start sprint' : 'Save'}
       isPending={task.isPending}
-      problem={wordsOf(task.error)}
+      problem={errorWords(task.error)}
       onSubmit={() =>
         task.mutate(
           {
