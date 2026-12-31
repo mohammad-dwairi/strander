@@ -130,7 +130,6 @@
 .icon[data-large] {
   width: 30px;
   height: 30px;
-  border-radius: 6px;
 }
 
 .icon[data-hovered],
@@ -149,16 +148,6 @@
 .icon[data-pressed] {
   background: color-mix(in srgb, var(--text-strong) 14%, transparent);
   color: var(--text-strong);
-}
-
-.icon:has(.count) {
-  gap: 3px;
-  width: auto;
-  padding: 0 7px;
-}
-
-.count {
-  font-size: 12px;
 }
 
 .icon[data-disabled] {

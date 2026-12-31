@@ -13,7 +13,6 @@
   --bg-desk: #111319;
   --bg-panel: #171a21;
   /* Behind the name of a workspace, at the top of its page. */
-  --bg-cover: #262b36;
   --bg-raised: #1f232d;
   --bg-field: #171a21;
   --bg-tab: #272c3a;
@@ -86,9 +85,8 @@
 
   /* What is done, passed or saved, and what does not go on until the person acts. */
   --done: #6fd9c2;
-  /* What a search finds, and the one that the person is at. */
+  /* What a search finds. */
   --found: #544b1d;
-  --found-at: #e9d36c;
   --waiting: #e8a464;
 
   /* What was changed since the last commit: names and marks. */
@@ -114,9 +112,7 @@
 
   /* What a change put into a text, and what it took out. */
   --text-added: #9ccb74;
-  --text-added-ground: #263026;
   --text-removed: #f29a8a;
-  --text-removed-ground: #362a31;
 
   /* A pinned note: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
   --pinned-note-ground: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
@@ -254,7 +250,6 @@
   --bg-desk: #eef0f7;
   --bg-panel: #fdfdff;
   /* Behind the name of a workspace, at the top of its page. */
-  --bg-cover: #e4e8f3;
   --bg-raised: #f4f6fb;
   --bg-field: #fdfdff;
   --bg-tab: #eceffa;
@@ -315,7 +310,6 @@
   --under-way: #474cc0;
   --done: #12716a;
   --found: #ffe58f;
-  --found-at: #f0c232;
   --waiting: #97500f;
 
   --git-added: #3f6b12;
@@ -356,9 +350,7 @@
   --agent-ground: #ebebf9;
 
   --text-added: #3f6b12;
-  --text-added-ground: #edf4e2;
   --text-removed: #a8301c;
-  --text-removed-ground: #fbeae8;
 
   --glow-home: #cbd2e6;
   --glow-teal: #c0dae2;
