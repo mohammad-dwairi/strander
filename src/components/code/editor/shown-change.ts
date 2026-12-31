@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view'
 
-import type { Change } from '../changes'
-import { changeOf, compared, pressing, rollBack } from './change-marks'
+import { type Change, changeOf } from '../changes'
+import { compared, pressing, rollBack } from './change-marks'
 import type { ShownChange } from './types'
 
 /** What there is to say of a change, and what puts it back. */

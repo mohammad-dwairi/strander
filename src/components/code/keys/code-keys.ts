@@ -18,7 +18,6 @@ import {
   undoSelection
 } from '@codemirror/commands'
 import { foldAll, foldCode, foldKeymap, unfoldAll, unfoldCode } from '@codemirror/language'
-import { goToNextChunk, goToPreviousChunk } from '@codemirror/merge'
 import {
   findNext,
   findPrevious,
@@ -80,9 +79,7 @@ const commands: { readonly [Id in ActionId]?: Command } = {
   fold: foldCode,
   unfold: unfoldCode,
   foldAll,
-  unfoldAll,
-  nextChange: goToNextChunk,
-  previousChange: goToPreviousChunk
+  unfoldAll
 }
 
 const known = new Set<Command | undefined>([...Object.values(commands), copyLineDown, copyLineUp])

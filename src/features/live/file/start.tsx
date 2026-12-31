@@ -31,7 +31,7 @@ export const Start: FC<StartProps> = ({ codebases: [codebase, ...others], path, 
   if (at) {
     return <LiveLines codebase={codebase} path={path} text={data.text} at={at} />
   }
-  const lines = data.text.split(/\r\n|\r|\n/)
+  const lines = data.text.split('\n')
   const more = lines.length - LINES
   return (
     <>

@@ -24,7 +24,7 @@ export interface TextActions {
   readonly isSelected: boolean
   /** The lines that something is selected in, or that of the cursor. */
   readonly lines: LineRange
-  /** Whether the whole text is that one, whatever its lines end with. */
+  /** Whether the whole text is that one. */
   readonly isSameAs: (text: string) => boolean
 }
 
@@ -42,7 +42,7 @@ export const textActions = (view: EditorView): TextActions => {
     find: () => void openSearchPanel(view),
     isSelected: !selection.main.empty,
     lines: selectedLines(view.state),
-    isSameAs: (text) => text.replace(/\r\n?/g, '\n') === doc.toString()
+    isSameAs: (text) => text === doc.toString()
   }
 }
 

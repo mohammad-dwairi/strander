@@ -1,15 +1,9 @@
 import { isolateHistory } from '@codemirror/commands'
 import { Chunk } from '@codemirror/merge'
-import { StateEffect, StateField, Text } from '@codemirror/state'
+import { StateEffect, StateField, type Text } from '@codemirror/state'
 import { type BlockInfo, type Command, EditorView, gutter, GutterMarker } from '@codemirror/view'
 
-import { type Change, changesAt, exactly, rollbackOf } from '../changes'
-
-/** How exactly texts are compared: on a large one that differs a lot it gives up in time, and marks more than it has to. */
-export const COMPARING = { scanLimit: 500, timeout: 100 }
-
-/** What was done to a line: it is new, it was another one, or something stood above it. */
-export type LineChange = 'added' | 'modified' | 'removed'
+import { type Change, changeOf, changesAt, COMPARING, exactly, type LineChange, rollbackOf, textOf } from '../changes'
 
 interface Compared {
   readonly before: Text
@@ -43,10 +37,6 @@ export const compared = StateField.define<Compared | undefined>({
     return comparedTo(before, newDoc, Chunk.updateB(chunks, before, newDoc, changes, COMPARING))
   }
 })
-
-/** What was done to a stretch of lines. */
-export const changeOf = ({ fromA, toA, fromB, toB }: Change): LineChange =>
-  fromA === toA ? 'added' : fromB === toB ? 'removed' : 'modified'
 
 /** The change that is marked beside a line. */
 export const changeBeside = (view: EditorView, { from }: BlockInfo) =>
@@ -139,8 +129,7 @@ export const changeMarks = (onPress: (view: EditorView, line: BlockInfo, change:
 ]
 
 /** Compares the text of an editor with another one from now on, or with none. */
-export const compareWith = (before?: string) =>
-  comparing.of(before === undefined ? undefined : Text.of(before.split('\n')))
+export const compareWith = (before?: string) => comparing.of(before === undefined ? undefined : textOf(before))
 
 /** Puts changes back as they were, as one step that can be undone, and says whether there was anything to do. */
 export const rollBack = (view: EditorView, wanted: readonly Change[]) => {

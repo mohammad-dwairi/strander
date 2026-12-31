@@ -1,9 +1,8 @@
 import { goToNextChunk, goToPreviousChunk, MergeView } from '@codemirror/merge'
-import { ChangeSet, EditorState, Text } from '@codemirror/state'
+import { ChangeSet, EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
-import { type Change, changesAt, difference, exactly, rollbackOf } from '../changes'
-import { COMPARING } from '../editor'
+import { type Change, changesAt, COMPARING, difference, exactly, rollbackOf, textOf } from '../changes'
 import { codeKeys, plainKeys } from '../keys'
 import { shownCode } from '../look'
 import { menuOfText, textActions } from '../menu'
@@ -16,8 +15,6 @@ import { type LineWriting, lineWriting, writeToSelection } from './line-writing'
 import { rollbackSign } from './rollback-sign'
 import { sharedBars } from './shared-bars'
 import type { CodeDiff, CodeDiffProps, DiffMenu, DiffRollback } from './types'
-
-const textOf = (text: string) => Text.of(text.split(/\r\n?|\n/))
 
 export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: CodeDiffProps): CodeDiff => {
   let isDisposed = false
@@ -83,6 +80,8 @@ export const createCodeDiff = ({ name, before, now, labels, hasNotes = false }: 
       EditorState.readOnly.of(true),
       EditorState.phrases.of({ '$ unchanged lines': '$ lines that did not change' }),
       codeKeys('diff', {
+        nextChange: goToNextChunk,
+        previousChange: goToPreviousChunk,
         comment: (view) => {
           if (!hasNotes || !writing) {
             return false

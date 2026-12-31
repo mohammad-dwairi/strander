@@ -1,8 +1,4 @@
-import { Chunk } from '@codemirror/merge'
-import { Text } from '@codemirror/state'
-
-import { exactly } from '../changes'
-import { COMPARING } from '../editor'
+import { changesBetween, textOf } from '../changes'
 import type { LineRange } from '../place'
 
 /** A line as it is shown: its number by now, and nothing for one that is gone, with what was done to it. */
@@ -12,12 +8,10 @@ export interface ShownLine {
   readonly change?: 'added' | 'removed'
 }
 
-const read = (text: string) => Text.of(text.split(/\r\n|\r|\n/))
-
 /** Some lines of a text as they are. There is nothing where the text ends before them. */
 export const linesOf = (text: string, { from, to }: LineRange): ShownLine[] =>
   text
-    .split(/\r\n|\r|\n/)
+    .split('\n')
     .slice(from - 1, to)
     .map((text, at) => ({ text, number: from + at }))
 
@@ -30,7 +24,7 @@ export interface Followed {
 }
 
 /** Where the part of a text from `start` to `end` begins and ends once the text was changed. */
-const movedBy = (changes: ReturnType<typeof exactly>, start: number, end: number) => {
+const movedBy = (changes: ReturnType<typeof changesBetween>, start: number, end: number) => {
   let moved = 0
   let first: number | undefined
   let behind: number | undefined
@@ -49,13 +43,13 @@ const movedBy = (changes: ReturnType<typeof exactly>, start: number, end: number
 
 /** Finds lines of an earlier text in what it is by now, wherever they went, and says whether they are still the same. */
 export const followLines = (before: string, now: string, { from, to }: LineRange): Followed | undefined => {
-  const [a, b] = [read(before), read(now)]
+  const [a, b] = [textOf(before), textOf(now)]
   if (from > a.lines) {
     return undefined
   }
   const start = a.line(from).from
   const end = a.line(Math.min(to, a.lines)).to + 1
-  const { first, behind } = movedBy(exactly(Chunk.build(a, b, COMPARING), a, b), start, end)
+  const { first, behind } = movedBy(changesBetween(a, b), start, end)
 
   const old = a.sliceString(start, end - 1)
   const isGone = behind <= first
@@ -74,7 +68,7 @@ export const followLines = (before: string, now: string, { from, to }: LineRange
 
 /** What was there before and what is there now, line by line. */
 const both = (before: string, now: string, top: number): ShownLine[] => {
-  const [a, b] = [read(before), read(now)]
+  const [a, b] = [textOf(before), textOf(now)]
   const lines: ShownLine[] = []
   let next = 1
   const same = (until: number) => {
@@ -82,7 +76,7 @@ const both = (before: string, now: string, top: number): ShownLine[] => {
       lines.push({ text: b.line(next).text, number: top + next - 1 })
     }
   }
-  for (const { fromA, toA, fromB, toB } of exactly(Chunk.build(a, b, COMPARING), a, b)) {
+  for (const { fromA, toA, fromB, toB } of changesBetween(a, b)) {
     const firstNew = fromB > b.length ? b.lines + 1 : b.lineAt(fromB).number
     same(firstNew - 1)
     for (let at = fromA; at < toA; at = a.lineAt(at).to + 1) {
