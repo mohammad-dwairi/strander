@@ -7,7 +7,6 @@ mod limit;
 mod limited;
 mod line;
 mod mask;
-mod secrets;
 
 use log::LevelFilter;
 
@@ -16,7 +15,6 @@ pub use limit::{Admission, PageLimit};
 pub use limited::{LimitedLog, PAGE};
 pub use line::line;
 pub use mask::Masker;
-pub use secrets::Secrets;
 
 impl From<LogLevel> for LevelFilter {
     fn from(level: LogLevel) -> Self {

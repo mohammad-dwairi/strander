@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use strander_agents::{Agents, Helper};
 use strander_core::foundation::config::Config;
-use strander_core::foundation::logging::{Masker, PageLimit, Secrets};
+use strander_core::foundation::logging::{Masker, PageLimit};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use tauri::{Manager, Runtime};
@@ -66,7 +66,7 @@ pub fn run() {
     let app = html_pages::serve(builder)
         .invoke_handler(commands::handler())
         .setup(move |app| {
-            let masker = Masker::new(app.path().home_dir().ok().as_deref(), Secrets::default());
+            let masker = Masker::new(app.path().home_dir().ok().as_deref());
             let log_folder = config.data_folder(&app.path().app_log_dir()?);
             logging::install(
                 app.handle(),
