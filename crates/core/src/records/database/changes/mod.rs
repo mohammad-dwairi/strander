@@ -36,7 +36,7 @@ pub(in crate::records) struct Operation<'t> {
     project: Option<Id>,
     pub(in crate::records) at: OffsetDateTime,
     /// Whether a save goes on with the one before it. What an app does is told step by step, so that the person can undo
-    /// each, and so is an undoing.
+    /// each, and so are an undoing and what is done to several records at once.
     joins: bool,
 }
 
@@ -58,6 +58,12 @@ impl<'t> Operation<'t> {
             at,
             joins: *transaction.actor == Actor::Person,
         })
+    }
+
+    /// Lets no earlier save go into it, because it does more than one thing and would not be told as that save.
+    pub(in crate::records) fn of_several(mut self) -> Self {
+        self.joins = false;
+        self
     }
 
     /// Says that it takes back what the operation `id` did.

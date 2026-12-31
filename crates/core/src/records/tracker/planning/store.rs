@@ -102,7 +102,7 @@ impl Store {
                 column.is_some_and(|column| column.meaning == ColumnMeaning::Done)
             };
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             let mut result = SprintResult {
                 tickets: 0,
                 tickets_done: 0,
@@ -148,7 +148,7 @@ impl Store {
                 return Err(RecordError::SprintStarted);
             }
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             for ticket in ticket::of_sprint(transaction, at.id, id)? {
                 ticket::put_into_sprint(transaction, &operation, at.id, ticket.id, None, now)?;
             }

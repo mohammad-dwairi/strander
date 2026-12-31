@@ -198,7 +198,7 @@ impl Store {
                 return Err(RecordError::TicketChanged);
             }
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             for part in parts_of(transaction, id)? {
                 if ticket.kind == TicketKind::Epic {
                     let before = find(transaction, at.id, part)?;

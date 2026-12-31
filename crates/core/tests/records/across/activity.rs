@@ -283,6 +283,29 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
     assert_eq!(order, [id(11), id(12)]);
 }
 
+#[tokio::test]
+async fn should_tell_what_the_person_wrote_in_a_ticket_right_before_it_left_its_sprint() {
+    let (_folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let sprints = from_value(json!({"name": "Checkout", "usesSprints": true})).unwrap();
+    person.change_tracker(at, 1, sprints).await.unwrap();
+    let sprint = person.read_board(at).await.unwrap().sprints.remove(0);
+    let into = vec![from_value(json!({"name": "sprint", "value": sprint.id})).unwrap()];
+    (app.arrange_ticket(at, id(11), into, None).await).unwrap();
+    let start = person.start_sprint(at, sprint.id, 1, sprint.details);
+    start.await.unwrap();
+    let text = from_value(json!({"title": "Price at once", "description": "In euros"})).unwrap();
+    person.change_ticket(at, id(11), 1, text).await.unwrap();
+    let written = activity(&person).await[0].clone();
+
+    person.finish_sprint(at, sprint.id, None).await.unwrap();
+
+    assert_eq!(activity(&person).await[0], written);
+    (person.undo_change(id(WORKSPACE), written.id).await).unwrap();
+    let ticket = person.read_ticket(at, id(11)).await.unwrap();
+    assert_eq!(ticket.description.as_str(), "");
+}
+
 /// The change that was made last, also one that is not told.
 async fn last_change(records: &Records, marker: usize) -> u32 {
     let details = json!({"title": "Marker", "content": {"kind": "document", "text": "", "screens": "headings"}});
