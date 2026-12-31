@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react'
 
+import { track } from '@components/pointer'
 import { type BoardState, still } from '../state'
-import { track } from './track'
 
 /** Moves the view with the pointer. */
 export const pan = (event: PointerEvent, { view: from, setView, setLive }: BoardState) => {

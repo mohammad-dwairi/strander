@@ -1,6 +1,6 @@
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 
-import { track } from '@features/canvas'
+import { track } from '@components/pointer'
 import { alwaysStays, MOST_IN_ROW, moveTo, type PageLayout, type PartId, spotOf, takeOff } from '@records/workspace'
 import { scrollerOf, scrollNear } from './scroll-near'
 import { type Box, type Point, targetAt } from './spot'

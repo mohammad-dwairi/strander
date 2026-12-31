@@ -1,6 +1,7 @@
 import type { PointerEvent } from 'react'
 import { v7 as newId } from 'uuid'
 
+import { track } from '@components/pointer'
 import type { Canvas } from '@ipc/types/canvas'
 import {
   boundsOf,
@@ -20,7 +21,6 @@ import {
 } from '@records/canvas'
 import { type BoardModel, type BoardState, still } from '../state'
 import { REACH } from './reach'
-import { track } from './track'
 
 interface Dragged {
   readonly canvas: Canvas

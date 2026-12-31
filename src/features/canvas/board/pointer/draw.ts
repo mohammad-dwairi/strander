@@ -1,6 +1,7 @@
 import type { PointerEvent } from 'react'
 import { v7 as newId } from 'uuid'
 
+import { track } from '@components/pointer'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import {
   changeEdge,
@@ -16,7 +17,6 @@ import {
 import { partOf } from '../board-elements'
 import { type BoardModel, type BoardState, type LooseLine, still } from '../state'
 import { pointAt } from './point-at'
-import { track } from './track'
 
 /** The node under the pointer that a line can lead to. A line to what is around its own start says nothing. */
 const nodeUnder = ({ byId }: BoardState, { x, y }: Point, fromId: string): CanvasNode | undefined =>

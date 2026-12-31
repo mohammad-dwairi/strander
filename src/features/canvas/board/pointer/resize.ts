@@ -1,10 +1,10 @@
 import type { PointerEvent } from 'react'
 
+import { track } from '@components/pointer'
 import { type Box, leastSize, putNode, resized } from '@records/canvas'
 import { handleOf } from '../../card'
 import { type BoardModel, still } from '../state'
 import { REACH } from './reach'
-import { track } from './track'
 
 /** Makes a node larger or smaller by one of its handles. */
 export const resize = (event: PointerEvent, { state, doing }: BoardModel, id: string, name: string) => {
