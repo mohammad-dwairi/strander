@@ -1,9 +1,11 @@
+/* A panel that slides in comes from behind its edges, and never over the strips or the bar with the status. */
 .panels {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
+  overflow: clip;
 }
 
 .upper {
