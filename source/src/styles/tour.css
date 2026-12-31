@@ -1,0 +1,268 @@
+/* An example of a tour: the words of a step at the left, its lines at the right, and the strands between them. */
+.tour {
+  padding-block: clamp(90px, 13vh, 130px);
+  scroll-margin-top: -72px;
+}
+
+.tour .beat p {
+  max-width: 58ch;
+}
+
+.led {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 28px 10vw;
+  margin-top: clamp(36px, 5vh, 60px);
+  padding-inline: var(--side);
+}
+
+/* All of them lie over each other, so that nothing below moves from one step to the next. */
+.steps {
+  display: grid;
+}
+
+.steps li {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.steps [data-is='away'],
+.steps li:not([data-is]) ~ li {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.steps [data-is='here'] {
+  animation: come 480ms var(--ease);
+}
+
+.steps h3 {
+  font-size: clamp(25px, 2.5vw, 40px);
+  line-height: 1.08;
+}
+
+.steps p {
+  max-width: 36ch;
+  margin-top: 18px;
+  font-size: clamp(17px, 1.35vw, 21px);
+}
+
+.steps b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.file {
+  border: 1px solid var(--line-control);
+  border-radius: 12px;
+  background: #171a21;
+  box-shadow: 0 24px 60px rgb(8 11 26 / 38%);
+  overflow: clip;
+}
+
+.path {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.path b {
+  margin-right: 6px;
+  color: var(--text-strong);
+}
+
+.code {
+  padding-block: 14px;
+  color: #d0d4e2;
+  counter-reset: line;
+  font:
+    clamp(12px, 1.05vw, 16px) / 1.75 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+.code li {
+  display: flex;
+  gap: 18px;
+  padding-inline: 20px;
+  counter-increment: line;
+  transition: background 380ms var(--ease);
+}
+
+.code li::before {
+  flex: none;
+  width: 2ch;
+  color: #7f87a0;
+  content: counter(line);
+  text-align: right;
+}
+
+.code code {
+  font: inherit;
+  white-space: pre-wrap;
+  transition: color 380ms var(--ease);
+}
+
+.code [data-is='lit'] {
+  background: rgb(169 179 255 / 9%);
+}
+
+.code i {
+  font-style: normal;
+}
+
+.code .k {
+  color: #a9b3ff;
+}
+
+.code .s {
+  color: #7fd6c0;
+}
+
+.code .c {
+  color: #929ab0;
+}
+
+.code .n {
+  color: #eeb48a;
+}
+
+.code .f {
+  color: #8fccf5;
+}
+
+.code [data-is='dim'] :is(code, i) {
+  color: #808698;
+}
+
+.lead {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.lead .button {
+  min-width: 118px;
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+}
+
+.lead .button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* How far the tour is, as beads on a strand. */
+.dots {
+  display: flex;
+  align-items: center;
+}
+
+.dots span {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--strand-6);
+  border-radius: 50%;
+}
+
+.dots span + span {
+  margin-left: 26px;
+  position: relative;
+}
+
+.dots span + span::before {
+  position: absolute;
+  top: 2.5px;
+  right: calc(100% + 2px);
+  width: 26px;
+  height: 2px;
+  background: var(--strand-6);
+  content: '';
+}
+
+.dots :is([data-is='before'], [data-is='here']) {
+  border-color: var(--strand-3);
+  background: var(--strand-3);
+}
+
+.dots [data-is='here'] {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--strand-3) 28%, transparent);
+}
+
+.dots :is([data-is='before'], [data-is='here'])::before {
+  background: var(--strand-3);
+}
+
+@media (max-width: 859px) and (orientation: portrait) {
+  .steps {
+    text-align: center;
+  }
+
+  .steps p {
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .dots {
+    display: none;
+  }
+}
+
+@media (max-width: 859px) {
+  .led {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 14px;
+  }
+
+  /* The strands go up in the room at the left. */
+  .file,
+  .lead {
+    grid-column: 1;
+    margin-left: 22px;
+  }
+
+  .code {
+    font-size: clamp(11px, 3vw, 15px);
+  }
+
+  .code li {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+
+  .code code {
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+
+  .lead {
+    gap: 10px;
+  }
+
+  .lead .button {
+    min-width: 104px;
+    padding-inline: 12px;
+  }
+
+  .dots span + span {
+    margin-left: 12px;
+  }
+
+  .dots span + span::before {
+    width: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steps [data-is='here'] {
+    animation: none;
+  }
+}

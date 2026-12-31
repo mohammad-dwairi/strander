@@ -128,3 +128,21 @@ export const connected = (room: Room, ring: Ring, app: End): Shape => {
     into.z = -room.thick * 3 * smooth(along * 3 - 2)
   }
 }
+
+/** Up from below as a cable, beside a sheet of code, and then into the lines of it that are read, each strand at its own height. */
+export const holding =
+  ({ thick, spin }: Room, foot: End, edge: number, from: number, to: number): Shape =>
+  (strand, along, into) => {
+    // The strand at the left goes highest, so that none crosses another.
+    const lane = foot.x + (strand - 3) * thick * 2.2
+    const y = mix(from, to, strand / 6)
+    const radius = edge - lane
+    const straight = Math.max(0, foot.y - y - radius)
+    const gone = along * (straight + (radius * PI) / 2)
+    const { aside, up } = aroundCable(strand, gone / (thick * 5.2) - spin, thick)
+    const wound = smooth((straight - gone) / (thick * 34))
+    const turn = Math.max(0, gone - straight) / radius
+    into.x = mix(lane, foot.x + aside, wound) + radius * (1 - cos(turn))
+    into.y = foot.y - Math.min(gone, straight) - radius * sin(turn)
+    into.z = up * wound
+  }

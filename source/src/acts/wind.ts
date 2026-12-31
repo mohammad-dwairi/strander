@@ -10,7 +10,7 @@ export const startWind = (): Act => {
     section,
     at: (room) => {
       const { left, top, width, height } = tile.getBoundingClientRect()
-      return { shape: winding(room, { x: left + width / 2, y: top + height / 2 }), isShy: true }
+      return { shape: winding(room, { x: left + width / 2, y: top + height / 2 }) }
     }
   }
 }

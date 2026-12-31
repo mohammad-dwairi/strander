@@ -10,7 +10,7 @@ export const startLast = (): Act => {
     section,
     at: (room) => {
       const { left, top, width } = tile.getBoundingClientRect()
-      return { shape: coiled(room, { x: left + width / 2, y: top + width / 2, radius: width * 0.86 }), isShy: true }
+      return { shape: coiled(room, { x: left + width / 2, y: top + width / 2, radius: width * 0.86 }) }
     }
   }
 }
