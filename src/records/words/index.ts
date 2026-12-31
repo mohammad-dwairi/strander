@@ -1,3 +1,4 @@
+export { andWords } from './and-words'
 export { count } from './count'
 export { errorTitle, errorWords } from './error-words'
 export {

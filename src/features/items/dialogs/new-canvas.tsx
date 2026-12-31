@@ -17,7 +17,7 @@ export const NewCanvas: FC<NewItemProps> = (props) => {
     <NewForm
       {...props}
       sign={{ icon: 'canvas', of: 'canvas' }}
-      about="Cards, shapes and lines on a board without an end."
+      about="Cards, shapes, and lines on a board without an end."
       contentOf={() => ({ kind: 'canvas', nodes: [], edges: [], background })}
     >
       <Choices label="Ground" value={background} onChange={setBackground} choices={grounds} />

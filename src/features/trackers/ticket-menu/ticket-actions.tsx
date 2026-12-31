@@ -2,6 +2,7 @@ import { Icon, MenuItem, MenuLine, Submenu } from '@components/controls'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { isWork, priorities, PriorityMark, priorityWords, StateMark, type Work } from '@records/tracker'
+import { SprintChoices } from './sprint-choices'
 
 export interface TicketActionsProps {
   readonly work: Work
@@ -48,15 +49,7 @@ export const ticketActions = ({ work, ticket, onArrange, onOpenTab, onDelete }: 
       )}
       {isWork(ticket) && work.tracker.details.usesSprints && (
         <Submenu icon={<Icon name="clock" />} name="Sprint">
-          {work.openSprints.map(({ id, number }) => (
-            <MenuItem
-              key={id}
-              name={`Sprint ${number}`}
-              isCurrent={id === sprint?.id}
-              onAction={() => onArrange({ name: 'sprint', value: id })}
-            />
-          ))}
-          <MenuItem name="Backlog" isCurrent={!sprint} onAction={() => onArrange({ name: 'sprint', value: null })} />
+          <SprintChoices work={work} sprintId={sprint?.id} onChoose={(value) => onArrange({ name: 'sprint', value })} />
         </Submenu>
       )}
       <MenuLine />

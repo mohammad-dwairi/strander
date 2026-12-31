@@ -46,7 +46,7 @@ export const RunBar: FC<RunBarProps> = ({ place, run, onRun, onStop }) => {
     <PageLine
       icon={<Icon name="code" />}
       title="This page has code"
-      about="It can’t reach the internet, your files or anything else in Strander."
+      about="It can’t reach the internet, your files, or anything else in Strander."
       action={{ name: 'Run', kind: 'primary', onPress: onRun }}
     />
   )

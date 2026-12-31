@@ -1,7 +1,7 @@
 import { type FC, type KeyboardEvent, type MouseEvent, type UIEvent, useMemo, useState } from 'react'
-import { Input, ListBox, ListLayout, SearchField, Virtualizer } from 'react-aria-components'
+import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
-import { ContextMenu, Icon, MenuItem } from '@components/controls'
+import { ContextMenu, FindField, Icon, MenuItem } from '@components/controls'
 import { asksForMenu } from '@components/keymap'
 import { belowRow, ROW_HEIGHT, rowOf, treeStyles } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
@@ -89,26 +89,25 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
   return (
     <section aria-label="Commits" className={styles.commits}>
       <div className={styles.top}>
-        <SearchField
-          aria-label="Find a commit"
-          value={view.find}
-          onChange={(find) => onView({ ...view, find })}
-          maxLength={LONGEST_FIND}
-          className={styles.search}
-        >
-          <Icon name="find" />
-          <Input placeholder="Message or hash" className={styles.find} />
-        </SearchField>
-        <SearchField
-          aria-label="Find an author"
-          value={view.author}
-          onChange={(author) => onView({ ...view, author })}
-          maxLength={LONGEST_FIND}
-          className={styles.search}
-        >
-          <Icon name="person" />
-          <Input placeholder="Author" className={styles.find} />
-        </SearchField>
+        <div className={styles.find}>
+          <FindField
+            label="Find a commit"
+            placeholder="Message or hash"
+            value={view.find}
+            onChange={(find) => onView({ ...view, find })}
+            maxLength={LONGEST_FIND}
+          />
+        </div>
+        <div className={styles.find}>
+          <FindField
+            label="Find an author"
+            placeholder="Author"
+            icon="person"
+            value={view.author}
+            onChange={(author) => onView({ ...view, author })}
+            maxLength={LONGEST_FIND}
+          />
+        </div>
       </div>
       {error ? (
         <div className={styles.problem}>

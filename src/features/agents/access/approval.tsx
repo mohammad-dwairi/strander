@@ -3,7 +3,7 @@ import { type FC, useState } from 'react'
 import { Dialog, Icon } from '@components/controls'
 import type { WaitingApp } from '@ipc/types/waiting-app'
 import { useDecide } from '@records/agent'
-import { errorWords } from '@records/words'
+import { andWords, errorWords } from '@records/words'
 import { useWorkspaces } from '@records/workspace'
 import { AppMark } from '../mark'
 import styles from './access.module.css'
@@ -11,16 +11,14 @@ import { AccessSwitch } from './access-switch'
 
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
 const added: Readonly<Record<number, string>> = {
-  2: 'Create and change projects, folders, canvases, trackers, sprints and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.',
+  2: 'Create and change projects, folders, canvases, trackers, sprints, and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.',
   3: 'Read the pull request you have open, and draft comments for your review of it. Only you can send them.',
   4: 'Pin notes to the top of your home pages, and change what they say.',
   5: 'Pin things to your home pages, and unpin them.',
   6: 'Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.',
-  7: 'Create pages of HTML and change them. A page can’t reach the internet, your files or anything else in Strander.',
-  8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files or anything else in Strander.'
+  7: 'Create pages of HTML and change them. A page can’t reach the internet, your files, or anything else in Strander.',
+  8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.'
 }
-
-const list = new Intl.ListFormat('en-GB')
 
 /** How many workspaces are named. */
 const NAMED = 3
@@ -32,7 +30,7 @@ const othersWords = (names: readonly string[]) => {
   }
   const more = names.length - NAMED
   const shown = more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names
-  return `${list.format(shown)}, with everything in ${names.length > 1 ? 'them' : 'it'}.`
+  return `${andWords(shown)}, with everything in ${names.length > 1 ? 'them' : 'it'}.`
 }
 
 export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) => {
@@ -74,7 +72,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           <span className={styles.about}>
             <span className={styles.strong}>Home</span>
             <span className={styles.muted}>
-              Your own projects, documents, scratches and reminders. You can change this later.
+              Your own projects, documents, scratches, and reminders. You can change this later.
             </span>
           </span>
           <AccessSwitch
@@ -125,7 +123,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           </dt>
           <dd>
             Delete anything but what it created itself, send a review, change your workspaces, or use your settings,
-            terminal, Git or code files through Strander.
+            terminal, Git, or code files through Strander.
           </dd>
         </div>
       </dl>

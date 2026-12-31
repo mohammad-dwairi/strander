@@ -104,7 +104,7 @@ const reasons: Record<string, string> = {
   'git.no-worktree': 'This worktree does not exist any more, or it belongs to another repository.',
   'git.worktrees-not-allowed': 'Strander does not read the worktrees of this codebase until you allow it.',
   'git.no-commit': 'This commit does not exist any more.',
-  'git.no-branch-name': 'Git takes no such name for a branch. Use letters, digits, dashes and slashes.',
+  'git.no-branch-name': 'Git takes no such name for a branch. Use letters, digits, dashes, and slashes.',
   'git.branch-taken': 'There is a branch with that name already.',
   'git.would-overwrite': 'Uncommitted changes would be overwritten. Commit them or roll them back first.',
   'git.no-remote':

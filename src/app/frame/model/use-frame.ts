@@ -5,6 +5,7 @@ import { type Ways, waysOf } from '../ways'
 import type { FrameModel } from './frame-model'
 import { isCovered } from './is-covered'
 import { useDeletedProject } from './use-deleted-project'
+import { useDeletedTabs } from './use-deleted-tabs'
 import { useFrameKeys } from './use-frame-keys'
 import { useShown } from './use-shown'
 import { useStartOfTerminals } from './use-start-of-terminals'
@@ -26,6 +27,7 @@ export const useFrame = (props: FrameProps): FrameModel => {
   useFrameKeys(model)
   useWindowLook(model)
   useDeletedProject(state)
+  useDeletedTabs(model)
   useShown(model)
   useTabLimit(model)
   useStartOfTerminals(state)

@@ -5,7 +5,7 @@ import type { PullRequest } from '@ipc/types/pull-request'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { RemarkKind } from '@ipc/types/remark-kind'
 import type { ReviewSpot } from '@ipc/types/review-spot'
-import { count } from '@records/words'
+import { andWords, count } from '@records/words'
 
 /** Whether something is well, failed, waits for somebody, is under way, or none of these. It gives the colour. */
 export type Tone = 'good' | 'bad' | 'waiting' | 'busy' | 'plain'
@@ -75,7 +75,7 @@ export const linkedWords = (one: PullRequest): Said => {
 
 /** Who approved it, by their names. */
 const approvedWords = (names: readonly string[]) =>
-  good(names.length > 0 ? `Approved by ${new Intl.ListFormat('en-US').format(names)}` : 'Approved')
+  good(names.length > 0 ? `Approved by ${andWords(names)}` : 'Approved')
 
 const conflictWords = (into: string, hasConflicts: boolean) =>
   hasConflicts ? waiting(`Merge conflicts with ${into}`) : good(`No merge conflicts with ${into}`)
@@ -174,7 +174,7 @@ export const goesWords = (comments: number, older: number): string => {
 
 /** Which of the comments apps drafted, by the app of each. On GitHub nothing says so. */
 export const draftedWords = (apps: readonly string[]): string => {
-  const names = new Intl.ListFormat('en-US').format(new Set(apps))
+  const names = andWords(new Set(apps))
   return `${names} drafted ${count(apps.length, 'comment')}. On GitHub, everything is sent in your name.`
 }
 

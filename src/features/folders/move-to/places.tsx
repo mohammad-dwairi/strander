@@ -41,7 +41,7 @@ export const Places: FC<PlacesProps> = ({ ref, groups, chosenId, onChoose, isSea
         <p className={styles.nothing}>
           {isSearched
             ? 'No other place has that name.'
-            : 'There is no other place yet. Create a folder, a project or a workspace first.'}
+            : 'There is no other place yet. Create a folder, a project, or a workspace first.'}
         </p>
       )
     }

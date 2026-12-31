@@ -35,7 +35,7 @@ export const Start: FC<StartProps> = ({ view, state: { doc }, hasLive, run }) =>
           {
             icon: 'link',
             name: 'Something of Strander',
-            says: 'A tracker, a ticket or code, always as it is now',
+            says: 'A tracker, a ticket, or code, always as it is now',
             onPress: () => void chooseLink(view)
           } as const
         ]

@@ -143,7 +143,7 @@ export const PullRequestOverview: FC<PullRequestOverviewProps> = ({
         </section>
         {pull.isCut && (
           <p className={styles.quiet}>
-            GitHub has more checks, commits or comments of this pull request than there are here. Open it on GitHub to
+            GitHub has more checks, commits, or comments of this pull request than there are here. Open it on GitHub to
             see all of them.
           </p>
         )}

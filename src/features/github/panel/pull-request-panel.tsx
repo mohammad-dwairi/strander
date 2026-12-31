@@ -83,7 +83,7 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
           <p>See the pull requests of this repository here.</p>
           <p>
             For this, Strander goes online. It asks github.com alone, about {repository} alone: while this panel, a pull
-            request or a tracker with a linked one is on screen, and once after you push.
+            request, or a tracker with a linked one is on screen, and once after you push.
           </p>
           <p>
             It only reads, until you create a pull request or send a review of your own. You can turn this off at any

@@ -19,7 +19,7 @@ export const NewDocument: FC<NewItemProps> = (props) => {
   return (
     <NewForm
       {...props}
-      about="Text with headings, tables and diagrams, and with live parts of your project."
+      about="Text with headings, tables, and diagrams, and with live parts of your project."
       picture={(title) => <TemplatePicture title={title} template={template} />}
       contentOf={() => ({ kind: 'document', text: template ? textOf(template) : '', screens: 'headings' })}
     >

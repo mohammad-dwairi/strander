@@ -18,8 +18,8 @@ const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 
 /** What each is, for the menu that has all that can be created. */
 const kindAbout: Record<ItemKind, string> = {
-  document: 'Text, tables and diagrams',
-  canvas: 'Cards, shapes and lines',
+  document: 'Text, tables, and diagrams',
+  canvas: 'Cards, shapes, and lines',
   page: 'Shown as it is',
   scratch: 'A quick note'
 }

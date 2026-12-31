@@ -171,7 +171,7 @@ export const groups = [
     }
   },
   {
-    name: 'Contents, tabs and tickets',
+    name: 'Contents, tabs, and tickets',
     actions: {
       openBeside: {
         name: 'Open on the other side',

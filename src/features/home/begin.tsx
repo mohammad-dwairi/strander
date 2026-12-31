@@ -12,7 +12,7 @@ export type BeginProps = Pick<HomeProps, 'onCreateProject' | 'onShowAgents'> & {
 export const Begin: FC<BeginProps> = ({ onCreateProject, onCreateWorkspace, onShowAgents }): ReactNode => (
   <Starts>
     <StartCard picture="project" icon={<Icon name="project" />} name="Create a project" onPress={onCreateProject}>
-      A place for one thing that you work on, with its documents, canvases and trackers.
+      A place for one thing that you work on, with its documents, canvases, and trackers.
     </StartCard>
     <StartCard
       picture="workspace"

@@ -25,7 +25,7 @@ export const Beginnings: FC<BeginningsProps> = ({ onCreate, onNewTracker, onLink
       Write, or start from a template.
     </StartCard>
     <StartCard picture="canvas" icon={<KindIcon kind="canvas" />} name="Canvas" onPress={() => onCreate('canvas')}>
-      Cards, shapes and lines.
+      Cards, shapes, and lines.
     </StartCard>
     <StartCard picture="tracker" icon={<TrackerIcon />} name="Tracker" onPress={onNewTracker}>
       Tickets on a board.

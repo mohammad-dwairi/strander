@@ -47,8 +47,8 @@ export const LinkFolder: FC<LinkFolderProps> = ({ place, onLinked, onCodebase, o
         onClose={onClose}
       >
         <p>
-          It has Git. As a codebase, you also get its changes, branches and pull requests here, and Strander runs Git in
-          it.
+          It has Git. As a codebase, you also get its changes, branches, and pull requests here, and Strander runs Git
+          in it.
         </p>
       </Dialog>
     )

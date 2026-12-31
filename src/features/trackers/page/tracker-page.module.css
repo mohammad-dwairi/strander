@@ -33,51 +33,15 @@
 
 .find {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
   /* It takes what the others leave, so that a narrow window shortens it before the name of the tracker. */
   flex: 1 0 80px;
   min-width: 0;
   max-width: 150px;
   margin-left: auto;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: var(--bg-field);
-  box-shadow: inset 0 0 0 1px var(--line-field);
-  color: var(--text-muted);
-}
-
-.find:focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.find svg {
-  flex: none;
 }
 
 .space {
   flex: 1;
-}
-
-.typed {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text-strong);
-  user-select: text;
-}
-
-.typed::placeholder {
-  color: var(--text-muted);
-}
-
-.typed::-webkit-search-cancel-button {
-  display: none;
 }
 
 .lanes {

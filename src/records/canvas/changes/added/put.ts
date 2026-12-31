@@ -54,7 +54,7 @@ const spotFor = (canvas: Canvas, box: Box, beside?: CanvasNode): Point => {
 const refuseTooMuch = (canvas: Canvas, some: Parts) => {
   if (!hasRoomFor(canvas, some)) {
     throw new ChangeError(
-      'This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.'
+      'This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines, and 200000 characters.'
     )
   }
 }

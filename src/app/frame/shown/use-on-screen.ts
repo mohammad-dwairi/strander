@@ -1,4 +1,5 @@
 import type { Listed } from '@app/contents'
+import type { Stop } from '@app/places'
 import { useAgentSpace, useLinkedFolderSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
 import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
@@ -96,7 +97,8 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     onOpenIn: (id, app) => tasks.inApp.mutate({ id, app })
   })
   // A step leads to nothing that is gone.
-  places.forget((stop) => isGone(stop, records, code, { trackers, folders }))
+  const isStopGone = (stop: Stop) => isGone(stop, records, code, { trackers, folders })
+  places.forget(isStopGone)
   const sides = sidesOf({ places, records, code, trackers, pulls, folders })
   const { used, isOwnHome, detailed } = sides
   const atRight = panels.atRight(isOwnHome)
@@ -126,6 +128,8 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     sides,
     /** The id of the tab on screen, once it is known what it shows. */
     openId: used.isKnown || agents.viewOf(places.itemId).isOpen ? places.itemId : undefined,
+    /** Whether what a tab of what is on screen shows is gone. */
+    isGone: (itemId: string) => isStopGone({ projectId: places.projectId, itemId }),
     /** The tab with that id, as far as it is known by now. */
     tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, folders, agents }),
     areDetailsShown: detailed !== undefined && atRight === 'details',

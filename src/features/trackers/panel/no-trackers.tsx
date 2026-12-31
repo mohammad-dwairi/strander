@@ -24,7 +24,7 @@ export const NoTrackers: FC<{ readonly onNew: () => void }> = ({ onNew }) => (
       title="No trackers yet"
       action={{ name: 'New tracker', onPress: onNew }}
     >
-      A tracker has the work of this project on a board: what is to do, what is under way and what is done.
+      A tracker has the work of this project on a board: what is to do, what is under way, and what is done.
     </Nothing>
   </div>
 )

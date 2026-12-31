@@ -9,6 +9,7 @@ import {
   type Point,
   type shiftsOf
 } from '@records/canvas'
+import { andWords } from '@records/words'
 import { BASE } from './words-of-shape'
 
 /** Where the words beside an end of a line stand, off its node and off the line. */
@@ -76,5 +77,6 @@ export const lineOf = (
 export const nameOf = ({ nodes }: Parts) => {
   const names = nodes.flatMap((node) => (node.type === 'shape' && node.name ? node.name.replace(/\s+/g, ' ') : []))
   const more = names.length - 20
-  return `Diagram of ${names.slice(0, 20).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
+  const shown = names.slice(0, 20)
+  return `Diagram of ${andWords(more > 0 ? [...shown, `${more} more`] : shown)}`
 }

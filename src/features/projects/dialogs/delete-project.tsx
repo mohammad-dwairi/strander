@@ -34,7 +34,7 @@ export const DeleteProject: FC<DeleteProjectProps> = ({ project, onDeleted, onCl
       onClose={onClose}
     >
       <p>
-        Everything in this project is deleted: its documents, its canvases, its folders and its trackers with all that
+        Everything in this project is deleted: its documents, its canvases, its folders, and its trackers with all that
         is in them. The code that is linked to it stays on your Mac. This can’t be undone.
       </p>
       <TextField
