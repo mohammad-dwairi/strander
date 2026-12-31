@@ -252,9 +252,8 @@ fn look_in_trackers(
     let mut rows = trackers.query([workspace, project])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Tracker(tracker_at(row)?);
-        if let Some(unnamed) = search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?) {
-            search.look_in(unnamed, &[]);
-        }
+        // It says nothing but its name.
+        search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?);
     }
     let mut tickets = transaction.prepare_cached(
         "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title,

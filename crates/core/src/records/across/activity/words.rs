@@ -18,7 +18,7 @@ pub(super) fn told(
     activity(transaction, kept, place, did).map(Some)
 }
 
-pub(super) fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, RecordError> {
+fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, RecordError> {
     let did = match (kept.record, kept.action, &kept.before, &kept.after) {
         (Record::Link | Record::Reference | Record::PullRequest, Action::Create, ..) => Did::Link,
         (Record::Link | Record::Reference | Record::PullRequest, Action::Delete, ..) => Did::Unlink,
