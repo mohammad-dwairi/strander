@@ -133,16 +133,13 @@
 
 .name {
   overflow: hidden;
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .epic .name {
   flex: 1;
-}
-
-.name {
-  color: var(--text-strong);
 }
 
 .tracker .name {
