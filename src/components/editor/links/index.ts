@@ -1,3 +1,5 @@
+export { aimed, aimLink, isAiming } from './aiming'
+export { linkedFiles, linkedRecords } from './drawn-links'
 export { LinkMenu } from './link-menu'
-export { chooseLink, linkedFiles, linkedRecords, links, liveIn, openLink, setLinks } from './links'
+export { chooseLink, links, liveIn, openLink, pointedAt, setLinks } from './links'
 export { LiveView } from './live-view'

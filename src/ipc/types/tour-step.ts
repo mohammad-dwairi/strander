@@ -4,7 +4,11 @@ import type { TourCode } from "./tour-code";
 /**
  * One stop of a tour.
  */
-export type TourStep = { title: string, 
+export type TourStep = { 
+/**
+ * Blank until somebody gave it one, such as for a step that a person made of some lines and writes later.
+ */
+title: string, 
 /**
  * Markdown.
  */

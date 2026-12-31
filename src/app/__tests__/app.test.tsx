@@ -687,6 +687,7 @@ describe('the workspaces', () => {
     expect(group('In Garden')).toEqual([
       'Document',
       'Canvas',
+      'Tour',
       'Tracker',
       'Page from HTML file…',
       'Folder',
@@ -1297,6 +1298,7 @@ describe('the projects that are open', () => {
     expect(menuNames()).toEqual([
       'Document',
       'Canvas',
+      'Tour',
       'Tracker',
       'Page from HTML file…',
       'Folder',

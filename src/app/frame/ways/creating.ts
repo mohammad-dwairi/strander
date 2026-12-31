@@ -77,6 +77,7 @@ export const creatingOf = (
         return importPage(folder?.id ?? null)
       }
       asks.setNewIn(folder)
+      asks.setTourOf(undefined)
       asks.setDialog(`new-${what}`)
     },
     doWithItem: (task: ItemTask, item: ItemSummary) => {

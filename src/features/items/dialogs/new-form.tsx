@@ -14,7 +14,7 @@ interface NewFormProps extends NewItemProps, Pick<DialogProps, 'about'> {
   /** What the item starts with. */
   readonly contentOf: () => Content
   /** What is asked after the name. */
-  readonly children: ReactNode
+  readonly children?: ReactNode
 }
 
 /** What every new item is asked: its name, and what its kind can start with. */

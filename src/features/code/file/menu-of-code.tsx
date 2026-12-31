@@ -1,11 +1,10 @@
 import type { FC } from 'react'
 
-import { copyLink } from '@components/clipboard'
-import { afterClosing, type CodeMenu, TextItems } from '@components/code'
+import { type CodeMenu, TextItems } from '@components/code'
 import { ContextMenu, Icon, MenuItem, MenuLine } from '@components/controls'
-import { fileAddress, withLines } from '@components/links'
-import { type CodeFiles, nameOf } from '@records/codebase'
+import type { CodeFiles } from '@records/codebase'
 import { BlameItem } from './blame-item'
+import { LineItems, type LineItemsProps } from './line-items'
 import { OpenItems } from './open-items'
 
 interface MenuOfCodeProps {
@@ -23,6 +22,7 @@ interface MenuOfCodeProps {
   /** Nothing for a file that no Git keeps, of which no change is marked. */
   readonly onShowDiff?: () => void
   readonly onOpenIn: (app: string) => void
+  readonly forLines?: LineItemsProps['forLines']
   readonly onClose: () => void
 }
 
@@ -38,6 +38,7 @@ export const MenuOfCode: FC<MenuOfCodeProps> = ({
   hasApps,
   onShowDiff,
   onOpenIn,
+  forLines,
   onClose
 }) => {
   const { change, text } = menu
@@ -45,19 +46,13 @@ export const MenuOfCode: FC<MenuOfCodeProps> = ({
     <ContextMenu label={text ? 'Code' : 'Beside the lines'} at={menu.at} onClose={onClose}>
       {text && <TextItems text={text} onClose={onClose} />}
       {text && folder && (
-        <MenuItem
-          icon={<Icon name="link" />}
-          name={text.lines.from === text.lines.to ? 'Copy link to this line' : 'Copy link to these lines'}
-          onAction={afterClosing(onClose, () =>
-            copyLink(
-              nameOf(path),
-              withLines(fileAddress(`${folder}/${path}`), {
-                ...text.lines,
-                // Only what is committed can be compared with later.
-                commit: head && before != null && text.isSameAs(before) ? head : undefined
-              })
-            )
-          )}
+        <LineItems
+          text={text}
+          file={`${folder}/${path}`}
+          head={head}
+          before={before}
+          forLines={forLines}
+          onClose={onClose}
         />
       )}
       {text && before != null && <MenuLine />}

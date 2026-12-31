@@ -14,7 +14,7 @@ import {
 } from './dialogs'
 import type { FrameProps } from './frame-props'
 import { FrameContext, useFrame } from './model'
-import { CopiedItem, OtherProjectAsked, PresentedItem, WindowSearch } from './overlays'
+import { AddedStep, CopiedItem, OtherProjectAsked, PresentedItem, WindowSearch } from './overlays'
 import { Middle } from './panels'
 
 /**
@@ -36,6 +36,7 @@ export const Frame: FC<FrameProps> = (props) => {
         <WindowStatus />
         <PresentedItem />
         <CopiedItem />
+        <AddedStep />
         <WorkspaceDialogs />
         <ProjectDialogs />
         <WindowSearch />

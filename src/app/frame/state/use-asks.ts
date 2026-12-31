@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react'
 import type { FolderTask } from '@app/contents'
 import type { SearchKind } from '@features/search'
 import type { Folder } from '@ipc/types/folder'
+import type { ItemSummary } from '@ipc/types/item-summary'
+import type { TourCode } from '@ipc/types/tour-code'
 
 export type OpenDialog =
   | 'workspace-settings'
@@ -13,11 +15,20 @@ export type OpenDialog =
   | 'project-settings'
   | 'new-document'
   | 'new-canvas'
+  | 'new-tour'
   | 'rename-item'
   | 'delete-item'
   | 'link-codebase'
   | 'ai-access'
   | 'keymap'
+
+/** What came of adding lines to a tour. */
+export interface AddedStep {
+  readonly tour: Pick<ItemSummary, 'id' | 'title'>
+  /** The number of the new step, or nothing where it could not be added. */
+  readonly step?: number
+  readonly problem?: string
+}
 
 /** Something in a project, or the home page of that. */
 export interface Elsewhere {
@@ -33,6 +44,9 @@ export const useAsks = () => {
   const [dialog, setDialog] = useState<OpenDialog>()
   /** The folder that a new item goes into, and the item that is to be renamed or deleted. */
   const [newIn, setNewIn] = useState<Folder>()
+  /** The lines that a new tour begins with. */
+  const [tourOf, setTourOf] = useState<TourCode>()
+  const [added, setAdded] = useState<AddedStep>()
   const [chosenId, setChosenId] = useState<string>()
   const [task, setTask] = useState<FolderTask>()
   /** The document or the tour that is presented, or the canvas with the page of it. */
@@ -56,6 +70,10 @@ export const useAsks = () => {
     close: () => setDialog(undefined),
     newIn,
     setNewIn,
+    tourOf,
+    setTourOf,
+    added,
+    setAdded,
     chosenId,
     setChosenId,
     task,

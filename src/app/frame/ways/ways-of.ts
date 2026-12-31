@@ -8,6 +8,7 @@ import { projectWaysOf } from './project-ways'
 import { searchingOf } from './searching'
 import { sideWaysOf } from './side-ways'
 import { tabWaysOf } from './tab-ways'
+import { tourWaysOf } from './tour-ways'
 import { workspaceWaysOf } from './workspace-ways'
 
 /** All that a person can do in the window that leads somewhere, by what is on screen now. */
@@ -26,6 +27,7 @@ export const waysOf = (state: FrameState, onScreen: OnScreen) => {
     ...tabWaysOf(state, onScreen, itemWays, projectWays.goHome),
     ...codeWaysOf(state, leaving, itemWays),
     ...creatingOf(state, itemWays, workspaceWays, sideWays.openBeside),
+    ...tourWaysOf(state, itemWays),
     search: searchingOf(state)
   }
 }

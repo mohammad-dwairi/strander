@@ -1,3 +1,4 @@
+export { AimBar } from './aim-bar'
 export { BlockHandle } from './block'
 export { FieldTools } from './field-tools'
 export { FormatBar } from './format-bar'

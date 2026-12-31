@@ -22,12 +22,23 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   box-sizing: border-box;
   height: 52px;
-
-  /* Over the whole window, the three buttons of macOS are at its left. */
-  padding: 0 20px 0 max(92px, 4.6em);
+  padding: 0 20px 0 4.6em;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+/* Over the whole window, the three buttons of macOS are at its left. */
+.head[data-covers] {
+  padding-left: max(92px, 4.6em);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

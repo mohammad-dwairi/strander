@@ -111,7 +111,7 @@ export const Contents: FC<ContentsProps> = ({
   })
   const { menu, target, openMenu, closeMenu, onContextMenu, onKeyDown } = useRowMenu(allFolders, items, on)
   const menuFolders = target ? foldersOf(target, allFolders, folderIds) : NONE
-  const place = { folders, blocked, on }
+  const place = { folders, blocked, isInProject: isOfProject, on }
   const name = isOfProject ? 'Contents' : workspace.name
 
   return (

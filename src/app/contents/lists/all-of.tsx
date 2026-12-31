@@ -23,6 +23,8 @@ export interface AllOfProps {
   readonly now: Date
   /** What cannot be created now. */
   readonly blocked: readonly Listed[]
+  /** Whether it is of a project, which alone has tours. */
+  readonly isInProject: boolean
   readonly onOpenProject: (id: string) => void
   readonly onOpenItem: (id: string) => void
   readonly onCreate: (what: Listed) => void
@@ -38,6 +40,7 @@ export const AllOf: FC<AllOfProps> = ({
   folders,
   now,
   blocked,
+  isInProject,
   onOpenProject,
   onOpenItem,
   onCreate
@@ -92,7 +95,12 @@ export const AllOf: FC<AllOfProps> = ({
       noMatch={`No ${one} has that name.`}
       action={
         what === 'item' ? (
-          <NewItemMenu trigger={<Button icon="plus">New item</Button>} blocked={blocked} onCreate={onCreate} />
+          <NewItemMenu
+            trigger={<Button icon="plus">New item</Button>}
+            blocked={blocked}
+            isInProject={isInProject}
+            onCreate={onCreate}
+          />
         ) : (
           <Button icon="plus" onPress={() => onCreate(created)}>
             {createWords}

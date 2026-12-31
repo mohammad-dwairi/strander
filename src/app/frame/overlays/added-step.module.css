@@ -1,0 +1,24 @@
+.added {
+  position: fixed;
+  right: 60px;
+  bottom: 40px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  min-height: 44px;
+  padding: 0 8px 0 14px;
+  border-radius: 9px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-strong);
+}
+
+.words {
+  min-width: 0;
+  margin-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

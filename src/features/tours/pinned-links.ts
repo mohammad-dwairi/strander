@@ -10,11 +10,14 @@ const LINK = /strander:\/\/code\/[^\s<>()#]+#L\d+(?:-L?\d+)?/g
 export const isOfStep = (file: string, step: Pick<TourCode, 'file' | 'side'>) =>
   file === step.file || step.side === 'after'
 
-/** The text of a step whose links say the commit of the step where they had none, before it gets another one. */
-export const pinnedLinks = (text: string, { commit, ...step }: Pick<TourCode, 'file' | 'commit' | 'side'>) =>
-  commit === null
-    ? text
-    : text.replace(LINK, (href) => {
-        const [lines, file] = [linesAt(href), fileOf(href)]
-        return lines && !lines.commit && file && isOfStep(file, step) ? withLines(href, { ...lines, commit }) : href
-      })
+type Counted = Pick<TourCode, 'file' | 'commit' | 'side'>
+
+/** The address of a link that says the commit of the step where it had none, before the step gets another one. */
+export const pinnedLink = (href: string, { commit, ...step }: Counted) => {
+  const [lines, file] = [linesAt(href), fileOf(href)]
+  const isCounted = commit && lines && !lines.commit && file && isOfStep(file, step)
+  return isCounted ? withLines(href, { ...lines, commit }) : href
+}
+
+/** The text of a step with such links. */
+export const pinnedLinks = (text: string, step: Counted) => text.replace(LINK, (href) => pinnedLink(href, step))

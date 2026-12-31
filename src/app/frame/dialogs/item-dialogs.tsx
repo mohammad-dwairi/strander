@@ -1,7 +1,13 @@
 import type { FC } from 'react'
 
-import { DeleteItem, NewItem, RenameItem } from '@features/items'
+import { DeleteItem, NewItem, type NewItemProps, RenameItem } from '@features/items'
 import { useFrameModel } from '../model'
+
+const newKinds: Readonly<Record<string, NewItemProps['kind'] | undefined>> = {
+  'new-document': 'document',
+  'new-canvas': 'canvas',
+  'new-tour': 'tour'
+}
 
 /** The dialogs of an item: a new one, and the one that was chosen in a menu. */
 export const ItemDialogs: FC = () => {
@@ -10,15 +16,21 @@ export const ItemDialogs: FC = () => {
   const { dialog, close } = asks
   const { here, project, itemList } = records
   const chosen = itemList.find(({ id }) => id === asks.chosenId)
-  if (dialog === 'new-document' || dialog === 'new-canvas') {
+  const newKind = newKinds[dialog ?? '']
+  if (newKind) {
     return (
       <NewItem
         workspaceId={workspace.id}
         projectId={project?.id ?? null}
-        kind={dialog === 'new-canvas' ? 'canvas' : 'document'}
+        kind={newKind}
         folder={asks.newIn}
-        onCreated={(created) => {
-          ways.openHere(created.id)
+        code={asks.tourOf}
+        onCreated={({ id }) => {
+          if (newKind === 'tour') {
+            ways.writeTour(id, asks.tourOf ? 1 : 0)
+          } else {
+            ways.openHere(id)
+          }
           close()
         }}
         onClose={close}

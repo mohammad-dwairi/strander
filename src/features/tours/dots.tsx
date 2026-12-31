@@ -10,10 +10,12 @@ export interface DotsProps {
   /** What there is to know of a step whose code is not what it was. */
   readonly notes: readonly (string | undefined)[]
   readonly onGo: (step: number) => void
+  /** Puts a new step behind this one. Nothing for a tour that is read, or has as many as it can. */
+  readonly onAdd?: () => void
 }
 
 /** The steps of a tour as dots on a strand, and the ways to the one before and the next. */
-export const Dots: FC<DotsProps> = ({ titles, at, notes, onGo }) => (
+export const Dots: FC<DotsProps> = ({ titles, at, notes, onGo, onAdd }) => (
   <nav aria-label="Steps" className={styles.steps}>
     <IconButton
       icon="chevron-left"
@@ -39,6 +41,11 @@ export const Dots: FC<DotsProps> = ({ titles, at, notes, onGo }) => (
         </li>
       ))}
     </ol>
+    {onAdd && (
+      <span className={styles.add}>
+        <IconButton icon="plus" label="Add a step" onPress={onAdd} />
+      </span>
+    )}
     <span className={styles.next}>
       <IconButton
         icon="chevron-right"

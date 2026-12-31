@@ -10,6 +10,8 @@ export type PresentedTourProps = TourPageProps & Required<Pick<TourPageProps, 'o
 export const PresentedTour: FC<PresentedTourProps> = (props) => (
   <ModalOverlay
     isOpen
+    // While it is written, Escape leaves a menu or a choice, and never the tour.
+    isKeyboardDismissDisabled={props.isWritten}
     onOpenChange={(isOpen) => {
       if (!isOpen) {
         props.onEnd()

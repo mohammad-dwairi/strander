@@ -20,7 +20,7 @@ export interface PageDraft {
   readonly html: string
 }
 
-/** A tour of code. An app writes one, and the person says of a step that it is still right. */
+/** A tour of code. */
 export interface TourDraft extends Tour {
   readonly kind: 'tour'
 }

@@ -98,6 +98,10 @@
   color: var(--kind-canvas);
 }
 
+.sign[data-of='tour'] {
+  color: var(--kind-tour);
+}
+
 .sign[data-of='tracker'] {
   color: var(--kind-tracker);
 }

@@ -35,6 +35,28 @@
   white-space: nowrap;
 }
 
+.lines {
+  margin-right: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* It takes the place of the head, so that the lines stay where they are. */
+.asking {
+  background: color-mix(in srgb, var(--accent) 13%, var(--code-ground));
+}
+
+.asked {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .counts {
   display: flex;
   gap: 6px;

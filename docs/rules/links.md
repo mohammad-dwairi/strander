@@ -15,7 +15,7 @@ paths:
 
 # Links and live parts
 
-- **Every link is chosen in one place**, `features/search/link-picker/`. A new kind of record goes into `record-links.ts`, `live-record.tsx` and `rowOf` in `link-picker/row.ts`.
+- **Every link is chosen in one place**, `features/search/link-picker/`, but for lines that a person drags over beside a step of a tour. A new kind of record goes into `record-links.ts`, `live-record.tsx` and `rowOf` in `link-picker/row.ts`.
 - **A link is ordinary Markdown**, so that other programs show it as one. A link to a file has the name of the folder of its codebase or its linked folder, and no id, so that it holds when
   that is linked again. Nothing of the file is kept.
 - **The words of a link stay** as they were when it was made. When what it leads to has another name by now, or is gone, the link says so.

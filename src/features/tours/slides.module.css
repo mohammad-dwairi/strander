@@ -30,6 +30,9 @@
 .text {
   display: flex;
   overflow: hidden auto;
+  /* The tools above the words of a written step begin where these do, and have a shadow. */
+  margin-left: -12px;
+  padding-left: 12px;
   outline: none;
   mask-image: linear-gradient(
     transparent,
@@ -76,6 +79,23 @@
 /* What is read stays as wide as an eye follows, and a drawing takes all. */
 .alone .words :is(p, ul, ol, blockquote) {
   max-width: 47em;
+}
+
+/* The words have the size of what is read, and the first letter stands where it does then. */
+.written {
+  --text-size: 1em;
+  --text-height: 1.5556;
+  --heading-size: 1.5556em;
+  --subheading-size: 1.2em;
+}
+
+.alone .written {
+  max-width: 47em;
+}
+
+.more {
+  margin-top: 1.2em;
+  font-size: 13px;
 }
 
 .size {

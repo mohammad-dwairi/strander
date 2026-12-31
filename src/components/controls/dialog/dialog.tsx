@@ -9,7 +9,7 @@ import styles from './dialog.module.css'
 import { Head } from './head'
 
 /** What a sign is of, which gives it its colour. */
-export type SignOf = 'canvas' | 'tracker' | 'folder' | 'reminder'
+export type SignOf = 'canvas' | 'tour' | 'tracker' | 'folder' | 'reminder'
 
 export interface DialogProps {
   readonly title: string
