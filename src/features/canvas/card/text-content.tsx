@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { Editor } from '@components/editor'
 import { Markdown } from '@components/markdown'
+import { longest } from '@records/canvas'
 import type { CardEditing } from './card-editing'
 
 export interface TextContentProps {
@@ -27,12 +28,12 @@ export const TextContent: FC<TextContentProps> = ({ text, isSheet, editing }) =>
     <Editor
       {...shared}
       label="Sheet"
-      maxLength={Math.min(50_000, editing.most)}
+      maxLength={Math.min(longest.page, editing.most)}
       hasScreens
       isPage
       startsAt={editing.at ?? 'end'}
     />
   ) : (
-    <Editor {...shared} label="Card" maxLength={Math.min(10_000, editing.most)} isInCard />
+    <Editor {...shared} label="Card" maxLength={Math.min(longest.card, editing.most)} isInCard />
   )
 }

@@ -866,6 +866,17 @@
 		return size(Math.max(shape === "note" ? 80 : 100, text.width + 2 * side), Math.max(44, text.height + 2 * above));
 	};
 	var MOST_EDGES = 1e3;
+	/** The most letters of each text on it. */
+	var longest = {
+		card: 1e4,
+		page: 5e4,
+		/** The name of a group, and what a line says in its middle. */
+		label: 200,
+		endLabel: 50,
+		name: 500,
+		stereotype: 80,
+		row: 200
+	};
 	/** How far from the middle of the board anything can be. */
 	var FARTHEST = 1e6;
 	/** How much is written on a node. */
@@ -4091,15 +4102,15 @@
 			};
 			this.#parts.set(id, {
 				...part,
-				name: part.name.slice(0, 500),
-				stereotype: part.stereotype.slice(0, 80),
+				name: part.name.slice(0, longest.name),
+				stereotype: part.stereotype.slice(0, longest.stereotype),
 				group: before?.group ?? more.group
 			});
 		}
 		row(id, kind, row, line) {
 			const rows = this.#parts.get(id)[kind];
 			if (rows.length >= 50) throw new DiagramError(line, `“${id}” has more than 50 rows.`);
-			this.part(id, { [kind]: [...rows, row.slice(0, 200)] });
+			this.part(id, { [kind]: [...rows, row.slice(0, longest.row)] });
 		}
 		group(id, name, line, parent) {
 			if (!this.#groups.has(id)) this.#needRoom(line);
@@ -4109,7 +4120,7 @@
 				if (++depth > MOST_DEPTH) throw new DiagramError(line, `there are more than ${MOST_DEPTH} groups within each other.`);
 			}
 			this.#groups.set(id, {
-				name: name.slice(0, 200),
+				name: name.slice(0, longest.label),
 				parent
 			});
 		}
@@ -4178,9 +4189,9 @@
 						fromEnd: relation.fromEnd ?? "none",
 						toEnd: relation.toEnd ?? "none",
 						style: relation.style ?? "solid",
-						label: (relation.label ?? "").slice(0, 200),
-						fromLabel: (relation.fromLabel ?? "").slice(0, 50),
-						toLabel: (relation.toLabel ?? "").slice(0, 50)
+						label: (relation.label ?? "").slice(0, longest.label),
+						fromLabel: (relation.fromLabel ?? "").slice(0, longest.endLabel),
+						toLabel: (relation.toLabel ?? "").slice(0, longest.endLabel)
 					}];
 				})
 			}, parents, this.direction);

@@ -3,7 +3,7 @@ export { change, changeEdges, grown, putNode, remove, toFront, withContents } fr
 export { colour, colourOf, onPaper } from './colour'
 export { lineBetween, nearestLine, newLine, usualEnds } from './connect'
 export { freeSpot, openSpot } from './free-spot'
-export { hasRoomFor, lengthOf, MOST_EDGES, MOST_NODES, MOST_TEXT, textLength } from './limits'
+export { hasRoomFor, lengthOf, longest, MOST_EDGES, MOST_NODES, MOST_ROWS, MOST_TEXT, textLength } from './limits'
 export { move } from './move'
 export { emptyShape, firstSize, isGroup, leastSize, placed } from './new-node'
 export { around, copyOf, hasNode, type Ids, join, movedTo, type Parts, pick } from './parts'

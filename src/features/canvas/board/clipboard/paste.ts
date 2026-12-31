@@ -2,13 +2,10 @@ import type { ClipboardEvent } from 'react'
 import { v7 as newId } from 'uuid'
 
 import { DiagramError, isGraph, isSequence } from '@components/diagram-text'
-import { boundsOf, copyOf, openSpot, type Parts } from '@records/canvas'
+import { boundsOf, copyOf, longest, openSpot, type Parts } from '@records/canvas'
 import { isWriting } from '../board-elements'
 import type { BoardModel } from '../state'
 import { lastCopied } from './last-copied'
-
-/** The most letters of a text that become a card. */
-const LONGEST = 10_000
 
 /** Puts the cards on the board that were copied of this canvas or another one. */
 const pasteCards = ({ state, doing }: BoardModel, copied: Parts) => {
@@ -56,7 +53,7 @@ export const paste = (event: ClipboardEvent, model: BoardModel) => {
   if (!text.trim() || pasteDiagram(text, model)) {
     return
   }
-  if (text.length > LONGEST) {
+  if (text.length > longest.card) {
     return model.state.setRefused('long')
   }
   model.doing.put({ type: 'text', text }, {})

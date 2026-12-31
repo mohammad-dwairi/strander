@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { WritingField } from '@components/controls'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
-import type { Point } from '@records/canvas'
+import { longest, type Point } from '@records/canvas'
 import styles from '../board/board.module.css'
 
 export interface LineLabelProps {
@@ -32,7 +32,7 @@ export const LineLabel: FC<LineLabelProps> = ({ edge, at, isEditing, onChange })
           isLine
           value={edge.label}
           onChange={onChange}
-          maxLength={200}
+          maxLength={longest.label}
           placeholder="Label"
           autoFocus
         />

@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { WritingField } from '@components/controls'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
-import type { EndAt } from '@records/canvas'
+import { type EndAt, longest } from '@records/canvas'
 import styles from '../board/board.module.css'
 
 interface EndLabelProps {
@@ -39,7 +39,7 @@ export const EndLabel: FC<EndLabelProps> = ({ edge, end, at: { point, side }, is
           isLine
           value={label}
           onChange={onChange}
-          maxLength={50}
+          maxLength={longest.endLabel}
           placeholder="1..*"
           autoFocus
         />

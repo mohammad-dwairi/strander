@@ -27,20 +27,7 @@ export {
 } from './geometry'
 export { arranged, tidied } from './layout'
 export { type Most, readDiagram, sequenceCard } from './mermaid'
-export {
-  fitted,
-  flowShapes,
-  hasRows,
-  isBare,
-  LARGEST,
-  MOST_NAME,
-  MOST_ROW,
-  MOST_ROWS,
-  outlineOf,
-  shapeName,
-  table,
-  umlShapes
-} from './shapes'
+export { fitted, flowShapes, hasRows, isBare, LARGEST, outlineOf, shapeName, table, umlShapes } from './shapes'
 export {
   align,
   type Alignment,
@@ -61,6 +48,8 @@ export {
   join,
   leastSize,
   lengthOf,
+  longest,
+  MOST_ROWS,
   MOST_TEXT,
   move,
   movedTo,

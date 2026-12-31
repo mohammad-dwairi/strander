@@ -3,12 +3,6 @@ import type { Shape } from '@ipc/types/shape'
 import type { ShapeNode } from '@ipc/types/shape-node'
 import { hasRows } from './shapes'
 
-export const MOST_NAME = 500
-
-export const MOST_ROWS = 50
-
-export const MOST_ROW = 200
-
 /** The room that a shape needs around its name: what is left at its sides, and above and below. */
 const margins: Partial<Record<Shape, readonly [number, number]>> = {
   terminal: [28, 12],

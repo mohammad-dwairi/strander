@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 
 import { WritingField } from '@components/controls'
+import { longest } from '@records/canvas'
 import styles from '../board/board.module.css'
 import type { CardEditing } from './card-editing'
 
@@ -18,7 +19,7 @@ export const GroupLabel: FC<GroupLabelProps> = ({ label, editing }) => (
         isLine
         value={label}
         onChange={(text) => editing.onText(text)}
-        maxLength={Math.min(200, editing.most)}
+        maxLength={Math.min(longest.label, editing.most)}
         placeholder="Name"
         autoFocus
       />
