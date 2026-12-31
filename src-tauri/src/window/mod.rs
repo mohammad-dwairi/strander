@@ -173,7 +173,8 @@ fn build<R: Runtime>(
     let builder = if tauri::is_dev() {
         builder
     } else {
-        builder.proxy_url(Url::parse(no_network::ADDRESS).expect("the address is a valid URL"))
+        let nowhere = format!("http://{}:{}", no_network::HOST, no_network::PORT);
+        builder.proxy_url(Url::parse(&nowhere).expect("the address is a valid URL"))
     };
 
     app.state::<Windows>().add(label);

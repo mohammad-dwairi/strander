@@ -10,6 +10,6 @@ mod macos;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::lead;
 
-/// The port to discard what comes, on which no program of a person can listen.
-#[cfg(not(target_os = "macos"))]
-pub(crate) const ADDRESS: &str = "http://127.0.0.1:9";
+/// The server: this computer itself, at the port to discard what comes, where nothing normally listens.
+pub(crate) const HOST: &str = "127.0.0.1";
+pub(crate) const PORT: &str = "9";
