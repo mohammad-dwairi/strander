@@ -51,6 +51,21 @@ impl Records {
             .await
     }
 
+    /// Takes the linked folder `id` out of `project`, if it is there. The folder itself stays as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project does not exist, and when the records cannot be read or written.
+    pub async fn unlink_folder(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<(), RecordError> {
+        self.on_disk(move |store| store.unlink_folder(workspace, project, id))
+            .await
+    }
+
     /// Deletes the tracker with all of its tickets for good, when it still is at `revision`.
     ///
     /// # Errors

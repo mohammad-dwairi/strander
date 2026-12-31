@@ -5,17 +5,15 @@ use std::path::Path;
 
 use serde_json::{from_value, json};
 use strander_core::foundation::values::Line;
-use strander_core::records::{
-    Codebase, CodebaseFolder, Colour, MOST_CODEBASES, RecordError, Records,
-};
+use strander_core::records::{Codebase, Colour, FolderOnMac, MOST_CODEBASES, RecordError, Records};
 
 use crate::support::id;
 
-const WORKSPACE: usize = 0xa1;
-const PROJECT: usize = 0xb1;
-const OTHER: usize = 0xb2;
+pub const WORKSPACE: usize = 0xa1;
+pub const PROJECT: usize = 0xb1;
+pub const OTHER: usize = 0xb2;
 
-async fn records() -> (tempfile::TempDir, Records) {
+pub async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
@@ -30,8 +28,8 @@ async fn records() -> (tempfile::TempDir, Records) {
     (folder, records)
 }
 
-fn chosen(folder: &Path) -> CodebaseFolder {
-    CodebaseFolder::choose(folder, Path::new("/nowhere"), &[]).unwrap()
+pub fn chosen(folder: &Path) -> FolderOnMac {
+    FolderOnMac::choose(folder, Path::new("/nowhere"), &[]).unwrap()
 }
 
 #[tokio::test]
@@ -110,7 +108,7 @@ fn should_refuse_a_folder_with_the_home_folder_and_those_of_strander_and_of_git(
     fs::write(home.join("note.txt"), "").unwrap();
     let not_yet = home.canonicalize().unwrap().join("other/data");
     let own = [data.as_path(), &not_yet];
-    let choose = |folder: &Path| CodebaseFolder::choose(folder, &home, &own);
+    let choose = |folder: &Path| FolderOnMac::choose(folder, &home, &own);
     for folder in [data.join("logs"), home.join("other"), project.join(".git")] {
         fs::create_dir(folder).unwrap();
     }

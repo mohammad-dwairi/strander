@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-move-linked-entry"
+description = "Enables the move_linked_entry command without any pre-configured scope."
+commands.allow = ["move_linked_entry"]
+
+[[permission]]
+identifier = "deny-move-linked-entry"
+description = "Denies the move_linked_entry command without any pre-configured scope."
+commands.deny = ["move_linked_entry"]

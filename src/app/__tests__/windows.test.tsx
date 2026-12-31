@@ -174,6 +174,8 @@ beforeEach(() => {
       case 'note_open':
       case 'tell_windows':
         return null
+      case 'list_linked_folders':
+        return []
       case 'list_codebases':
         return [shop, docs]
       case 'list_trackers':

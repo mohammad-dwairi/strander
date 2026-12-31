@@ -18,7 +18,8 @@ export const useFrame = (props: FrameProps): FrameModel => {
   const onScreen: OnScreen = useOnScreen(state, {
     onOpen: (id) => ways.openHere(id),
     onOpenElsewhere: (id, projectId) => ways.openElsewhere(id, projectId),
-    onClose: (ids) => ways.closeItems(ids)
+    onClose: (ids) => ways.closeItems(ids),
+    onGone: (isGone) => ways.closeGone(isGone)
   })
   const ways: Ways = waysOf(state, onScreen)
   const model = { state, onScreen, ways, isCovered: isCovered(state, onScreen) }

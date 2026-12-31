@@ -1,10 +1,11 @@
 import { changesTabId, type CodeTab, codeTabAt, codeTabId } from '@records/codebase'
+import { fileIdOf, folderTabAt } from '@records/linked-folder'
 import { isGone, type OnScreen } from '../shown'
 import type { FrameState } from '../state'
 import type { Leaving } from './leaving'
 
 /** What is done with the tabs of a side of the page, and from one side to the other. */
-export const sideWaysOf = (state: FrameState, { sides, trackers }: OnScreen, { keepSpot, leave }: Leaving) => {
+export const sideWaysOf = (state: FrameState, { sides, trackers, folders }: OnScreen, { keepSpot, leave }: Leaving) => {
   const { places, records, code, focus, writings, codeFiles } = state
   const { at } = places
   /** Closes tabs, on one side or on both, and goes along with what comes on screen by that. */
@@ -26,8 +27,13 @@ export const sideWaysOf = (state: FrameState, { sides, trackers }: OnScreen, { k
     for (const id of ids) {
       const isOnOther = places.sides[side === 0 ? 1 : 0]?.tabs.includes(id) ?? false
       // Only this one: another can be on screen, where the person goes on.
+      const linked = folderTabAt(id)
       const file = codeTabAt(id)
-      if (file && !file.commit && !file.worktree) {
+      if (linked) {
+        if (!isOnOther) {
+          codeFiles.end(fileIdOf(linked))
+        }
+      } else if (file && !file.commit && !file.worktree) {
         endFile(file, isOnOther, ids, side)
       } else if (!file) {
         writings.end(id)
@@ -36,7 +42,7 @@ export const sideWaysOf = (state: FrameState, { sides, trackers }: OnScreen, { k
     closeItems(ids, side)
   }
   const { projectId } = places
-  const lastClosed = places.lastClosed((itemId) => isGone({ projectId, itemId }, records, code, trackers))
+  const lastClosed = places.lastClosed((itemId) => isGone({ projectId, itemId }, records, code, { trackers, folders }))
   return {
     closeItems,
     closeTabs,

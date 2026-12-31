@@ -1,7 +1,7 @@
-//! The files of a codebase: a folder with code that a person linked to a project. [`Code`] lists, reads, writes,
-//! creates, renames and searches them.
+//! The files of a folder that a person linked to a project, as a codebase or as an ordinary folder. [`Code`] lists, reads,
+//! writes, creates, renames, moves, copies and searches them.
 //!
-//! Whoever asks names a file by its way from the folder of the codebase, and nothing outside that folder can be reached: a
+//! Whoever asks names a file by its way from that folder, and nothing outside that folder can be reached: a
 //! way never goes up, and a link in the folder that leads out of it is refused. Neither can Git's own folder, because what
 //! stands in there can start programs.
 //!
@@ -11,6 +11,7 @@
 mod creating;
 mod failure;
 mod listing;
+mod moving;
 mod place;
 mod renaming;
 mod searching;
@@ -22,6 +23,7 @@ use tokio::task;
 
 pub use failure::CodeError;
 pub use listing::{CodeEntry, CodeFolder, MOST_ENTRIES};
+pub use moving::{CopyName, Moved};
 pub use searching::{
     FoundFile, FoundFiles, FoundLine, FoundLines, MOST_FOUND_FILES, MOST_FOUND_LINES, Marked,
     Sought,
@@ -29,7 +31,7 @@ pub use searching::{
 pub(super) use text::plain_text;
 pub use text::{CodeFile, FileText, LARGEST_FILE, Stamp};
 
-/// The folder of a codebase on this Mac.
+/// The folder of a codebase on this Mac, or an ordinary one that is linked.
 #[derive(Debug, Clone)]
 pub struct Code(PathBuf);
 
@@ -44,17 +46,18 @@ impl Code {
         &self,
         work: impl FnOnce(&Path) -> Result<T, CodeError> + Send + 'static,
     ) -> Result<T, CodeError> {
-        let root = self.0.clone();
-        task::spawn_blocking(move || {
-            // A link that was put in its place would lead to a folder that nobody chose.
-            let is_there = root.canonicalize().is_ok_and(|now| now == root) && root.is_dir();
-            if is_there {
-                work(&root)
-            } else {
-                Err(CodeError::CodebaseMissing)
-            }
-        })
-        .await
-        .map_err(|error| CodeError::System(error.to_string()))?
+        let code = self.clone();
+        task::spawn_blocking(move || work(code.root()?))
+            .await
+            .map_err(|error| CodeError::System(error.to_string()))?
+    }
+
+    /// The folder, once it is sure that it still is that one.
+    fn root(&self) -> Result<&Path, CodeError> {
+        // A link that was put in its place would lead to a folder that nobody chose.
+        let is_there = self.0.canonicalize().is_ok_and(|now| now == self.0) && self.0.is_dir();
+        is_there
+            .then_some(self.0.as_path())
+            .ok_or(CodeError::CodebaseMissing)
     }
 }

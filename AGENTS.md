@@ -75,6 +75,7 @@ which files it is about. Claude Code loads it by itself with these, by a link in
 | `html-pages.md` | pages of HTML, how they are sealed and how their code runs |
 | `trackers.md` | trackers, tickets, sprints, attachments, links to pull requests |
 | `code.md` | codebases, their files and the editor of code |
+| `linked-folders.md` | normal folders of the Mac, and moving and copying their files |
 | `git.md` | Git: changes, commits, worktrees, blame, rollback |
 | `github.md` | pull requests, reviews, and what is written to GitHub |
 | `terminal.md` | the terminal |

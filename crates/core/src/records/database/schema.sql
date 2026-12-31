@@ -104,6 +104,16 @@ CREATE TABLE codebases (
   UNIQUE (project_id, folder)
 ) STRICT;
 
+-- An ordinary folder that is linked to a project, as its whole path on this Mac.
+CREATE TABLE linked_folders (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  project_id TEXT NOT NULL REFERENCES projects (id),
+  folder TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE (project_id, folder)
+) STRICT;
+
 -- What the person wants to say of a pull request on GitHub and did not send yet, for each codebase and repository. The first
 -- thing that is written makes one.
 CREATE TABLE reviews (
@@ -332,7 +342,7 @@ CREATE TABLE changes (
   operation_id INTEGER NOT NULL REFERENCES operations (id) ON DELETE CASCADE,
   -- The project that the record is in, or is.
   project_id TEXT,
-  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `pinnednote`, `pin`, `codebase`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
+  -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `pinnednote`, `pin`, `codebase`, `linkedfolder`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
   -- `criterion`, `comment`, `attachment` or `reference`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.

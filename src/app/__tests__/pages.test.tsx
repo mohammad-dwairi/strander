@@ -145,6 +145,7 @@ beforeEach(() => {
       case 'list_pins':
       case 'list_reminders':
       case 'list_apps':
+      case 'list_linked_folders':
       case 'list_codebases':
       case 'list_trackers':
         return []

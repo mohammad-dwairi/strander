@@ -15,6 +15,7 @@ pub(in crate::records) enum Record {
     /// Between a home page and an item or a tracker, whose id it has.
     Pin,
     Codebase,
+    LinkedFolder,
     Review,
     /// What a review says of some lines.
     ReviewComment,

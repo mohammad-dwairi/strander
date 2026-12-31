@@ -19,6 +19,7 @@ import type { Branch } from './types/branch'
 import type { BranchOfCodebase } from './types/branch-of-codebase'
 import type { ChangeRef } from './types/change-ref'
 import type { ChangedText } from './types/changed-text'
+import type { ChosenFolder } from './types/chosen-folder'
 import type { CodeEntryName } from './types/code-entry-name'
 import type { CodeEntryPlace } from './types/code-entry-place'
 import type { CodeFile } from './types/code-file'
@@ -71,6 +72,10 @@ import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
 import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
+import type { LinkedEntryTo } from './types/linked-entry-to'
+import type { LinkedFolder } from './types/linked-folder'
+import type { LinkedFolderOfProject } from './types/linked-folder-of-project'
+import type { LinkedFoldersOfProject } from './types/linked-folders-of-project'
 import type { LinkedTicket } from './types/linked-ticket'
 import type { MoveElsewhere } from './types/move-elsewhere'
 import type { NewAttachments } from './types/new-attachments'
@@ -247,6 +252,15 @@ export interface Commands {
   import_page: { args: PageToImport; result: Item | null }
   /** Asks the person for the folder, and gives nothing when they choose none. */
   link_codebase: { args: CodebaseOfProject; result: Codebase | null }
+  /** Gives nothing when the person chose no folder, and links none that has Git before they said as what. */
+  link_folder: { args: LinkedFolderOfProject; result: ChosenFolder | null }
+  link_chosen_folder: { args: LinkedFolderOfProject; result: LinkedFolder }
+  link_chosen_codebase: { args: LinkedFolderOfProject; result: Codebase }
+  list_linked_folders: { args: LinkedFoldersOfProject; result: LinkedFolder[] }
+  unlink_folder: { args: LinkedFolderOfProject; result: null }
+  /** Both give the way that it has where it is now. */
+  move_linked_entry: { args: LinkedEntryTo; result: string }
+  copy_linked_entry: { args: LinkedEntryTo; result: string }
   link_items: { args: ItemLink; result: null }
   list_pinned_notes: { args: PinnedNotesOfPlace; result: PinnedNote[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
@@ -458,6 +472,13 @@ export const commandNames = Object.keys({
   go_to_terminal: true,
   import_page: true,
   link_codebase: true,
+  link_folder: true,
+  link_chosen_folder: true,
+  link_chosen_codebase: true,
+  list_linked_folders: true,
+  unlink_folder: true,
+  move_linked_entry: true,
+  copy_linked_entry: true,
   link_items: true,
   list_pinned_notes: true,
   list_apps: true,
@@ -562,7 +583,7 @@ export const commandNames = Object.keys({
 
 /** The commands after which the other windows have nothing to read again. Code and Git they look at by themselves. */
 const quiet =
-  /^(check|end|fetch|find|install|is|list|look|note|open|place|print|read|resize|restart|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$/
+  /^(check|end|fetch|find|install|is|list|look|note|open|place|print|read|resize|restart|run|save|stop|tell|watch)_|_terminal$|_log$|_code_(file|entry)$|_linked_entry$/
 
 export const changesNothing = (name: CommandName) => quiet.test(name)
 

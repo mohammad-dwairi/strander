@@ -38,7 +38,7 @@ export const beginWindow = () => {
   // A window for a codebase begins with its files, and one for a tracker with all the room for its board.
   if (codebaseId || trackerTabAt(tab)) {
     keepPanelShown('code', codebaseId !== null)
-    for (const panel of ['contents', 'trackers', 'commit', 'pull-requests'] as const) {
+    for (const panel of ['contents', 'linked-folders', 'trackers', 'commit', 'pull-requests'] as const) {
       keepPanelShown(panel, false)
     }
   }

@@ -1,5 +1,6 @@
-export type { CodeTarget, NewCodePlace } from './code-target'
+export type { CodeTarget, NewCodePlace, PlacedTarget } from './code-target'
 export { DeleteCode } from './delete-code'
+export { FolderPicture } from './folder-picture'
 export { LinkCodebase } from './link-codebase'
 export { NewCode } from './new-code'
 export { RenameCode } from './rename-code'

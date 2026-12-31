@@ -23,7 +23,7 @@ import { Middle } from './panels'
  */
 export const Frame: FC<FrameProps> = (props) => {
   const model = useFrame(props)
-  const { trackers, agents } = model.onScreen
+  const { trackers, folders, agents } = model.onScreen
   return agents.around(
     <FrameContext value={model}>
       <div className={shellStyles.window}>
@@ -45,6 +45,7 @@ export const Frame: FC<FrameProps> = (props) => {
         <OtherProjectAsked />
         <ItemDialogs />
         {trackers.dialogs}
+        {folders.dialogs}
         <KeysOfGit />
         <FolderTask />
       </div>

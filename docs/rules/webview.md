@@ -24,8 +24,8 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - Of the window's own commands the page has these: to drag it, to zoom it, to close it, and to ask and to set whether it
   fills the screen. macOS hides the window's three buttons in full screen, so `src/app/title-bar/window-controls.tsx` draws them
   there, and there alone.
-- A drag from outside is refused by `src/app/pointer/use-refused-drops.ts`: files, links and text. Only a row of the contents can be
-  dropped, by its own type: in the contents, and on a canvas, which shows the item then. Tauri's own handler of drags is off for it, because it takes every drag before the page.
+- A drag from outside is refused by `src/app/pointer/use-refused-drops.ts`: files, links and text. Only a row of the contents or of the linked
+  folders can be dropped, by its own type: the one in the contents, and on a canvas, which shows the item then, and the other in the linked folders, which take what the page itself remembers and never what the drag says. Tauri's own handler of drags is off for it, because it takes every drag before the page.
 - The web view's own menu has "Reload" in it, which loses what is typed. `src/app/pointer/use-context-menu.ts` keeps it from the
   window, but where a text is written or words are selected: the menu there has "Copy" and "Paste" and no "Reload". In a
   debug build it has "Inspect Element" too.

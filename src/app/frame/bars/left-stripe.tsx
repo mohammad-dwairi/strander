@@ -15,6 +15,7 @@ export const LeftStripe: FC = () => {
   return (
     <div className={styles.stripe}>
       <StripeSwitch name="Contents" icon="folder" isOn={left === 'contents'} onPress={() => switchLeft('contents')} />
+      {onScreen.folders.button(left === 'linked folders', () => switchLeft('linked folders'))}
       {project && (
         <StripeSwitch
           name="Trackers"

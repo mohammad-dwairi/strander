@@ -12,6 +12,6 @@ export interface Tab {
   readonly isDocument?: boolean
   /** What was done to the file since the last commit, which colours its name. */
   readonly change?: string
-  /** Where the file is on this Mac, and in its codebase. */
-  readonly path?: { readonly full: string; readonly short: string }
+  /** Where the file is on this Mac, and in its codebase when it has one. */
+  readonly path?: { readonly full: string; readonly short?: string }
 }

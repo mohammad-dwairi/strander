@@ -28,10 +28,14 @@ export const ChangedCodeDialogs: FC = () => {
       )}
       {deleted && (
         <DeleteCode
-          targets={deleted}
-          place={place}
+          targets={deleted.map((target) => ({ ...target, codebase: place }))}
           files={codeFiles}
-          onDeleted={(paths) => ways.forgetCode(place.id, paths)}
+          onDeleted={(gone) =>
+            ways.forgetCode(
+              place.id,
+              gone.map(({ path }) => path)
+            )
+          }
           onClose={() => setDeleted(undefined)}
         />
       )}

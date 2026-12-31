@@ -8,7 +8,7 @@ use std::path::Path;
 use strander_structure::{Structure, is_in};
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 38] = [
+const ORDER: [&str; 40] = [
     "foundation/values",
     "foundation/local_files",
     "foundation/config",
@@ -30,7 +30,9 @@ const ORDER: [&str; 38] = [
     "records/home/pinned_note",
     "records/home/pin",
     "records/home/reminder",
+    "records/code/folder_on_mac",
     "records/code/codebase",
+    "records/code/linked_folder",
     "records/code/review",
     "records/tracker/sprint",
     "records/tracker/board",
@@ -53,7 +55,7 @@ const ORDER: [&str; 38] = [
 ];
 
 /// The folder that writes each table, with everything that others want to have changed in it.
-const WRITERS: [(&str, &str); 24] = [
+const WRITERS: [(&str, &str); 25] = [
     ("pinned_notes", "records/home/pinned_note"),
     ("attachments", "records/tracker/ticket/attachment"),
     ("changes", "records/database/changes"),
@@ -63,6 +65,7 @@ const WRITERS: [(&str, &str); 24] = [
     ("deleted_files", "records/tracker/ticket/attachment"),
     ("folders", "records/content/folder"),
     ("items", "records/content/item"),
+    ("linked_folders", "records/code/linked_folder"),
     ("links", "records/content/link"),
     ("operations", "records/database/changes"),
     ("people", "records/people"),

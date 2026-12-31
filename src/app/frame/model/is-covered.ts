@@ -24,5 +24,5 @@ const isShownWhole = ({ asks }: FrameState, { sides }: OnScreen) => {
 export const isCovered = (state: FrameState, onScreen: OnScreen) =>
   isAsked(state) ||
   isAskedOfCode(state) ||
-  [onScreen.trackers, onScreen.agents].some((space) => space.isCovered) ||
+  [onScreen.trackers, onScreen.folders, onScreen.agents].some((space) => space.isCovered) ||
   isShownWhole(state, onScreen)

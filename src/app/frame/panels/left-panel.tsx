@@ -5,12 +5,14 @@ import { LeftCode } from './left-code'
 import { LeftCommit } from './left-commit'
 import { LeftContents } from './left-contents'
 
-/** The panel at the left, where the contents, the trackers, the code, the commit and the pull requests take turns. */
+/** The panel at the left, where the contents, the linked folders, the trackers, the code, the commit and the pull requests take turns. */
 export const LeftPanel: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { left, showLeft } = state.panels
   const hide = () => showLeft()
   switch (left) {
+    case 'linked folders':
+      return onScreen.folders.panel(hide)
     case 'trackers':
       return onScreen.trackers.panel(hide)
     case 'code':

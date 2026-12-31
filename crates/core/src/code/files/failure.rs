@@ -23,6 +23,10 @@ pub enum CodeError {
     Exists,
     #[error("The disk takes no such name.")]
     BadName,
+    #[error("A folder cannot go into itself.")]
+    InItself,
+    #[error("The folder has Git in it, which only Git writes.")]
+    HasGit,
     #[error("The file was changed since it was read.")]
     Changed,
     #[error("The files of the codebase could not be read or written: {0}")]

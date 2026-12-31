@@ -188,6 +188,8 @@ beforeEach(() => {
         return [project]
       case 'read_last_saved':
         return { at: null }
+      case 'list_linked_folders':
+        return []
       case 'list_codebases':
         return [{ ...codebase, readsWorktrees }]
       case 'list_code_folders':

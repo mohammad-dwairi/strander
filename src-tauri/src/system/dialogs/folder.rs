@@ -2,13 +2,15 @@
 //! can ask for the dialog, and learns what was chosen only once it is linked.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
-use strander_core::records::{CodebaseFolder, RecordError};
+use strander_core::foundation::values::Id;
+use strander_core::records::{FolderOnMac, RecordError};
 use tauri::{AppHandle, Runtime};
 
 use super::{Choice, ask, path_of};
 
-/// Asks the person for a folder, and refuses the ones that no codebase can be.
+/// Asks the person for a folder, and refuses the ones that cannot be linked.
 pub struct FolderChoice {
     ask: Box<dyn Fn() -> Choice<Option<PathBuf>> + Send + Sync>,
     home: PathBuf,
@@ -16,6 +18,8 @@ pub struct FolderChoice {
     own: Vec<PathBuf>,
     /// Held while a dialog is open.
     is_open: tauri::async_runtime::Mutex<()>,
+    /// The folder that was chosen last for a record of that id, while the person says what to link it as.
+    held: Mutex<Option<(Id, FolderOnMac)>>,
 }
 
 impl FolderChoice {
@@ -30,6 +34,7 @@ impl FolderChoice {
             home,
             own,
             is_open: Default::default(),
+            held: Default::default(),
         }
     }
 
@@ -46,8 +51,8 @@ impl FolderChoice {
     ///
     /// # Errors
     ///
-    /// Fails when the folder cannot be a codebase.
-    pub async fn choose(&self) -> Result<Option<CodebaseFolder>, RecordError> {
+    /// Fails when the folder cannot be linked.
+    pub async fn choose(&self) -> Result<Option<FolderOnMac>, RecordError> {
         let Ok(_open) = self.is_open.try_lock() else {
             return Ok(None);
         };
@@ -57,13 +62,24 @@ impl FolderChoice {
         self.check(&folder).map(Some)
     }
 
-    /// The folder at `path`, unless no codebase can be there.
+    /// Keeps a chosen folder until the person says what to link it as. One that waited before is forgotten.
+    pub fn hold(&self, id: Id, folder: FolderOnMac) {
+        *self.held.lock().unwrap_or_else(PoisonError::into_inner) = Some((id, folder));
+    }
+
+    /// The folder that the person chose for `id` and that waits, once.
+    pub fn held(&self, id: Id) -> Option<FolderOnMac> {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.take_if(|(of, _)| *of == id).map(|(_, folder)| folder)
+    }
+
+    /// The folder at `path`, unless it cannot be linked.
     ///
     /// # Errors
     ///
-    /// Fails when the folder cannot be a codebase.
-    pub fn check(&self, path: &Path) -> Result<CodebaseFolder, RecordError> {
+    /// Fails when the folder cannot be linked.
+    pub fn check(&self, path: &Path) -> Result<FolderOnMac, RecordError> {
         let own: Vec<&Path> = self.own.iter().map(PathBuf::as_path).collect();
-        CodebaseFolder::choose(path, &self.home, &own)
+        FolderOnMac::choose(path, &self.home, &own)
     }
 }

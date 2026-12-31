@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-linked-folders"
+description = "Enables the list_linked_folders command without any pre-configured scope."
+commands.allow = ["list_linked_folders"]
+
+[[permission]]
+identifier = "deny-list-linked-folders"
+description = "Denies the list_linked_folders command without any pre-configured scope."
+commands.deny = ["list_linked_folders"]

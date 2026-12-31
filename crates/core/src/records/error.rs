@@ -1,4 +1,5 @@
 use super::code::codebase::MOST_CODEBASES;
+use super::code::linked_folder::MOST_LINKED_FOLDERS;
 use super::code::review::MOST_REVIEW_COMMENTS;
 use super::content::folder::MOST_FOLDERS;
 use super::content::item::{MOST_ITEMS, Page};
@@ -82,6 +83,10 @@ pub enum RecordError {
     NoCodebase,
     #[error("The project has {MOST_CODEBASES} codebases already.")]
     TooManyCodebases,
+    #[error("The folder is not linked to this project.")]
+    LinkedFolderNotFound,
+    #[error("The project has {MOST_LINKED_FOLDERS} linked folders already.")]
+    TooManyLinkedFolders,
     #[error("The summary of the review was written since it was read.")]
     ReviewChanged,
     #[error("The comment does not exist in this review.")]

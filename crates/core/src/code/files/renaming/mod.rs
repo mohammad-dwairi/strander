@@ -45,7 +45,7 @@ fn rename(path: &Path, name: &Way) -> Result<(), CodeError> {
 
 /// Renames in one step, so that nothing is lost that another program puts there in the same moment.
 #[cfg(unix)]
-fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
+pub(super) fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
     use rustix::io::Errno;
 
@@ -57,7 +57,7 @@ fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 #[cfg(not(unix))]
-fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
+pub(super) fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
     rename_after_look(from, to)
 }
 

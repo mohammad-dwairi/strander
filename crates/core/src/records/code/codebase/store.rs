@@ -1,13 +1,13 @@
-use rusqlite::types::{Assign, FromSql, FromSqlResult, ValueRef};
-use rusqlite::{OptionalExtension, Row, ToSql, Transaction, params};
+use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::{Codebase, CodebaseFolder, MOST_CODEBASES};
+use super::{Codebase, MOST_CODEBASES};
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
+use crate::records::code::folder_on_mac::FolderOnMac;
 use crate::records::database::Store;
 use crate::records::database::changes::Record;
-use crate::records::database::columns::{Moment, refused};
+use crate::records::database::columns::Moment;
 
 impl Store {
     pub(super) fn list_codebases(
@@ -36,7 +36,7 @@ impl Store {
         workspace: Id,
         project: Id,
         id: Id,
-        folder: CodebaseFolder,
+        folder: FolderOnMac,
     ) -> Result<Codebase, RecordError> {
         self.write_place(workspace, Some(project), |transaction, at| {
             let others = of_project(transaction, project)?;
@@ -155,16 +155,15 @@ fn codebase_of(row: &Row<'_>) -> rusqlite::Result<Codebase> {
     })
 }
 
-impl ToSql for CodebaseFolder {
-    fn to_sql(&self, column: Assign<'_>) -> rusqlite::Result<()> {
-        self.as_str().to_sql(column)
-    }
-}
-
-impl FromSql for CodebaseFolder {
-    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
-        Self::kept(value.as_str()?).ok_or_else(|| refused("it is no path of a folder"))
-    }
+/// Whether `folder` is linked to `project` as a codebase.
+pub(in crate::records) fn has_folder(
+    transaction: &Transaction<'_>,
+    project: Id,
+    folder: &FolderOnMac,
+) -> rusqlite::Result<bool> {
+    transaction
+        .prepare_cached("SELECT 1 FROM codebases WHERE project_id = ?1 AND folder = ?2")?
+        .exists(params![project, folder])
 }
 
 pub(in crate::records) fn check(

@@ -18,7 +18,7 @@ export interface PageSideProps {
 export const PageSide: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen, ways } = useFrameModel()
   const { isOwnHome, isSplit } = onScreen.sides
-  const { itemId, file } = usePageSide(side).shown
+  const { itemId, file, linked } = usePageSide(side).shown
   const goHere = () => ways.goToSide(side)
   return (
     <div
@@ -37,6 +37,7 @@ export const PageSide: FC<PageSideProps> = ({ side }) => {
     >
       {!isOwnHome && <SideHeader side={side} />}
       {file && itemId && <FilePath codebase={codebaseName(state.code.codebaseOf(itemId)!)} path={file.path} />}
+      {linked.path && <FilePath codebase={linked.path.of} path={linked.path.path} />}
       <SideContent side={side} />
     </div>
   )

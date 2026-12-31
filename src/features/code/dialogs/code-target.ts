@@ -14,6 +14,11 @@ export interface CodeTarget {
   readonly isFolder: boolean
 }
 
+/** The same with where it is, which is a codebase or a linked folder. */
+export interface PlacedTarget extends CodeTarget {
+  readonly codebase: CodebaseOfProject
+}
+
 export interface CodeTargetProps {
   readonly place: CodebaseOfProject
   readonly files: CodeFiles

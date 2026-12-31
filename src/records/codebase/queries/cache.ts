@@ -23,10 +23,10 @@ export const noteCodebase = (cache: QueryClient, { workspaceId, projectId }: Cod
     all?.map((one) => (one.id === changed.id ? changed : one))
   )
 
-/** Files or folders of a codebase that something is done to, once what is typed in them is saved. */
-export const settled = async (files: CodeFiles, codebase: CodebaseOfProject, paths: readonly string[]) => {
+/** Files or folders of a codebase or of a linked folder that something is done to, once what is typed in them is saved. */
+export const settled = async (files: CodeFiles, codebaseId: string, paths: readonly string[]) => {
   const isMeant = (path: string) => paths.some((entry) => isWithin(path, entry))
-  if (await files.settle(codebase.id, isMeant)) {
+  if (await files.settle(codebaseId, isMeant)) {
     return
   }
   const error: CommandError = {

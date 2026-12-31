@@ -105,6 +105,49 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+/* A whole folder of the Mac, among others. */
+.row[data-fixed] {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* Still open to look into, and never chosen. */
+.row[data-refused] {
+  color: var(--text-muted);
+}
+
+.row[data-drop-target] {
+  background: var(--bg-row-selected);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.row[data-dragging] {
+  opacity: 0.5;
+}
+
+.grip {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.grip[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* The pointer drags the whole row, and the keys begin here. */
+.grip:not([data-focus-visible]) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .chevron {
   display: flex;
   flex: none;
