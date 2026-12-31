@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use serde_json::{Value, json};
 use tauri::WebviewWindow;
@@ -115,6 +116,28 @@ fn should_ask_what_a_folder_with_git_is_linked_as_and_link_it_once() {
         assert_eq!(run(&window, list, project), Ok(json!([linked])));
         assert_eq!(run(&window, command, place(FOLDER)), not_chosen);
     }
+}
+
+#[test]
+fn should_link_no_codebase_whose_repository_uses_another_folder() {
+    let disk = tempfile::tempdir().unwrap();
+    let chosen = disk.path().canonicalize().unwrap().join("shop");
+    fs::create_dir(&chosen).unwrap();
+    for args in [&["init"][..], &["config", "core.worktree", "/tmp"]] {
+        let mut git = Command::new("git");
+        let output = git.current_dir(&chosen).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}");
+    }
+    let data = tempfile::tempdir().unwrap();
+    let (_app, window) = chooses(data.path(), &chosen);
+    let refused = Err(json!("git.other-folder"));
+
+    assert_eq!(run(&window, "link_codebase", place(FOLDER)), refused);
+    run(&window, "link_folder", place(FOLDER)).unwrap();
+    assert_eq!(run(&window, "link_chosen_codebase", place(FOLDER)), refused);
+
+    let project = json!({"workspaceId": WORKSPACE, "projectId": PROJECT});
+    assert_eq!(run(&window, "list_codebases", project), Ok(json!([])));
 }
 
 #[test]

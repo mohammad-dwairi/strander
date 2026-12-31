@@ -41,7 +41,7 @@ impl Repository {
         let new: Vec<_> = (ways.iter())
             .filter(|way| state.kind_of(way) == Some(ChangeKind::Untracked))
             .collect();
-        let git = Git::acting(&self.0)?;
+        let git = Git::acting(&self.0).await?;
         if !new.is_empty() {
             // Git commits only what it knows by name.
             let add = ["add", "--intent-to-add", FROM_INPUT, WITH_NULLS];
@@ -81,7 +81,7 @@ impl Repository {
         if added.is_empty() && committed.is_empty() {
             return Err(GitError::Nothing);
         }
-        let git = Git::acting(&self.0)?;
+        let git = Git::acting(&self.0).await?;
         if !added.is_empty() {
             let reset = ["reset", "--quiet", FROM_INPUT, WITH_NULLS];
             git.clone().input(paths(&added)).run(&reset).await?.well()?;

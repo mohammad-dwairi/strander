@@ -1,7 +1,9 @@
 //! Git as a program: which one it is, what it is given, and how long it may take.
 
 use std::ffi::{OsStr, OsString};
+use std::fs;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -84,25 +86,26 @@ pub(super) struct Git {
 
 impl Git {
     /// For what the person asked for. It runs the hooks of the repository, and whatever else its settings name.
-    pub(super) fn acting(folder: &Path) -> Result<Self, GitError> {
+    pub(super) async fn acting(folder: &Path) -> Result<Self, GitError> {
         Ok(Self {
-            folder: folder.to_owned(),
-            program: program().ok_or(GitError::Missing)?,
             without: Vec::new(),
             is_reading: false,
             time: AT_HOME,
-            limit: LONGEST_ANSWER,
-            input: None,
+            ..Self::reading(folder).await?
         })
     }
 
     /// For what is read while the person looks at the codebase. The settings that came with a repository name no program for
-    /// it, and nothing is written into Git's own folder.
+    /// it, and nothing is written into Git's own folder. Fails when they lead to the files of another folder.
     pub(super) async fn reading(folder: &Path) -> Result<Self, GitError> {
         let mut git = Self {
+            folder: folder.to_owned(),
+            program: program().ok_or(GitError::Missing)?,
+            without: Vec::new(),
             is_reading: true,
             time: READING,
-            ..Self::acting(folder)?
+            limit: LONGEST_ANSWER,
+            input: None,
         };
         // A filter is a program that changes a file on its way into the repository. The person's own ones stay.
         let list = [
@@ -117,6 +120,7 @@ impl Git {
         if done.is_cut {
             return Err(GitError::System("the settings of Git are too long".into()));
         }
+        let mut is_led = false;
         let mut parts = done.output.split(|byte| *byte == 0);
         while let (Some(scope), Some(name)) = (parts.next(), parts.next()) {
             if !matches!(scope, b"system" | b"global")
@@ -125,8 +129,23 @@ impl Git {
             {
                 git.without.push(OsStr::from_bytes(name).to_owned());
             }
+            is_led |= name == b"core.worktree";
+        }
+        // Git sets it by itself in a submodule, where it leads to the folder that it is in.
+        if is_led && !git.is_in_its_folder().await? {
+            return Err(GitError::OtherFolder);
         }
         Ok(git)
+    }
+
+    /// Whether the files that Git reads and writes are those of the folder that it runs in.
+    async fn is_in_its_folder(&self) -> Result<bool, GitError> {
+        let done = self.run(&["rev-parse", "--show-toplevel"]).await?;
+        let top = done.output.strip_suffix(b"\n").unwrap_or_default();
+        // Not by its path, which can be written in more than one way.
+        let place = |folder: &Path| fs::metadata(folder).map(|about| (about.dev(), about.ino()));
+        let top = place(Path::new(OsStr::from_bytes(top)));
+        Ok(done.is_well && top.is_ok_and(|top| place(&self.folder).is_ok_and(|own| own == top)))
     }
 
     pub(super) fn over_the_network(self) -> Self {

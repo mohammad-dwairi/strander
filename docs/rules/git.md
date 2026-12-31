@@ -24,7 +24,7 @@ paths:
 
 Promises to the person who uses Strander. Never weaken one to finish a task: stop and ask.
 
-- The core runs Git in the folder of a linked codebase and in the worktrees that the person allowed alone, never in a repository around it, and decides every argument. The
+- The core runs Git in the folder of a linked codebase and in the worktrees that the person allowed alone, never in a repository around it nor in one whose settings lead Git to the files of another folder, and decides every argument. The
   page names a codebase by its id, a file by its way and a branch by its name, which never starts with a dash. Git is given the
   names of files as names, not as patterns. A commit is named by its whole hash alone, and what a person looks for is given to it as text.
 - What is read of Git while a person only looks starts no other program and reaches no network, whatever the settings of a

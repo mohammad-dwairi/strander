@@ -79,6 +79,8 @@ pub enum GitError {
     Missing,
     #[error("There is no Git in the folder of the codebase.")]
     NoRepository,
+    #[error("The settings of the repository lead Git to another folder.")]
+    OtherFolder,
     #[error("A merge or a rebase is not finished.")]
     HalfDone,
     #[error("Git does not know who commits.")]
