@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { count } from '@records/words'
 import styles from './marks.module.css'
 
 interface PointsProps {
@@ -7,7 +8,7 @@ interface PointsProps {
 }
 
 export const Points: FC<PointsProps> = ({ points }) => (
-  <span role="img" aria-label={`${points} ${points === 1 ? 'point' : 'points'}`} className={styles.points}>
+  <span role="img" aria-label={count(points, 'point')} className={styles.points}>
     {points}
   </span>
 )

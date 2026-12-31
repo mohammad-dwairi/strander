@@ -47,7 +47,7 @@ export const BoardView: FC<BoardViewProps> = ({
   onRename,
   pulls
 }) => {
-  const { columns, running, tracker } = work
+  const { columns, running } = work
   const [addingTo, setAddingTo] = useState<string>()
   const more = useShown()
   const lanes = lanesOf(work, tickets, by).map((lane) => ({
@@ -162,14 +162,7 @@ export const BoardView: FC<BoardViewProps> = ({
                           onAdd={(title) =>
                             onCreate(title, [
                               { name: 'column', value: column.id },
-                              ...(tracker.details.usesSprints && running
-                                ? [
-                                    {
-                                      name: 'sprint',
-                                      value: running.id
-                                    } as const
-                                  ]
-                                : [])
+                              ...(running ? [{ name: 'sprint', value: running.id } as const] : [])
                             ])
                           }
                         />

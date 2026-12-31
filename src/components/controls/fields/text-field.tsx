@@ -1,10 +1,15 @@
 import type { FC } from 'react'
 import { TextField as AriaTextField, type TextFieldProps as AriaTextFieldProps } from 'react-aria-components'
 
-import { type LineFieldProps, type OwnProps, Parts } from './field-parts'
+import { type OwnProps, Parts } from './field-parts'
 import styles from './fields.module.css'
 
 export type TextFieldProps = OwnProps & Omit<AriaTextFieldProps, 'children' | 'className' | 'style'>
+
+interface LineFieldProps extends TextFieldProps {
+  /** Whether typing replaces what is there, as for another name. */
+  readonly isSelectedOnFocus?: boolean
+}
 
 /** One line of text. Its form shows a problem once the person submits. */
 export const TextField: FC<LineFieldProps> = ({

@@ -46,20 +46,18 @@ export const placesIn = (
     // The heading names the workspace already.
     const hasTop = !(isTop && projectId === null)
     const rows = inOrder(folders)
+      .map((folder) => ({ folder, path: pathTo(folders, folder.id) }))
       // A folder goes neither into itself nor into one that is in it.
-      .filter((folder) => !isOwn || !pathTo(folders, folder.id).some(({ id }) => id === what.id))
-      .map((folder): Place => {
-        const path = pathTo(folders, folder.id)
-        return {
-          id: folder.id,
-          to: { workspaceId, projectId, folderId: folder.id },
-          name: folder.name,
-          path: [...(projectId ? [top.name] : []), ...path.map(({ name }) => name)].join(' / '),
-          depth: path.length - (hasTop ? 0 : 1),
-          icon: <Icon name="folder" />,
-          isHere: isOwn && folder.id === what.from
-        }
-      })
+      .filter(({ path }) => !isOwn || !path.some(({ id }) => id === what.id))
+      .map(({ folder, path }): Place => ({
+        id: folder.id,
+        to: { workspaceId, projectId, folderId: folder.id },
+        name: folder.name,
+        path: [...(projectId ? [top.name] : []), ...path.map(({ name }) => name)].join(' / '),
+        depth: path.length - (hasTop ? 0 : 1),
+        icon: <Icon name="folder" />,
+        isHere: isOwn && folder.id === what.from
+      }))
     const own: Place = {
       ...top,
       id: projectId ?? `workspace ${workspaceId}`,

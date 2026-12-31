@@ -7,7 +7,7 @@ import { errorWords } from '@records/words'
 import { useWorkspaces } from '@records/workspace'
 import { AppMark } from '../mark'
 import styles from './access.module.css'
-import { PersonalSwitch } from './personal-switch'
+import { AccessSwitch } from './access-switch'
 
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
 const added: Readonly<Record<number, string>> = {
@@ -52,7 +52,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
       action="Allow"
       leave="Don’t allow"
       isPending={decide.isPending}
-      problem={decide.error ? errorWords(decide.error) : undefined}
+      problem={errorWords(decide.error)}
       onSubmit={() => say(true)}
       onClose={() => say(false)}
     >
@@ -77,7 +77,8 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
               Your own projects, documents, scratches and reminders. You can change this later.
             </span>
           </span>
-          <PersonalSwitch
+          <AccessSwitch
+            isSmall
             label={`${app} can use Home`}
             isOn={usesPersonal}
             isDisabled={decide.isPending}

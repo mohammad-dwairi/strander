@@ -25,7 +25,7 @@ export const NewBranch: FC<NewBranchProps> = ({ from, at = null, tasks, onClose 
       title="New branch"
       action="Create branch"
       isPending={tasks.current !== undefined}
-      problem={tasks.failed && errorWords(tasks.failed.error)}
+      problem={errorWords(tasks.failed?.error)}
       onSubmit={() =>
         void tasks
           .run({ do: 'create', name: name.trim().replaceAll(/\s+/g, '-'), at })

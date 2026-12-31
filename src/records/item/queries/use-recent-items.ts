@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { call } from '@ipc/commands'
 import { recentKey } from '@records/saving'
 
-/** The most items that Activity shows. */
+/** More than any view shows, because each leaves some of them out, such as the scratches. */
 const MOST = 100
 
 /** The items that were changed last, the last one first: those of a project, or without one those of all of the workspace. */

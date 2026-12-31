@@ -11,8 +11,8 @@ interface ActionWords {
   readonly name: string
   readonly in: readonly Place[]
   /**
-   * The keys that do it until the person says otherwise, the one that is shown first. They are those of IntelliJ on a Mac
-   * wherever it has the same action. What Strander had before stays behind it when nothing else needs the keys.
+   * The keys that do it until the person says otherwise, the one that is shown first. That one is of IntelliJ on a Mac
+   * wherever it has the same action.
    */
   readonly keys: readonly Chord[]
   /** Whether it is done again and again while the keys are held. */

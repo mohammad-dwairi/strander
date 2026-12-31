@@ -26,7 +26,7 @@ export const Form: FC<FormProps> = ({ picture, details, error, onSubmit, ...dial
     <Dialog
       {...dialog}
       top={picture?.({ title: title.trim(), text: text.trim() })}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() => onSubmit({ title: title.trim(), text: text.trim() })}
     >
       <TextField

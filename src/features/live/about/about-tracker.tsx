@@ -1,7 +1,8 @@
 import type { FC } from 'react'
 
 import type { TrackerAt } from '@ipc/types/tracker-at'
-import { count, useWork } from '@records/tracker'
+import { useWork } from '@records/tracker'
+import { count } from '@records/words'
 import { partsOfTracker, viewIn } from '../record'
 
 interface AboutTrackerProps {

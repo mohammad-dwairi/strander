@@ -6,7 +6,7 @@ import styles from './switch.module.css'
 export interface SwitchProps<Id extends string> {
   /** Names what is chosen, for assistive technology. */
   readonly label: string
-  readonly choices: readonly { readonly id: Id; readonly name: string }[]
+  readonly choices: readonly { readonly id: Id; readonly name: string; readonly count?: number }[]
   readonly chosen: Id
   readonly onChoose: (id: Id) => void
 }
@@ -21,9 +21,10 @@ export const Switch = <Id extends string>({ label, choices, chosen, onChoose }: 
     onSelectionChange={([id]) => onChoose(id as Id)}
     className={styles.switch}
   >
-    {choices.map(({ id, name }) => (
+    {choices.map(({ id, name, count }) => (
       <ToggleButton key={id} id={id} className={styles.choice}>
         {name}
+        {count !== undefined && <span className={styles.count}>{count}</span>}
       </ToggleButton>
     ))}
   </ToggleButtonGroup>

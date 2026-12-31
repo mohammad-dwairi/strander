@@ -21,7 +21,7 @@ export const RenameFolder: FC<RenameFolderProps> = ({ place, folder, onClose }) 
       title="Rename folder"
       action="Rename"
       isPending={change.isPending}
-      problem={change.error ? errorWords(change.error) : undefined}
+      problem={errorWords(change.error)}
       onSubmit={() =>
         change.mutate(
           {

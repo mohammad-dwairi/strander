@@ -7,7 +7,7 @@ import type { ItemSummary } from '@ipc/types/item-summary'
 import { KindIcon } from '@records/item'
 import styles from '../details/details.module.css'
 
-export interface LinkPickerProps {
+export interface ItemPickerProps {
   readonly label: string
   /** Whether a plus alone opens it, beside the heading of what is linked. */
   readonly isSmall?: boolean
@@ -16,7 +16,7 @@ export interface LinkPickerProps {
 }
 
 /** A button that finds one of the items by its name, to link it. */
-export const LinkPicker: FC<LinkPickerProps> = ({ label, isSmall, items, onPick }) => (
+export const ItemPicker: FC<ItemPickerProps> = ({ label, isSmall, items, onPick }) => (
   <FindMenu
     label={label}
     trigger={

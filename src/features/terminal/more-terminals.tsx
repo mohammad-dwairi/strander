@@ -1,8 +1,8 @@
 import type { FC } from 'react'
-import { Button } from 'react-aria-components'
 
-import { afterFocusReturns, Icon, Menu, MenuItem } from '@components/controls'
+import { afterFocusReturns, Icon, MenuItem, MoreTabs } from '@components/controls'
 import type { OpenTerminal } from '@records/terminal'
+import { count } from '@records/words'
 import styles from './terminal-panel.module.css'
 
 interface MoreTerminalsProps {
@@ -14,35 +14,24 @@ interface MoreTerminalsProps {
 }
 
 /** The way to the terminals that find no room, which says how many they are. */
-export const MoreTerminals: FC<MoreTerminalsProps> = ({ terminals, isRunning, onOpen }) => {
-  const label = terminals.length === 1 ? '1 more terminal' : `${terminals.length} more terminals`
-  return (
-    <Menu
-      label={label}
-      trigger={
-        <Button aria-label={label} className={styles.more}>
-          +{terminals.length}
-          <Icon name="chevron-down" />
-        </Button>
-      }
-    >
-      {terminals.map((one) => (
-        <MenuItem
-          key={one.id}
-          id={one.id}
-          icon={
-            isRunning(one) ? (
-              <span className={styles.sign}>
-                <span className={styles.dot} />
-              </span>
-            ) : (
-              <Icon name="terminal" />
-            )
-          }
-          name={one.name}
-          onAction={() => afterFocusReturns(() => onOpen(one.id))}
-        />
-      ))}
-    </Menu>
-  )
-}
+export const MoreTerminals: FC<MoreTerminalsProps> = ({ terminals, isRunning, onOpen }) => (
+  <MoreTabs label={count(terminals.length, 'more terminal')} count={terminals.length}>
+    {terminals.map((one) => (
+      <MenuItem
+        key={one.id}
+        id={one.id}
+        icon={
+          isRunning(one) ? (
+            <span className={styles.sign}>
+              <span className={styles.dot} />
+            </span>
+          ) : (
+            <Icon name="terminal" />
+          )
+        }
+        name={one.name}
+        onAction={() => afterFocusReturns(() => onOpen(one.id))}
+      />
+    ))}
+  </MoreTabs>
+)

@@ -9,7 +9,7 @@ import { Choice } from './choice'
 export interface SprintPropertiesProps {
   readonly work: Work
   readonly summary: TicketSummary
-  readonly set: (...properties: TicketProperty[]) => void
+  readonly set: (property: TicketProperty) => void
 }
 
 /** The sprint that a ticket is in, and how much work it is. */

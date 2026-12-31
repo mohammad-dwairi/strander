@@ -1,8 +1,7 @@
 import { LinkedTickets, TicketsOfPullRequest, TrackerList, TrackersPanel } from '@features/trackers'
 import { dayOf } from '@records/reminder'
-import { trackerTabId } from '@records/tracker'
-import { isGone } from './is-gone'
-import { placeAt } from './place-at'
+import { trackerTabAt, trackerTabId } from '@records/tracker'
+import { isThere, placeAt } from './place-at'
 import { tabOf } from './tab-of'
 import { TrackerDialogs } from './tracker-dialogs'
 import { type TrackerSpaceOptions, useOpenTrackers } from './use-open-trackers'
@@ -20,7 +19,10 @@ export const useTrackerSpace = (options: TrackerSpaceOptions) => {
     viewOf: (id?: string) => viewOf(space, id),
     isCovered: ask !== undefined,
     /** Whether the tab with that id is of a tracker or a ticket that is gone, as far as it was read. */
-    isGone: (id: string) => isGone(space, id),
+    isGone: (id: string) => {
+      const place = trackerTabAt(id)
+      return place !== undefined && !isThere(space, place)
+    },
     /** The tab with that id, or nothing for a tab of anything else, or of what is gone. */
     tab: (id: string) => tabOf(space, id),
 

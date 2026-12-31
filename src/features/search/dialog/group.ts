@@ -1,3 +1,4 @@
+import { count } from '@records/words'
 import type { Result } from '../results'
 import { type SearchKind, searchKinds } from './kinds'
 
@@ -36,5 +37,5 @@ export const countWords = ({ kind, results: { length }, isCut }: Group) => {
     return ''
   }
   const { one } = searchKinds[kind]
-  return isCut ? `The first ${length} ${one}s` : `${length} ${one}${length === 1 ? '' : 's'}`
+  return isCut ? `The first ${length} ${one}s` : count(length, one)
 }

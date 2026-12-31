@@ -2,14 +2,13 @@ import type { FC, KeyboardEvent } from 'react'
 import { type Key, ListLayout, Tree, Virtualizer } from 'react-aria-components'
 
 import { actionIn } from '@components/keymap'
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { GitChange } from '@ipc/types/git-change'
 import { choose, type CommitDraft, isChosen } from '@records/git'
 import styles from '../git.module.css'
 import { GroupRow } from './group-row'
 import { type Group, groups } from './groups'
 import type { ChosenRows } from './use-chosen-rows'
-
-const ROW_HEIGHT = 24
 
 export interface ChangedFilesProps {
   readonly changes: readonly GitChange[]
@@ -76,11 +75,11 @@ export const ChangedFiles: FC<ChangedFilesProps> = ({
   }
 
   return (
-    <div className={styles.rows} data-keys="changes" onKeyDownCapture={onKey}>
+    <div className={`${styles.rows} ${styles.changes}`} data-keys="changes" onKeyDownCapture={onKey}>
       <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
         <Tree
           aria-label="Changed files"
-          className={styles.list}
+          className={treeStyles.list}
           selectionMode="multiple"
           selectionBehavior="replace"
           selectedKeys={selected}

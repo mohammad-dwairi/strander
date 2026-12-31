@@ -1,10 +1,10 @@
 import type { FC } from 'react'
-import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 
-import { Button, IconButton } from '@components/controls'
+import { Button, IconButton, Switch } from '@components/controls'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { Review } from '@ipc/types/review'
 import type { PullRequestView } from '@records/pull-request'
+import { count } from '@records/words'
 import styles from '../github.module.css'
 import { Refresh } from '../refresh'
 
@@ -22,7 +22,7 @@ interface PullRequestBarProps {
   readonly onGitHub: () => void
 }
 
-const notSentWords = (count: number) => (count === 1 ? '1 comment not sent' : `${count} comments not sent`)
+const notSentWords = (comments: number) => `${count(comments, 'comment')} not sent`
 
 /** The parts of a pull request, what was not sent of its review, and what can be done with it. */
 export const PullRequestBar: FC<PullRequestBarProps> = ({
@@ -39,26 +39,16 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
   const notSent = review?.comments.length ?? 0
   return (
     <div className={styles.bar}>
-      <ToggleButtonGroup
-        aria-label="Part of the pull request"
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[part]}
-        onSelectionChange={([part]) => onPart(part as PullRequestView['part'])}
-        className={styles.parts}
-      >
-        <ToggleButton id="overview" className={styles.part}>
-          Overview
-        </ToggleButton>
-        <ToggleButton id="commits" className={styles.part}>
-          Commits
-          {pull && <span className={styles.count}>{pull.commits.length}</span>}
-        </ToggleButton>
-        <ToggleButton id="files" className={styles.part}>
-          Files
-          {pull && <span className={styles.count}>{pull.fileCount}</span>}
-        </ToggleButton>
-      </ToggleButtonGroup>
+      <Switch
+        label="Part of the pull request"
+        choices={[
+          { id: 'overview', name: 'Overview' },
+          { id: 'commits', name: 'Commits', count: pull?.commits.length },
+          { id: 'files', name: 'Files', count: pull?.fileCount }
+        ]}
+        chosen={part}
+        onChoose={onPart}
+      />
       <p role="status" className={styles.doing}>
         {isWaiting && 'Asking GitHub…'}
         {notSent > 0 && <span className={styles.notSent}>{notSentWords(notSent)}</span>}

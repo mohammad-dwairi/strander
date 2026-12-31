@@ -1,0 +1,21 @@
+.field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.field > svg {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.field > .input {
+  padding-left: 32px;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}

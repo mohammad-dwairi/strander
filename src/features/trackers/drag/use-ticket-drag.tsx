@@ -1,7 +1,7 @@
 import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Place } from '@components/motion'
-import { track } from '@components/pointer'
+import { scrollNear, track } from '@components/pointer'
 import { DragOver } from './drag-over'
 import { createShownDrag } from './shown-drag'
 
@@ -15,9 +15,7 @@ export interface TicketDragOptions {
 }
 
 /** How near to an edge of what scrolls the pointer moves it, and how far at each frame, in pixels. */
-const EDGE = 44
-
-const SCROLL = 12
+const EDGE = { near: 44, step: 12 }
 
 /**
  * Drags a ticket with the pointer between the elements with a `data-target`. It is on screen alone until it is let go.
@@ -60,7 +58,7 @@ export const useTicketDrag = (options: TicketDragOptions) => {
       if (!at) {
         return
       }
-      if (scroller && scrollNear(scroller, at)) {
+      if (scroller && scrollNear(scroller, at, EDGE)) {
         show()
       }
       requestAnimationFrame(scroll)
@@ -139,21 +137,4 @@ const placeAt = ({ x, y }: { readonly x: number; readonly y: number }, id: strin
           }
         : undefined
   }
-}
-
-/** Scrolls towards the edge that the pointer is at, and says whether there was anything to scroll. */
-const scrollNear = (scroller: HTMLElement, { x, y }: { readonly x: number; readonly y: number }) => {
-  const { left, right, top, bottom } = scroller.getBoundingClientRect()
-  const { scrollLeft, scrollTop } = scroller
-  if (y < top + EDGE) {
-    scroller.scrollTop -= SCROLL
-  } else if (y > bottom - EDGE) {
-    scroller.scrollTop += SCROLL
-  }
-  if (x < left + EDGE) {
-    scroller.scrollLeft -= SCROLL
-  } else if (x > right - EDGE) {
-    scroller.scrollLeft += SCROLL
-  }
-  return scroller.scrollLeft !== scrollLeft || scroller.scrollTop !== scrollTop
 }

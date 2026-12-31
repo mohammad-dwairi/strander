@@ -24,7 +24,7 @@ const VERSION: u64 = 3;
 
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
-/// `approval-dialog.tsx`.
+/// `approval.tsx`.
 pub(crate) const COVERS: u32 = 8;
 
 /// Whether apps can connect, and which ones may.

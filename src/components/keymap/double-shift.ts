@@ -12,10 +12,7 @@ export const listenForDoubleShift = (onPress: () => void) => {
   const forget = () => (before = held = undefined)
   const onDown = (event: KeyboardEvent) => {
     const { key, metaKey, ctrlKey, altKey, repeat, isComposing } = event
-    if (key !== 'Shift' || metaKey || ctrlKey || altKey || repeat) {
-      return void forget()
-    }
-    if (isComposing) {
+    if (key !== 'Shift' || metaKey || ctrlKey || altKey || repeat || isComposing) {
       return void forget()
     }
     held = event.timeStamp

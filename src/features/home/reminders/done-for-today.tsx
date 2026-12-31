@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { Icon } from '@components/controls'
 import type { Reminder } from '@ipc/types/reminder'
-import { dayName } from '@records/reminder'
+import { onDay } from '@records/reminder'
 import own from './reminders.module.css'
 
 interface DoneForTodayProps {
@@ -12,19 +12,16 @@ interface DoneForTodayProps {
 }
 
 /** Says that nothing is left for today, and what comes next. */
-export const DoneForToday: FC<DoneForTodayProps> = ({ next, today }) => {
-  const day = next && dayName(next.details.day, today)
-  return (
-    <div className={own.done}>
+export const DoneForToday: FC<DoneForTodayProps> = ({ next, today }) => (
+  <div className={own.done}>
+    <p>
+      <Icon name="check" />
+      Done for today
+    </p>
+    {next && (
       <p>
-        <Icon name="check" />
-        Done for today
+        The next one is {onDay(next.details.day, today)}: {next.details.text}
       </p>
-      {day && (
-        <p>
-          The next one is {day === 'Tomorrow' ? 'tomorrow' : `on ${day}`}: {next.details.text}
-        </p>
-      )}
-    </div>
-  )
-}
+    )}
+  </div>
+)

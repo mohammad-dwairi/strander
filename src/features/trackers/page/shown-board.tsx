@@ -15,7 +15,7 @@ interface ShownBoardProps extends Omit<BoardViewProps, 'tickets' | 'lanes' | 'cl
 /** The board of a tracker, or of the sprint that runs in it, with the items that the person looks for. */
 export const ShownBoard: FC<ShownBoardProps> = ({ view, onView, onFinish, ...board }) => {
   const { work, today } = board
-  const running = work.tracker.details.usesSprints ? work.running : undefined
+  const { running } = work
   const tickets = found(
     work,
     running ? work.work.filter(({ sprintId }) => sprintId === running.id) : work.work,

@@ -1,8 +1,8 @@
+import { grouped } from '@components/grouped'
 import type { CanvasColour } from '@ipc/types/canvas-colour'
 import type { Priority } from '@ipc/types/priority'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
-import { grouped } from './grouped'
 import type { Work } from './work'
 
 export const priorities: readonly Priority[] = ['urgent', 'high', 'medium', 'low']

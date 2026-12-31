@@ -25,7 +25,7 @@ export const WorkspaceSettings: FC<WorkspaceSettingsProps> = ({ workspace, onClo
       top={<WindowPicture {...called} />}
       action="Save"
       isPending={isPending}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() => mutate({ id, revision, ...called }, { onSuccess: onClose })}
       onClose={onClose}
     >

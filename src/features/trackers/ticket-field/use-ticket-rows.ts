@@ -1,5 +1,6 @@
-import { namedTicket, useTrackers, useWork } from '@records/tracker'
+import { namedTicket, useTrackers, useTrackersAt, useWork } from '@records/tracker'
 import type { TicketRows } from './ticket-field'
+import { ticketRows } from './ticket-rows'
 
 /** The items of all trackers of a project, and which one of them the texts name, the first of these before the others. */
 export const useTicketRows = (
@@ -7,26 +8,8 @@ export const useTicketRows = (
   texts: readonly string[]
 ): TicketRows => {
   const trackers = useTrackers(workspaceId, projectId)
-  const { works, error } = useWork(
-    (trackers.data ?? []).map(({ tracker }) => ({
-      workspaceId,
-      projectId,
-      id: tracker.id
-    }))
-  )
+  const ids = (trackers.data ?? []).map(({ tracker }) => tracker.id)
+  const { works, error } = useWork(useTrackersAt(workspaceId, projectId, ids))
   const all = [...works.values()]
-  const rows = all.flatMap((work) =>
-    work.tickets.map((ticket) => ({
-      id: ticket.id,
-      name: `${work.keyOf(ticket)} ${ticket.title}`,
-      kind: ticket.kind,
-      trackerId: work.tracker.id,
-      isDone: work.isDone(ticket)
-    }))
-  )
-  return {
-    rows: [...rows.filter(({ isDone }) => !isDone), ...rows.filter(({ isDone }) => isDone)],
-    named: namedTicket(all, texts),
-    error
-  }
+  return { rows: ticketRows(all), named: namedTicket(all, texts), error }
 }

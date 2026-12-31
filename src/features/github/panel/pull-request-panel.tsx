@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 
-import { Button, Buttons, IconButton } from '@components/controls'
+import { Button, Buttons } from '@components/controls'
+import { Panel } from '@components/panel'
 import { GitError } from '@features/git'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useAllowPullRequests, useGitHubPlace } from '@records/pull-request'
@@ -49,14 +50,17 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
   const repository = place.data?.repository
   const isOn = repository != null && repository === allowed
   return (
-    <section aria-label="Pull requests" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Pull requests</h2>
-        {isOn && (
+    <Panel
+      label="Pull requests"
+      side="left"
+      property="--width-contents"
+      actions={
+        isOn && (
           <Tools codebase={codebase} name={name} onTurnOff={() => allow.mutate(null, { onSuccess: onTurnedOff })} />
-        )}
-        <IconButton icon="minus" label="Hide pull requests" onPress={onHide} />
-      </header>
+        )
+      }
+      hide={{ label: 'Hide pull requests', onPress: onHide }}
+    >
       {!isOn && (
         <p className={styles.place}>
           <span className={styles.codebase}>{name}</span>
@@ -98,6 +102,6 @@ export const PullRequestPanel: FC<PullRequestPanelProps> = ({
           <Listed codebase={codebase} openNumber={openNumber} onOpen={onOpen} onTerminal={onTerminal} now={now} />
         </>
       )}
-    </section>
+    </Panel>
   )
 }

@@ -194,11 +194,11 @@ beforeEach(() => {
       }
       case 'move_linked_entry':
       case 'copy_linked_entry': {
-        const { from, path, to, into } = args as LinkedEntryTo
+        const { project, from, path, to, into } = args as LinkedEntryTo
         const name = path.slice(path.lastIndexOf('/') + 1)
         const isMoved = command === 'move_linked_entry'
-        const next = (into && `${into}/`) + (isMoved || from.id !== to.id ? name : name.replace('.txt', ' copy.txt'))
-        put(wayOf(from, path), wayOf(to, next), isMoved)
+        const next = (into && `${into}/`) + (isMoved || from !== to ? name : name.replace('.txt', ' copy.txt'))
+        put(wayOf({ ...project, id: from }, path), wayOf({ ...project, id: to }, next), isMoved)
         return next
       }
       case 'read_code_file': {

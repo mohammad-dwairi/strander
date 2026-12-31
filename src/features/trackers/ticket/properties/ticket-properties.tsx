@@ -30,7 +30,7 @@ export interface TicketPropertiesProps {
 export const TicketProperties: FC<TicketPropertiesProps> = ({ tracker, work, summary, now, onOpen }) => {
   const { id, kind } = summary
   const task = useTicketTask(tracker)
-  const set = (...properties: TicketProperty[]) => task.mutate({ id, do: 'arrange', properties })
+  const set = (property: TicketProperty) => task.mutate({ id, do: 'arrange', properties: [property] })
   const column = work.columnOf(summary)
   const whole = kind === 'subtask' ? work.ticket(summary.parentId) : undefined
 

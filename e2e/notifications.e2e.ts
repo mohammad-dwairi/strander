@@ -3,6 +3,7 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { goHome } from './enter'
+import { showPanel } from './panels'
 import { picture } from './picture'
 
 /** Where this build says what it would have shown, `src-tauri/src/notifications.rs`. */
@@ -60,11 +61,7 @@ describe('the notifications of the built app', () => {
   })
 
   it('should say when a new reminder will notify', async () => {
-    // Another test can have left another panel there.
-    const contents = $('button[aria-label=Contents]')
-    if ((await contents.getAttribute('aria-pressed')) !== 'true') {
-      await contents.click()
-    }
+    await showPanel('Contents')
     await $('section[aria-label=Home] button[aria-label=New]').click()
     await choose('Reminder')
     const dialog = $('[role=dialog]')

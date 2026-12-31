@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
+import { treeStyles } from '@components/lists'
 import type { GitChange } from '@ipc/types/git-change'
-import { FileIcon, foldersTo, nameOf } from '@records/codebase'
-import { changeWords, choose, colourOf, type CommitDraft, isChosen } from '@records/git'
-import styles from '../git.module.css'
+import { choose, type CommitDraft, isChosen } from '@records/git'
+import { NameOfChange } from '../changed-file'
 import { Check } from './check'
 
 export interface FileRowProps {
@@ -17,7 +17,7 @@ export interface FileRowProps {
 export const FileRow: FC<FileRowProps> = ({ change, draft, onDraft }) => {
   const { path, kind } = change
   return (
-    <TreeItem id={path} textValue={path} className={styles.row}>
+    <TreeItem id={path} textValue={path} className={treeStyles.row}>
       <TreeItemContent>
         {kind !== 'conflicted' && (
           <Check
@@ -26,12 +26,7 @@ export const FileRow: FC<FileRowProps> = ({ change, draft, onDraft }) => {
             onChange={(is) => onDraft(choose(draft, [change], is))}
           />
         )}
-        <FileIcon name={nameOf(path)} />
-        <span className={styles.file} data-change={colourOf(kind)}>
-          {nameOf(path)}
-        </span>
-        <span className={styles.folder}>{foldersTo(path).at(-1)}</span>
-        <span className={styles.kind}>{changeWords[kind]}</span>
+        <NameOfChange change={change} />
       </TreeItemContent>
     </TreeItem>
   )

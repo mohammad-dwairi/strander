@@ -11,7 +11,6 @@ export interface TrackerDialogProps {
 export interface SprintDialogProps {
   readonly at: TrackerAt
   readonly sprint: Sprint
-  readonly today: string
   readonly onDone: () => void
   readonly onClose: () => void
 }

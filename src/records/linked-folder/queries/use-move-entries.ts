@@ -28,9 +28,10 @@ const each = async (
   for (const entry of entries) {
     try {
       const path = await call(command, {
-        from: { ...project, id: entry.folderId },
+        project,
+        from: entry.folderId,
         path: entry.path,
-        to: { ...project, id: into.folderId },
+        to: into.folderId,
         into: into.path
       })
       done.push({ from: entry, to: { folderId: into.folderId, path } })

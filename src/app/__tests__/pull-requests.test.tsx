@@ -778,7 +778,7 @@ describe('a pull request and the items of trackers', () => {
     await user.click(await button(/^Story PAY-4 Pay at once/))
 
     await user.click(await button('Details'))
-    await user.click(await button('Remove the link to #128'))
+    await user.click(await button('Remove the link: #128'))
 
     await waitFor(() => expect(linked).toEqual([]))
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Pull requests' })).toBeNull())

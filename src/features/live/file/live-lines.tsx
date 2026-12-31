@@ -5,6 +5,7 @@ import type { LinesAt } from '@components/links'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { nameOf } from '@records/codebase'
 import styles from '../live.module.css'
+import { MoreLines } from './more-lines'
 import { Shown } from './shown'
 import { StillRight } from './still-right'
 import { useFollowed } from './use-followed'
@@ -48,7 +49,7 @@ export const LiveLines: FC<LiveLinesProps> = (props) => {
       ) : (
         <p className={styles.rest}>The file ends before these lines.</p>
       )}
-      {all.length > MOST && <p className={styles.rest}>{all.length - MOST} more lines</p>}
+      {all.length > MOST && <MoreLines count={all.length - MOST} />}
       {!isKnown && (
         <p className={styles.rest}>
           The commit that this was written on is not in this repository, so the lines can be others by now.

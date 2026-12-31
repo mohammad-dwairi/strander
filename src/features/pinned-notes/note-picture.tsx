@@ -23,7 +23,7 @@ export const NotePicture: FC<NotePictureProps> = ({ workspace, project, details 
       ) : (
         <WorkspaceMark workspace={workspace} size={20} />
       )}
-      <span>{project?.details.name ?? (workspace.isPersonal ? 'Home' : workspace.name)}</span>
+      <span>{project?.details.name ?? workspace.name}</span>
     </div>
     <div className={styles.note}>
       <Icon name="note" />

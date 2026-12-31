@@ -5,6 +5,7 @@ import type { PullRequest } from '@ipc/types/pull-request'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { RemarkKind } from '@ipc/types/remark-kind'
 import type { ReviewSpot } from '@ipc/types/review-spot'
+import { count } from '@records/words'
 
 /** Whether something is well, failed, waits for somebody, is under way, or none of these. It gives the colour. */
 export type Tone = 'good' | 'bad' | 'waiting' | 'busy' | 'plain'
@@ -93,7 +94,7 @@ export const restWords = (one: PullRequest): Said[] => {
   return said.filter((one) => one !== false && one !== undefined)
 }
 
-const count = (checks: readonly Check[], state: CheckState) => checks.filter((check) => check.state === state).length
+const howMany = (checks: readonly Check[], state: CheckState) => checks.filter((check) => check.state === state).length
 
 /** What all checks come to, or nothing when there are none. */
 export const checksWords = (checks: readonly Check[]): Said | undefined => {
@@ -101,10 +102,9 @@ export const checksWords = (checks: readonly Check[]): Said | undefined => {
   if (all === 0) {
     return undefined
   }
-  const failed = count(checks, 'failed')
-  const running = count(checks, 'running')
-  const passed = count(checks, 'passed')
-  const noun = all === 1 ? 'check' : 'checks'
+  const failed = howMany(checks, 'failed')
+  const running = howMany(checks, 'running')
+  const passed = howMany(checks, 'passed')
   if (failed > 0) {
     return bad(all === 1 ? '1 check failed' : `${failed} of ${all} checks failed`)
   }
@@ -112,9 +112,9 @@ export const checksWords = (checks: readonly Check[]): Said | undefined => {
     return busy(all === 1 ? '1 check is running' : `${running} of ${all} checks are running`)
   }
   if (passed === 0) {
-    return { ...checkWords.skipped, words: `${all} ${noun} skipped` }
+    return { ...checkWords.skipped, words: `${count(all, 'check')} skipped` }
   }
-  return good(`${passed} ${passed === 1 ? 'check' : 'checks'} passed`)
+  return good(`${count(passed, 'check')} passed`)
 }
 
 /** What its reviews come to, or that it was merged or closed. */
@@ -175,11 +175,8 @@ export const goesWords = (comments: number, older: number): string => {
 /** Which of the comments apps drafted, by the app of each. On GitHub nothing says so. */
 export const draftedWords = (apps: readonly string[]): string => {
   const names = new Intl.ListFormat('en-US').format(new Set(apps))
-  const some = apps.length === 1 ? '1 comment' : `${apps.length} comments`
-  return `${names} drafted ${some}. On GitHub, everything is sent in your name.`
+  return `${names} drafted ${count(apps.length, 'comment')}. On GitHub, everything is sent in your name.`
 }
 
 /** What somebody did who has some commits in it, after their name. */
-export const addedWords = (count: number) => `added ${commitWords(count)}`
-
-export const commitWords = (count: number) => (count === 1 ? '1 commit' : `${count} commits`)
+export const addedWords = (commits: number) => `added ${count(commits, 'commit')}`

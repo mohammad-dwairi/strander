@@ -2,8 +2,8 @@ import type { FC } from 'react'
 
 import { Dialog } from '@components/controls'
 import { useDeleteTracker } from '@records/tracker'
+import { errorWords } from '@records/words'
 import type { TrackerDialogProps } from '../dialog-props'
-import { wordsOf } from '../words-of'
 
 /** Asks before a tracker goes for good with everything in it. */
 export const DeleteTracker: FC<TrackerDialogProps & { readonly onDeleted: () => void }> = ({
@@ -19,7 +19,7 @@ export const DeleteTracker: FC<TrackerDialogProps & { readonly onDeleted: () => 
       action="Delete tracker"
       kind="danger"
       isPending={remove.isPending}
-      problem={wordsOf(remove.error)}
+      problem={errorWords(remove.error)}
       onSubmit={() => remove.mutate({ tracker: at, revision: tracker.revision }, { onSuccess: onDeleted })}
       onClose={onClose}
     >

@@ -35,6 +35,21 @@ it('should give the parts that changed alone, with what is new and what is gone'
   )
 })
 
+it('should find the one line that changed in a long page', () => {
+  const page = (changed: string): ItemDetails => ({
+    title: 'Report',
+    content: {
+      kind: 'page',
+      html: Array.from({ length: 1000 }, (_, at) => (at === 500 ? changed : `<p>${at}</p>`)).join('\n')
+    }
+  })
+
+  const [{ before, after }] = changedParts({ of: 'item', before: page('<p>Old</p>'), after: page('<p>New</p>') })
+
+  const changed = [before, after].map((rows) => rows.filter(({ isChanged }) => isChanged).map(({ text }) => text))
+  expect(changed).toEqual([['<p>Old</p>'], ['<p>New</p>']])
+})
+
 const box = { x: 0, y: 0, width: 160, height: 60, colour: null }
 
 const shape = (id: string, name: string, { x = 0, methods = [] as string[] } = {}): CanvasNode => ({

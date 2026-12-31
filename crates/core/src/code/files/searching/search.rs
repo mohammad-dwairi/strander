@@ -39,7 +39,7 @@ pub(super) fn files(root: &Path, Sought(sought): &Sought) -> FoundFiles {
         })
         .collect();
     let is_cut = was_cut || found.len() > MOST_FOUND_FILES;
-    found.sort_by(|(a, a_way, _), (b, b_way, _)| (a, a_way.as_str()).cmp(&(b, b_way.as_str())));
+    found.sort_by(|(a, a_way, _), (b, b_way, _)| (a, a_way).cmp(&(b, b_way)));
     found.truncate(MOST_FOUND_FILES);
     FoundFiles {
         files: (found.into_iter())

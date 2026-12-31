@@ -325,9 +325,6 @@ i[data-of='apps'] {
   flex: none;
   gap: 6px;
   height: 62px;
-}
-
-.columns[data-bare] {
   margin-bottom: 9px;
 }
 

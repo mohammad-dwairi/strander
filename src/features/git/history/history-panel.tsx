@@ -1,7 +1,7 @@
 import type { FC } from 'react'
-import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 
-import { IconButton, MenuItem, MoreMenu } from '@components/controls'
+import { IconButton, MenuItem, MoreMenu, Switch } from '@components/controls'
+import { Panel } from '@components/panel'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CodeFiles, PlaceOfWorktree } from '@records/codebase'
 import { type HistoryView, useAllowWorktrees, useGitTasks } from '@records/git'
@@ -44,43 +44,46 @@ export const HistoryPanel: FC<HistoryPanelProps> = ({
   const allow = useAllowWorktrees(codebase)
   const hasWorktrees = view.hasWorktrees ?? false
   return (
-    <section aria-label="Git" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Git</h2>
-        <ToggleButtonGroup
-          aria-label="View"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[hasWorktrees ? 'worktrees' : 'commits']}
-          onSelectionChange={(keys) => onView({ ...view, hasWorktrees: keys.has('worktrees') })}
-          className={styles.views}
-        >
-          <ToggleButton id="commits" className={styles.view}>
-            Commits
-          </ToggleButton>
-          <ToggleButton id="worktrees" className={styles.view}>
-            Worktrees
-          </ToggleButton>
-        </ToggleButtonGroup>
-        <p role="status" className={styles.doing}>
-          {tasks.current?.do === 'fetch' && 'Fetching'}
-        </p>
-        {!hasWorktrees && (
-          <IconButton
-            icon="fetch"
-            label="Fetch"
-            isPending={tasks.current?.do === 'fetch'}
-            isDisabled={tasks.current !== undefined && tasks.current.do !== 'fetch'}
-            onPress={() => void tasks.run({ do: 'fetch' })}
+    <Panel
+      label="Git"
+      side="bottom"
+      property="--height-git"
+      beside={
+        <>
+          <Switch
+            label="View"
+            choices={[
+              { id: 'commits', name: 'Commits' },
+              { id: 'worktrees', name: 'Worktrees' }
+            ]}
+            chosen={hasWorktrees ? 'worktrees' : 'commits'}
+            onChoose={(id) => onView({ ...view, hasWorktrees: id === 'worktrees' })}
           />
-        )}
-        {hasWorktrees && readsWorktrees && (
-          <MoreMenu>
-            <MenuItem name="Stop reading worktrees" onAction={() => allow.mutate(false)} />
-          </MoreMenu>
-        )}
-        <IconButton icon="minus" label="Hide Git" onPress={onHide} />
-      </header>
+          <p role="status" className={styles.doing}>
+            {tasks.current?.do === 'fetch' && 'Fetching'}
+          </p>
+        </>
+      }
+      actions={
+        <>
+          {!hasWorktrees && (
+            <IconButton
+              icon="fetch"
+              label="Fetch"
+              isPending={tasks.current?.do === 'fetch'}
+              isDisabled={tasks.current !== undefined && tasks.current.do !== 'fetch'}
+              onPress={() => void tasks.run({ do: 'fetch' })}
+            />
+          )}
+          {hasWorktrees && readsWorktrees && (
+            <MoreMenu>
+              <MenuItem name="Stop reading worktrees" onAction={() => allow.mutate(false)} />
+            </MoreMenu>
+          )}
+        </>
+      }
+      hide={{ label: 'Hide Git', onPress: onHide }}
+    >
       {allow.error && (
         <div className={styles.problem}>
           <GitError error={allow.error} />
@@ -106,6 +109,6 @@ export const HistoryPanel: FC<HistoryPanelProps> = ({
           onCreatePull={onCreatePull}
         />
       )}
-    </section>
+    </Panel>
   )
 }

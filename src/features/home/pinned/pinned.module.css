@@ -2,10 +2,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.pins[data-size='large'] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-}
-
 .pin {
   display: flex;
   flex-direction: column;

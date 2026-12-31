@@ -10,10 +10,6 @@
   gap: 8px;
 }
 
-.buttons[data-fills] > button {
-  flex: 1 1 auto;
-}
-
 @container (width < 380px) {
   .buttons > button {
     flex: 1 1 auto;

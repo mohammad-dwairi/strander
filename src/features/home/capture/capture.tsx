@@ -5,7 +5,7 @@ import { v7 as newId } from 'uuid'
 import { Banner } from '@components/controls'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { nextScratchName, useCreateItem } from '@records/item'
-import { dueName, useCreateReminder } from '@records/reminder'
+import { dueName, innerDay, useCreateReminder } from '@records/reminder'
 import { errorWords } from '@records/words'
 import styles from './capture.module.css'
 import { type Captured, nothingCaptured } from './captured'
@@ -72,8 +72,6 @@ export const Capture: FC<CaptureProps> = ({ workspaceId, today, items, captured,
     createItem.reset()
     createReminder.reset()
     if (day) {
-      const name = dueName({ day, time }, today)
-      const words = /^To/.test(name) ? name[0].toLowerCase() + name.slice(1) : name
       createReminder
         .mutateAsync({
           workspaceId,
@@ -81,7 +79,7 @@ export const Capture: FC<CaptureProps> = ({ workspaceId, today, items, captured,
           details: { text: line, day, time }
         })
         // The error is shown from the mutation.
-        .then(done(`Reminder set for ${words}`), () => {})
+        .then(done(`Reminder set for ${innerDay(dueName({ day, time }, today))}`), () => {})
       return
     }
     // A long line is the text of a scratch, whose name has less room.

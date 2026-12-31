@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { dayAfter, dayName, dayOf, nearDays, shortDayName } from '../days'
+import { dayAfter, dayName, dayOf, innerDay, nearDays, onDay, shortDayName } from '../days'
 
 it('should be the day where the person is, whatever the hour', () => {
   expect(dayOf(new Date(2027, 0, 1, 0, 0))).toBe('2027-01-01')
@@ -26,6 +26,12 @@ it('should name a day by how far it is', () => {
     '6 January',
     '17 February 2028'
   ])
+})
+
+it('should name a day in the middle of a sentence', () => {
+  const words = [0, 1, -1, 2, 7].map((count) => onDay(dayAfter('2027-01-13', count), '2027-01-13'))
+  expect(words).toEqual(['today', 'tomorrow', 'yesterday', 'on Friday', 'on 20 January'])
+  expect(['Tomorrow, 09:30', 'Friday, 09:30'].map(innerDay)).toEqual(['tomorrow, 09:30', 'Friday, 09:30'])
 })
 
 it('should shorten the name of a day, and add the year only when it is far', () => {

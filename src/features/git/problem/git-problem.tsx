@@ -2,8 +2,8 @@ import type { FC } from 'react'
 
 import type { GitState } from '@ipc/types/git-state'
 import { nameOf } from '@records/codebase'
-import type { GitTask, GitTasks } from '@records/git'
-import { errorWords } from '@records/words'
+import { type GitTask, type GitTasks, remoteOf } from '@records/git'
+import { count, errorWords } from '@records/words'
 import { GitError } from './git-error'
 
 interface GitProblemProps {
@@ -38,13 +38,13 @@ export const GitProblem: FC<GitProblemProps> = ({ state, tasks }) => {
     return null
   }
   const { task, error } = failed
-  const remote = state?.upstream?.split('/')[0] ?? 'The remote'
+  const remote = remoteOf(state?.upstream)
   switch (error.code) {
     case 'git.behind':
       return (
         <GitError
           kind="waiting"
-          title={`${remote} has ${state?.behind ? `${state.behind} newer ${state.behind === 1 ? 'commit' : 'commits'}` : 'newer commits'}`}
+          title={`${remote} has ${state?.behind ? count(state.behind, 'newer commit') : 'newer commits'}`}
           error={error}
           words="Pull them before you push yours."
           actions={[

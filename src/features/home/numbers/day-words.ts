@@ -1,19 +1,17 @@
-const [short, long, withWeekday, month] = [
-  { day: 'numeric', month: 'short' },
-  { day: 'numeric', month: 'long' },
-  { weekday: 'short', day: 'numeric', month: 'long' },
-  { month: 'short' }
-].map((parts) => new Intl.DateTimeFormat('en-GB', { ...(parts as object), timeZone: 'UTC' }))
+import { middleOf } from '@records/reminder'
+import { dayAndMonth, dayAndShortMonth } from '@records/words'
 
-const middleOf = (day: string) => new Date(`${day}T12:00:00Z`)
+const shortWeekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
+
+const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' })
 
 /** A day in short, as "9 Nov". */
-export const shortDayOf = (day: string) => short.format(middleOf(day))
+export const shortDayOf = (day: string) => dayAndShortMonth.format(middleOf(day))
 
 /** "9 November" */
-export const longDayOf = (day: string) => long.format(middleOf(day))
+export const longDayOf = (day: string) => dayAndMonth.format(middleOf(day))
 
 /** "Mon 9 November" */
-export const weekdayOf = (day: string) => withWeekday.format(middleOf(day)).replace(',', '')
+export const weekdayOf = (day: string) => `${shortWeekday.format(middleOf(day))} ${longDayOf(day)}`
 
-export const monthOf = (day: string) => month.format(middleOf(day))
+export const monthOf = (day: string) => shortMonth.format(middleOf(day))

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect } from 'react'
 
-import { ROW_HEIGHT } from './rows'
+import { ROW_HEIGHT } from '@components/lists'
 import type { Wanted } from './use-wanted'
 
 /** Puts a row in the middle of the list, unless it is in sight. */

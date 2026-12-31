@@ -827,7 +827,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "copy_linked_entry",
-        valid_args: r#"{"from": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "Plan.pdf", "to": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "into": "2027"}"#,
+        valid_args: r#"{"project": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}, "from": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0", "path": "Plan.pdf", "to": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0", "into": "2027"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -867,7 +867,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "move_linked_entry",
-        valid_args: r#"{"from": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "path": "Plan.pdf", "to": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "into": "2027"}"#,
+        valid_args: r#"{"project": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f"}, "from": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0", "path": "Plan.pdf", "to": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0", "into": "2027"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

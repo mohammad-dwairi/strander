@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { type FC, useState } from 'react'
 
 import { SearchDialog } from '@features/search'
 import { codebaseName, codeTabId } from '@records/codebase'
@@ -10,7 +10,9 @@ export const WindowSearch: FC = () => {
   const { workspace, workspaces, places, records, code, codeFiles, asks } = state
   const { here, project, list } = records
   const { codebase, place } = code
-  const { searchFor, setSearchFor, sought, setSought } = asks
+  const { searchFor, setSearchFor } = asks
+  /** What the person typed there last. It is kept here, so that a key draws the search alone and not the whole window. */
+  const [sought, setSought] = useState('')
   if (!searchFor) {
     return null
   }

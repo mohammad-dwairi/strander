@@ -197,8 +197,14 @@ const titles: Record<string, string> = {
 /** What a failure is, for those that have more to say than what the person can do. */
 export const errorTitle = ({ code }: CommandError): string | undefined => titles[code]
 
-/** What a person can do about a failure. */
-export const errorWords = ({ code, details }: CommandError) => {
+/** What a person can do about a failure, or nothing without one. */
+export function errorWords(error: CommandError): string
+export function errorWords(error: CommandError | null | undefined): string | undefined
+export function errorWords(error: CommandError | null | undefined) {
+  if (!error) {
+    return undefined
+  }
+  const { code, details } = error
   const id = (details as { id?: unknown } | undefined)?.id
   return (
     reasons[code] ??

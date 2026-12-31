@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { Button, TreeItem, TreeItemContent } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
+import { Chevron, treeStyles } from '@components/lists'
 import { FileIcon, nameOf } from '@records/codebase'
 import type { namesColour } from '@records/git'
 import styles from '../code-panel.module.css'
@@ -30,20 +31,14 @@ export const FileRow: FC<FileRowProps> = ({ row: { path, title, isFolder, rows }
       textValue={title}
       hasChildItems={isFolder}
       data-menu={props.menuPath === path || undefined}
-      className={styles.row}
+      className={`${treeStyles.row} ${styles.row}`}
       data-refused={props.isRefused?.(path) || undefined}
       data-fixed={props.isRoot?.(path) || undefined}
     >
       <TreeItemContent>
-        {isFolder ? (
-          <Button slot="chevron" className={styles.chevron}>
-            <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} />
-          </Button>
-        ) : (
-          <span className={styles.chevron} />
-        )}
+        <Chevron isOpen={isFolder ? isOpen : undefined} />
         <FileIcon name={nameOf(title)} isFolder={isFolder} isOpen={isOpen} />
-        <span className={styles.name} data-change={props.colourOf?.(path)}>
+        <span className={`${treeStyles.name} ${styles.name}`} data-change={props.colourOf?.(path)}>
           {title}
         </span>
         {props.isDraggable && !props.isRoot?.(path) && (

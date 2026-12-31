@@ -22,7 +22,7 @@ export const DeleteProject: FC<DeleteProjectProps> = ({ project, onDeleted, onCl
   const reason =
     remove.error?.code === 'project.changed'
       ? 'This project changed after you opened it. Delete it again if you still want to.'
-      : remove.error && errorWords(remove.error)
+      : errorWords(remove.error)
   return (
     <Dialog
       title={`Delete “${details.name}”?`}

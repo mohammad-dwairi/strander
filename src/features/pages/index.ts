@@ -1,2 +1,2 @@
-export { PageFrame } from './frame'
+export { PageFrame, useIsPageLight } from './frame'
 export { PageTab } from './tab'

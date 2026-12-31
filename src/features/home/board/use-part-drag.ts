@@ -1,14 +1,16 @@
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 
-import { track } from '@components/pointer'
+import { scrollNear, track } from '@components/pointer'
 import { scrollerOf } from '@components/scroller'
 import { alwaysStays, MOST_IN_ROW, moveTo, type PageLayout, type PartId, spotOf, takeOff } from '@records/workspace'
-import { scrollNear } from './scroll-near'
 import { type Box, type Point, targetAt } from './spot'
 import type { Arranged, Target } from './use-arranged'
 
 /** The widest that a part is while the pointer holds it, so that a large one covers less of the others. */
 const WIDEST = 380
+
+/** How near to the top or the bottom of the page the pointer scrolls it, and how far at each frame. */
+const EDGE = { near: 60, step: 9 }
 
 /** The farthest below its top that the pointer holds a part. */
 const LOWEST = 200
@@ -91,7 +93,7 @@ export const usePartDrag = (arranged: Arranged, tray: RefObject<HTMLElement | nu
       if (!at) {
         return
       }
-      if (scroller && !isOver(tray.current, at) && scrollNear(scroller, at.y)) {
+      if (scroller && !isOver(tray.current, at) && scrollNear(scroller, { y: at.y }, EDGE)) {
         follow()
       }
       requestAnimationFrame(scroll)

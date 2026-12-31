@@ -1,12 +1,13 @@
 import type { FC } from 'react'
 
 import { Icon, IconButton, MenuItem, MoreMenu } from '@components/controls'
+import { count } from '@records/words'
 import styles from '../git.module.css'
 
 export interface ToolsProps {
   /** How many of the files go into the commit. */
   readonly chosen: number
-  readonly count: number
+  readonly all: number
   readonly canRollBack: boolean
   readonly onRefresh: () => void
   readonly onRollBack: () => void
@@ -19,7 +20,7 @@ export interface ToolsProps {
 /** What is above the changed files: how many are chosen, and what can be done with those that are selected. */
 export const Tools: FC<ToolsProps> = ({
   chosen,
-  count,
+  all,
   canRollBack,
   onRefresh,
   onRollBack,
@@ -28,7 +29,7 @@ export const Tools: FC<ToolsProps> = ({
   onCollapse
 }) => (
   <div className={styles.tools}>
-    <p className={styles.chosen}>{`${chosen} of ${count} ${count === 1 ? 'file' : 'files'} chosen`}</p>
+    <p className={styles.chosen}>{`${chosen} of ${count(all, 'file')} chosen`}</p>
     <IconButton icon="diff" label="Show diff" keysOf="showDiff" isDisabled={!onShow} onPress={() => onShow?.()} />
     <IconButton icon="rollback" label="Rollback" keysOf="rollback" isDisabled={!canRollBack} onPress={onRollBack} />
     <MoreMenu>

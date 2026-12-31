@@ -3,6 +3,7 @@ import { Prec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { flushSync } from 'react-dom'
 
+import { asksForMenu } from '@components/keymap'
 import type { Point } from '../editor'
 import { type LineRange, selectedLines } from '../place'
 
@@ -82,8 +83,8 @@ export const menuOfText = (onMenu: (view: EditorView, at: Point) => void) =>
         onMenu(view, at)
         return true
       },
-      keydown: ({ key, shiftKey }, view) => {
-        if (key !== 'ContextMenu' && !(key === 'F10' && shiftKey)) {
+      keydown: (event, view) => {
+        if (!asksForMenu(event)) {
           return false
         }
         const { left, bottom } = view.contentDOM.getBoundingClientRect()

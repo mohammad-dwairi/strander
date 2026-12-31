@@ -2,7 +2,6 @@ import type { FC } from 'react'
 import { FieldError, Input, Label, Text, TextArea as AriaTextArea } from 'react-aria-components'
 
 import styles from './fields.module.css'
-import type { TextFieldProps } from './text-field'
 
 export interface OwnProps {
   readonly label: string
@@ -30,8 +29,3 @@ export const Parts: FC<OwnProps & { readonly rows?: number }> = ({ label, isOpti
     <FieldError className={styles.problem} />
   </>
 )
-
-export interface LineFieldProps extends TextFieldProps {
-  /** Whether typing replaces what is there, as for another name. */
-  readonly isSelectedOnFocus?: boolean
-}

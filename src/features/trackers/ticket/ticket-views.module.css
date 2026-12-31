@@ -1,8 +1,8 @@
-.beside,
-.details {
+.beside {
   display: flex;
   flex: none;
   flex-direction: column;
+  width: var(--width-ticket);
   max-width: 55%;
   overflow: hidden;
   border-radius: 9px;
@@ -10,22 +10,13 @@
   box-shadow: var(--edge-panel);
 }
 
-.beside {
-  width: var(--width-ticket);
-}
-
-.details {
-  width: var(--width-details);
-  max-width: 30%;
-}
-
 .header {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   height: 40px;
-  padding: 0 8px 0 14px;
+  padding: 0 14px;
 }
 
 .key {
@@ -35,26 +26,18 @@
   font-weight: 600;
 }
 
-.beside .header {
-  gap: 8px;
-  padding-right: 14px;
-}
-
-.beside .key {
-  margin-left: 0;
-}
-
-.content {
+.content,
+.known {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
 
-.beside .content {
+.content {
   padding: 2px 18px 20px;
 }
 
-.details .content {
+.known {
   display: flex;
   flex-direction: column;
   padding: 0 16px 12px;

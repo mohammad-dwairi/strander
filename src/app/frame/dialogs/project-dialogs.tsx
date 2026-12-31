@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import { dropTyped } from '@app/typed'
 import { NewPinnedNote } from '@features/pinned-notes'
 import { NewProject, ProjectSettings } from '@features/projects'
 import { useFrameModel } from '../model'
@@ -7,7 +8,7 @@ import { useFrameModel } from '../model'
 /** The dialogs of a project and of its home page. */
 export const ProjectDialogs: FC = () => {
   const { state, ways } = useFrameModel()
-  const { workspace, records, writings, codeFiles, ticketWritings } = state
+  const { workspace, records } = state
   const { dialog, close } = state.asks
   const { project } = records
   switch (dialog) {
@@ -40,9 +41,7 @@ export const ProjectDialogs: FC = () => {
           <ProjectSettings
             project={project}
             onDeleted={() => {
-              writings.drop(project.id)
-              codeFiles.drop(project.id)
-              ticketWritings.drop(project.id)
+              dropTyped(state, project.id)
               ways.closeProject(project.id)
               close()
             }}

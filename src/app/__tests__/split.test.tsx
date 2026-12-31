@@ -113,6 +113,9 @@ beforeEach(() => {
             title: details.title,
             linked: []
           }))
+      case 'delete_item':
+        kept = kept.filter((one) => one.id !== (args as ItemOfPlace).id)
+        return null
       case 'read_item':
         return kept.find((one) => one.id === (args as ItemOfPlace).id)
       case 'change_item': {
@@ -227,6 +230,15 @@ describe('two sides of the page', () => {
     expect([left(), right()]).toEqual([['Overview', 'Raft*'], ['Paxos*']])
     await user.keyboard('{Meta>}w{/Meta}')
     // The home page belongs to the left side, which has it while nothing else is open there.
+    await waitFor(() => expect(isSplit()).toBeNull())
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Paxos*'])
+  })
+
+  it('should lose a deleted document on the side that is not in use', async () => {
+    await openBoth()
+    await user.pointer({ keys: '[MouseRight]', target: await row('Raft') })
+    await user.click(await screen.findByRole('menuitem', { name: /^Delete/ }))
+    await user.click(await screen.findByRole('button', { name: 'Delete document' }))
     await waitFor(() => expect(isSplit()).toBeNull())
     expect(tabsOf('Tabs')).toEqual(['Overview', 'Paxos*'])
   })

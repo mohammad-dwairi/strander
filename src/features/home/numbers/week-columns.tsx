@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { PointedWords } from '@components/controls'
-import { count } from '@records/tracker'
+import { count } from '@records/words'
 import { longDayOf, shortDayOf } from './day-words'
 import styles from './numbers.module.css'
 import type { Week } from './weeks-of-work'

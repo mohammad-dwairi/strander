@@ -4,7 +4,7 @@ import type { LinkedFolderSpace, TrackerSpace } from '@app/spaces'
 import { changeTabAt } from '@records/activity'
 import { codeTabAt } from '@records/codebase'
 import { folderTabAt } from '@records/linked-folder'
-import { newPullRequestTabAt, pullRequestTabAt } from '@records/pull-request'
+import { codebaseOfPullTab } from '@records/pull-request'
 import { trackerTabAt } from '@records/tracker'
 import type { OpenCode, OpenRecords } from '../state'
 
@@ -28,7 +28,7 @@ const isTabGone = (itemId: string, { data }: OpenRecords['own'], code: OpenCode,
   if (folderTabAt(itemId)) {
     return folders.isGone(itemId)
   }
-  const ofPull = pullRequestTabAt(itemId)?.codebaseId ?? newPullRequestTabAt(itemId)
+  const ofPull = codebaseOfPullTab(itemId)
   const codebaseId = ofPull ?? codeTabAt(itemId)?.codebaseId
   if (codebaseId) {
     return isCodebaseGone(code, codebaseId, ofPull !== undefined)

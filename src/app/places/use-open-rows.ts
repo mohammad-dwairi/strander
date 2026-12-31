@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
+import { keepIds, keptIds } from './kept-ids'
 import { SCRATCHES } from './open-rows'
 
 const FIRST: ReadonlySet<string> = new Set([SCRATCHES])
@@ -7,27 +8,18 @@ const FIRST: ReadonlySet<string> = new Set([SCRATCHES])
 const keyOf = (placeId: string) => `open-folders-${placeId}`
 
 const read = (placeId: string): ReadonlySet<string> => {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(keyOf(placeId)) ?? 'null')
-    return Array.isArray(ids) ? new Set(ids.filter((id) => typeof id === 'string')) : FIRST
-  } catch {
-    return FIRST
-  }
+  const ids = keptIds(keyOf(placeId))
+  return ids ? new Set(ids) : FIRST
 }
 
-const keep = (placeId: string, open: ReadonlySet<string>) => {
-  try {
-    localStorage.setItem(keyOf(placeId), JSON.stringify([...open]))
-  } catch {
-    // Storage that is refused or full changes only which folders the next launch opens.
-  }
-}
+const keep = (placeId: string, open: ReadonlySet<string>) => keepIds(keyOf(placeId), [...open])
 
 /** The ids of the folders that are open in the contents of a project, or of a workspace itself, also at the next launch. */
 export const useOpenRows = (workspaceId: string, projectId?: string) => {
   const placeId = projectId ?? workspaceId
   const [all, setAll] = useState<Record<string, ReadonlySet<string>>>({})
-  const open = all[placeId] ?? read(placeId)
+  const first = useMemo(() => read(placeId), [placeId])
+  const open = all[placeId] ?? first
   const setOpen = (ids: ReadonlySet<string>) => {
     keep(placeId, ids)
     setAll({ ...all, [placeId]: ids })
@@ -36,7 +28,7 @@ export const useOpenRows = (workspaceId: string, projectId?: string) => {
   const reveal = useCallback(
     (ids: readonly string[]) =>
       setAll((all) => {
-        const before = all[placeId] ?? read(placeId)
+        const before = all[placeId] ?? first
         if (ids.every((id) => before.has(id))) {
           return all
         }
@@ -44,7 +36,7 @@ export const useOpenRows = (workspaceId: string, projectId?: string) => {
         keep(placeId, open)
         return { ...all, [placeId]: open }
       }),
-    [placeId]
+    [placeId, first]
   )
   return { open, setOpen, reveal }
 }

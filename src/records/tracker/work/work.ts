@@ -1,8 +1,8 @@
+import { grouped } from '@components/grouped'
 import type { Board } from '@ipc/types/board'
 import type { Column } from '@ipc/types/column'
 import type { Sprint } from '@ipc/types/sprint'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
-import { grouped } from './grouped'
 
 /** Whether it is on the board and in the backlog itself: an epic goes over many, and a subtask is in its ticket. */
 export const isWork = ({ kind }: TicketSummary) => kind !== 'epic' && kind !== 'subtask'
@@ -36,7 +36,8 @@ export const workOf = ({ tracker, sprints, tickets }: Board) => {
     epics: tickets.filter(({ kind }) => kind === 'epic'),
     /** Every label that something has, by its name. */
     labels: [...new Set(tickets.flatMap(({ labels }) => labels))].toSorted((a, b) => a.localeCompare(b)),
-    running: open.find(({ state }) => state === 'running'),
+    /** Nothing while the tracker uses no sprints, whatever it has from before. */
+    running: tracker.details.usesSprints ? open.find(({ state }) => state === 'running') : undefined,
     /** The sprint that runs and the ones that are planned, the oldest first. */
     openSprints: open,
     planned: open.filter(({ state }) => state === 'planned'),

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { call } from '@ipc/commands'
+import { listRunning } from './cache'
 
 /** How long until it is looked again what runs, in milliseconds. A terminal tells nobody when a program starts in it. */
 const AGAIN = 2000
@@ -9,6 +9,6 @@ const AGAIN = 2000
 export const useRunning = () =>
   useQuery({
     queryKey: ['running-programs'],
-    queryFn: () => call('list_running_programs', {}),
+    queryFn: listRunning,
     refetchInterval: AGAIN
   })

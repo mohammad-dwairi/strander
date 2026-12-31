@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest'
 
-import type { Content } from '@ipc/types/content'
-import { beginningOf } from '../beginning'
-
-const textIn = (text: string): Content => ({ kind: 'document', text, screens: 'headings' })
+import { beginningOf } from '../beginning-of'
 
 it('should be the first words without the signs of Markdown, its headings and what is no words', () => {
   const text = [
@@ -16,14 +13,14 @@ it('should be the first words without the signs of Markdown, its headings and wh
     '```js\ncode()\n```'
   ].join('\n\n')
 
-  expect(beginningOf(textIn(text))).toBe('A leader is chosen for a term. Ask Wait Rarely both.')
+  expect(beginningOf(text)).toBe('A leader is chosen for a term. Ask Wait Rarely both.')
 })
 
 it('should be nothing of what has no words', () => {
-  expect(beginningOf({ kind: 'page', html: '<b>Hello</b>' })).toBe('')
-  expect(beginningOf(textIn('> '.repeat(700)))).toBe('')
+  expect(beginningOf('# Raft')).toBe('')
+  expect(beginningOf('> '.repeat(700))).toBe('')
 })
 
 it('should be short, whatever the text is', () => {
-  expect(beginningOf(textIn('word '.repeat(9000))).length).toBeLessThanOrEqual(320)
+  expect(beginningOf('word '.repeat(9000)).length).toBeLessThanOrEqual(320)
 })

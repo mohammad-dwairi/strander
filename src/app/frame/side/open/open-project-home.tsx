@@ -5,7 +5,7 @@ import { Button, IconButton } from '@components/controls'
 import { ChangedLast } from '@features/items'
 import { ProjectHome } from '@features/projects'
 import type { Project } from '@ipc/types/project'
-import { useRecentItems } from '@records/reminder'
+import { useRecentItems } from '@records/item'
 import { useFrameModel } from '../../model'
 
 export interface OpenProjectHomeProps {

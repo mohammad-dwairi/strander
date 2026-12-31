@@ -47,9 +47,8 @@ export const useAsks = () => {
   const [copiedId, setCopiedId] = useState<string>()
   /** Where the page of an item was pressed with the right button. */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>()
-  /** What the person looks for while the window for it is open, and what they typed there last. */
+  /** What the person looks for while the window for it is open. */
   const [searchFor, setSearchFor] = useState<SearchKind>()
-  const [sought, setSought] = useState('')
   const [isNewOpen, setNewOpen] = useState(false)
   const [isSettingsOpen, setSettingsOpen] = useState(false)
   return {
@@ -77,8 +76,6 @@ export const useAsks = () => {
     setMenuAt,
     searchFor,
     setSearchFor,
-    sought,
-    setSought,
     isNewOpen,
     setNewOpen,
     isSettingsOpen,

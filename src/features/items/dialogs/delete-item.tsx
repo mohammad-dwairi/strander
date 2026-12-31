@@ -27,7 +27,7 @@ export const DeleteItem: FC<DeleteItemProps> = ({
   const reason =
     remove.error?.code === 'item.changed'
       ? `This ${one} changed after you opened it. Delete it again if you still want to.`
-      : remove.error && errorWords(remove.error)
+      : errorWords(remove.error)
   return (
     <Dialog
       title={`Delete “${title}”?`}

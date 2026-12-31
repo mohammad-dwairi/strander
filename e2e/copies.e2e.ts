@@ -2,23 +2,11 @@ import { mkdir, rm } from 'node:fs/promises'
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
+import { createProject } from './project'
 import { reload } from './reload'
 import { PAGE_END, SAVED, savedCopy } from './saved'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const workspaceId = newId()
 
@@ -40,13 +28,7 @@ describe('a copy for others in the built app', () => {
     await mkdir(SAVED, { recursive: true })
     await browser.switchToWindow('main')
     const name = `Copies ${workspaceId}`
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     const tracker = { workspaceId, projectId, id: boardId }
     await call('create_tracker', {
       tracker,

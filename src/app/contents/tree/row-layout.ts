@@ -1,6 +1,6 @@
 import { type DropTarget, type ItemDropTarget, ListLayout } from 'react-aria-components'
 
-export const ROW_HEIGHT = 24
+import { ROW_HEIGHT } from '@components/lists'
 
 /** How much of a row, at its top and at its bottom, is between it and the next one. The rest is the row itself. */
 const EDGE = 6

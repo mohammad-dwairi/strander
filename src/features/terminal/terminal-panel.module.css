@@ -1,92 +1,6 @@
-.panel {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  /* The person makes it higher or lower, and in a low window something is left for what is open. */
-  height: var(--height-terminal);
-  max-height: 70%;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--bg-panel);
-  box-shadow: var(--edge-panel);
-}
-
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 40px;
-  padding: 0 8px 0 14px;
-}
-
-.title {
-  flex: none;
-  margin-right: 10px;
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tabs {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-
-  /* Room for the ring of the focus, which what scrolls would cut. */
-  padding: 3px;
-  overflow: hidden;
-}
-
-.tab {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 28px;
-  border-radius: 6px;
-}
-
-.tab:hover,
-.tab[data-menu] {
-  background: var(--bg-row-hover);
-}
-
-.tab[data-open] {
-  background: var(--bg-row-selected);
-  color: var(--text-strong);
-}
-
 /* Room for the cross of the one under the pointer. */
 .tabs[data-measuring] {
   padding-right: 24px;
-}
-
-/* It has no room. All are there while the row is measured, without the button that some go into. */
-.tabs:not([data-measuring]) .tab[data-hidden],
-.tabs[data-measuring] .more {
-  display: none;
-}
-
-/* The terminals without room, and how many they are. */
-.more {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 4px 0 7px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.more[data-hovered],
-.more[aria-expanded='true'] {
-  background: var(--bg-row-hover);
-  color: var(--text-strong);
 }
 
 .kept {
@@ -129,24 +43,6 @@
   text-overflow: ellipsis;
 }
 
-.close {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  margin: 0 3px 0 -2px;
-  padding: 0;
-  /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
-  border: 2px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  background-clip: padding-box;
-  color: var(--text-muted);
-}
-
 /* Only the open one and the one under the pointer have it in sight, after the name. The keys reach all. */
 .tab:is([data-open], :hover, :has(.close[data-focus-visible])) .name:not(:last-child) {
   padding-right: 4px;
@@ -156,11 +52,6 @@
   position: absolute;
   right: 0;
   clip-path: inset(50%);
-}
-
-.close[data-hovered] {
-  background-color: var(--bg-frame-hover);
-  color: var(--text-strong);
 }
 
 .problem {

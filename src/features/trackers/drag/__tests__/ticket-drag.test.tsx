@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { FC } from 'react'
 import { expect, it, vi } from 'vitest'
 
+import type { TicketSummary } from '@ipc/types/ticket-summary'
+import type { Target, Work } from '@records/tracker'
+import { useMoveTickets } from '../use-move-tickets'
 import { useTicketDrag } from '../use-ticket-drag'
 
 it('should take the whole ticket along at the place where it is held, where it is drawn', () => {
@@ -69,4 +72,39 @@ it('should draw the tickets once while one is dragged, and its name wherever the
 
   expect(onDrop).toHaveBeenCalledWith('a', 'todo', 1, { left: 0, top: 60 })
   expect(screen.getAllByText('Faster checkout')).toHaveLength(1)
+})
+
+it('should open a ticket by the keys after a drag, and not by the click that ends one', () => {
+  document.elementFromPoint = () => screen.getByRole('list')
+  const onOpen = vi.fn()
+  const ticket = { id: 'a', title: 'Faster checkout' } as TicketSummary
+  const target: Target = { id: 'todo', tickets: [ticket], change: () => [] }
+  const work = { tickets: [ticket], ticket: () => undefined } as Partial<Work> as Work
+  const Tickets: FC = () => {
+    const { handlers, over } = useMoveTickets({
+      ...{ work, targets: [target], onOpen },
+      ...{ onTask: vi.fn(), onOpenTab: vi.fn(), onDelete: vi.fn() }
+    })
+    return (
+      <>
+        <ul data-target="todo">
+          <li>
+            <button {...handlers(ticket, target)}>Faster checkout</button>
+          </li>
+        </ul>
+        {over}
+      </>
+    )
+  }
+  render(<Tickets />)
+  const button = screen.getByRole('button')
+
+  fireEvent.pointerDown(button, { button: 0, clientX: 10, clientY: 10 })
+  fireEvent.pointerMove(window, { buttons: 1, clientX: 10, clientY: 50 })
+  fireEvent.pointerUp(window)
+  fireEvent.click(button, { detail: 1 })
+  expect(onOpen).not.toHaveBeenCalled()
+
+  fireEvent.click(button, { detail: 0 })
+  expect(onOpen).toHaveBeenCalledWith('a')
 })

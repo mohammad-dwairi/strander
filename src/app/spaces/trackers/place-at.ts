@@ -4,7 +4,7 @@ import type { OpenTrackers } from './use-open-trackers'
 type Place = NonNullable<ReturnType<typeof trackerTabAt>>
 
 /** Whether a tracker, or a ticket of it, is there. One that is gone has no page. Until it is read, nothing is known of it. */
-const isThere = ({ list, known, works }: OpenTrackers, { trackerId, ticketId }: Place) => {
+export const isThere = ({ list, known, works }: OpenTrackers, { trackerId, ticketId }: Place) => {
   const work = works.get(trackerId)
   return (!list || known.has(trackerId)) && (!ticketId || !work || work.ticket(ticketId) !== undefined)
 }

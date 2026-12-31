@@ -1,3 +1,5 @@
+import { createListeners } from '@components/listeners'
+
 /** A box on the screen. */
 interface Box {
   readonly left: number
@@ -25,18 +27,13 @@ export interface Drag {
  */
 export const createShownDrag = () => {
   let drag: Drag | undefined
-  const heard = new Set<() => void>()
+  const { subscribe, tell } = createListeners()
   return {
+    subscribe,
     get: () => drag,
     set: (next?: Drag) => {
       drag = next
-      heard.forEach((hear) => hear())
-    },
-    subscribe: (hear: () => void) => {
-      heard.add(hear)
-      return () => {
-        heard.delete(hear)
-      }
+      tell()
     }
   }
 }

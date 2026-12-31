@@ -56,6 +56,9 @@ const WIDTH = 'document-width'
 
 const ARROWS = 'title-bar-arrows'
 
+/** All of them, and what an event names when storage was cleared as a whole. */
+const KEYS: readonly (string | null)[] = [THEME, CODE_THEME, TEXTURE, CABLE, WIDTH, ARROWS, null]
+
 /** What a person turns on or leaves off, and what is off until they do. */
 const switches = [{ id: 'off' }, { id: 'on' }] as const
 
@@ -126,10 +129,12 @@ export const showAppearance = () => {
   appearance = read()
   show()
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', show)
-  // Another window chose something.
-  window.addEventListener('storage', () => {
-    appearance = read()
-    show()
+  // Another window chose something. It also keeps much else there, such as its tabs.
+  window.addEventListener('storage', ({ key }) => {
+    if (KEYS.includes(key)) {
+      appearance = read()
+      show()
+    }
   })
 }
 

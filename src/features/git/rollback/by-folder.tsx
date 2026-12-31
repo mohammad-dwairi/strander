@@ -1,14 +1,13 @@
 import { type FC, useMemo, useState } from 'react'
-import { Button, ListLayout, Tree, TreeItem, TreeItemContent, Virtualizer } from 'react-aria-components'
+import { ListLayout, Tree, TreeItem, TreeItemContent, Virtualizer } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
+import { Chevron, ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { GitChange } from '@ipc/types/git-change'
 import { FileIcon, foldersTo, nameOf } from '@records/codebase'
 import { changeWords, colourOf } from '@records/git'
 import git from '../git.module.css'
 import styles from './rollback.module.css'
-
-const ROW_HEIGHT = 24
 
 /** The folder of the codebase itself. No way of a file is like it. */
 const TOP = '/'
@@ -40,24 +39,22 @@ export const ByFolder: FC<ByFolderProps> = ({ changes }) => {
       <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
         <Tree
           aria-label="Files"
-          className={git.list}
+          className={treeStyles.list}
           expandedKeys={open}
           onExpandedChange={(keys) => setOpen(new Set([...keys].map(String)))}
         >
           {folders.map(({ id, folder, files }) => (
-            <TreeItem key={id} id={id} textValue={folder} hasChildItems className={git.row}>
+            <TreeItem key={id} id={id} textValue={folder} hasChildItems className={treeStyles.row}>
               <TreeItemContent>
-                <Button slot="chevron" className={git.chevron}>
-                  <Icon name={open.has(id) ? 'chevron-down' : 'chevron-right'} />
-                </Button>
+                <Chevron isOpen={open.has(id)} />
                 <Icon name="folder" />
                 <span className={styles.folder}>{folder}</span>
                 <span className={styles.count}>{files.length}</span>
               </TreeItemContent>
               {files.map(({ path, kind }) => (
-                <TreeItem key={path} id={path} textValue={path} className={git.row}>
+                <TreeItem key={path} id={path} textValue={path} className={treeStyles.row}>
                   <TreeItemContent>
-                    <span className={git.chevron} />
+                    <Chevron />
                     <FileIcon name={nameOf(path)} />
                     <span className={git.file} data-change={colourOf(kind)}>
                       {nameOf(path)}

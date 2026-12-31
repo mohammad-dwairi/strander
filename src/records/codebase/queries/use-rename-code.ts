@@ -4,7 +4,7 @@ import { call } from '@ipc/commands'
 import type { CodeEntryName } from '@ipc/types/code-entry-name'
 import type { CommandError } from '@ipc/types/command-error'
 import type { CodeFiles } from '../code-files'
-import { settled } from './cache'
+import { foldersKey, settled } from './cache'
 
 /** Renames a file or a folder where it is. */
 export const useRenameCode = (files: CodeFiles) => {
@@ -14,6 +14,6 @@ export const useRenameCode = (files: CodeFiles) => {
       await settled(files, entry.codebase.id, [entry.path])
       return call('rename_code_entry', entry)
     },
-    onSuccess: (_, { codebase }) => void cache.invalidateQueries({ queryKey: ['code-folders', codebase.id] })
+    onSuccess: (_, { codebase }) => void cache.invalidateQueries({ queryKey: foldersKey(codebase.id) })
   })
 }

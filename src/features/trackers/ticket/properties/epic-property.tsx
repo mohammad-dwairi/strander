@@ -15,7 +15,7 @@ const NO_EPIC = 'none'
 export interface EpicPropertyProps {
   readonly work: Work
   readonly summary: TicketSummary
-  readonly set: (...properties: TicketProperty[]) => void
+  readonly set: (property: TicketProperty) => void
   readonly onOpen: (ticketId: string) => void
 }
 

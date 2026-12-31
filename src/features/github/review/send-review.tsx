@@ -60,7 +60,7 @@ export const SendReview: FC<SendReviewProps> = ({ codebase, pull, review, onClos
       title={`Review #${pull.number}`}
       action="Send to GitHub"
       isPending={isPending}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() => {
         // The mutation has the reason of a failure.
         void submit().catch(() => {})

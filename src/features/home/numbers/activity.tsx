@@ -4,7 +4,7 @@ import type { Project } from '@ipc/types/project'
 import type { Pulse } from '@ipc/types/pulse'
 import type { Workspace } from '@ipc/types/workspace'
 import { totalOf } from '@records/pulse'
-import { count } from '@records/tracker'
+import { count } from '@records/words'
 import type { PartSize } from '@records/workspace'
 import cards from '../cards/cards.module.css'
 import { DayTiles, type DayTilesProps } from './day-tiles'
@@ -56,7 +56,7 @@ export const Activity: FC<ActivityProps> = ({ size, pulse: { days, places }, wor
           More
         </p>
       </div>
-      <div className={styles.told}>
+      <div>
         <WhoDidIt total={total} />
         <h3 className={styles.heading}>Where</h3>
         <WhereBars places={places} workspace={workspace} projects={projects} />

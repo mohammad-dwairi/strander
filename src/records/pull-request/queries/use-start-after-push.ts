@@ -4,7 +4,7 @@ import { call } from '@ipc/commands'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { startKey } from './cache'
 
-/** The same once after a push, for what is offered then. */
+/** What the pushed branch can do, asked once after each push, for what is offered then. */
 export const useStartAfterPush = (codebase: CodebaseOfProject, branch: string | null, pushedAt: number) =>
   useQuery({
     queryKey: [...startKey(codebase.id), branch, 'pushed', pushedAt],

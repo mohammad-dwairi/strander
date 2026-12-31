@@ -39,7 +39,7 @@ export const NewReminder: FC<NewReminderProps> = ({ personalId, now, onClose }) 
       about="Tells you about something on the day you choose. Only you see it, on Home."
       action="Set reminder"
       isPending={isPending}
-      problem={error ? errorWords(error) : undefined}
+      problem={errorWords(error)}
       onSubmit={() =>
         mutate(
           {

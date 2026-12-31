@@ -57,7 +57,7 @@ fn should_link_an_ordinary_folder_and_use_its_files_but_no_git() {
     let git = run(&window, "read_git_state", place(FOLDER));
     assert_eq!(git, Err(json!("codebase.not-found")));
 
-    let to = |path: &str, into: &str| json!({"from": place(FOLDER), "path": path, "to": place(FOLDER), "into": into});
+    let to = |path: &str, into: &str| json!({"project": {"workspaceId": WORKSPACE, "projectId": PROJECT}, "from": FOLDER, "path": path, "to": FOLDER, "into": into});
     let copied = run(&window, "copy_linked_entry", to("private_notes.txt", ""));
     assert_eq!(copied, Ok(json!("private_notes copy.txt")));
     let args = to("private_notes.txt", "private_offers");

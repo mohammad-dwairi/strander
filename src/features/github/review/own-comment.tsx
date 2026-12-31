@@ -87,7 +87,7 @@ export const OwnComment: FC<OwnCommentProps> = ({
           action="Delete comment"
           kind="danger"
           isPending={remove.isPending}
-          problem={remove.error ? errorWords(remove.error) : undefined}
+          problem={errorWords(remove.error)}
           onSubmit={() => remove.mutate({ id, revision }, { onSuccess: () => setAsked(false) })}
           onClose={() => setAsked(false)}
         >

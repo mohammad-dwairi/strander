@@ -1,5 +1,5 @@
 export { createOpenRecords } from './open-records'
-export { noteSaved, recentKey, useLastSaved } from './queries'
+export { changeAndReadAgain, changeRead, noteSaved, recentKey, useLastSaved } from './queries'
 export { createRests } from './rests'
 export { useOpenWriting } from './use-open-writing'
 export { createWritingsOf, REST, type WritingOf } from './writings'

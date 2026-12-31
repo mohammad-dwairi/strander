@@ -5,14 +5,12 @@ import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { FOLDER, startEmpty } from './codebase'
+import { call, refusalOf } from './core'
 import { enter } from './enter'
+import { openMenuOf, paste } from './hands'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
 
 const FILE = `${FOLDER}/src/shop/Checkout.java`
 
@@ -34,14 +32,6 @@ public final class Checkout {
 }
 `
 
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
-
 const panel = () => $('section[aria-label=Code]')
 
 const row = (name: string) => panel().$(`.//*[@role="row"][.//*[normalize-space(text())="${name}"]]`)
@@ -54,39 +44,6 @@ const colourOf = (word: string) =>
     const span = [...document.querySelectorAll('.cm-line span')].find((span) => span.textContent === word)
     return span && getComputedStyle(span).color
   }, word)
-
-/** Pastes `text` into what has the focus, with a page beside it as a browser puts it there. */
-const paste = (text: string) =>
-  browser.execute((text) => {
-    const clipboardData = new DataTransfer()
-    clipboardData.setData('text/plain', text)
-    clipboardData.setData('text/html', '<b>never this</b>')
-    document.activeElement!.dispatchEvent(
-      new ClipboardEvent('paste', {
-        clipboardData,
-        bubbles: true,
-        cancelable: true
-      })
-    )
-  }, text)
-
-// The driver's own press with the right button brings no "contextmenu".
-const pressRight = async (name: string, at?: { readonly x: number; readonly y: number }) =>
-  browser.execute(
-    (row, at) => {
-      const { x, y } = row.getBoundingClientRect()
-      row.dispatchEvent(
-        new MouseEvent('contextmenu', {
-          bubbles: true,
-          cancelable: true,
-          clientX: at?.x ?? x + 60,
-          clientY: at?.y ?? y + 12
-        })
-      )
-    },
-    (await row(name).getElement()) as unknown as HTMLElement,
-    at
-  )
 
 const workspaceId = newId()
 
@@ -103,13 +60,7 @@ describe('code in the built app', () => {
     mkdirSync(`${FOLDER}/src/main/kotlin/com/acme/shop`, { recursive: true })
     writeFileSync(KOTLIN, '// A price.\nfun price(): Int = round(400)\n')
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     const link = `strander://code/${basename(FOLDER)}/src/shop/Checkout.java`
     await call('create_item', {
       workspaceId,
@@ -130,11 +81,7 @@ describe('code in the built app', () => {
   })
 
   it('should link the folder that the person chooses', async () => {
-    // It is open already when it was at the last start.
-    const button = $('button[aria-label=Code]')
-    if ((await button.getAttribute('aria-pressed')) === 'false') {
-      await button.click()
-    }
+    await showPanel('Code')
     await panel().$('button*=Link a codebase').click()
     await $('[role=dialog]').$('button*=Choose folder').click()
 
@@ -146,7 +93,7 @@ describe('code in the built app', () => {
   it('should open the menu of the right button beside the pointer, at its left where the window ends', async () => {
     const { width, height } = await browser.execute(() => ({ width: innerWidth, height: innerHeight }))
     const placeAt = async (at: { readonly x: number; readonly y: number }) => {
-      await pressRight('README.md', at)
+      await openMenuOf(row('README.md'), at)
       await $('[role=menu]').waitForDisplayed()
       const place = await browser.execute(() => {
         const { left, right, top, bottom } = document.querySelector('[role=menu]')!.getBoundingClientRect()
@@ -175,7 +122,7 @@ describe('code in the built app', () => {
       await dialog.$(`button=Create ${what}`).click()
       await dialog.waitForExist({ reverse: true })
     }
-    await pressRight('src')
+    await openMenuOf(row('src'))
     await create('file', 'util/Rounding.java')
 
     await editor().waitForDisplayed()
@@ -183,7 +130,7 @@ describe('code in the built app', () => {
     expect(readFileSync(`${FOLDER}/src/util/Rounding.java`, 'utf8')).toBe('')
     await browser.waitUntil(() => browser.execute(() => document.activeElement!.classList.contains('cm-content')))
 
-    await pressRight('README.md')
+    await openMenuOf(row('README.md'))
     await create('folder', 'empty')
     await expect(row('empty')).toBeDisplayed()
     // The next tests begin with every folder folded and no file open.
@@ -200,7 +147,7 @@ describe('code in the built app', () => {
     }
     await row('one.txt').click()
     await editor().waitForDisplayed()
-    await pressRight('one.txt')
+    await openMenuOf(row('one.txt'))
     await $(`.//*[@role="menuitem"][contains(., "Rename")]`).click()
     const dialog = $('[role=dialog]')
     await dialog.$('input').waitForDisplayed()
@@ -566,11 +513,7 @@ describe('code in the built app', () => {
     await reload()
     await enter(name)
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click()
-    const contents = $('button[aria-label=Contents]')
-    await contents.waitForDisplayed()
-    if ((await contents.getAttribute('aria-pressed')) === 'false') {
-      await contents.click()
-    }
+    await showPanel('Contents')
     await $(`.//*[@role="row"][contains(., "How it counts")]`).click()
 
     const step = $('main ol[data-steps] > li')
@@ -596,31 +539,23 @@ describe('code in the built app', () => {
     await step.$('button=The text is still right').click()
     await shows(['two', '3'])
     await browser.waitUntil(async () => {
-      const { details } = (await call('read_item', walkthrough)) as {
+      const { details } = await call<{
         details: { content: { text: string } }
-      }
+      }>('read_item', walkthrough)
       return details.content.text === textAt(hash, 'L3-L4')
     })
   })
 
   it('should let the page name no folder and no file outside the codebase', async () => {
-    const codes = await browser.execute(async () => {
-      const { invoke } = (window as unknown as Core).__TAURI_INTERNALS__
-      const codeOf = (command: string, args: object) =>
-        invoke(command, { args }).then(
-          () => 'done',
-          (error: { code: string }) => error.code
-        )
-      const id = '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0'
-      const codebase = { workspaceId: id, projectId: id, id }
-      const read = (path: string) => codeOf('read_code_file', { codebase, path, known: null })
-      return [
-        await codeOf('link_codebase', { ...codebase, folder: '/etc' }),
-        await read('/etc/passwd'),
-        await read('../secret'),
-        await read('.git/config')
-      ]
-    })
+    const id = '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0'
+    const codebase = { workspaceId: id, projectId: id, id }
+    const read = (path: string) => refusalOf('read_code_file', { codebase, path, known: null })
+    const codes = [
+      await refusalOf('link_codebase', { ...codebase, folder: '/etc' }),
+      await read('/etc/passwd'),
+      await read('../secret'),
+      await read('.git/config')
+    ]
 
     expect(codes).toEqual(Array(4).fill('arguments.invalid'))
   })

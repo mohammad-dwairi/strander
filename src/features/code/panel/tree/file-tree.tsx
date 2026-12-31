@@ -1,7 +1,7 @@
 import { type FC, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import { type DragAndDropHooks, ListLayout, Tree, Virtualizer } from 'react-aria-components'
 
-import { belowRow, rowOf } from '@components/lists'
+import { belowRow, ROW_HEIGHT, rowOf, treeStyles } from '@components/lists'
 import type { CodeFolder } from '@ipc/types/code-folder'
 import { foldersTo, outermost } from '@records/codebase'
 import type { namesColour } from '@records/git'
@@ -9,7 +9,7 @@ import type { CodeTarget } from '../../dialogs'
 import styles from '../code-panel.module.css'
 import { FileRow } from './file-row'
 import { type RowKey, rowKeyOf } from './row-key'
-import { foldersIn, inSight, ROW_HEIGHT, rowsOf } from './rows'
+import { foldersIn, inSight, rowsOf } from './rows'
 import { useRowFocus } from './use-row-focus'
 import { useScrollToWanted } from './use-scroll-to-wanted'
 import { useSelected } from './use-selected'
@@ -177,7 +177,7 @@ export const FileTree: FC<FileTreeProps> = ({
           <Tree
             ref={list}
             aria-label={label}
-            className={styles.tree}
+            className={treeStyles.list}
             selectionMode="multiple"
             selectionBehavior="replace"
             selectedKeys={selected}

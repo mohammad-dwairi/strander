@@ -1,7 +1,6 @@
 import type { GitState } from '@ipc/types/git-state'
 import type { GitTask } from '@records/git'
-
-export const commits = (count: number) => (count === 1 ? '1 commit' : `${count} commits`)
+import { count } from '@records/words'
 
 /** What Git does right now. */
 export const taskWords = (task: GitTask, { ahead, behind }: GitState) => {
@@ -17,9 +16,9 @@ export const taskWords = (task: GitTask, { ahead, behind }: GitState) => {
     case 'fetch':
       return 'Fetching'
     case 'pull':
-      return behind > 0 ? `Pulling ${commits(behind)}` : 'Pulling'
+      return behind > 0 ? `Pulling ${count(behind, 'commit')}` : 'Pulling'
     case 'push':
-      return ahead > 0 ? `Pushing ${commits(ahead)}` : 'Pushing'
+      return ahead > 0 ? `Pushing ${count(ahead, 'commit')}` : 'Pushing'
     case 'pull-push':
       return 'Pulling, then pushing'
   }
