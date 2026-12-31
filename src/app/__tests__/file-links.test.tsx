@@ -87,6 +87,8 @@ beforeEach(() => {
         return []
       case 'read_git_state':
         return null
+      case 'list_linked_folders':
+        return []
       case 'list_codebases':
         return [codebase]
       case 'read_item':

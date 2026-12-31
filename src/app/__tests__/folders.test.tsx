@@ -120,6 +120,7 @@ beforeEach(() => {
         return isOfAcme ? [] : [project]
       case 'list_recent_items':
         return (isOfProject ? items : []).map((item) => ({ projectId: project.id, item, app: null }))
+      case 'list_linked_folders':
       case 'list_codebases':
       case 'list_trackers':
       case 'list_pinned_notes':
@@ -647,10 +648,11 @@ describe('the controls of the contents', () => {
       'Document',
       'Canvas',
       'Tracker',
-      'Codebase…',
       'Page from HTML file…',
       'Folder',
       'Pinned note',
+      'Codebase…',
+      'Linked folder…',
       'Scratch',
       'Reminder'
     ])

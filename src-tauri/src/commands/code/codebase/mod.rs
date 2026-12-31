@@ -59,8 +59,12 @@ impl CodebaseOfProject {
             .await?)
     }
 
+    /// The files of the codebase, or of the linked folder that has this id: with files, both do the same.
     async fn code(&self, records: &Records) -> Result<Code, CommandError> {
-        Ok(Code::new(self.find(records).await?.folder.as_path()))
+        let folder = records
+            .read_folder_on_mac(self.workspace_id, self.project_id, self.id)
+            .await?;
+        Ok(Code::new(folder.as_path()))
     }
 }
 

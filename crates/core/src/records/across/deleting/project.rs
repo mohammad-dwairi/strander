@@ -3,7 +3,7 @@ use rusqlite::Transaction;
 use super::{item, tracker};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::code::{codebase, review};
+use crate::records::code::{codebase, linked_folder, review};
 use crate::records::content::folder;
 use crate::records::database::changes::Operation;
 use crate::records::home::pinned_note;
@@ -22,6 +22,7 @@ pub(in crate::records::across) fn delete(
         review::remove_all_of(transaction, codebase)?;
         codebase::remove(transaction, codebase)?;
     }
+    linked_folder::remove_all_of(transaction, id)?;
     pinned_note::remove_all_of(transaction, id)?;
     project::remove(transaction, id)?;
     operation.deleted_project(id)

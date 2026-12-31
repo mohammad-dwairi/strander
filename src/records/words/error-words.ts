@@ -62,17 +62,17 @@ const reasons: Record<string, string> = {
   'pinned-note.not-found': 'This pinned note does not exist any more.',
   'pinned-note.changed': 'This pinned note changed after you opened it. Save again to keep what you wrote here.',
   'pinned-note.too-many': 'A home page has 6 pinned notes at most. Delete one that is no longer needed first.',
-  'codebase.not-found': 'This codebase is not linked to the project any more.',
+  'codebase.not-found': 'This folder is not linked to the project any more.',
   'codebase.linked-already': 'This project has that folder already.',
   'codebase.too-wide':
-    'Strander cannot link that folder: it is your home folder, or has that or files of Strander or of Git in it. Choose the folder of one codebase.',
+    'Strander cannot link that folder: it is your home folder, or has that or files of Strander or of Git in it. Choose a folder in it.',
   'codebase.no-folder': 'Strander could not open that folder. Choose another one.',
   'codebase.too-many': 'A project has 50 codebases at most. Unlink one that you no longer need first.',
   'codebase.folder-missing':
-    'The folder of this codebase is not where it was. Put it back, or unlink it and link it from its new place.',
+    'This folder is not where it was. Put it back, or unlink it and link it from its new place.',
   'code.not-found': 'This file does not exist any more. Copy what you still need from here.',
   'code.no-app': 'This app did not open the file. Choose another one in the menu of the file.',
-  'code.outside': 'This leads out of the codebase, so Strander does not open it.',
+  'code.outside': 'This leads out of the linked folder, so Strander does not open it.',
   'code.no-text': 'This file is no text, so there is nothing to show.',
   'code.too-large': 'This file is larger than 2 MB, so Strander does not open it.',
   'code.read-only': 'This file is locked, so it could not be saved.',
@@ -82,6 +82,13 @@ const reasons: Record<string, string> = {
   'code.unsaved':
     'What you typed in a file there could not be saved. Open the file and choose what happens to it first.',
   'code.no-trash': 'Your Mac did not take it to the Trash, so it is still there.',
+  'code.in-itself': 'A folder cannot go into itself.',
+  'code.has-git': 'It has Git in it, which Strander does not copy. Do it in the Finder instead.',
+  'code.copied-alone':
+    'It is there now, on the other disk, and your Mac did not take the first one to the Trash. Delete that one yourself.',
+  'linked-folder.not-found': 'This folder is not linked to the project any more.',
+  'linked-folder.not-chosen': 'Strander does not know the folder that you chose any more. Choose it again.',
+  'linked-folder.too-many': 'A project has 50 linked folders at most. Unlink one that you no longer need first.',
   'code.changed': 'Another program changed this file while you wrote in it. Choose which text stays.',
   'git.missing':
     'Git is not installed on this Mac. Install it, for example with “xcode-select --install” in the terminal, then try again.',

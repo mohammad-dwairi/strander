@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-copy-linked-entry"
+description = "Enables the copy_linked_entry command without any pre-configured scope."
+commands.allow = ["copy_linked_entry"]
+
+[[permission]]
+identifier = "deny-copy-linked-entry"
+description = "Denies the copy_linked_entry command without any pre-configured scope."
+commands.deny = ["copy_linked_entry"]

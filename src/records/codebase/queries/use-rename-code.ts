@@ -11,7 +11,7 @@ export const useRenameCode = (files: CodeFiles) => {
   const cache = useQueryClient()
   return useMutation<null, CommandError, CodeEntryName>({
     mutationFn: async (entry) => {
-      await settled(files, entry.codebase, [entry.path])
+      await settled(files, entry.codebase.id, [entry.path])
       return call('rename_code_entry', entry)
     },
     onSuccess: (_, { codebase }) => void cache.invalidateQueries({ queryKey: ['code-folders', codebase.id] })

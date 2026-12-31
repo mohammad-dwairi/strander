@@ -148,6 +148,7 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: savedBefore }
       case 'list_folders':
+      case 'list_linked_folders':
       case 'list_codebases':
       case 'list_trackers':
       case 'list_pinned_notes':

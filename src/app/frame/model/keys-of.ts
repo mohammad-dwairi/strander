@@ -38,6 +38,7 @@ const projectKeys = ({ state, ways }: Omit<FrameModel, 'isCovered'>): KeyActions
   return {
     ...(project && {
       closeProject: () => ways.closeProject(project.id),
+      showLinkedFolders: () => panels.switchLeft('linked folders'),
       showTrackers: () => panels.switchLeft('trackers'),
       showCode: () => panels.switchLeft('code')
     }),

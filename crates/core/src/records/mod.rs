@@ -29,8 +29,8 @@ pub use across::{
     TextStates, Whereabouts,
 };
 pub use code::{
-    Codebase, CodebaseFolder, DiffSide, MOST_CODEBASES, MOST_REVIEW_COMMENTS, Review, ReviewAt,
-    ReviewComment, ReviewSpot,
+    Codebase, DiffSide, FolderOnMac, LinkedFolder, MOST_CODEBASES, MOST_LINKED_FOLDERS,
+    MOST_REVIEW_COMMENTS, Review, ReviewAt, ReviewComment, ReviewSpot,
 };
 pub use content::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, Folder,

@@ -6,7 +6,7 @@ use std::fs;
 use std::process::Command;
 use strander_agents::OpenNow;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{CodebaseFolder, Colour, ProjectDetails};
+use strander_core::records::{Colour, FolderOnMac, ProjectDetails};
 
 use super::support::*;
 
@@ -16,7 +16,7 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
     let shop = mac.folder.path().join("shop");
     fs::create_dir(&shop).unwrap();
     let own = mac.folder.path().join("nothing");
-    let folder = CodebaseFolder::choose(&shop, "/nowhere".as_ref(), &[&own]).unwrap();
+    let folder = FolderOnMac::choose(&shop, "/nowhere".as_ref(), &[&own]).unwrap();
     let linked = (mac.records).link_codebase(mac.workspace, mac.project, Id::new(), folder.clone());
     linked.await.unwrap();
     let other = Id::new();

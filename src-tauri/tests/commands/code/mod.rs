@@ -3,3 +3,4 @@
 pub mod codebase;
 mod git;
 mod github;
+mod linked_folder;

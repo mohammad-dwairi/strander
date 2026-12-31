@@ -136,6 +136,8 @@ impl From<RecordError> for CommandError {
             RecordError::CodebaseTooWide => "codebase.too-wide",
             RecordError::NoCodebase => "codebase.no-folder",
             RecordError::TooManyCodebases => "codebase.too-many",
+            RecordError::LinkedFolderNotFound => "linked-folder.not-found",
+            RecordError::TooManyLinkedFolders => "linked-folder.too-many",
             RecordError::ReviewChanged => "review.changed",
             RecordError::ReviewCommentNotFound => "review.comment-not-found",
             RecordError::ReviewCommentChanged => "review.comment-changed",
@@ -198,6 +200,8 @@ impl From<CodeError> for CommandError {
             CodeError::NotAllowed => "code.not-allowed",
             CodeError::Exists => "code.exists",
             CodeError::BadName => "code.bad-name",
+            CodeError::InItself => "code.in-itself",
+            CodeError::HasGit => "code.has-git",
             CodeError::Changed => "code.changed",
             CodeError::System(_) => return Self::internal(error),
         };

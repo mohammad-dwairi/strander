@@ -20,9 +20,10 @@ export interface NewMenuProps {
   readonly onOpenChange: (isOpen: boolean) => void
   /** Asks for a pinned note on the home page of what is open. */
   readonly onPinNote: () => void
-  /** Asks for a tracker, and for a folder of code. Only a project has these. */
+  /** Asks for a tracker, for a folder of code and for any other folder. Only a project has these. */
   readonly onTrack: () => void
   readonly onLinkCode: () => void
+  readonly onLinkFolder: () => void
   /** Asks for a reminder. */
   readonly onRemind: () => void
 }
@@ -36,6 +37,7 @@ export const NewMenu: FC<NewMenuProps> = ({
   onPinNote,
   onTrack,
   onLinkCode,
+  onLinkFolder,
   onRemind,
   ...place
 }) => {
@@ -45,15 +47,26 @@ export const NewMenu: FC<NewMenuProps> = ({
       <MenuItem icon={<Icon name="bell" />} name="Reminder" about="Comes on the day you choose" onAction={onRemind} />
     </>
   )
-  const ofProject = projectName !== undefined && (
+  const tracker = projectName !== undefined && (
+    <MenuItem icon={<TrackerIcon />} name="Tracker" about="Tickets on a board" onAction={onTrack} />
+  )
+  const ofMac = projectName !== undefined && (
     <>
-      <MenuItem icon={<TrackerIcon />} name="Tracker" about="Tickets on a board" onAction={onTrack} />
-      <MenuItem
-        icon={<Icon name="code" />}
-        name="Codebase…"
-        about="A folder of code on this Mac"
-        onAction={onLinkCode}
-      />
+      <MenuLine />
+      <MenuSection title="Linked from this Mac">
+        <MenuItem
+          icon={<Icon name="code" />}
+          name="Codebase…"
+          about="What you build, with its Git"
+          onAction={onLinkCode}
+        />
+        <MenuItem
+          icon={<Icon name="mac" />}
+          name="Linked folder…"
+          about="Your normal folders, in Strander"
+          onAction={onLinkFolder}
+        />
+      </MenuSection>
     </>
   )
   const note = (
@@ -82,9 +95,10 @@ export const NewMenu: FC<NewMenuProps> = ({
       ) : (
         <>
           <MenuSection title={`In ${projectName ?? workspace.name}`}>
-            {newItems(place, true, ofProject)}
+            {newItems(place, true, tracker)}
             {note}
           </MenuSection>
+          {ofMac}
           <MenuLine />
           <MenuSection title="In Home, only for you">{ofPersonal}</MenuSection>
         </>

@@ -15,13 +15,14 @@ interface MenuOfCodeProps {
   readonly path: string
   /** Where the person asked for it, and on what. */
   readonly menu: CodeMenu
-  /** Nothing until it is read. */
+  /** Nothing until it is read, or for a file of a linked folder, which has no links yet. */
   readonly codebase?: Codebase
   /** The last commit, and the file as that has it. */
   readonly head?: string | null
   readonly before?: string | null
   readonly hasApps: boolean
-  readonly onShowDiff: () => void
+  /** Nothing for a file that no Git keeps, of which no change is marked. */
+  readonly onShowDiff?: () => void
   readonly onOpenIn: (app: string) => void
   readonly onClose: () => void
 }

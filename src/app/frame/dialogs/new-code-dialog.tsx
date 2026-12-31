@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 
 import { afterFocusReturns } from '@components/controls'
 import { NewCode } from '@features/code'
-import { foldersTo } from '@records/codebase'
+import { codebaseName, foldersTo } from '@records/codebase'
 import { useFrameModel } from '../model'
 
 /** Asks for the name of a new file or folder in the codebase that is open, and goes there. */
@@ -19,7 +19,7 @@ export const NewCodeDialog: FC = () => {
     <NewCode
       {...newCode}
       place={place}
-      codebase={codebase}
+      of={codebaseName(codebase)}
       onCreated={(path) => {
         flushSync(() => setNewCode(undefined))
         if (newCode.isFolder) {

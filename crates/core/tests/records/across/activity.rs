@@ -3,8 +3,8 @@
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
-    Activity, AppName, CodebaseFolder, Colour, FoundKind, ItemDetails, PinPage, RecordError,
-    Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
+    Activity, AppName, Colour, FolderOnMac, FoundKind, ItemDetails, PinPage, RecordError, Records,
+    ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
 };
 
 use crate::support::id;
@@ -379,7 +379,7 @@ async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() 
     let code = folder.path().join("shop");
     std::fs::create_dir(&code).unwrap();
     let own = folder.path().join("nothing");
-    let code = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
+    let code = FolderOnMac::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
     let codebase = id(0xf1);
     (person
         .link_codebase(id(WORKSPACE), id(PROJECT), codebase, code)

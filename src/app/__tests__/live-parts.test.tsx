@@ -227,6 +227,8 @@ beforeEach(() => {
         return gitState
       case 'read_commit_file':
         return { before: null, after: inCommit }
+      case 'list_linked_folders':
+        return []
       case 'list_codebases':
         return linked
       case 'read_item':

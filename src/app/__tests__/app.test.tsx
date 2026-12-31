@@ -671,11 +671,11 @@ describe('the workspaces', () => {
       'Document',
       'Canvas',
       'Tracker',
-      'Codebase…',
       'Page from HTML file…',
       'Folder',
       'Pinned note'
     ])
+    expect(group('Linked from this Mac')).toEqual(['Codebase…', 'Linked folder…'])
     expect(group('In Home, only for you')).toEqual(['Scratch', 'Reminder'])
     await expectAccessible()
     await user.click(screen.getByRole('menuitem', { name: /^Scratch/ }))
@@ -1281,10 +1281,11 @@ describe('the projects that are open', () => {
       'Document',
       'Canvas',
       'Tracker',
-      'Codebase…',
       'Page from HTML file…',
       'Folder',
       'Pinned note',
+      'Codebase…',
+      'Linked folder…',
       'Scratch',
       'Reminder'
     ])

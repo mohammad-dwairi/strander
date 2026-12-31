@@ -1,0 +1,417 @@
+import { mockIPC } from '@tauri-apps/api/mocks'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { App } from '@app/start/app'
+import type { ChosenFolder } from '@ipc/types/chosen-folder'
+import type { CodeEntry } from '@ipc/types/code-entry'
+import type { CodeEntryName } from '@ipc/types/code-entry-name'
+import type { CodeEntryPlace } from '@ipc/types/code-entry-place'
+import type { CodeFileRead } from '@ipc/types/code-file-read'
+import type { CodeFolders } from '@ipc/types/code-folders'
+import type { LinkedEntryTo } from '@ipc/types/linked-entry-to'
+import type { LinkedFolder } from '@ipc/types/linked-folder'
+import type { LinkedFolderOfProject } from '@ipc/types/linked-folder-of-project'
+import type { NewCodeEntry } from '@ipc/types/new-code-entry'
+
+const dates = { createdAt: '2026-12-01T08:00:00Z', updatedAt: '2026-12-01T08:00:00Z' }
+
+const id = (last: string) => `0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8${last}`
+
+const workspace = { id: id('ea1'), revision: 1, name: 'Personal', initials: null, isPersonal: true, ...dates }
+
+const project = {
+  id: id('e01'),
+  workspaceId: workspace.id,
+  revision: 1,
+  colour: 'teal',
+  details: { name: 'Checkout speed', description: '' },
+  ...dates
+}
+
+const RESEARCH = id('f01')
+
+const INVOICES = id('f02')
+
+const folderAt = (id: string, folder: string): LinkedFolder => ({ id, folder, createdAt: dates.createdAt })
+
+/** What is linked, the folder that the person chooses next and whether it has Git, and the codebases. */
+let linked: LinkedFolder[]
+
+let chosen: { readonly folder: string; readonly hasGit?: boolean } | null
+
+let codebases: unknown[]
+
+/** The files by the ids of their linked folders and their ways. */
+let files: Record<string, string>
+
+/** The names of the commands that asked Git for something. */
+let gitAsked: string[]
+
+const isAt = (one: string, path: string) => one === path || one.startsWith(`${path}/`)
+
+const entriesOf = (folder: string): CodeEntry[] => {
+  const names = Object.keys(files)
+    .filter((path) => path.startsWith(`${folder}/`))
+    .map((path) => path.slice(folder.length + 1).split('/'))
+  return [...new Set(names.map(([name]) => name))].filter(Boolean).map((name) => ({
+    name,
+    isFolder: names.some((steps) => steps[0] === name && steps.length > 1),
+    isPackage: false
+  }))
+}
+
+const refuse = (code: string) => {
+  throw { kind: 'user', code, message: '' }
+}
+
+const wayOf = (codebase: { readonly id: string }, path: string) => (path ? `${codebase.id}/${path}` : codebase.id)
+
+/** Puts what is at a way at another one too, and takes it from the first when it moves. */
+const put = (from: string, to: string, isMoved: boolean) => {
+  if (Object.keys(files).some((one) => isAt(one, to))) {
+    refuse('code.exists')
+  }
+  for (const [one, text] of Object.entries(files).filter(([one]) => isAt(one, from))) {
+    if (isMoved) {
+      delete files[one]
+    }
+    files[to + one.slice(from.length)] = text
+  }
+  return null
+}
+
+const linkedAs = (id: string) => {
+  const folder = folderAt(id, chosen!.folder)
+  linked = [...linked, folder]
+  return folder
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  linked = [folderAt(RESEARCH, '/Users/someone/Documents/Research'), folderAt(INVOICES, '/Users/someone/Invoices')]
+  chosen = { folder: '/Users/someone/Travel' }
+  codebases = []
+  files = {
+    [`${RESEARCH}/Contracts/bank.txt`]: 'A contract\n',
+    [`${RESEARCH}/notes.txt`]: 'Ask the bank\n',
+    [`${INVOICES}/2026/december.txt`]: '12\n'
+  }
+  gitAsked = []
+  mockIPC((command, payload) => {
+    const { args } = payload as { args: unknown }
+    switch (command) {
+      case 'list_workspaces':
+        return [workspace]
+      case 'list_projects':
+        return [project]
+      case 'read_last_saved':
+        return { at: null }
+      case 'list_folders':
+      case 'list_items':
+      case 'list_recent_items':
+      case 'list_pinned_notes':
+      case 'list_pins':
+      case 'list_reminders':
+      case 'list_apps':
+        return []
+      case 'read_git_state':
+      case 'read_committed_file':
+        gitAsked.push(command)
+        return null
+      case 'list_codebases':
+        return codebases
+      case 'list_linked_folders':
+        return linked
+      case 'link_folder': {
+        if (!chosen) {
+          return null
+        }
+        return (
+          chosen.hasGit
+            ? { is: 'has-git', name: 'shop' }
+            : { is: 'linked', folder: linkedAs((args as LinkedFolderOfProject).id) }
+        ) satisfies ChosenFolder
+      }
+      case 'link_chosen_folder':
+        return linkedAs((args as LinkedFolderOfProject).id)
+      case 'link_chosen_codebase': {
+        const codebase = {
+          ...folderAt((args as LinkedFolderOfProject).id, chosen!.folder),
+          readsWorktrees: false,
+          pullRequestsOf: null
+        }
+        codebases = [codebase]
+        return codebase
+      }
+      case 'unlink_folder':
+        linked = linked.filter((one) => one.id !== (args as LinkedFolderOfProject).id)
+        return null
+      case 'list_code_folders': {
+        const { codebase, folders } = args as CodeFolders
+        return ['', ...folders]
+          .filter((path, at, all) => all.indexOf(path) === at)
+          .map((path) => ({
+            path,
+            entries: entriesOf(wayOf(codebase, path)),
+            isCut: false
+          }))
+      }
+      case 'create_code_entry': {
+        const { codebase, path, isFolder } = args as NewCodeEntry
+        files[wayOf(codebase, path) + (isFolder ? '/' : '')] = ''
+        return null
+      }
+      case 'rename_code_entry': {
+        const { codebase, path, name } = args as CodeEntryName
+        const from = wayOf(codebase, path)
+        return put(from, from.slice(0, from.lastIndexOf('/') + 1) + name, true)
+      }
+      case 'delete_code_entry': {
+        const { codebase, path } = args as CodeEntryPlace
+        files = Object.fromEntries(Object.entries(files).filter(([one]) => !isAt(one, wayOf(codebase, path))))
+        return null
+      }
+      case 'move_linked_entry':
+      case 'copy_linked_entry': {
+        const { from, path, to, into } = args as LinkedEntryTo
+        const name = path.slice(path.lastIndexOf('/') + 1)
+        const isMoved = command === 'move_linked_entry'
+        const next = (into && `${into}/`) + (isMoved || from.id !== to.id ? name : name.replace('.txt', ' copy.txt'))
+        put(wayOf(from, path), wayOf(to, next), isMoved)
+        return next
+      }
+      case 'read_code_file': {
+        const { codebase, path, known } = args as CodeFileRead
+        const text = files[wayOf(codebase, path)]
+        if (text === undefined) {
+          refuse('code.not-found')
+        }
+        return text === known ? null : { text, stamp: text, canWrite: true }
+      }
+      default:
+        return undefined
+    }
+  })
+})
+
+const user = userEvent.setup()
+
+const panel = () => within(screen.getByRole('region', { name: 'Linked folders' }))
+
+const row = (name: string) => panel().findByRole('row', { name })
+
+const tabs = () => within(screen.getByRole('navigation', { name: 'Tabs' }))
+
+/** Where the file on screen is, as the page says it. */
+const path = () => screen.getByRole('group', { name: 'Path of the file' }).textContent
+
+const openProject = async () => {
+  render(<App />)
+  await user.click(await screen.findByRole('option', { name: /Checkout/ }))
+}
+
+/** Opens the project and its linked folders. */
+const open = async () => {
+  await openProject()
+  await user.click(await screen.findByRole('button', { name: 'Linked folders' }))
+}
+
+const choose = async (name: string, item: string | RegExp) => {
+  await user.pointer({ keys: '[MouseRight]', target: await row(name) })
+  await user.click(await screen.findByRole('menuitem', { name: item }))
+}
+
+const confirm = async (dialog: RegExp, button: string) => {
+  const asked = await screen.findByRole('dialog', { name: dialog })
+  await user.click(within(asked).getByRole('button', { name: button }))
+}
+
+const openFile = async (name: string) => {
+  await user.click(await row(name))
+  return screen.findByRole('article', { name })
+}
+
+describe('linked folders', () => {
+  it('should have all of them in one tree, and no Git in it', async () => {
+    await open()
+
+    expect((await row('Research')).getAttribute('aria-level')).toBe('1')
+    expect((await row('Invoices')).getAttribute('aria-level')).toBe('1')
+    expect((await row('notes.txt')).getAttribute('aria-level')).toBe('2')
+
+    await openFile('notes.txt')
+    expect(await screen.findByRole('textbox', { name: 'notes.txt' })).toBeTruthy()
+    // There are two linked folders, so the tab says which it is of.
+    expect(tabs().getByRole('button', { name: 'notes.txt · Research' })).toBeTruthy()
+    expect(path()).toBe('Research›notes.txt')
+    expect(gitAsked).toEqual([])
+  })
+
+  it('should link the folder that the person chooses, from the menu of what is new', async () => {
+    linked = []
+    await openProject()
+    await user.click(await screen.findByRole('button', { name: 'New' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Linked folder…' }))
+    await confirm(/Link a folder/, 'Choose folder')
+
+    expect(await row('Travel')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    ['Link as a codebase', 'Code'],
+    ['Link as a folder', 'Linked folders']
+  ])('should ask about a folder with Git, and %s', async (button, region) => {
+    linked = []
+    chosen = { folder: '/Users/someone/shop', hasGit: true }
+    await open()
+    await panel().findByText('No folder linked')
+    await user.click(panel().getAllByRole('button', { name: 'Link a folder' })[0])
+    await confirm(/Link a folder/, 'Choose folder')
+    await confirm(/Link “shop” as a codebase instead\?/, button)
+
+    expect(await within(await screen.findByRole('region', { name: region })).findByText('shop')).toBeTruthy()
+    expect([linked.length, codebases.length]).toEqual(region === 'Code' ? [0, 1] : [1, 0])
+  })
+
+  it('should say that nothing is linked, without an entry for anyone who leaves', async () => {
+    linked = []
+    chosen = null
+    await open()
+    expect(await panel().findByText('No folder linked')).toBeTruthy()
+    await user.click(panel().getAllByRole('button', { name: 'Link a folder' })[0])
+    await confirm(/Link a folder/, 'Choose folder')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(linked).toEqual([])
+  })
+
+  it('should unlink one and close its files, which stay on the disk', async () => {
+    await open()
+    await openFile('notes.txt')
+    await choose('Research', 'Unlink “Research”…')
+    await confirm(/Unlink “Research”\?/, 'Unlink folder')
+
+    await waitFor(() => expect(panel().queryByRole('row', { name: 'Research' })).toBeNull())
+    expect(tabs().queryByRole('button', { name: /^notes\.txt/ })).toBeNull()
+    expect(files[`${RESEARCH}/notes.txt`]).toBe('Ask the bank\n')
+  })
+
+  it('should create a file in the folder of the row, and open it', async () => {
+    await open()
+    await choose('Contracts', 'New file…')
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'lease.txt')
+    await user.click(screen.getByRole('button', { name: 'Create file' }))
+
+    expect((await row('lease.txt')).getAttribute('aria-level')).toBe('3')
+    expect(await screen.findByRole('article', { name: 'lease.txt' })).toBeTruthy()
+    expect(files).toHaveProperty([`${RESEARCH}/Contracts/lease.txt`])
+  })
+
+  it('should move a file to another linked folder, and go along with its tab', async () => {
+    await open()
+    await openFile('notes.txt')
+    await choose('notes.txt', 'Move to…')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Move “notes.txt” to' }))
+    // It is there already.
+    await user.click(await dialog.findByRole('row', { name: 'Research' }))
+    await user.click(dialog.getByRole('button', { name: 'Move' }))
+    expect(dialog.getByRole('alert').textContent).toBe('Choose the folder first.')
+    await user.click(await dialog.findByRole('row', { name: '2026' }))
+    await user.click(dialog.getByRole('button', { name: 'Move' }))
+
+    await waitFor(() => expect(files).toHaveProperty([`${INVOICES}/2026/notes.txt`]))
+    expect(files).not.toHaveProperty([`${RESEARCH}/notes.txt`])
+    await waitFor(() => expect(path()).toBe('Invoices›2026›notes.txt'))
+    expect((await row('notes.txt')).getAttribute('aria-level')).toBe('3')
+  })
+
+  it('should drag a file into another linked folder, also with the keys', async () => {
+    await open()
+    ;(await row('notes.txt')).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Drag notes.txt')
+    await user.keyboard('{Enter}')
+    const target = () => document.activeElement?.getAttribute('aria-label')
+    await waitFor(() => expect(target()).toMatch(/^Drop on/))
+    const seen = [target()]
+    for (let press = 0; press < 9 && target() !== 'Drop on Invoices'; press++) {
+      await user.keyboard('{ArrowDown}')
+      seen.push(target())
+    }
+    // It is in the first of the two already, and a file takes nothing.
+    expect(seen).not.toContain('Drop on Research')
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(files).toHaveProperty([`${INVOICES}/notes.txt`]))
+    expect(files).not.toHaveProperty([`${RESEARCH}/notes.txt`])
+  })
+
+  it('should say why a file did not move', async () => {
+    files[`${INVOICES}/notes.txt`] = 'Another one'
+    await open()
+    await waitFor(() => expect(panel().getAllByRole('row', { name: 'notes.txt' })).toHaveLength(2))
+    await user.pointer({ keys: '[MouseRight]', target: panel().getAllByRole('row', { name: 'notes.txt' })[0] })
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to…' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Move “notes.txt” to' }))
+    await user.click(await dialog.findByRole('row', { name: 'Invoices' }))
+    await user.click(dialog.getByRole('button', { name: 'Move' }))
+
+    expect((await panel().findByRole('alert')).textContent).toContain(
+      'There is a “notes.txt” in that folder already, so this one was not moved.'
+    )
+    await user.click(panel().getByRole('button', { name: 'Dismiss' }))
+    expect(panel().queryByRole('alert')).toBeNull()
+  })
+
+  it('should copy and paste by keys and by the menu', async () => {
+    await open()
+    await openFile('notes.txt')
+    ;(await row('notes.txt')).focus()
+    await user.keyboard('{Meta>}cv{/Meta}')
+    expect(await row('notes copy.txt')).toBeTruthy()
+
+    await choose('Invoices', 'Paste')
+    await waitFor(() => expect(files).toHaveProperty([`${INVOICES}/notes.txt`]))
+    expect(files).toHaveProperty([`${RESEARCH}/notes.txt`])
+  })
+
+  it('should rename a folder with the files that are open in it, and move it to the Trash', async () => {
+    await open()
+    await user.click(await row('Contracts'))
+    await openFile('bank.txt')
+    await choose('Contracts', 'Rename…')
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await user.clear(name)
+    await user.type(name, 'Signed')
+    await user.click(screen.getByRole('button', { name: 'Rename folder' }))
+    await waitFor(() => expect(path()).toBe('Research›Signed›bank.txt'))
+
+    await choose('Signed', 'Delete…')
+    await confirm(/Move “Signed” to the Trash\?/, 'Move to Trash')
+    await waitFor(() => expect(panel().queryByRole('row', { name: 'Signed' })).toBeNull())
+    expect(screen.queryByRole('article', { name: 'bank.txt' })).toBeNull()
+  })
+
+  it('should offer neither to rename nor to delete a linked folder itself', async () => {
+    await open()
+    await user.pointer({ keys: '[MouseRight]', target: await row('Research') })
+    const names = (await screen.findAllByRole('menuitem')).map((item) => item.textContent)
+
+    expect(names).toEqual(['New file…', 'New folder…', 'Paste⌘V', 'Unlink “Research”…'])
+    await user.keyboard('{Escape}')
+    ;(await row('Research')).focus()
+    await user.keyboard('{Meta>}{Backspace}{/Meta}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('should have no problem of accessibility', async () => {
+    await open()
+    await row('notes.txt')
+    const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+    expect(violations).toEqual([])
+  })
+})

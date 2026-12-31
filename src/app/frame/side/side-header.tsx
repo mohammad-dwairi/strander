@@ -46,6 +46,7 @@ export const SideHeader: FC<PageSideProps> = ({ side }) => {
       />
       <span className={styles.actions} onMouseDownCapture={dropRepeatedClick} onClickCapture={dropRepeatedClick}>
         <FileActions side={side} />
+        {shown.linked.actions}
         <OpenItemActions side={side} />
       </span>
     </header>

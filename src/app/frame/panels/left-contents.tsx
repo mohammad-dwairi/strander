@@ -42,6 +42,7 @@ export const LeftContents: FC = () => {
       onPinNote={() => asks.setDialog('new-pinned-note')}
       onTrack={onScreen.trackers.newTracker}
       onLinkCode={() => asks.setDialog('link-codebase')}
+      onLinkFolder={onScreen.folders.link}
       onRemind={() => asks.setDialog('new-reminder')}
     />
   )

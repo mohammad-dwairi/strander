@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-link-chosen-folder"
+description = "Enables the link_chosen_folder command without any pre-configured scope."
+commands.allow = ["link_chosen_folder"]
+
+[[permission]]
+identifier = "deny-link-chosen-folder"
+description = "Denies the link_chosen_folder command without any pre-configured scope."
+commands.deny = ["link_chosen_folder"]

@@ -11,7 +11,7 @@ use std::time::Duration;
 use strander_agents::{Agents, AgentsState, Helper, OpenNow};
 use strander_core::code::github::GitHub;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{AppName, CodebaseFolder, Colour, ProjectDetails, Records};
+use strander_core::records::{AppName, Colour, FolderOnMac, ProjectDetails, Records};
 use strander_mcp::Server;
 use tempfile::TempDir;
 
@@ -144,7 +144,7 @@ pub(crate) async fn link_code(mac: &Mac, project: Id, folder: &Path) {
 pub(crate) async fn link_code_in(mac: &Mac, workspace: Id, project: Id, folder: &Path) {
     fs::create_dir_all(folder).unwrap();
     let own = mac.folder.path().join("nothing");
-    let folder = CodebaseFolder::choose(folder, "/nowhere".as_ref(), &[&own]).unwrap();
+    let folder = FolderOnMac::choose(folder, "/nowhere".as_ref(), &[&own]).unwrap();
     let linked = (mac.records).link_codebase(workspace, project, Id::new(), folder);
     linked.await.unwrap();
 }

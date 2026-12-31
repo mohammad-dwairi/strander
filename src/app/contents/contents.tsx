@@ -45,9 +45,10 @@ export interface ContentsProps extends ContentsActions {
   readonly onNewOpen: (isOpen: boolean) => void
   /** Asks for a pinned note on the home page of what is open. */
   readonly onPinNote: () => void
-  /** Asks for a tracker, and for a folder of code. */
+  /** Asks for a tracker, for a folder of code and for any other folder. */
   readonly onTrack: () => void
   readonly onLinkCode: () => void
+  readonly onLinkFolder: () => void
   /** Asks for a reminder. */
   readonly onRemind: () => void
 }
@@ -77,6 +78,7 @@ export const Contents: FC<ContentsProps> = ({
   onPinNote,
   onTrack,
   onLinkCode,
+  onLinkFolder,
   onRemind,
   ...on
 }) => {
@@ -124,6 +126,7 @@ export const Contents: FC<ContentsProps> = ({
           onPinNote={onPinNote}
           onTrack={onTrack}
           onLinkCode={onLinkCode}
+          onLinkFolder={onLinkFolder}
           onRemind={onRemind}
         />
         <IconButton

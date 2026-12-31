@@ -4,19 +4,19 @@ import { Dialog } from '@components/controls'
 import { nameOf, useDeleteCode } from '@records/codebase'
 import { errorWords } from '@records/words'
 import styles from './code-dialogs.module.css'
-import type { CodeTarget, CodeTargetProps } from './code-target'
+import type { CodeTargetProps, PlacedTarget } from './code-target'
 import { MOST } from './problem-of'
 
-export interface DeleteCodeProps extends CodeTargetProps {
-  readonly targets: readonly CodeTarget[]
-  /** Called with the ways of what went to the Trash, also when others did not. */
-  readonly onDeleted: (paths: readonly string[]) => void
+export interface DeleteCodeProps extends Omit<CodeTargetProps, 'place'> {
+  readonly targets: readonly PlacedTarget[]
+  /** Called with what went to the Trash, also when others did not. */
+  readonly onDeleted: (gone: readonly PlacedTarget[]) => void
 }
 
 /** Asks before files and folders go to the Trash. */
-export const DeleteCode: FC<DeleteCodeProps> = ({ place, files, targets, onDeleted, onClose }) => {
+export const DeleteCode: FC<DeleteCodeProps> = ({ files, targets, onDeleted, onClose }) => {
   const [left, setLeft] = useState(targets)
-  const remove = useDeleteCode(files)
+  const remove = useDeleteCode<PlacedTarget>(files)
   const error = remove.error ?? remove.data?.error
   const [first] = left
   const isOne = left.length === 1
@@ -30,26 +30,23 @@ export const DeleteCode: FC<DeleteCodeProps> = ({ place, files, targets, onDelet
       isPending={remove.isPending}
       problem={error ? errorWords(error) : undefined}
       onSubmit={() =>
-        remove.mutate(
-          { codebase: place, paths: left.map(({ path }) => path) },
-          {
-            onSuccess: ({ gone, error }) => {
-              setLeft(left.filter(({ path }) => !gone.includes(path)))
-              if (gone.length > 0) {
-                onDeleted(gone)
-              }
-              if (!error) {
-                onClose()
-              }
+        remove.mutate(left, {
+          onSuccess: ({ gone, error }) => {
+            setLeft(left.filter((target) => !gone.includes(target)))
+            if (gone.length > 0) {
+              onDeleted(gone)
+            }
+            if (!error) {
+              onClose()
             }
           }
-        )
+        })
       }
       onClose={onClose}
     >
       <ul className={styles.named}>
-        {left.slice(0, MOST).map(({ path, isFolder }) => (
-          <li key={path}>{isFolder ? `${path}/` : path}</li>
+        {left.slice(0, MOST).map(({ codebase, path, isFolder }) => (
+          <li key={`${codebase.id}/${path}`}>{isFolder ? `${path}/` : path}</li>
         ))}
         {left.length > MOST && <li>and {left.length - MOST} more</li>}
       </ul>

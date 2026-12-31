@@ -225,7 +225,8 @@ export const usePlaces = (workspaceId: string, all: KeptPlaces, first?: Arrival)
     /** Gives tabs of what is on screen other ids, because what they show has another name. */
     renameItems: (nameOf: (id: string) => string) => {
       change(projectId, (place) => renamed(place, nameOf))
-      setShut({ ...shut, [projectId ?? WORKSPACE]: shutHere.map(nameOf) })
+      const at = projectId ?? WORKSPACE
+      setShut((shut) => ({ ...shut, [at]: (shut[at] ?? []).map(nameOf) }))
       setHistory(({ stops, at }) => ({
         stops: stops.map((stop) => (stop.itemId ? { ...stop, itemId: nameOf(stop.itemId) } : stop)),
         at

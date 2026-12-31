@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::fs;
 use std::process::Command;
 use strander_core::foundation::values::Id;
-use strander_core::records::CodebaseFolder;
+use strander_core::records::FolderOnMac;
 
 use super::support::*;
 
@@ -31,7 +31,7 @@ async fn with_pull_request(mac: &Mac, is_allowed: bool) -> Id {
     }
     let id = Id::new();
     let own = folder.join("nothing");
-    let place = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
+    let place = FolderOnMac::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
     let linked = mac
         .records
         .link_codebase(mac.workspace, mac.project, id, place);

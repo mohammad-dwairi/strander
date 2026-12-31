@@ -27,7 +27,13 @@ export const ShownActions: FC<ShownActionsProps> = ({ tab: { isDocument, path },
     {path && (
       <>
         <MenuItem icon={<Icon name="copy" />} name="Copy path" onAction={() => copyWords(path.full)} />
-        <MenuItem icon={<Icon name="copy" />} name="Copy path in the codebase" onAction={() => copyWords(path.short)} />
+        {path.short !== undefined && (
+          <MenuItem
+            icon={<Icon name="copy" />}
+            name="Copy path in the codebase"
+            onAction={() => copyWords(path.short!)}
+          />
+        )}
         <MenuLine />
       </>
     )}

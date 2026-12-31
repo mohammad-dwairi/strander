@@ -127,6 +127,7 @@ export const groups = [
     name: 'Panels',
     actions: {
       showContents: { name: 'Contents', in: everywhere, keys: ['⌘1'] },
+      showLinkedFolders: { name: 'Linked folders', in: everywhere, keys: [] },
       showTrackers: { name: 'Trackers', in: everywhere, keys: [] },
       showCode: { name: 'Code', in: everywhere, keys: [] },
       showCommit: { name: 'Commit', in: everywhere, keys: ['⌘0'] },

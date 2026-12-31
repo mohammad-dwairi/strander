@@ -1,5 +1,5 @@
 import type { Listed } from '@app/contents'
-import { useAgentSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
+import { useAgentSpace, useLinkedFolderSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
 import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
 import { projectKinds } from '@records/item'
@@ -13,6 +13,8 @@ export interface OnScreenOptions {
   readonly onOpen: (id: string) => void
   readonly onOpenElsewhere: (id?: string, projectId?: string) => void
   readonly onClose: (ids: readonly string[]) => void
+  /** Closes the tabs of what went to the Trash, so that no step leads to them either. */
+  readonly onGone: (isGone: (id?: string) => boolean) => void
 }
 
 /** What AI apps are told is on screen. */
@@ -40,7 +42,7 @@ const blockedBy = ({ items, ofPersonal, projects }: FrameState['records']): read
 export type OnScreen = ReturnType<typeof useOnScreen>
 
 /** What the page shows by now, on each of its sides, and what the parts of the window have to say of it. */
-export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClose }: OnScreenOptions) => {
+export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClose, onGone }: OnScreenOptions) => {
   const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals, asks } = state
   const { projects, project, itemList } = records
   const { codebases, codebase, git } = code
@@ -75,9 +77,26 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     onTerminal: () => terminals.show(),
     linkedTo: trackers.linkedToPull
   })
+  const folders = useLinkedFolderSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    files: codeFiles,
+    tabs: places.tabs,
+    openId: places.itemId,
+    onOpen,
+    onClose,
+    onGone,
+    onMoved: places.renameItems,
+    onShow: () => panels.showLeft('linked folders'),
+    onCodebase: (id) => {
+      code.open(id)
+      panels.showLeft('code')
+    },
+    onOpenIn: (id, app) => tasks.inApp.mutate({ id, app })
+  })
   // A step leads to nothing that is gone.
-  places.forget((stop) => isGone(stop, records, code, trackers))
-  const sides = sidesOf({ places, records, code, trackers, pulls })
+  places.forget((stop) => isGone(stop, records, code, { trackers, folders }))
+  const sides = sidesOf({ places, records, code, trackers, pulls, folders })
   const { used, isOwnHome, detailed } = sides
   const atRight = panels.atRight(isOwnHome)
   const lines = useChosenLines(codeFiles, used.file && places.itemId)
@@ -101,12 +120,13 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
   return {
     trackers,
     pulls,
+    folders,
     agents,
     sides,
     /** The id of the tab on screen, once it is known what it shows. */
     openId: used.isKnown || agents.viewOf(places.itemId).isOpen ? places.itemId : undefined,
     /** The tab with that id, as far as it is known by now. */
-    tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, agents }),
+    tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, folders, agents }),
     areDetailsShown: detailed !== undefined && atRight === 'details',
     /** What nobody can create now. */
     blocked: blockedBy(records)

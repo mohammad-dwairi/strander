@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent } from 'react'
 
 import { codeTabAt, codeTabId } from '@records/codebase'
 import { isUnsaved } from '@records/item'
+import { fileIdOf, folderTabAt } from '@records/linked-folder'
 import { isTicketUnsaved, trackerTabAt } from '@records/tracker'
 import type { FrameState } from '../state'
 import type { FrameModel } from './frame-model'
@@ -9,7 +10,9 @@ import type { FrameModel } from './frame-model'
 /** Whether something is typed in a tab that is not saved, or could not be. */
 const isHeld = ({ writings, codeFiles, ticketWritings }: FrameState, id: string) => {
   const tab = codeTabAt(id)
-  const file = tab && codeFiles.all().get(codeTabId(tab))
+  const linked = folderTabAt(id)
+  const fileId = linked ? fileIdOf(linked) : tab && codeTabId(tab)
+  const file = fileId && codeFiles.all().get(fileId)
   if (file) {
     return file.isUnsaved || file.isSaving || file.error !== undefined
   }

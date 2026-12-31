@@ -1,4 +1,4 @@
-use super::{Codebase, CodebaseFolder};
+use super::{Codebase, FolderOnMac};
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
 use crate::records::Records;
@@ -45,7 +45,7 @@ impl Records {
         workspace: Id,
         project: Id,
         id: Id,
-        folder: CodebaseFolder,
+        folder: FolderOnMac,
     ) -> Result<Codebase, RecordError> {
         self.on_disk(move |store| store.link_codebase(workspace, project, id, folder))
             .await

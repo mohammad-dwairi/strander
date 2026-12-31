@@ -17,14 +17,18 @@ export interface Row {
 }
 
 /** The rows of the tree: every open folder that is read, in the folder that it is in. */
-export const rowsOf = (folders: readonly CodeFolder[], open: ReadonlySet<string>): readonly Row[] => {
+export const rowsOf = (
+  folders: readonly CodeFolder[],
+  open: ReadonlySet<string>,
+  titles?: ReadonlyMap<string, string>
+): readonly Row[] => {
   const byPath = new Map(folders.map((folder) => [folder.path, folder]))
   const within = (path: string): readonly Row[] =>
     byPath.get(path)?.entries.map(({ name, isFolder, isPackage }) => {
       const own = path ? `${path}/${name}` : name
       return {
         path: own,
-        title: isPackage ? name.replaceAll('/', '.') : name,
+        title: titles?.get(own) ?? (isPackage ? name.replaceAll('/', '.') : name),
         folders: isFolder ? foldersTo(`${own}/`).slice(path ? path.split('/').length : 0) : [],
         isFolder,
         rows: isFolder && open.has(own) ? within(own) : []

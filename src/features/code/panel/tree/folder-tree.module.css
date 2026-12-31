@@ -1,0 +1,9 @@
+.folders {
+  box-sizing: border-box;
+  height: 260px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+  outline: none;
+}

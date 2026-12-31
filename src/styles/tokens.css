@@ -45,13 +45,14 @@
   /* What a filled button gets darker with while it is pressed. */
   --shade: #000000;
 
-  /* The icon of each kind of item and of a tracker, and of code that a document shows. */
+  /* The icon of each kind of item and of a tracker, of code that a document shows, and of a linked folder. */
   --kind-document: #e0bb70;
   --kind-canvas: #bfa3f5;
   --kind-page: #f08ba4;
   --kind-scratch: #7cc2a3;
   --kind-tracker: #63c3cd;
   --kind-code: #e29a5b;
+  --kind-folder: #82bdf5;
 
   /* The strands beside a document. Nothing is read from them alone, so they are brighter than the icons. */
   --strand: #515a75;
@@ -284,6 +285,7 @@
   --kind-scratch: #2a7a57;
   --kind-tracker: #1c7580;
   --kind-code: #97500f;
+  --kind-folder: #1f659f;
 
   --strand: #b6bed3;
   --strand-kind-document: #eaae35;

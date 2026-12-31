@@ -160,6 +160,7 @@ const pairs: readonly Pair[] = [
   ['kind-scratch', 3, grounds],
   ['kind-tracker', 3, grounds],
   ['kind-code', 3, grounds],
+  ['kind-folder', 3, grounds],
   ...['blue', 'yellow', 'purple', 'green', 'orange', 'cyan'].map((name): Pair => [
     `graph-${name}`,
     3,

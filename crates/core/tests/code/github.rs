@@ -12,7 +12,7 @@ use strander_core::code::github::{
 };
 use strander_core::foundation::values::{CommitId, GitHubRepository, Id, Line, Way};
 use strander_core::records::{
-    Codebase, CodebaseFolder, Colour, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt,
+    Codebase, Colour, FolderOnMac, MOST_REVIEW_COMMENTS, RecordError, Records, ReviewAt,
     ReviewSpot, TicketSpot, TrackerAt, TrackerKey,
 };
 use tempfile::TempDir;
@@ -492,7 +492,7 @@ async fn records() -> (TempDir, Records) {
         .create_project(id(1), id(2), details, Colour::Blue)
         .await)
         .unwrap();
-    let place = CodebaseFolder::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
+    let place = FolderOnMac::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
     (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
     (folder, records)
 }
@@ -558,7 +558,7 @@ async fn should_keep_a_review_until_it_is_sent_and_nothing_of_it_after_that() {
     (records.unlink_codebase(id(1), id(2), id(3)).await).unwrap();
     let gone = records.read_review(review()).await;
     assert_eq!(gone, Err(RecordError::CodebaseNotFound));
-    let place = CodebaseFolder::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
+    let place = FolderOnMac::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();
     (records.link_codebase(id(1), id(2), id(3), place).await).unwrap();
     assert_eq!(records.read_review(elsewhere).await.unwrap().comments, []);
     drop(records);
@@ -858,7 +858,7 @@ impl Work {
         let (folder, records) = records().await;
         let code = folder.path().join("work");
         fs::create_dir(&code).unwrap();
-        let place = CodebaseFolder::choose(&code, "/nowhere".as_ref(), &[]).unwrap();
+        let place = FolderOnMac::choose(&code, "/nowhere".as_ref(), &[]).unwrap();
         (records.link_codebase(id(1), id(2), id(50), place).await).unwrap();
         let work = |args: &[&str]| git(&code, args);
         work(&["init", "-q", "-b", "main"]);

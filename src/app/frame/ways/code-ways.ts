@@ -21,7 +21,13 @@ export const codeWaysOf = (state: FrameState, { keepSpot }: Leaving, { openItem,
   /** Opens a tab for a file of the codebase that is open. */
   const openIn = (tabId: (place: CodePlace) => string, path: string) =>
     codebase && openHere(tabId({ codebaseId: codebase.id, path }))
+  /** Closes the tabs of what is not there any more, and goes along with what comes on screen by that. */
+  const closeGone = (isGone: (id?: string) => boolean) => {
+    keepSpot()
+    code.follow(places.closeGone(isGone))
+  }
   return {
+    closeGone,
     openFile: (path: string) => openIn(codeTabId, path),
     openChanges: (path: string) => openIn(changesTabId, path),
     openCommitFile: (commit: string, path: string) => openIn((place) => commitTabId(place, commit), path),
@@ -61,13 +67,10 @@ export const codeWaysOf = (state: FrameState, { keepSpot }: Leaving, { openItem,
     /** Closes what is open of files and folders that went to the Trash. */
     forgetCode: (codebaseId: string, gone: readonly string[]) => {
       const isGone = (path: string) => gone.some((entry) => isWithin(path, entry))
-      keepSpot()
-      code.follow(
-        places.closeGone((id) => {
-          const tab = ownFileAt(id, codebaseId)
-          return tab !== undefined && isGone(tab.path)
-        })
-      )
+      closeGone((id) => {
+        const tab = ownFileAt(id, codebaseId)
+        return tab !== undefined && isGone(tab.path)
+      })
       codeFiles.dropFiles(codebaseId, isGone)
       codeAsks.changeFolders(codebaseId, (open) => new Set([...open].filter((path) => !isGone(path))))
     }

@@ -3,7 +3,7 @@ use time::OffsetDateTime;
 use super::{item, project, tracker};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::code::{codebase, review};
+use crate::records::code::{codebase, linked_folder, review};
 use crate::records::content::item::item_at;
 use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
@@ -27,6 +27,25 @@ impl Store {
             ticket::link::remove_all_to_codebase(transaction, id)?;
             codebase::remove(transaction, id)?;
             operation.deleted(Record::Codebase, id, &codebase)
+        })
+    }
+
+    pub(super) fn unlink_folder(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<(), RecordError> {
+        self.write_place(workspace, Some(project), |transaction, at| {
+            let Some(linked) = linked_folder::find(transaction, project, id)? else {
+                return Ok(());
+            };
+            linked_folder::remove(transaction, id)?;
+            at.begin(transaction, OffsetDateTime::now_utc())?.deleted(
+                Record::LinkedFolder,
+                id,
+                &linked,
+            )
         })
     }
 
