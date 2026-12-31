@@ -9,8 +9,8 @@ use crate::records::database::changes::Record;
 use crate::records::database::columns::Moment;
 use crate::records::people::{CommentText, who_writes};
 use crate::records::tracker::board::TrackerAt;
-use crate::records::tracker::ticket::Ticket;
 use crate::records::tracker::ticket::store::{touch, whole};
+use crate::records::tracker::ticket::{Ticket, store};
 
 /// Every comment, with the app that wrote it.
 const COMMENTS: &str =
@@ -111,6 +111,7 @@ impl Store {
     }
 }
 
+/// The comment `id` of that ticket, when it is at `revision`.
 fn of(
     transaction: &Transaction<'_>,
     tracker: Id,
@@ -118,8 +119,9 @@ fn of(
     id: Id,
     revision: u32,
 ) -> Result<Comment, RecordError> {
-    let comment = (whole(transaction, tracker, ticket)?.comments.into_iter())
-        .find(|comment| comment.id == id)
+    store::find(transaction, tracker, ticket)?;
+    let (_, comment) = find(transaction, id)?
+        .filter(|(of, _)| *of == ticket)
         .ok_or(RecordError::CommentNotFound)?;
     if comment.revision == revision {
         Ok(comment)

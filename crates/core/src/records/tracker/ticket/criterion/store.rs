@@ -7,8 +7,8 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::Record;
 use crate::records::tracker::board::TrackerAt;
-use crate::records::tracker::ticket::Ticket;
 use crate::records::tracker::ticket::store::{touch, whole};
+use crate::records::tracker::ticket::{Ticket, store};
 
 impl Store {
     pub(super) fn add_criterion(
@@ -87,14 +87,17 @@ impl Store {
     }
 }
 
+/// The criterion `id` of that ticket.
 fn of(
     transaction: &Transaction<'_>,
     tracker: Id,
     ticket: Id,
     id: Id,
 ) -> Result<Criterion, RecordError> {
-    (whole(transaction, tracker, ticket)?.criteria.into_iter())
-        .find(|criterion| criterion.id == id)
+    store::find(transaction, tracker, ticket)?;
+    find(transaction, id)?
+        .filter(|(of, _)| *of == ticket)
+        .map(|(_, criterion)| criterion)
         .ok_or(RecordError::CriterionNotFound)
 }
 
