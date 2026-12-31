@@ -2,7 +2,7 @@ import { type FC, type KeyboardEvent, useRef, useState } from 'react'
 import { Autocomplete, Input, SearchField, useFilter } from 'react-aria-components'
 
 import { Banner, Dialog } from '@components/controls'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { type Movable, useMoveElsewhere, useWorkspacesToMoveTo } from '@records/folder'
 import { errorWords } from '@records/words'
 import { Consequences } from './consequences'
@@ -13,7 +13,7 @@ import { placesIn } from './places-in'
 export interface MoveToProps {
   readonly what: Movable
   /** The project, or the workspace itself, that it is in. */
-  readonly from: ItemsOfPlace
+  readonly from: OnePlace
   /** Moves it within that. */
   readonly onMove: (to: string | null) => void
   /** Saves what is typed in it, and says whether that is done. */

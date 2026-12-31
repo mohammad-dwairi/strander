@@ -1,9 +1,9 @@
-//! What each action takes. The words here are what an AI reads.
-//! What is around the items: projects, folders and their order, reminders, pinned notes, and what an app did before.
+//! The values that actions are given, checked.
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use strander_core::foundation::values::{Day, DayTime, Line, List, Text};
+use strander_core::foundation::values::{Day, DayTime, Line, Text};
+use strander_core::records::CommentText;
 
 use super::refusal::Refusal;
 
@@ -35,15 +35,11 @@ pub(crate) fn line<const MAX: usize>(field: &str, given: &str) -> Result<Line<MA
 }
 
 /// A text with the line ends that Strander has.
-pub(crate) fn text<const MAX: usize>(
-    field: &str,
-    given: Option<&str>,
-) -> Result<Text<MAX>, Refusal> {
-    let given = given.unwrap_or_default().replace("\r\n", "\n");
-    Refusal::of(field, Text::parse(&given))
+pub(crate) fn text<const MAX: usize>(field: &str, given: &str) -> Result<Text<MAX>, Refusal> {
+    Refusal::of(field, Text::parse(&given.replace("\r\n", "\n")))
 }
 
-pub(super) fn list<T, const MAX: usize>(field: &str, all: Vec<T>) -> Result<List<T, MAX>, Refusal> {
-    let checked = List::try_from(all);
-    Refusal::of(field, checked)
+/// A comment on a ticket or on lines of a pull request, which every action takes as `text`.
+pub(super) fn comment(given: &str) -> Result<CommentText, Refusal> {
+    Refusal::of("text", CommentText::try_from(text("text", given)?))
 }

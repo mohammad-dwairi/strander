@@ -77,7 +77,7 @@ impl Repository {
     ///
     /// Fails when the remote cannot be reached, and when it has commits that are not here.
     pub async fn push(&self) -> Result<(), GitError> {
-        let state = self.state().await?;
+        let state = self.changes().await?;
         let git = Git::acting(&self.0)?.over_the_network();
         let remote = self.remote().await?;
         let done = if state.upstream.is_some() {

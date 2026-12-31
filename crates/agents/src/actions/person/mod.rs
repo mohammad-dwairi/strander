@@ -1,4 +1,4 @@
-//! What is about the person themselves: what they are told and asked. [`Agents`](crate::Agents) does these.
+//! What is about the person themselves: what they are told and asked. The connection of the app does these.
 
 use schemars::JsonSchema;
 use serde::Deserialize;

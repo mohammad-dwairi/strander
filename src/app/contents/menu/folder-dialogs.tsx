@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { DeleteFolder, MoveTo, NewFolder, RenameFolder } from '@features/folders'
 import type { Folder } from '@ipc/types/folder'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import type { Movable, Spot } from '@records/folder'
 
 /** What a person does with folders that needs a dialog. It names a folder by its id, because the folder can change. */
@@ -14,7 +14,7 @@ export type FolderTask =
 
 export interface FolderDialogsProps {
   readonly task: FolderTask
-  readonly place: ItemsOfPlace
+  readonly place: OnePlace
   readonly folders: readonly Folder[]
   readonly onCreated: (folder: Folder) => void
   readonly onMove: (what: Movable, spot: Spot) => void

@@ -25,11 +25,11 @@ pub(in crate::records::across) fn check_creation(
         }
         Record::Comment => {
             let (_, now) = comment::find(transaction, id)?.ok_or(RecordError::ChangedSince)?;
-            return check_says(&now, after, &["text", "revision"]);
+            return check_says(&now, after, &["text"]);
         }
         Record::ReviewComment => {
             let now = review::find_comment(transaction, id)?.ok_or(RecordError::ChangedSince)?;
-            return check_says(&now, after, &["text", "revision"]);
+            return check_says(&now, after, &["text"]);
         }
         Record::Project => {
             // What an app put into its own project goes with it, and nothing that anybody else did there. What was deleted

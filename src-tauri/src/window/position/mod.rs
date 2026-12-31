@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use strander_core::foundation::config::Config;
+use strander_core::foundation::config::Environment;
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 use tauri_plugin_window_state::{Builder, DEFAULT_FILENAME, StateFlags};
@@ -12,15 +12,17 @@ use tauri_plugin_window_state::{Builder, DEFAULT_FILENAME, StateFlags};
 ///
 /// It keeps everything but whether the window is visible. While the person hides the app, macOS says that its windows
 /// are not, and a window restored as hidden after a quit from there would never show.
-pub(crate) fn plugin<R: Runtime>(config: &Config) -> TauriPlugin<R> {
+pub(crate) fn plugin<R: Runtime>(environment: &Environment) -> TauriPlugin<R> {
     Builder::new()
-        .with_filename(file(config).to_string_lossy())
+        .with_filename(file(environment).to_string_lossy())
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build()
 }
 
 /// The plugin's file, relative to the app's own folder, where the plugin looks for it: in the folder of the launch's
 /// profile, so that two installations on one Mac do not share it.
-fn file(config: &Config) -> PathBuf {
-    config.data_folder(Path::new("")).join(DEFAULT_FILENAME)
+fn file(environment: &Environment) -> PathBuf {
+    environment
+        .data_folder(Path::new(""))
+        .join(DEFAULT_FILENAME)
 }

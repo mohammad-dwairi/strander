@@ -1,6 +1,7 @@
 //! Git in a codebase, with the Git of this machine and repositories of its own.
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -401,6 +402,10 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
         &format!("echo \"$0 $*\" >> '{}'; cat", mark.display()),
     );
     let program = program.to_str().unwrap();
+    for name in ["one.a", "one.x"] {
+        fs::write(folder.join(name), "1").unwrap();
+        git(&folder, &["add", name]);
+    }
     fs::write(folder.join(".gitattributes"), "*.rs filter=own diff=own\n").unwrap();
     for setting in [
         "core.fsmonitor",
@@ -415,6 +420,26 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
         git(&folder, &["config", setting, program]);
     }
     git(&folder, &["config", "filter.own.required", "true"]);
+    // Names that a list of settings or an argument could tear apart, or not have at all.
+    let mut config = fs::OpenOptions::new()
+        .append(true)
+        .open(folder.join(".git/config"))
+        .unwrap();
+    for name in [&b"a=b"[..], b"x\xffy"] {
+        let parts = [
+            b"[filter \"",
+            name,
+            b"\"]\n\tclean = ",
+            program.as_bytes(),
+            b"\n",
+        ];
+        config.write_all(&parts.concat()).unwrap();
+    }
+    let attributes = b"*.a filter=a=b\n*.x filter=x\xffy\n";
+    fs::write(folder.join(".git/info/attributes"), attributes).unwrap();
+    for name in ["one.a", "one.x"] {
+        fs::write(folder.join(name), "2").unwrap();
+    }
     git(&folder, &["config", "log.showSignature", "true"]);
     fs::write(folder.join("main.rs"), "fn main() { }\n").unwrap();
     script(&folder.join(".git/hooks/post-index-change"), program);
@@ -432,7 +457,7 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
     let blame = repository.blame(&signed, &way("main.rs")).await.unwrap();
     assert_eq!(blame.parts.len(), 1);
 
-    assert_eq!(state.changes.len(), 2);
+    assert_eq!(state.changes.len(), 4);
     let ran = fs::read_to_string(&mark);
     assert!(ran.is_err(), "it ran: {ran:?}");
 }

@@ -3,7 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { Dialog, Icon } from '@components/controls'
 import type { Codebase } from '@ipc/types/codebase'
-import type { CodebasesOfProject } from '@ipc/types/codebases-of-project'
+import type { OneProject } from '@ipc/types/one-project'
 import { useLinkCodebase } from '@records/codebase'
 import { useProjects } from '@records/project'
 import { errorWords } from '@records/words'
@@ -11,7 +11,7 @@ import { FolderPicture } from './folder-picture'
 import styles from './link-codebase.module.css'
 
 export interface LinkCodebaseProps {
-  readonly place: CodebasesOfProject
+  readonly place: OneProject
   readonly onLinked: (codebase: Codebase) => void
   readonly onClose: () => void
 }

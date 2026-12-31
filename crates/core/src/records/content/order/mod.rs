@@ -19,12 +19,6 @@ pub(super) struct Beside {
     pub(super) number: i64,
 }
 
-impl Beside {
-    pub(super) fn record_is_item(&self) -> bool {
-        matches!(self.record, Record::Item)
-    }
-}
-
 /// What is in `parent`, or at the top level without one, in its order.
 pub(super) fn rows_in(
     transaction: &Transaction<'_>,

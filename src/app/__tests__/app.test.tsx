@@ -9,10 +9,10 @@ import { readKeymap, resetAll } from '@components/keymap/keymap'
 import type { NewItem } from '@ipc/types/new-item'
 import type { NewProject } from '@ipc/types/new-project'
 import type { NewWorkspace } from '@ipc/types/new-workspace'
+import type { OneWorkspace } from '@ipc/types/one-workspace'
 import type { Project } from '@ipc/types/project'
 import type { ProjectChange } from '@ipc/types/project-change'
 import type { ProjectDeletion } from '@ipc/types/project-deletion'
-import type { ProjectsOfWorkspace } from '@ipc/types/projects-of-workspace'
 import type { Reminder } from '@ipc/types/reminder'
 import type { UpdateState } from '@ipc/types/update-state'
 import type { WindowSought } from '@ipc/types/window-sought'
@@ -148,7 +148,7 @@ beforeEach(() => {
     }
     switch (command) {
       case 'list_projects':
-        return kept.filter(({ workspaceId }) => workspaceId === (args as ProjectsOfWorkspace).workspaceId)
+        return kept.filter(({ workspaceId }) => workspaceId === (args as OneWorkspace).workspaceId)
       case 'list_workspaces':
         return workspaces
       case 'read_last_saved':
@@ -205,7 +205,7 @@ beforeEach(() => {
       case 'create_project': {
         const project: Project = {
           ...checkout,
-          ...(args as Required<NewProject>)
+          ...(args as NewProject)
         }
         created.push(args)
         kept = [...kept, project]

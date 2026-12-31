@@ -70,7 +70,8 @@ export const readPhases = (
     return undefined
   }
   const phases: Phase[] = []
-  for (const [at, [name, first, last]] of rows.entries()) {
+  // A row of Markdown can have fewer cells than its head.
+  for (const [at, [name = '', first = '', last = '']] of rows.entries()) {
     const [from, to] = [dayIn(first), dayIn(last)]
     if (from === undefined || to === undefined || to < from) {
       return undefined

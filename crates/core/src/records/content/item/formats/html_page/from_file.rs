@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::Page;
 use crate::foundation::local_files::name_of;
-use crate::foundation::values::{Line, Text};
+use crate::foundation::values::{Line, Text, start_of};
 use crate::records::RecordError;
 use crate::records::Records;
 use crate::records::content::item::ItemDetails;
@@ -72,16 +72,7 @@ fn title_of(file: &Path) -> Option<Line<120>> {
         }
         _ => name,
     };
-    let mut length = 0;
-    let cut: String = title
-        .trim()
-        .chars()
-        .take_while(|sign| {
-            length += sign.len_utf16();
-            length <= 120
-        })
-        .collect();
-    Line::parse(&cut).ok()
+    Line::parse(&start_of(title.trim(), 120)).ok()
 }
 
 #[cfg(test)]

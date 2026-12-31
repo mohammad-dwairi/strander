@@ -231,6 +231,22 @@ async fn should_never_join_a_change_into_an_operation_that_did_more() {
 }
 
 #[tokio::test]
+async fn should_count_nothing_as_done_when_a_ticket_is_arranged_as_it_is() {
+    let (_folder, records, database) = records().await;
+    let at = with_tracker(&records).await;
+    let operations = || -> usize {
+        (database.query_row("SELECT count(*) FROM operations", [], |row| row.get(0))).unwrap()
+    };
+    let before = operations();
+
+    let same = vec![from_value(json!({"name": "priority", "value": "medium"})).unwrap()];
+    let last = Some(TicketSpot { before_id: None });
+    (records.arrange_ticket(at, id(1), same, last).await).unwrap();
+
+    assert_eq!(operations(), before);
+}
+
+#[tokio::test]
 async fn should_keep_nothing_of_a_tracker_that_was_deleted() {
     let (folder, records, database) = records().await;
     let at = with_tracker(&records).await;

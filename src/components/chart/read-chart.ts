@@ -19,12 +19,12 @@ const MOST_SERIES = 4
 
 /** The number that a cell begins with, such as "1,200 ms", "€ 4.50" or "−3 %". */
 export const numberIn = (text: string): number | undefined => {
-  const [, minus, digits] = /^[^\d\p{L}]*?([-−]?)[^\d\p{L}]*(\d[\d,]*(?:\.\d+)?)/u.exec(text) ?? []
+  const [, before, digits] = /^([^\d\p{L}]*)(\d[\d,]*(?:\.\d+)?)/u.exec(text) ?? []
   if (!digits) {
     return undefined
   }
   const value = Number(digits.replaceAll(',', ''))
-  return minus ? -value : value
+  return /[-−]/.test(before) ? -value : value
 }
 
 /** What a table says as a chart, or nothing when its numbers are none that this kind can show. */

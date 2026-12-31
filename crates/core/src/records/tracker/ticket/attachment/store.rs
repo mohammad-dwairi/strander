@@ -14,7 +14,7 @@ use crate::foundation::values::Id;
 use crate::records::RecordError;
 use crate::records::database::changes::Record;
 use crate::records::database::columns::Moment;
-use crate::records::database::{Store, on_disk};
+use crate::records::database::{Store, is_taken, on_disk};
 use crate::records::people::who_writes;
 use crate::records::saving::write_out;
 use crate::records::tracker::board::TrackerAt;
@@ -41,10 +41,7 @@ impl Store {
         self.write_tracker(at, |transaction, place, _| {
             let before = whole(transaction, at.id, ticket)?;
             check_room(&before)?;
-            let is_known = transaction
-                .prepare_cached("SELECT 1 FROM attachments WHERE id = ?1")?
-                .exists([id])?;
-            if is_known {
+            if is_taken(transaction, "attachments", id)? {
                 return Err(RecordError::AttachmentNotFound);
             }
             let now = OffsetDateTime::now_utc();

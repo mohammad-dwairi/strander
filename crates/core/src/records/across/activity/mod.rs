@@ -185,8 +185,6 @@ pub enum TakenBack {
     Canvas,
     Page,
     Scratch,
-    /// One of these, when nobody noted which.
-    Item,
     Reminder,
     PinnedNote,
     Tracker,
@@ -196,8 +194,6 @@ pub enum TakenBack {
     Bug,
     Epic,
     Subtask,
-    /// One of these, when nobody noted which.
-    Ticket,
     Criterion,
     Comment,
     ReviewComment,

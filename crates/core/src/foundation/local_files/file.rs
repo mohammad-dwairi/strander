@@ -14,7 +14,8 @@ use super::LocalError;
 /// How long a temporary file is left alone by a write: another instance of the app may still be writing it.
 const STILL_WRITING: Duration = Duration::from_secs(60);
 
-/// Reads the file at `path`, whose `version` field must be from 1 to `version`. A missing file gives `None`.
+/// Reads the file at `path`, whose `version` field must be `version`. A missing file gives `None`, and so does one that an
+/// older Strander wrote, which the next write replaces.
 ///
 /// # Errors
 ///
@@ -29,9 +30,10 @@ pub fn read<T: DeserializeOwned>(path: &Path, version: u64) -> Result<Option<T>,
     let json: Value = serde_json::from_slice(&bytes).map_err(LocalError::damaged)?;
     match json.get("version").and_then(Value::as_u64) {
         Some(written) if written > version => Err(LocalError::NewerVersion),
-        Some(1..) => serde_json::from_value(json)
+        Some(written) if written == version => serde_json::from_value(json)
             .map(Some)
             .map_err(LocalError::damaged),
+        Some(1..) => Ok(None),
         _ => Err(LocalError::Damaged("it has no version".into())),
     }
 }
@@ -302,6 +304,15 @@ mod tests {
             assert!(matches!(result, Err(LocalError::Damaged(_))), "{text}");
             assert_eq!(fs::read_to_string(&path).expect("it is there"), text);
         }
+    }
+
+    #[test]
+    fn should_begin_anew_after_a_file_from_an_older_version() {
+        let (_folder, path) = old_file();
+
+        let read = read::<Note>(&path, 2);
+
+        assert_eq!(read.expect("the read succeeds"), None);
     }
 
     #[test]

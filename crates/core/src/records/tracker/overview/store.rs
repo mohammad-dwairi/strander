@@ -19,13 +19,18 @@ impl Store {
             let mut summaries = Vec::new();
             for mut tracker in trackers {
                 tracker.columns = columns_of(transaction, tracker.id)?;
-                let open = ticket::count_open(transaction, tracker.id)?;
-                let running = sprint::running(transaction, tracker.id)?;
-                let sprint = running.as_ref().map(|sprint| sprint.id);
-                let (tickets, under_way, done) = ticket::count(transaction, tracker.id, sprint)?;
+                let running = match tracker.details.uses_sprints {
+                    true => sprint::running(transaction, tracker.id)?,
+                    false => None,
+                };
+                let all = ticket::count(transaction, tracker.id, None)?;
+                let (tickets, under_way, done) = match &running {
+                    Some(sprint) => ticket::count(transaction, tracker.id, Some(sprint.id))?,
+                    None => all,
+                };
                 summaries.push(TrackerSummary {
                     tracker,
-                    open,
+                    open: all.0 - all.2,
                     running,
                     progress: TrackerProgress {
                         tickets,

@@ -4,12 +4,6 @@ use super::{FileOfPullRequest, Hunk};
 use crate::code::git::ChangeKind;
 use crate::foundation::values::Way;
 
-/// The commit where two branches parted.
-#[derive(Deserialize)]
-pub(super) struct Parted {
-    pub(super) sha: String,
-}
-
 /// A file as GitHub's REST gives it.
 #[derive(Deserialize)]
 pub(in crate::code::github) struct ChangedFile {

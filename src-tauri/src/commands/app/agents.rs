@@ -9,7 +9,7 @@ use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
 use crate::commands::arguments::{Checked, NoArguments};
-use crate::commands::error::CommandError;
+use crate::commands::error::{CommandError, taken};
 use crate::system::dialogs::Files;
 use crate::system::open::FileOpener;
 
@@ -154,14 +154,11 @@ pub async fn open_extension(
     let file = agents
         .lend_extension(ICON)
         .map_err(CommandError::internal)?;
-    match app.open(file).await {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(CommandError::user(
-            "agents.no-app",
-            "No app opened the extension.",
-        )),
-        Err(error) => Err(CommandError::internal(error)),
-    }
+    taken(
+        app.open(file).await,
+        "agents.no-app",
+        "No app opened the extension.",
+    )
 }
 
 /// Lets the person choose where that extension goes, and says whether they did.

@@ -6,7 +6,7 @@ use strander_core::records::{LastSaved, Records, Workspace};
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::{Checked, NoArguments};
+use crate::commands::arguments::{Checked, NoArguments, OneWorkspace};
 use crate::commands::error::CommandError;
 
 /// A workspace to create. The page makes the id and keeps it for "Try again", so one intent makes one workspace.
@@ -34,15 +34,6 @@ pub struct WorkspaceChange {
     name: Line<80>,
     #[ts(type = "string | null")]
     initials: Option<Line<2>>,
-}
-
-/// The workspace to ask about.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct SavedInWorkspace {
-    #[ts(type = "string")]
-    workspace_id: Id,
 }
 
 /// Every workspace, the oldest first.
@@ -86,8 +77,8 @@ pub async fn change_workspace(
 #[tauri::command]
 pub async fn read_last_saved(
     records: State<'_, Records>,
-    args: Checked<SavedInWorkspace>,
+    args: Checked<OneWorkspace>,
 ) -> Result<LastSaved, CommandError> {
-    let Checked(SavedInWorkspace { workspace_id }) = args;
+    let Checked(OneWorkspace { workspace_id }) = args;
     Ok(records.last_saved(workspace_id).await?)
 }

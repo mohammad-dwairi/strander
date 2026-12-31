@@ -47,7 +47,8 @@ describe('the keyboard shortcuts in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     await call('create_item', {
       workspaceId,

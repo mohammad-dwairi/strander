@@ -13,9 +13,7 @@ the skill plan-the-work has the headings of it. A canvas shows how things fit to
 3. Write Markdown with these: headings with ## and ###, lists, numbered lists, task lists with - [ ], quotes, tables, code with the
    name of its language, a line with ---, bold, italic, struck out and code in a line. An answer and a note stand out,
    a table can be a comparison, a chart or a plan over time, and a numbered list a walkthrough. Mermaid is drawn: see below.
-4. Leave these out, because they do not work:
-   - HTML in a document is shown as text, and an image is not loaded.
-   - A link to a web page shows its address, and the person cannot follow it by a click.
+4. Leave this out, because it does not work: HTML in a document is shown as text, and an image is not loaded.
 5. Link to a file of the code with [Price.java](strander://code/shop/src/Price.java). `get_context` says what the links of the
    codebase on screen start with: the name of its folder. Then comes the path in it, with %20 for a space. It can name
    lines of it, which Strander then follows: see the walkthrough below.
@@ -156,8 +154,8 @@ of what it leads to.
 - The card of a tracker is short. ?show=open at the end of its address lists everything open, in the running sprint if there is one.
   The others are ?show=progress, with how far each epic is, ?show=under-way, ?show=done, ?show=bugs and ?show=backlog. Take one when the text is about just that.
 
-A link to a page of the web works the same for every site. Alone in its paragraph it is a link, and <!-- link: card --> in the line above it
-makes it a small card with its words and its site.
+A link to a page of the web works the same for every site and opens in the browser when the person presses it. Alone in its paragraph it is a
+link, and <!-- link: card --> in the line above it makes it a small card with its words and its site.
 
 Use a card where the reader has to see the thing to follow the text, and one for each thing. Never copy tickets, a diagram or code into
 a text when a card can show them: the copy is wrong tomorrow. One good example:

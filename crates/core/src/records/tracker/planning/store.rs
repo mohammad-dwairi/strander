@@ -3,8 +3,8 @@ use time::OffsetDateTime;
 
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
+use crate::records::database::{Store, is_taken};
 use crate::records::tracker::board::{ColumnMeaning, TrackerAt};
 use crate::records::tracker::sprint::{
     MOST_SPRINTS, Sprint, SprintDetails, SprintResult, SprintState,
@@ -23,10 +23,7 @@ impl Store {
             if let Some(sprint) = sprints.iter().find(|sprint| sprint.id == id) {
                 return Ok(sprint.clone());
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM sprints WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "sprints", id)? {
                 return Err(RecordError::SprintNotFound);
             }
             if sprints.len() >= MOST_SPRINTS {
@@ -102,7 +99,7 @@ impl Store {
                 column.is_some_and(|column| column.meaning == ColumnMeaning::Done)
             };
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             let mut result = SprintResult {
                 tickets: 0,
                 tickets_done: 0,
@@ -148,7 +145,7 @@ impl Store {
                 return Err(RecordError::SprintStarted);
             }
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             for ticket in ticket::of_sprint(transaction, at.id, id)? {
                 ticket::put_into_sprint(transaction, &operation, at.id, ticket.id, None, now)?;
             }

@@ -1,8 +1,7 @@
 import { type FC, useState } from 'react'
 
 import { Dialog, TextArea } from '@components/controls'
-import { DiagramError } from '@components/diagram-text'
-import { MOST_SOURCE } from '@records/canvas'
+import { DiagramError, MOST_SOURCE } from '@components/diagram-text'
 import styles from './diagram-dialog.module.css'
 
 export interface DiagramDialogProps {

@@ -619,6 +619,33 @@ async fn should_send_a_review_as_one_and_forget_it_here() {
 }
 
 #[tokio::test]
+async fn should_keep_what_was_changed_while_a_review_was_on_its_way() {
+    let (_folder, records) = records().await;
+    for number in [11, 12] {
+        comment(&records, number, spot(HEAD, "after", 3, 3)).await;
+    }
+    summarize(&records, "Twice?").await;
+    let sent = records.read_review(review()).await.unwrap();
+    let text = serde_json::from_value(json!("Why?")).unwrap();
+    let changed = records.change_review_comment(review(), id(12), 1, text);
+    changed.await.unwrap();
+    summarize(&records, "Three times?").await;
+    let revisions = vec![(id(11), 1), (id(12), 1)];
+
+    let left = records.review_sent(review(), revisions, Some(sent.revision));
+    let left = left.await.unwrap();
+
+    assert_eq!(left.summary.as_str(), "Three times?");
+    let [stays] = &left.comments[..] else {
+        panic!("one was changed")
+    };
+    assert_eq!((stays.id, stays.text.as_str()), (id(12), "Why?"));
+    let rest = records.review_sent(review(), vec![(id(12), 2)], Some(left.revision));
+    let rest = rest.await.unwrap();
+    assert_eq!((rest.revision, rest.comments), (0, vec![]));
+}
+
+#[tokio::test]
 async fn should_send_what_is_about_an_older_commit_by_itself_and_first() {
     let (_folder, records) = records().await;
     let fake = Fake::new();
@@ -1002,7 +1029,7 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
     assert_eq!(asked(0), "repos/acme/shop");
     assert_eq!(
         asked(1),
-        "repos/acme/shop/pulls?state=open&per_page=1&head=acme:faster/a%23b"
+        "repos/acme/shop/pulls?state=open&per_page=1&head=acme%3Afaster/a%23b"
     );
     assert_eq!(asked(2), "repos/acme/shop/git/ref/heads/faster/a%23b");
     assert_eq!(
@@ -1067,7 +1094,7 @@ async fn should_look_for_the_branch_of_a_fork_there() {
 
     let compared = fake.read("args3");
     assert!(
-        compared.contains("repos/acme/shop/compare/main...mo:shop-fork:main?"),
+        compared.contains("repos/acme/shop/compare/main...mo%3Ashop-fork%3Amain?"),
         "{compared}"
     );
     let new = to_create("faster/a#b");

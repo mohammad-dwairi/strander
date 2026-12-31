@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+use crate::foundation::values::Id;
 use crate::records::RecordError;
 pub use changes::{Actor, AppName};
 pub use opening::VERSION;
@@ -134,6 +135,18 @@ impl Store {
         }
         done
     }
+}
+
+/// Whether any workspace has a record of `table` with this id. An id comes from the caller, and one that somebody else has is
+/// answered as not found, so that nobody learns of it.
+pub(super) fn is_taken(
+    transaction: &Transaction<'_>,
+    table: &'static str,
+    id: Id,
+) -> rusqlite::Result<bool> {
+    transaction
+        .prepare_cached(&format!("SELECT 1 FROM {table} WHERE id = ?1"))?
+        .exists([id])
 }
 
 pub(super) fn on_disk(error: io::Error) -> RecordError {

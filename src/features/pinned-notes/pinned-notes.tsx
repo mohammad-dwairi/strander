@@ -1,7 +1,7 @@
 import { type FC, useState } from 'react'
 
 import { Banner, Icon, MenuItem, MoreMenu } from '@components/controls'
-import type { PinnedNotesOfPlace } from '@ipc/types/pinned-notes-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { usePinnedNotes } from '@records/pinned-note'
 import { errorWords, exactMoment, momentWords, nearMoment } from '@records/words'
 import { DeletePinnedNote } from './delete-pinned-note'
@@ -14,7 +14,7 @@ const sinceWords = (moment: string, now: Date) => {
   return words === 'yesterday' ? `${words} at ${momentWords(moment, new Date(moment))}` : words
 }
 
-export interface PinnedNotesProps extends PinnedNotesOfPlace {
+export interface PinnedNotesProps extends OnePlace {
   readonly now: Date
 }
 

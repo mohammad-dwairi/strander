@@ -2,13 +2,13 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 use strander_agents::{Agents, Helper};
 use strander_core::code::github::GitHub;
 use strander_core::foundation::config::LogLevel;
-use strander_core::foundation::logging::{Masker, PageLimit, Secrets};
+use strander_core::foundation::logging::{Masker, PageLimit};
 use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
@@ -25,9 +25,6 @@ use tauri::{App, Manager, WebviewWindow};
 /// The home folder the log writes as `~`.
 pub const HOME: &str = "/Users/someone";
 
-/// The secrets the log masks.
-pub static SECRETS: LazyLock<Secrets> = LazyLock::new(Secrets::default);
-
 /// The folder of the process's log: the app's log, at `debug`, installed once for all the tests here.
 pub fn log_folder() -> &'static Path {
     static FOLDER: OnceLock<tempfile::TempDir> = OnceLock::new();
@@ -37,7 +34,7 @@ pub fn log_folder() -> &'static Path {
             let app = mock_builder()
                 .build(strander_lib::context())
                 .expect("the app builds");
-            let masker = Masker::new(Some(Path::new(HOME)), SECRETS.clone());
+            let masker = Masker::new(Some(Path::new(HOME)));
             let (_, level, logger) = strander_lib::logging::builder(
                 folder.path().to_path_buf(),
                 LogLevel::Debug,

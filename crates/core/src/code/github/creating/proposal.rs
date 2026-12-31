@@ -4,7 +4,7 @@ use super::start::{MOST_COMMITS, NewCommit, NewCommits};
 use super::{LONGEST_TEXT, LONGEST_TITLE};
 use crate::code::files::Code;
 use crate::code::github::pull_requests::line;
-use crate::foundation::values::{Way, turns_direction};
+use crate::foundation::values::{Way, start_of, turns_direction};
 
 /// Where a repository can have a text that each pull request begins with.
 const TEMPLATES: [&str; 6] = [
@@ -47,19 +47,9 @@ pub(super) fn said(new: &NewCommits, template: Option<&str>) -> (String, String)
         .filter(|sign| !turns_direction(*sign))
         .collect();
     (
-        cut(title.unwrap_or_default(), LONGEST_TITLE),
-        cut(text.trim(), LONGEST_TEXT),
+        start_of(title.unwrap_or_default(), LONGEST_TITLE),
+        start_of(text.trim(), LONGEST_TEXT),
     )
-}
-
-/// The start of a text, as long as a value can be.
-fn cut(text: &str, most: usize) -> String {
-    let mut length = 0;
-    let fits = text.chars().take_while(|sign| {
-        length += sign.len_utf16();
-        length <= most
-    });
-    fits.collect()
 }
 
 /// The text that the repository wants each pull request to begin with, as the checked-out branch has it.
@@ -77,7 +67,7 @@ pub(super) async fn template(folder: &std::path::Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foundation::values::{Line, Text};
+    use crate::foundation::values::{CommitId, Line, Text};
 
     fn commits(messages: &[&str]) -> NewCommits {
         NewCommits {
@@ -89,7 +79,7 @@ mod tests {
                     is_merge: one.starts_with("Merge "),
                 })
                 .collect(),
-            base: String::new(),
+            base: CommitId::parse(&"0".repeat(40)).unwrap(),
             files: Vec::new(),
         }
     }

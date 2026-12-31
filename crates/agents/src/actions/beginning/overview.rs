@@ -3,10 +3,11 @@ use strander_core::records::{
     Board, ColumnMeaning, Records, Sprint, SprintState, TicketKind, TrackerAt,
 };
 
-use super::{Holders, Of};
+use super::Of;
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
 use crate::actions::tickets::meaning;
+use crate::claims::Holders;
 
 /// The most characters of an overview. With what the helper says itself it stays below the 4,096 that Claude Code takes.
 const LONGEST: usize = 2_100;

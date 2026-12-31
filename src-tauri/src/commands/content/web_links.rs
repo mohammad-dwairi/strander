@@ -6,7 +6,7 @@ use tauri::State;
 use ts_rs::TS;
 
 use crate::commands::arguments::Checked;
-use crate::commands::error::CommandError;
+use crate::commands::error::{CommandError, taken};
 use crate::system::open::Browser;
 
 /// A page of the web that a link leads to.
@@ -25,12 +25,9 @@ pub async fn open_web_page(
     args: Checked<PageOfWeb>,
 ) -> Result<(), CommandError> {
     let Checked(PageOfWeb { address }) = args;
-    match browser.show_page(&address) {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(CommandError::user(
-            "web.no-browser",
-            "No app opened the page.",
-        )),
-        Err(error) => Err(CommandError::internal(error)),
-    }
+    taken(
+        browser.show_page(&address),
+        "web.no-browser",
+        "No app opened the page.",
+    )
 }

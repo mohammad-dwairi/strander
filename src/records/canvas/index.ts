@@ -26,7 +26,7 @@ export {
   toGrid
 } from './geometry'
 export { arranged, tidied } from './layout'
-export { type Most, MOST_SOURCE, readDiagram, sequenceCard } from './mermaid'
+export { type Most, readDiagram, sequenceCard } from './mermaid'
 export {
   fitted,
   flowShapes,

@@ -3,22 +3,21 @@
 
 mod overview;
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use strander_core::code::git::Repository;
 use strander_core::foundation::values::Id;
-use strander_core::records::{AppName, Project, Records};
+use strander_core::records::{Project, Records};
+use tokio::task::{self, JoinSet};
 
 use super::refusal::Refusal;
+use crate::claims::Holders;
 use crate::wire::Beginning;
 use overview::{LONGEST_NAME, cut};
 
 /// The most projects of one folder that are named.
 const MOST_PROJECTS: usize = 5;
-
-type Holders = HashMap<Id, AppName>;
 
 struct Of {
     workspace: Id,
@@ -33,7 +32,7 @@ pub(crate) async fn begin(
     uses_personal: bool,
 ) -> Result<Beginning, Refusal> {
     let given = folder.to_owned();
-    let real = tokio::task::spawn_blocking(move || given.canonicalize().unwrap_or(given))
+    let real = task::spawn_blocking(move || given.canonicalize().unwrap_or(given))
         .await
         .map_err(|error| Refusal(error.to_string()))?;
     let found = projects_of(records, &real).await?;
@@ -101,14 +100,18 @@ async fn projects_of(records: &Records, folder: &Path) -> Result<Vec<Of>, Refusa
         let mut paths: Vec<_> = all.iter().map(|(path, ..)| path.clone()).collect();
         paths.sort();
         paths.dedup();
-        for path in paths {
-            // One that Git cannot read has no worktrees to tell of.
-            if let Some(repository) = Repository::at(&path)
-                && let Ok(true) = repository.names_worktree_of(folder).await
-            {
-                mine.push(path);
+        // All at once, because an app does not wait for long at its start.
+        let asked = paths.into_iter().map(|path| {
+            let folder = folder.to_owned();
+            async move {
+                let repository = Repository::at(&path)?;
+                // One that Git cannot read has no worktrees to tell of.
+                let is_there = repository.names_worktree_of(&folder).await;
+                is_there.unwrap_or(false).then_some(path)
             }
-        }
+        });
+        let asked: JoinSet<_> = asked.collect();
+        mine = asked.join_all().await.into_iter().flatten().collect();
     }
     let of_mine = all.into_iter().filter(|(path, ..)| mine.contains(path));
     let mut found: Vec<Of> = Vec::new();

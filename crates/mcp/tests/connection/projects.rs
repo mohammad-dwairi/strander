@@ -175,6 +175,12 @@ async fn should_put_pinned_notes_and_pins_on_the_home_pages() {
     done(&app, "unpin", takes).await;
     let home = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
     assert_eq!(home["pinned"], json!([]));
+    let skipped = json!({ "project": mac.project, "skip": u64::MAX });
+    let rest = done(&app, "list_contents", skipped).await;
+    assert_eq!(
+        (&rest["items"], &rest["more_items"]),
+        (&json!([]), &Value::Null)
+    );
 
     let says = json!({ "title": "Code freeze", "text": "Until Friday" });
     let says = serde_json::from_value(says).unwrap();

@@ -8,7 +8,7 @@ use super::proposal::{said, template};
 use crate::code::git::{BranchName, Repository};
 use crate::code::github::GitHub;
 use crate::code::github::GitHubError;
-use crate::code::github::failure::unknown;
+use crate::code::github::asking::Sha;
 use crate::code::github::pull_requests::{ChangedFile, FILES, PullRequestFiles, line};
 use crate::code::github::repository::allowed;
 use crate::foundation::values::{CommitId, GitHubRepository};
@@ -120,7 +120,7 @@ pub async fn start(
         commit_count: new.count,
         commits: new.list(),
         head: last,
-        changes: new.changes()?,
+        changes: new.changes(),
         title,
         text,
     })
@@ -142,7 +142,7 @@ pub(super) struct NewCommits {
     pub(super) count: u32,
     pub(super) commits: Vec<NewCommit>,
     /// Where the two branches parted.
-    pub(super) base: String,
+    pub(super) base: CommitId,
     pub(super) files: Vec<ChangedFile>,
 }
 
@@ -166,20 +166,15 @@ impl NewCommits {
             .collect()
     }
 
-    fn changes(self) -> Result<PullRequestFiles, GitHubError> {
-        Ok(PullRequestFiles {
-            base: CommitId::parse(&self.base).ok_or_else(unknown)?,
+    fn changes(self) -> PullRequestFiles {
+        PullRequestFiles {
+            base: self.base,
             is_cut: self.files.len() >= MOST_FILES,
             files: (self.files.into_iter())
                 .filter_map(ChangedFile::read)
                 .collect(),
-        })
+        }
     }
-}
-
-#[derive(Deserialize)]
-struct LastCommit {
-    sha: String,
 }
 
 impl GitHub {
@@ -207,7 +202,7 @@ impl GitHub {
         let branch = escaped(&head.branch);
         let path = format!("repos/{}/git/ref/heads/{branch}", head.repository);
         match self.get(&path, "{sha: .object.sha}").await {
-            Ok(LastCommit { sha }) => CommitId::parse(&sha).map(Some).ok_or_else(unknown),
+            Ok(Sha { sha }) => Ok(Some(sha)),
             Err(GitHubError::NotShown) => Ok(None),
             Err(error) => Err(error),
         }
@@ -236,12 +231,13 @@ impl GitHub {
     }
 }
 
-/// A name as a part of an address, in which no sign of it means anything else.
+/// A name as a part of an address, in which no sign of it means anything else. `gh` would put a name of its own in the place of
+/// `:repo`, `:branch` and `:owner`.
 fn escaped(name: &str) -> String {
     let mut escaped = String::new();
     for byte in name.bytes() {
         match byte {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' | b':' => {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
                 escaped.push(byte.into());
             }
             _ => {
@@ -259,8 +255,8 @@ mod tests {
     #[test]
     fn should_let_no_name_of_a_branch_act_in_an_address() {
         assert_eq!(
-            escaped("a/b?x=1&y#{owner}%2F ä"),
-            "a/b%3Fx%3D1%26y%23%7Bowner%7D%252F%20%C3%A4"
+            escaped("me:repo/b?x=1&y#{owner}%2F ä"),
+            "me%3Arepo/b%3Fx%3D1%26y%23%7Bowner%7D%252F%20%C3%A4"
         );
     }
 }

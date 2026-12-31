@@ -1,8 +1,7 @@
 use std::ffi::{OsStr, OsString};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::ConfigError;
-use super::configuration::Configuration;
 
 const PROFILE: &str = "STRANDER_PROFILE";
 const LOG_LEVEL: &str = "STRANDER_LOG_LEVEL";
@@ -20,7 +19,7 @@ const LOCALE: [&str; 3] = ["LC_ALL", "LC_CTYPE", "LANG"];
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Environment {
-    /// The profile named by `STRANDER_PROFILE`, when the build accepts one.
+    /// The profile named by `STRANDER_PROFILE`.
     pub profile: Option<Profile>,
     /// The level named by `STRANDER_LOG_LEVEL`, `info` when it is not set.
     pub log_level: LogLevel,
@@ -45,20 +44,22 @@ pub enum LogLevel {
 }
 
 impl Environment {
+    /// Reads it from the process.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a variable holds a value that Strander does not accept.
     #[expect(
         clippy::disallowed_methods,
         reason = "this is the one place that reads the environment"
     )]
-    pub(super) fn read(configuration: &Configuration) -> Result<Self, ConfigError> {
-        Self::read_from(configuration, |name| std::env::var_os(name))
+    pub fn read() -> Result<Self, ConfigError> {
+        Self::read_from(|name| std::env::var_os(name))
     }
 
-    pub(super) fn read_from(
-        configuration: &Configuration,
-        variable: impl Fn(&str) -> Option<OsString>,
-    ) -> Result<Self, ConfigError> {
+    fn read_from(variable: impl Fn(&str) -> Option<OsString>) -> Result<Self, ConfigError> {
         let profile = variable(PROFILE)
-            .map(|value| Profile::parse(&value, configuration))
+            .map(|value| Profile::parse(&value))
             .transpose()?;
         let log_level = variable(LOG_LEVEL)
             .map(|value| LogLevel::parse(&value))
@@ -74,13 +75,19 @@ impl Environment {
             agent_folder: agent_folder.filter(|folder| folder.is_absolute()),
         })
     }
+
+    /// The folder the app keeps its files in: `app_data` itself, or `profiles/<name>` under it when the launch named
+    /// a profile.
+    pub fn data_folder(&self, app_data: &Path) -> PathBuf {
+        match &self.profile {
+            Some(profile) => app_data.join("profiles").join(profile.as_str()),
+            None => app_data.to_path_buf(),
+        }
+    }
 }
 
 impl Profile {
-    fn parse(value: &OsStr, configuration: &Configuration) -> Result<Self, ConfigError> {
-        if !configuration.allow_profiles {
-            return Err(ConfigError::ProfileNotAllowed);
-        }
+    fn parse(value: &OsStr) -> Result<Self, ConfigError> {
         value
             .to_str()
             .filter(|name| {
@@ -113,12 +120,10 @@ impl LogLevel {
 
 #[cfg(test)]
 mod tests {
-    use super::super::configuration::tests::with_profiles;
     use super::*;
 
-    fn read(allow_profiles: bool, variables: &[(&str, &str)]) -> Result<Environment, ConfigError> {
+    fn read(variables: &[(&str, &str)]) -> Result<Environment, ConfigError> {
         read_os(
-            allow_profiles,
             variables
                 .iter()
                 .map(|&(name, value)| (name, OsString::from(value)))
@@ -126,11 +131,8 @@ mod tests {
         )
     }
 
-    fn read_os(
-        allow_profiles: bool,
-        variables: Vec<(&str, OsString)>,
-    ) -> Result<Environment, ConfigError> {
-        Environment::read_from(&with_profiles(allow_profiles), |name| {
+    fn read_os(variables: Vec<(&str, OsString)>) -> Result<Environment, ConfigError> {
+        Environment::read_from(|name| {
             variables
                 .iter()
                 .find(|(variable, _)| *variable == name)
@@ -140,7 +142,7 @@ mod tests {
 
     #[test]
     fn should_use_no_profile_and_info_when_nothing_is_set() {
-        let environment = read(true, &[]).expect("the environment is valid");
+        let environment = read(&[]).expect("the environment is valid");
 
         assert_eq!(environment.profile, None);
         assert_eq!(environment.log_level, LogLevel::Info);
@@ -148,7 +150,7 @@ mod tests {
 
     #[test]
     fn should_tell_whether_the_launch_names_a_language() {
-        let has_locale = |variables| read(true, variables).unwrap().has_locale;
+        let has_locale = |variables| read(variables).unwrap().has_locale;
 
         assert!(has_locale(&[("LANG", "en_GB.UTF-8")]));
         assert!(has_locale(&[("LC_CTYPE", "UTF-8")]));
@@ -158,7 +160,7 @@ mod tests {
 
     #[test]
     fn should_take_the_folder_of_an_agent_only_when_it_is_whole() {
-        let folder = |value| read(true, &[(AGENT_FOLDER, value)]).unwrap().agent_folder;
+        let folder = |value| read(&[(AGENT_FOLDER, value)]).unwrap().agent_folder;
 
         assert_eq!(folder("/code/shop"), Some(PathBuf::from("/code/shop")));
         assert_eq!(folder("shop"), None);
@@ -168,7 +170,7 @@ mod tests {
     #[test]
     fn should_accept_a_profile_of_letters_digits_and_dashes() {
         for name in ["a", "alice-2", "0-test-person", &"z".repeat(32)] {
-            let environment = read(true, &[(PROFILE, name)]).expect("the profile is valid");
+            let environment = read(&[(PROFILE, name)]).expect("the profile is valid");
 
             assert_eq!(
                 environment.profile.map(|profile| profile.0),
@@ -190,7 +192,7 @@ mod tests {
             "a\\b",
             "ä",
         ] {
-            let result = read(true, &[(PROFILE, name)]);
+            let result = read(&[(PROFILE, name)]);
 
             assert!(
                 matches!(result, Err(ConfigError::InvalidProfile)),
@@ -204,16 +206,23 @@ mod tests {
     fn should_refuse_a_profile_that_is_not_unicode() {
         use std::os::unix::ffi::OsStringExt;
 
-        let result = read_os(true, vec![(PROFILE, OsString::from_vec(vec![b'a', 0xff]))]);
+        let result = read_os(vec![(PROFILE, OsString::from_vec(vec![b'a', 0xff]))]);
 
         assert!(matches!(result, Err(ConfigError::InvalidProfile)));
     }
 
     #[test]
-    fn should_refuse_a_profile_when_the_configuration_does_not_allow_one() {
-        let result = read(false, &[(PROFILE, "alice")]);
+    fn should_keep_files_in_the_app_data_folder_or_in_that_of_the_profile() {
+        let folder = |variables| {
+            let environment = read(variables).expect("the environment is valid");
+            environment.data_folder(Path::new("/data"))
+        };
 
-        assert!(matches!(result, Err(ConfigError::ProfileNotAllowed)));
+        assert_eq!(folder(&[]), Path::new("/data"));
+        assert_eq!(
+            folder(&[(PROFILE, "alice")]),
+            Path::new("/data/profiles/alice")
+        );
     }
 
     #[test]
@@ -225,7 +234,7 @@ mod tests {
             ("debug", LogLevel::Debug),
         ];
         for (value, level) in levels {
-            let environment = read(true, &[(LOG_LEVEL, value)]).expect("the level is valid");
+            let environment = read(&[(LOG_LEVEL, value)]).expect("the level is valid");
 
             assert_eq!(environment.log_level, level);
         }
@@ -234,7 +243,7 @@ mod tests {
     #[test]
     fn should_refuse_a_log_level_it_does_not_know() {
         for value in ["", "trace", "INFO", " info", "info\n"] {
-            let result = read(true, &[(LOG_LEVEL, value)]);
+            let result = read(&[(LOG_LEVEL, value)]);
 
             assert!(
                 matches!(result, Err(ConfigError::InvalidLogLevel)),

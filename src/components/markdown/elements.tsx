@@ -32,7 +32,7 @@ const codeIn = (node: Props<'pre'>['node']) => {
     return undefined
   }
   const text = code.children.map((child) => (child.type === 'text' ? child.value : '')).join('')
-  return { language: String(says).slice('language-'.length), text }
+  return { language: String(says).slice('language-'.length), text, hasCuts: code.children.length > 1 }
 }
 
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
@@ -69,10 +69,11 @@ const elements: Components = {
   ),
   pre: ({ node, children }: Props<'pre'>) => {
     const code = codeIn(node)
-    if (!code) {
-      return <pre>{children}</pre>
+    if (code && isDiagram(code.language, code.text)) {
+      return <Diagram text={code.text} />
     }
-    return isDiagram(code.language, code.text) ? <Diagram text={code.text} /> : <Code {...code} />
+    // Words that were cut, so that they do not hold the window, stay cut and have no colours.
+    return code && !code.hasCuts ? <Code language={code.language} text={code.text} /> : <pre>{children}</pre>
   },
   aside: ({ node, children }: Props<'aside'>) => {
     const kind = node?.properties.dataNote as NoteKind

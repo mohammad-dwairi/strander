@@ -16,7 +16,7 @@ impl Connection {
         caller: &Caller,
         says: ReportStatus,
     ) -> Result<String, Refusal> {
-        let summary = actions::text("summary", Some(&says.summary))?;
+        let summary = actions::text("summary", &says.summary)?;
         let about = match &says.about {
             Some(about) => {
                 let OpenFor { open, .. } = self.open().await;
@@ -33,7 +33,7 @@ impl Connection {
     }
 
     pub(super) async fn ask(&self, caller: &Caller, asks: AskPerson) -> Result<String, Refusal> {
-        let question = actions::text("question", Some(&asks.question))?;
+        let question = actions::text("question", &asks.question)?;
         if question.as_str().is_empty() {
             return Err(Refusal::new("`question` is empty."));
         }
@@ -45,13 +45,11 @@ impl Connection {
             .iter()
             .map(|choice| actions::line("choices", choice));
         let choices = choices.collect::<Result<_, _>>()?;
-        let mut id = None;
-        self.with_session(caller, |session| id = Some(session.ask(question, choices)));
+        let id = self
+            .with_session(caller, |session| session.ask(question, choices))
+            .ok_or_else(|| Refusal::new("Strander ended the connection."))?;
         self.apps.changed();
-        match id {
-            Some(id) => self.wait_for_answer(caller, id).await,
-            None => Err(Refusal::new("Strander ended the connection.")),
-        }
+        self.wait_for_answer(caller, id).await
     }
 
     pub(super) async fn wait_for_answer(&self, caller: &Caller, id: Id) -> Result<String, Refusal> {
@@ -67,25 +65,25 @@ impl Connection {
         }
 
         let state = || {
-            let state = self.apps.state();
-            let session = state.sessions.iter().find(|one| one.agent.id == caller.id);
-            session.map_or(AnswerState::Gone, |session| session.answer_to(id))
+            self.with_session(caller, |session| session.answer_to(id))
+                .unwrap_or(AnswerState::Gone)
         };
         let mut version = self.apps.versions();
         let mut waiting = Waiting(self, caller, Some(id));
         let answered = version.wait_for(|_| state() != AnswerState::Open);
-        let is_late = timeout(self.patience, answered).await.is_err();
+        // One that is still open then is late.
+        timeout(self.patience, answered).await.ok();
         waiting.2 = None;
         drop(waiting);
         match state() {
             AnswerState::Answered(answer) => Ok(json!({ "answer": answer }).to_string()),
-            AnswerState::Open if is_late => Ok(json!({
+            AnswerState::Open => Ok(json!({
                 "question": id,
                 "answer": null,
                 "note": "The person has not answered yet, and still sees the question. Call wait_for_answer with this question.",
             })
             .to_string()),
-            _ => Err(Refusal::new("The question is not open any more. Ask it again if you still need the answer.")),
+            AnswerState::Gone => Err(Refusal::new("The question is not open any more. Ask it again if you still need the answer.")),
         }
     }
 }

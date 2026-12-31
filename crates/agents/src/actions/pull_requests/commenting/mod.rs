@@ -12,9 +12,8 @@ use strander_core::records::{
 use super::{opened, place_of};
 use crate::access::is_of;
 use crate::actions::done::Done;
-use crate::actions::given::text;
-use crate::actions::places;
 use crate::actions::refusal::Refusal;
+use crate::actions::{given, places};
 use crate::open::OpenNow;
 
 /// The most comments of one call.
@@ -139,10 +138,7 @@ fn checked(
             path.as_str()
         )));
     }
-    let said = Refusal::of(
-        "text",
-        CommentText::try_from(text("text", Some(&comment.text))?),
-    )?;
+    let said = given::comment(&comment.text)?;
     let side = match is_before {
         true => DiffSide::Before,
         false => DiffSide::After,
@@ -176,8 +172,7 @@ pub(in crate::actions) async fn change(
             "This comment is not yours. Tell the person what you would change.",
         ));
     }
-    let said = text("text", Some(&takes.text))?;
-    let said = Refusal::of("text", CommentText::try_from(said))?;
+    let said = given::comment(&takes.text)?;
     (records.change_review_comment(at.clone(), id, takes.revision, said)).await?;
     Ok(Done::at(
         json!({ "id": id, "revision": takes.revision + 1 }),

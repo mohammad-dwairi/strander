@@ -2,11 +2,11 @@ import { type FC, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef,
 
 import { type FileLinks as Links, FileLinksContext, type FileState } from '@components/links'
 import type { Codebase } from '@ipc/types/codebase'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { codebaseName, type CodePlace, useLinkedFiles } from '@records/codebase'
 
 export interface FileLinksProps {
-  readonly place: ItemsOfPlace
+  readonly place: OnePlace
   /** The codebases of the project, once they are known. */
   readonly codebases?: readonly Codebase[]
   readonly onOpen: (file: CodePlace, line?: number) => void

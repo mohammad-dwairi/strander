@@ -58,7 +58,8 @@ describe('what a document leads to in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     const tracker = { workspaceId, projectId, id: boardId }
     const board = (await call('create_tracker', {

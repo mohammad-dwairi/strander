@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 use strander_core::foundation::values::Id;
+use strander_core::records::AppName;
 
 use super::support::*;
 
@@ -45,6 +46,15 @@ async fn should_plan_and_follow_work_on_a_board() {
     )
     .await;
     assert!(!is_done && text.contains(column), "{text}");
+    // Nothing is kept of what is refused, also when the core refuses only a part of it.
+    let refused = json!({ "ticket": "PAY-2", "revision": story["revision"], "title": "New", "epic": "PAY-2" });
+    assert!(!call(&app, "change_ticket", refused).await.0);
+    let criteria = vec!["It works"; 101];
+    let refused =
+        json!({ "tracker": tracker, "kind": "task", "title": "New", "criteria": criteria });
+    assert!(!call(&app, "create_ticket", refused).await.0);
+    let board = done(&app, "read_tracker", json!({ "id": tracker })).await;
+    assert_eq!(board["tickets"].as_array().unwrap().len(), 2);
     done(
         &app,
         "comment_on_ticket",
@@ -57,6 +67,7 @@ async fn should_plan_and_follow_work_on_a_board() {
         (&read["epic"], &read["priority"]),
         (&json!("PAY-1"), &json!("high"))
     );
+    assert_eq!(read["title"], "Cache the rates");
     assert_eq!(read["points"], Value::Null);
     assert_eq!(read["comments"][0]["by"], "Claude Code");
     let criterion =
@@ -335,4 +346,9 @@ async fn should_free_a_ticket_when_it_is_given_back_or_its_agent_goes() {
     assert!(names.contains(&"Claude Code (One)") && names.contains(&"Claude Code (Two)"));
     let (is_done, text) = call(&lead, "claim_ticket", take("PAY-2", "")).await;
     assert!(!is_done && text.contains("`agent`"), "{text}");
+
+    // Whom the person takes off the list has nothing any more, although it is still there.
+    assert_eq!(shown.claims.len(), 2);
+    let claude = AppName::parse("Claude Code").unwrap();
+    assert_eq!(mac.agents.forget(&claude).await.unwrap().claims, []);
 }

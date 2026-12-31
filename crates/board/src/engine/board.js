@@ -1,32 +1,51 @@
 (function() {
+	var widthOfSign = (sign) => {
+		if (/[iljtfr.,:;'|!()[\] ]/.test(sign)) return 4.3;
+		if (/[mwMW@%]/.test(sign)) return 11.5;
+		if (/[A-Z]/.test(sign)) return 9.1;
+		return sign > "⺀" ? 13 : 7.5;
+	};
+	var exactWidth = (text) => {
+		let width = 0;
+		for (const sign of text) width += widthOfSign(sign);
+		return width;
+	};
 	/**
 	* About how wide a text is drawn. It is reckoned and not measured, so that a diagram gets the same layout wherever it is
 	* made.
 	*/
-	var widthOf = (text) => {
-		let width = 0;
-		for (const sign of text) width += /[iljtfr.,:;'|!()[\] ]/.test(sign) ? 4.3 : /[mwMW@%]/.test(sign) ? 11.5 : /[A-Z]/.test(sign) ? 9.1 : sign > "⺀" ? 13 : 7.5;
-		return Math.ceil(width);
-	};
-	/** The lines of a text that are at most so wide, as it wraps between words. */
+	var widthOf = (text) => Math.ceil(exactWidth(text));
+	/** The lines of a text that are at most so wide, as it wraps between words. Each sign is looked at once, because a word can be long. */
 	var linesIn = (text, most) => {
 		const lines = [];
 		for (const paragraph of text.split("\n")) {
 			let line = "";
+			let width = 0;
+			const add = (part, wide) => {
+				line += part;
+				width += wide;
+			};
+			const end = () => {
+				lines.push(line);
+				line = "";
+				width = 0;
+			};
+			const isTooWide = (more) => Math.ceil(width + more) > most;
 			for (const word of paragraph.split(" ")) {
-				const next = line ? `${line} ${word}` : word;
-				if (line && widthOf(next) > most) {
-					lines.push(line);
-					line = word;
-				} else line = next;
-				while (widthOf(line) > most) {
-					let end = line.length - 1;
-					while (end > 1 && widthOf(line.slice(0, end)) > most) end--;
-					lines.push(line.slice(0, end));
-					line = line.slice(end);
+				const wide = exactWidth(word);
+				const blank = widthOfSign(" ");
+				if (line && isTooWide(blank + wide)) end();
+				else if (line) add(" ", blank);
+				if (!isTooWide(wide)) {
+					add(word, wide);
+					continue;
+				}
+				for (const sign of word) {
+					if (line && isTooWide(widthOfSign(sign))) end();
+					add(sign, widthOfSign(sign));
 				}
 			}
-			lines.push(line);
+			end();
 		}
 		return lines;
 	};
@@ -143,17 +162,26 @@
 			return entities[name] ?? code;
 		}).replace(/[^\P{Cc}\n]/gu, " ").trim();
 	};
+	var MOST_LINE = 2e3;
 	/** The text within a block of code, when the whole text is one, and else the text itself. */
 	var withoutFence = (text) => /^\s*(`{3,}|~{3,})\s*(?:mermaid)?\s*\n([^]*?)\n?\1\s*$/.exec(text)?.[2] ?? text;
-	/** The lines that say something, without comments and settings. */
+	/** The lines that say something, without comments and settings. Several blanks say no more than one, and some patterns take long over many. */
 	var linesOf$1 = (text) => {
 		const lines = text.split("\n").map((line, index) => ({
 			number: index + 1,
-			text: line.trim()
+			text: line.trim().replace(/\s+/g, " ")
 		}));
 		const first = lines.findIndex(({ text }) => text);
 		const end = lines[first]?.text === "---" ? lines.findIndex(({ text }, index) => index > first && text === "---") : -1;
 		return lines.slice(end + 1).filter(({ text }) => text && !text.startsWith("%%"));
+	};
+	/** The lines of a whole diagram. A text that is too long for one throws a `DiagramError`. */
+	var sourceLines = (text) => {
+		if (text.length > 1e5) throw new DiagramError(1, "this text is too long for one diagram.");
+		const lines = linesOf$1(withoutFence(text.replace(/\r\n?/g, "\n")));
+		const long = lines.find(({ text }) => text.length > MOST_LINE);
+		if (long) throw new DiagramError(long.number, "this line is too long.");
+		return lines;
 	};
 	var headerOf = (text) => linesOf$1(withoutFence(text.slice(0, 5e3)))[0]?.text ?? "";
 	/** Whether a text begins as a sequence diagram, which is drawn whole in a card. */
@@ -205,7 +233,7 @@
 	};
 	var message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s*(?::\s*(.*))?$/;
 	var read = (text) => {
-		const [header, ...lines] = linesOf$1(withoutFence(text));
+		const [header, ...lines] = sourceLines(text);
 		if (header?.text !== "sequenceDiagram") throw new DiagramError(1, "a sequence begins with “sequenceDiagram”.");
 		const participants = /* @__PURE__ */ new Map();
 		const steps = [];
@@ -4031,6 +4059,8 @@
 	// \0uuid
 	var v7 = () => globalThis.newId();
 	// src/records/canvas/mermaid/diagram.ts
+	/** So many groups can be within each other. The layout takes seconds over a hundred. */
+	var MOST_DEPTH = 20;
 	var onCanvas = {
 		parts: 500,
 		lines: MOST_EDGES,
@@ -4052,7 +4082,7 @@
 		/** Adds a part, or says more of one that is there. */
 		part(id, more = {}, line = 1) {
 			const before = this.#parts.get(id);
-			if (!before && this.#parts.size + this.#groups.size >= this.most.parts) throw new DiagramError(line, `${this.most.place} has room for ${this.most.parts} parts at most.`);
+			if (!before) this.#needRoom(line);
 			const part = {
 				...emptyShape("process"),
 				name: id,
@@ -4071,7 +4101,13 @@
 			if (rows.length >= 50) throw new DiagramError(line, `“${id}” has more than 50 rows.`);
 			this.part(id, { [kind]: [...rows, row.slice(0, 200)] });
 		}
-		group(id, name, parent) {
+		group(id, name, line, parent) {
+			if (!this.#groups.has(id)) this.#needRoom(line);
+			let depth = 1;
+			for (let around = parent; around; around = this.#groups.get(around)?.parent) {
+				if (around === id) throw new DiagramError(line, `“${name.slice(0, 40)}” cannot be within itself.`);
+				if (++depth > MOST_DEPTH) throw new DiagramError(line, `there are more than ${MOST_DEPTH} groups within each other.`);
+			}
 			this.#groups.set(id, {
 				name: name.slice(0, 200),
 				parent
@@ -4081,6 +4117,9 @@
 			if (this.#relations.length >= this.most.lines) throw new DiagramError(line, `${this.most.place} has room for ${this.most.lines} lines at most.`);
 			this.#relations.push(relation);
 		}
+		#needRoom(line) {
+			if (this.#parts.size + this.#groups.size >= this.most.parts) throw new DiagramError(line, `${this.most.place} has room for ${this.most.parts} parts at most.`);
+		}
 		/** The diagram on a board, laid out, with its upper left corner anywhere. */
 		build() {
 			const parts = [...this.#parts].filter(([id]) => !this.#groups.has(id));
@@ -4088,9 +4127,10 @@
 			const ids = new Map([...this.#groups.keys(), ...parts.map(([id]) => id)].map((id) => [id, v7()]));
 			const parents = /* @__PURE__ */ new Map();
 			const nodes = [];
-			const isFull = (id) => parts.some(([, { group }]) => group === id) || [...this.#groups].some(([inner, { parent }]) => parent === id && inner !== id && isFull(inner));
+			const full = /* @__PURE__ */ new Set();
+			for (const [, { group }] of parts) for (let around = group; around && !full.has(around); around = this.#groups.get(around)?.parent) full.add(around);
 			for (const [id, { name, parent }] of this.#groups) {
-				if (!isFull(id)) {
+				if (!full.has(id)) {
 					ids.delete(id);
 					continue;
 				}
@@ -4216,11 +4256,11 @@
 			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
 			return way !== void 0;
 		};
-		const readSpace = ({ text }) => {
+		const readSpace = ({ number, text }) => {
 			const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? [];
 			if (!within) return false;
 			space = `namespace ${within}`;
-			diagram.group(space, within);
+			diagram.group(space, within, number);
 			return true;
 		};
 		const readNote = ({ number, text }) => {
@@ -4604,7 +4644,7 @@
 		const openGroup = (head, number) => {
 			const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? [];
 			const own = id ?? (wordsOf(head) || `subgraph ${number}`);
-			diagram.group(own, wordsOf(title ?? head), open.at(-1));
+			diagram.group(own, wordsOf(title ?? head), number, open.at(-1));
 			open.push(own);
 		};
 		const closeGroup = (number) => {
@@ -4718,7 +4758,7 @@
 			const [, title, alias, kind, opens] = /^state\s+(?:("[^"]*")\s+as\s+)?([^\s{<]+)\s*(?:<<(\w+)>>)?\s*(\{)?$/.exec(text) ?? [];
 			if (!alias) return false;
 			if (opens) {
-				diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1));
+				diagram.group(alias, title ? wordsOf(title) : alias, number, open.at(-1));
 				open.push(alias);
 				return true;
 			}
@@ -4751,7 +4791,7 @@
 		if (open.length > 0) throw new DiagramError(lines.at(-1)?.number ?? 1, `the state “${open.at(-1)}” has no “}”.`);
 		return diagram.build();
 	};
-	var MOST_LINE = 2e3;
+	// src/records/canvas/mermaid/read.ts
 	var kinds = [
 		[graphs.flowchart, readFlowchart],
 		[graphs.classes, readClasses],
@@ -4760,11 +4800,7 @@
 	];
 	/** Reads a diagram that is written as Mermaid, and lays it out. A text that is none throws a `DiagramError`. */
 	var readDiagram = (text, most = onCanvas) => {
-		const source = withoutFence(text).replace(/\r\n?/g, "\n");
-		if (source.length > 1e5) throw new DiagramError(1, "this text is too long for one diagram.");
-		const [header, ...lines] = linesOf$1(source);
-		const long = lines.find(({ text }) => text.length > MOST_LINE);
-		if (long) throw new DiagramError(long.number, "this line is too long.");
+		const [header, ...lines] = sourceLines(text);
 		const [, read] = kinds.find(([kind]) => header && kind.test(header.text)) ?? [];
 		if (!read) throw new DiagramError(header?.number ?? 1, "a diagram begins with “flowchart”, “classDiagram”, “erDiagram”, “stateDiagram-v2” or “sequenceDiagram”.");
 		const [head, ...rest] = header.text.split(";");

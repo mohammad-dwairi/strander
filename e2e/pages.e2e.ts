@@ -113,7 +113,8 @@ describe('a page of HTML in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
   })
 

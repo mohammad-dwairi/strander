@@ -5,9 +5,9 @@ use super::{Codebase, MOST_CODEBASES};
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
 use crate::records::code::folder_on_mac::FolderOnMac;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
 use crate::records::database::columns::Moment;
+use crate::records::database::{Store, is_taken};
 
 impl Store {
     pub(super) fn list_codebases(
@@ -43,10 +43,7 @@ impl Store {
             if let Some(codebase) = others.iter().find(|codebase| codebase.id == id) {
                 return Ok(codebase.clone());
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM codebases WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "codebases", id)? {
                 return Err(RecordError::CodebaseNotFound);
             }
             if folder.is_linked(transaction, project)? {

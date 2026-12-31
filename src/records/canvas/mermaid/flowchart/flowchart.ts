@@ -16,7 +16,7 @@ export const readFlowchart = (header: string, lines: readonly TextLine[], most: 
   const openGroup = (head: string, number: number) => {
     const [, id, title] = /^([^\s["]+)\s*\[([^]*)\]$/.exec(head) ?? []
     const own = id ?? (wordsOf(head) || `subgraph ${number}`)
-    diagram.group(own, wordsOf(title ?? head), open.at(-1))
+    diagram.group(own, wordsOf(title ?? head), number, open.at(-1))
     open.push(own)
   }
   const closeGroup = (number: number) => {

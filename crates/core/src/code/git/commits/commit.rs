@@ -4,7 +4,7 @@ use time::format_description::well_known::Rfc3339;
 use ts_rs::TS;
 
 use crate::code::git::state::{ChangeKind, GitChange, MOST};
-use crate::foundation::values::{CommitId, Way, turns_direction};
+use crate::foundation::values::{CommitId, Way, one_line, turns_direction};
 
 /// How much of the first line of a message is given for a list, and how much of a whole message, in letters.
 const LONGEST_SUBJECT: usize = 500;
@@ -110,11 +110,7 @@ pub(super) fn is_hash(text: &str) -> bool {
 
 /// What somebody wrote, as one line without signs that nobody sees.
 pub(in crate::code::git) fn line(text: &str) -> String {
-    let signs = text.chars().filter(|sign| !turns_direction(*sign));
-    signs
-        .map(|sign| if sign.is_control() { ' ' } else { sign })
-        .take(LONGEST_SUBJECT)
-        .collect()
+    one_line(text).take(LONGEST_SUBJECT).collect()
 }
 
 /// The same for a whole message, which keeps its lines.

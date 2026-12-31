@@ -1,12 +1,14 @@
 //! Gives a view of macOS a server that is not there, below what its page can say.
 
-use std::ffi::{CStr, c_char, c_int, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr::null_mut;
 
 use objc2::rc::Retained;
 use objc2::{msg_send, sel};
 use objc2_foundation::{NSArray, NSObject, NSObjectProtocol};
 use objc2_web_kit::WKWebView;
+
+use super::{HOST, PORT};
 
 const NETWORK: &CStr = c"/System/Library/Frameworks/Network.framework/Network";
 const RTLD_LAZY: c_int = 1;
@@ -39,9 +41,11 @@ pub(crate) fn lead(view: &WKWebView) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// A server that is asked to pass everything on, at the port to discard what comes, on which no program of a person can listen.
+/// The server that is not there, asked to pass everything on.
 /// The names of servers are given to it too, and looked up by nobody.
 fn proxy() -> Option<Retained<NSObject>> {
+    let host = CString::new(HOST).ok()?;
+    let port = CString::new(PORT).ok()?;
     // SAFETY: each function is looked up by its name, because a newer macOS could be without one, and has the type that Apple's
     // header `Network/proxy_config.h` and `Network/endpoint.h` say. The ones named "create" give an object that the caller owns.
     unsafe {
@@ -58,7 +62,7 @@ fn proxy() -> Option<Retained<NSObject>> {
         let failover: Failover =
             std::mem::transmute(find(c"nw_proxy_config_set_failover_allowed")?);
 
-        let server = Retained::from_raw(endpoint(c"127.0.0.1".as_ptr(), c"9".as_ptr()))?;
+        let server = Retained::from_raw(endpoint(host.as_ptr(), port.as_ptr()))?;
         let proxy = Retained::from_raw(create(Retained::as_ptr(&server).cast_mut(), null_mut()))?;
         // Without the proxy there is no other way.
         failover(Retained::as_ptr(&proxy).cast_mut(), false);

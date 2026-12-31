@@ -107,7 +107,8 @@ describe('code in the built app', () => {
     await call('create_project', {
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     const link = `strander://code/${basename(FOLDER)}/src/shop/Checkout.java`
     await call('create_item', {

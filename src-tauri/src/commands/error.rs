@@ -1,6 +1,7 @@
 //! The error a command returns to the page.
 
 use std::fmt::Display;
+use std::io;
 
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -86,6 +87,19 @@ impl CommandError {
             message,
             details,
         }
+    }
+}
+
+/// What a command answers that gave something to another app: a refusal with `code` when none took it.
+pub(super) fn taken(
+    is_taken: io::Result<bool>,
+    code: &'static str,
+    message: &str,
+) -> Result<(), CommandError> {
+    match is_taken {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(CommandError::user(code, message)),
+        Err(error) => Err(CommandError::internal(error)),
     }
 }
 

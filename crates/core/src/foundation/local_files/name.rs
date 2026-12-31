@@ -1,23 +1,13 @@
 use std::path::Path;
 
-use crate::foundation::values::{Line, turns_direction};
+use crate::foundation::values::{Line, one_line, start_of};
 
 /// The name of the file at `path`, as a line of text: without signs that nobody sees and that turn the direction of a text,
 /// so that a program cannot be named as if it were a picture.
 pub fn name_of(path: &Path) -> Option<Line<255>> {
-    let name: String = (path.file_name()?.to_string_lossy().chars())
-        .filter(|sign| !turns_direction(*sign))
-        .map(|sign| if sign.is_control() { ' ' } else { sign })
-        .collect();
+    let name: String = one_line(&path.file_name()?.to_string_lossy()).collect();
     // A name of the disk is no longer than this in all but a few systems.
-    let cut: String = name
-        .chars()
-        .scan(0, |length, sign| {
-            *length += sign.len_utf16();
-            (*length <= 255).then_some(sign)
-        })
-        .collect();
-    Line::parse(&cut).ok()
+    Line::parse(&start_of(&name, 255)).ok()
 }
 
 #[cfg(test)]

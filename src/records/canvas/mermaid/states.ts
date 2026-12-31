@@ -114,7 +114,7 @@ export const readStates = (_header: string, lines: readonly TextLine[], most: Mo
       return false
     }
     if (opens) {
-      diagram.group(alias, title ? wordsOf(title) : alias, open.at(-1))
+      diagram.group(alias, title ? wordsOf(title) : alias, number, open.at(-1))
       open.push(alias)
       return true
     }

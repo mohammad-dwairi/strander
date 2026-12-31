@@ -4,9 +4,9 @@ import type { Item } from '@ipc/types/item'
 import type { ItemDetails } from '@ipc/types/item-details'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { ItemSummary } from '@ipc/types/item-summary'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 
-export const itemsKey = ({ workspaceId, projectId }: ItemsOfPlace) => ['items', workspaceId, projectId]
+export const itemsKey = ({ workspaceId, projectId }: OnePlace) => ['items', workspaceId, projectId]
 
 export const itemKey = ({ workspaceId, projectId, id }: ItemOfPlace) => ['item', workspaceId, projectId, id]
 
@@ -57,5 +57,5 @@ export interface Copy {
 }
 
 /** Reads the items of a place again after something else than an item changed where they are. */
-export const readItemsAgain = (cache: QueryClient, place: ItemsOfPlace) =>
+export const readItemsAgain = (cache: QueryClient, place: OnePlace) =>
   cache.invalidateQueries({ queryKey: itemsKey(place) })

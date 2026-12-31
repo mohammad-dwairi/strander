@@ -145,11 +145,11 @@ pub(super) async fn move_record(records: &Records, takes: Move) -> Result<Done, 
             ));
         }
     }
-    let about = if folders.iter().any(|one| one.id == id) {
+    let about = if let Some(moved) = folders.iter().find(|one| one.id == id) {
         records
             .move_folder(at.workspace, at.project, id, folder, before)
             .await?;
-        folder_place(records, at, id).await?
+        place_of_folder(at, moved)
     } else if let Some(item) = items.iter().find(|one| one.id == id) {
         records
             .move_item(at.workspace, at.project, id, folder, before)

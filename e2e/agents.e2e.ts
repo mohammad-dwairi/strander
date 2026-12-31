@@ -42,7 +42,8 @@ describe('an AI app that uses the built app', () => {
     await call('create_workspace', { id: workspaceId, name })
     await call('create_project', {
       ...{ workspaceId, id: projectId },
-      details: { name: 'Checkout speed', description: '' }
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
     })
     const text =
       '## Approach\n\nMake the calls once, together.\n\n## Steps\n\n- [ ] Price the basket\n- [ ] Look up taxes'

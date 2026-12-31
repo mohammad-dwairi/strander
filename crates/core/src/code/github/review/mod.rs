@@ -54,7 +54,7 @@ pub enum SendError {
 }
 
 /// Sends what the person wrote of a pull request as one review of `head`, the commit that they saw, and forgets it here once
-/// GitHub has it.
+/// GitHub has it. What somebody changed meanwhile stays.
 ///
 /// GitHub takes a review of one commit alone. Comments that were written on an older one go before, in a review of theirs.
 ///
@@ -69,7 +69,9 @@ pub async fn send(
     verdict: Verdict,
 ) -> Result<Review, SendError> {
     let Review {
-        summary, comments, ..
+        revision,
+        summary,
+        comments,
     } = records.read_review(at.clone()).await?;
     let is_blank = summary.as_str().is_empty();
     if is_blank
@@ -86,18 +88,21 @@ pub async fn send(
             (older.into_iter()).partition::<Vec<_>, _>(|comment| comment.spot.commit == commit);
         older = others;
         send_one(github, &at, &commit, Verdict::Comment, "", &some).await?;
-        let is_whole = false;
-        (records.review_sent(at.clone(), ids(&some), is_whole)).await?;
+        (records.review_sent(at.clone(), revisions(&some), None)).await?;
     }
     // All that there was to say was about older commits.
     if !(is_blank && now.is_empty() && verdict == Verdict::Comment) {
         send_one(github, &at, head, verdict, summary.as_str(), &now).await?;
     }
-    Ok(records.review_sent(at, ids(&now), true).await?)
+    Ok(records
+        .review_sent(at, revisions(&now), Some(revision))
+        .await?)
 }
 
-fn ids(comments: &[ReviewComment]) -> Vec<Id> {
-    comments.iter().map(|comment| comment.id).collect()
+fn revisions(comments: &[ReviewComment]) -> Vec<(Id, u32)> {
+    (comments.iter())
+        .map(|comment| (comment.id, comment.revision))
+        .collect()
 }
 
 async fn send_one(

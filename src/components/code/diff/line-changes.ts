@@ -4,8 +4,10 @@ import type { Text } from '@codemirror/state'
 import { fatesOf, type LineFate } from '../changes'
 import { changeOf } from '../editor'
 
-/** So many pairs of lines are compared in one place, so that no text holds the window. */
-const MOST = 2_500
+/** So many pairs of lines, and so many signs, are compared in one place, so that no text holds the window. */
+const MOST_PAIRS = 2_500
+
+const MOST_SIGNS = 100_000
 
 type Fates = Readonly<Record<'a' | 'b', readonly LineFate[]>>
 
@@ -22,7 +24,9 @@ const fatesIn = (chunk: Chunk, a: Text, b: Text) => {
     return before
   }
   const [gone, added] = [linesIn(a, chunk.fromA, chunk.toA), linesIn(b, chunk.fromB, chunk.toB)]
-  const fates = gone.length * added.length > MOST ? { a: [], b: [] } : fatesOf(gone, added)
+  const signs = chunk.toA - chunk.fromA + chunk.toB - chunk.fromB
+  const isLong = gone.length * added.length > MOST_PAIRS || signs > MOST_SIGNS
+  const fates = isLong ? { a: [], b: [] } : fatesOf(gone, added)
   known.set(chunk, fates)
   return fates
 }

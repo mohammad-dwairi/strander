@@ -1,5 +1,8 @@
 //! What was done is told to the person, with who did it, and can be taken back.
 
+use std::path::Path;
+
+use rusqlite::Connection;
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
@@ -283,6 +286,29 @@ async fn should_take_back_each_thing_that_an_app_did_to_a_ticket() {
     assert_eq!(order, [id(11), id(12)]);
 }
 
+#[tokio::test]
+async fn should_tell_what_the_person_wrote_in_a_ticket_right_before_it_left_its_sprint() {
+    let (_folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let sprints = from_value(json!({"name": "Checkout", "usesSprints": true})).unwrap();
+    person.change_tracker(at, 1, sprints).await.unwrap();
+    let sprint = person.read_board(at).await.unwrap().sprints.remove(0);
+    let into = vec![from_value(json!({"name": "sprint", "value": sprint.id})).unwrap()];
+    (app.arrange_ticket(at, id(11), into, None).await).unwrap();
+    let start = person.start_sprint(at, sprint.id, 1, sprint.details);
+    start.await.unwrap();
+    let text = from_value(json!({"title": "Price at once", "description": "In euros"})).unwrap();
+    person.change_ticket(at, id(11), 1, text).await.unwrap();
+    let written = activity(&person).await[0].clone();
+
+    person.finish_sprint(at, sprint.id, None).await.unwrap();
+
+    assert_eq!(activity(&person).await[0], written);
+    (person.undo_change(id(WORKSPACE), written.id).await).unwrap();
+    let ticket = person.read_ticket(at, id(11)).await.unwrap();
+    assert_eq!(ticket.description.as_str(), "");
+}
+
 /// The change that was made last, also one that is not told.
 async fn last_change(records: &Records, marker: usize) -> u32 {
     let details = json!({"title": "Marker", "content": {"kind": "document", "text": "", "screens": "headings"}});
@@ -372,26 +398,63 @@ async fn should_say_that_what_was_deleted_in_a_tracker_stays_deleted() {
     undo_all(&changes).await;
 }
 
-#[tokio::test]
-async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
-    let (folder, person, app) = records().await;
-    let at = tracker(&person).await;
-    let code = folder.path().join("shop");
+/// A pull request of a codebase that the person linked to the project.
+async fn pull_request(folder: &Path, person: &Records) -> ReviewAt {
+    let code = folder.join("shop");
     std::fs::create_dir(&code).unwrap();
-    let own = folder.path().join("nothing");
+    let own = folder.join("nothing");
     let code = FolderOnMac::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
     let codebase = id(0xf1);
     (person
         .link_codebase(id(WORKSPACE), id(PROJECT), codebase, code)
         .await)
         .unwrap();
-    let to = ReviewAt {
+    ReviewAt {
         workspace: id(WORKSPACE),
         project: id(PROJECT),
         codebase,
         repository: GitHubRepository::parse("acme/shop").unwrap(),
         number: 128,
+    }
+}
+
+#[tokio::test]
+async fn should_take_back_a_comment_on_a_pull_request_that_was_changed_and_changed_back() {
+    let (folder, person, app) = records().await;
+    let at = pull_request(folder.path(), &person).await;
+    let comment = id(0xf3);
+    let spot = json!({"commit": "a".repeat(40), "path": "src/pay.ts", "side": "after", "from": 1, "to": 1});
+    let text = |text: &str| from_value(json!(text)).unwrap();
+    let said = async || {
+        let review = person.read_review(at.clone()).await.unwrap();
+        (review.comments.iter())
+            .map(|comment| comment.text.as_str().to_owned())
+            .collect::<Vec<_>>()
     };
+    let undo = async |change| person.undo_change(id(WORKSPACE), change).await.unwrap();
+    let spot = from_value(spot).unwrap();
+    let added = app.add_review_comment(at.clone(), comment, spot, text("Why?"));
+    added.await.unwrap();
+    let changed = app.change_review_comment(at.clone(), comment, 1, text("Why twice?"));
+    changed.await.unwrap();
+    let all = activity(&person).await;
+
+    undo(all[0].id).await;
+    assert_eq!(said().await, ["Why?"]);
+    undo(activity(&person).await[0].undone_by.unwrap()).await;
+    assert_eq!(said().await, ["Why twice?"]);
+    undo(all[0].id).await;
+    assert!(!activity(&person).await[1].is_kept, "nobody built on it");
+    undo(all[1].id).await;
+    assert_eq!(said().await, [""; 0]);
+}
+
+#[tokio::test]
+async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
+    let (folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let to = pull_request(folder.path(), &person).await;
+    let codebase = to.codebase;
     let links = async || {
         let ticket = person.read_ticket(at, id(12)).await.unwrap();
         ticket.summary.pull_requests
@@ -419,6 +482,19 @@ async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() 
     assert_eq!(to_value(&unlinked.did).unwrap(), json!({"do": "unlink"}));
     let gone = person.undo_change(id(WORKSPACE), linked.id).await;
     assert_eq!(gone, Err(RecordError::ChangedSince));
+
+    // A ticket that is deleted leaves no name of a repository behind.
+    let link = app.link_pull_request(at, id(11), id(0xf4), to.clone());
+    link.await.unwrap();
+    person.delete_ticket(at, id(11), 1).await.unwrap();
+    let database = Connection::open(folder.path().join("strander.db")).unwrap();
+    let of_repository =
+        "SELECT count(*) FROM changes WHERE record = 'pullrequest' AND record_id = ?1
+                         AND coalesce(before, after) IS NOT NULL";
+    let of_repository = |ticket| -> usize {
+        (database.query_row(of_repository, [id(ticket).to_string()], |row| row.get(0))).unwrap()
+    };
+    assert_eq!([11, 12].map(of_repository), [0, 4]);
 
     // Without the codebase there is nothing to link to any more.
     (person
@@ -859,6 +935,29 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
 }
 
 #[tokio::test]
+async fn should_tell_once_that_an_app_took_back_a_tracker_with_its_first_sprint() {
+    let (_folder, person, app) = records().await;
+    let at = TrackerAt {
+        workspace_id: id(WORKSPACE),
+        project_id: id(PROJECT),
+        id: id(0xc1),
+    };
+    let details = from_value(json!({"name": "Checkout", "usesSprints": true})).unwrap();
+    let tracker = app.create_tracker(at, TrackerKey::parse("CHK").unwrap(), details);
+    tracker.await.unwrap();
+
+    let made = activity(&person).await[0].id;
+    app.undo_change(id(WORKSPACE), made).await.unwrap();
+
+    let all = activity(&person).await;
+    let gone = (
+        Some("Claude Code"),
+        json!({"do": "take-back", "what": "tracker"}),
+    );
+    assert_eq!(told(&all), [gone, (None, json!({"do": "create"}))]);
+}
+
+#[tokio::test]
 async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
     let (_folder, person, app) = records().await;
     let mine = personal(&person).await;
@@ -940,6 +1039,11 @@ async fn should_keep_personal_from_whoever_may_not_use_it() {
     }
     assert_eq!(app.tickets_named(key.clone(), 1).await.unwrap().len(), 1);
     assert_eq!(without.tickets_named(key, 1).await, Ok(vec![]));
+    let first = person.list_activity(mine, None, 9).await.unwrap().pop();
+    let first = first.unwrap();
+    assert_eq!(without.find_activity(first.id).await, Ok(None));
+    let own = app.find_activity(first.id).await;
+    assert_eq!(own, Ok(Some((mine, first))));
     let found = async |records: &Records, most: usize| {
         let found = records.search(Line::parse("under").unwrap(), most).await;
         found

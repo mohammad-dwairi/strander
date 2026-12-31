@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strander_core::foundation::values::Text;
+use strander_core::records::RecordError;
 
 use crate::actions::given::text;
 use crate::actions::refusal::Refusal;
@@ -30,11 +31,11 @@ pub(super) fn rewrite<const MAX: usize>(
                 "Give either `{field}` or `replace`, and not both."
             )));
         }
-        (Some(whole), None) => *written = text(field, Some(whole))?,
+        (Some(whole), None) => *written = text(field, whole)?,
         (None, Some(parts)) => {
             // The words to find are those of the revision that was read, so say that first.
             if !is_last_read {
-                return Err(strander_core::records::RecordError::ItemChanged.into());
+                return Err(RecordError::ItemChanged.into());
             }
             let mut whole = written.as_str().to_owned();
             for part in parts {
@@ -50,7 +51,7 @@ pub(super) fn rewrite<const MAX: usize>(
                 }
                 whole = whole.replacen(&part.find, &part.with, 1);
             }
-            *written = text("replace", Some(&whole))?;
+            *written = text("replace", &whole)?;
         }
         (None, None) => {}
     }
