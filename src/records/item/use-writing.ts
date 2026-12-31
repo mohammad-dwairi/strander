@@ -1,6 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import { useOpenWriting } from '@records/saving'
 import { useItem } from './queries'
 import type { Writings } from './writing'
 
@@ -14,7 +15,7 @@ export const useWriting = (
   { endsHere = false }: { readonly endsHere?: boolean } = {}
 ) => {
   const { data: item, error, refetch } = useItem(place)
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(place.id)
+  const writing = useOpenWriting(writings, place.id)
   const isOpen = useRef(false)
   useEffect(() => {
     // Once it ended, the person has left it, and only its view is still here.

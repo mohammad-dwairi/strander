@@ -1,8 +1,9 @@
-import { type FC, type ReactNode, useSyncExternalStore } from 'react'
+import type { FC, ReactNode } from 'react'
 import { VisuallyHidden } from 'react-aria-components'
 
 import { ContextMenu, Icon, MenuItem, MenuLine, MoreMenu } from '@components/controls'
 import { isUnsaved, type Writing, type Writings } from '@records/item'
+import { useOpenWriting } from '@records/saving'
 import styles from './item-actions.module.css'
 import { ShowItems } from './show-items'
 
@@ -41,7 +42,7 @@ export const ItemActions: FC<ItemActionsProps> = ({
   onMenuClose,
   beside
 }) => {
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(id)
+  const writing = useOpenWriting(writings, id)
   const words = writing && stateWords(writing)
   const items = (
     <>
