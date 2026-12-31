@@ -5,8 +5,7 @@ import type { NewLine } from '@ipc/types/new-line'
 import type { NewPart } from '@ipc/types/new-part'
 import { nearestSides } from '../../geometry'
 import { laidOut } from '../../layout'
-import { around, hasRoomFor, newLine, placed } from '../../state'
-import { ChangeError } from '../change-error'
+import { around, newLine, placed } from '../../state'
 import { lineWords } from './line-words'
 import { type Plan, planOf } from './plan'
 import { put, putInto } from './put'
@@ -47,9 +46,6 @@ const withBlock = (
   )
   const some = laidOut({ nodes: own, edges: between }, inner, 'TB')
   if (group) {
-    if (!hasRoomFor(canvas, some)) {
-      throw new ChangeError('This canvas has no room for all of it.')
-    }
     return putInto(canvas, some, group)
   }
   const joined = edges.flatMap(({ fromNode, toNode }) =>

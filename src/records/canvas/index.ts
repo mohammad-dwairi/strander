@@ -23,7 +23,8 @@ export {
   shiftsOf,
   sides,
   snapMoved,
-  toGrid
+  toGrid,
+  upToGrid
 } from './geometry'
 export { arranged, tidied } from './layout'
 export { type Most, readDiagram, sequenceCard } from './mermaid'

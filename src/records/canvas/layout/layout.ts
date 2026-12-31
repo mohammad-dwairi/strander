@@ -26,8 +26,11 @@ const pack = (boxes: readonly Box[]): Point[] => {
   })
 }
 
-/** Lays out whole nodes and the lines between them, each part that hangs together by itself. */
-const arrangeAll = (
+/**
+ * Lays out whole nodes and the lines between them, each part that hangs together by itself. `parents` has the group of
+ * each node that is in one.
+ */
+export const laidOut = (
   { nodes, edges }: Parts,
   parents: ReadonlyMap<string, string | undefined>,
   direction: Direction
@@ -64,10 +67,6 @@ const arrangeAll = (
   }
 }
 
-/** Lays out a diagram that has no places yet. `parents` has the group of each node that is in one. */
-export const laidOut = (diagram: Parts, parents: ReadonlyMap<string, string | undefined>, direction: Direction) =>
-  arrangeAll(diagram, parents, direction)
-
 /** The nodes that a layout of the chosen ones arranges: those with what is in them, or all when none is chosen. */
 export const arranged = ({ nodes }: Parts, ids: Ids): Ids =>
   ids.size > 0 ? withContents(nodes, ids) : new Set(nodes.map(({ id }) => id))
@@ -84,7 +83,7 @@ export const tidied = <Some extends Parts>(canvas: Some, ids: Ids): Some => {
   }
   // From the upper left on, so that what stood first stays first.
   const sorted = some.nodes.toSorted((a, b) => a.y - b.y || a.x - b.x)
-  const next = arrangeAll({ nodes: sorted, edges: some.edges }, parentsOf(some.nodes), directionOf(some.edges))
+  const next = laidOut({ nodes: sorted, edges: some.edges }, parentsOf(some.nodes), directionOf(some.edges))
   const inside = movedTo(next, boundsOf(some.nodes)!)
   const nodes = new Map(inside.nodes.map((node) => [node.id, node]))
   const edges = new Map(inside.edges.map((edge) => [edge.id, edge]))

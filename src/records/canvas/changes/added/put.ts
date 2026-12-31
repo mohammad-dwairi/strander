@@ -51,22 +51,27 @@ const spotFor = (canvas: Canvas, box: Box, beside?: CanvasNode): Point => {
   return { x: toGrid(all.x), y: toGrid(all.y + all.height) + 4 * GRID }
 }
 
-/** Puts new things where there is room for them, beside what they are joined to if they can be. */
-export const put = (canvas: Canvas, some: Parts, beside?: CanvasNode): Canvas => {
-  if (some.nodes.length === 0) {
-    return canvas
-  }
+const refuseTooMuch = (canvas: Canvas, some: Parts) => {
   if (!hasRoomFor(canvas, some)) {
     throw new ChangeError(
       'This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.'
     )
   }
+}
+
+/** Puts new things where there is room for them, beside what they are joined to if they can be. */
+export const put = (canvas: Canvas, some: Parts, beside?: CanvasNode): Canvas => {
+  if (some.nodes.length === 0) {
+    return canvas
+  }
+  refuseTooMuch(canvas, some)
   const box = boundsOf(some.nodes)!
   return join(canvas, movedTo(some, spotFor(canvas, box, beside)))
 }
 
 /** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
 export const putInto = (canvas: Canvas, some: Parts, groupId: string): Canvas => {
+  refuseTooMuch(canvas, some)
   const group = canvas.nodes.find(({ id }) => id === groupId)!
   const inside = canvas.nodes.filter((node) => node !== group && isWithin(node, group))
   const box = boundsOf(some.nodes)!

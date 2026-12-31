@@ -558,6 +558,7 @@
 	/** Why a canvas cannot be changed so, in words for whoever asked. */
 	var ChangeError = class extends Error {};
 	var toGrid = (value) => Math.round(value / 20) * 20;
+	var upToGrid = (value) => Math.ceil(value / 20) * 20;
 	var middleOf = ({ x, y, width, height }) => ({
 		x: x + width / 2,
 		y: y + height / 2
@@ -3669,8 +3670,11 @@
 			return spot;
 		});
 	};
-	/** Lays out whole nodes and the lines between them, each part that hangs together by itself. */
-	var arrangeAll = ({ nodes, edges }, parents, direction) => {
+	/**
+	* Lays out whole nodes and the lines between them, each part that hangs together by itself. `parents` has the group of
+	* each node that is in one.
+	*/
+	var laidOut = ({ nodes, edges }, parents, direction) => {
 		const sorted = [...partsOf(nodes, edges, parents).values()].map((nodes) => {
 			const ids = new Set(nodes.map(({ id }) => id));
 			const part = arrangePart(nodes, edges.filter(({ fromNode }) => ids.has(fromNode)), parents, direction);
@@ -3705,8 +3709,6 @@
 			edges: edges.map((edge) => lines.get(edge.id))
 		};
 	};
-	/** Lays out a diagram that has no places yet. `parents` has the group of each node that is in one. */
-	var laidOut = (diagram, parents, direction) => arrangeAll(diagram, parents, direction);
 	/** The nodes that a layout of the chosen ones arranges: those with what is in them, or all when none is chosen. */
 	var arranged = ({ nodes }, ids) => ids.size > 0 ? withContents(nodes, ids) : new Set(nodes.map(({ id }) => id));
 	/** Arranges the chosen nodes anew, or all of them, where they are now. The way of their lines stays. */
@@ -3717,7 +3719,7 @@
 			edges: canvas.edges.filter(({ fromNode, toNode }) => all.has(fromNode) && all.has(toNode))
 		};
 		if (some.nodes.length < 2) return canvas;
-		const inside = movedTo(arrangeAll({
+		const inside = movedTo(laidOut({
 			nodes: some.nodes.toSorted((a, b) => a.y - b.y || a.x - b.x),
 			edges: some.edges
 		}, parentsOf(some.nodes), directionOf(some.edges)), boundsOf(some.nodes));
@@ -3789,7 +3791,7 @@
 	var cardSize = (text) => {
 		const width = text.length > 160 ? 380 : firstSize.text.width;
 		const { height } = wrapped(text, width - 44);
-		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
+		const high = upToGrid(height * 1.25 + 32);
 		return {
 			width,
 			height: Math.min(600, Math.max(80, high))
@@ -3967,14 +3969,18 @@
 			y: toGrid(all.y + all.height) + 80
 		};
 	};
+	var refuseTooMuch = (canvas, some) => {
+		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
+	};
 	/** Puts new things where there is room for them, beside what they are joined to if they can be. */
 	var put = (canvas, some, beside) => {
 		if (some.nodes.length === 0) return canvas;
-		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
+		refuseTooMuch(canvas, some);
 		return join(canvas, movedTo(some, spotFor(canvas, boundsOf(some.nodes), beside)));
 	};
 	/** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
 	var putInto = (canvas, some, groupId) => {
+		refuseTooMuch(canvas, some);
 		const group = canvas.nodes.find(({ id }) => id === groupId);
 		const inside = canvas.nodes.filter((node) => node !== group && isWithin(node, group));
 		const box = boundsOf(some.nodes);
@@ -4027,10 +4033,7 @@
 			nodes: own,
 			edges: between
 		}, inner, "TB");
-		if (group) {
-			if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it.");
-			return putInto(canvas, some, group);
-		}
+		if (group) return putInto(canvas, some, group);
 		const beside = [...edges.flatMap(({ fromNode, toNode }) => ids.has(fromNode) !== ids.has(toNode) ? [ids.has(fromNode) ? toNode : fromNode] : []), ...own.map(({ id }) => besideOf(id))].find((id) => id && there.has(id));
 		return put(canvas, some, beside ? there.get(beside) : void 0);
 	};
@@ -4819,14 +4822,13 @@
 		x: 36,
 		y: 28
 	};
-	var up = (value) => Math.ceil(value / 20) * 20;
 	/** The text of a card that shows a sequence diagram, and the size that shows it whole. */
 	var sequenceCard = (text) => {
 		const { width, height } = drawSequence(text);
 		return {
 			text: `\`\`\`mermaid\n${withoutFence(text).trim()}\n\`\`\``,
-			width: up(width + AROUND.x),
-			height: up(height + AROUND.y)
+			width: upToGrid(width + AROUND.x),
+			height: upToGrid(height + AROUND.y)
 		};
 	};
 	// src/records/canvas/changes/added/drawn.ts

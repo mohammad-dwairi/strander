@@ -2,6 +2,7 @@ import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { Side } from '@ipc/types/side'
+import { hasRows } from '../shapes'
 import { middleOf } from './box'
 import type { Shift } from './curve'
 
@@ -21,8 +22,7 @@ const NO_SHIFT: Shift = { from: 0, to: 0 }
 
 const isLevel = (side: Side) => side === 'top' || side === 'bottom'
 
-const hasEndsApart = (node?: CanvasNode) =>
-  node?.type === 'shape' && (node.shape === 'class' || node.shape === 'entity')
+const hasEndsApart = (node?: CanvasNode) => node?.type === 'shape' && hasRows(node.shape)
 
 /** One end of a line, or nothing where it is no class and no table that it meets. */
 const meetingEnd = (

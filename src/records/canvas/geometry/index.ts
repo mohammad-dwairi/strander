@@ -1,4 +1,4 @@
-export { boundsOf, type Box, boxBetween, doTouch, GRID, isWithin, middleOf, type Point, toGrid } from './box'
+export { boundsOf, type Box, boxBetween, doTouch, GRID, isWithin, middleOf, type Point, toGrid, upToGrid } from './box'
 export { curveBetween, type EndAt, endsOf, goesBack, type Shift } from './curve'
 export { headsAt } from './heads'
 export { type Handle, resized } from './resize'
