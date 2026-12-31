@@ -8,11 +8,7 @@ interface Edge {
 }
 
 /** Scrolls towards the edge that the pointer is near, without an `x` only up and down. Says whether it went anywhere. */
-export const scrollNear = (
-  scroller: Element,
-  { x, y }: Pick<Point, 'y'> & Partial<Point>,
-  { near, step }: Edge
-) => {
+export const scrollNear = (scroller: Element, { x, y }: Pick<Point, 'y'> & Partial<Point>, { near, step }: Edge) => {
   const { left, right, top, bottom } = scroller.getBoundingClientRect()
   const { scrollLeft, scrollTop } = scroller
   if (y < top + near) {
