@@ -12,6 +12,7 @@ use crate::commands::arguments::{Checked, NoArguments};
 use crate::commands::error::{CommandError, taken};
 use crate::system::dialogs::Files;
 use crate::system::open::FileOpener;
+use crate::window::Windows;
 
 /// What an app shows of Strander in its list of extensions.
 const ICON: &[u8] = include_bytes!("../../../icons/icon.png");
@@ -183,9 +184,14 @@ pub async fn save_extension(
 pub async fn note_open<R: Runtime>(
     window: WebviewWindow<R>,
     agents: State<'_, Agents>,
+    windows: State<'_, Windows>,
     args: Checked<OpenNow>,
 ) -> Result<(), CommandError> {
     let Checked(open) = args;
     agents.note_open(window.label(), open);
+    // What a page says at its end can come after its window is gone, and would stay for good.
+    if !windows.has(window.label()) {
+        agents.forget_window(window.label());
+    }
     Ok(())
 }

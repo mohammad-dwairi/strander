@@ -23,6 +23,7 @@ mod places;
 mod projects;
 mod pull_requests;
 mod refusal;
+mod repositories;
 mod run;
 mod search;
 mod tickets;

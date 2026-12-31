@@ -3,7 +3,7 @@
 use strander_structure::Structure;
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 40] = [
+const ORDER: [&str; 41] = [
     "open",
     "wire",
     "access",
@@ -14,6 +14,7 @@ const ORDER: [&str; 40] = [
     "actions/places",
     "actions/done",
     "actions/around",
+    "actions/repositories",
     // The actions, by what they are about.
     "actions/person",
     "actions/projects",

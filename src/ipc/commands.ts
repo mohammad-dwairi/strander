@@ -163,6 +163,7 @@ import type { TicketChange } from './types/ticket-change'
 import type { TicketDeletion } from './types/ticket-deletion'
 import type { TicketLink } from './types/ticket-link'
 import type { TicketsOfItem } from './types/tickets-of-item'
+import type { TourOfPullRequest } from './types/tour-of-pull-request'
 import type { Tracker } from './types/tracker'
 import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
@@ -208,6 +209,7 @@ export interface Commands {
   send_answer: { args: AnswerToSend; result: null }
   /** So does this one: the mark of a file that the person is done with. */
   mark_file_viewed: { args: ViewedMark; result: null }
+  list_tours_of_pull_request: { args: PullRequestOfCodebase; result: TourOfPullRequest[] }
   list_viewed_files: { args: PullRequestOfCodebase; result: ViewedFile[] }
   /** It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review }
@@ -437,6 +439,7 @@ export const changesRecords: Record<CommandName, boolean> = {
   start_pull_request: false,
   create_pull_request: false,
   mark_file_viewed: false,
+  list_tours_of_pull_request: false,
   list_viewed_files: false,
   send_answer: false,
   send_review: true,

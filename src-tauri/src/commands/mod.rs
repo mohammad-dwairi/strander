@@ -88,6 +88,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         code::github::pull_requests::list_pull_request_files,
         code::github::pull_requests::list_pull_requests,
         code::github::pull_requests::list_pull_requests_by_number,
+        code::github::pull_requests::list_tours_of_pull_request,
         code::github::pull_requests::read_pull_request,
         code::github::pull_requests::read_pull_request_commit,
         code::github::pull_requests::read_pull_request_file,

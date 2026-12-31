@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { followLines, linesOf } from '../follow-lines'
+import { changedLines, followLines, linesOf } from '../follow-lines'
 
 const text = (...lines: string[]) => lines.join('\n')
 
@@ -78,5 +78,21 @@ describe('lines that are followed', () => {
       }
       expect(found.isChanged).toBe(kept('added').join('\n') !== kept('removed').join('\n') || !found.now)
     }
+  })
+})
+
+describe('all lines of a changed file', () => {
+  const says = (before: string, now: string) =>
+    changedLines(before, now).map(
+      ({ text, was, number, change }) => `${was ?? ''}|${number ?? ''}|${change ?? ''}|${text}`
+    )
+
+  it('should each have the number that it had and the one that it has', () => {
+    expect(says('a\nb\nc\n', 'a\nB\nx\nc\n')).toEqual(['1|1||a', '2||removed|b', '|2|added|B', '|3|added|x', '3|4||c'])
+  })
+
+  it('should all be new in a new file, and gone in a deleted one', () => {
+    expect(says('', 'a\nb\n')).toEqual(['|1|added|a', '|2|added|b'])
+    expect(says('a\nb\n', '')).toEqual(['1||removed|a', '2||removed|b'])
   })
 })

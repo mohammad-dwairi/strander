@@ -101,7 +101,7 @@ describe('a tour of code in the built app', () => {
     const step = (title: string, file: string, from: number, to: number) => ({
       title,
       text: `It [starts here](strander://code/strander-e2e-codebase/${file}#L${from}). See [who pays](strander://code/strander-e2e-codebase/src/pay.ts#L1).`,
-      code: { file: `strander-e2e-codebase/${file}`, lines: { from, to }, commit: written }
+      code: { file: `strander-e2e-codebase/${file}`, lines: { from, to }, commit: written, side: null }
     })
     await call('create_item', {
       workspaceId,
@@ -113,6 +113,7 @@ describe('a tour of code in the built app', () => {
         content: {
           kind: 'tour',
           text: 'It is asked for once.',
+          pull: null,
           steps: [
             step('It is kept', 'src/price.ts', 4, 5),
             step('And forgotten', 'src/price.ts', 209, 211),

@@ -225,8 +225,9 @@ fn follow<R: Runtime>(window: &WebviewWindow<R>) {
         // The system says which one it is. What a page tells can change behind another window too.
         WindowEvent::Focused(true) => own.state::<Agents>().note_front(own.label()),
         WindowEvent::Destroyed => {
-            own.state::<Agents>().forget_window(own.label());
+            // In this order: what its page still says after that is forgotten by `note_open`.
             own.state::<Windows>().remove(own.label());
+            own.state::<Agents>().forget_window(own.label());
             own.state::<Arc<Terminals>>().close_all_of(own.label());
             html_pages::run::forget(own.app_handle(), own.label());
         }

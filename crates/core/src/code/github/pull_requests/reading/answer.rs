@@ -8,8 +8,7 @@ use crate::code::github::pull_requests::answer::{
 };
 use crate::code::github::pull_requests::listing::PullRequestState;
 use crate::code::github::pull_requests::{CheckState, ReviewDecision};
-use crate::foundation::values::{CommitId, Way};
-use crate::records::DiffSide;
+use crate::foundation::values::{CommitId, DiffSide, Way};
 
 /// The most lines of code that stand above a comment.
 const MOST_CODE: usize = 8;

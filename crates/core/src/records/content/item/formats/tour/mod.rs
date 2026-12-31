@@ -4,12 +4,17 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::foundation::values::{CommitId, Line, List, Text, Way, Whole};
+use crate::foundation::values::{
+    CommitId, DiffSide, GitHubRepository, Line, List, Text, Way, Whole,
+};
 
 /// The most that the texts of a tour hold together, in UTF-16 code units. It is saved whole at each change.
 const MOST_TEXT: usize = 200_000;
 
 type LineNumber = Whole<1, 9_999_999>;
+
+/// GitHub counts no further.
+type PullNumber = Whole<1, { i32::MAX }>;
 
 /// A walk through code that is read one step after the other.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -19,8 +24,22 @@ pub struct Tour {
     /// The full picture, which is read before the first step. Markdown.
     #[ts(type = "string")]
     pub text: Text<10_000>,
+    /// The pull request that it leads through, or nothing for one of the code as it is.
+    pub pull: Option<TourPull>,
     #[ts(as = "Vec<TourStep>")]
     pub steps: List<TourStep, { Tour::MOST_STEPS }>,
+}
+
+/// The pull request that a tour is about. It names no codebase, so that it holds when the folder is linked again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct TourPull {
+    /// On GitHub, such as `acme/shop`.
+    #[ts(type = "string")]
+    pub repository: GitHubRepository,
+    #[ts(type = "number")]
+    pub number: PullNumber,
 }
 
 /// One stop of a tour.
@@ -52,6 +71,8 @@ pub struct TourCode {
     /// because one can be brought up to date without the others.
     #[ts(type = "string | null")]
     pub commit: Option<CommitId>,
+    /// The state of the file that the lines are in, for a step on a pull request. That before it has what was taken out.
+    pub side: Option<DiffSide>,
 }
 
 /// The first and the last of some lines, from 1.
@@ -70,6 +91,7 @@ pub struct TourLines {
 #[serde(deny_unknown_fields)]
 struct Unchecked {
     text: Text<10_000>,
+    pull: Option<TourPull>,
     steps: List<TourStep, { Tour::MOST_STEPS }>,
 }
 
@@ -80,6 +102,7 @@ struct UncheckedCode {
     file: Way,
     lines: Option<TourLines>,
     commit: Option<CommitId>,
+    side: Option<DiffSide>,
 }
 
 impl Tour {
@@ -90,9 +113,11 @@ impl Tour {
     ///
     /// # Errors
     ///
-    /// Fails when its texts are too long together.
+    /// Fails when its texts are too long together, and when a step is not of what the tour is about: one on a pull request says
+    /// in which commit its lines were counted and on which side, and any other names no side.
     pub fn new(
         text: Text<10_000>,
+        pull: Option<TourPull>,
         steps: List<TourStep, { Tour::MOST_STEPS }>,
     ) -> Result<Self, &'static str> {
         let texts = steps.as_slice().iter().map(|step| step.text.as_str());
@@ -102,7 +127,18 @@ impl Tour {
         if length > MOST_TEXT {
             return Err("the texts of a tour are too long together");
         }
-        Ok(Self { text, steps })
+        let mut codes = steps
+            .as_slice()
+            .iter()
+            .filter_map(|step| step.code.as_ref());
+        if pull.is_some() {
+            if codes.any(|code| code.side.is_none() || code.commit.is_none()) {
+                return Err("a step on a pull request has a side and a commit");
+            }
+        } else if codes.any(|code| code.side.is_some()) {
+            return Err("only a step on a pull request has a side");
+        }
+        Ok(Self { text, pull, steps })
     }
 }
 
@@ -116,6 +152,7 @@ impl TourCode {
         file: Way,
         lines: Option<TourLines>,
         commit: Option<CommitId>,
+        side: Option<DiffSide>,
     ) -> Result<Self, &'static str> {
         if !file.as_str().contains('/') {
             return Err(
@@ -129,6 +166,7 @@ impl TourCode {
             file,
             lines,
             commit,
+            side,
         })
     }
 }
@@ -136,8 +174,8 @@ impl TourCode {
 impl TryFrom<Unchecked> for Tour {
     type Error = &'static str;
 
-    fn try_from(Unchecked { text, steps }: Unchecked) -> Result<Self, Self::Error> {
-        Self::new(text, steps)
+    fn try_from(Unchecked { text, pull, steps }: Unchecked) -> Result<Self, Self::Error> {
+        Self::new(text, pull, steps)
     }
 }
 
@@ -149,9 +187,10 @@ impl TryFrom<UncheckedCode> for TourCode {
             file,
             lines,
             commit,
+            side,
         }: UncheckedCode,
     ) -> Result<Self, Self::Error> {
-        Self::new(file, lines, commit)
+        Self::new(file, lines, commit, side)
     }
 }
 
@@ -163,7 +202,7 @@ mod tests {
 
     fn step() -> Value {
         json!({"title": "The price is asked for once", "text": "It is **kept**.", "code": {"file": "shop/src/price.ts",
-            "lines": {"from": 6, "to": 9}, "commit": "4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345"}})
+            "lines": {"from": 6, "to": 9}, "commit": "4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345", "side": null}})
     }
 
     fn read(steps: &[Value]) -> Result<Tour, serde_json::Error> {
@@ -177,7 +216,7 @@ mod tests {
         whole_file["code"]["commit"] = Value::Null;
         let mut only_words = step();
         only_words["code"] = Value::Null;
-        let whole = json!({"text": "One press on Pay.", "steps": [step(), whole_file, only_words]});
+        let whole = json!({"text": "One press on Pay.", "pull": null, "steps": [step(), whole_file, only_words]});
 
         let tour: Tour = from_value(whole.clone()).expect("it is a tour");
 
@@ -204,6 +243,34 @@ mod tests {
         let mut copied = step();
         copied["code"]["snippet"] = json!("const once = 1");
         assert!(read(&[copied]).is_err());
+    }
+
+    #[test]
+    fn should_have_a_side_and_a_commit_only_and_always_on_a_pull_request() {
+        let on = |pull: Value, side: Value, commit: bool| {
+            let mut step = step();
+            step["code"]["side"] = side;
+            if !commit {
+                step["code"]["commit"] = Value::Null;
+            }
+            from_value::<Tour>(json!({"text": "", "pull": pull, "steps": [step]})).is_ok()
+        };
+        let pull = json!({"repository": "acme/shop", "number": 48});
+
+        assert!(on(pull.clone(), json!("before"), true));
+        assert!(!on(pull.clone(), Value::Null, true));
+        assert!(!on(pull, json!("after"), false));
+        assert!(!on(Value::Null, json!("after"), true));
+        assert!(!on(
+            json!({"repository": "acme/shop", "number": 0}),
+            json!("after"),
+            true
+        ));
+        assert!(!on(
+            json!({"repository": "acme", "number": 48}),
+            json!("after"),
+            true
+        ));
     }
 
     #[test]

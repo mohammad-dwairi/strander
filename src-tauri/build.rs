@@ -94,6 +94,7 @@ const COMMANDS: &[&str] = &[
     "list_recent_items",
     "list_reminders",
     "list_running_programs",
+    "list_tours_of_pull_request",
     "list_trackers",
     "list_viewed_files",
     "list_workspaces",

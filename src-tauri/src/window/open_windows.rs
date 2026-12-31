@@ -188,6 +188,11 @@ impl Windows {
         }
     }
 
+    /// Whether a window is there and is not about to end.
+    pub(crate) fn has(&self, label: &str) -> bool {
+        self.lock().contains_key(label)
+    }
+
     /// Forgets a window that is about to end, unless it is the last one. Two that end at once never both do.
     pub(crate) fn leave(&self, label: &str) -> bool {
         let mut open = self.lock();
@@ -424,6 +429,8 @@ mod tests {
 
         assert!(windows.leave("main"));
         assert!(!windows.leave("window-2"));
+        assert!(!windows.has("main"));
+        assert!(windows.has("window-2"));
         assert_eq!(windows.close("window-2"), Close::Last);
         assert!(news(&windows, "window-2").is_alone);
     }

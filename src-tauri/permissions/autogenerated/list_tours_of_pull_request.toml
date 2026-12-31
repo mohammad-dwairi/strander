@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-tours-of-pull-request"
+description = "Enables the list_tours_of_pull_request command without any pre-configured scope."
+commands.allow = ["list_tours_of_pull_request"]
+
+[[permission]]
+identifier = "deny-list-tours-of-pull-request"
+description = "Denies the list_tours_of_pull_request command without any pre-configured scope."
+commands.deny = ["list_tours_of_pull_request"]

@@ -35,6 +35,13 @@
   white-space: nowrap;
 }
 
+.counts {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .note {
   display: flex;
   flex: none;

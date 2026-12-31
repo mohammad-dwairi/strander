@@ -116,6 +116,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-list-reminders",
         "allow-list-running-programs",
         "allow-list-tickets-of-pull-request",
+        "allow-list-tours-of-pull-request",
         "allow-list-trackers",
         "allow-list-viewed-files",
         "allow-list-workspaces",

@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 
 import { Button, IconButton, Switch } from '@components/controls'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
@@ -17,6 +17,8 @@ interface PullRequestBarProps {
   /** Whether GitHub was not asked yet, so that nobody knows more. */
   readonly isWaiting: boolean
   readonly isFetching: boolean
+  /** What leads through it. */
+  readonly tours?: ReactNode
   readonly onSend: () => void
   readonly onAgain: () => Promise<unknown>
   readonly onGitHub: () => void
@@ -32,6 +34,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
   onPart,
   isWaiting,
   isFetching,
+  tours,
   onSend,
   onAgain,
   onGitHub
@@ -53,6 +56,7 @@ export const PullRequestBar: FC<PullRequestBarProps> = ({
         {isWaiting && 'Asking GitHub…'}
         {notSent > 0 && <span className={styles.notSent}>{notSentWords(notSent)}</span>}
       </p>
+      {tours}
       {pull?.state === 'open' && review && (
         <Button kind="primary" onPress={onSend}>
           Send review

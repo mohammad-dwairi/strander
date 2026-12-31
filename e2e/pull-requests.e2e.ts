@@ -10,6 +10,7 @@ import { call } from './core'
 import { enter } from './enter'
 import { openMenuOf } from './hands'
 import { showPanel } from './panels'
+import { picture } from './picture'
 import { createProject } from './project'
 import { reload } from './reload'
 
@@ -273,6 +274,8 @@ const option = (words: string) => panel().$(`.//*[@role="option"][contains(., "$
 describe('Pull requests in the built app', () => {
   const app = new AiApp()
 
+  const projectId = newId()
+
   after(async () => {
     app.end()
     await call('turn_agent_access', { isOn: false })
@@ -290,7 +293,6 @@ describe('Pull requests in the built app', () => {
     await browser.switchToWindow('main')
     const id = newId()
     const name = `Workspace ${id}`
-    const projectId = newId()
     await createProject({ workspaceId: id, workspace: name, projectId, name: 'Checkout' })
     const tracker = { workspaceId: id, projectId, id: newId() }
     await call('create_tracker', {
@@ -434,6 +436,45 @@ describe('Pull requests in the built app', () => {
       await activity.click()
       await browser.waitUntil(areLinesBeside)
     }
+  })
+
+  it('should lead through it by a tour that an AI app made, and begin a comment there', async () => {
+    const file = 'strander-e2e-codebase/src/payment.ts'
+    await app.do('create_tour', {
+      project: projectId,
+      title: 'One connection for all',
+      text: 'It was slow.',
+      pull_request: 128,
+      commit: HEAD,
+      base: BASE,
+      steps: [
+        { title: 'It is used again', text: `It [asks](strander://code/${file}#L3) after that.`, file, first_line: 2 },
+        { title: 'It was opened', text: '', file, first_line: 2, is_before: true }
+      ]
+    })
+    await $('article').$('button=Take the tour').click()
+
+    const tour = $('[role="dialog"][aria-label="Tour of code"]')
+    const focus = () =>
+      browser.execute(() =>
+        [...document.querySelectorAll<HTMLElement>('[role=dialog] .cm-focusLine')].map(
+          (line) => `${line.dataset.change} ${line.textContent.trim()}`
+        )
+      )
+    await expect(tour.$('button=README.md')).toBeDisplayed()
+    await browser.keys('ArrowRight')
+    await browser.waitUntil(async () => (await focus()).join().startsWith('removed open();,added reuse();'))
+    await picture('tour-of-pull-request')
+    await browser.keys('ArrowRight')
+    await browser.waitUntil(async () => (await focus()).join() === 'removed open();')
+    await tour.$('button[aria-label="Comment on these lines"]').click()
+
+    await expect(tour).not.toExist()
+    const field = $('article textarea')
+    await expect(field).toBeDisplayed()
+    expect(existsSync(`${GH}/sent.json`)).toBe(false)
+    await $('article').$('button=Cancel').click()
+    await expect(field).not.toExist()
   })
 
   it('should send the review as one, with what the person decided', async () => {
