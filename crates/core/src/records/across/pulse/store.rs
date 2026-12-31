@@ -1,8 +1,7 @@
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use rusqlite::{Row, Transaction, params};
-use serde_json::Value;
 use time::OffsetDateTime;
 
 use super::{
@@ -12,7 +11,7 @@ use super::{
 use crate::foundation::values::{Day, Id};
 use crate::records::RecordError;
 use crate::records::database::Store;
-use crate::records::database::changes::{Actor, AppName, SELECT, kept_of};
+use crate::records::database::changes::{Actor, AppName};
 use crate::records::database::columns::{Json, Moment, Word};
 use crate::records::places::workspace;
 use crate::records::tracker::sprint::SprintDetails;
@@ -102,36 +101,25 @@ fn count_changes(
 
 /// When each story, task and bug that is done now was put there last. One whose change is not kept any more is left out.
 fn ends_of(transaction: &Transaction<'_>, workspace: Id) -> Result<HashMap<Id, End>, RecordError> {
-    let done: HashSet<Id> = transaction
-        .prepare_cached(&format!("SELECT tickets.id {WORK} AND meaning = 'done'"))?
-        .query_map([workspace], |row| row.get(0))?
+    let ends = transaction
+        .prepare_cached(&format!(
+            "WITH done (id) AS (SELECT id FROM tracker_columns WHERE meaning = 'done')
+             -- Of a group, SQLite gives what else is named from the row that has the greatest number.
+             SELECT record_id, max(number), at, actor FROM changes JOIN operations ON operations.id = operation_id
+             WHERE record = 'ticket' AND record_id IN (SELECT tickets.id {WORK} AND meaning = 'done')
+             AND action IN ('create', 'change') AND after ->> 'columnId' IN done
+             AND coalesce(before ->> 'columnId', '') NOT IN done
+             GROUP BY record_id"
+        ))?
+        .query_map([workspace], |row| {
+            let actor: Actor = row.get("actor")?;
+            let end = End {
+                at: row.get("at").map(|Moment(at)| at)?,
+                app: actor.app().cloned(),
+            };
+            Ok((row.get("record_id")?, end))
+        })?
         .collect::<Result<_, _>>()?;
-    let columns: HashSet<Id> = transaction
-        .prepare_cached(
-            "SELECT tracker_columns.id FROM tracker_columns JOIN trackers ON trackers.id = tracker_id
-             WHERE workspace_id = ?1 AND meaning = 'done'",
-        )?
-        .query_map([workspace], |row| row.get(0))?
-        .collect::<Result<_, _>>()?;
-    let is_done = |said: &Option<Value>| {
-        said.as_ref()
-            .and_then(|said| Id::parse(said["columnId"].as_str()?))
-            .is_some_and(|column| columns.contains(&column))
-    };
-    let mut ends = HashMap::new();
-    let mut changes = transaction.prepare_cached(&format!(
-        "{SELECT} WHERE workspace_id = ?1 AND record = 'ticket' AND action IN ('create', 'change') ORDER BY operation_id, number"
-    ))?;
-    for kept in changes.query_map([workspace], kept_of)? {
-        let kept = kept?;
-        let Some(id) = kept.id.filter(|id| done.contains(id)) else {
-            continue;
-        };
-        if is_done(&kept.after) && !is_done(&kept.before) {
-            let app = kept.actor.app().cloned();
-            ends.insert(id, End { at: kept.at, app });
-        }
-    }
     Ok(ends)
 }
 
