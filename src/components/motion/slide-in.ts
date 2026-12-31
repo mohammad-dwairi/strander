@@ -5,11 +5,14 @@ import { EASE, isStill } from './still'
 /** How long a panel takes, in milliseconds. */
 const TIME = 160
 
-/** From behind its own edge, and cut off there, so that it is never over the strip or the page beside it. */
+/**
+ * From behind its own edge, where the element around it cuts it off. It moves by its transform alone: WebKit runs that apart
+ * from the page, and what else moved with it, such as a clip path, would be drawn out of step.
+ */
 const START = {
-  left: { transform: 'translateX(-100%)', clipPath: 'inset(0 0 0 100%)' },
-  right: { transform: 'translateX(100%)', clipPath: 'inset(0 100% 0 0)' },
-  bottom: { transform: 'translateY(100%)', clipPath: 'inset(0 0 100% 0)' }
+  left: 'translateX(-100%)',
+  right: 'translateX(100%)',
+  bottom: 'translateY(100%)'
 }
 
 interface SlideIn {
@@ -29,7 +32,7 @@ export const useSlideIn = ({ side, find, isThere, beside }: SlideIn) => {
   useLayoutEffect(() => {
     const { isThere: wasThere, beside: before } = last.current
     if (isThere && !wasThere && before === beside && !isStill()) {
-      find()?.animate?.([START[side], { transform: 'none', clipPath: 'inset(0)' }], { duration: TIME, easing: EASE })
+      find()?.animate?.([{ transform: START[side] }, { transform: 'none' }], { duration: TIME, easing: EASE })
     }
     last.current = { isThere, beside }
   })

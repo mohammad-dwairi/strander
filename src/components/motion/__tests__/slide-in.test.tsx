@@ -30,6 +30,13 @@ it('should slide a panel in when there was none', () => {
   expect(animate).toHaveBeenCalledOnce()
 })
 
+it('should move nothing but the transform, which WebKit draws out of step with anything else', () => {
+  const { rerender } = render(<Panel />)
+  rerender(<Panel name="Contents" />)
+  const [frames] = animate.mock.lastCall as [readonly object[]]
+  expect(frames.flatMap(Object.keys)).toEqual(['transform', 'transform'])
+})
+
 it('should have a panel there at once when the window opens, and when it takes the place of another', () => {
   const { rerender } = render(<Panel name="Contents" />)
   rerender(<Panel name="Code" />)
