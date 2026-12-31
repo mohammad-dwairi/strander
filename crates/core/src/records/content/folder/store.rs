@@ -7,9 +7,9 @@ use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
 use crate::records::content::order;
 use crate::records::content::order::{Beside, place_for, push_back, rows_in, spot};
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record, Spot};
 use crate::records::database::columns::Moment;
+use crate::records::database::{Store, is_taken};
 use crate::records::places::place::Place;
 
 impl Store {
@@ -36,7 +36,7 @@ impl Store {
             if let Some(folder) = others.iter().find(|folder| folder.id == id) {
                 return Ok(folder.clone());
             }
-            if is_anywhere(transaction, id)? {
+            if is_taken(transaction, "folders", id)? {
                 return Err(RecordError::FolderNotFound);
             }
             check(transaction, at, parent)?;
@@ -275,12 +275,6 @@ pub(in crate::records) fn check(
         .query_row(params![id, at.workspace, at.project], |_| Ok(()))
         .optional()?
         .ok_or(RecordError::FolderNotFound)
-}
-
-fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM folders WHERE id = ?1")?
-        .exists([id])
 }
 
 pub(in crate::records) fn find(folders: &[Folder], id: Id) -> Result<&Folder, RecordError> {

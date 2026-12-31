@@ -3,8 +3,8 @@ use time::OffsetDateTime;
 
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
+use crate::records::database::{Store, is_taken};
 use crate::records::tracker::board::{ColumnMeaning, TrackerAt};
 use crate::records::tracker::sprint::{
     MOST_SPRINTS, Sprint, SprintDetails, SprintResult, SprintState,
@@ -23,10 +23,7 @@ impl Store {
             if let Some(sprint) = sprints.iter().find(|sprint| sprint.id == id) {
                 return Ok(sprint.clone());
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM sprints WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "sprints", id)? {
                 return Err(RecordError::SprintNotFound);
             }
             if sprints.len() >= MOST_SPRINTS {

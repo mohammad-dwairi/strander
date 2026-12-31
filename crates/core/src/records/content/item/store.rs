@@ -9,9 +9,9 @@ use crate::records::RecordError;
 use crate::records::content::link::linked_to;
 use crate::records::content::order::{place_for, spot};
 use crate::records::content::{folder, link, order};
-use crate::records::database::Store;
 use crate::records::database::changes::{Actor, Operation, Record};
 use crate::records::database::columns::{Json, Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::places::place::Place;
 use crate::records::places::workspace::check_personal;
 
@@ -116,7 +116,7 @@ impl Store {
             if let Some(item) = find(transaction, at, id)? {
                 return Ok(item);
             }
-            if is_anywhere(transaction, id)? {
+            if is_taken(transaction, "items", id)? {
                 return Err(RecordError::ItemNotFound);
             }
             let kind = details.content.kind();
@@ -292,12 +292,6 @@ pub(in crate::records) fn find(
         )?
         .query_row(params![id, at.workspace, at.project], item_of)
         .optional()
-}
-
-fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM items WHERE id = ?1")?
-        .exists([id])
 }
 
 /// The item `id`, when it is at `revision`.

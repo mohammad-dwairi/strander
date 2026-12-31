@@ -5,9 +5,9 @@ use super::{MOST_REVIEW_COMMENTS, Review, ReviewAt, ReviewComment, ReviewSpot};
 use crate::foundation::values::{Id, Text};
 use crate::records::RecordError;
 use crate::records::code::codebase;
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::{Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::people::{CommentText, who_writes};
 
 /// Every comment, with the app that drafted it.
@@ -62,10 +62,7 @@ impl Store {
             if before.comments.iter().any(|comment| comment.id == id) {
                 return Ok(before);
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM review_comments WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "review_comments", id)? {
                 return Err(RecordError::ReviewCommentNotFound);
             }
             if before.comments.len() >= MOST_REVIEW_COMMENTS {

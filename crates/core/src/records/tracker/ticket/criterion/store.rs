@@ -4,8 +4,8 @@ use time::OffsetDateTime;
 use super::{Criterion, MOST_CRITERIA};
 use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
+use crate::records::database::{Store, is_taken};
 use crate::records::tracker::board::TrackerAt;
 use crate::records::tracker::ticket::store::{touch, whole};
 use crate::records::tracker::ticket::{Ticket, store};
@@ -23,10 +23,7 @@ impl Store {
             if before.criteria.iter().any(|criterion| criterion.id == id) {
                 return Ok(before);
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM criteria WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "criteria", id)? {
                 return Err(RecordError::CriterionNotFound);
             }
             if before.criteria.len() >= MOST_CRITERIA {

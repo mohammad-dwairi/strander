@@ -9,9 +9,9 @@ use super::{
 use crate::foundation::values::{Id, List, Text};
 use crate::records::RecordError;
 use crate::records::content::item::CanvasColour;
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record, value};
 use crate::records::database::columns::{Json, Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::people::who_writes;
 use crate::records::tracker::board::{ColumnMeaning, Tracker, TrackerAt};
 use crate::records::tracker::sprint::SprintState;
@@ -64,7 +64,7 @@ impl Store {
         spot: TicketSpot,
     ) -> Result<Ticket, RecordError> {
         self.write_tracker(at, |transaction, place, tracker| {
-            if exists(transaction, id)? {
+            if is_taken(transaction, "tickets", id)? {
                 return whole(transaction, at.id, id);
             }
             let count: usize = transaction.query_row(
@@ -487,12 +487,6 @@ pub(in crate::records) fn parts_of(
         .prepare_cached("SELECT id FROM tickets WHERE parent_id = ?1 ORDER BY number")?
         .query_map([id], |row| row.get(0))?
         .collect()
-}
-
-fn exists(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM tickets WHERE id = ?1")?
-        .exists([id])
 }
 
 pub(in crate::records) fn find(
