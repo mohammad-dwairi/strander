@@ -67,6 +67,8 @@ describe('an AI app that uses the built app', () => {
     await $('button=Allow').click()
 
     expect(JSON.stringify(await context)).toContain(documentId)
+    // The app has its answer before the page took the question away, and keys do nothing behind that.
+    await $('[role=alertdialog]').waitForExist({ reverse: true })
   })
 
   it('should be told of each window as long as it is open', async () => {
