@@ -3,6 +3,7 @@
 
 mod commit_id;
 mod day;
+mod diff_side;
 mod github_repository;
 mod id;
 mod list;
@@ -13,6 +14,7 @@ mod whole;
 
 pub use commit_id::CommitId;
 pub use day::{Day, DayTime};
+pub use diff_side::DiffSide;
 pub use github_repository::GitHubRepository;
 pub use id::Id;
 pub use list::List;

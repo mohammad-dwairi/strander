@@ -14,7 +14,7 @@ use crate::records::database::changes::AppName;
 pub use formats::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
-    Side, TextNode, Tour, TourCode, TourLines, TourStep, Width,
+    Side, TextNode, Tour, TourCode, TourLines, TourPull, TourStep, Width,
 };
 pub(in crate::records) use store::{find, ids_of, item_at, kind_of, put_item, remove, save};
 
@@ -45,6 +45,16 @@ pub struct Item {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,
+}
+
+/// What the page of a pull request says of a tour that leads through it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct TourOfPullRequest {
+    #[ts(type = "string")]
+    pub id: Id,
+    #[ts(type = "string")]
+    pub title: Line<120>,
 }
 
 /// What a list of items says of one.

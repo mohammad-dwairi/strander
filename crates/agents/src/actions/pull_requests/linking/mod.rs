@@ -3,13 +3,13 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::code::github::{self, GitHubError};
-use strander_core::foundation::values::{GitHubRepository, Id};
+use strander_core::foundation::values::Id;
 use strander_core::records::{LinkedPullRequest, Records, ReviewAt, Ticket};
 
 use crate::actions::done::Done;
 use crate::actions::places::{self, find_place};
 use crate::actions::refusal::Refusal;
+use crate::actions::repositories::{allowed_repository, the_one};
 use crate::open::OpenNow;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -35,24 +35,9 @@ pub(in crate::actions) async fn link(
     if !(1..=i32::MAX.unsigned_abs()).contains(&takes.number) {
         return Err(Refusal::new("There is no pull request with this number."));
     }
-    let mut allowed = Vec::new();
-    for codebase in records
-        .list_codebases(at.workspace_id, at.project_id)
-        .await?
-    {
-        match github::allowed(&codebase).await {
-            Ok(repository) => allowed.push((codebase.id, repository)),
-            Err(GitHubError::NotAllowed) => {}
-            Err(error) => return Err(error.into()),
-        }
-    }
-    if allowed.is_empty() {
-        return Err(GitHubError::NotAllowed.into());
-    }
-    let repositories = allowed.iter().map(|(_, repository)| repository);
-    let repository = the_one(repositories, takes.repository.as_deref())?;
-    let (codebase, _) =
-        (allowed.iter().find(|(_, one)| *one == repository)).ok_or(GitHubError::NotAllowed)?;
+    let named = takes.repository.as_deref();
+    let (codebase, repository) =
+        allowed_repository(records, at.workspace_id, at.project_id, named).await?;
 
     let found = records.read_ticket(at, ticket).await?;
     // Two codebases can lead to the same repository, and one link to it says it all.
@@ -64,7 +49,7 @@ pub(in crate::actions) async fn link(
     let to = ReviewAt {
         workspace: at.workspace_id,
         project: at.project_id,
-        codebase: *codebase,
+        codebase,
         repository,
         number: takes.number,
     };
@@ -95,30 +80,6 @@ pub(in crate::actions) async fn unlink(
         found = records.unlink_pull_request(at, ticket, link.id).await?;
     }
     linked(records, &found).await
-}
-
-/// The repository that an app named, or the only one there is.
-fn the_one<'a>(
-    all: impl Iterator<Item = &'a GitHubRepository>,
-    named: Option<&str>,
-) -> Result<GitHubRepository, Refusal> {
-    let mut all: Vec<_> = all.collect();
-    // Which codebase comes first decides nothing here.
-    all.sort_by_key(ToString::to_string);
-    all.dedup();
-    let one = match named {
-        // GitHub does not tell capitals apart.
-        Some(named) => (all.iter()).find(|one| one.to_string().eq_ignore_ascii_case(named.trim())),
-        None => all.first().filter(|_| all.len() == 1),
-    };
-    if let Some(one) = one {
-        return Ok((*one).clone());
-    }
-    let all: Vec<_> = all.iter().map(ToString::to_string).collect();
-    Err(Refusal(format!(
-        "Name one of these as `repository`: {}. Strander reaches no other here.",
-        all.join(", ")
-    )))
 }
 
 /// What the ticket is linked to after a change of it.

@@ -6,8 +6,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::code::github::{CheckState, FileOfPullRequest, GitHub, Remark, RemarkKind};
-use strander_core::foundation::values::CommitId;
-use strander_core::records::{AppName, DiffSide, Records, Review, ReviewComment};
+use strander_core::foundation::values::{CommitId, DiffSide};
+use strander_core::records::{AppName, Records, Review, ReviewComment};
 
 use super::opened;
 use super::way;

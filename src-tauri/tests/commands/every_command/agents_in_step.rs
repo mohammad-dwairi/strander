@@ -169,6 +169,7 @@ const HAS: &[(&str, Has)] = &[
     ("list_reminders", Actions(&["list_contents"])),
     ("list_running_programs", Nothing(HasItsOwnTools)),
     ("list_tickets_of_pull_request", Actions(&["read_ticket"])),
+    ("list_tours_of_pull_request", Actions(&["read_item"])),
     ("list_trackers", Actions(&["list_contents"])),
     ("list_viewed_files", Nothing(SpeaksForThePerson)),
     ("list_workspaces", Actions(&["list_projects"])),

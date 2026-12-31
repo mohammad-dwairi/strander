@@ -12,8 +12,7 @@ use super::{CheckState, Label, ReviewDecision};
 use crate::code::github::GitHub;
 use crate::code::github::GitHubError;
 use crate::code::github::asking::OfRepository;
-use crate::foundation::values::{CommitId, GitHubRepository, Way};
-use crate::records::DiffSide;
+use crate::foundation::values::{CommitId, DiffSide, GitHubRepository, Way};
 use answer::OnePullRequest;
 
 const READ: &str = include_str!("read.graphql");

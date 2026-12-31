@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react'
+import { v7 as newId } from 'uuid'
 
 import { StripeSwitch } from '@app/shell'
 import type { Tab } from '@app/tabs'
@@ -11,6 +12,7 @@ import {
   PullRequestPage,
   PullRequestPanel
 } from '@features/github'
+import { type OpenPull, ToursOfPull } from '@features/tours'
 import type { Codebase } from '@ipc/types/codebase'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitState } from '@ipc/types/git-state'
@@ -43,6 +45,8 @@ export interface PullRequestSpaceProps {
   /** Shows something else in a tab, which stays where it is. */
   readonly onTurn: (id: string, next: string) => void
   readonly onTerminal: () => void
+  /** Shows a tour over the window. */
+  readonly onTour: (id: string) => void
   /** The items of trackers that a pull request is linked to. */
   readonly linkedTo: (codebaseId: string, number: number) => ReactNode
 }
@@ -62,6 +66,7 @@ export const usePullRequestSpace = ({
   onClose,
   onTurn,
   onTerminal,
+  onTour,
   linkedTo
 }: PullRequestSpaceProps) => {
   const branch = state?.branch ?? null
@@ -84,6 +89,19 @@ export const usePullRequestSpace = ({
   const isCreating = codebase !== undefined && openId === newPullRequestTabId(codebase.id)
   const openNumber = (codebaseId: string, number: number) => onOpen(pullRequestTabId({ codebaseId, number }))
   const openNew = (codebaseId: string) => onOpen(newPullRequestTabId(codebaseId))
+  /** Opens a pull request, where the person left it or at a file of it, with a comment to write there. */
+  const openAt: OpenPull = (codebaseId, number, at) => {
+    const id = pullRequestTabId({ codebaseId, number })
+    if (at) {
+      const { path, comment } = at
+      setViews((all) => {
+        const { writing = [], ...view } = all[id] ?? firstView
+        const own = comment ? [{ id: newId(), spot: comment, text: '' }] : []
+        return { ...all, [id]: { ...view, part: 'files', path, writing: [...writing, ...own] } }
+      })
+    }
+    onOpen(id)
+  }
   /** Shows a pull request where the person wrote it, or where it is already. */
   const openInstead = (codebaseId: string, number: number) => {
     const [from, to] = [newPullRequestTabId(codebaseId), pullRequestTabId({ codebaseId, number })]
@@ -119,12 +137,14 @@ export const usePullRequestSpace = ({
         onView={(change) => setViews((all) => ({ ...all, [id]: change(all[id] ?? firstView) }))}
         onTerminal={onTerminal}
         linked={linkedTo(codebase.id, number)}
+        tours={<ToursOfPull codebase={codebase} number={number} onOpen={onTour} />}
         now={now}
       />
     )
   }
 
   return {
+    openAt,
     /** What the bar of Git offers, where the person turned pull requests on. */
     offer: isOn
       ? ({

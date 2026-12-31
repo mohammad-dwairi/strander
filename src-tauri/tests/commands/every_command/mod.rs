@@ -746,6 +746,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: None,
     },
     Command {
+        name: "list_tours_of_pull_request",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "list_viewed_files",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
         fails_with: Some("workspace.not-found"),

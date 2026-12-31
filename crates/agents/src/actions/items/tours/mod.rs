@@ -3,14 +3,17 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::foundation::values::{CommitId, List, Way, Whole};
-use strander_core::records::{Content, RecordError, Records, Tour, TourCode, TourLines, TourStep};
+use strander_core::foundation::values::{CommitId, DiffSide, List, Way, Whole};
+use strander_core::records::{
+    Content, RecordError, Records, Tour, TourCode, TourLines, TourPull, TourStep,
+};
 
 use super::saving;
 use crate::actions::done::Done;
 use crate::actions::given::{line, text};
 use crate::actions::places;
 use crate::actions::refusal::Refusal;
+use crate::actions::repositories::allowed_repository;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -24,9 +27,19 @@ pub(crate) struct CreateTour {
     pub(in crate::actions) title: String,
     /// The full picture, as Markdown, in a few sentences: what it is about, and where it starts and ends.
     pub(in crate::actions) text: String,
-    /// The whole hash of the commit in which you counted the lines, as `git rev-parse HEAD` says it.
+    /// The whole hash of the commit in which you counted the lines, as `git rev-parse HEAD` says it. For a tour of a pull
+    /// request, its `head`.
     #[serde(default)]
     pub(in crate::actions) commit: Option<String>,
+    /// The number of the pull request that it leads through, such as 128. Its steps show what this changed.
+    #[serde(default)]
+    pub(in crate::actions) pull_request: Option<i32>,
+    /// The repository of the pull request, such as acme/shop. Needed only when there are several.
+    #[serde(default)]
+    pub(in crate::actions) repository: Option<String>,
+    /// The `base` of the pull request, for steps with `is_before`.
+    #[serde(default)]
+    pub(in crate::actions) base: Option<String>,
     /// The steps, in the order in which they are read, 50 at most.
     pub(in crate::actions) steps: Vec<GivenStep>,
 }
@@ -51,6 +64,9 @@ pub(crate) struct GivenStep {
     /// The commit of this step alone, for a file of another repository.
     #[serde(default)]
     commit: Option<String>,
+    /// In a tour of a pull request, whether the lines are counted before the change, for lines that were taken out.
+    #[serde(default)]
+    is_before: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -69,6 +85,9 @@ pub(crate) struct ChangeTour {
     /// The whole hash of the commit in which you counted the lines that you give now. Every other step keeps its own.
     #[serde(default)]
     pub(in crate::actions) commit: Option<String>,
+    /// The `base` that the pull request has now, for steps with `is_before`.
+    #[serde(default)]
+    pub(in crate::actions) base: Option<String>,
     /// Steps that say something else from now on. All others stay as they are.
     #[serde(default)]
     pub(in crate::actions) change_steps: Option<Vec<StepChange>>,
@@ -97,15 +116,42 @@ pub(crate) struct StepChange {
     /// The last one, when it is about several.
     #[serde(default)]
     last_line: Option<i32>,
+    /// In a tour of a pull request, whether these lines are counted before the change.
+    #[serde(default)]
+    is_before: Option<bool>,
+}
+
+/// What an app counted lines in.
+#[derive(Clone, Copy)]
+struct Counted<'a> {
+    commit: Option<&'a str>,
+    base: Option<&'a str>,
+    /// Whether the tour is about a pull request, whose files have two sides.
+    is_pull: bool,
 }
 
 pub(in crate::actions) async fn create(
     records: &Records,
     takes: CreateTour,
 ) -> Result<Done, Refusal> {
-    let steps = steps(&takes.steps, takes.commit.as_deref())?;
-    let tour = Refusal::of("steps", Tour::new(text("text", &takes.text)?, steps))?;
+    let counted = Counted {
+        commit: takes.commit.as_deref(),
+        base: takes.base.as_deref(),
+        is_pull: takes.pull_request.is_some(),
+    };
+    let steps = steps(&takes.steps, counted)?;
     let place = places::place(records, Some(&takes.project), None).await?;
+    let pull = match (takes.pull_request, place.project) {
+        (Some(number), Some(project)) => {
+            let number = Refusal::of("pull_request", Whole::new(number))?;
+            let named = takes.repository.as_deref();
+            let (_, repository) =
+                allowed_repository(records, place.workspace, project, named).await?;
+            Some(TourPull { repository, number })
+        }
+        _ => None,
+    };
+    let tour = Refusal::of("steps", Tour::new(text("text", &takes.text)?, pull, steps))?;
     saving::create(
         records,
         place,
@@ -132,21 +178,25 @@ pub(in crate::actions) async fn change(
             "This is no tour. change_document changes a document and change_page a page.",
         ));
     };
-    let commit = takes.commit.as_deref();
+    let counted = Counted {
+        commit: takes.commit.as_deref(),
+        base: takes.base.as_deref(),
+        is_pull: tour.pull.is_some(),
+    };
     let steps = match (&takes.steps, &takes.change_steps) {
         (Some(_), Some(_)) => {
             return Err(Refusal::new(
                 "Give either `steps` or `change_steps`, and not both.",
             ));
         }
-        (Some(all), None) => steps(all, commit)?,
-        (None, changes) => changed(tour.steps, changes.as_deref().unwrap_or_default(), commit)?,
+        (Some(all), None) => steps(all, counted)?,
+        (None, changes) => changed(tour.steps, changes.as_deref().unwrap_or_default(), counted)?,
     };
     let text = match &takes.text {
         Some(given) => text("text", given)?,
         None => tour.text,
     };
-    details.content = Content::Tour(Refusal::of("steps", Tour::new(text, steps))?);
+    details.content = Content::Tour(Refusal::of("steps", Tour::new(text, tour.pull, steps))?);
     if let Some(title) = &takes.title {
         details.title = line("title", title)?;
     }
@@ -156,6 +206,10 @@ pub(in crate::actions) async fn change(
 /// A tour in the words in which an app changes it.
 pub(super) fn describe(tour: &Tour, says: &mut Value) {
     says["text"] = json!(tour.text);
+    if let Some(TourPull { repository, number }) = &tour.pull {
+        says["repository"] = json!(repository);
+        says["pull_request"] = json!(number);
+    }
     let steps = tour.steps.as_slice().iter().zip(1..).map(|(step, number)| {
         let mut says = json!({
             "step": number,
@@ -167,6 +221,9 @@ pub(super) fn describe(tour: &Tour, says: &mut Value) {
         };
         says["file"] = json!(code.file);
         says["commit"] = json!(code.commit);
+        if code.side == Some(DiffSide::Before) {
+            says["is_before"] = true.into();
+        }
         if let Some(TourLines { from, to }) = code.lines {
             says["first_line"] = json!(from);
             says["last_line"] = json!(to);
@@ -181,7 +238,7 @@ const NO_FILE: &str = "Give the `file` that the lines are in.";
 
 type Steps = List<TourStep, { Tour::MOST_STEPS }>;
 
-fn steps(given: &[GivenStep], commit: Option<&str>) -> Result<Steps, Refusal> {
+fn steps(given: &[GivenStep], counted: Counted) -> Result<Steps, Refusal> {
     if given.is_empty() {
         return Err(Refusal::new("A tour without a step leads nowhere."));
     }
@@ -190,7 +247,7 @@ fn steps(given: &[GivenStep], commit: Option<&str>) -> Result<Steps, Refusal> {
             let step = TourStep {
                 title: line("title", &given.title)?,
                 text: text("text", &given.text)?,
-                code: code(given, commit)?,
+                code: code(given, counted)?,
             };
             Ok(step)
         };
@@ -200,9 +257,11 @@ fn steps(given: &[GivenStep], commit: Option<&str>) -> Result<Steps, Refusal> {
 }
 
 /// The steps with what is new in some of them. Lines that are given were counted now, so they come with a commit of their own.
-fn changed(steps: Steps, changes: &[StepChange], commit: Option<&str>) -> Result<Steps, Refusal> {
+fn changed(steps: Steps, changes: &[StepChange], counted: Counted) -> Result<Steps, Refusal> {
     let mut steps = steps.as_slice().to_vec();
-    if commit.is_some() && (changes.iter()).all(|change| change.first_line.is_none()) {
+    if (counted.commit.or(counted.base)).is_some()
+        && (changes.iter()).all(|change| change.first_line.is_none())
+    {
         return Err(Refusal::new(
             "`commit` goes with the lines that you counted in it, so give `first_line` for each step that you looked at.",
         ));
@@ -225,13 +284,18 @@ fn changed(steps: Steps, changes: &[StepChange], commit: Option<&str>) -> Result
                 new.text = text("text", given)?;
             }
             if change.file.is_some() || change.first_line.is_some() || change.last_line.is_some() {
+                // Lines before the change stay there, until the app says something else.
+                let was_before =
+                    (new.code.as_ref()).is_some_and(|code| code.side == Some(DiffSide::Before));
                 let file = match (&change.file, new.code) {
                     (Some(given), _) => file(given)?,
                     (None, Some(code)) => code.file,
                     (None, None) => return Err(Refusal::new(NO_FILE)),
                 };
                 let lines = lines(change.first_line, change.last_line)?;
-                let code = TourCode::new(file, lines, commit_of(commit)?);
+                let is_before = change.is_before.or(was_before.then_some(true));
+                let (commit, side) = counted.at(None, is_before)?;
+                let code = TourCode::new(file, lines, commit, side);
                 new.code = Some(Refusal::of("step", code)?);
             }
             Ok(new)
@@ -242,7 +306,7 @@ fn changed(steps: Steps, changes: &[StepChange], commit: Option<&str>) -> Result
 }
 
 /// The code of a new step, or nothing for one of words alone.
-fn code(given: &GivenStep, commit: Option<&str>) -> Result<Option<TourCode>, Refusal> {
+fn code(given: &GivenStep, counted: Counted) -> Result<Option<TourCode>, Refusal> {
     let lines = lines(given.first_line, given.last_line)?;
     let Some(way) = &given.file else {
         return if lines.is_some() || given.commit.is_some() {
@@ -251,8 +315,39 @@ fn code(given: &GivenStep, commit: Option<&str>) -> Result<Option<TourCode>, Ref
             Ok(None)
         };
     };
-    let commit = commit_of(given.commit.as_deref().or(commit))?;
-    Refusal::of("step", TourCode::new(file(way)?, lines, commit)).map(Some)
+    let (commit, side) = counted.at(given.commit.as_deref(), given.is_before)?;
+    Refusal::of("step", TourCode::new(file(way)?, lines, commit, side)).map(Some)
+}
+
+impl Counted<'_> {
+    /// The commit that the lines of a step were counted in, which can have its own, and the side that they are on.
+    fn at(
+        self,
+        own: Option<&str>,
+        is_before: Option<bool>,
+    ) -> Result<(Option<CommitId>, Option<DiffSide>), Refusal> {
+        let is_before = is_before.unwrap_or(false);
+        if !self.is_pull {
+            return if is_before {
+                Err(Refusal::new(
+                    "`is_before` is for a tour of a pull request alone.",
+                ))
+            } else {
+                Ok((commit_of(own.or(self.commit))?, None))
+            };
+        }
+        let (all, side, name, takes) = if is_before {
+            (self.base, DiffSide::Before, "base", "base")
+        } else {
+            (self.commit, DiffSide::After, "head", "commit")
+        };
+        match commit_of(own.or(all))? {
+            Some(commit) => Ok((Some(commit), Some(side))),
+            None => Err(Refusal(format!(
+                "Give the `{name}` of the pull request as `{takes}`, so that Strander finds the lines again."
+            ))),
+        }
+    }
 }
 
 fn in_step(number: usize, Refusal(why): Refusal) -> Refusal {

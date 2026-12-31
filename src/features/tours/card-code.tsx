@@ -3,11 +3,11 @@ import { type FC, useMemo, useState } from 'react'
 import { GuidedCode, type LineRange } from '@components/code'
 import { Fold } from './fold'
 import { placeOf, shownFile } from './shown-file'
-import type { FoundStop } from './use-stops'
+import type { StopThere } from './stop'
 
 export interface CardCodeProps {
   readonly name: string
-  readonly found: Extract<FoundStop, { state: 'there' }>
+  readonly found: StopThere
   readonly hasOld: boolean
   /** The lines that some words are about, as they are counted by now. */
   readonly lit?: LineRange
@@ -19,7 +19,7 @@ export interface CardCodeProps {
 export const CardCode: FC<CardCodeProps> = ({ name, found, hasOld, lit, isHeld }) => {
   const [isWhole, setWhole] = useState(false)
   const file = useMemo(() => shownFile(found, { isWhole, hasOld }), [found, hasOld, isWhole])
-  const place = useMemo(() => lit && placeOf(file, lit), [file, lit])
+  const place = useMemo(() => lit && placeOf(file.lines, lit, found.change?.side), [file, found, lit])
   if (isHeld && lit && !place && !isWhole) {
     setWhole(true)
   }

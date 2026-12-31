@@ -1,10 +1,12 @@
 import { changesBetween, textOf } from '../changes'
 import type { LineRange } from '../place'
 
-/** A line as it is shown: its number by now, and nothing for one that is gone, with what was done to it. */
+/** A line as it is shown: its number by now, and nothing for one that is gone, the one that it had, and what was done to it. */
 export interface ShownLine {
   readonly text: string
   readonly number?: number
+  /** Nothing for a line that is new, and where nobody asked. */
+  readonly was?: number
   readonly change?: 'added' | 'removed'
 }
 
@@ -87,6 +89,20 @@ export const findLines = (
   const now = lines.length > 0 ? { from: range.from, to: range.from + lines.length - 1 } : undefined
   // A commit that is not in this repository says nothing about these lines.
   return { now, isChanged: false, lines, isKnown: !hasCommit }
+}
+
+/** Every line of a text before and after it was changed, each with its numbers. The end of the last line is no line. */
+export const changedLines = (before: string, now: string): ShownLine[] => {
+  const [a, b] = [before, now].map((text) => text.replace(/\n$/, ''))
+  const whole = (text: string, change: 'added' | 'removed') =>
+    linesOf(text, { from: 1, to: Infinity }).map(({ text, number }) =>
+      change === 'added' ? { text, number, change } : { text, was: number, change }
+    )
+  if (before === '' || now === '') {
+    return [...(before ? whole(a, 'removed') : []), ...(now ? whole(b, 'added') : [])]
+  }
+  let was = 0
+  return both(a, b, 1).map((line) => (line.change === 'added' ? line : { ...line, was: (was += 1) }))
 }
 
 /** What was there before and what is there now, line by line. */

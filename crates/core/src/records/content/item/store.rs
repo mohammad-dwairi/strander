@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::{Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem};
-use crate::foundation::values::Id;
+use super::{Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, TourOfPullRequest};
+use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
 use crate::records::content::link::linked_to;
 use crate::records::content::order::{place_for, spot};
@@ -90,6 +90,34 @@ impl Store {
                 item.linked = linked.remove(&item.id).unwrap_or_default();
             }
             Ok(items)
+        })
+    }
+
+    pub(super) fn list_tours_of_pull_request(
+        &self,
+        workspace: Id,
+        project: Id,
+        repository: &GitHubRepository,
+        number: u32,
+    ) -> Result<Vec<TourOfPullRequest>, RecordError> {
+        self.read_place(workspace, Some(project), |transaction, at| {
+            let tours = transaction
+                .prepare_cached(
+                    "SELECT id, title FROM items WHERE workspace_id = ?1 AND project_id IS ?2 AND kind = ?3
+                       AND content ->> '$.pull.repository' = ?4 AND content ->> '$.pull.number' = ?5
+                     ORDER BY updated_at DESC, number DESC",
+                )?
+                .query_map(
+                    params![at.workspace, at.project, Word(ItemKind::Tour), repository.to_string(), number],
+                    |row| {
+                        Ok(TourOfPullRequest {
+                            id: row.get("id")?,
+                            title: row.get("title")?,
+                        })
+                    },
+                )?
+                .collect::<Result<_, _>>()?;
+            Ok(tours)
         })
     }
 

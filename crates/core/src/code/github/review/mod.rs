@@ -9,8 +9,8 @@ use ts_rs::TS;
 use super::GitHub;
 use super::failure::GitHubError;
 use crate::foundation::programs::Done;
-use crate::foundation::values::{CommitId, Id};
-use crate::records::{DiffSide, RecordError, Records, Review, ReviewAt, ReviewComment};
+use crate::foundation::values::{CommitId, DiffSide, Id};
+use crate::records::{RecordError, Records, Review, ReviewAt, ReviewComment};
 pub use answering::{AnswerError, answer};
 
 /// What a review comes to.

@@ -18,6 +18,7 @@ export const useFrame = (props: FrameProps): FrameModel => {
   // What is on screen leads elsewhere only once the person presses it, and the ways are known by then.
   const onScreen: OnScreen = useOnScreen(state, {
     onOpen: (id) => ways.openHere(id),
+    onPresent: (id) => ways.present(id),
     onOpenElsewhere: (id, projectId) => ways.openElsewhere(id, projectId),
     onClose: (ids) => ways.closeItems(ids),
     onGone: (isGone) => ways.closeGone(isGone)

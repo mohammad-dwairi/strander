@@ -8,4 +8,4 @@ pub(super) mod review;
 pub use codebase::{Codebase, MOST_CODEBASES};
 pub use folder_on_mac::FolderOnMac;
 pub use linked_folder::{LinkedFolder, MOST_LINKED_FOLDERS};
-pub use review::{DiffSide, MOST_REVIEW_COMMENTS, Review, ReviewAt, ReviewComment, ReviewSpot};
+pub use review::{MOST_REVIEW_COMMENTS, Review, ReviewAt, ReviewComment, ReviewSpot};
