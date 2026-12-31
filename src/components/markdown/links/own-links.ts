@@ -11,7 +11,10 @@ export interface PlacedLink extends LivePart {
   readonly to: number
 }
 
-/** The links of a text that lead to something of Strander: those that stand alone and are drawn as that, and the others. */
+/**
+ * The links of a text that lead to something of Strander: those that stand alone and are drawn as that, and the others. The
+ * address of one can be written elsewhere, and is among the `addresses`.
+ */
 export const ownLinksIn = (tree: Root) => {
   const alone: PlacedLink[] = []
   const others: PlacedLink[] = []
@@ -43,5 +46,5 @@ export const ownLinksIn = (tree: Root) => {
       visit(node)
     }
   }
-  return { alone, others }
+  return { alone, others, addresses: tree.data?.ownAddresses ?? [] }
 }

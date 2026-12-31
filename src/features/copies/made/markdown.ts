@@ -93,7 +93,7 @@ export const markdownCopy = (
   drawn: (href: string) => Element | null | undefined,
   date: string
 ) => {
-  const { alone, others } = ownLinksIn(tree)
+  const { alone, others, addresses } = ownLinksIn(tree)
   const changes = [
     ...alone.map(({ href, from, to }) => {
       const part = drawn(href)
@@ -104,7 +104,8 @@ export const markdownCopy = (
     ...others.map(({ words, from, to }) => {
       const by = plain(words)
       return { from: by ? from : text.slice(0, from).replace(/ +$/, '').length, to, by }
-    })
+    }),
+    ...addresses.map((place) => ({ ...place, by: '' }))
   ].toSorted((one, other) => other.from - one.from)
   const written = changes.reduce((text, { from, to, by }) => {
     // In a step of a walkthrough every line stands as far in as the first one.

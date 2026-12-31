@@ -11,3 +11,10 @@ it('should leave the blank lines of code as they are, and none for a part that s
   const code = '```py\na = 1\n\n\n\nb = 2\n```'
   expect(copyOf(`${code}\n\n[The plan](${own})\n\nThe end.`)).toBe(`# Raft\n\n${code}\n\nThe end.\n`)
 })
+
+it('should have no address of Strander, also when a link has it from another line', () => {
+  const text = [`Read [the plan][p] and [the site][s].`, `> [P]:\n> ${own} "Plan"`, '[s]: https://raft.github.io'].join(
+    '\n\n'
+  )
+  expect(copyOf(text)).toBe('# Raft\n\nRead the plan and [the site][s].\n\n> \n\n[s]: https://raft.github.io\n')
+})
