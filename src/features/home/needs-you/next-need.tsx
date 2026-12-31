@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
+import { onDay } from '@records/reminder'
 import cards from '../cards/cards.module.css'
 import type { NeedsYouProps } from './needs-you'
-import { wasDue } from './was-due'
 
 type NextNeedProps = Pick<NeedsYouProps, 'needs' | 'today' | 'onAnswer' | 'onOpenTicket'>
 
@@ -28,7 +28,7 @@ export const NextNeed: FC<NextNeedProps> = ({ needs: { asking, late, count }, to
           <span data-tone="waiting" className={cards.about}>{`${agent.app} asks`}</span>
         ) : (
           <span data-tone={ticket.due === today ? undefined : 'late'} className={cards.about}>
-            {ticket.due === today ? 'Due today' : `Was due ${wasDue(ticket.due, today)}`}
+            {ticket.due === today ? 'Due today' : `Was due ${onDay(ticket.due, today)}`}
           </span>
         )}
       </span>

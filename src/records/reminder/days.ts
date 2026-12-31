@@ -15,7 +15,7 @@ export const clockOf = (moment: Date) =>
   [moment.getHours(), moment.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':')
 
 /** The middle of a day, so that no change of the clocks moves it to another. */
-const middleOf = (day: string) => {
+export const middleOf = (day: string) => {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(year, month - 1, date, MIDDAY)
 }
@@ -33,11 +33,13 @@ export const dayAfter = (day: string, count: number) => {
   return dayOf(moment)
 }
 
-const distance = (from: string, to: string) => Math.round((middleOf(to).getTime() - middleOf(from).getTime()) / 864e5)
+/** How many days it is from one day to another, below zero when that is before it. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((middleOf(to).getTime() - middleOf(from).getTime()) / 864e5)
 
 /** "Today", "Friday" within a week of today, and else "12 January", with the year when it is another. */
 export const dayName = (day: string, today: string) => {
-  const far = distance(today, day)
+  const far = daysBetween(today, day)
   if (far === 0) {
     return 'Today'
   }
@@ -60,13 +62,24 @@ const NEAR = 183
 
 /** The same where there is little room: "Friday" within a week of today, and else "12 Jan", with the year when it is far. */
 export const shortDayName = (day: string, today: string) => {
-  const far = Math.abs(distance(today, day))
+  const far = Math.abs(daysBetween(today, day))
   if (far < 7) {
     return dayName(day, today)
   }
   const moment = middleOf(day)
   const words = dayAndShortMonth.format(moment)
   return far < NEAR ? words : `${words} ${moment.getFullYear()}`
+}
+
+const near = /^(Today|Tomorrow|Yesterday)\b/
+
+/** The name of a day in the middle of a sentence: "today", and else as it is. The time can stand after it. */
+export const innerDay = (name: string) => name.replace(near, (word) => word.toLowerCase())
+
+/** When something is or was, in the middle of a sentence: "yesterday" or "on Friday". */
+export const onDay = (day: string, today: string) => {
+  const name = dayName(day, today)
+  return near.test(name) ? innerDay(name) : `on ${name}`
 }
 
 /** The day with its time, when it has one: "Today, 09:30". */

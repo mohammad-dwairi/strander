@@ -1,7 +1,7 @@
 import type { SprintDays } from '@ipc/types/sprint-days'
 import type { SprintResult } from '@ipc/types/sprint-result'
 import type { TicketKind } from '@ipc/types/ticket-kind'
-import { dayName } from '@records/reminder'
+import { dayName, daysBetween } from '@records/reminder'
 import { count, type LaneKind } from './work'
 
 export const ticketWords: Record<TicketKind, string> = {
@@ -37,11 +37,9 @@ export const usualPoints: readonly number[] = [1, 2, 3, 5, 8, 13]
 export const daysWords = ({ first, last }: SprintDays, today: string) =>
   `${dayName(first, today)} to ${dayName(last, today)}`
 
-const midnight = (day: string) => Date.parse(`${day}T00:00:00Z`)
-
 /** How much of a sprint is left: "7 days left", "Ends today" or "2 days late". */
 export const leftWords = ({ last }: SprintDays, today: string) => {
-  const left = Math.round((midnight(last) - midnight(today)) / 864e5)
+  const left = daysBetween(today, last)
   if (left === 0) {
     return 'Ends today'
   }

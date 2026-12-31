@@ -4,7 +4,7 @@ import { ListBoxItem } from 'react-aria-components'
 import type { Project } from '@ipc/types/project'
 import type { Pulse } from '@ipc/types/pulse'
 import { Mark } from '@records/project'
-import { dayName, dayOf } from '@records/reminder'
+import { dayName, dayOf, innerDay } from '@records/reminder'
 import { leftWords } from '@records/tracker'
 import cards from '../cards/cards.module.css'
 import styles from './projects.module.css'
@@ -31,9 +31,8 @@ const toldOf = (id: string, today: string, isSlim: boolean, pulse?: Pulse) => {
   const progress = sprint ? { tickets: sprint.tickets, done: sprint.finished.length } : pulse.projects.find(isOf)
   const { tickets, done } = progress ?? { tickets: 0, done: 0 }
   const place = pulse.places.find(isOf)
-  const day = place && dayName(dayOf(new Date(place.at)), today)
   return {
-    changed: day ? `Changed ${day.replace(/^(Today|Yesterday)$/, (word) => word.toLowerCase())}` : 'No changes lately',
+    changed: place ? `Changed ${innerDay(dayName(dayOf(new Date(place.at)), today))}` : 'No changes lately',
     sprint: sprint && `Sprint ${sprint.number}, ${leftWords(sprint.days, today).toLowerCase()}`,
     done: tickets > 0 ? `${done} of ${tickets} done` : 'No tickets',
     share: tickets > 0 ? done / tickets : 0
