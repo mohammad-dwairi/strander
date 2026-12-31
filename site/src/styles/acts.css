@@ -232,3 +232,18 @@
     margin-top: 16px;
   }
 }
+
+/* Without the code of the page nothing hangs the notes on the strands. */
+@media (scripting: none) {
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    height: auto;
+    padding-inline: var(--side);
+  }
+
+  .notes li {
+    position: static;
+  }
+}
