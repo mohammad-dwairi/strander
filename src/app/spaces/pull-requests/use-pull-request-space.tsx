@@ -16,8 +16,8 @@ import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitState } from '@ipc/types/git-state'
 import { codebaseName, type CodeFiles } from '@records/codebase'
 import {
+  codebaseOfPullTab,
   firstView,
-  newPullRequestTabAt,
   newPullRequestTabId,
   pullRequestTabAt,
   pullRequestTabId,
@@ -70,15 +70,14 @@ export const usePullRequestSpace = ({
   /** What the person wrote for each branch of each codebase and did not create yet, also after they closed its tab. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, Readonly<Record<string, PullRequestDraft>>>>>({})
   const titles = useTitles(tabs.flatMap((id) => pullRequestTabAt(id) ?? []))
-  const codebaseAt = (id?: string) => pullRequestTabAt(id)?.codebaseId ?? newPullRequestTabAt(id)
   /** The codebase of a tab, with the number of its pull request when it has one already. */
   const placeOf = (id?: string) => {
-    const codebaseId = codebaseAt(id)
+    const codebaseId = codebaseOfPullTab(id)
     const linked = codebaseId ? codebases?.find((one) => one.id === codebaseId) : undefined
     return linked && { codebase: linked, codebaseId: linked.id, number: pullRequestTabAt(id)?.number }
   }
   const open = projectId ? placeOf(openId) : undefined
-  const closeOf = (codebaseId: string) => onClose(tabs.filter((id) => codebaseAt(id) === codebaseId))
+  const closeOf = (codebaseId: string) => onClose(tabs.filter((id) => codebaseOfPullTab(id) === codebaseId))
 
   const at = projectId && codebase && { workspaceId, projectId, id: codebase.id }
   const isOn = at && codebase.pullRequestsOf !== null
@@ -178,8 +177,6 @@ export const usePullRequestSpace = ({
         }
       )
     },
-
-    closeOf,
 
     /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
     viewOf: (id?: string) => {

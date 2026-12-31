@@ -1,6 +1,7 @@
 export { askedOf, type LinkedPulls, linkedPulls } from './linked'
 export {
   type Answers,
+  codebaseOfPullTab,
   firstView,
   newPullRequestTabAt,
   newPullRequestTabId,
