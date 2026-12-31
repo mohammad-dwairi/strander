@@ -178,6 +178,8 @@ pub(super) fn activity(
 fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
     match (kept.record, kept.action) {
         (Record::Link | Record::Reference | Record::PullRequest | Record::Pin, _) => Ok(None),
+        // Its project is gone, and with it what was noted of its kind.
+        (Record::Item | Record::Ticket, Action::Delete) if kept.after.is_none() => Ok(None),
         (record, Action::Delete) => {
             let kind = kept.after.as_ref().map(|after| after["kind"].clone());
             let what = read(kind.map_or_else(|| value(&record), Ok)?)?;
