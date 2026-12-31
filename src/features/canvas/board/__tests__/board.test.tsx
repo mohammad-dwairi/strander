@@ -135,6 +135,22 @@ it('should write nothing in a new card for which there is no room', () => {
   expect(screen.getByRole('toolbar', { name: 'Selection' })).toBeTruthy()
 })
 
+it('should undo the moves of one card by the keys at once, and those of another one alone', () => {
+  const move = (id: string) => {
+    fireEvent.pointerDown(part(id), { button: 0 })
+    fireEvent.pointerUp(part(id))
+    fireEvent.keyDown(part(id), { key: 'ArrowRight' })
+    fireEvent.keyDown(part(id), { key: 'ArrowRight' })
+  }
+  move('One')
+  move('Two')
+
+  fireEvent.keyDown(part('Two'), { key: 'z', metaKey: true })
+
+  expect(node('One')).toMatchObject({ x: 40 })
+  expect(node('Two')).toMatchObject({ x: 600 })
+})
+
 describe('a paste of cards', () => {
   const clip = (type: 'copy' | 'paste', words = '') => {
     let kept = words

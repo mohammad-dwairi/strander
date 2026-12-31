@@ -69,12 +69,12 @@ export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Gro
       }
     },
     showSelected: () => show(boundsOf(boxes())),
-    /** Moves what is selected, or the board when nothing is. */
+    /** Moves what is selected, or the board when nothing is. To move something else is another step to undo. */
     nudge: (x: number, y: number) => {
       if (selectedNodes.length === 0) {
         return setView((view) => ({ ...view, x: view.x - 3 * x, y: view.y - 3 * y }))
       }
-      commit(move(saved, withContents(nodes, selected), { x, y }), 'nudge')
+      commit(move(saved, withContents(nodes, selected), { x, y }), `nudge ${[...selected].join(' ')}`)
     }
   }
 }
