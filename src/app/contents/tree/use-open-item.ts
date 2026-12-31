@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 
 import { SCRATCHES } from '@app/places'
+import { ROW_HEIGHT } from '@components/lists'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { pathTo } from '@records/folder'
-import { ROW_HEIGHT } from './row-layout'
 
 export interface OpenItemOptions {
   readonly folders: readonly Folder[]

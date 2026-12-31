@@ -1,6 +1,6 @@
 import { type FC, useRef, useState } from 'react'
 
-import { IconButton } from '@components/controls'
+import { Panel } from '@components/panel'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitChange } from '@ipc/types/git-change'
 import type { GitState } from '@ipc/types/git-state'
@@ -73,11 +73,14 @@ export const CommitPanel: FC<CommitPanelProps> = ({
     }
   }
   return (
-    <section ref={panel} aria-label="Commit" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Commit</h2>
-        <IconButton icon="minus" label="Hide commit" onPress={onHide} />
-      </header>
+    <Panel
+      ref={panel}
+      label="Commit"
+      side="left"
+      property="--width-contents"
+      scrolls
+      hide={{ label: 'Hide commit', onPress: onHide }}
+    >
       <GitBar codebase={codebase} state={state} files={files} pulls={pulls} />
       {changes.length > 0 && (
         <Tools
@@ -125,6 +128,6 @@ export const CommitPanel: FC<CommitPanelProps> = ({
         />
       )}
       {asked && <Rollback changes={asked} tasks={tasks} onClose={() => setAsked(undefined)} />}
-    </section>
+    </Panel>
   )
 }

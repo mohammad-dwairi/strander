@@ -4,12 +4,6 @@
   padding-left: 8px;
 }
 
-.list {
-  height: 100%;
-  overflow: auto;
-  outline: none;
-}
-
 .group {
   display: flex;
   align-items: flex-end;

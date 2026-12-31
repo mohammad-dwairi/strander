@@ -1,0 +1,57 @@
+/* The rows of a tree, and of a list that looks like one. */
+.list {
+  height: 100%;
+  overflow: auto;
+  outline: none;
+}
+
+.row {
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+  height: 24px;
+  border-radius: 6px;
+  outline: none;
+}
+
+/*
+ * React Aria puts the row's content in one cell of a grid. From `--deepest` levels on a row goes no further in, and
+ * `--row-end` is what is left free at its end.
+ */
+.row > [role='gridcell'] {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 var(--row-end, 8px) 0 calc(2px + min(var(--tree-item-level, 1) - 1, var(--deepest, 12)) * 16px);
+}
+
+.row[data-hovered],
+.row[data-menu] {
+  background: var(--bg-row-hover);
+}
+
+.row[data-selected] {
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.row[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.chevron {
+  display: flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

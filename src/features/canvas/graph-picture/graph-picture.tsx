@@ -4,7 +4,6 @@ import { Picture, Words } from '@components/diagram'
 import { widthOf } from '@components/diagram-text'
 import { boundsOf, type Parts, shiftsOf } from '@records/canvas'
 import { Curve } from '../lines'
-import styles from './graph-picture.module.css'
 import { Group } from './group'
 import { LabelGround } from './label-ground'
 import { lineOf, nameOf } from './lines'
@@ -46,9 +45,7 @@ export const GraphPicture: FC<GraphPictureProps> = ({ parts }) => {
         <Group key={node.id} node={node} />
       ))}
       {lines.map(({ edge, ends }) => (
-        <g key={edge.id} className={styles.line}>
-          <Curve {...ends} bends={edge.bends} style={edge.style} />
-        </g>
+        <Curve key={edge.id} {...ends} bends={edge.bends} style={edge.style} />
       ))}
       {nodes.map((node) => node.type === 'shape' && <Shape key={node.id} node={node} />)}
       {lines.map(({ edge, label, beside }) => (

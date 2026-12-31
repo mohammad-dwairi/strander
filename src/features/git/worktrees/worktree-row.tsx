@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { ListBoxItem } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
+import { treeStyles } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitState } from '@ipc/types/git-state'
 import type { Worktree } from '@ipc/types/worktree'
@@ -27,7 +28,11 @@ export const WorktreeRow: FC<WorktreeRowProps> = ({ codebase, worktree, isRead, 
   const count = data?.changes.length ?? 0
   const about = [isLinked && 'Linked folder', isLocked && 'Locked'].filter((words) => words !== false)
   return (
-    <ListBoxItem id={id} textValue={`${headWords(worktree)}, ${nameOf(folder)}`} className={styles.commit}>
+    <ListBoxItem
+      id={id}
+      textValue={`${headWords(worktree)}, ${nameOf(folder)}`}
+      className={`${treeStyles.row} ${styles.commit}`}
+    >
       <span className={styles.branch}>
         <Icon name="branch" />
         <span className={styles.subject}>{headWords(worktree)}</span>

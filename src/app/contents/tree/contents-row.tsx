@@ -2,11 +2,11 @@ import type { FC } from 'react'
 import { Button, TreeItem, TreeItemContent } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
+import { Chevron, treeStyles } from '@components/lists'
 import { AgentHere } from '@features/agents'
 import type { Row } from '@records/folder'
 import { KindIcon } from '@records/item'
 import styles from '../contents.module.css'
-import { Chevron } from './chevron'
 
 /** Opens the menu of a row below one of its buttons, or alone what can be created in it. */
 export type OpenRowMenu = (id: string, button: Element, isNew?: boolean) => void
@@ -31,12 +31,12 @@ export const ContentsRow: FC<ContentsRowProps> = ({ row, ...shared }) => {
       textValue={name}
       hasChildItems={inner.length > 0}
       data-menu={menuId === id || undefined}
-      className={styles.row}
+      className={`${treeStyles.row} ${styles.row}`}
     >
       <TreeItemContent>
-        {inner.length > 0 ? <Chevron isOpen={isOpen(id)} /> : <span className={styles.chevron} />}
+        <Chevron isOpen={inner.length > 0 ? isOpen(id) : undefined} />
         {row.folder ? <Icon name="folder" /> : <KindIcon kind={row.item.kind} />}
-        <span className={styles.name}>{name}</span>
+        <span className={treeStyles.name}>{name}</span>
         {!row.folder && <AgentHere id={id} />}
         <span className={styles.actions}>
           <Button slot="drag" aria-label={`Drag ${name}`} className={`${styles.action} ${styles.grip}`}>

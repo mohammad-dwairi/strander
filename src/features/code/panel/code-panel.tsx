@@ -1,6 +1,7 @@
 import { type FC, useState } from 'react'
 
 import { Banner } from '@components/controls'
+import { Panel } from '@components/panel'
 import { GitBar, GitError, type PullRequestOffer } from '@features/git'
 import type { Codebase } from '@ipc/types/codebase'
 import type { CommandError } from '@ipc/types/command-error'
@@ -8,8 +9,9 @@ import { codebaseName, type CodeFiles } from '@records/codebase'
 import { coloursOf, useGitState } from '@records/git'
 import { errorWords } from '@records/words'
 import type { CodeTarget, NewCodePlace } from '../dialogs'
+import { CodeActions } from './code-actions'
 import styles from './code-panel.module.css'
-import { CodePanelHeader } from './code-panel-header'
+import { CodebaseMenu } from './codebase-menu'
 import { NoCodebase } from './no-codebase'
 import { Files, NONE } from './tree'
 
@@ -83,22 +85,35 @@ export const CodePanel: FC<CodePanelProps> = ({
   const [asked, setAsked] = useState(0)
   const place = codebase && { workspaceId, projectId, id: codebase.id }
   const git = useGitState(place)
-  return (
-    <section aria-label="Code" className={styles.panel}>
-      <CodePanelHeader
+  const ofOne = codebase && {
+    title: (
+      <CodebaseMenu
         codebase={codebase}
         codebases={codebases}
         onCodebase={onCodebase}
         onOpenWindow={onOpenWindow}
         onLink={onLink}
         onUnlink={onUnlink}
+      />
+    ),
+    actions: (
+      <CodeActions
         onCreate={onCreate}
         onFind={onFind}
         openPath={openPath}
-        onOpenFolders={onOpenFolders}
         onShowOpen={() => setAsked(asked + 1)}
-        onHide={onHide}
+        onCollapse={() => onOpenFolders(codebase.id, () => NONE)}
       />
+    )
+  }
+  return (
+    <Panel
+      label="Code"
+      side="left"
+      property="--width-contents"
+      {...ofOne}
+      hide={{ label: 'Hide code', onPress: onHide }}
+    >
       {error && (
         <div className={styles.problem}>
           <Banner onRetry={onRetry}>{errorWords(error)}</Banner>
@@ -139,6 +154,6 @@ export const CodePanel: FC<CodePanelProps> = ({
           asked={asked}
         />
       )}
-    </section>
+    </Panel>
   )
 }

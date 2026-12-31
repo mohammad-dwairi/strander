@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 
 import { Banner, ContextMenu, Hint, Icon, IconButton, MenuItem } from '@components/controls'
 import { asksForMenu } from '@components/keymap'
+import { Panel } from '@components/panel'
 import type { CommandError } from '@ipc/types/command-error'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
 import { EpicDot, Progress, TrackerIcon, type Work } from '@records/tracker'
@@ -53,12 +54,13 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
   }>()
   const ofMenu = trackers?.find(({ tracker }) => tracker.id === menu?.id)
   return (
-    <section aria-label="Trackers" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Trackers</h2>
-        <IconButton icon="plus" label="New tracker" onPress={onNew} />
-        <IconButton icon="minus" label="Hide trackers" onPress={onHide} />
-      </header>
+    <Panel
+      label="Trackers"
+      side="left"
+      property="--width-contents"
+      actions={<IconButton icon="plus" label="New tracker" onPress={onNew} />}
+      hide={{ label: 'Hide trackers', onPress: onHide }}
+    >
       <div className={styles.content}>
         {error && <Banner onRetry={onRetry}>{errorWords(error)}</Banner>}
         {trackers?.length === 0 && <NoTrackers onNew={onNew} />}
@@ -146,6 +148,6 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
           </section>
         )}
       </div>
-    </section>
+    </Panel>
   )
 }

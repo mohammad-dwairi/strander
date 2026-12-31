@@ -1,35 +1,3 @@
-.panel {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  /* The person makes it wider or narrower, and in a narrow window something is left for what is open. */
-  width: var(--width-contents);
-  max-width: 40%;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--bg-panel);
-  box-shadow: var(--edge-panel);
-}
-
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 40px;
-  padding: 0 8px 0 14px;
-}
-
-.title {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .filter {
   display: flex;
   flex: none;
@@ -76,6 +44,9 @@
   flex: 1;
   min-height: 0;
   padding: 0 0 8px 8px;
+
+  --deepest: 8;
+  --row-end: 4px;
 }
 
 /* In the middle of the room below the rows of Strander's own. */
@@ -89,51 +60,12 @@
   pointer-events: auto;
 }
 
-/* Its padding would not move the rows, which have a place of their own each. */
-.tree {
-  height: 100%;
-  overflow: auto;
-  outline: none;
-}
-
-.row {
-  box-sizing: border-box;
-  width: calc(100% - 8px);
-  height: 24px;
-  border-radius: 6px;
-  outline: none;
-}
-
-/* React Aria puts the row's content in one cell of a grid. */
-.row > [role='gridcell'] {
-  display: flex !important;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 4px 0 calc(2px + min(var(--tree-item-level, 1) - 1, 8) * 16px);
-}
-
 .row svg {
   flex: none;
 }
 
-.row [role='gridcell'] > svg,
-.chevron svg {
+.row [role='gridcell'] > svg {
   color: var(--text-muted);
-}
-
-.row[data-hovered],
-.row[data-menu] {
-  background: var(--bg-row-hover);
-}
-
-.row[data-selected] {
-  background: var(--bg-row-selected);
-  color: var(--text-strong);
-}
-
-.row[data-focus-visible] {
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* Where a drop leads to: the folder under the pointer, or the top level. */
@@ -231,20 +163,4 @@
   position: absolute;
   opacity: 0;
   pointer-events: none;
-}
-
-.chevron {
-  display: flex;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

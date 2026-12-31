@@ -1,7 +1,18 @@
 import { type FC, useEffect, useRef, useState } from 'react'
 
-import { Banner, Icon, IconButton, MenuItem, MenuLine, useRoom, useTabOrder } from '@components/controls'
+import {
+  Banner,
+  Icon,
+  IconButton,
+  MenuItem,
+  MenuLine,
+  MORE_WIDTH,
+  tabStyles,
+  useRoom,
+  useTabOrder
+} from '@components/controls'
 import { actionIn } from '@components/keymap'
+import { Panel } from '@components/panel'
 import { TerminalScreen } from '@components/terminal'
 import {
   type OpenTerminal,
@@ -17,9 +28,6 @@ import { MoreTerminals } from './more-terminals'
 import { RenameTerminal } from './rename-terminal'
 import styles from './terminal-panel.module.css'
 import { TerminalTab } from './terminal-tab'
-
-/** How wide the button for the terminals without room is, with two digits. */
-const MORE = 56
 
 interface TerminalPanelProps {
   readonly terminals: Terminals
@@ -50,7 +58,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
   const { data: running = [] } = useRunning()
   const isRunning = ({ id }: OpenTerminal) => running.some((one) => one.id === id)
   const row = useRef<HTMLDivElement>(null)
-  const hidden = useRoom(row, { byUse, openId: currentId, more: MORE })
+  const hidden = useRoom(row, { byUse, openId: currentId, more: MORE_WIDTH })
   const isHidden = ({ id }: OpenTerminal) => hidden.includes(id)
   const order = useTabOrder({
     // One moves past those that nobody sees.
@@ -99,9 +107,41 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
     }
   }, [isAsking, currentScreen])
   return (
-    <section
-      aria-label="Terminal"
-      className={styles.panel}
+    <Panel
+      label="Terminal"
+      side="bottom"
+      property="--height-terminal"
+      beside={
+        <div ref={row} role="group" aria-label="Terminals" className={`${tabStyles.tabs} ${styles.tabs}`}>
+          {list.map((one) => (
+            <span
+              key={one.id}
+              {...order.tab(one.id, `${tabStyles.tab} ${styles.tab}`)}
+              data-open={one.id === currentId || undefined}
+              data-hidden={isHidden(one) || undefined}
+            >
+              <TerminalTab
+                terminal={one}
+                isOpen={one.id === currentId}
+                isRunning={isRunning(one)}
+                onOpen={() => terminals.select(one.id)}
+                onClose={() => {
+                  keepFocus()
+                  void close(one.id)
+                }}
+              />
+            </span>
+          ))}
+          {hidden.length > 0 && (
+            <MoreTerminals terminals={list.filter(isHidden)} isRunning={isRunning} onOpen={terminals.select} />
+          )}
+          <span data-kept className={styles.kept}>
+            <IconButton icon="plus" label="New terminal" keysOf="newTerminal" onPress={terminals.open} />
+          </span>
+          {order.over}
+        </div>
+      }
+      hide={{ label: 'Hide terminal', keysOf: 'showTerminal', onPress: terminals.hide }}
       data-keys="terminal"
       // Before the terminal, which would send some keys to its program.
       onKeyDownCapture={(event) => {
@@ -126,38 +166,6 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
         }
       }}
     >
-      <header className={styles.header}>
-        <h2 className={styles.title}>Terminal</h2>
-        <div ref={row} role="group" aria-label="Terminals" className={styles.tabs}>
-          {list.map((one) => (
-            <span
-              key={one.id}
-              {...order.tab(one.id, styles.tab)}
-              data-open={one.id === currentId || undefined}
-              data-hidden={isHidden(one) || undefined}
-            >
-              <TerminalTab
-                terminal={one}
-                isOpen={one.id === currentId}
-                isRunning={isRunning(one)}
-                onOpen={() => terminals.select(one.id)}
-                onClose={() => {
-                  keepFocus()
-                  void close(one.id)
-                }}
-              />
-            </span>
-          ))}
-          {hidden.length > 0 && (
-            <MoreTerminals terminals={list.filter(isHidden)} isRunning={isRunning} onOpen={terminals.select} />
-          )}
-          <span data-kept className={styles.kept}>
-            <IconButton icon="plus" label="New terminal" keysOf="newTerminal" onPress={terminals.open} />
-          </span>
-          {order.over}
-        </div>
-        <IconButton icon="minus" label="Hide terminal" keysOf="showTerminal" onPress={terminals.hide} />
-      </header>
       {failure && (
         <div className={styles.problem}>
           <Banner title={failure.hasOpened ? undefined : 'The terminal did not open'} onRetry={terminals.open}>
@@ -187,6 +195,6 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
           onClose={() => setAsked(undefined)}
         />
       )}
-    </section>
+    </Panel>
   )
 }

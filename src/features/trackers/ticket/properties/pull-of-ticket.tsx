@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Hint, Icon } from '@components/controls'
+import { Hint, IconButton } from '@components/controls'
 import { detailsStyles as details } from '@features/items'
 import type { LinkedPullRequest } from '@ipc/types/linked-pull-request'
 import type { LinkedPulls } from '@records/pull-request'
@@ -37,9 +37,9 @@ export const PullOfTicket: FC<PullOfTicketProps> = ({ link, pulls, onUnlink }) =
       ) : (
         <span className={details.row}>{about}</span>
       )}
-      <Button aria-label={`Remove the link to #${link.number}`} className={details.remove} onPress={onUnlink}>
-        <Icon name="close" />
-      </Button>
+      <span className={details.unlink}>
+        <IconButton icon="close" label="Remove the link" of={`#${link.number}`} onPress={onUnlink} />
+      </span>
     </li>
   )
 }

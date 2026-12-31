@@ -1,6 +1,7 @@
 import { type FC, useState } from 'react'
 
 import { Banner, IconButton } from '@components/controls'
+import { Panel } from '@components/panel'
 import { type CodeTarget, FileTree, type NewCodePlace } from '@features/code'
 import type { CommandError } from '@ipc/types/command-error'
 import type { LinkedFolder } from '@ipc/types/linked-folder'
@@ -88,23 +89,28 @@ export const FolderPanel: FC<FolderPanelProps> = ({
   const within = (targets: readonly CodeTarget[] = NONE) => targets.filter(({ path }) => !titles.has(path))
 
   return (
-    <section aria-label="Linked folders" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Linked folders</h2>
-        <IconButton icon="plus" label="Link a folder" onPress={onLink} />
-        {titles.size > 0 && (
-          <>
-            <IconButton
-              icon="target"
-              label="Show the open file"
-              isDisabled={tree.openPath === undefined}
-              onPress={() => setAsked(asked + 1)}
-            />
-            <IconButton icon="collapse" label="Collapse all" onPress={() => tree.onOpenFolders(() => new Set())} />
-          </>
-        )}
-        <IconButton icon="minus" label="Hide linked folders" onPress={onHide} />
-      </header>
+    <Panel
+      label="Linked folders"
+      side="left"
+      property="--width-contents"
+      actions={
+        <>
+          <IconButton icon="plus" label="Link a folder" onPress={onLink} />
+          {titles.size > 0 && (
+            <>
+              <IconButton
+                icon="target"
+                label="Show the open file"
+                isDisabled={tree.openPath === undefined}
+                onPress={() => setAsked(asked + 1)}
+              />
+              <IconButton icon="collapse" label="Collapse all" onPress={() => tree.onOpenFolders(() => new Set())} />
+            </>
+          )}
+        </>
+      }
+      hide={{ label: 'Hide linked folders', onPress: onHide }}
+    >
       {error && (
         <div className={styles.problem}>
           <Banner onRetry={onRetry}>{errorWords(error)}</Banner>
@@ -158,6 +164,6 @@ export const FolderPanel: FC<FolderPanelProps> = ({
           }
         />
       )}
-    </section>
+    </Panel>
   )
 }

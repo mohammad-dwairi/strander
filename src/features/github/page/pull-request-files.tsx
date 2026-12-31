@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import { ChangedFile, GitError } from '@features/git'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { FileOfPullRequest } from '@ipc/types/file-of-pull-request'
@@ -10,8 +11,6 @@ import { usePullRequestFiles } from '@records/pull-request'
 import styles from '../github.module.css'
 import { OneFile } from './one-file'
 import type { ReviewProps } from './pull-request-overview'
-
-const ROW_HEIGHT = 24
 
 export interface PullRequestFilesProps extends ReviewProps {
   readonly codebase: CodebaseOfProject
@@ -46,7 +45,7 @@ export const PullRequestFiles: FC<PullRequestFilesProps> = ({ codebase, pull, pa
             <ListBox
               aria-label="Files of the pull request"
               items={data.files.map((file) => ({ ...file, id: file.path }))}
-              className={styles.list}
+              className={treeStyles.list}
               selectionMode="single"
               selectionBehavior="replace"
               disallowEmptySelection

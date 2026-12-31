@@ -1,13 +1,12 @@
 import type { FC } from 'react'
 import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import { useWorktrees } from '@records/git'
 import styles from '../history/history-panel.module.css'
 import { GitError } from '../problem'
 import { WorktreeRow } from './worktree-row'
-
-const ROW_HEIGHT = 24
 
 export interface WorktreeListProps {
   readonly codebase: CodebaseOfProject
@@ -35,7 +34,7 @@ export const WorktreeList: FC<WorktreeListProps> = ({ codebase, isAllowed, chose
           aria-label="Worktrees"
           items={data ?? []}
           dependencies={[now, isAllowed]}
-          className={styles.list}
+          className={treeStyles.list}
           selectionMode="single"
           selectionBehavior="replace"
           disallowEmptySelection

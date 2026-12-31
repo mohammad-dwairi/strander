@@ -56,7 +56,7 @@ export const Activity: FC<ActivityProps> = ({ size, pulse: { days, places }, wor
           More
         </p>
       </div>
-      <div className={styles.told}>
+      <div>
         <WhoDidIt total={total} />
         <h3 className={styles.heading}>Where</h3>
         <WhereBars places={places} workspace={workspace} projects={projects} />

@@ -1,0 +1,63 @@
+/* The person makes it larger or smaller, and in a small window something is left for what is open. */
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--size);
+  max-width: 30%;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--bg-panel);
+  box-shadow: var(--edge-panel);
+}
+
+.panel[data-side='left'] {
+  max-width: 40%;
+}
+
+.panel[data-side='bottom'] {
+  width: auto;
+  max-width: none;
+  height: var(--size);
+  max-height: 70%;
+}
+
+.panel[data-scrolls] {
+  overflow: hidden auto;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 8px 0 14px;
+}
+
+.header[data-back] {
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:has(+ .beside) {
+  flex: none;
+  margin-right: 10px;
+}
+
+.beside {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}

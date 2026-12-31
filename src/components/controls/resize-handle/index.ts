@@ -1,1 +1,1 @@
-export { ResizeHandle } from './resize-handle'
+export { ResizeHandle, type ResizeHandleProps } from './resize-handle'

@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { Button, VisuallyHidden } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
+import { Icon, tabStyles } from '@components/controls'
 import type { OpenTerminal } from '@records/terminal'
 import styles from './terminal-panel.module.css'
 
@@ -22,7 +22,7 @@ export const TerminalTab: FC<TerminalTabProps> = ({ terminal: { name }, isOpen, 
       <span className={styles.words}>{name}</span>
       {isRunning && <VisuallyHidden>, a program runs in it</VisuallyHidden>}
     </Button>
-    <Button aria-label={`Close ${name}`} className={styles.close} onPress={onClose}>
+    <Button aria-label={`Close ${name}`} className={`${tabStyles.close} ${styles.close}`} onPress={onClose}>
       <Icon name="close" />
     </Button>
   </>

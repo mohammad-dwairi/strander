@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { ListBoxItem } from 'react-aria-components'
 
 import { Hint, Icon } from '@components/controls'
+import { treeStyles } from '@components/lists'
 import type { Commit } from '@ipc/types/commit'
 import { momentWords } from '@records/words'
 import type { GraphRow } from './graph'
@@ -26,7 +27,7 @@ export const CommitRow: FC<CommitRowProps> = ({
 }) => {
   const more = labels.length - MOST_LABELS
   return (
-    <ListBoxItem id={id} textValue={subject} className={styles.commit}>
+    <ListBoxItem id={id} textValue={subject} className={`${treeStyles.row} ${styles.commit}`}>
       {graph && <GraphCell row={graph} />}
       <span className={styles.subject}>{subject}</span>
       <span className={styles.labels}>

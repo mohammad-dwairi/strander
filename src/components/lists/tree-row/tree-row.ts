@@ -1,3 +1,6 @@
+/** How high the rows of every tree are, which their sheet says too. */
+export const ROW_HEIGHT = 24
+
 /** The row of a tree that something is in, with its id. Nothing for the space under the rows. */
 export const rowOf = (target: EventTarget) => {
   const element = (target as Element).closest<HTMLElement>('[data-key]')

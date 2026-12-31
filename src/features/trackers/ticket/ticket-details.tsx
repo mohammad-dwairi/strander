@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { IconButton } from '@components/controls'
+import { Panel } from '@components/panel'
 import { LinkedHere, type LinkedHereProps, TicketProperties, type TicketPropertiesProps } from './properties'
 import styles from './ticket-views.module.css'
 
@@ -10,14 +10,10 @@ export interface TicketDetailsProps extends TicketPropertiesProps, Omit<LinkedHe
 
 /** What is known of the ticket that has the page. */
 export const TicketDetails: FC<TicketDetailsProps> = ({ onHide, ...of }) => (
-  <section aria-label="Details" className={styles.details}>
-    <header className={styles.header}>
-      <h2 className={styles.key}>Details</h2>
-      <IconButton icon="minus" label="Hide details" onPress={onHide} />
-    </header>
-    <div className={styles.content}>
+  <Panel label="Details" side="right" property="--width-details" hide={{ label: 'Hide details', onPress: onHide }}>
+    <div className={styles.known}>
       <TicketProperties {...of} />
       <LinkedHere {...of} />
     </div>
-  </section>
+  </Panel>
 )
