@@ -5,7 +5,7 @@ import type { TourCode } from '@ipc/types/tour-code'
 import styles from './code-card.module.css'
 import { noteOf } from './note-of'
 import { StillRight, type StillRightProps } from './still-right'
-import type { FoundStop } from './use-stops'
+import type { FoundStop } from './stop'
 
 export interface CodeNoteProps {
   readonly code: TourCode
@@ -33,9 +33,7 @@ export const CodeNote: FC<CodeNoteProps> = ({ code, found, hasOld, onSwitchOld, 
           {found.found?.isChanged && (
             <Button onPress={onSwitchOld}>{hasOld ? 'Hide the change' : 'See the change'}</Button>
           )}
-          {onStillRight && (
-            <StillRight codebase={found.codebase} path={found.path} now={now} onStillRight={onStillRight} />
-          )}
+          {onStillRight && <StillRight stop={found} now={now} onStillRight={onStillRight} />}
         </>
       )}
     </div>

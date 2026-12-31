@@ -5,6 +5,8 @@ description: Read the pull request that is open in Strander and draft comments f
 
 # Review a pull request
 
+When the person wants to understand it themselves, or asks where to start, make a tour of it instead: the guide write-documents says how.
+
 1. Read it with `read_pull_request`: what it wants to do, what others said already, and what the person has in their review. If
    none is open, ask the person to open it in Strander.
 2. Call `report_status` with `working`, so that the person sees that you are at it.

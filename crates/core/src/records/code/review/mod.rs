@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use ts_rs::TS;
 
-use crate::foundation::values::{CommitId, GitHubRepository, Id, Text, Way};
+use crate::foundation::values::{CommitId, DiffSide, GitHubRepository, Id, Text, Way};
 use crate::records::database::changes::AppName;
 use crate::records::people::CommentText;
 pub(in crate::records) use store::{
@@ -81,15 +81,6 @@ pub struct ReviewSpot {
     /// The first of the lines, counted from 1, and the last one.
     pub from: u32,
     pub to: u32,
-}
-
-/// Which state of a file a line is in: the one before the pull request, or the one after it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum DiffSide {
-    Before,
-    After,
 }
 
 #[derive(Deserialize)]

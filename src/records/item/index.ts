@@ -20,7 +20,8 @@ export {
   useImportPage,
   useItem,
   useItems,
-  useRecentItems
+  useRecentItems,
+  useToursOfPullRequest
 } from './queries'
 export { useWriting } from './use-writing'
 export {

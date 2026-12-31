@@ -29,6 +29,10 @@ export const PresentedItem: FC = () => {
           writings={writings}
           at={tourSteps.at(place.id)}
           onGo={(step) => tourSteps.goTo(place.id, step)}
+          onOpenPull={(...pull) => {
+            endPresenting()
+            onScreen.pulls.openAt(...pull)
+          }}
           onEnd={endPresenting}
         />
       ) : (

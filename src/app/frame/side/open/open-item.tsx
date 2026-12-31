@@ -11,7 +11,7 @@ import { usePageSide } from '../use-page-side'
 
 /** The item that a side of the page shows, in the view of its kind. */
 export const OpenItem: FC<PageSideProps> = ({ side }) => {
-  const { state, ways } = useFrameModel()
+  const { state, onScreen, ways } = useFrameModel()
   const { records, writings, pageFiles, tourSteps, asks } = state
   const { item, place } = usePageSide(side).shown
   if (!place || !item) {
@@ -59,6 +59,7 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
           writings={writings}
           at={tourSteps.at(place.id)}
           onGo={(step) => tourSteps.goTo(place.id, step)}
+          onOpenPull={onScreen.pulls.openAt}
         />
       ) : (
         <ItemPage place={place} writings={writings} />

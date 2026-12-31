@@ -12,6 +12,8 @@ import { tabOf } from './tab-of'
 /** What the trackers, the pull requests and the apps ask of the window. */
 export interface OnScreenOptions {
   readonly onOpen: (id: string) => void
+  /** Shows an item of the project over the window. */
+  readonly onPresent: (id: string) => void
   readonly onOpenElsewhere: (id?: string, projectId?: string) => void
   readonly onClose: (ids: readonly string[]) => void
   /** Closes the tabs of what went to the Trash, so that no step leads to them either. */
@@ -43,7 +45,10 @@ const blockedBy = ({ items, ofPersonal, projects }: FrameState['records']): read
 export type OnScreen = ReturnType<typeof useOnScreen>
 
 /** What the page shows by now, on each of its sides, and what the parts of the window have to say of it. */
-export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClose, onGone }: OnScreenOptions) => {
+export const useOnScreen = (
+  state: FrameState,
+  { onOpen, onPresent, onOpenElsewhere, onClose, onGone }: OnScreenOptions
+) => {
   const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals, asks } = state
   const { projects, project, itemList } = records
   const { codebases, codebase, git } = code
@@ -76,6 +81,7 @@ export const useOnScreen = (state: FrameState, { onOpen, onOpenElsewhere, onClos
     onClose,
     onTurn: (from, to) => places.renameItems((id) => (id === from ? to : id)),
     onTerminal: () => terminals.show(),
+    onTour: onPresent,
     linkedTo: trackers.linkedToPull
   })
   const folders = useLinkedFolderSpace({

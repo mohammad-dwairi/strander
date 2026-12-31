@@ -30,6 +30,8 @@ export interface PullRequestPageProps {
   readonly onTerminal: () => void
   /** The items of trackers that it is linked to. */
   readonly linked?: ReactNode
+  /** What leads through it, for its bar. */
+  readonly tours?: ReactNode
   readonly now: Date
 }
 
@@ -55,6 +57,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
   onView,
   onTerminal,
   linked,
+  tours,
   now
 }) => {
   const { data, error, isFetching } = usePullRequest(codebase, number)
@@ -91,6 +94,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
         onPart={(part) => onView((view) => ({ ...view, part }))}
         isWaiting={!data && !error}
         isFetching={isFetching}
+        tours={tours}
         onSend={() => setSending(true)}
         onAgain={again}
         onGitHub={onGitHub}

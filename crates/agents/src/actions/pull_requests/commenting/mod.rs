@@ -4,10 +4,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 use strander_core::code::github::{FileOfPullRequest, GitHub, PullRequestState};
-use strander_core::foundation::values::{CommitId, Id};
-use strander_core::records::{
-    AppName, CommentText, DiffSide, MOST_REVIEW_COMMENTS, Records, ReviewSpot,
-};
+use strander_core::foundation::values::{CommitId, DiffSide, Id};
+use strander_core::records::{AppName, CommentText, MOST_REVIEW_COMMENTS, Records, ReviewSpot};
 
 use super::{opened, place_of};
 use crate::access::is_of;

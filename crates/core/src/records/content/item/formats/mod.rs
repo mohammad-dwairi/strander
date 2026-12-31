@@ -20,7 +20,7 @@ pub use document::{Document, Screens};
 pub use html_page::Page;
 pub use look::{Look, Width};
 pub use scratch::Scratch;
-pub use tour::{Tour, TourCode, TourLines, TourStep};
+pub use tour::{Tour, TourCode, TourLines, TourPull, TourStep};
 
 /// What is written in an item, by its kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

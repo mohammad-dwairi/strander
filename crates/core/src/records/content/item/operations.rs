@@ -1,5 +1,5 @@
-use super::{Item, ItemDetails, ItemSummary, RecentItem};
-use crate::foundation::values::Id;
+use super::{Item, ItemDetails, ItemSummary, RecentItem, TourOfPullRequest};
+use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
 use crate::records::Records;
 
@@ -33,6 +33,24 @@ impl Records {
     ) -> Result<Vec<RecentItem>, RecordError> {
         self.on_disk(move |store| store.list_recent_items(workspace, project, most))
             .await
+    }
+
+    /// The tours of the project that lead through a pull request, the one that was changed last first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace, and when the records cannot be read.
+    pub async fn list_tours_of_pull_request(
+        &self,
+        workspace: Id,
+        project: Id,
+        repository: GitHubRepository,
+        number: u32,
+    ) -> Result<Vec<TourOfPullRequest>, RecordError> {
+        self.on_disk(move |store| {
+            store.list_tours_of_pull_request(workspace, project, &repository, number)
+        })
+        .await
     }
 
     /// The item `id`, whole.

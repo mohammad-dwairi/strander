@@ -23,7 +23,7 @@ const place = { workspaceId: 'acme', projectId: 'checkout', id: 'tour' }
 const step = (title: string, file: string, lines: [number, number] | null, commit: string | null = WAS): TourStep => ({
   title,
   text: `About ${title}. It [begins](strander://code/shop/${file}#L${lines?.[0] ?? 1}). See [the card](strander://code/shop/card.ts#L2).`,
-  code: { file: `shop/${file}`, lines: lines && { from: lines[0], to: lines[1] }, commit }
+  code: { file: `shop/${file}`, lines: lines && { from: lines[0], to: lines[1] }, commit, side: null }
 })
 
 const STEPS = [
@@ -74,7 +74,7 @@ const item: Item = {
   folderId: null,
   place: 1,
   revision: 1,
-  details: { title: 'How checkout works', content: { kind: 'tour', text: 'Five files.', steps: STEPS } },
+  details: { title: 'How checkout works', content: { kind: 'tour', text: 'Five files.', pull: null, steps: STEPS } },
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-01T08:00:00Z'
 }
@@ -84,7 +84,7 @@ const Page: FC = () => {
   const [writings] = useState(() => createWritings({ read: vi.fn(), save, discard: vi.fn() }))
   return (
     <FileLinksContext value={links}>
-      <TourPage place={place} writings={writings} at={at} onGo={setAt} />
+      <TourPage place={place} writings={writings} at={at} onGo={setAt} onOpenPull={vi.fn()} />
     </FileLinksContext>
   )
 }
@@ -215,7 +215,7 @@ it('should show what changed in the lines of a step, and take it that its text i
     ...STEPS[1],
     // Its links were counted in the commit that the step had.
     text: STEPS[1].text.replace('price.ts#', `price.ts?at=${WAS}#`),
-    code: { file: 'shop/price.ts', lines: { from: 1, to: 2 }, commit: HEAD }
+    code: { file: 'shop/price.ts', lines: { from: 1, to: 2 }, commit: HEAD, side: null }
   })
 })
 

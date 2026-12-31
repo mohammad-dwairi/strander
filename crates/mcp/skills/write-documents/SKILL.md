@@ -1,6 +1,6 @@
 ---
 name: write-documents
-description: Write or change a document, a scratch, a page of HTML or a tour of code in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, a report with a layout of its own, or a tour.
+description: Write or change a document, a scratch, a page of HTML or a tour of code or of a pull request in Strander so that it looks right there, with what its Markdown and its HTML can and cannot do. Use before you write a longer text into Strander, one that is to be presented, a report with a layout of its own, or a tour.
 ---
 
 # Write in Strander
@@ -164,6 +164,20 @@ first. A walkthrough is for a few lines within a document, and a tour when the c
    Strander cannot follow its lines.
 8. To bring one up to date, read it with `read_item` and ask git diff for each step's file since its `commit`. Correct what is not
    true any more with `change_steps`, and give the lines as they are in the new `commit` for each step that you looked at, also those of the links in its text. Leave the others alone.
+
+### Of a pull request
+
+Make one when somebody wants to be walked through a pull request, or does not know where to start in it. Its steps show what was changed in their lines.
+
+1. Read it with `read_pull_request` and `read_pull_request_file` when the person has it open in Strander, and with your own tools otherwise. Give
+   its number as `pull_request` and its `head` as `commit`: count the lines as they are in that commit.
+2. Its `text` says what is different for somebody once it is merged, and why. A drawing of before and after helps more than a list of files.
+3. Lead in the order in which it is understood, and not in that of the files: often from the test that says what has to be true, to the change itself, to
+   what follows from it. Several changes that are one idea are one step on the lines that show it best, with links to the others.
+4. For lines that were taken out, count them before the change and say so in the step. Give the `base` of the pull request too. The links of such a step are counted there as well.
+5. Leave out what nobody has to read, such as a lockfile. Strander names the files that no step is about.
+6. Say where to look twice, and why: what can go wrong, or what you would ask the author. It is no review: do not judge all of it.
+7. When it got other commits, bring only the steps up to date whose lines these changed, with the new `head` as `commit`.
 
 ## Show what is in Strander
 

@@ -15,5 +15,5 @@ export {
 export { GuidedCode } from './guided'
 export { afterClosing, TextItems } from './menu'
 export type { CodePlace, LineRange } from './place'
-export { CodePreview, findLines, followLines, type Found, linesOf, type ShownLine } from './preview'
+export { changedLines, CodePreview, findLines, followLines, type Found, linesOf, type ShownLine } from './preview'
 export { type ColouredWord, hasColours, readLanguage, wordsOf } from './words'

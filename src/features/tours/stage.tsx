@@ -1,4 +1,4 @@
-import { type FC, type KeyboardEvent, useLayoutEffect, useMemo, useRef } from 'react'
+import { type FC, type KeyboardEvent, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { IconButton } from '@components/controls'
 import { actionIn } from '@components/keymap'
@@ -7,10 +7,13 @@ import type { Tour } from '@ipc/types/tour'
 import type { TourCode } from '@ipc/types/tour-code'
 import { Dots } from './dots'
 import { noteOf } from './note-of'
+import type { OpenPull, PullSpot } from './open-pull'
 import { Opening } from './opening'
+import { PullLinks } from './pull-links'
 import styles from './stage.module.css'
 import { StepSlide } from './step-slide'
 import type { StillRightProps } from './still-right'
+import { usePull } from './use-pull'
 import { useStops } from './use-stops'
 
 export interface StageProps {
@@ -21,15 +24,25 @@ export interface StageProps {
   readonly at: number
   readonly onGo: (step: number) => void
   readonly onStillRight: StillRightProps['onStillRight']
+  readonly onOpenPull: OpenPull
   /** Goes back to the window, where the tour covers that. */
   readonly onEnd?: () => void
 }
 
 /** A tour as it is read: one step at a time, with dots for all of them below. */
-export const Stage: FC<StageProps> = ({ title, tour: { text, steps }, project, at, onGo, onStillRight, onEnd }) => {
+export const Stage: FC<StageProps> = ({ title, tour, project, at, onGo, onStillRight, onOpenPull, onEnd }) => {
+  const { steps } = tour
   const stage = useRef<HTMLDivElement>(null)
   const codes = useMemo(() => steps.flatMap(({ code }): TourCode[] => (code ? [code] : [])), [steps])
-  const found = useStops(codes, project)
+  const pull = usePull(tour.pull, project)
+  const place = useMemo(() => ({ project, pull }), [project, pull])
+  const found = useStops(codes, place)
+  const codebaseId = pull?.codebase?.id
+  const openAt = useCallback(
+    (at: PullSpot) => codebaseId && pull && onOpenPull(codebaseId, pull.number, at),
+    [codebaseId, onOpenPull, pull]
+  )
+  const openFile = useCallback((path: string) => openAt({ path }), [openAt])
   const stops = steps.map(({ code }) => (code ? found[codes.indexOf(code)] : undefined))
   const notes = [undefined, ...steps.map(({ code }, at) => (code ? noteOf(code, stops[at]!) : undefined))]
   const readOn = () => stage.current!.querySelector<HTMLElement>('[data-column]')!.focus({ preventScroll: true })
@@ -63,21 +76,24 @@ export const Stage: FC<StageProps> = ({ title, tour: { text, steps }, project, a
             <IconButton icon="close" label="Close the tour" fixedKeys="Esc" onPress={onEnd} />
           </header>
         )}
-        {step ? (
-          <StepSlide
-            key={at}
-            step={step}
-            found={stops[at - 1]}
-            project={project}
-            onStillRight={(changed) => {
-              onStillRight(changed)
-              // The button goes, and the keys of the tour go on.
-              readOn()
-            }}
-          />
-        ) : (
-          <Opening title={title} tour={{ text, steps }} onGo={onGo} />
-        )}
+        <PullLinks pull={pull} onOpen={openFile}>
+          {step ? (
+            <StepSlide
+              key={at}
+              step={step}
+              found={stops[at - 1]}
+              place={place}
+              onComment={(comment) => openAt({ path: comment.path, comment })}
+              onStillRight={(changed) => {
+                onStillRight(changed)
+                // The button goes, and the keys of the tour go on.
+                readOn()
+              }}
+            />
+          ) : (
+            <Opening title={title} tour={tour} pull={pull} onOpenPull={onOpenPull} onGo={onGo} />
+          )}
+        </PullLinks>
         <Dots titles={[title, ...steps.map(({ title }) => title)]} at={at} notes={notes} onGo={onGo} />
       </div>
     </div>

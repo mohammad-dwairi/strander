@@ -7,7 +7,7 @@ use strander_core::code::github::{
     PullRequestStart, PullRequests, WrittenAddress,
 };
 use strander_core::foundation::values::{CommitId, List, Way};
-use strander_core::records::Records;
+use strander_core::records::{Records, TourOfPullRequest};
 use tauri::State;
 use tauri::ipc::Response;
 use ts_rs::TS;
@@ -177,6 +177,20 @@ pub async fn read_pull_request_file(
     let before = args.path_before.as_ref().unwrap_or(&args.path);
     Ok(github
         .file(&repository, (&args.base, before), (&args.head, &args.path))
+        .await?)
+}
+
+/// The tours in the project that lead through a pull request. GitHub is asked nothing.
+#[tauri::command]
+pub async fn list_tours_of_pull_request(
+    records: State<'_, Records>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<Vec<TourOfPullRequest>, CommandError> {
+    let Checked(PullRequestOfCodebase { codebase, number }) = args;
+    let repository = codebase.on_github(&records).await?;
+    let (workspace, project) = (codebase.workspace_id, codebase.project_id);
+    Ok(records
+        .list_tours_of_pull_request(workspace, project, repository, number)
         .await?)
 }
 

@@ -84,6 +84,29 @@
   font-size: 13px;
 }
 
+.pull {
+  display: grid;
+  justify-items: start;
+  gap: 1em;
+  margin-top: 1.2em;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pull p button {
+  margin-left: 0.6em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pull p button:hover {
+  text-decoration: underline;
+}
+
 .beside {
   display: flex;
   flex-direction: column;

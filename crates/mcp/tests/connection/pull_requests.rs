@@ -244,3 +244,78 @@ async fn should_link_a_ticket_to_a_pull_request_and_ask_github_nothing() {
 
     assert!(!mac.folder.path().join("asked").exists());
 }
+
+#[tokio::test]
+async fn should_make_a_tour_of_a_pull_request_and_ask_github_nothing() {
+    let mac = mac().await;
+    let codebase = with_pull_request(&mac, true).await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let tour = |steps: Value| {
+        json!({ "project": mac.project, "title": "Keep it open", "text": "It was slow.", "pull_request": 128,
+            "commit": HEAD, "base": BASE, "steps": steps })
+    };
+    let step = |is_before: bool| json!({ "title": "It stays", "text": "", "file": "shop/src/pay.ts", "first_line": 18, "is_before": is_before });
+    let (made, ()) = tokio::join!(
+        done(&app, "create_tour", tour(json!([step(false), step(true)]))),
+        allow(&mac.agents, "Claude Code")
+    );
+    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    assert_eq!(
+        (&read["repository"], &read["pull_request"]),
+        (&json!("acme/shop"), &json!(128))
+    );
+    let steps = &read["steps"];
+    assert_eq!(
+        (&steps[0]["commit"], &steps[0]["is_before"]),
+        (&json!(HEAD), &Value::Null)
+    );
+    assert_eq!(
+        (&steps[1]["commit"], &steps[1]["is_before"]),
+        (&json!(BASE), &json!(true))
+    );
+    let of = async |number: u32| {
+        let shop = serde_json::from_value(json!("acme/shop")).unwrap();
+        let tours =
+            mac.records
+                .list_tours_of_pull_request(mac.workspace, mac.project, shop, number);
+        tours.await.unwrap().len()
+    };
+    assert_eq!((of(128).await, of(7).await), (1, 0));
+
+    // Lines that were taken out stay counted before the change.
+    const NEWER: &str = "0123456789abcdef0123456789abcdef01234567";
+    let change = json!({ "id": made["id"], "revision": 1, "base": NEWER, "change_steps": [{ "step": 2, "first_line": 20 }] });
+    done(&app, "change_tour", change).await;
+    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    let second = &read["steps"][1];
+    assert_eq!(
+        (&second["commit"], &second["is_before"]),
+        (&json!(NEWER), &json!(true))
+    );
+
+    let mut no_head = tour(json!([step(false)]));
+    no_head["commit"] = Value::Null;
+    let mut no_base = tour(json!([step(true)]));
+    no_base["base"] = Value::Null;
+    let mut of_none = tour(json!([step(true)]));
+    of_none["pull_request"] = Value::Null;
+    let mut elsewhere = tour(json!([step(false)]));
+    elsewhere["repository"] = json!("else/where");
+    for (takes, why) in [
+        (no_head, "`head`"),
+        (no_base, "`base`"),
+        (of_none, "is_before"),
+        (elsewhere, "acme/shop"),
+    ] {
+        let (is_done, text) = call(&app, "create_tour", takes).await;
+        assert!(!is_done && text.contains(why), "{text}");
+    }
+    let off = mac
+        .records
+        .allow_pull_requests(mac.workspace, mac.project, codebase, None);
+    off.await.unwrap();
+    let (is_done, text) = call(&app, "create_tour", tour(json!([step(false)]))).await;
+    assert!(!is_done && text.contains("did not turn this on"), "{text}");
+    assert!(!mac.folder.path().join("asked").exists());
+}

@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { type FC, useMemo } from 'react'
 
 import { Banner } from '@components/controls'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
@@ -9,20 +9,21 @@ import { Stage, type StageProps } from './stage'
 import type { StillRightProps } from './still-right'
 import styles from './tour-page.module.css'
 
-export interface TourPageProps extends Pick<StageProps, 'at' | 'onGo' | 'onEnd'> {
+export interface TourPageProps extends Pick<StageProps, 'at' | 'onGo' | 'onOpenPull' | 'onEnd'> {
   readonly place: ItemOfPlace
   readonly writings: Writings
 }
 
 /** A tour of code: what each of its steps says, large, and the lines that this is about. */
-export const TourPage: FC<TourPageProps> = ({ place, writings, at, onGo, onEnd }) => {
+export const TourPage: FC<TourPageProps> = ({ place, writings, at, onGo, onOpenPull, onEnd }) => {
   const { writing, failure, onRetry } = useWriting(place, writings)
   const content = writing?.draft.content
+  const { workspaceId, projectId } = place
+  const project = useMemo(() => projectId && { workspaceId, projectId }, [projectId, workspaceId])
   // One has code to lead through only in a project.
-  if (place.projectId === null || (content && content.kind !== 'tour')) {
+  if (!project || (content && content.kind !== 'tour')) {
     return null
   }
-  const project = { workspaceId: place.workspaceId, projectId: place.projectId }
   const change = (step: number, changed: Parameters<StillRightProps['onStillRight']>[0]) => {
     const { draft } = writings.all().get(place.id) ?? writing!
     if (draft.content.kind === 'tour') {
@@ -47,6 +48,7 @@ export const TourPage: FC<TourPageProps> = ({ place, writings, at, onGo, onEnd }
           at={step}
           onGo={onGo}
           onStillRight={(changed) => change(step, changed)}
+          onOpenPull={onOpenPull}
           onEnd={onEnd}
         />
       )}
