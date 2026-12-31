@@ -10,6 +10,7 @@ import { Drawn } from './drawn'
 import type { SurfaceProps } from './surface-props'
 import { TextMenus } from './text-menus'
 import { useLinkOptions } from './use-link-options'
+import { keyOf } from './use-drawings'
 import { useLinked } from './use-linked'
 import { useView } from './use-view'
 
@@ -76,8 +77,8 @@ export const Surface: FC<SurfaceProps> = (props) => {
           There is no more room here: this text holds {maxLength.toLocaleString('en')} characters at most.
         </p>
       )}
-      {[...drawings].map(([place, drawing], key) =>
-        createPortal(<Drawn drawing={drawing} place={place} view={view} level={level} />, place, `${key}`)
+      {[...drawings].map(([place, drawing]) =>
+        createPortal(<Drawn drawing={drawing} place={place} view={view} level={level} />, place, keyOf(place))
       )}
     </div>
   )

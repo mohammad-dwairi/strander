@@ -11,12 +11,26 @@ export type Drawing = string | LivePart | { readonly icon: IconName } | DrawnTab
 /** Draws something in a place of the text, or nothing there any more. */
 export type Draw = (place: HTMLElement, drawing?: Drawing) => void
 
+const keys = new WeakMap<HTMLElement, string>()
+let last = 0
+
+/** The key of a place, which stays its own when one before it goes: what is drawn in the others is not made anew. */
+export const keyOf = (place: HTMLElement) => {
+  const key = keys.get(place) ?? `${(last += 1)}`
+  keys.set(place, key)
+  return key
+}
+
 /** What is drawn in the places that the editor leaves to the page. */
 export const useDrawings = () => {
   const [drawings, setDrawings] = useState<ReadonlyMap<HTMLElement, Drawing>>(new Map())
   const draw = useCallback<Draw>(
     (place, drawing) =>
       setDrawings((before) => {
+        // Such as each block of code that is no diagram, at every key.
+        if (drawing === undefined && !before.has(place)) {
+          return before
+        }
         const next = new Map(before)
         if (drawing === undefined) {
           next.delete(place)

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { type FC, useState } from 'react'
+import { type FC, useEffect, useState } from 'react'
 import { expect, it } from 'vitest'
 
 import { type Live, LiveContext } from '@components/links'
@@ -45,4 +45,33 @@ it('should draw a live part again only when it changed, and not with every key',
 
   expect(screen.getByRole('textbox', { name: 'Text' }).textContent).toContain('Go onStart')
   expect(drawn).toBe(before)
+})
+
+it('should keep what is drawn when a drawing above it goes', async () => {
+  let made = 0
+  const Part: FC = () => {
+    useEffect(() => void (made += 1), [])
+    return <span data-testid="part" />
+  }
+  const live: Live = {
+    names: new Map(),
+    ask: () => undefined,
+    open: () => undefined,
+    draw: () => <Part />,
+    follow: () => null,
+    choose: () => Promise.resolve(undefined)
+  }
+  const parts = ['a', 'b', 'c'].map((name) => `[${name}](strander://item/0193b5e2-7c4a-7d3e-9f21-00000000000${name})`)
+  const page = (text: string) => (
+    <LiveContext value={live}>
+      <Editor label="Text" text={text} onChange={() => {}} level={2} placeholder="Write." maxLength={1000} />
+    </LiveContext>
+  )
+  const { rerender } = render(page(parts.join('\n\n')))
+  await waitFor(() => expect(screen.getAllByTestId('part')).toHaveLength(3))
+
+  rerender(page(parts.slice(1).join('\n\n')))
+
+  await waitFor(() => expect(screen.getAllByTestId('part')).toHaveLength(2))
+  expect(made).toBe(3)
 })
