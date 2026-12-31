@@ -1,5 +1,5 @@
 import type { Count } from '@ipc/types/count'
-import { count } from '@records/tracker'
+import { count } from '@records/words'
 
 /** "9 changes, 5 by you and 4 by AI apps", or by whom all of them are. */
 export const changesWords = ({ person, apps }: Count) => {

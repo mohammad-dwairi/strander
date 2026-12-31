@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { ShownInFrame } from '@app/frame'
+import { saveTyped } from '@app/typed'
 import type { Shown } from '@ipc/types/shown'
 import { useCreateCodeFiles } from '@records/codebase'
 import { useCreateWritings } from '@records/item'
@@ -28,11 +29,7 @@ export const useKeptOfWindow = () => {
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
-    const saveAll = () => {
-      writings.saveAll()
-      codeFiles.saveAll()
-      ticketWritings.saveAll()
-    }
+    const saveAll = () => saveTyped({ writings, codeFiles, ticketWritings })
     window.addEventListener('blur', saveAll)
     window.addEventListener('pagehide', saveAll)
     return () => {

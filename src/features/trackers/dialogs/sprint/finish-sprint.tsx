@@ -2,8 +2,8 @@ import { type FC, useState } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components'
 
 import { Dialog } from '@components/controls'
-import { count, pointsOf, Progress, useSprintTask, type Work } from '@records/tracker'
-import { errorWords } from '@records/words'
+import { pointsOf, Progress, useSprintTask, type Work } from '@records/tracker'
+import { count, errorWords } from '@records/words'
 import type { SprintDialogProps } from '../dialog-props'
 import styles from '../tracker-dialogs.module.css'
 

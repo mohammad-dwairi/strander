@@ -1,23 +1,12 @@
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
 import { picture } from './picture'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const workspaceId = newId()
 
@@ -44,9 +33,9 @@ const asideOf = () =>
   })
 
 const textOf = async (id: string) => {
-  const item = (await call('read_item', { workspaceId, projectId, id })) as {
+  const item = await call<{
     details: { content: { text: string } }
-  }
+  }>('read_item', { workspaceId, projectId, id })
   return item.details.content.text
 }
 
@@ -54,19 +43,13 @@ describe('what a document leads to in the built app', () => {
   before(async () => {
     await browser.switchToWindow('main')
     const name = `Links ${workspaceId}`
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     const tracker = { workspaceId, projectId, id: boardId }
-    const board = (await call('create_tracker', {
+    const board = await call<{ columns: { id: string }[] }>('create_tracker', {
       tracker,
       key: 'PAY',
       details: { name: 'Payments', usesSprints: false }
-    })) as { columns: { id: string }[] }
+    })
     const done = { name: 'column', value: board.columns.at(-1)!.id }
     for (const [title, properties] of [
       ['Take cards', [done]],
@@ -149,14 +132,10 @@ describe('what a document leads to in the built app', () => {
     })
     await browser.pause(100)
     await browser.keys('Enter')
-    for (const key of '/link') {
-      await browser.keys(key)
-    }
+    await press('/link')
     await browser.keys('Enter')
     await $('[role=dialog]').waitForDisplayed()
-    for (const key of 'checkout') {
-      await browser.keys(key)
-    }
+    await press('checkout')
     await $(`.//*[@role="menuitem"][contains(., "Checkout speed")]`).waitForDisplayed()
     await browser.keys('Enter')
 

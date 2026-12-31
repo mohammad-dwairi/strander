@@ -1,22 +1,10 @@
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const row = (name: string) => $(`.//*[@role="row"][contains(., "${name}")]`)
 
@@ -36,13 +24,7 @@ describe('the way back and forward in the built app', () => {
     const workspaceId = newId()
     const projectId = newId()
     const name = `History ${workspaceId}`
-    await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: name, projectId })
     for (const [title, count] of [
       ['Long one', 80],
       ['Short one', 1]

@@ -3,8 +3,8 @@ import type { FC } from 'react'
 import { Dialog } from '@components/controls'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
-import { count, useDeleteTicket, type Work } from '@records/tracker'
-import { errorWords } from '@records/words'
+import { useDeleteTicket, type Work } from '@records/tracker'
+import { count, errorWords } from '@records/words'
 
 export interface DeleteTicketProps {
   readonly at: TrackerAt

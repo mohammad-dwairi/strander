@@ -1,4 +1,5 @@
 import type { Branch } from '@ipc/types/branch'
+import type { GitState } from '@ipc/types/git-state'
 import type { Worktree } from '@ipc/types/worktree'
 
 /** What the person looks at in the Git of a codebase. It stays while the panel is hidden. */
@@ -25,6 +26,13 @@ export const shortHash = (hash: string) => hash.slice(0, 7)
 /** What is checked out in a worktree. */
 export const headWords = ({ branch, commit }: Worktree) =>
   branch ?? (commit ? `HEAD at ${shortHash(commit.id)}` : 'No commit')
+
+/** What is checked out in a codebase. */
+export const checkedOutWords = (state?: GitState | null) =>
+  state?.branch ?? (state?.head ? shortHash(state.head) : 'No branch')
+
+/** The name of the remote that a branch goes to, at the start of a sentence too when nobody knows it. */
+export const remoteOf = (upstream?: string | null) => upstream?.split('/')[0] ?? 'The remote'
 
 export interface BranchGroup {
   readonly id: string

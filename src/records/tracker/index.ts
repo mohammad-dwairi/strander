@@ -37,7 +37,6 @@ export { firstView, isBoard, type TrackerView } from './view'
 export {
   changeForLane,
   cleanKey,
-  count,
   found,
   isKey,
   isWork,

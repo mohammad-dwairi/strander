@@ -7,7 +7,7 @@ const MOST = 20
 const keyOf = (workspaceId: string) => `recent-projects-${workspaceId}`
 
 /** The ids of the projects that the person opened last in the workspace on this Mac, the last one first. */
-export const recentProjects = (workspaceId: string) => keptIds(keyOf(workspaceId))
+export const recentProjects = (workspaceId: string) => keptIds(keyOf(workspaceId)) ?? []
 
 /** Puts a project first among them, and keeps them for the next launch. */
 export const keepRecentProject = (workspaceId: string, recent: readonly string[], id: string) => {

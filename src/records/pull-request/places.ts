@@ -25,6 +25,9 @@ export const pullRequestTabAt = (id?: string): PullRequestPlace | undefined => {
   return codebaseId ? { codebaseId, number: Number(number) } : undefined
 }
 
+/** The codebase whose pull request, or whose new one, has the tab with that id, or nothing for a tab of anything else. */
+export const codebaseOfPullTab = (id?: string) => pullRequestTabAt(id)?.codebaseId ?? newPullRequestTabAt(id)
+
 /** A comment that the person writes right now, which nobody keeps yet. */
 export interface OpenComment {
   /** That of the comment, also of one that is there already. */

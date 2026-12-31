@@ -5,14 +5,11 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { FOLDER, REMOTE, startEmpty } from './codebase'
+import { call } from './core'
 import { enter } from './enter'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
 
 const FILE = 'src/shop/Basket.java'
 
@@ -49,13 +46,6 @@ const AFTER = BEFORE.replace('LIMIT = 400', 'LIMIT = 500').replace(
 const UNDO = [process.platform === 'darwin' ? 'Meta' : 'Control', 'z']
 
 const git = (...args: string[]) => execFileSync('git', args, { cwd: FOLDER, encoding: 'utf8' })
-
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const panel = (name: string) => $(`section[aria-label="${name}"]`)
 
@@ -102,20 +92,13 @@ describe('Git in the built app', () => {
     await browser.switchToWindow('main')
     const id = newId()
     const name = `Workspace ${id}`
-    await call('create_workspace', { id, name })
     const projectId = newId()
-    const details = { name: 'Checkout', description: '' }
-    await call('create_project', { workspaceId: id, id: projectId, details, colour: 'blue' })
+    await createProject({ workspaceId: id, workspace: name, projectId, name: 'Checkout' })
     await call('link_codebase', { workspaceId: id, projectId, id: newId() })
     await reload()
     await enter(name)
     await $(`.//*[@role="option"][contains(., "Checkout")]`).click()
-    const button = $('button[aria-label=Code]')
-    await button.waitForDisplayed()
-    // It is open already when it was at the last start.
-    if ((await button.getAttribute('aria-pressed')) === 'false') {
-      await button.click()
-    }
+    await showPanel('Code')
   })
 
   it('should count what was changed and colour it in the tree', async () => {

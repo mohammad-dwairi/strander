@@ -4,7 +4,7 @@ import { addedBy } from '@records/activity'
 import { momentWords } from '@records/words'
 import { AgentWork, type FreshPart, useFreshChanges } from './agent-work'
 
-/** The same for the whole item, by the name of each part. */
+/** What apps at work have just written in an item, by the name of each part. */
 export const useFreshParts = (id: string): ReadonlyMap<string, FreshPart> => {
   const { now } = use(AgentWork)
   const changes = useFreshChanges(id)

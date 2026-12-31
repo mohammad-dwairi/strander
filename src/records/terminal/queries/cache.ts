@@ -36,7 +36,7 @@ export interface TerminalWithProgram {
  */
 export const programsIn = async (ids: readonly string[]): Promise<readonly TerminalWithProgram[]> => {
   try {
-    const running = await call('list_running_programs', {})
+    const running = await listRunning()
     return running.filter(({ id }) => ids.includes(id))
   } catch {
     return ids.map((id) => ({ id, program: null }))

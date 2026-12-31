@@ -1,3 +1,4 @@
+export { count } from './count'
 export { errorTitle, errorWords } from './error-words'
 export {
   agoWords,

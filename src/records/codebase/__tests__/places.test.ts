@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import { fileIcon, folderIcon, iconAddress } from '../file-icons'
-import { changesTabId, codeTabAt, codeTabId, codeTitle, commitTabId, foldersTo, worktreeTabId } from '../places'
+import {
+  changesTabId,
+  codeTabAt,
+  codeTabId,
+  codeTitle,
+  commitTabId,
+  foldersTo,
+  outermost,
+  worktreeTabId
+} from '../places'
 
 describe('the places of code', () => {
   it('should find a file by the id of its tab, and none for another tab', () => {
@@ -37,6 +46,12 @@ describe('the places of code', () => {
     const open = ['index.ts', 'a/index.ts', 'b/index.ts', 'a/other.ts']
 
     expect(open.map((path) => codeTitle(path, open))).toEqual(['index.ts', 'index.ts (a)', 'index.ts (b)', 'other.ts'])
+  })
+
+  it('should leave out what is in a folder that is there too', () => {
+    const paths = ['src/a.ts', 'src/shop/b.ts', 'src/shop', 'src/shopping', 'src/shop/tax/c.ts']
+
+    expect(outermost(paths)).toEqual(['src/a.ts', 'src/shop', 'src/shopping'])
   })
 })
 

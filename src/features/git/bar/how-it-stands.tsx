@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { Icon } from '@components/controls'
 import type { GitState } from '@ipc/types/git-state'
+import { remoteOf } from '@records/git'
 import styles from './branch-box.module.css'
 
 /** How a branch stands to its remote, in words. */
@@ -12,7 +13,7 @@ export const HowItStands: FC<{ readonly state: GitState }> = ({ state: { head, b
         <span className={styles.same}>
           <Icon name="check" />
         </span>
-        <span className={styles.words}>Same as {upstream.split('/')[0]}</span>
+        <span className={styles.words}>Same as {remoteOf(upstream)}</span>
       </>
     )
   }

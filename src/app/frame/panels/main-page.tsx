@@ -11,7 +11,7 @@ export const MainPage: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { left, sizes, share } = state.panels
   const { sides, areDetailsShown, agents } = onScreen
-  const shares = { [SHARES[0]]: share.share, [SHARES[1]]: 1 - share.share } as CSSProperties
+  const shares = { [SHARES[0]]: share.size, [SHARES[1]]: 1 - share.size } as CSSProperties
   return (
     <main className={styles.main} style={shares}>
       {left && <ResizeHandle label={`Resize ${left}`} side="left" property="--width-contents" {...sizes.contents} />}

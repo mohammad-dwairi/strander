@@ -2,6 +2,7 @@ import { type FC, useState } from 'react'
 
 import { Button } from '@components/controls'
 import { resetAll } from '@components/keymap'
+import { count } from '@records/words'
 
 export interface ResetAllProps {
   /** How many actions have other keys than from the start. */
@@ -26,7 +27,7 @@ export const ResetAll: FC<ResetAllProps> = ({ changed, onReset }) => {
       }}
       onBlur={() => setResetting(false)}
     >
-      {isResetting ? `Reset ${changed} ${changed === 1 ? 'action' : 'actions'}` : 'Reset all…'}
+      {isResetting ? `Reset ${count(changed, 'action')}` : 'Reset all…'}
     </Button>
   )
 }

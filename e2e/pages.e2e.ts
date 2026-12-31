@@ -5,22 +5,11 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 import type { ChainablePromiseElement } from 'webdriverio'
 
+import { call } from './core'
 import { enter } from './enter'
+import { press } from './hands'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page of the app does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 /** The colour that is on screen near the top left corner of an element: no script can look into the frame of a page. */
 const colourAt = async (element: ChainablePromiseElement) => {
@@ -106,16 +95,7 @@ describe('a page of HTML in the built app', () => {
   before(async () => {
     await new Promise<void>((resolve) => web.listen(0, '127.0.0.1', resolve))
     await browser.switchToWindow('main')
-    await call('create_workspace', {
-      id: workspaceId,
-      name: `Pages ${workspaceId}`
-    })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name: 'Checkout speed', description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace: `Pages ${workspaceId}`, projectId })
   })
 
   after(() => web.close())
@@ -165,9 +145,7 @@ describe('a page of HTML in the built app', () => {
       getSelection()!.collapseToEnd()
     })
     await browser.pause(100)
-    for (const key of '<style>html{background:rgb(0 255 0)}') {
-      await browser.keys(key)
-    }
+    await press('<style>html{background:rgb(0 255 0)}')
     await $('main').$('span=Saved').waitForDisplayed()
 
     await choose('Hide file')

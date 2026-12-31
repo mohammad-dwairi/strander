@@ -2,7 +2,8 @@ import type { FC } from 'react'
 
 import { Button, Hint } from '@components/controls'
 import type { Sprint } from '@ipc/types/sprint'
-import { count, leftWords, pointsOf, Progress, type Work } from '@records/tracker'
+import { leftWords, pointsOf, Progress, type Work } from '@records/tracker'
+import { count } from '@records/words'
 import styles from './tracker-page.module.css'
 
 interface SprintBarProps {

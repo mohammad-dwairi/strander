@@ -4,6 +4,7 @@ import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { Commit } from '@ipc/types/commit'
 import type { GitState } from '@ipc/types/git-state'
 import {
+  checkedOutWords,
   type GitTasks,
   type HistoryView,
   shortHash,
@@ -31,12 +32,8 @@ export interface CommitsViewProps {
 }
 
 /** What a new branch starts at: a commit, or what is checked out. */
-const startWords = (commit: Commit | null, state?: GitState | null) => {
-  if (commit) {
-    return `${shortHash(commit.id)}, “${commit.subject}”`
-  }
-  return state?.branch ?? (state?.head ? shortHash(state.head) : 'No branch')
-}
+const startWords = (commit: Commit | null, state?: GitState | null) =>
+  commit ? `${shortHash(commit.id)}, “${commit.subject}”` : checkedOutWords(state)
 
 /** The branches of a codebase, their commits, and what each of these changed. */
 export const CommitsView: FC<CommitsViewProps> = ({ codebase, tasks, view, onView, now, onOpen, onCreatePull }) => {

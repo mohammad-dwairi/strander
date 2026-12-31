@@ -2,7 +2,8 @@ import type { SprintDays } from '@ipc/types/sprint-days'
 import type { SprintResult } from '@ipc/types/sprint-result'
 import type { TicketKind } from '@ipc/types/ticket-kind'
 import { dayName, daysBetween } from '@records/reminder'
-import { count, type LaneKind } from './work'
+import { count } from '@records/words'
+import type { LaneKind } from './work'
 
 export const ticketWords: Record<TicketKind, string> = {
   story: 'Story',

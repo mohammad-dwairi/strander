@@ -1,13 +1,11 @@
 import { type FC, useState } from 'react'
 
-import { Dialog } from '@components/controls'
+import type { Typed } from '@app/typed'
 import type { Shown } from '@ipc/types/shown'
 import type { Terminals } from '@records/terminal'
 import { useEndWindow, useWatchWindow } from '@records/window'
-import { errorWords } from '@records/words'
-import { commentsIn, countOf, type Lost, runningIn, type Typed } from './lost'
-import { LostWords } from './lost-words'
-import { saveAll } from './save-all'
+import { countOf, type Lost, lostOf, runningIn } from './lost'
+import { LostDialog } from './lost-dialog'
 
 export interface ClosingWindowProps extends Typed {
   readonly terminals: Terminals
@@ -28,8 +26,7 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
     end.mutate()
   }
   const close = async () => {
-    const unsaved = await saveAll(typed)
-    const lost = { unsaved, running: await runningIn(terminals), comments: commentsIn(typed) }
+    const lost = await lostOf(typed, () => runningIn(terminals))
     if (countOf(lost) > 0) {
       setLost(lost)
     } else {
@@ -40,23 +37,18 @@ export const ClosingWindow: FC<ClosingWindowProps> = ({ terminals, onShow, ...ty
   if (!lost && !end.error) {
     return null
   }
-  const isSeveral = lost && countOf(lost) > 1
   return (
-    <Dialog
-      isAlert
-      kind="danger"
+    <LostDialog
+      lost={lost}
       title="Close this window?"
-      about={isSeveral ? 'These end with it. What you saved stays.' : undefined}
       action="Close window"
       isPending={end.isPending}
-      problem={errorWords(end.error)}
+      error={end.error}
       onSubmit={leave}
       onClose={() => {
         setLost(undefined)
         end.reset()
       }}
-    >
-      {lost && <LostWords lost={lost} />}
-    </Dialog>
+    />
   )
 }

@@ -4,7 +4,7 @@ import { Button } from 'react-aria-components'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitState } from '@ipc/types/git-state'
 import type { CodeFiles } from '@records/codebase'
-import { countsOf, countWords, useGitTasks } from '@records/git'
+import { checkedOutWords, countsOf, countWords, useGitTasks } from '@records/git'
 import styles from '../git.module.css'
 import { GitProblem } from '../problem'
 import { AfterTask } from './after-task'
@@ -31,16 +31,13 @@ export interface GitBarProps {
   readonly pulls?: PullRequestOffer
 }
 
-/** What is checked out, in words. */
-const checkedOut = ({ branch, head }: GitState) => branch ?? head?.slice(0, 7) ?? 'No branch'
-
 /** The branch of a codebase, what goes to and comes from its remote, and how much was changed since the last commit. */
 export const GitBar: FC<GitBarProps> = ({ codebase, state, files, onCommit, pulls }) => {
   const tasks = useGitTasks(codebase, files)
   const [dialog, setDialog] = useState<'new' | 'all'>()
   const counts = countsOf(state.changes)
   const { branch } = state
-  const name = checkedOut(state)
+  const name = checkedOutWords(state)
   return (
     <div className={styles.bar}>
       <div className={box.box}>

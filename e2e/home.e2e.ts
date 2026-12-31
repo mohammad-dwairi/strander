@@ -1,22 +1,11 @@
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
+import { showPanel } from './panels'
+import { createProject } from './project'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 describe('the home pages of the built app', () => {
   const workspaceId = newId()
@@ -27,30 +16,16 @@ describe('the home pages of the built app', () => {
   const notes = () => $('main section[aria-label="Pinned notes"]')
   const choose = (name: string) => $(`//*[@role='menuitem'][contains(., '${name}')]`).click()
 
-  /** Another test can have left another panel there. */
-  const showContents = async () => {
-    const contents = $('button[aria-label=Contents]')
-    if ((await contents.getAttribute('aria-pressed')) !== 'true') {
-      await contents.click()
-    }
-  }
-
   before(async () => {
     await browser.switchToWindow('main')
-    await call('create_workspace', { id: workspaceId, name: workspace })
-    await call('create_project', {
-      workspaceId,
-      id: projectId,
-      details: { name, description: '' },
-      colour: 'blue'
-    })
+    await createProject({ workspaceId, workspace, projectId, name })
     await reload()
     await enter(workspace)
   })
 
   it('should keep a pinned note at the top of its project after a new start, until it is deleted', async () => {
     await project().click()
-    await showContents()
+    await showPanel('Contents')
     await $('section[aria-label=Contents] button[aria-label=New]').click()
     await choose('Pinned note')
     await $('[role=dialog] input').setValue('Code freeze')
@@ -83,7 +58,7 @@ describe('the home pages of the built app', () => {
     await reload()
     await enter(workspace)
     await project().click()
-    await showContents()
+    await showPanel('Contents')
     await $("//*[@role='row'][contains(., 'Release notes')]").click()
     await $('main button[aria-label=More]').click()
     await choose(`Pin to ${workspace}`)

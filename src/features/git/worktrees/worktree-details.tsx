@@ -6,6 +6,7 @@ import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitChange } from '@ipc/types/git-change'
 import type { Worktree } from '@ipc/types/worktree'
 import { useWorktree } from '@records/git'
+import { count } from '@records/words'
 import { ChangedFile } from '../changed-file'
 import styles from '../history/history-panel.module.css'
 import { GitError } from '../problem'
@@ -52,7 +53,7 @@ export const WorktreeDetails: FC<WorktreeDetailsProps> = ({
                 ? 'No uncommitted changes'
                 : data.isCut
                   ? `The first ${data.changes.length} uncommitted changes`
-                  : `${data.changes.length} uncommitted ${data.changes.length === 1 ? 'change' : 'changes'}`}
+                  : count(data.changes.length, 'uncommitted change')}
             </h3>
             <div className={styles.files}>
               <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>

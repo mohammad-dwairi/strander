@@ -35,7 +35,7 @@ export const ItemDialogs: FC = () => {
         item={chosen}
         onDeleted={() => {
           writings.drop(chosen.id)
-          ways.closeItem(chosen.id)
+          ways.closeItems([chosen.id])
           close()
         }}
         onClose={close}

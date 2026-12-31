@@ -2,10 +2,9 @@ import type { FC } from 'react'
 
 import { Dialog } from '@components/controls'
 import type { GitChange } from '@ipc/types/git-change'
-import { FileIcon, foldersTo, nameOf } from '@records/codebase'
-import { changeWords, colourOf, countsOf, countWords, type GitTasks } from '@records/git'
-import { errorWords } from '@records/words'
-import git from '../git.module.css'
+import { countsOf, countWords, type GitTasks } from '@records/git'
+import { count, errorWords } from '@records/words'
+import { NameOfChange } from '../changed-file'
 import { ByFolder } from './by-folder'
 import styles from './rollback.module.css'
 
@@ -20,8 +19,7 @@ export interface RollbackProps {
 
 /** Asks before files go back to the last commit, because what was changed in them is lost. */
 export const Rollback: FC<RollbackProps> = ({ changes, tasks, onClose }) => {
-  const count = changes.length
-  const action = `Rollback ${count === 1 ? '1 file' : `${count} files`}`
+  const action = `Rollback ${count(changes.length, 'file')}`
   const leave = () => {
     tasks.dismiss()
     onClose()
@@ -39,20 +37,15 @@ export const Rollback: FC<RollbackProps> = ({ changes, tasks, onClose }) => {
       onClose={leave}
     >
       <p>
-        What you wrote in {count === 1 ? 'it' : 'them'} since the last commit is gone. This can’t be undone.
+        What you wrote in {changes.length === 1 ? 'it' : 'them'} since the last commit is gone. This can’t be undone.
         {changes.some(({ kind }) => kind === 'added') &&
           ' A file that is not in HEAD stays on the disk and is unversioned.'}
       </p>
-      {count <= FEW ? (
+      {changes.length <= FEW ? (
         <ul className={styles.files}>
-          {changes.map(({ path, kind }) => (
-            <li key={path} className={styles.file}>
-              <FileIcon name={nameOf(path)} />
-              <span className={git.file} data-change={colourOf(kind)}>
-                {nameOf(path)}
-              </span>
-              <span className={git.folder}>{foldersTo(path).at(-1)}</span>
-              <span className={git.kind}>{changeWords[kind]}</span>
+          {changes.map((change) => (
+            <li key={change.path} className={styles.file}>
+              <NameOfChange change={change} />
             </li>
           ))}
         </ul>

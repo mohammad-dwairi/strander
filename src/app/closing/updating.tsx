@@ -1,13 +1,12 @@
 import { type FC, useState } from 'react'
 
-import { Dialog } from '@components/controls'
+import type { Typed } from '@app/typed'
 import { UpdateDialog } from '@features/updates'
 import type { Terminals } from '@records/terminal'
 import { useRestartApp } from '@records/update'
 import { errorWords } from '@records/words'
-import { commentsIn, countOf, type Lost, runningInAll, type Typed } from './lost'
-import { LostWords } from './lost-words'
-import { saveAll } from './save-all'
+import { countOf, type Lost, lostOf, runningInAll } from './lost'
+import { LostDialog } from './lost-dialog'
 
 export interface UpdatingProps extends Typed {
   readonly terminals: Terminals
@@ -21,14 +20,12 @@ export interface UpdatingProps extends Typed {
 export const Updating: FC<UpdatingProps> = ({ terminals, onClose, ...typed }) => {
   const [lost, setLost] = useState<Lost>()
   const restart = useRestartApp()
-  const problem = errorWords(restart.error)
   const leave = () => {
     typed.writings.leave()
     restart.mutate()
   }
   const look = async () => {
-    const unsaved = await saveAll(typed)
-    const lost = { unsaved, running: await runningInAll(terminals), comments: commentsIn(typed) }
+    const lost = await lostOf(typed, () => runningInAll(terminals))
     if (countOf(lost) > 0) {
       setLost(lost)
     } else {
@@ -39,26 +36,23 @@ export const Updating: FC<UpdatingProps> = ({ terminals, onClose, ...typed }) =>
     return (
       <UpdateDialog
         isRestarting={restart.isPending}
-        problem={problem}
+        problem={errorWords(restart.error)}
         onRestart={() => void look()}
         onClose={onClose}
       />
     )
   }
   return (
-    <Dialog
-      isAlert
-      kind="danger"
+    <LostDialog
+      lost={lost}
+      end="Strander"
       title="Restart Strander?"
-      about={countOf(lost) > 1 ? 'These end with it. What you saved stays.' : undefined}
       action="Restart"
       leave="Not now"
       isPending={restart.isPending}
-      problem={problem}
+      error={restart.error}
       onSubmit={leave}
       onClose={onClose}
-    >
-      <LostWords lost={lost} end="Strander" />
-    </Dialog>
+    />
   )
 }
