@@ -59,42 +59,35 @@
   padding-right: 0;
 }
 
-.inside h2 {
-  font-size: clamp(28px, 3vw, 48px);
+.inside .hint {
+  margin-top: 20px;
+}
+
+.kinds li + li {
+  margin-top: 7px;
 }
 
 .kinds {
-  margin-top: 28px;
+  margin-top: 12px;
 }
 
-.kinds button {
-  padding: 5px 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: clamp(17px, 1.45vw, 22px);
-  font-weight: 500;
-  transition: color 420ms var(--ease);
-}
-
-.kinds button:hover {
-  color: var(--text-strong);
-}
-
-.kinds [aria-pressed='true'] {
-  color: var(--colour);
+.kinds .choice {
+  width: min(100%, 232px);
+  padding-block: 7px;
+  font-size: 16px;
 }
 
 .kinds p {
   max-width: 27ch;
+  padding-left: 2px;
   font-size: 15px;
   line-height: 1.45;
 }
 
+.kinds p::before,
 .kinds p::after {
   display: block;
-  height: 8px;
+  height: 7px;
   content: '';
 }
 
@@ -150,12 +143,8 @@
     padding-left: 4px;
   }
 
-  .inside h2 {
-    font-size: 30px;
-  }
-
-  .kinds button {
-    font-size: 20px;
+  .kinds .choice {
+    width: 100%;
   }
 }
 

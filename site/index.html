@@ -43,7 +43,7 @@
               <a class="button large" href="https://github.com/mohammad-dwairi/strander/releases/latest"
                 >Download for Mac</a
               >
-              <a class="link" href="https://github.com/mohammad-dwairi/strander">See it on GitHub</a>
+              <a class="button large second" href="https://github.com/mohammad-dwairi/strander">See it on GitHub</a>
             </div>
           </div>
 
@@ -116,33 +116,34 @@
 
           <div class="beat inside">
             <h2>Now it is side by side.</h2>
+            <p class="hint">Press a name to see it.</p>
             <ol class="kinds">
               <li style="--colour: var(--strand-1)">
-                <button type="button">Documents</button>
+                <button type="button" class="choice">Documents</button>
                 <p>Plans and decisions, with the board or the diagram right in the text.</p>
               </li>
               <li style="--colour: var(--strand-2)">
-                <button type="button">Canvases</button>
+                <button type="button" class="choice">Canvases</button>
                 <p>Flows, diagrams and sheets of paper on one large board.</p>
               </li>
               <li style="--colour: var(--strand-3)">
-                <button type="button">Trackers</button>
+                <button type="button" class="choice">Trackers</button>
                 <p>Tickets, epics and sprints, for you and your agents.</p>
               </li>
               <li style="--colour: var(--strand-6)">
-                <button type="button">Pages</button>
+                <button type="button" class="choice">Pages</button>
                 <p>Small pages that your agents write. Their code can’t reach the internet or your files.</p>
               </li>
               <li style="--colour: var(--strand-4)">
-                <button type="button">Code</button>
+                <button type="button" class="choice">Code</button>
                 <p>Read and change your codebase beside the plan for it.</p>
               </li>
               <li style="--colour: var(--strand-0)">
-                <button type="button">Git</button>
+                <button type="button" class="choice">Git</button>
                 <p>See what changed, commit it, and review pull requests.</p>
               </li>
               <li style="--colour: var(--strand-5)">
-                <button type="button">Terminal</button>
+                <button type="button" class="choice">Terminal</button>
                 <p>Your own shell, right below what you work on.</p>
               </li>
             </ol>
@@ -196,7 +197,120 @@
               </div>
             </div>
           </article>
-          <p class="quiet">Try it. This is an example, and no AI runs on this page.</p>
+          <p class="quiet">Try it: press an answer. This is an example, and no AI runs on this page.</p>
+        </div>
+        <ul class="deeds">
+          <li data-deed="write">
+            <div>
+              <h3>They write it down.</h3>
+              <p>
+                Plans, decisions and what is left to do, in your documents. A line at the side marks what is new and who
+                wrote it.
+              </p>
+            </div>
+            <img
+              src="./images/agent-write.webp"
+              width="1800"
+              height="1152"
+              alt="A document in Strander, with three parts marked as written by Claude Code"
+              loading="lazy"
+            />
+          </li>
+          <li data-deed="draw">
+            <div>
+              <h3>They draw it.</h3>
+              <p>Flows, diagrams and small pages with charts. You can move and change every shape afterwards.</p>
+            </div>
+            <img
+              src="./images/agent-draw.webp"
+              width="1800"
+              height="1152"
+              alt="A canvas in Strander, with two new shapes marked with the name of Claude Code"
+              loading="lazy"
+            />
+          </li>
+          <li data-deed="tickets">
+            <div>
+              <h3>They take a ticket.</h3>
+              <p>
+                They write tickets, plan the sprint and move the cards. Each card says which agent has it, so two never
+                start the same one.
+              </p>
+            </div>
+            <img
+              src="./images/agent-tickets.webp"
+              width="1800"
+              height="1152"
+              alt="A board in Strander, with tickets that Claude Code and Codex have"
+              loading="lazy"
+            />
+          </li>
+          <li data-deed="ask">
+            <div>
+              <h3>They ask you.</h3>
+              <p>When a decision is yours, the question waits beside your work. Press an answer, or write your own.</p>
+            </div>
+            <img
+              src="./images/agent-ask.webp"
+              width="1800"
+              height="1152"
+              alt="The panel of the AI apps in Strander, where Claude Code asks a question with three answers"
+              loading="lazy"
+            />
+          </li>
+          <li data-deed="review">
+            <div>
+              <h3>They prepare a review.</h3>
+              <p>
+                They read the pull request that you have open and draft comments on its lines. Nothing goes to GitHub
+                until you send it.
+              </p>
+            </div>
+            <img
+              src="./images/agent-review.webp"
+              width="1800"
+              height="1152"
+              alt="A pull request in Strander, with a comment by Claude Code that is not sent"
+              loading="lazy"
+            />
+          </li>
+          <li data-deed="undo">
+            <div>
+              <h3>You see it all, and can undo it.</h3>
+              <p>
+                Activity lists what each agent did. Look at a change before and after, and take it back with one press.
+              </p>
+            </div>
+            <img
+              src="./images/agent-undo.webp"
+              width="1800"
+              height="1152"
+              alt="A change by Claude Code in Strander, before and after, with a button to undo it"
+              loading="lazy"
+            />
+          </li>
+        </ul>
+        <div class="bounds">
+          <div>
+            <h3>What they can do</h3>
+            <ul>
+              <li>Read and search the projects that you work on</li>
+              <li>Write documents, canvases and pages</li>
+              <li>Create, take and move tickets, and plan sprints</li>
+              <li>Pin notes and set reminders</li>
+              <li>Draft comments on a pull request</li>
+            </ul>
+          </div>
+          <div>
+            <h3>What they can’t do</h3>
+            <ul>
+              <li>Delete your work</li>
+              <li>See Home, until you open it to them</li>
+              <li>Send anything to GitHub</li>
+              <li>Change your settings, or which folders Strander reaches</li>
+              <li>Use your code, Git or terminal through Strander</li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -204,11 +318,12 @@
         <div class="hold">
           <div class="beat apps">
             <h2>Switch your AI. <span>Keep what you know.</span></h2>
+            <p class="hint">Press the one that you use.</p>
             <ul>
-              <li><button type="button">Claude Code</button></li>
-              <li><button type="button">Codex</button></li>
-              <li><button type="button">Claude Desktop</button></li>
-              <li><button type="button">Any app that speaks MCP</button></li>
+              <li><button type="button" class="choice">Claude Code</button></li>
+              <li><button type="button" class="choice">Codex</button></li>
+              <li><button type="button" class="choice">Claude Desktop</button></li>
+              <li><button type="button" class="choice">Any app that speaks MCP</button></li>
             </ul>
             <p>
               Strander is not another AI app, and has no chat of its own. Use the agents you like. What you know stays
@@ -243,6 +358,7 @@
           <input type="range" min="0" max="100" value="50" aria-label="How much is shown in the light theme" />
           <span class="edge" aria-hidden="true"></span>
         </div>
+        <p class="quiet drag">Drag the handle to compare the light theme with the dark one.</p>
         <div class="yours" id="yours">
           <h2>Your work stays yours.</h2>
           <dl>
