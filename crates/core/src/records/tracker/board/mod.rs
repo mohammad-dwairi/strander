@@ -80,6 +80,11 @@ impl TrackerKey {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// The name of the ticket with this number, such as `PAY-12`.
+    pub fn ticket_name(&self, number: u32) -> String {
+        format!("{}-{number}", self.0)
+    }
 }
 
 impl<'de> Deserialize<'de> for TrackerKey {

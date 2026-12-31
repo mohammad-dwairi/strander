@@ -80,11 +80,7 @@ async fn whole(records: &Records, id: &str) -> Result<Value, Refusal> {
     if let Some(project) = at.project {
         let tickets = (records.list_linked_tickets(at.workspace, project, at.id)).await?;
         linked.extend(tickets.iter().map(|linked| {
-            let name = format!(
-                "{}-{}",
-                linked.tracker_key.as_str(),
-                linked.ticket.ticket_number
-            );
+            let name = linked.tracker_key.ticket_name(linked.ticket.ticket_number);
             json!({ "ticket": name, "title": linked.ticket.title, "column": linked.column.name })
         }));
     }

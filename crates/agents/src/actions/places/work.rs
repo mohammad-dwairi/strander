@@ -59,7 +59,7 @@ pub(in crate::actions) fn of_ticket(
 }
 
 pub(in crate::actions) fn name_of(tracker: &Tracker, ticket: &TicketSummary) -> String {
-    format!("{}-{}", tracker.key.as_str(), ticket.ticket_number)
+    tracker.key.ticket_name(ticket.ticket_number)
 }
 
 pub(in crate::actions) fn of_item(workspace: Id, item: &Item) -> WorkPlace {

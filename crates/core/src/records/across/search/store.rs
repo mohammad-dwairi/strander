@@ -166,8 +166,7 @@ fn named(
             )?
             .query_row([id], |row| {
                 let (Word(kind), key): (_, TrackerKey) = (row.get(1)?, row.get(2)?);
-                let number: u32 = row.get(3)?;
-                let name = format!("{}-{number}", key.as_str());
+                let name = key.ticket_name(row.get(3)?);
                 Ok((row.get(0)?, FoundKind::Ticket(kind, name)))
             }),
     };
