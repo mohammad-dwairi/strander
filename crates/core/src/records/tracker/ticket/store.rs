@@ -168,19 +168,23 @@ impl Store {
             for property in properties {
                 set(transaction, &tracker, &mut after.summary, property)?;
             }
+            let stood = TicketSpot {
+                before_id: next_of(transaction, at.id, &before.summary)?,
+            };
+            let spot = spot.filter(|spot| *spot != stood && spot.before_id != Some(id));
+            let is_changed = before.summary != after.summary;
+            // Nothing is done by asking for what is so already.
+            if !is_changed && spot.is_none() {
+                return whole(transaction, at.id, id);
+            }
             let operation = place.begin(transaction, now)?;
-            if said_of(&before)? != said_of(&after)? {
+            if is_changed {
                 after.summary.updated_at = now;
                 save(transaction, &operation, &before, &after)?;
             }
             if let Some(spot) = spot {
-                let stood = TicketSpot {
-                    before_id: next_of(transaction, at.id, &before.summary)?,
-                };
-                if spot != stood && spot.before_id != Some(id) {
-                    put(transaction, at.id, id, spot)?;
-                    operation.moved(Record::Ticket, id, stood, spot)?;
-                }
+                put(transaction, at.id, id, spot)?;
+                operation.moved(Record::Ticket, id, stood, spot)?;
             }
             whole(transaction, at.id, id)
         })
