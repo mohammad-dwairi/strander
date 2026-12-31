@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strander_core::foundation::values::Text;
+use strander_core::records::RecordError;
 
 use crate::actions::given::text;
 use crate::actions::refusal::Refusal;
@@ -34,7 +35,7 @@ pub(super) fn rewrite<const MAX: usize>(
         (None, Some(parts)) => {
             // The words to find are those of the revision that was read, so say that first.
             if !is_last_read {
-                return Err(strander_core::records::RecordError::ItemChanged.into());
+                return Err(RecordError::ItemChanged.into());
             }
             let mut whole = written.as_str().to_owned();
             for part in parts {
