@@ -12,17 +12,15 @@ use super::{
 use crate::foundation::values::{Day, Id};
 use crate::records::RecordError;
 use crate::records::database::Store;
-use crate::records::database::changes::{Action, Actor, AppName, Record, SELECT, kept_of};
+use crate::records::database::changes::{Actor, AppName, SELECT, kept_of};
 use crate::records::database::columns::{Json, Moment, Word};
 use crate::records::places::workspace;
-use crate::records::tracker::board::ColumnMeaning;
-use crate::records::tracker::sprint::{SprintDetails, SprintState};
-use crate::records::tracker::ticket::TicketKind;
+use crate::records::tracker::sprint::SprintDetails;
 
 /// The stories, the tasks and the bugs of a workspace, with what their column means.
 const WORK: &str = "FROM tickets JOIN trackers ON trackers.id = tickets.tracker_id
     JOIN tracker_columns ON tracker_columns.id = column_id
-    WHERE workspace_id = ?1 AND kind NOT IN (?2, ?3)";
+    WHERE workspace_id = ?1 AND kind NOT IN ('epic', 'subtask')";
 
 /// What names a ticket.
 const NAMED: &str = "project_id, tickets.tracker_id, tickets.id, kind, title,
@@ -105,25 +103,15 @@ fn count_changes(
 /// When each story, task and bug that is done now was put there last. One whose change is not kept any more is left out.
 fn ends_of(transaction: &Transaction<'_>, workspace: Id) -> Result<HashMap<Id, End>, RecordError> {
     let done: HashSet<Id> = transaction
-        .prepare_cached(&format!("SELECT tickets.id {WORK} AND meaning = ?4"))?
-        .query_map(
-            params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                Word(ColumnMeaning::Done)
-            ],
-            |row| row.get(0),
-        )?
+        .prepare_cached(&format!("SELECT tickets.id {WORK} AND meaning = 'done'"))?
+        .query_map([workspace], |row| row.get(0))?
         .collect::<Result<_, _>>()?;
     let columns: HashSet<Id> = transaction
         .prepare_cached(
             "SELECT tracker_columns.id FROM tracker_columns JOIN trackers ON trackers.id = tracker_id
-             WHERE workspace_id = ?1 AND meaning = ?2",
+             WHERE workspace_id = ?1 AND meaning = 'done'",
         )?
-        .query_map(params![workspace, Word(ColumnMeaning::Done)], |row| {
-            row.get(0)
-        })?
+        .query_map([workspace], |row| row.get(0))?
         .collect::<Result<_, _>>()?;
     let is_done = |said: &Option<Value>| {
         said.as_ref()
@@ -132,15 +120,9 @@ fn ends_of(transaction: &Transaction<'_>, workspace: Id) -> Result<HashMap<Id, E
     };
     let mut ends = HashMap::new();
     let mut changes = transaction.prepare_cached(&format!(
-        "{SELECT} WHERE workspace_id = ?1 AND record = ?2 AND action IN (?3, ?4) ORDER BY operation_id, number"
+        "{SELECT} WHERE workspace_id = ?1 AND record = 'ticket' AND action IN ('create', 'change') ORDER BY operation_id, number"
     ))?;
-    let of_tickets = params![
-        workspace,
-        Word(Record::Ticket),
-        Word(Action::Create),
-        Word(Action::Change)
-    ];
-    for kept in changes.query_map(of_tickets, kept_of)? {
+    for kept in changes.query_map([workspace], kept_of)? {
         let kept = kept?;
         let Some(id) = kept.id.filter(|id| done.contains(id)) else {
             continue;
@@ -159,23 +141,15 @@ fn progress(
 ) -> Result<Vec<ProjectProgress>, RecordError> {
     let projects = transaction
         .prepare_cached(&format!(
-            "SELECT project_id, count(*) AS tickets, sum(meaning = ?4) AS done {WORK} GROUP BY project_id"
+            "SELECT project_id, count(*) AS tickets, sum(meaning = 'done') AS done {WORK} GROUP BY project_id"
         ))?
-        .query_map(
-            params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                Word(ColumnMeaning::Done)
-            ],
-            |row| {
-                Ok(ProjectProgress {
-                    project_id: row.get("project_id")?,
-                    tickets: row.get("tickets")?,
-                    done: row.get("done")?,
-                })
-            },
-        )?
+        .query_map([workspace], |row| {
+            Ok(ProjectProgress {
+                project_id: row.get("project_id")?,
+                tickets: row.get("tickets")?,
+                done: row.get("done")?,
+            })
+        })?
         .collect::<Result<_, _>>()?;
     Ok(projects)
 }
@@ -189,9 +163,9 @@ fn running(
     let mut running = transaction.prepare_cached(
         "SELECT sprints.id, project_id, tracker_id, sprint_number, details FROM sprints
          JOIN trackers ON trackers.id = tracker_id
-         WHERE workspace_id = ?1 AND uses_sprints AND state = ?2 ORDER BY sprints.number",
+         WHERE workspace_id = ?1 AND uses_sprints AND state = 'running' ORDER BY sprints.number",
     )?;
-    let mut rows = running.query(params![workspace, Word(SprintState::Running)])?;
+    let mut rows = running.query([workspace])?;
     while let Some(row) = rows.next()? {
         let Json(details): Json<SprintDetails> = row.get("details")?;
         let Some(days) = details.days else {
@@ -200,18 +174,9 @@ fn running(
         let sprint: Id = row.get("id")?;
         let tickets: Vec<(Id, bool)> = transaction
             .prepare_cached(&format!(
-                "SELECT tickets.id, meaning = ?4 {WORK} AND sprint_id = ?5"
+                "SELECT tickets.id, meaning = 'done' {WORK} AND sprint_id = ?2"
             ))?
-            .query_map(
-                params![
-                    workspace,
-                    Word(TicketKind::Epic),
-                    Word(TicketKind::Subtask),
-                    Word(ColumnMeaning::Done),
-                    sprint
-                ],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )?
+            .query_map([workspace, sprint], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<Result<_, _>>()?;
         sprints.push(RunningSprint {
             project_id: row.get("project_id")?,
@@ -238,19 +203,9 @@ fn under_way(
 ) -> Result<Vec<NamedTicket>, RecordError> {
     let tickets = transaction
         .prepare_cached(&format!(
-            "SELECT {NAMED} {WORK} AND meaning = ?4 AND sprint_id = ?5 ORDER BY tickets.place, tickets.number LIMIT ?6"
+            "SELECT {NAMED} {WORK} AND meaning = 'doing' AND sprint_id = ?2 ORDER BY tickets.place, tickets.number LIMIT ?3"
         ))?
-        .query_map(
-            params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                Word(ColumnMeaning::Doing),
-                sprint,
-                MOST_UNDER_WAY
-            ],
-            named,
-        )?
+        .query_map(params![workspace, sprint, MOST_UNDER_WAY], named)?
         .collect::<Result<_, _>>()?;
     Ok(tickets)
 }
@@ -303,18 +258,12 @@ fn last_finished(
     let mut last: Vec<_> = ends.iter().collect();
     last.sort_by_key(|(id, end)| Reverse((end.at, **id)));
     let mut ticket =
-        transaction.prepare_cached(&format!("SELECT {NAMED} {WORK} AND tickets.id = ?4"))?;
+        transaction.prepare_cached(&format!("SELECT {NAMED} {WORK} AND tickets.id = ?2"))?;
     last.into_iter()
         .take(MOST_FINISHED)
         .map(|(id, end)| {
-            let of_ticket = params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                id
-            ];
             Ok(FinishedTicket {
-                ticket: ticket.query_row(of_ticket, named)?,
+                ticket: ticket.query_row([workspace, *id], named)?,
                 at: end.at,
                 app: end.app.clone(),
             })
@@ -329,18 +278,9 @@ fn count_late(
 ) -> Result<u32, RecordError> {
     let count = transaction
         .prepare_cached(&format!(
-            "SELECT count(*) {WORK} AND meaning <> ?4 AND due <= ?5"
+            "SELECT count(*) {WORK} AND meaning <> 'done' AND due <= ?2"
         ))?
-        .query_row(
-            params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                Word(ColumnMeaning::Done),
-                today
-            ],
-            |row| row.get(0),
-        )?;
+        .query_row(params![workspace, today], |row| row.get(0))?;
     Ok(count)
 }
 
@@ -351,24 +291,14 @@ fn late(
 ) -> Result<Vec<LateTicket>, RecordError> {
     let late = transaction
         .prepare_cached(&format!(
-            "SELECT {NAMED}, due {WORK} AND meaning <> ?4 AND due <= ?5 ORDER BY due, tickets.number LIMIT ?6"
+            "SELECT {NAMED}, due {WORK} AND meaning <> 'done' AND due <= ?2 ORDER BY due, tickets.number LIMIT ?3"
         ))?
-        .query_map(
-            params![
-                workspace,
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask),
-                Word(ColumnMeaning::Done),
-                today,
-                MOST_LATE
-            ],
-            |row| {
-                Ok(LateTicket {
-                    ticket: named(row)?,
-                    due: row.get("due")?,
-                })
-            },
-        )?
+        .query_map(params![workspace, today, MOST_LATE], |row| {
+            Ok(LateTicket {
+                ticket: named(row)?,
+                due: row.get("due")?,
+            })
+        })?
         .collect::<Result<_, _>>()?;
     Ok(late)
 }
