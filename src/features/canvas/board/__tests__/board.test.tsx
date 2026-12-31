@@ -124,6 +124,17 @@ describe('a drag', () => {
   })
 })
 
+it('should write nothing in a new card for which there is no room', () => {
+  keep(canvas(...Array.from({ length: 500 }, (_, at) => card(`${at}`, at))))
+  const board = screen.getByRole('group', { name: 'Board' })
+  fireEvent.keyDown(board, { key: 'a', metaKey: true })
+
+  fireEvent.keyDown(board, { key: 'g', metaKey: true })
+
+  expect(screen.getByText(/no more room/)).toBeTruthy()
+  expect(screen.getByRole('toolbar', { name: 'Selection' })).toBeTruthy()
+})
+
 describe('a paste of cards', () => {
   const clip = (type: 'copy' | 'paste', words = '') => {
     let kept = words

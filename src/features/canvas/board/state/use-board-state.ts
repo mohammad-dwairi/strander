@@ -53,10 +53,12 @@ export const useBoardState = (props: BoardProps) => {
     latest.current = { saved, history }
   })
   const boardView = useView(place.id, board, boundsOf(saved.nodes), isSpace)
+  const shown = shownCanvas(live.canvas ?? saved, chosen, items, boardView)
+  const isThere = (id: string) => shown.byId.has(id) || shown.edges.some((edge) => edge.id === id)
   return {
     ...props,
     ...boardView,
-    ...shownCanvas(live.canvas ?? saved, chosen, items, boardView),
+    ...shown,
     /** The canvas that is kept, and not what is dragged. */
     saved,
     board,
@@ -73,7 +75,8 @@ export const useBoardState = (props: BoardProps) => {
     live,
     setLive,
     setChosen,
-    editing,
+    /** Nothing once what was written is gone, or where a new card found no room. */
+    editing: editing && isThere(editing.id) ? editing : undefined,
     setEditing,
     isDescribing,
     setDescribing,
