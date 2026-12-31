@@ -8,7 +8,7 @@ export type LinkedFileFacts = {
 /**
  * How large it is, in bytes.
  */
-size: number, 
+size: number, changedAt: string, 
 /**
  * The app that the Finder opens it in, unless that one could run it.
  */

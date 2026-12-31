@@ -52,6 +52,22 @@ pub(super) fn apps_for(file: &Path) -> AppsOfFile {
     })
 }
 
+/// Whether macOS takes `file` for something that runs, by its ending.
+pub(super) fn runs(file: &Path) -> bool {
+    let Some(ending) = file.extension().and_then(|ending| ending.to_str()) else {
+        return false;
+    };
+    autoreleasepool(|_| {
+        let kind = UTType::typeWithFilenameExtension(&NSString::from_str(ending));
+        let that_run = ["public.executable", "public.script", "public.disk-image"];
+        kind.is_some_and(|kind| {
+            (that_run.iter())
+                .filter_map(|id| UTType::typeWithIdentifier(&NSString::from_str(id)))
+                .any(|one| kind.conformsToType(&one))
+        })
+    })
+}
+
 fn browsers(system: &NSWorkspace) -> Vec<InstalledApp> {
     let page = NSURL::URLWithString(&NSString::from_str("https://example.com"));
     page.map(|page| system.URLsForApplicationsToOpenURL(&page).to_vec())

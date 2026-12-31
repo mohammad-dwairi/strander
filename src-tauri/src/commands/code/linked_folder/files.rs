@@ -5,6 +5,7 @@ use strander_core::foundation::values::{Line, Way};
 use strander_core::records::Records;
 use tauri::State;
 use tauri::ipc::Response;
+use time::OffsetDateTime;
 use ts_rs::TS;
 
 use super::LinkedFolderOfProject;
@@ -37,11 +38,15 @@ pub struct LinkedFileForApp {
 
 /// What is known of a file without a look into it.
 #[derive(Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LinkedFileFacts {
     /// How large it is, in bytes.
     #[ts(type = "number")]
     size: u64,
+    #[serde(with = "time::serde::rfc3339")]
+    #[ts(type = "string")]
+    changed_at: OffsetDateTime,
     /// The app that the Finder opens it in, unless that one could run it.
     app: Option<InstalledApp>,
     /// Every app that opens it, that one too.
@@ -57,11 +62,12 @@ pub async fn look_at_linked_file(
 ) -> Result<LinkedFileFacts, CommandError> {
     let Checked(LinkedFilePlace { folder, path }) = args;
     let code = folder.code(&records).await?;
-    let size = code.size_of(path.clone()).await?;
+    let (size, changed_at) = code.facts_of(path.clone()).await?;
     let found = apps.of_file(code.place_of(path).await?).await;
     let AppsOfFile { own, all } = found.map_err(CommandError::internal)?;
     Ok(LinkedFileFacts {
         size,
+        changed_at,
         app: own,
         apps: all,
     })

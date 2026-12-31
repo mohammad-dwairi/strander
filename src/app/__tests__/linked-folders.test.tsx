@@ -1,5 +1,5 @@
 import { mockIPC } from '@tauri-apps/api/mocks'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,7 @@ import type { ChosenFolder } from '@ipc/types/chosen-folder'
 import type { CodeEntry } from '@ipc/types/code-entry'
 import type { CodeEntryName } from '@ipc/types/code-entry-name'
 import type { CodeEntryPlace } from '@ipc/types/code-entry-place'
+import type { CodeFileChange } from '@ipc/types/code-file-change'
 import type { CodeFileRead } from '@ipc/types/code-file-read'
 import type { CodeFolders } from '@ipc/types/code-folders'
 import type { LinkedEntryTo } from '@ipc/types/linked-entry-to'
@@ -54,6 +55,12 @@ let files: Record<string, string>
 let opened: string[]
 
 let isTaken: boolean
+
+/** What stood in the last one of them then. */
+let written: string | undefined
+
+/** When every file was changed, as the disk says it. */
+let changedAt: string
 
 /** The names of the commands that asked Git for something. */
 let gitAsked: string[]
@@ -110,6 +117,7 @@ beforeEach(() => {
   gitAsked = []
   opened = []
   isTaken = true
+  changedAt = dates.createdAt
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
     switch (command) {
@@ -202,7 +210,15 @@ beforeEach(() => {
         if (path.endsWith('.pdf')) {
           refuse('code.no-text')
         }
+        if (path.endsWith('.log')) {
+          refuse('code.too-large')
+        }
         return text === known ? null : { text, stamp: text, canWrite: true }
+      }
+      case 'write_code_file': {
+        const { codebase, path, text } = args as CodeFileChange
+        files[wayOf(codebase, path)] = text
+        return text
       }
       case 'read_linked_image': {
         const { folder, path } = args as LinkedFilePlace
@@ -212,6 +228,7 @@ beforeEach(() => {
       case 'look_at_linked_file':
         return {
           size: 1_200_000,
+          changedAt,
           app: { id: 'com.apple.Preview', name: 'Preview' },
           apps: [
             { id: 'com.apple.Preview', name: 'Preview' },
@@ -219,8 +236,9 @@ beforeEach(() => {
           ]
         } satisfies LinkedFileFacts
       case 'open_linked_file': {
-        const { path, app } = args as LinkedFileForApp
+        const { folder, path, app } = args as LinkedFileForApp
         opened.push(`${path} in ${app}`)
+        written = files[wayOf(folder, path)]
         return isTaken ? null : refuse('code.no-app')
       }
       default:
@@ -505,6 +523,62 @@ describe('files that are no text', () => {
       'contract.pdf in com.adobe.Reader',
       'a.png in com.apple.Preview'
     ])
+  })
+
+  it('should fit an image into the room again after one that cannot be shown', async () => {
+    // The room of an element that is not on the page is nothing.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        timer?: ReturnType<typeof setInterval>
+        constructor(readonly tell: (entries: readonly never[]) => void) {}
+        observe(element: HTMLElement) {
+          const size = (length: number) => () => (element.isConnected ? length : 0)
+          Object.defineProperty(element, 'offsetWidth', { configurable: true, get: size(848) })
+          Object.defineProperty(element, 'offsetHeight', { configurable: true, get: size(5000) })
+          this.timer = setInterval(() => this.tell([]), 10)
+        }
+        unobserve() {}
+        disconnect() {
+          clearInterval(this.timer)
+        }
+      }
+    )
+    await open()
+    await openFile('a.png')
+    const isFitted = (name: string) =>
+      waitFor(() => expect(screen.getByRole('img', { name }).style.width).toBe('800px'))
+    await isFitted('a.png')
+    await openFile('c.gif')
+    await screen.findByText(/Strander doesn’t show/)
+    await openFile('b.JPG')
+    await isFitted('b.JPG')
+  })
+
+  it('should read an image again once another app changed it', async () => {
+    await open()
+    await openFile('a.png')
+    await waitFor(() => expect(path()).toContain('1,600 × 1,000'))
+    files[`${RESEARCH}/a.png`] = 'cropped'
+    changedAt = '2026-12-02T08:00:00Z'
+
+    await waitFor(() => expect(path()).toContain('1,600 × 1,400'), { timeout: 4000 })
+  })
+
+  it('should save what is typed before another app gets the file, and say when a text is too long', async () => {
+    files[`${RESEARCH}/notes.txt`] = 'one'
+    files[`${RESEARCH}/server.log`] = 'long'
+    await open()
+    await openFile('notes.txt')
+    const text = await screen.findByRole('textbox', { name: 'notes.txt' })
+    const paste = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(paste, { clipboardData: { getData: () => 'typed ' } })
+    fireEvent(text, paste)
+    await choose('notes.txt', 'Open in Preview')
+    await waitFor(() => expect(written).toBe('typed one'))
+
+    await openFile('server.log')
+    expect(await screen.findByText(/larger than 2 MB/)).toBeTruthy()
   })
 
   it('should say that an app did not open a file where the person asked for it', async () => {

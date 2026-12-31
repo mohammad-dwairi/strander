@@ -19,6 +19,8 @@ export interface LinkedFolderSpaceProps extends Pick<EntriesOptions, 'onGone' | 
   readonly openId?: string
   readonly onOpen: (id: string) => void
   readonly onClose: (ids: readonly string[]) => void
+  /** Shows something in the tab of something else. */
+  readonly onInstead: (id: string, next: string) => void
   /** Shows the panel. */
   readonly onShow: () => void
   /** Shows a codebase that the person linked instead of a folder. */
@@ -38,6 +40,7 @@ export const useLinkedFolderSpace = ({
   onClose,
   onGone,
   onMoved,
+  onInstead,
   onShow,
   onCodebase,
   onOpenIn
@@ -46,7 +49,7 @@ export const useLinkedFolderSpace = ({
   const linked = folders.data ?? []
   const place = projectId ? { workspaceId, projectId } : undefined
   const entries = useEntries({ place, linked, files, onGone, onMoved })
-  const opening = useOpening(place)
+  const opening = useOpening(files, place)
   const [asked, setAsked] = useState<Asked>()
 
   /** The file of a tab, with its folder, once that is known. */
@@ -83,7 +86,7 @@ export const useLinkedFolderSpace = ({
           onOpenFolders={entries.changeFolders}
           onLink={() => setAsked({ for: 'link' })}
           on={{
-            onOpenIn: (path, app) => opening.open(entryAt(path), app, 'panel'),
+            onOpenIn: (path, app) => void opening.open(entryAt(path), app, 'panel'),
             onCreate: (at) => setAsked({ for: 'new', at }),
             onRename: (target) => setAsked({ for: 'name', target }),
             onDelete: (targets) => setAsked({ for: 'delete', targets }),
@@ -146,7 +149,7 @@ export const useLinkedFolderSpace = ({
     viewOf: (id?: string): FileView => {
       const file = fileOf(id)
       return file && place && id
-        ? viewOfFile({ id, file, place, files, opening, onOpenIn, onMoved })
+        ? viewOfFile({ id, file, place, files, opening, onOpenIn, onInstead })
         : { isOpen: false }
     }
   }

@@ -109,7 +109,8 @@ fn apps_in(folder: &Path) -> Apps {
             all: vec![app("com.apple.Terminal", "Terminal")],
         },
         move |id, file, line| {
-            fs::write(&opened, format!("{id} {}:{line}", file.display())).map(|()| true)
+            let line = line.map(|line| format!(":{line}")).unwrap_or_default();
+            fs::write(&opened, format!("{id} {}{line}", file.display())).map(|()| true)
         },
     )
 }

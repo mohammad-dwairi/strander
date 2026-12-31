@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { MadeSize } from '@records/linked-folder'
 
@@ -8,10 +8,10 @@ const AROUND = 48
 const BAR = 48
 
 /** How large an image is drawn so that all of it is in sight, and never larger than it was made. */
-export const useFit = (room: RefObject<HTMLElement | null>, size?: MadeSize) => {
+export const useFit = (size?: MadeSize) => {
   const [free, setFree] = useState<MadeSize>()
-  useLayoutEffect(() => {
-    const element = room.current
+  /** For the element that the image stands in, which is another one after an image that could not be shown. */
+  const room = useCallback((element: HTMLElement | null) => {
     if (!element || typeof ResizeObserver === 'undefined') {
       return
     }
@@ -21,9 +21,7 @@ export const useFit = (room: RefObject<HTMLElement | null>, size?: MadeSize) => 
     )
     observer.observe(element)
     return () => observer.disconnect()
-  }, [room])
-  if (!free || !size) {
-    return 1
-  }
-  return Math.max(0.01, Math.min(1, free.width / size.width, free.height / size.height))
+  }, [])
+  const fit = free && size ? Math.max(0.01, Math.min(1, free.width / size.width, free.height / size.height)) : 1
+  return { room, fit }
 }

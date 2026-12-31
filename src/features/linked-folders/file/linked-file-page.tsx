@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 
 import { Banner } from '@components/controls'
+import type { CommandError } from '@ipc/types/command-error'
 import type { LinkedFilePlace } from '@ipc/types/linked-file-place'
 import { type CodeFiles, nameOf } from '@records/codebase'
 import { isImage } from '@records/linked-folder'
@@ -25,7 +26,7 @@ export interface LinkedFilePageProps extends LinkedFilePlace {
 /** A file of a linked folder: a text is written here, an image is shown, and anything else opens in another app. */
 export const LinkedFilePage: FC<LinkedFilePageProps> = ({ problem, onDismiss, onInstead, onOpen, ...file }) => {
   const { folder, path } = file
-  const other = <OtherPage folder={folder} path={path} onOpen={onOpen} />
+  const other = (error?: CommandError) => <OtherPage folder={folder} path={path} error={error} onOpen={onOpen} />
   return (
     <div className={styles.page}>
       {problem && (
@@ -34,7 +35,7 @@ export const LinkedFilePage: FC<LinkedFilePageProps> = ({ problem, onDismiss, on
         </div>
       )}
       {isImage(nameOf(path)) ? (
-        <ImagePage folder={folder} path={path} onInstead={onInstead} otherwise={other} />
+        <ImagePage folder={folder} path={path} onInstead={onInstead} otherwise={other()} />
       ) : (
         <TextPage {...file} otherwise={other} />
       )}

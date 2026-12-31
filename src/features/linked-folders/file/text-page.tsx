@@ -3,6 +3,7 @@ import { type FC, type ReactNode, useState } from 'react'
 import { type CodeMenu, CodeView } from '@components/code'
 import { Banner } from '@components/controls'
 import { FileProblem, MenuOfCode } from '@features/code'
+import type { CommandError } from '@ipc/types/command-error'
 import { codeTabId, nameOf, useApps, useOpenFile } from '@records/codebase'
 import type { LinkedFilePageProps } from './linked-file-page'
 import styles from './linked-file-page.module.css'
@@ -10,7 +11,7 @@ import { isNoText } from './no-text'
 
 interface TextPageProps extends Pick<LinkedFilePageProps, 'folder' | 'path' | 'files' | 'onOpenIn'> {
   /** What stands there for a file that is no text, or too long a one. */
-  readonly otherwise: ReactNode
+  readonly otherwise: (error?: CommandError) => ReactNode
 }
 
 /** Nothing stands beside the lines that Git would tell of. */
@@ -24,8 +25,8 @@ export const TextPage: FC<TextPageProps> = ({ folder, path, files, onOpenIn, oth
   const [menu, setMenu] = useState<CodeMenu>()
   const { data: apps = [] } = useApps()
   const closeMenu = () => setMenu(undefined)
-  if (!editor && isNoText(file)) {
-    return otherwise
+  if (isNoText(file)) {
+    return otherwise(file?.error)
   }
   return (
     <article aria-label={nameOf(path)} className={styles.page}>

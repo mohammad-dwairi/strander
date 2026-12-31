@@ -14,12 +14,12 @@ export interface ViewOfFileOptions {
   readonly opening: Opening
   /** Opens a text, by its id among those that are open, in the app with that identifier. */
   readonly onOpenIn: (id: string, app: string) => void
-  /** Gives tabs other ids. */
-  readonly onMoved: (nameOf: (id: string) => string) => void
+  /** Shows something in the tab of something else. */
+  readonly onInstead: (id: string, next: string) => void
 }
 
 /** What each part of the window shows of a file of a linked folder. */
-export const viewOfFile = ({ id, file, place, files, opening, onOpenIn, onMoved }: ViewOfFileOptions) => {
+export const viewOfFile = ({ id, file, place, files, opening, onOpenIn, onInstead }: ViewOfFileOptions) => {
   const { folder, folderId, path } = file
   const fileId = fileIdOf(file)
   const treePath = treePathOf(file)
@@ -28,7 +28,7 @@ export const viewOfFile = ({ id, file, place, files, opening, onOpenIn, onMoved 
     ...of,
     files,
     onOpenIn: (app: string) => onOpenIn(fileId, app),
-    onOpen: (app: string) => opening.open(file, app)
+    onOpen: (app: string) => void opening.open(file, app)
   }
   return {
     isOpen: true,
@@ -43,7 +43,7 @@ export const viewOfFile = ({ id, file, place, files, opening, onOpenIn, onMoved 
         // From one image to the next beside it the page stays, and the focus with it.
         key={isImage(path) ? `images of ${folderId}/${foldersTo(path).at(-1) ?? ''}` : id}
         {...shared}
-        onInstead={(path) => onMoved((one) => (one === id ? folderTabId({ folderId, path }) : one))}
+        onInstead={(path) => onInstead(id, folderTabId({ folderId, path }))}
         problem={opening.problemIn(treePath)}
         onDismiss={opening.dismiss}
       />

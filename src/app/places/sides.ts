@@ -198,6 +198,16 @@ export const renamed = (place: Place, nameOf: (id: string) => string): Place => 
   }
 }
 
+/** Shows something in the tab of something else, on the side in use alone. */
+export const replaced = (place: Place, id: string, next: string): Place => {
+  const side = place.sides[place.at]
+  if (!side) {
+    return place
+  }
+  const tabs = [...new Set(side.tabs.map((one) => (one === id ? next : one)))]
+  return withSide(place, place.at, { ...side, tabs, itemId: side.itemId === id ? next : side.itemId })
+}
+
 /** Closes one of two sides. Its tabs go to the other one, where the same stays on screen. */
 export const joined = (place: Place, gone: 0 | 1): Place => {
   const stays = place.sides[gone === 0 ? 1 : 0]

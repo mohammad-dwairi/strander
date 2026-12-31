@@ -1,11 +1,14 @@
-import { type FC, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
 
+import { Banner } from '@components/controls'
 import { useDrawing } from '@components/image'
 import type { LinkedFilePlace } from '@ipc/types/linked-file-place'
 import { foldersTo, nameOf, useCodeFolders } from '@records/codebase'
 import { isImage, useLinkedImage, useNoteImageSize } from '@records/linked-folder'
+import { errorWords } from '@records/words'
 import { ImageBar } from './image-bar'
 import styles from './image-page.module.css'
+import problemStyles from './linked-file-page.module.css'
 import { useFit } from './use-fit'
 
 /** The longest side that is drawn, in pixels, which the largest photos of a phone have. */
@@ -20,10 +23,9 @@ interface ImagePageProps extends LinkedFilePlace {
 
 /** An image, as large as the page has room for, and the way to the others that are beside it. */
 export const ImagePage: FC<ImagePageProps> = ({ folder, path, onInstead, otherwise }) => {
-  const { data, isError, isPlaceholderData } = useLinkedImage({ folder, path })
+  const { data, error, isPlaceholderData, readAgain } = useLinkedImage({ folder, path })
   const { canvas, is, size } = useDrawing(data, LONGEST_SIDE)
-  const room = useRef<HTMLDivElement>(null)
-  const fit = useFit(room, size)
+  const { room, fit } = useFit(size)
   /** How large the person wants it. It is for this image alone. */
   const [wanted, setWanted] = useState<{ readonly of: string; readonly scale: number }>()
   const scale = wanted?.of === path ? wanted.scale : fit
@@ -42,7 +44,14 @@ export const ImagePage: FC<ImagePageProps> = ({ folder, path, onInstead, otherwi
     .filter(({ name, isFolder }) => !isFolder && isImage(name))
     .map(({ name }) => (parent ? `${parent}/${name}` : name))
 
-  if (isError || (is === 'failed' && !isPlaceholderData)) {
+  if (error && error.code !== 'code.no-image') {
+    return (
+      <article aria-label={nameOf(path)} className={problemStyles.note}>
+        <Banner onRetry={readAgain}>{errorWords(error)}</Banner>
+      </article>
+    )
+  }
+  if (error || (is === 'failed' && !isPlaceholderData)) {
     return otherwise
   }
   return (

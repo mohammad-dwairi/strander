@@ -71,33 +71,52 @@ const RUN: [&str; 23] = [
     "org.virtualbox.app.virtualbox",
 ];
 /// The endings of files that run, or that change this Mac, once their own app opens them.
-const RUNNABLE: [&str; 30] = [
+const RUNNABLE: &[&str] = &[
     "action",
     "app",
+    "appimage",
     "applescript",
     "bash",
+    "bat",
+    "class",
+    "cmd",
     "command",
     "csh",
     "dmg",
     "exe",
+    "exp",
     "fish",
     "inetloc",
     "iso",
     "jar",
     "jnlp",
     "ksh",
+    "lua",
     "mobileconfig",
     "mpkg",
     "msi",
+    "php",
     "pkg",
+    "pl",
     "prefpane",
+    "ps1",
+    "py",
+    "pyc",
+    "pyw",
+    "rb",
+    "run",
+    "saver",
     "scpt",
     "scptd",
     "sh",
     "shortcut",
     "sparseimage",
+    "tcl",
+    "tcsh",
     "terminal",
+    "tk",
     "tool",
+    "vbs",
     "webloc",
     "workflow",
     "xip",
@@ -124,7 +143,7 @@ pub struct AppsOfFile {
 
 type List = dyn Fn() -> Vec<InstalledApp> + Send + Sync;
 type OfFile = dyn Fn(&Path) -> AppsOfFile + Send + Sync;
-type Open = dyn Fn(&str, &Path, u32) -> io::Result<bool> + Send + Sync;
+type Open = dyn Fn(&str, &Path, Option<u32>) -> io::Result<bool> + Send + Sync;
 
 /// The apps, or whatever stands for them in a test.
 pub struct Apps {
@@ -134,12 +153,12 @@ pub struct Apps {
 }
 
 impl Apps {
-    /// Finds the apps for text with `list` and those for the kind of a file with `of_file`, and opens a file at a line with
+    /// Finds the apps for text with `list` and those for the kind of a file with `of_file`, and opens a file, at a line if any, with
     /// `open`, which says whether the app took it.
     pub fn new(
         list: impl Fn() -> Vec<InstalledApp> + Send + Sync + 'static,
         of_file: impl Fn(&Path) -> AppsOfFile + Send + Sync + 'static,
-        open: impl Fn(&str, &Path, u32) -> io::Result<bool> + Send + Sync + 'static,
+        open: impl Fn(&str, &Path, Option<u32>) -> io::Result<bool> + Send + Sync + 'static,
     ) -> Self {
         Self {
             list: Arc::new(list),
@@ -172,7 +191,9 @@ impl Apps {
     ///
     /// Fails when the system cannot be asked.
     pub async fn of_file(&self, file: PathBuf) -> io::Result<AppsOfFile> {
-        if is_runnable(&file) {
+        let place = file.clone();
+        let runs = spawn_blocking(move || is_runnable(&place)).await;
+        if runs.map_err(io::Error::other)? {
             return Ok(AppsOfFile {
                 own: None,
                 all: self.list().await?,
@@ -196,7 +217,7 @@ impl Apps {
     /// Fails when the system cannot be asked.
     pub async fn open_file(&self, id: &str, file: PathBuf) -> io::Result<bool> {
         let offered = self.of_file(file.clone()).await?.all;
-        self.hand_to(id, offered, file, 1).await
+        self.hand_to(id, offered, file, None).await
     }
 
     /// Opens a file in the app with the identifier `id`, at a line, from 1, where that app can. Says whether it is one of
@@ -207,7 +228,7 @@ impl Apps {
     /// Fails when the system cannot be asked.
     pub async fn open(&self, id: &str, file: PathBuf, line: u32) -> io::Result<bool> {
         let offered = self.list().await?;
-        self.hand_to(id, offered, file, line).await
+        self.hand_to(id, offered, file, Some(line)).await
     }
 
     async fn hand_to(
@@ -215,7 +236,7 @@ impl Apps {
         id: &str,
         offered: Vec<InstalledApp>,
         file: PathBuf,
-        line: u32,
+        line: Option<u32>,
     ) -> io::Result<bool> {
         let Some(app) = offered.into_iter().find(|app| app.id == id) else {
             return Ok(false);
@@ -227,10 +248,39 @@ impl Apps {
     }
 }
 
-/// Whether a file runs once it is opened, as its name says it. Under another name its own app is one that runs nothing.
+/// Whether a file is of a kind that runs once it is opened. Without an ending it is a program when it may be run. With one the
+/// ending says it, because on a disk of another system every file may be run.
 fn is_runnable(file: &Path) -> bool {
-    let ending = file.extension().map(|ending| ending.to_ascii_lowercase());
-    ending.is_some_and(|ending| RUNNABLE.iter().any(|one| ending == *one))
+    match file.extension() {
+        Some(ending) => {
+            let ending = ending.to_ascii_lowercase();
+            RUNNABLE.iter().any(|one| ending == *one) || runs_by_kind(file)
+        }
+        None => may_be_run(file),
+    }
+}
+
+#[cfg(unix)]
+fn may_be_run(file: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    // One that cannot be looked at is taken for a program.
+    file.metadata()
+        .map_or(true, |about| about.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn may_be_run(_: &Path) -> bool {
+    true
+}
+
+#[cfg(target_os = "macos")]
+fn runs_by_kind(file: &Path) -> bool {
+    installed::runs(file)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn runs_by_kind(_: &Path) -> bool {
+    false
 }
 
 /// Each app once and by its name, without those that could run a file.
@@ -270,9 +320,14 @@ fn installed_for(_: &Path) -> AppsOfFile {
 
 /// What the program of the system is asked with. An app that takes a line gets it as its own command does: with `-n` the app is told
 /// of the file also when it runs already, and hands it to the window that is there.
-fn arguments(id: &str, file: &Path, line: u32) -> Vec<OsString> {
+fn arguments(id: &str, file: &Path, line: Option<u32>) -> Vec<OsString> {
     let text = |words: &[&str]| words.iter().map(Into::into).collect::<Vec<OsString>>();
     let mut place = file.as_os_str().to_owned();
+    let Some(line) = line else {
+        let mut all = text(&["-b", id]);
+        all.push(place);
+        return all;
+    };
     if TAKE_LINE.contains(&id) {
         let mut all = text(&["-n", "-b", id, "--args", "--line", &line.to_string()]);
         all.push(place);
@@ -307,7 +362,7 @@ mod tests {
         let path = file.to_str().unwrap();
 
         assert_eq!(
-            arguments("com.jetbrains.intellij", file, 12),
+            arguments("com.jetbrains.intellij", file, Some(12)),
             [
                 "-n",
                 "-b",
@@ -319,7 +374,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            arguments("com.microsoft.VSCode", file, 12),
+            arguments("com.microsoft.VSCode", file, Some(12)),
             [
                 "-n",
                 "-b",
@@ -330,12 +385,16 @@ mod tests {
             ]
         );
         assert_eq!(
-            arguments("com.apple.TextEdit", file, 12),
+            arguments("com.apple.TextEdit", file, Some(12)),
             ["-b", "com.apple.TextEdit", path]
+        );
+        assert_eq!(
+            arguments("com.jetbrains.intellij", file, None),
+            ["-b", "com.jetbrains.intellij", path]
         );
         let odd = Path::new("/code/a:1.rs");
         assert_eq!(
-            arguments("com.microsoft.VSCode", odd, 12),
+            arguments("com.microsoft.VSCode", odd, Some(12)),
             ["-b", "com.microsoft.VSCode", "/code/a:1.rs"]
         );
     }
@@ -378,8 +437,8 @@ mod tests {
             of("/a/Plan.pdf").await,
             (Some("Preview".into()), "Preview, Reader".into())
         );
-        assert_eq!(of("/a/odd.class").await, (None, "Reader".into()));
-        for runs in ["/a/install.PKG", "/a/run.command", "/a/tool.jar"] {
+        assert_eq!(of("/a/a.odd").await, (None, "Reader".into()));
+        for runs in ["/a/install.PKG", "/a/run.command", "/a/tool.jar", "/bin/sh"] {
             assert_eq!(of(runs).await, (None, "TextEdit".into()), "{runs}");
         }
 

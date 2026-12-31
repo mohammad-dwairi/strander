@@ -1,8 +1,10 @@
-//! The images among the files, which the page draws, and how large any file is.
+//! The images among the files, which the page draws, and what is known of any file without its bytes.
 
 mod kind;
 
 use std::fs;
+
+use time::OffsetDateTime;
 
 use super::Code;
 use super::failure::CodeError;
@@ -36,13 +38,17 @@ impl Code {
         .await
     }
 
-    /// How large the file at `way` is, in bytes.
+    /// How large the file at `way` is, in bytes, and when it was changed.
     ///
     /// # Errors
     ///
     /// Fails when there is no such file in the folder.
-    pub async fn size_of(&self, way: Way) -> Result<u64, CodeError> {
+    pub async fn facts_of(&self, way: Way) -> Result<(u64, OffsetDateTime), CodeError> {
         let file = self.place_of(way).await?;
-        self.on_disk(move |_| Ok(file.metadata()?.len())).await
+        self.on_disk(move |_| {
+            let about = file.metadata()?;
+            Ok((about.len(), about.modified()?.into()))
+        })
+        .await
     }
 }
