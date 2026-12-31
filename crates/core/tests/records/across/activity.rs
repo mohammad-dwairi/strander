@@ -921,6 +921,29 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
 }
 
 #[tokio::test]
+async fn should_tell_once_that_an_app_took_back_a_tracker_with_its_first_sprint() {
+    let (_folder, person, app) = records().await;
+    let at = TrackerAt {
+        workspace_id: id(WORKSPACE),
+        project_id: id(PROJECT),
+        id: id(0xc1),
+    };
+    let details = from_value(json!({"name": "Checkout", "usesSprints": true})).unwrap();
+    let tracker = app.create_tracker(at, TrackerKey::parse("CHK").unwrap(), details);
+    tracker.await.unwrap();
+
+    let made = activity(&person).await[0].id;
+    app.undo_change(id(WORKSPACE), made).await.unwrap();
+
+    let all = activity(&person).await;
+    let gone = (
+        Some("Claude Code"),
+        json!({"do": "take-back", "what": "tracker"}),
+    );
+    assert_eq!(told(&all), [gone, (None, json!({"do": "create"}))]);
+}
+
+#[tokio::test]
 async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
     let (_folder, person, app) = records().await;
     let mine = personal(&person).await;

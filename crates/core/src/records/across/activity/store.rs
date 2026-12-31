@@ -44,11 +44,13 @@ impl Store {
                    -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
                    AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
                    AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
-                 -- What an app takes back is told by the change itself, but for what it had created, which is gone.
+                 -- What an app takes back is told by the change itself, but for what it had created, which is gone. Of several
+                 -- things that it created at once, as a tracker with its first sprint, the first tells of all.
                  OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pullrequest', 'pin')
                  AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
                    WHERE made.operation_id = undoes AND made.record = changes.record
-                   AND made.record_id = changes.record_id AND made.action = 'create'))
+                   AND made.record_id = changes.record_id AND made.action = 'create'
+                   AND made.number = (SELECT min(number) FROM changes WHERE operation_id = undoes)))
                  ORDER BY operation_id DESC"
             ))?;
             let (from, until) = during.map(|Range { start, end }| (Moment(start), Moment(end))).unzip();
