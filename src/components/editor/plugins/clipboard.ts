@@ -19,7 +19,8 @@ const sliceOf = (doc: Node, text: string) => {
   const isLine = (node: Node | null) => node?.type === nodes.paragraph
   const [isOpen, isOpenAtEnd] = [isLine(doc.firstChild), isLine(doc.lastChild)]
   const [before] = /^ */.exec(text)!
-  const [after] = / *$/.exec(text)!
+  // Of blanks alone the start is all there is.
+  const [after] = text.trim() ? / *$/.exec(text)! : ['']
   let { content } = doc
   const put = (place: number, words: string, isFirst: boolean) => {
     const line = content.child(place)
@@ -100,8 +101,10 @@ export const paste = (view: EditorView, clipboard: DataTransfer, options: ReadOp
 export const clipboardText = ({ content, openStart, openEnd }: Slice): string => {
   let inner = content
   let depth = Math.min(openStart, openEnd)
+  let around: Node | undefined
   while (depth > 0 && inner.childCount === 1) {
-    inner = inner.firstChild!.content
+    around = inner.firstChild!
+    inner = around.content
     depth -= 1
   }
   const [first] = inner.content
@@ -114,11 +117,13 @@ export const clipboardText = ({ content, openStart, openEnd }: Slice): string =>
   if (first.type === nodes.table_cell) {
     return inner.content.map((cell) => cell.textContent).join('\t')
   }
-  if (first.type === nodes.step) {
-    return writeBlocks(Fragment.from(nodes.walkthrough.create(null, inner)))
+  if (first.type === nodes.step || first.type === nodes.list_item) {
+    // They keep the kind of their list. One that is selected whole comes without it.
+    const list = around ?? (first.type === nodes.step ? nodes.walkthrough : nodes.bullet_list).create(null, first)
+    return writeBlocks(Fragment.from(list.copy(inner)))
   }
   if (first.isInline) {
     return inner.textBetween(0, inner.size, '\n', '\n')
   }
-  return writeBlocks(first.type === nodes.list_item ? Fragment.from(nodes.bullet_list.create(null, inner)) : inner)
+  return writeBlocks(inner)
 }

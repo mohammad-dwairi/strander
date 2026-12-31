@@ -313,6 +313,12 @@ describe('the clipboard', () => {
     expect(now()).toBe(link)
   })
 
+  it('should be there once when it is only blanks', () => {
+    start('One^two')
+    paste({ 'text/plain': '  ' })
+    expect(now()).toBe('One  two')
+  })
+
   it('should keep its signs in code', () => {
     start('```\na^\n```')
     paste({ 'text/plain': '**b**\n- c' })
@@ -326,6 +332,13 @@ describe('the clipboard', () => {
     expect(clipboardText(doc.slice(0, doc.content.size))).toBe(all)
     select('b')
     expect(clipboardText(view.state.selection.content())).toBe('b')
+  })
+
+  it('should get the items of a list as that list, with its numbers', () => {
+    start('1. one\n2. two')
+    const { doc, tr } = view.state
+    view.dispatch(tr.setSelection(TextSelection.create(doc, 3, doc.content.size - 3)))
+    expect(clipboardText(view.state.selection.content())).toBe('1. one\n2. two')
   })
 })
 
