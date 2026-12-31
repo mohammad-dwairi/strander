@@ -37,6 +37,7 @@ export const startSwitch = (): Act => {
 
   return {
     section,
+    hold: find('.hold', section),
     beginsCovered: true,
     at: (scrolled: number, room: Room) => {
       const { left, top, width } = tile.getBoundingClientRect()

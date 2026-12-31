@@ -1,9 +1,9 @@
 /** The strands on screen: a middle one and six around it, as in a real cable. */
 export const STRANDS = 7
 /** How many points the middle line of a strand has. */
-export const POINTS = 150
+export const POINTS = 220
 /** How many corners a strand has around it. */
-export const SIDES = 16
+export const SIDES = 12
 
 /*
  * A strand is a tube around a line of points, which a texture holds: a row for each strand, with the place of a point in
@@ -17,17 +17,17 @@ uniform vec4 looks[${STRANDS}];
 uniform vec3 colours[${STRANDS}];
 out vec3 normal;
 out vec3 colour;
-out float turn;
 out float along;
 out float depth;
 out float lit;
 out float share;
+out float glint;
 
 vec4 at(int index) { return texelFetch(points, ivec2(clamp(index, 0, ${POINTS - 1}), gl_InstanceID), 0); }
 
 void main() {
   int index = gl_VertexID / ${SIDES + 1};
-  turn = float(gl_VertexID % ${SIDES + 1}) / ${SIDES}.0 * 6.2831853;
+  float turn = float(gl_VertexID % ${SIDES + 1}) / ${SIDES}.0 * 6.2831853;
   vec4 here = at(index);
   vec3 ahead = normalize(at(index + 1).xyz - at(index - 1).xyz + vec3(1e-4, 0.0, 0.0));
   vec3 aside = abs(ahead.z) > 0.96 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
@@ -41,35 +41,42 @@ void main() {
   vec2 seen = (place.xy - middle) * nearness / middle;
   gl_Position = vec4(seen.x, -seen.y, -place.z / 3000.0, 1.0);
   colour = colours[gl_InstanceID];
-  along = here.w / max(look.x, 1.0);
+  along = here.w;
+  glint = look.w;
   depth = here.z;
   lit = look.y;
   share = float(index) / ${POINTS - 1}.0 - look.z;
 }`
 
-/* Three threads are twisted into each strand. The light comes from above, as on the metal of the logo. */
+/*
+ * Polished metal: a strand has little light of its own and mirrors a dark room with a wide lamp at the top left and a narrow
+ * one behind it. A slow glint runs along it.
+ */
 export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 normal;
 in vec3 colour;
-in float turn;
 in float along;
 in float depth;
 in float lit;
 in float share;
+in float glint;
 uniform vec3 ground;
 out vec4 paint;
 
 void main() {
   if (share > 0.0) discard;
-  float twist = turn * 3.0 + along * 0.85;
-  float ridge = abs(sin(twist * 0.5));
-  vec3 n = normalize(normal + vec3(0.0, cos(twist * 0.5) * sign(sin(twist * 0.5)) * 0.42, 0.0));
-  float day = clamp(dot(n, normalize(vec3(-0.35, -0.8, 0.55))) * 0.6 + 0.4, 0.0, 1.0);
-  float shine = pow(max(dot(n, normalize(vec3(-0.2, -0.62, 0.95))), 0.0), 26.0);
-  float edge = smoothstep(0.0, 0.55, normal.z);
-  vec3 seen = colour * (0.16 + 0.98 * day * day) * mix(0.42, 1.0, smoothstep(0.0, 0.5, ridge)) * mix(0.55, 1.0, edge);
-  seen += mix(colour, vec3(1.0), 0.6) * shine * 0.5 * ridge;
-  seen = mix(ground, seen, lit * mix(0.45, 1.0, smoothstep(-260.0, 20.0, depth)));
+  vec3 n = normalize(normal);
+  vec3 mirrored = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
+  float lamp = dot(mirrored, normalize(vec3(-0.55, -0.72, 0.42)));
+  float behind = dot(mirrored, normalize(vec3(0.75, 0.5, -0.2)));
+  float wide = smoothstep(0.05, 0.85, lamp);
+  float narrow = smoothstep(0.72, 0.95, behind);
+  float core = smoothstep(0.86, 0.99, lamp);
+  float run = pow(0.5 + 0.5 * sin(along * 0.0042 - glint), 10.0);
+  vec3 seen = colour * (0.27 + 0.62 * wide + 0.3 * narrow);
+  seen += mix(colour, vec3(1.0), 0.75) * core * (0.3 + 0.7 * run);
+  seen += colour * run * 0.22;
+  seen = mix(ground, seen, lit * mix(0.4, 1.0, smoothstep(-260.0, 60.0, depth)));
   paint = vec4(seen, 1.0);
 }`

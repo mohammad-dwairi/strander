@@ -1,11 +1,11 @@
-import { around, between, change, clamp, find, mix, scrolledIn, show } from '../scroll/timeline'
+import { around, between, change, clamp, find, isCalm, mix, show, smooth } from '../scroll/timeline'
 import { type Act } from '../stage'
-import { type End, hanging, leading, loose, type Room, type Scene, winding } from '../strands'
+import { type End, endOf, hanging, leading, loose, type Room, type Scene, winding } from '../strands'
 
 /** When each part begins and ends, in heights of the window. The height of the act in `acts.css` is made for these. */
-const GATHERS = [0.2, 1]
-const WINDS = [1.6, 2.5]
-const OPENS = [3.1, 4]
+const GATHERS = [0.05, 1.15]
+const WINDS = [1.45, 2.65]
+const OPENS = [2.95, 4.05]
 const FIRST_KIND = 4.1
 const EACH_KIND = 0.7
 
@@ -41,15 +41,13 @@ const endsOf = ({ width, height, isNarrow }: Room): End[] =>
   (isNarrow ? HANGS_NARROW : HANGS).map(([x, y]) => ({ x: x * width, y: y * height }))
 
 /** Hangs the notes on the ends of their strands. */
-const hangNotes = (notes: readonly HTMLElement[], room: Room, scrolled: number) => {
-  const shape = hanging(room, endsOf(room))
-  const place = { x: 0, y: 0, z: 0 }
+const hangNotes = (notes: readonly HTMLElement[], scene: Scene, scrolled: number) => {
   notes.forEach((note, index) => {
-    shape(STRAND_OF_NOTE[index], 1, place)
+    const { x, y } = endOf(scene, STRAND_OF_NOTE[index])
     const share =
-      around(scrolled, [0.62 + index * 0.06, 0.95 + index * 0.06], GATHERS) * (1 - around(scrolled, [1.6, 1.85], WINDS))
+      around(scrolled, [0.55 + index * 0.04, 0.95 + index * 0.04], GATHERS) * (1 - around(scrolled, [1.42, 1.8], WINDS))
     show(note, share)
-    note.style.translate = `calc(${place.x}px - 50%) ${place.y - 6}px`
+    note.style.translate = `calc(${x}px - 50%) ${y - 3}px`
   })
 }
 
@@ -72,14 +70,29 @@ const openWindow = (frame: HTMLElement, tile: HTMLElement, machine: End, opened:
 const kindAt = (scrolled: number) =>
   clamp(Math.floor((scrolled - FIRST_KIND) / EACH_KIND + 0.15), 0, STRAND_OF_KIND.length - 1)
 
+/** How far the picture of a kind has come over the one before. */
+const cameTo = (scrolled: number, kind: number) => {
+  const at = (scrolled - FIRST_KIND) / EACH_KIND + 0.15 - kind
+  return isCalm() ? Number(at >= 0) : smooth(between(at, -0.2, 0.2))
+}
+
+/** How much a kind is the one that is looked at. */
+const chosenShare = (scrolled: number, kind: number) =>
+  (kind === 0 ? 1 : cameTo(scrolled, kind)) * (kind === STRAND_OF_KIND.length - 1 ? 1 : 1 - cameTo(scrolled, kind + 1))
+
+/** Words rise as they come, and go on rising as they go. */
+const pass = (words: HTMLElement, came: number, stays: number) => {
+  show(words, came * stays, 44 * (1 - came) - 44 * (1 - stays))
+}
+
 /** Where the strands begin and end that lead from the names to the window. */
 const waysToWindow = (names: readonly HTMLElement[], frame: HTMLElement, room: Room) => {
   const { x, y, width, height } = middleOf(frame)
   const [starts, ends]: [End[], End[]] = [[], []]
   STRAND_OF_KIND.forEach((strand, kind) => {
-    const aside = (kind - 3) * room.thick * (room.isNarrow ? 1.5 : 2.2)
+    const aside = (kind - 3) * (room.isNarrow ? 13 : room.height * 0.045)
     if (room.isNarrow) {
-      const at = x + width / 2 - room.thick * 5.5 + aside
+      const at = x + width / 2 - 52 + aside
       starts[strand] = { x: at, y: -20 }
       ends[strand] = { x: at, y: y - height / 2 + 20 }
       return
@@ -107,18 +120,20 @@ export const startWind = (): Act => {
       window.scrollTo({ top, behavior: 'instant' })
     })
   })
-  const choose = (chosen: number) => {
+  const choose = (scrolled: number) => {
+    const chosen = kindAt(scrolled)
     names.forEach((name, kind) => {
       name.setAttribute('aria-current', String(kind === chosen))
-      views[kind].dataset.is = kind === chosen ? 'here' : 'away'
+      // Each picture comes over the one before, which stays whole below it, so that nothing shines through.
+      views[kind].style.opacity = String(kind === 0 ? 1 : cameTo(scrolled, kind))
     })
   }
 
   const showWords = (scrolled: number) => {
-    show(hero, 1 - around(scrolled, [0.15, 0.55], GATHERS), -60 * between(scrolled, 0.1, 0.6))
-    show(scattered, around(scrolled, [0.7, 1], GATHERS) * (1 - around(scrolled, [1.6, 1.9], WINDS)))
-    show(machine, around(scrolled, [2.15, 2.5], WINDS) * (1 - around(scrolled, [3, 3.25], OPENS)))
-    show(inside, around(scrolled, [3.6, 4], OPENS))
+    pass(hero, 1, 1 - around(scrolled, [0.08, 0.62], GATHERS))
+    pass(scattered, around(scrolled, [0.62, 1.08], GATHERS), 1 - around(scrolled, [1.42, 1.86], WINDS))
+    pass(machine, around(scrolled, [2, 2.55], WINDS), 1 - around(scrolled, [2.85, 3.25], OPENS))
+    pass(inside, around(scrolled, [3.45, 4], OPENS), 1)
   }
 
   const sceneAt = (scrolled: number, room: Room, middle: End): Scene => {
@@ -129,32 +144,38 @@ export const startWind = (): Act => {
     if (scrolled < 2.8) {
       const share = change(scrolled, WINDS[0], WINDS[1])
       const from = hanging(room, endsOf(room))
-      return { from, to: winding(room, middle), share, isShy: true, reach: room.width * 0.45 }
+      return {
+        from,
+        to: winding(room, middle, between(share, 0.7, 1) ** 2),
+        share,
+        isShy: true,
+        reach: room.width * 0.45
+      }
     }
     const share = change(scrolled, OPENS[0], OPENS[1])
-    const chosen = STRAND_OF_KIND[kindAt(scrolled)]
     return {
-      from: winding(room, middle),
+      from: winding(room, middle, (1 - between(share, 0, 0.3)) ** 2),
       to: waysToWindow(names, frame, room),
       share,
       look: (strand) => {
-        const isChosen = strand === chosen
-        return { thick: mix(1, isChosen ? 0.85 : 0.45, share), lit: mix(1, isChosen ? 1 : 0.45, share) }
+        const chosen = chosenShare(scrolled, STRAND_OF_KIND.indexOf(strand))
+        return { thick: mix(1, mix(0.55, 1, chosen), share), lit: mix(1, mix(0.4, 1, chosen), share) }
       }
     }
   }
 
   return {
     section,
+    hold: find('.hold', section),
     beginsCovered: false,
-    at: (_, room) => {
-      const scrolled = scrolledIn(section)
+    at: (scrolled, room) => {
       const middle = { x: room.width / 2, y: room.height * 0.62 }
       showWords(scrolled)
-      hangNotes(notes, room, scrolled)
       openWindow(frame, tile, middle, change(scrolled, OPENS[0], OPENS[1]), around(scrolled, [1.8, 2.4], WINDS))
-      choose(kindAt(scrolled))
-      return sceneAt(scrolled, room, middle)
+      choose(scrolled)
+      const scene = sceneAt(scrolled, room, middle)
+      hangNotes(notes, scene, scrolled)
+      return scene
     }
   }
 }

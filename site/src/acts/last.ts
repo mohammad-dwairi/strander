@@ -8,6 +8,7 @@ export const startLast = (): Act => {
   const tile = find('.tile', section)
   return {
     section,
+    hold: find('.hold', section),
     beginsCovered: true,
     isLast: true,
     at: (_, room) => {

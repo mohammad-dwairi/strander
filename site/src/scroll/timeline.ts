@@ -8,6 +8,12 @@ export const smooth = (share: number) => {
   return inside * inside * (3 - 2 * inside)
 }
 
+/** The same, and gentler still where it begins and ends: for what crosses the whole window. */
+export const smoother = (share: number) => {
+  const inside = clamp(share)
+  return inside ** 3 * (inside * (inside * 6 - 15) + 10)
+}
+
 /** How far a value is on its way from one point to another, from 0 to 1. */
 export const between = (value: number, from: number, to: number) => clamp((value - from) / (to - from))
 

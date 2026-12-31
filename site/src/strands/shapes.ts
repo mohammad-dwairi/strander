@@ -1,4 +1,4 @@
-import { mix, smooth } from '../scroll/timeline'
+import { mix, smooth, smoother } from '../scroll/timeline'
 
 /** A place in pixels from the top left of the window, and towards the person. */
 export interface Place {
@@ -16,6 +16,8 @@ export interface Room {
   /** How thick a strand is, from its middle. */
   readonly thick: number
   readonly seconds: number
+  /** How bright the strands are: less while a sheet lies over a part of them. */
+  readonly lit: number
   /** How far the cable was turned. */
   readonly spin: number
 }
@@ -32,21 +34,25 @@ const aroundCable = (strand: number, angle: number, thick: number) => {
   return { aside: cos(turn) * out, up: sin(turn) * out }
 }
 
-/** Loose, and in nobody's hands: beside the words, or below them on a phone. */
+/**
+ * Loose, and in nobody's hands: a wide band of strands beside one another that turns slowly on itself, beside the words, or
+ * below them on a phone.
+ */
 export const loose =
   ({ width, height, isNarrow, seconds }: Room): Shape =>
   (strand, along, into) => {
-    const slow = seconds * 0.16
-    const wide = sin(along * PI * (1.25 + strand * 0.22) + strand * 1.7 + slow)
-    const small = sin(along * PI * 3.1 + strand * 2.3 - slow * 0.8)
+    const slow = seconds * 0.09
+    const turn = along * PI * 1.5 + strand * 0.16 + slow
+    const aside = (strand - 3) * (isNarrow ? height * 0.022 : width * 0.042)
+    const bend = sin(along * PI * 1.5 + 0.5 + slow * 0.7)
     if (isNarrow) {
       into.x = width * (1.4 * along - 0.2)
-      into.y = height * (0.82 + 0.1 * wide + 0.035 * small)
+      into.y = height * (0.82 + 0.06 * bend) + aside * cos(turn)
     } else {
-      into.x = width * (0.79 + 0.15 * wide + 0.05 * small)
-      into.y = height * (1.5 * along - 0.25 + 0.12 * sin(along * PI * 2.2 + strand * 1.1 + slow))
+      into.x = width * (0.79 + 0.085 * bend) + aside * cos(turn)
+      into.y = height * (1.5 * along - 0.25)
     }
-    into.z = 150 * sin(along * PI * 2.1 + strand * 1.3)
+    into.z = aside * sin(turn) * 1.6
   }
 
 export interface End {
@@ -59,22 +65,26 @@ export const hanging =
   ({ height, seconds }: Room, ends: readonly End[]): Shape =>
   (strand, along, into) => {
     const { x, y } = ends[strand]
-    const sway = sin(seconds * 0.7 + strand * 1.9) * 9 + sin(along * PI * 1.6 + strand) * 16 * (1 - along)
+    const sway = sin(seconds * 0.45 + strand * 1.9) * 5 + sin(along * PI * 1.2 + strand) * 10 * (1 - along)
     into.x = x + sway * along
     into.y = mix(-0.2 * height, y, along)
     into.z = 0
   }
 
-/** What the machine does: loose strands go in at the left, and one cable comes out at the right. */
+/**
+ * What the machine does: loose strands go in at the left, and one cable comes out at the right. How tight it is, from 0 to 1,
+ * is for the way there and back, on which a strand that is not in the cable yet would only tremble.
+ */
 export const winding =
-  ({ width, height, thick, spin }: Room, machine: End): Shape =>
+  ({ width, height, thick, spin }: Room, machine: End, tight: number): Shape =>
   (strand, along, into) => {
     const x = mix(-0.12 * width, 1.12 * width, along)
-    const apart = smooth((machine.x - thick * 2 - x) / (width * 0.5))
+    const apart = smoother((machine.x - thick * 2 - x) / (width * 0.56))
     const { aside, up } = aroundCable(strand, x / (thick * 5.2) - spin, thick)
+    const wound = tight * (1 - apart) ** 6
     into.x = x
-    into.y = machine.y + mix(aside, (strand - 3) * height * 0.15 + sin(x / 170 + strand * 2) * 14, apart)
-    into.z = up * (1 - apart)
+    into.y = machine.y + aside * wound + (strand - 3) * height * 0.13 * apart
+    into.z = up * wound
   }
 
 /** From the names of a list to the window of the app, or straight down to it on a phone. */
@@ -121,7 +131,8 @@ export const connected = (room: Room, ring: Ring, app: End): Shape => {
       return
     }
     into.x = mix(app.x, ring.x, along)
-    into.y = mix(app.y, ring.y, smooth(along * 1.1)) + sin(along * PI * 2 + room.seconds) * 7 * (1 - along) * along * 4
+    into.y =
+      mix(app.y, ring.y, smooth(along * 1.1)) + sin(along * PI * 2 + room.seconds * 0.6) * 4 * (1 - along) * along * 4
     into.z = -room.thick * 3 * smooth(along * 3 - 2)
   }
 }

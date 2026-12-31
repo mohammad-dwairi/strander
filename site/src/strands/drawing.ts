@@ -3,7 +3,7 @@ import { FRAGMENT, POINTS, SIDES, STRANDS, VERTEX } from './shaders'
 export interface Drawing {
   /** The points of all strands, four numbers for each: its place, and the length of the strand up to it. */
   readonly points: Float32Array
-  /** For each strand how thick it is, how bright, and how much of it is there. */
+  /** For each strand how thick it is, how bright, how much of it is there, and where its glint is. */
   readonly looks: Float32Array
   readonly draw: (width: number, height: number) => void
   readonly clear: () => void

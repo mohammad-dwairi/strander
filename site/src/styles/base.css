@@ -8,13 +8,14 @@
   --stage-light: #363d52;
   --stage-top: #323848;
 
-  --strand-0: #8f9bff;
-  --strand-1: var(--strand-kind-document);
-  --strand-2: var(--strand-kind-canvas);
-  --strand-3: var(--strand-kind-tracker);
-  --strand-4: var(--strand-kind-code);
-  --strand-5: var(--strand-kind-scratch);
-  --strand-6: var(--strand-kind-page);
+  /* The metals of the icon: its silver, its indigo and its mint, and what is between them. */
+  --strand-0: #abb5ff;
+  --strand-1: #dfe4ff;
+  --strand-2: #838cff;
+  --strand-3: #8cebd1;
+  --strand-4: #58c9ba;
+  --strand-5: #6fb4d6;
+  --strand-6: #a3acd0;
 
   --font-display: 'Bricolage Grotesque', Inter, -apple-system, sans-serif;
   --font-text: Inter, -apple-system, sans-serif;

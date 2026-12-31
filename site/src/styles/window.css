@@ -26,20 +26,9 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 260ms var(--ease);
 }
 
-.views img:first-child,
-.views [data-is='here'] {
-  opacity: 1;
-}
-
-/* The one before stays whole below the next, so that nothing shines through. */
-.views [data-is='here'] {
-  z-index: 1;
-}
-
-.views [data-is='away']:first-child {
+.views img:first-child {
   opacity: 1;
 }
 
@@ -77,7 +66,7 @@
   cursor: pointer;
   font-size: clamp(17px, 1.45vw, 22px);
   font-weight: 500;
-  transition: color 200ms var(--ease);
+  transition: color 420ms var(--ease);
 }
 
 .kinds button:hover {
@@ -90,13 +79,41 @@
 
 .kinds p {
   max-width: 27ch;
-  padding-bottom: 8px;
   font-size: 15px;
   line-height: 1.45;
 }
 
-.moves .kinds button:not([aria-current='true']) + p {
-  display: none;
+.kinds p::after {
+  display: block;
+  height: 8px;
+  content: '';
+}
+
+/* The words of a kind open below its name, and the names after it make room softly. */
+.moves .kinds li {
+  display: grid;
+  grid-template-rows: auto 0fr;
+  justify-items: start;
+  transition: grid-template-rows 480ms var(--ease);
+}
+
+.moves .kinds li:has([aria-current='true']) {
+  grid-template-rows: auto 1fr;
+}
+
+.moves .kinds p {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 380ms var(--ease),
+    visibility 380ms;
+}
+
+.moves .kinds [aria-current='true'] + p {
+  opacity: 1;
+  visibility: visible;
 }
 
 @media (max-width: 859px) and (orientation: portrait) {
@@ -138,5 +155,11 @@
 
   .kinds button {
     font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moves .kinds :is(li, p, button) {
+    transition: none;
   }
 }
