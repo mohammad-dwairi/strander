@@ -238,7 +238,7 @@ fn under_way(
 ) -> Result<Vec<NamedTicket>, RecordError> {
     let tickets = transaction
         .prepare_cached(&format!(
-            "SELECT {NAMED} {WORK} AND meaning = ?4 AND sprint_id = ?5 ORDER BY tickets.number LIMIT ?6"
+            "SELECT {NAMED} {WORK} AND meaning = ?4 AND sprint_id = ?5 ORDER BY tickets.place, tickets.number LIMIT ?6"
         ))?
         .query_map(
             params![

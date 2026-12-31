@@ -148,6 +148,22 @@ async fn should_have_what_is_late_and_the_sprints_that_run() {
         .map(|ticket| ticket.name.as_str())
         .collect();
     assert_eq!(names, ["PAY-2"]);
+
+    let first = Some(TicketSpot {
+        before_id: Some(id(2)),
+    });
+    let into = json!([
+        {"name": "sprint", "value": sprint.id},
+        {"name": "column", "value": tracker.columns[doing.unwrap()].id}
+    ]);
+    let into = from_value(into).unwrap();
+    (records.arrange_ticket(AT(), id(3), into, first).await).unwrap();
+
+    let sprints = pulse(&records).await.sprints;
+    let names: Vec<_> = (sprints[0].under_way.iter())
+        .map(|ticket| ticket.name.as_str())
+        .collect();
+    assert_eq!(names, ["PAY-3", "PAY-2"], "in the order of the board");
 }
 
 #[tokio::test]
