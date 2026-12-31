@@ -274,7 +274,8 @@ async fn should_refuse_a_move_that_cannot_be_and_change_nothing() {
     assert_eq!(refused(12, crossed).await, RecordError::ProjectNotFound);
     let crossed = into(id(ACME), Some(PROJECT), Some(2));
     assert_eq!(refused(12, crossed).await, RecordError::FolderNotFound);
-    for item in 100..100 + MOST_ITEMS {
+    // The tour is one of them.
+    for item in 101..100 + MOST_ITEMS {
         make(id(ACME), project, item, "document").await;
     }
     let full = into(id(ACME), Some(PROJECT), None);

@@ -153,11 +153,11 @@ first. A walkthrough is for a few lines within a document, and a tour when the c
 3. A step has one idea, 3 to 25 lines that show it, and a short paragraph or two. When it takes more, make it two steps.
    Say why the code is as it is, and what would go wrong otherwise. Five to twelve steps are read to the end.
 4. Its title says what there is to understand, "The card is charged once", and never the name of a function alone.
-5. `file` begins with the name of the folder of the codebase, as in a link to a file: shop/src/price.ts. Count the lines in the file as it is,
+5. The file of a step begins with the name of the folder of the codebase, as in a link to a file: shop/src/price.ts. Count the lines in the file as it is,
    and give the `commit` of git rev-parse HEAD. When a file has changes that are not committed, say so to the person: without a commit
    Strander cannot follow its lines.
-6. A text can lead to other lines and files with links as above. One to other lines of the same file moves the marks there, for a long step
-   that explains its lines part by part. One to another file lets the reader look around and come back to the step.
+6. A text can lead to other lines and files with links as above. A press on one shows those lines beside the text, while the tour
+   waits at its step.
 7. To bring one up to date, read it with `read_item` and ask git diff for each step's file since its `commit`. Correct what is not
    true any more with `change_steps`, and give the lines as they are in the new `commit` for each step that you looked at. Leave the others alone.
 
