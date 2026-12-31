@@ -7,6 +7,7 @@ import { nameOf, useCodeText } from '@records/codebase'
 import { errorWords } from '@records/words'
 import styles from '../live.module.css'
 import { LiveLines } from './live-lines'
+import { MoreLines } from './more-lines'
 
 /** How many lines of a file are shown. All of them are in its tab. */
 const LINES = 14
@@ -38,11 +39,7 @@ export const Start: FC<StartProps> = ({ codebases: [codebase, ...others], path, 
       <div className={styles.code}>
         <CodePreview name={nameOf(path)} text={lines.slice(0, LINES).join('\n')} />
       </div>
-      {more > 0 && (
-        <p className={styles.rest}>
-          {more.toLocaleString('en')} more {more === 1 ? 'line' : 'lines'}
-        </p>
-      )}
+      {more > 0 && <MoreLines count={more} />}
     </>
   )
 }
