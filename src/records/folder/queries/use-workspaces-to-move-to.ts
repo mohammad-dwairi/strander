@@ -30,16 +30,18 @@ export const useWorkspacesToMoveTo = (): {
     }))
   ])
   const folders = useQueries({ queries: places.map(foldersOf) })
-  const inPlace = (workspaceId: string, projectId: string | null) =>
-    folders[places.findIndex((place) => place.workspaceId === workspaceId && place.projectId === projectId)].data ?? []
+  /** The folders of each project, and of each workspace itself, by its id. */
+  const foldersIn = new Map(
+    places.map(({ workspaceId, projectId }, at) => [projectId ?? workspaceId, folders[at].data ?? []])
+  )
   const reads = [workspaces, ...projects, ...folders]
   return {
     places: all.map((workspace, at) => ({
       workspace,
-      folders: inPlace(workspace.id, null),
+      folders: foldersIn.get(workspace.id)!,
       projects: (projects[at].data ?? []).map((project) => ({
         project,
-        folders: inPlace(workspace.id, project.id)
+        folders: foldersIn.get(project.id)!
       }))
     })),
     isReading: reads.some(({ isPending }) => isPending),
