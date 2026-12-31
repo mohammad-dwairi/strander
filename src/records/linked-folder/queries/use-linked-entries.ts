@@ -28,8 +28,7 @@ export const useLinkedEntries = (
         // One that is closed is looked at too, so that it is known when its folder is gone.
         queryKey: ['code-folders', id, folders],
         queryFn: () => call('list_code_folders', { codebase: { workspaceId, projectId, id }, folders }),
-        refetchInterval: AGAIN,
-        gcTime: 0
+        refetchInterval: AGAIN
       }
     })
   })
