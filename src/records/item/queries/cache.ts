@@ -5,19 +5,16 @@ import type { ItemDetails } from '@ipc/types/item-details'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { OnePlace } from '@ipc/types/one-place'
+import { changeRead } from '@records/saving'
 
 export const itemsKey = ({ workspaceId, projectId }: OnePlace) => ['items', workspaceId, projectId]
 
 export const itemKey = ({ workspaceId, projectId, id }: ItemOfPlace) => ['item', workspaceId, projectId, id]
 
-/** Writes an item that the core answered with into what is read already. A read under way can be older than it. */
+/** Writes an item that the core answered with into what is read already. */
 export const write = async (cache: QueryClient, workspaceId: string, item: Item) => {
   const place = { workspaceId, projectId: item.projectId, id: item.id }
-  const queryKey = itemsKey(place)
-  await cache.cancelQueries({ queryKey })
-  await cache.cancelQueries({ queryKey: itemKey(place) })
-  cache.setQueryData(itemKey(place), item)
-  cache.setQueryData<ItemSummary[]>(queryKey, (items) => {
+  const inList = (items?: ItemSummary[]) => {
     const before = items?.find(({ id }) => id === item.id)
     const summary: ItemSummary = {
       id: item.id,
@@ -31,7 +28,8 @@ export const write = async (cache: QueryClient, workspaceId: string, item: Item)
       updatedAt: item.updatedAt
     }
     return before ? items!.map((other) => (other === before ? summary : other)) : items && [...items, summary]
-  })
+  }
+  await Promise.all([changeRead(cache, itemKey(place), () => item), changeRead(cache, itemsKey(place), inList)])
 }
 
 /** Reads again what a deletion touched, whether it was made or refused. */

@@ -8,7 +8,7 @@ import type { TicketSpot } from '@ipc/types/ticket-spot'
 import type { TicketStart } from '@ipc/types/ticket-start'
 import type { Tracker } from '@ipc/types/tracker'
 import type { TrackerAt } from '@ipc/types/tracker-at'
-import { noteSaved } from '@records/saving'
+import { changeAndReadAgain, changeRead, noteSaved } from '@records/saving'
 import { withTicket } from '../work'
 
 export const listKey = (workspaceId: string, projectId: string) => ['trackers', workspaceId, projectId]
@@ -37,16 +37,17 @@ export const readAll = (cache: QueryClient, at: TrackerAt) =>
     cache.invalidateQueries({ queryKey: ticketsKey(at) })
   ])
 
-/** Writes a ticket that the core answered with into what is read already. A read under way can be older than it. */
+/** Writes a ticket that the core answered with into what is read already. */
 export const write = async (cache: QueryClient, at: TrackerAt, ticket: Ticket) => {
   const { summary } = ticket
-  await cache.cancelQueries({ queryKey: boardKey(at) })
-  await cache.cancelQueries({ queryKey: ticketKey(at, summary.id) })
-  cache.setQueryData(ticketKey(at, summary.id), ticket)
-  cache.setQueryData<Board>(
-    boardKey(at),
-    (board) => board && { ...board, tickets: [...withTicket(board.tickets, summary)] }
-  )
+  await Promise.all([
+    changeRead(cache, ticketKey(at, summary.id), () => ticket),
+    changeRead<Board>(
+      cache,
+      boardKey(at),
+      (board) => board && { ...board, tickets: [...withTicket(board.tickets, summary)] }
+    )
+  ])
   readAround(cache, at)
 }
 
@@ -106,11 +107,8 @@ export interface AttachmentTask {
 
 /** Writes a tracker that the core answered with, and reads its board again, which can have another sprint. */
 export const writeTracker = async (cache: QueryClient, at: TrackerAt, tracker: Tracker) => {
-  const queryKey = boardKey(at)
-  await cache.cancelQueries({ queryKey })
-  cache.setQueryData<Board>(queryKey, (board) => board && { ...board, tracker })
   readAround(cache, at)
-  await cache.invalidateQueries({ queryKey })
+  await changeAndReadAgain<Board>(cache, boardKey(at), (board) => board && { ...board, tracker })
 }
 
 /** What a person does to a sprint. */
