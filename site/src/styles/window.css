@@ -1,0 +1,142 @@
+/* The app, at the right of the names of what is in it. */
+.window {
+  --wide: min(64vw, calc((100vh - 150px) * 1.57));
+
+  position: relative;
+  aspect-ratio: 1984 / 1264;
+  width: var(--wide);
+}
+
+.moves .window {
+  position: absolute;
+  top: calc(50% + 24px - var(--wide) / 1.57 / 2);
+  right: max(24px, calc((68vw - var(--wide)) / 2));
+}
+
+.views {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-frame);
+}
+
+.views img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms var(--ease);
+}
+
+.views img:first-child,
+.views [data-is='here'] {
+  opacity: 1;
+}
+
+/* The one before stays whole below the next, so that nothing shines through. */
+.views [data-is='here'] {
+  z-index: 1;
+}
+
+.views [data-is='away']:first-child {
+  opacity: 1;
+}
+
+.window .tile {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(150px, 27vh, 280px);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.moves .inside {
+  top: 50%;
+  right: auto;
+  width: calc(32vw - 24px);
+  padding-right: 0;
+  transform: translateY(-50%);
+}
+
+.inside h2 {
+  font-size: clamp(28px, min(3vw, 6vh), 48px);
+}
+
+.kinds {
+  margin-top: 28px;
+}
+
+.kinds button {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: clamp(17px, 1.45vw, 22px);
+  font-weight: 500;
+  transition: color 200ms var(--ease);
+}
+
+.kinds button:hover {
+  color: var(--text-strong);
+}
+
+.kinds [aria-current='true'] {
+  color: var(--colour);
+}
+
+.kinds p {
+  max-width: 27ch;
+  padding-bottom: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.moves .kinds button:not([aria-current='true']) + p {
+  display: none;
+}
+
+@media (max-width: 859px) and (orientation: portrait) {
+  .window {
+    --wide: calc(100vw - 32px);
+
+    aspect-ratio: auto;
+    height: 56vh;
+  }
+
+  .moves .window {
+    top: auto;
+    right: 16px;
+    bottom: 5vh;
+  }
+
+  /* A part of the window, in a size that can be read. */
+  .views img {
+    object-position: 34% 0;
+  }
+
+  .moves .inside {
+    top: 88px;
+    width: calc(60vw + 20px);
+    transform: none;
+  }
+
+  .moves .inside h2 {
+    font-size: 30px;
+  }
+
+  .kinds {
+    margin-top: 16px;
+  }
+
+  .moves .kinds li:not(:has([aria-current='true'])) {
+    display: none;
+  }
+
+  .kinds button {
+    font-size: 20px;
+  }
+}

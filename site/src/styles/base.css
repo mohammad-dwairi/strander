@@ -1,0 +1,180 @@
+/*
+ * The colours are those of the app, from its `tokens.css`. What the light theme has there stands for a whole page, and here
+ * a sheet is light on a dark one, so the few that it needs are written once more below.
+ */
+:root {
+  /* What the strands lie on: the metal of the icon. */
+  --stage: #1a1d25;
+  --stage-light: #363d52;
+  --stage-top: #323848;
+
+  --strand-0: #8f9bff;
+  --strand-1: var(--strand-kind-document);
+  --strand-2: var(--strand-kind-canvas);
+  --strand-3: var(--strand-kind-tracker);
+  --strand-4: var(--strand-kind-code);
+  --strand-5: var(--strand-kind-scratch);
+  --strand-6: var(--strand-kind-page);
+
+  --font-display: 'Bricolage Grotesque', Inter, -apple-system, sans-serif;
+  --font-text: Inter, -apple-system, sans-serif;
+  --side: clamp(20px, 5vw, 88px);
+  color-scheme: dark;
+}
+
+.sheet {
+  --bg-panel: #fdfdff;
+  --bg-raised: #eef0f7;
+  --bg-row-selected: #dfe2fb;
+  --text-strong: #171b26;
+  --text-default: #333949;
+  --text-muted: #586078;
+  --line-soft: #e1e5ef;
+  --line-control: #c0c7d9;
+  --accent: #474cc0;
+  --waiting: #97500f;
+  --done: #12716a;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--stage);
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(120vw 90vh at 50% -10vh, var(--stage-light), transparent 75%) fixed var(--stage);
+  color: var(--text-default);
+  font: 18px/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(38px, min(6.7vw, 12.4vh), 116px);
+  line-height: 0.96;
+}
+
+h2 {
+  font-size: clamp(32px, min(4.9vw, 9vh), 80px);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.quiet {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* A button of Strander, in the size of a page. */
+.button {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: var(--action);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);
+  color: var(--on-colour);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background 150ms var(--ease);
+}
+
+.button:hover {
+  background: var(--action-hover);
+}
+
+.button:active {
+  background: color-mix(in srgb, var(--action) 86%, var(--shade));
+}
+
+.button.large {
+  padding: 15px 28px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+.link {
+  color: var(--text-strong);
+  font-weight: 500;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--action);
+  color: var(--on-colour);
+  translate: 0 -80px;
+}
+
+.skip:focus {
+  translate: none;
+}

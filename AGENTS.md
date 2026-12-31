@@ -22,6 +22,7 @@ pnpm format         # format everything
 pnpm board          # after a change in src/records/canvas: writes crates/board/src/engine/board.js
 pnpm types          # after a change of a Rust type that the page gets: writes src/ipc/types
 pnpm tauri dev      # the app, with hot reload
+pnpm site           # the website of site/, with hot reload
 pnpm tauri build    # the release app
 ```
 
@@ -46,6 +47,7 @@ crates/structure/ what the tests of the structure read the folders with
 src-tauri/        the app crate: the window and the commands, and as little else as can be
 src/              the page, in layers: styles, ipc, components, records, features, app
 e2e/              the tests that drive the built app, each file alone and in any order
+site/             the website. It takes the colours and the icon of the app, and nothing of it goes into the app
 ```
 
 - The `mod.rs` of each Rust folder says at its top what the folder is for. Read that first.

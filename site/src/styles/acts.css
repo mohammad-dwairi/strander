@@ -1,0 +1,392 @@
+/* The strands lie behind everything but the ground. */
+.strands {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.act {
+  position: relative;
+  z-index: 1;
+}
+
+.hold {
+  position: relative;
+  min-height: 100vh;
+  overflow: clip;
+}
+
+.beat {
+  padding-inline: var(--side);
+}
+
+.beat h2 + p,
+.beat h1 + p {
+  margin-top: 24px;
+}
+
+.anchor {
+  position: absolute;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 36px;
+}
+
+/* With its code the page stands still while an act goes on. Without it one part stands below the other. */
+.moves .hold {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.moves .beat {
+  position: absolute;
+  inset-inline: 0;
+}
+
+/* How long an act is belongs to the moments in `acts/`. The sheet after it slides over its last height. */
+.moves .wind {
+  height: 1110vh;
+}
+
+.moves .switch {
+  height: 480vh;
+  margin-top: -100vh;
+}
+
+.moves .last {
+  height: 240vh;
+  margin-top: -100vh;
+}
+
+.moves #inside {
+  top: 425vh;
+}
+
+.moves #download {
+  top: 110vh;
+}
+
+.moves .hero {
+  top: 52%;
+  max-width: calc(var(--side) + 62vw);
+  transform: translateY(-50%);
+}
+
+.hero p {
+  max-width: 34ch;
+  font-size: clamp(18px, 1.5vw, 22px);
+}
+
+.moves .scattered {
+  bottom: 9vh;
+}
+
+.scattered h2 {
+  max-width: 15ch;
+}
+
+.notes {
+  display: none;
+}
+
+.moves .notes {
+  display: block;
+}
+
+/* A label at the end of a strand. */
+.notes li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 210px;
+  padding: 12px 16px 13px;
+  border-top: 4px solid var(--colour);
+  border-radius: 3px 3px 9px 9px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-page);
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.notes b {
+  display: block;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.machine {
+  text-align: center;
+}
+
+.moves .machine {
+  top: 15vh;
+}
+
+.machine h2 {
+  max-width: 17ch;
+  margin-inline: auto;
+}
+
+/* Which AI: the names at the left, and what stays at the right. */
+.moves .apps {
+  top: 50%;
+  max-width: calc(var(--side) + 48vw);
+  transform: translateY(-50%);
+}
+
+.apps ul {
+  margin: 36px 0 32px;
+}
+
+.apps button {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 500;
+  transition: color 200ms var(--ease);
+}
+
+.apps button:hover,
+.apps button[aria-current='true'] {
+  color: var(--text-strong);
+}
+
+.apps h2 span {
+  display: block;
+}
+
+.apps p {
+  max-width: 44ch;
+}
+
+.switch .tile,
+.last .tile {
+  width: min(20vw, 30vh);
+}
+
+.moves .switch .tile {
+  position: absolute;
+  top: 52%;
+  right: 15vw;
+  transform: translateY(-50%);
+}
+
+.last .hold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.last .tile {
+  width: min(40vw, 21vh);
+  margin-top: 17vh;
+}
+
+.moves .last .beat {
+  position: static;
+  margin-top: calc(8vh + 90px);
+}
+
+.end .button {
+  margin-top: 28px;
+}
+
+.end p {
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+@media (max-width: 859px) and (orientation: portrait) {
+  .moves .hero {
+    top: 13vh;
+    max-width: none;
+    transform: none;
+  }
+
+  .moves .machine {
+    top: 14vh;
+  }
+
+  .notes li {
+    max-width: 160px;
+    padding: 9px 12px 10px;
+    font-size: 13px;
+  }
+
+  .notes b {
+    font-size: 15px;
+  }
+
+  .moves .apps {
+    top: 12vh;
+    max-width: none;
+    transform: none;
+  }
+
+  .apps ul {
+    margin: 22px 0 18px;
+  }
+
+  .moves .apps p {
+    max-width: 72vw;
+    font-size: 16px;
+  }
+
+  .switch .tile {
+    width: min(30vw, 17vh);
+  }
+
+  .moves .switch .tile {
+    top: auto;
+    right: 24vw;
+    bottom: 7vh;
+    transform: none;
+  }
+}
+
+@media (max-width: 859px) and (orientation: portrait) {
+  h1 {
+    font-size: clamp(38px, 5.7vh, 72px);
+  }
+
+  .beat h1 + p {
+    margin-top: 18px;
+    font-size: clamp(16px, 2.2vh, 24px);
+  }
+
+  .buttons {
+    margin-top: 26px;
+  }
+}
+
+/* A small phone. */
+@media (max-width: 859px) and (max-height: 720px) and (orientation: portrait) {
+  .button.large {
+    padding: 11px 22px;
+    font-size: 16px;
+  }
+
+  .moves .window {
+    height: 50vh;
+  }
+
+  .moves .apps h2 {
+    font-size: 27px;
+  }
+
+  .apps button {
+    padding: 3px 0;
+    font-size: 17px;
+  }
+
+  .moves .apps p {
+    font-size: 14px;
+  }
+
+  .moves .switch .tile {
+    width: 13vh;
+  }
+}
+
+/* Without the code of the page. */
+html:not(.moves) .wind .hold {
+  padding-top: 130px;
+}
+
+html:not(.moves) .act .beat {
+  padding-block: 32px;
+}
+
+html:not(.moves) .act:not(.last) .tile {
+  display: none;
+}
+
+/* A phone on its side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  h1 {
+    font-size: 34px;
+  }
+
+  .moves .hero {
+    top: 57%;
+  }
+
+  .beat h1 + p {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .buttons {
+    margin-top: 16px;
+  }
+
+  .button.large {
+    padding: 9px 20px;
+    font-size: 16px;
+  }
+
+  .moves .machine {
+    top: 19vh;
+  }
+
+  .moves .machine h2 {
+    max-width: none;
+    font-size: 28px;
+  }
+
+  .moves :is(.machine, .apps, .kinds) p {
+    display: none;
+  }
+
+  .moves :is(.apps, .inside) {
+    top: 57%;
+  }
+
+  .moves .inside h2 {
+    font-size: 22px;
+  }
+
+  .moves .kinds {
+    margin-top: 8px;
+  }
+
+  .moves :is(.kinds, .apps) button {
+    padding: 1px 0;
+    font-size: 16px;
+  }
+
+  .moves .apps ul {
+    margin: 14px 0;
+  }
+
+  .moves .last .beat {
+    margin-top: 52px;
+  }
+
+  .moves .last .tile {
+    width: 17vh;
+    margin-top: 25vh;
+  }
+
+  .end .button {
+    margin-top: 12px;
+  }
+}

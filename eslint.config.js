@@ -42,7 +42,14 @@ const layer = (
 })
 
 export default defineConfig(
-  globalIgnores(['dist/', 'target/', 'src-tauri/gen/', 'src/ipc/types/', 'crates/board/src/engine/board.js']),
+  globalIgnores([
+    'dist/',
+    'site/dist/',
+    'target/',
+    'src-tauri/gen/',
+    'src/ipc/types/',
+    'crates/board/src/engine/board.js'
+  ]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f232d" />
+    <title>Strander: one home for your work, whichever AI you use</title>
+    <meta
+      name="description"
+      content="A Mac app where documents, diagrams, trackers and code stand side by side. Your AI agents work in it too, and you can undo what they change."
+    />
+    <meta property="og:title" content="Strander" />
+    <meta property="og:description" content="One home for your work, whichever AI you use." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mohammad-dwairi.github.io/strander/" />
+    <meta property="og:image" content="https://mohammad-dwairi.github.io/strander/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="../src-tauri/icons/icon.svg" />
+    <script>
+      document.documentElement.classList.add('moves')
+    </script>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+
+  <body>
+    <a class="skip" href="#inside">Skip to what is inside</a>
+    <canvas class="strands" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="name" href="#top"><img src="../src-tauri/icons/icon.svg" alt="" width="34" height="34" />Strander</a>
+      <nav aria-label="Main">
+        <a href="#inside">What’s inside</a>
+        <a href="#agents">Your agents</a>
+        <a href="#yours">Your data</a>
+      </nav>
+      <a class="button" href="#download">Download</a>
+    </header>
+
+    <main>
+      <section class="act wind" id="top" aria-label="Strander">
+        <span class="anchor" id="inside"></span>
+        <div class="hold">
+          <div class="beat hero">
+            <h1>One home for your work, whichever AI you use.</h1>
+            <p>A Mac app for your documents, diagrams, trackers and code. Your agents work in it with you.</p>
+            <div class="buttons">
+              <a class="button large" href="https://github.com/mohammad-dwairi/strander/releases/latest"
+                >Download for Mac</a
+              >
+              <a class="link" href="https://github.com/mohammad-dwairi/strander">See it on GitHub</a>
+            </div>
+          </div>
+
+          <div class="beat scattered">
+            <h2>AI made work faster, and scattered it.</h2>
+          </div>
+          <ul class="notes" aria-label="Where your work ends up">
+            <li style="--colour: var(--strand-1)"><b>The plan</b> in one chat</li>
+            <li style="--colour: var(--strand-0)"><b>The decision</b> in another</li>
+            <li style="--colour: var(--strand-2)"><b>The diagram</b> in a tool you never open again</li>
+            <li style="--colour: var(--strand-3)"><b>The ticket</b> in a browser tab</li>
+            <li style="--colour: var(--strand-5)"><b>The reason why</b> nowhere</li>
+          </ul>
+
+          <div class="beat machine">
+            <h2>A strander winds many strands into one.</h2>
+            <p>That is a real machine. This one does it for your work.</p>
+          </div>
+
+          <div class="window">
+            <div class="views">
+              <img
+                src="./images/doc-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A document in Strander, with a tracker in its text"
+              />
+              <img
+                src="./images/canvas-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A canvas in Strander, with a flow and a sheet of paper"
+              />
+              <img
+                src="./images/board-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A board in Strander, with tickets in four columns"
+              />
+              <img
+                src="./images/page-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A page in Strander, with a chart that an app wrote"
+              />
+              <img
+                src="./images/code-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A file of code in Strander, beside the folders of its codebase"
+              />
+              <img src="./images/git-dark.webp" width="1984" height="1264" alt="Changes and commits in Strander" />
+              <img
+                src="./images/term-dark.webp"
+                width="1984"
+                height="1264"
+                alt="A terminal in Strander, below a document"
+              />
+            </div>
+            <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="220" height="220" />
+          </div>
+
+          <div class="beat inside">
+            <h2>Now it is side by side.</h2>
+            <ol class="kinds">
+              <li style="--colour: var(--strand-1)">
+                <button type="button">Documents</button>
+                <p>Plans and decisions, with the board or the diagram right in the text.</p>
+              </li>
+              <li style="--colour: var(--strand-2)">
+                <button type="button">Canvases</button>
+                <p>Flows, diagrams and sheets of paper on one large board.</p>
+              </li>
+              <li style="--colour: var(--strand-3)">
+                <button type="button">Trackers</button>
+                <p>Tickets, epics and sprints, for you and your agents.</p>
+              </li>
+              <li style="--colour: var(--strand-6)">
+                <button type="button">Pages</button>
+                <p>Small pages that your agents write. Their code can’t reach the internet or your files.</p>
+              </li>
+              <li style="--colour: var(--strand-4)">
+                <button type="button">Code</button>
+                <p>Read and change your codebase beside the plan for it.</p>
+              </li>
+              <li style="--colour: var(--strand-0)">
+                <button type="button">Git</button>
+                <p>See what changed, commit it, and review pull requests.</p>
+              </li>
+              <li style="--colour: var(--strand-5)">
+                <button type="button">Terminal</button>
+                <p>Your own shell, right below what you work on.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="sheet agents" id="agents">
+        <div class="words">
+          <h2>Your agents work here too.</h2>
+          <p>
+            They read the plan, take a ticket and write down what was decided. When they need you, they ask. You see
+            what they change, and can undo it.
+          </p>
+          <p class="quiet">
+            AI access is off until you turn it on, and each app asks you once before it can do anything.
+          </p>
+        </div>
+        <div class="try" data-state="asks">
+          <div class="card">
+            <p class="who"><span class="dot"></span><b>Claude Code</b> <span class="state">Waits for you</span></p>
+            <p class="question">Should a failed card keep the basket?</p>
+            <div class="answers">
+              <button
+                type="button"
+                data-answer="A basket is kept for a day after a card fails, so nobody has to fill it again."
+              >
+                Keep it for a day
+              </button>
+              <button
+                type="button"
+                data-answer="A basket is emptied when a card fails. The shop writes to the person instead."
+              >
+                Empty it
+              </button>
+            </div>
+            <p class="done" role="status"></p>
+          </div>
+          <article class="paper">
+            <h3>How checkout gets faster</h3>
+            <p>Take the slowest three calls out of the way of paying, and measure after each one.</p>
+            <h4>What we decided</h4>
+            <p>The price is asked for once and kept with the basket.</p>
+            <div class="written">
+              <div>
+                <p class="text"></p>
+                <p class="by">
+                  Claude Code, just now
+                  <button type="button" class="undo">Undo</button>
+                </p>
+              </div>
+            </div>
+          </article>
+          <p class="quiet">Try it. This is an example, and no AI runs on this page.</p>
+        </div>
+      </section>
+
+      <section class="act switch" aria-label="Which AI you can use">
+        <div class="hold">
+          <div class="beat apps">
+            <h2>Switch your AI. <span>Keep what you know.</span></h2>
+            <ul>
+              <li><button type="button">Claude Code</button></li>
+              <li><button type="button">Codex</button></li>
+              <li><button type="button">Claude Desktop</button></li>
+              <li><button type="button">Any app that speaks MCP</button></li>
+            </ul>
+            <p>
+              Strander is not another AI app, and has no chat of its own. Use the agents you like. What you know stays
+              here.
+            </p>
+          </div>
+          <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="200" height="200" />
+        </div>
+      </section>
+
+      <section class="sheet looks">
+        <div class="words">
+          <h2>Everything looks like it belongs together.</h2>
+          <p>A document, a board and a diagram share one look, in dark and in light, whoever wrote them.</p>
+        </div>
+        <div class="compare">
+          <img
+            src="./images/doc-dark.webp"
+            width="1984"
+            height="1264"
+            alt="Strander with its dark theme"
+            loading="lazy"
+          />
+          <img
+            class="light"
+            src="./images/doc-light.webp"
+            width="1984"
+            height="1264"
+            alt="The same document with the light theme"
+            loading="lazy"
+          />
+          <input type="range" min="0" max="100" value="50" aria-label="How much is shown in the light theme" />
+          <span class="edge" aria-hidden="true"></span>
+        </div>
+        <div class="yours" id="yours">
+          <h2>Your work stays yours.</h2>
+          <dl>
+            <div>
+              <dt>It is in one folder on your Mac.</dt>
+              <dd>
+                You can copy it whenever you like.
+                <a href="https://github.com/mohammad-dwairi/strander/blob/main/docs/your-data.md">Read where it is</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Strander goes online for three things.</dt>
+              <dd>Git’s pull and push, the pull requests that you turned on, and new versions of Strander.</dd>
+            </div>
+            <div>
+              <dt>Home is closed to every AI app.</dt>
+              <dd>It is the space for what is only yours. You can open it to one app at a time.</dd>
+            </div>
+            <div>
+              <dt>Only you send something to GitHub.</dt>
+              <dd>Agents can draft comments for your review. They go out when you press the button.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="act last" aria-label="Download Strander">
+        <span class="anchor" id="download"></span>
+        <div class="hold">
+          <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="200" height="200" />
+          <div class="beat end">
+            <h2>Bring your work home.</h2>
+            <a class="button large" href="https://github.com/mohammad-dwairi/strander/releases/latest"
+              >Download for Mac</a
+            >
+            <p>For Macs with Apple silicon and macOS 14 or newer.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="sheet">
+      <div class="first">
+        <h2>The first time you open it</h2>
+        <ol>
+          <li>Open the file that you downloaded and drag Strander into Applications.</li>
+          <li>Open Strander once. macOS blocks it, because Apple has not checked the app.</li>
+          <li>In System Settings, under Privacy &amp; Security, press <b>Open Anyway</b>.</li>
+        </ol>
+        <p class="quiet">
+          Strander is young. Until version 1.0 an update can begin with an empty database. It then keeps the old one
+          beside it.
+        </p>
+      </div>
+      <nav aria-label="More">
+        <a class="name" href="#top"><img src="../src-tauri/icons/icon.svg" alt="" width="34" height="34" />Strander</a>
+        <a href="https://github.com/mohammad-dwairi/strander">GitHub</a>
+        <a href="https://github.com/mohammad-dwairi/strander/releases">All versions</a>
+        <a href="https://github.com/mohammad-dwairi/strander/issues">Report a problem</a>
+      </nav>
+    </footer>
+  </body>
+</html>
