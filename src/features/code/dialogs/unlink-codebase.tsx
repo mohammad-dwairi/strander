@@ -2,12 +2,12 @@ import type { FC } from 'react'
 
 import { Dialog } from '@components/controls'
 import type { Codebase } from '@ipc/types/codebase'
-import type { CodebasesOfProject } from '@ipc/types/codebases-of-project'
+import type { OneProject } from '@ipc/types/one-project'
 import { codebaseName, useUnlinkCodebase } from '@records/codebase'
 import { errorWords } from '@records/words'
 
 export interface UnlinkCodebaseProps {
-  readonly place: CodebasesOfProject
+  readonly place: OneProject
   readonly codebase: Codebase
   readonly onUnlinked: () => void
   readonly onClose: () => void

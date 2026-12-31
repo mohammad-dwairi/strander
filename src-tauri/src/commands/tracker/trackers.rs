@@ -9,19 +9,8 @@ use strander_core::records::{
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OneProject};
 use crate::commands::error::CommandError;
-
-/// The project whose trackers to list.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct TrackersOfProject {
-    #[ts(type = "string")]
-    workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
-}
 
 /// A tracker to read.
 #[derive(Debug, Deserialize, TS)]
@@ -125,7 +114,7 @@ pub struct SprintDeletion {
 #[tauri::command]
 pub async fn list_trackers(
     records: State<'_, Records>,
-    args: Checked<TrackersOfProject>,
+    args: Checked<OneProject>,
 ) -> Result<Vec<TrackerSummary>, CommandError> {
     let Checked(args) = args;
     Ok(records

@@ -6,22 +6,9 @@ use strander_core::records::{Item, ItemDetails, ItemSummary, RecentItem, Records
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OnePlace};
 use crate::commands::error::CommandError;
 use crate::system::dialogs::{Files, Wanted};
-
-/// The place whose items are read: a project, or the workspace itself when `projectId` is null. The field is never left
-/// out, here and below, so that a project that was forgotten is not taken for the workspace.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct ItemsOfPlace {
-    #[ts(type = "string")]
-    pub(super) workspace_id: Id,
-    #[serde(deserialize_with = "Option::deserialize")]
-    #[ts(type = "string | null")]
-    pub(super) project_id: Option<Id>,
-}
 
 /// How many of the items that were changed last are read, and of which project. It is null for all of the workspace.
 #[derive(Debug, Deserialize, TS)]
@@ -159,7 +146,7 @@ pub struct ItemLink {
 #[tauri::command]
 pub async fn list_items(
     records: State<'_, Records>,
-    args: Checked<ItemsOfPlace>,
+    args: Checked<OnePlace>,
 ) -> Result<Vec<ItemSummary>, CommandError> {
     let Checked(args) = args;
     Ok(records

@@ -2,7 +2,6 @@ import { invoke } from '@tauri-apps/api/core'
 
 import type { Activity } from './types/activity'
 import type { ActivityDuring } from './types/activity-during'
-import type { ActivityIn } from './types/activity-in'
 import type { AgentAccess } from './types/agent-access'
 import type { AgentApp } from './types/agent-app'
 import type { AgentDecision } from './types/agent-decision'
@@ -32,7 +31,6 @@ import type { CodeFolders } from './types/code-folders'
 import type { CodeSearch } from './types/code-search'
 import type { Codebase } from './types/codebase'
 import type { CodebaseOfProject } from './types/codebase-of-project'
-import type { CodebasesOfProject } from './types/codebases-of-project'
 import type { ColumnName } from './types/column-name'
 import type { CommandError } from './types/command-error'
 import type { CommentChange } from './types/comment-change'
@@ -70,7 +68,6 @@ import type { ItemLink } from './types/item-link'
 import type { ItemMove } from './types/item-move'
 import type { ItemOfPlace } from './types/item-of-place'
 import type { ItemSummary } from './types/item-summary'
-import type { ItemsOfPlace } from './types/items-of-place'
 import type { LastSaved } from './types/last-saved'
 import type { LinkedEntryTo } from './types/linked-entry-to'
 import type { LinkedFolder } from './types/linked-folder'
@@ -101,8 +98,11 @@ import type { NoticeChoices } from './types/notice-choices'
 import type { NotificationsState } from './types/notifications-state'
 import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
 import type { OneAttachment } from './types/one-attachment'
+import type { OnePlace } from './types/one-place'
+import type { OneProject } from './types/one-project'
 import type { OneTicket } from './types/one-ticket'
 import type { OneTracker } from './types/one-tracker'
+import type { OneWorkspace } from './types/one-workspace'
 import type { OpenNow } from './types/open-now'
 import type { OpenTerminal } from './types/open-terminal'
 import type { PageLine } from './types/page-line'
@@ -116,12 +116,9 @@ import type { PinChoice } from './types/pin-choice'
 import type { PinnedNote } from './types/pinned-note'
 import type { PinnedNoteChange } from './types/pinned-note-change'
 import type { PinnedNoteDeletion } from './types/pinned-note-deletion'
-import type { PinnedNotesOfPlace } from './types/pinned-notes-of-place'
-import type { PinsOfPlace } from './types/pins-of-place'
 import type { Project } from './types/project'
 import type { ProjectChange } from './types/project-change'
 import type { ProjectDeletion } from './types/project-deletion'
-import type { ProjectsOfWorkspace } from './types/projects-of-workspace'
 import type { Pull } from './types/pull'
 import type { PullRequest } from './types/pull-request'
 import type { PullRequestAccess } from './types/pull-request-access'
@@ -141,7 +138,6 @@ import type { RecordSearch } from './types/record-search'
 import type { Reminder } from './types/reminder'
 import type { ReminderChange } from './types/reminder-change'
 import type { ReminderDeletion } from './types/reminder-deletion'
-import type { RemindersOfWorkspace } from './types/reminders-of-workspace'
 import type { Review } from './types/review'
 import type { ReviewCommentChange } from './types/review-comment-change'
 import type { ReviewCommentDeletion } from './types/review-comment-deletion'
@@ -149,7 +145,6 @@ import type { ReviewSummary } from './types/review-summary'
 import type { ReviewToSend } from './types/review-to-send'
 import type { Rollback } from './types/rollback'
 import type { RunningProgram } from './types/running-program'
-import type { SavedInWorkspace } from './types/saved-in-workspace'
 import type { Sprint } from './types/sprint'
 import type { SprintChange } from './types/sprint-change'
 import type { SprintDeletion } from './types/sprint-deletion'
@@ -167,7 +162,6 @@ import type { Tracker } from './types/tracker'
 import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
-import type { TrackersOfProject } from './types/trackers-of-project'
 import type { UpdateState } from './types/update-state'
 import type { VersionToInstall } from './types/version-to-install'
 import type { WindowNews } from './types/window-news'
@@ -186,7 +180,7 @@ export interface Commands {
   add_review_comment: { args: NewReviewComment; result: Review }
   change_review_comment: { args: ReviewCommentChange; result: Review }
   delete_review_comment: { args: ReviewCommentDeletion; result: Review }
-  list_pins: { args: PinsOfPlace; result: Pin[] }
+  list_pins: { args: OnePlace; result: Pin[] }
   read_review: { args: PullRequestOfCodebase; result: Review }
   link_pull_request: { args: NewPullRequestLink; result: Ticket }
   list_pull_requests_by_number: {
@@ -262,7 +256,7 @@ export interface Commands {
   move_linked_entry: { args: LinkedEntryTo; result: string }
   copy_linked_entry: { args: LinkedEntryTo; result: string }
   link_items: { args: ItemLink; result: null }
-  list_pinned_notes: { args: PinnedNotesOfPlace; result: PinnedNote[] }
+  list_pinned_notes: { args: OnePlace; result: PinnedNote[] }
   /** The ones on this Mac that a file of a codebase can be opened in. */
   list_apps: { args: Record<string, never>; result: InstalledApp[] }
   list_branches: { args: CodebaseOfProject; result: Branch[] }
@@ -276,12 +270,12 @@ export interface Commands {
     result: PullRequestFiles
   }
   list_code_folders: { args: CodeFolders; result: CodeFolder[] }
-  list_codebases: { args: CodebasesOfProject; result: Codebase[] }
-  list_folders: { args: ItemsOfPlace; result: Folder[] }
-  list_items: { args: ItemsOfPlace; result: ItemSummary[] }
-  list_projects: { args: ProjectsOfWorkspace; result: Project[] }
+  list_codebases: { args: OneProject; result: Codebase[] }
+  list_folders: { args: OnePlace; result: Folder[] }
+  list_items: { args: OnePlace; result: ItemSummary[] }
+  list_projects: { args: OneWorkspace; result: Project[] }
   list_recent_items: { args: RecentItems; result: RecentItem[] }
-  list_reminders: { args: RemindersOfWorkspace; result: Reminder[] }
+  list_reminders: { args: OneWorkspace; result: Reminder[] }
   /** In the terminals of every window. */
   list_running_programs: { args: Record<string, never>; result: RunningProgram[] }
   list_workspaces: { args: Record<string, never>; result: Workspace[] }
@@ -331,7 +325,7 @@ export interface Commands {
   /** Nothing when the file still is as the page has it. */
   read_code_file: { args: CodeFileRead; result: CodeFile | null }
   read_item: { args: ItemOfPlace; result: Item }
-  read_last_saved: { args: SavedInWorkspace; result: LastSaved }
+  read_last_saved: { args: OneWorkspace; result: LastSaved }
   /** Bytes, which come as a list of numbers when Tauri has to take its slower way. */
   read_terminal: { args: OpenTerminal; result: ArrayBuffer | number[] }
   resize_terminal: { args: TerminalSize; result: null }
@@ -360,7 +354,7 @@ export interface Commands {
   finish_sprint: { args: SprintEnd; result: Sprint }
   link_ticket: { args: TicketLink; result: Ticket }
   list_linked_tickets: { args: TicketsOfItem; result: LinkedTicket[] }
-  list_trackers: { args: TrackersOfProject; result: TrackerSummary[] }
+  list_trackers: { args: OneProject; result: TrackerSummary[] }
   read_board: { args: OneTracker; result: Board }
   read_ticket: { args: OneTicket; result: Ticket }
   rename_column: { args: ColumnName; result: Tracker }
@@ -371,7 +365,7 @@ export interface Commands {
   allow_personal: { args: AgentInPersonal; result: AgentsState }
   forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
-  list_activity: { args: ActivityIn; result: Activity[] }
+  list_activity: { args: OnePlace; result: Activity[] }
   list_activity_during: { args: ActivityDuring; result: Activity[] }
   read_pulse: { args: PulseOf; result: Pulse }
   note_open: { args: OpenNow; result: null }

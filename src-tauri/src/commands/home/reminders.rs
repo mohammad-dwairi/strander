@@ -6,18 +6,9 @@ use strander_core::records::{Records, Reminder, ReminderDetails};
 use tauri::{AppHandle, Manager, Runtime, State};
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OneWorkspace};
 use crate::commands::error::CommandError;
 use crate::notifications::{self, Notifications};
-
-/// The workspace whose reminders are read.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct RemindersOfWorkspace {
-    #[ts(type = "string")]
-    workspace_id: Id,
-}
 
 /// A reminder to create. The page makes the id and keeps it for another try, so one intent makes one reminder.
 #[derive(Debug, Deserialize, TS)]
@@ -61,7 +52,7 @@ pub struct ReminderDeletion {
 #[tauri::command]
 pub async fn list_reminders(
     records: State<'_, Records>,
-    args: Checked<RemindersOfWorkspace>,
+    args: Checked<OneWorkspace>,
 ) -> Result<Vec<Reminder>, CommandError> {
     let Checked(args) = args;
     Ok(records.list_reminders(args.workspace_id).await?)

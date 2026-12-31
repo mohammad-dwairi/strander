@@ -6,19 +6,8 @@ use strander_core::records::{PinnedNote, PinnedNoteDetails, Records};
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OnePlace};
 use crate::commands::error::CommandError;
-
-/// The home page whose pinned notes are read: that of a project, or of the workspace itself without one.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct PinnedNotesOfPlace {
-    #[ts(type = "string")]
-    workspace_id: Id,
-    #[ts(type = "string | null")]
-    project_id: Option<Id>,
-}
 
 /// A pinned note to create. The page makes the id and keeps it for another try, so one intent makes one pinned note.
 #[derive(Debug, Deserialize, TS)]
@@ -67,7 +56,7 @@ pub struct PinnedNoteDeletion {
 #[tauri::command]
 pub async fn list_pinned_notes(
     records: State<'_, Records>,
-    args: Checked<PinnedNotesOfPlace>,
+    args: Checked<OnePlace>,
 ) -> Result<Vec<PinnedNote>, CommandError> {
     let Checked(args) = args;
     Ok(records

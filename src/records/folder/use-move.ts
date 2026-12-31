@@ -1,10 +1,10 @@
 import type { CommandError } from '@ipc/types/command-error'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import { useMoveRow, useSortFolder } from './queries'
 import type { Movable, Spot } from './tree'
 
 /** Moves an item or a folder of a place, or sorts a folder, and says why the last one stayed as it was. */
-export const useMove = (place: ItemsOfPlace) => {
+export const useMove = (place: OnePlace) => {
   const row = useMoveRow()
   const sorting = useSortFolder()
   const error: CommandError | null = row.error ?? sorting.error

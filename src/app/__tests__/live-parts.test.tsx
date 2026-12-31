@@ -14,7 +14,7 @@ import type { FoundRecord } from '@ipc/types/found-record'
 import type { GitState } from '@ipc/types/git-state'
 import type { ItemChange } from '@ipc/types/item-change'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import type { ItemsOfPlace } from '@ipc/types/items-of-place'
+import type { OnePlace } from '@ipc/types/one-place'
 import type { RecordOfWorkspace } from '@ipc/types/record-of-workspace'
 import type { RecordSearch } from '@ipc/types/record-search'
 
@@ -180,7 +180,7 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: null }
       case 'list_items':
-        if ((args as ItemsOfPlace).projectId === teach.id) {
+        if ((args as OnePlace).projectId === teach.id) {
           return [{ ...raft, kind: 'document', title: 'Raft', linked: [] }]
         }
         return [

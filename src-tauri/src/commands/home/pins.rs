@@ -6,19 +6,8 @@ use strander_core::records::{Pin, PinPage, Records};
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OnePlace};
 use crate::commands::error::CommandError;
-
-/// The home page whose pins are read: that of a project, or Home without one.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct PinsOfPlace {
-    #[ts(type = "string")]
-    workspace_id: Id,
-    #[ts(type = "string | null")]
-    project_id: Option<Id>,
-}
 
 /// Whether an item or a tracker is on a home page from now on.
 #[derive(Debug, Deserialize, TS)]
@@ -40,7 +29,7 @@ pub struct PinChoice {
 #[tauri::command]
 pub async fn list_pins(
     records: State<'_, Records>,
-    args: Checked<PinsOfPlace>,
+    args: Checked<OnePlace>,
 ) -> Result<Vec<Pin>, CommandError> {
     let Checked(args) = args;
     Ok(records

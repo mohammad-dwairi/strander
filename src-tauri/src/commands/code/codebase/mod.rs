@@ -12,20 +12,9 @@ use strander_core::records::{Codebase, Records};
 use tauri::State;
 use ts_rs::TS;
 
-use crate::commands::arguments::Checked;
+use crate::commands::arguments::{Checked, OneProject};
 use crate::commands::error::CommandError;
 use crate::system::dialogs::FolderChoice;
-
-/// The project whose codebases to list.
-#[derive(Debug, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
-pub struct CodebasesOfProject {
-    #[ts(type = "string")]
-    workspace_id: Id,
-    #[ts(type = "string")]
-    project_id: Id,
-}
 
 /// A codebase of a project. The page makes the id of a new one.
 #[derive(Debug, Deserialize, TS)]
@@ -72,7 +61,7 @@ impl CodebaseOfProject {
 #[tauri::command]
 pub async fn list_codebases(
     records: State<'_, Records>,
-    args: Checked<CodebasesOfProject>,
+    args: Checked<OneProject>,
 ) -> Result<Vec<Codebase>, CommandError> {
     let Checked(args) = args;
     Ok(records
