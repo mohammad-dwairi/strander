@@ -2,10 +2,8 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CodeFiles } from '@records/codebase'
-import { branchesKey, commitsKey } from './cache'
+import { branchesKey, commitsKey, stateKey } from './cache'
 import { carryOut, type GitOutcome, type GitTask, unsaved } from './carry-out'
-
-export const stateKey = (codebaseId?: string) => ['git-state', codebaseId ?? '']
 
 /**
  * Lets Git do one thing after another in a codebase. Which one is under way, and why the last one failed, is the same for every
@@ -82,3 +80,5 @@ export const useGitTasks = (codebase: CodebaseOfProject, files: CodeFiles) => {
     }
   }
 }
+
+export type GitTasks = ReturnType<typeof useGitTasks>
