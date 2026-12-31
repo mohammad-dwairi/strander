@@ -1076,6 +1076,7 @@
 		return isOpen(spot) ? spot : best?.spot ?? freeSpot(nodes, spot);
 	};
 	// src/records/canvas/state/parts.ts
+	var hasNode = ({ nodes }, id) => nodes.some((node) => node.id === id);
 	/** Puts some of a canvas into another one, which has none of its ids. */
 	var join = (canvas, some) => ({
 		...canvas,
@@ -4917,7 +4918,7 @@
 		for (const id of changes.remove) if (!parts.has(id) && !lines.has(id)) throw new ChangeError(`Nothing on this canvas has the id “${id}”.`);
 		let next = remove(canvas, new Set(changes.remove));
 		for (const to of changes.change_parts) {
-			if (!next.nodes.some(({ id }) => id === to.id)) throw new ChangeError(`No part of this canvas has the id “${to.id}”.`);
+			if (!hasNode(next, to.id)) throw new ChangeError(`No part of this canvas has the id “${to.id}”.`);
 			next = placedAs(change$1(next, to.id, (node) => changedNode(node, to)), to);
 		}
 		for (const to of changes.change_lines) {

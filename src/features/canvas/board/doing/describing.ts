@@ -1,18 +1,17 @@
 import { v7 as newId } from 'uuid'
 
 import { isSequence } from '@components/diagram-text'
-import { boundsOf, hasRoomFor, move, openSpot, type Parts, readDiagram, sequenceCard } from '@records/canvas'
+import { boundsOf, move, openSpot, type Parts, readDiagram, sequenceCard } from '@records/canvas'
 import type { BoardState } from '../state'
 import type { Growing } from './growing'
 
 /** Puts what a text says on the board, and throws a `DiagramError` when it is no diagram. */
-export const describingOf = ({ nodes, saved, seen, show }: BoardState, { grow }: Growing) => {
+export const describingOf = ({ nodes, seen, show }: BoardState, { grow }: Growing) => {
   /** Puts a diagram that was read of a text where there is room for it. */
   const addDiagram = (diagram: Parts) => {
     const box = boundsOf(diagram.nodes)!
     const { x, y } = openSpot(nodes, box, seen)
-    grow(move(diagram, new Set(diagram.nodes.map(({ id }) => id)), { x: x - box.x, y: y - box.y }))
-    if (hasRoomFor(saved, diagram)) {
+    if (grow(move(diagram, new Set(diagram.nodes.map(({ id }) => id)), { x: x - box.x, y: y - box.y }))) {
       show({ ...box, x, y })
     }
   }

@@ -1,7 +1,7 @@
 import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasChanges } from '@ipc/types/canvas-changes'
 import { tidied } from '../layout'
-import { change, remove } from '../state'
+import { change, hasNode, remove } from '../state'
 import { added, drawn, lineWords } from './added'
 import { ChangeError } from './change-error'
 import { changedNode } from './changed-node'
@@ -21,7 +21,7 @@ export const changed = (canvas: Canvas, changes: CanvasChanges, newId: () => str
   }
   let next = remove(canvas, new Set(changes.remove))
   for (const to of changes.change_parts) {
-    if (!next.nodes.some(({ id }) => id === to.id)) {
+    if (!hasNode(next, to.id)) {
       throw new ChangeError(`No part of this canvas has the id “${to.id}”.`)
     }
     next = placedAs(

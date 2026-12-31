@@ -10,6 +10,8 @@ export type Ids = ReadonlySet<string>
 /** Nodes and the lines between them: all of a canvas, or some that are not on one yet. */
 export type Parts = Pick<Canvas, 'nodes' | 'edges'>
 
+export const hasNode = ({ nodes }: Parts, id: string) => nodes.some((node) => node.id === id)
+
 /** Some of a canvas: its chosen nodes with what lies in them, and the lines between these. */
 export const pick = (canvas: Parts, ids: Ids): Parts => {
   const all = withContents(canvas.nodes, ids)

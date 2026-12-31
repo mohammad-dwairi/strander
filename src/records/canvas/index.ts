@@ -54,6 +54,7 @@ export {
   firstSize,
   freeSpot,
   grown,
+  hasNode,
   hasRoomFor,
   type Ids,
   isGroup,

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { boundsOf, type Ids, type Point } from '@records/canvas'
 import type { Tool } from '../../controls'
@@ -47,6 +47,11 @@ export const useBoardState = (props: BoardProps) => {
   /** Whether something was refused because there is no more room. */
   const [isFull, setFull] = useState(false)
   const history = useHistory(saved, onChange)
+  /** What is kept by now, for what began before: an app can change the canvas during a drag. */
+  const latest = useRef({ saved, history })
+  useLayoutEffect(() => {
+    latest.current = { saved, history }
+  })
   const boardView = useView(place.id, board, boundsOf(saved.nodes), isSpace)
   return {
     ...props,
@@ -78,6 +83,7 @@ export const useBoardState = (props: BoardProps) => {
     setPicking,
     isFull,
     setFull,
-    history
+    history,
+    latest
   }
 }

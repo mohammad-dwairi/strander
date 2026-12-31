@@ -1,7 +1,7 @@
 import { v7 as newId } from 'uuid'
 
 import type { Shape } from '@ipc/types/shape'
-import { emptyShape, isBare, lineBetween, opposite, usualEnds } from '@records/canvas'
+import { emptyShape, hasNode, isBare, lineBetween, opposite, usualEnds } from '@records/canvas'
 import { isMaking, type Made, type Tool } from '../../controls'
 import { type BoardState, NONE, type Spot } from '../state'
 import type { Growing } from './growing'
@@ -18,7 +18,7 @@ export const makingOf = (state: BoardState, { grow, focusBoard, focusLater }: Gr
     const id = newId()
     const created = newNode(id, node, { at, box, side }, nodes, seen)
     grow({ nodes: [created], edges: [] }, (canvas) => {
-      if (!line || !side) {
+      if (!line || !side || !hasNode(canvas, line.from.id)) {
         return canvas
       }
       const edge = {

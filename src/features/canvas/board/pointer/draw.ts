@@ -4,7 +4,7 @@ import { v7 as newId } from 'uuid'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import {
   changeEdge,
-  hasRoomFor,
+  hasNode,
   isGroup,
   isWithin,
   lineBetween,
@@ -26,30 +26,29 @@ const nodeUnder = ({ byId }: BoardState, { x, y }: Point, fromId: string): Canva
     .find((node) => node && node.id !== fromId && !(isGroup(node) && isWithin(byId.get(fromId)!, node)))
 
 /** Lets an end of a line that is there lead to another node, or deletes the line where there is none. */
-const changeLine = ({ state, doing }: BoardModel, { edge, over }: LooseLine) => {
+const changeLine = ({ doing }: BoardModel, { edge, over }: LooseLine) => {
   const { id, end } = edge!
   if (!over) {
-    return doing.commit(remove(state.saved, new Set([id])))
+    doing.commitToLatest((canvas) => remove(canvas, new Set([id])))
+    return
   }
   const ends =
     end === 'to'
       ? { toNode: over.id, toSide: over.side, bends: [] }
       : { fromNode: over.id, fromSide: over.side, bends: [] }
-  doing.commit(changeEdge(state.saved, id, ends))
+  doing.commitToLatest((canvas) => (hasNode(canvas, over.id) ? changeEdge(canvas, id, ends) : canvas))
 }
 
 const addLine = ({ state, doing }: BoardModel, { from }: LooseLine, over: NonNullable<LooseLine['over']>) => {
-  const { saved, byId, setFull, setChosen } = state
+  const { byId, setChosen } = state
   const id = newId()
-  const added = {
+  const line = {
     ...lineBetween(id, [from.id, from.side], [over.id, over.side]),
     ...usualEnds(byId.get(from.id), byId.get(over.id))
   }
-  if (!hasRoomFor(saved, { nodes: [], edges: [added] })) {
-    return setFull(true)
+  if (doing.addLine(line)) {
+    setChosen(new Set([id]))
   }
-  doing.commit({ ...saved, edges: [...saved.edges, added] })
-  setChosen(new Set([id]))
 }
 
 /** Drags a new line out of a side, or an end of one that is there. */
