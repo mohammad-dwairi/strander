@@ -6,7 +6,6 @@ import { errorWords, sentenceMoment } from '@records/words'
 import { AppMark } from '../mark'
 import styles from './access.module.css'
 import { AccessSwitch } from './access-switch'
-import { PersonalSwitch } from './personal-switch'
 
 export interface AccessDialogProps {
   readonly now: Date
@@ -51,14 +50,15 @@ export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
                     <span className={styles.strong}>{name}</span>
                     <span className={styles.muted}>Allowed {sentenceMoment(allowedAt, now)}</span>
                   </span>
-                  <PersonalSwitch
+                  <AccessSwitch
+                    isSmall
                     label={`${name} can use Home`}
                     isOn={usesPersonal}
                     isDisabled={allow.isPending}
                     onChange={(usesPersonal) => allow.mutate({ app: name, usesPersonal })}
                   >
                     Home
-                  </PersonalSwitch>
+                  </AccessSwitch>
                   <Button
                     kind="quiet"
                     aria-label={`Remove ${name}`}
