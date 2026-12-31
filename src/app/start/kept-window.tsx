@@ -12,27 +12,14 @@ import { WindowError } from './window-error'
 export const KeptWindow: FC = () => {
   const { onShow, isUpdating, endUpdating, ...kept } = useKeptOfWindow()
   const { writings, codeFiles, ticketWritings, terminals } = kept
+  const ending = { writings, codeFiles, ticketWritings, terminals }
   return (
     <>
       <WindowError>
         <Window {...kept} />
       </WindowError>
-      <ClosingWindow
-        writings={writings}
-        codeFiles={codeFiles}
-        ticketWritings={ticketWritings}
-        terminals={terminals}
-        onShow={onShow}
-      />
-      {isUpdating && (
-        <Updating
-          writings={writings}
-          codeFiles={codeFiles}
-          ticketWritings={ticketWritings}
-          terminals={terminals}
-          onClose={endUpdating}
-        />
-      )}
+      <ClosingWindow {...ending} onShow={onShow} />
+      {isUpdating && <Updating {...ending} onClose={endUpdating} />}
     </>
   )
 }
