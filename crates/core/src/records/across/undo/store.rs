@@ -1,4 +1,4 @@
-use super::{Undoing, code, content, home, places, tracker};
+use super::{Undoing, code, content, home, places, question, tracker};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
 use crate::records::database::Store;
@@ -41,6 +41,7 @@ fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
         Record::Reminder => home::reminder::undo(undoing),
         Record::PinnedNote => home::pinned_note::undo(undoing),
         Record::Pin => home::pin::undo(undoing),
+        Record::Question => question::undo(undoing),
         Record::ReviewComment => code::review::undo(undoing),
         Record::Tracker | Record::Column => tracker::board::undo(undoing),
         Record::Sprint => tracker::sprint::undo(undoing),

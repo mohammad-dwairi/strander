@@ -22,6 +22,7 @@ mod person;
 mod places;
 mod projects;
 mod pull_requests;
+mod questions;
 mod refusal;
 mod repositories;
 mod run;

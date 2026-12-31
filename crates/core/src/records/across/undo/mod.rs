@@ -9,6 +9,7 @@ mod home;
 mod operations;
 mod parts;
 mod places;
+mod question;
 mod store;
 mod tracker;
 

@@ -1,6 +1,6 @@
 //! What a person keeps in Strander: workspaces, in each its projects, and in each project its items, such as documents.
 //! A workspace has items of its own too, the ones that belong to no project and scratches, and reminders. A
-//! project has trackers beside its items, with its work as tickets. Both have pinned notes.
+//! project has trackers beside its items, with its work as tickets, and questions. Both have pinned notes.
 //!
 //! [`Records`] is the only way to them, and its functions are what a service would offer: each is async, a new record's
 //! id comes from the caller, a change names the revision it was made on, and whatever is in a workspace is reached
@@ -15,6 +15,7 @@ mod error;
 mod home;
 mod people;
 mod places;
+mod question;
 mod saving;
 mod tracker;
 
@@ -49,6 +50,10 @@ pub use home::{
 pub use people::CommentText;
 pub use places::{
     Colour, LastSaved, MOST_PROJECTS, MOST_WORKSPACES, Project, ProjectDetails, Workspace,
+};
+pub use question::{
+    Decision, GivenAnswer, MOST_QUESTIONS, PossibleAnswer, ProjectQuestion, QuestionDetails,
+    Suggestion,
 };
 pub use tracker::{
     Attachment, Board, Column, ColumnMeaning, Comment, Criterion, Labels, LinkedPullRequest,

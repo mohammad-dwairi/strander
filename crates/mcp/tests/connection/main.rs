@@ -6,6 +6,7 @@ mod items;
 mod personal_workspace;
 mod projects;
 mod pull_requests;
+mod questions;
 mod status;
 mod support;
 mod trackers;

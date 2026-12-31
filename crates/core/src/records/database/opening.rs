@@ -12,7 +12,7 @@ use crate::records::RecordError;
 const FILE_NAME: &str = "strander.db";
 
 /// The version of the tables, which counts from 1. Whoever changes one, or what one says, raises it.
-pub const VERSION: i64 = 5;
+pub const VERSION: i64 = 6;
 
 const TABLES: &str = include_str!("schema.sql");
 

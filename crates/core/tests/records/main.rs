@@ -7,5 +7,6 @@ mod content;
 mod database;
 mod home;
 mod places;
+mod question;
 mod support;
 mod tracker;

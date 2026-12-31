@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-questions"
+description = "Enables the list_questions command without any pre-configured scope."
+commands.allow = ["list_questions"]
+
+[[permission]]
+identifier = "deny-list-questions"
+description = "Denies the list_questions command without any pre-configured scope."
+commands.deny = ["list_questions"]

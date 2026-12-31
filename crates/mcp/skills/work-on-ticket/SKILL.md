@@ -5,8 +5,10 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
 
 # Work on a ticket
 
-1. Read it with `read_ticket`, also its comments. Read the documents it is linked to with `read_item`.
+1. Read it with `read_ticket`, also its comments. Read the documents it is linked to with `read_item`. When it waits for a
+   question that is still open, do not begin: tell the person which one. Go by what is decided.
 2. If it does not say enough to begin, ask with `ask_person`. Do not guess what the person wants.
+   When something comes up on the way that can wait but is hard to change later, add it with `add_question` and go on with the rest.
 3. Call `report_status` with `working`, and with the ticket as `about`, so that the person sees where you are.
 4. Take it with `claim_ticket`, which moves it to the column that means doing. When somebody else has it, tell whoever gave it to
    you and leave it alone.

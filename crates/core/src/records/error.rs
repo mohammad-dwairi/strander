@@ -8,6 +8,7 @@ use super::home::pinned_note::MOST_PINNED_NOTES;
 use super::home::reminder::MOST_REMINDERS;
 use super::places::project::MOST_PROJECTS;
 use super::places::workspace::MOST_WORKSPACES;
+use super::question::MOST_QUESTIONS;
 use super::tracker::board::MOST_TRACKERS;
 use super::tracker::sprint::MOST_SPRINTS;
 use super::tracker::ticket::{
@@ -73,6 +74,16 @@ pub enum RecordError {
     TooManyPinnedNotes,
     #[error("There are {MOST_PINS} things pinned there already.")]
     TooManyPins,
+    #[error("The question does not exist in this project.")]
+    QuestionNotFound,
+    #[error("The question was changed since it was read.")]
+    QuestionChanged,
+    #[error("The question is decided. Only the person can open it again.")]
+    QuestionDecided,
+    #[error("Only the person decides a question, opens one again or deletes one.")]
+    OnlyPersonDecides,
+    #[error("The project has {MOST_QUESTIONS} questions already.")]
+    TooManyQuestions,
     #[error("The codebase does not exist in this project.")]
     CodebaseNotFound,
     #[error("The project has that folder already.")]

@@ -11,7 +11,8 @@ use super::refusal::Refusal;
 use super::tickets::{comments, criteria};
 use super::trackers::sprints;
 use super::{
-    changes, contents, context, folders, projects, pull_requests, search, tickets, trackers,
+    changes, contents, context, folders, projects, pull_requests, questions, search, tickets,
+    trackers,
 };
 
 /// Does what an app asked for. What needs the connection of the app, such as a question to the person or taking a ticket, is done there.
@@ -49,6 +50,11 @@ pub(crate) async fn run(
         Action::ChangeReminder(takes) => reminders::change(records, takes).await,
         Action::PinNote(takes) => pinned_notes::post(records, takes).await,
         Action::ChangePinnedNote(takes) => pinned_notes::change(records, takes).await,
+        Action::ListQuestions(takes) => questions::list(records, takes).await,
+        Action::ReadQuestion(takes) => questions::read(records, takes).await,
+        Action::AddQuestion(takes) => questions::add(records, open, takes).await,
+        Action::ChangeQuestion(takes) => questions::change(records, open, takes).await,
+        Action::SuggestAnswer(takes) => questions::suggest(records, takes).await,
         Action::PinRecord(takes) => pins::pin(records, takes, true).await,
         Action::UnpinRecord(takes) => pins::pin(records, takes, false).await,
         Action::UndoChange(takes) => changes::undo(records, app, takes).await,

@@ -42,7 +42,11 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
             }
         }
         (
-            Record::Project | Record::Folder | Record::Reminder | Record::PinnedNote,
+            Record::Project
+            | Record::Folder
+            | Record::Reminder
+            | Record::PinnedNote
+            | Record::Question,
             Action::Create,
             _,
             Some(_),
@@ -50,6 +54,25 @@ fn did(transaction: &Transaction<'_>, kept: &Kept) -> Result<Option<Did>, Record
         (Record::PinnedNote, Action::Change, Some(before), Some(after)) => Did::Change {
             parts: changed_parts(&parts_of(&before["details"]), &parts_of(&after["details"])),
         },
+        (Record::Question, Action::Change, Some(before), Some(after)) => {
+            if before["decision"] != after["decision"] {
+                match after["decision"]["says"]["answer"].as_str() {
+                    Some(answer) => Did::Decide {
+                        answer: answer.to_owned(),
+                    },
+                    None => Did::Reopen,
+                }
+            } else if before["suggestion"] != after["suggestion"] {
+                Did::SuggestAnswer
+            } else {
+                Did::Change {
+                    parts: changed_parts(
+                        &parts_of(&before["details"]),
+                        &parts_of(&after["details"]),
+                    ),
+                }
+            }
+        }
         (Record::Folder, Action::Sort, ..) => Did::Sort,
         (Record::Folder, Action::Change, ..) => Did::Change {
             parts: vec!["title".to_owned()],
