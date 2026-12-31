@@ -1,5 +1,5 @@
-//! The items of a project or of a workspace, and the house format: what each kind of item is made of. An item holds what each section says,
-//! never how it looks, so two of one kind look the same, whoever or whatever wrote them.
+//! What is written in each kind of item. It is never how that looks, but for the few choices of [`Look`], so two of one kind
+//! look the same, whoever or whatever wrote them.
 
 mod canvas;
 mod document;

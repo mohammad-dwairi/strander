@@ -213,7 +213,7 @@ impl Store {
     }
 }
 
-/// The same for an item.
+/// Puts an item into a folder, or at the top level, right before what `before` names or behind all.
 pub(in crate::records) fn put_item(
     transaction: &Transaction<'_>,
     at: Place,
@@ -261,7 +261,6 @@ pub(in crate::records) fn save(
     Ok(after)
 }
 
-/// Deletes an item that is there, with its links.
 /// Deletes an item to which nothing is linked any more. What the changes say of it is forgotten by whoever calls.
 pub(in crate::records) fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
     transaction

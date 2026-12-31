@@ -32,7 +32,7 @@ pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<()
                 let before = was.get(&part).cloned().unwrap_or(Value::Null);
                 match part.as_str() {
                     "title" => said["details"]["title"] = before,
-                    section => said["details"]["content"][section] = before,
+                    field => said["details"]["content"][field] = before,
                 }
             }
             item::save(transaction, operation, item, item_details(&said)?)?;
