@@ -20,22 +20,29 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
         .await)
         .unwrap();
     link_code_in(mac, mine, project, &mac.folder.path().join("house")).await;
-    let make = async |project: Option<Id>, kind: &str| {
-        let mut content = json!({ "kind": kind, "text": "secret" });
-        if kind == "document" {
-            content["screens"] = "headings".into();
-        }
-        let details = json!({ "title": format!("Secret {kind}"), "content": content });
+    let make = async |project: Option<Id>, content: Value| {
+        let title = format!("Secret {}", content["kind"].as_str().unwrap());
+        let details = json!({ "title": title, "content": content });
         let details = serde_json::from_value(details).unwrap();
         let made = mac
             .records
             .create_item(mine, project, Id::new(), None, details);
         made.await.unwrap().id
     };
-    let (scratch, document) = (
-        make(None, "scratch").await,
-        make(Some(project), "document").await,
-    );
+    let scratch = make(None, json!({ "kind": "scratch", "text": "secret" })).await;
+    let document = json!({ "kind": "document", "text": "secret", "screens": "headings" });
+    let document = make(Some(project), document).await;
+    let canvas = json!({ "kind": "canvas", "nodes": [], "edges": [], "background": "dots" });
+    let canvas = make(Some(project), canvas).await;
+    let page = json!({ "kind": "page", "html": "<p>secret</p>" });
+    let page = make(Some(project), page).await;
+    let name = Line::parse("Secret folder").unwrap();
+    let folder = (mac.records).create_folder(mine, Some(project), Id::new(), None, name);
+    let folder = folder.await.unwrap().id;
+    let note = json!({ "title": "Secret note", "text": "" });
+    let note = serde_json::from_value(note).unwrap();
+    let note = (mac.records).create_pinned_note(mine, Some(project), Id::new(), note);
+    let note = note.await.unwrap().id;
     let reminder = json!({ "text": "Secret call", "day": "2027-01-11", "time": null });
     let reminder = serde_json::from_value(reminder).unwrap();
     let reminder = mac.records.create_reminder(mine, Id::new(), reminder).await;
@@ -44,7 +51,7 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
         project_id: project,
         id: Id::new(),
     };
-    let about = json!({ "name": "Secret work", "usesSprints": false });
+    let about = json!({ "name": "Secret work", "usesSprints": true });
     let about = serde_json::from_value(about).unwrap();
     let key = TrackerKey::parse("HOUSE").unwrap();
     mac.records.create_tracker(at, key, about).await.unwrap();
@@ -59,7 +66,7 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     (
         mine,
         json!({ "workspace": mine, "project": project, "scratch": scratch, "document": document,
-            "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
+            "canvas": canvas, "page": page, "folder": folder, "note": note, "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
     )
 }
 
@@ -109,7 +116,7 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
     let before = everything_in(&mac, mine).await;
     let mut names: Vec<Value> = there.as_object().unwrap().values().cloned().collect();
     names.push(json!("HOUSE-1"));
-    for (action, takes, with) in [
+    let tried = [
         ("list_contents", json!({}), "workspace"),
         ("list_contents", json!({}), "project"),
         ("list_changes", json!({}), "workspace"),
@@ -173,13 +180,104 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         ),
         ("comment_on_ticket", json!({ "text": "New" }), "ticket"),
         ("claim_ticket", json!({}), "ticket"),
+        (
+            "rename_folder",
+            json!({ "folder": there["folder"], "revision": 1, "name": "New" }),
+            "project",
+        ),
+        (
+            "change_pinned_note",
+            json!({ "note": there["note"], "revision": 1, "title": "New" }),
+            "project",
+        ),
+        ("unpin", json!({ "page": "home" }), "id"),
+        (
+            "change_page",
+            json!({ "revision": 1, "title": "New" }),
+            "id",
+        ),
+        (
+            "draw_diagram",
+            json!({ "revision": 1, "diagram": "flowchart LR\n a --> b" }),
+            "id",
+        ),
+        (
+            "change_canvas",
+            json!({ "revision": 1, "title": "New" }),
+            "id",
+        ),
+        (
+            "change_tracker",
+            json!({ "revision": 1, "name": "New" }),
+            "id",
+        ),
+        ("plan_sprint", json!({ "goal": "New" }), "tracker"),
+        (
+            "change_sprint",
+            json!({ "sprint": 1, "revision": 1, "goal": "New" }),
+            "tracker",
+        ),
+        ("finish_sprint", json!({ "sprint": 1 }), "tracker"),
+        ("release_ticket", json!({}), "ticket"),
+        (
+            "change_comment",
+            json!({ "comment": own, "revision": 1, "text": "New" }),
+            "ticket",
+        ),
+        ("add_criterion", json!({ "text": "New" }), "ticket"),
+        (
+            "tick_criterion",
+            json!({ "criterion": own, "is_done": true }),
+            "ticket",
+        ),
+        (
+            "change_criterion",
+            json!({ "criterion": own, "was": "Old", "text": "New" }),
+            "ticket",
+        ),
+        (
+            "link_pull_request",
+            json!({ "number": 1, "repository": "acme/shop" }),
+            "ticket",
+        ),
+        (
+            "unlink_pull_request",
+            json!({ "number": 1, "repository": "acme/shop" }),
+            "ticket",
+        ),
         ("link", json!({ "one": own }), "other"),
+        ("unlink", json!({ "one": own }), "other"),
         (
             "report_status",
             json!({ "status": "working", "summary": "New" }),
             "about",
         ),
-    ] {
+    ];
+    // These name nothing that is there, or are tried above and below.
+    let others = [
+        "get_context",
+        "list_projects",
+        "search",
+        "read_items",
+        "create_scratch",
+        "create_reminder",
+        "ask_person",
+        "wait_for_answer",
+        // They go by what is open, of which get_context says nothing.
+        "read_pull_request",
+        "read_pull_request_file",
+        "comment_on_pull_request",
+        "change_review_comment",
+    ];
+    for action in strander_agents::actions::all() {
+        let is_tried = tried.iter().any(|(tried, ..)| *tried == action.name);
+        assert!(
+            is_tried || others.contains(&action.name),
+            "Try {} here",
+            action.name
+        );
+    }
+    for (action, takes, with) in tried {
         let mut is_understood = false;
         for name in &names {
             let mut takes = takes.clone();

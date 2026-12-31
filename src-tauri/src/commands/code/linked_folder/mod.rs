@@ -38,14 +38,17 @@ pub struct LinkedFolderOfProject {
     id: Id,
 }
 
-impl LinkedFolderOfProject {
-    async fn code(&self, records: &Records) -> Result<Code, CommandError> {
+impl LinkedFoldersOfProject {
+    /// The files of the linked folder `id` of it.
+    async fn code(&self, records: &Records, id: Id) -> Result<Code, CommandError> {
         let linked = records
-            .read_linked_folder(self.workspace_id, self.project_id, self.id)
+            .read_linked_folder(self.workspace_id, self.project_id, id)
             .await?;
         Ok(Code::new(linked.folder.as_path()))
     }
+}
 
+impl LinkedFolderOfProject {
     /// Fails when there is no such project.
     async fn check_project(&self, records: &Records) -> Result<(), CommandError> {
         records
