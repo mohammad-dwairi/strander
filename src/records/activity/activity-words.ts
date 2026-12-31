@@ -33,7 +33,6 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   canvas: 'a canvas',
   page: 'a page',
   scratch: 'a scratch',
-  item: 'an item',
   reminder: 'a reminder',
   pinnednote: 'a pinned note',
   tracker: 'a tracker',
@@ -43,7 +42,6 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   bug: 'a bug',
   epic: 'an epic',
   subtask: 'a subtask',
-  ticket: 'a tracker item',
   criterion: 'a criterion',
   comment: 'a comment',
   reviewcomment: 'a comment of a review'

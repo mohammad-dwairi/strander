@@ -19,7 +19,7 @@ pub(in crate::records) use attachment::{remove_deleted, tidy};
 pub use comment::{Comment, MOST_COMMENTS};
 pub use criterion::{Criterion, MOST_CRITERIA};
 pub use link::{LinkedPullRequest, LinkedTicket};
-pub(super) use store::{count, count_open, of_tracker, put_into_sprint};
+pub(super) use store::{count, of_tracker, put_into_sprint};
 pub(in crate::records) use store::{
     delete, find, forget, ids_of, next_of, of_sprint, parts_of, put, remove_all_of, said_of, save,
     set, touch, tracker_of,

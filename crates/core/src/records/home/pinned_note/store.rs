@@ -4,9 +4,9 @@ use time::OffsetDateTime;
 use super::{MOST_PINNED_NOTES, PinnedNote, PinnedNoteDetails};
 use crate::foundation::values::Id;
 use crate::records::RecordError;
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::Moment;
+use crate::records::database::{Store, is_taken};
 use crate::records::people::who_writes;
 use crate::records::places::place::Place;
 
@@ -37,7 +37,7 @@ impl Store {
         details: PinnedNoteDetails,
     ) -> Result<PinnedNote, RecordError> {
         self.write_place(workspace, project, |transaction, at| {
-            if is_anywhere(transaction, id)? {
+            if is_taken(transaction, "pinned_notes", id)? {
                 // One of another place is never told of.
                 return find(transaction, at, id);
             }
@@ -144,12 +144,6 @@ pub(in crate::records) fn delete(
 ) -> Result<(), RecordError> {
     transaction.execute("DELETE FROM pinned_notes WHERE id = ?1", [id])?;
     operation.deleted_for_good(Record::PinnedNote, id)
-}
-
-fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM pinned_notes WHERE id = ?1")?
-        .exists([id])
 }
 
 /// The pinned note `id` of that place.

@@ -7,7 +7,7 @@ use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
 use crate::records::database::changes::Record;
 use crate::records::database::columns::{Moment, Word, refused};
-use crate::records::database::{Store, Writing};
+use crate::records::database::{Store, Writing, is_taken};
 use crate::records::places::place::Place;
 use crate::records::tracker::sprint;
 use crate::records::tracker::sprint::no_details;
@@ -39,14 +39,13 @@ impl Store {
                     Err(RecordError::TrackerNotFound) => {}
                     found => return found,
                 }
-                let is_there = |sql, params: &[&dyn rusqlite::ToSql]| {
-                    transaction.prepare_cached(sql)?.exists(params)
-                };
-                if is_there("SELECT 1 FROM trackers WHERE id = ?1", &[&at.id])? {
+                if is_taken(transaction, "trackers", at.id)? {
                     return Err(RecordError::TrackerNotFound);
                 }
-                let has_key = "SELECT 1 FROM trackers WHERE workspace_id = ?1 AND key = ?2";
-                if is_there(has_key, &[&at.workspace_id, &key])? {
+                let has_key = transaction
+                    .prepare_cached("SELECT 1 FROM trackers WHERE workspace_id = ?1 AND key = ?2")?
+                    .exists(params![at.workspace_id, key])?;
+                if has_key {
                     return Err(RecordError::TrackerKeyTaken);
                 }
                 let count: usize = transaction.query_row(

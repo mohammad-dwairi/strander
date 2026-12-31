@@ -17,7 +17,7 @@ pub struct TrackerSummary {
     pub tracker: Tracker,
     /// How many of its tickets are not done, without the epics and the subtasks.
     pub open: u32,
-    /// The sprint that runs in it.
+    /// The sprint that runs in it, or nothing while it uses no sprints.
     pub running: Option<Sprint>,
     pub progress: TrackerProgress,
 }

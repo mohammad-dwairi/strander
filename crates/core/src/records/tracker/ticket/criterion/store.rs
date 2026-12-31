@@ -4,11 +4,11 @@ use time::OffsetDateTime;
 use super::{Criterion, MOST_CRITERIA};
 use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
+use crate::records::database::{Store, is_taken};
 use crate::records::tracker::board::TrackerAt;
-use crate::records::tracker::ticket::Ticket;
 use crate::records::tracker::ticket::store::{touch, whole};
+use crate::records::tracker::ticket::{Ticket, store};
 
 impl Store {
     pub(super) fn add_criterion(
@@ -23,10 +23,7 @@ impl Store {
             if before.criteria.iter().any(|criterion| criterion.id == id) {
                 return Ok(before);
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM criteria WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "criteria", id)? {
                 return Err(RecordError::CriterionNotFound);
             }
             if before.criteria.len() >= MOST_CRITERIA {
@@ -87,14 +84,17 @@ impl Store {
     }
 }
 
+/// The criterion `id` of that ticket.
 fn of(
     transaction: &Transaction<'_>,
     tracker: Id,
     ticket: Id,
     id: Id,
 ) -> Result<Criterion, RecordError> {
-    (whole(transaction, tracker, ticket)?.criteria.into_iter())
-        .find(|criterion| criterion.id == id)
+    store::find(transaction, tracker, ticket)?;
+    find(transaction, id)?
+        .filter(|(of, _)| *of == ticket)
+        .map(|(_, criterion)| criterion)
         .ok_or(RecordError::CriterionNotFound)
 }
 

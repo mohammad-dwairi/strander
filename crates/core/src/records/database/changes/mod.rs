@@ -36,7 +36,7 @@ pub(in crate::records) struct Operation<'t> {
     project: Option<Id>,
     pub(in crate::records) at: OffsetDateTime,
     /// Whether a save goes on with the one before it. What an app does is told step by step, so that the person can undo
-    /// each, and so is an undoing.
+    /// each, and so are an undoing and what is done to several records at once.
     joins: bool,
 }
 
@@ -58,6 +58,12 @@ impl<'t> Operation<'t> {
             at,
             joins: *transaction.actor == Actor::Person,
         })
+    }
+
+    /// Lets no earlier save go into it, because it does more than one thing and would not be told as that save.
+    pub(in crate::records) fn of_several(mut self) -> Self {
+        self.joins = false;
+        self
     }
 
     /// Says that it takes back what the operation `id` did.
@@ -88,26 +94,13 @@ impl<'t> Operation<'t> {
         before: &impl Serialize,
         after: &impl Serialize,
     ) -> Result<(), RecordError> {
-        let last = self
-            .transaction
-            .prepare_cached(
-                "SELECT operations.id, began_at, before FROM changes
-                 JOIN operations ON operations.id = operation_id
-                 WHERE changes.number =
-                   (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
-                 AND action = ?3 AND actor = ?4 AND undoes IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM changes other
-                   WHERE other.operation_id = operations.id AND other.number <> changes.number)",
-            )?
-            .query_row(
-                params![id, Word(record), Word(Action::Change), Actor::Person],
-                |row| Ok((row.get::<_, i64>(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .optional()?;
+        let last = match self.joins {
+            true => self.last_save(record, id)?,
+            false => None,
+        };
         let mut before = value(before)?;
         // A clock that was set back makes a change of its own.
-        if self.joins
-            && let Some((last, Moment(began_at), Json(first))) = last
+        if let Some((last, Moment(began_at), Json(first))) = last
             && (Duration::ZERO..ONE_CHANGE).contains(&(self.at - began_at))
         {
             before = first;
@@ -125,6 +118,30 @@ impl<'t> Operation<'t> {
             Some(before),
             Some(value(after)?),
         )
+    }
+
+    /// The operation of the person that changed the record last, when it did nothing else, with the moment that it began at
+    /// and what was before it.
+    fn last_save(
+        &self,
+        record: Record,
+        id: Id,
+    ) -> rusqlite::Result<Option<(i64, Moment, Json<Value>)>> {
+        self.transaction
+            .prepare_cached(
+                "SELECT operations.id, began_at, before FROM changes
+                 JOIN operations ON operations.id = operation_id
+                 WHERE changes.number =
+                   (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
+                 AND action = ?3 AND actor = ?4 AND undoes IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM changes other
+                   WHERE other.operation_id = operations.id AND other.number <> changes.number)",
+            )?
+            .query_row(
+                params![id, Word(record), Word(Action::Change), Actor::Person],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
     }
 
     pub(in crate::records) fn moved(
@@ -166,15 +183,15 @@ impl<'t> Operation<'t> {
         self.add(Action::Delete, record, Some(id), Some(value(before)?), None)
     }
 
-    /// A record is deleted for good, as the person was told: of what it said nothing stays.
+    /// A record is deleted for good, as the person was told: of what it said nothing stays, nor of what it was linked to.
     pub(in crate::records) fn deleted_for_good(
         &self,
         record: Record,
         id: Id,
     ) -> Result<(), RecordError> {
         self.transaction.execute(
-            "UPDATE changes SET before = NULL, after = NULL WHERE record_id = ?1 AND record = ?2",
-            params![id, Word(record)],
+            "UPDATE changes SET before = NULL, after = NULL WHERE record_id = ?1",
+            [id],
         )?;
         self.add(Action::Delete, record, Some(id), None, None)
     }

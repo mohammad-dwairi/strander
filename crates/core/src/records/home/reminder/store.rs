@@ -7,13 +7,11 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::Moment;
-use crate::records::places::workspace;
-use crate::records::places::workspace::{check_personal, note_saved};
+use crate::records::places::workspace::check_personal;
 
 impl Store {
     pub(super) fn list_reminders(&self, workspace: Id) -> Result<Vec<Reminder>, RecordError> {
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
+        self.read_place(workspace, None, |transaction, _| {
             let mut all = transaction.prepare_cached(
                 "SELECT * FROM reminders WHERE workspace_id = ?1 ORDER BY number",
             )?;
@@ -28,7 +26,7 @@ impl Store {
         id: Id,
         details: ReminderDetails,
     ) -> Result<Reminder, RecordError> {
-        self.write(|transaction| {
+        self.write_place(workspace, None, |transaction, at| {
             check_personal(transaction, workspace)?;
             if let Some((owner, reminder)) = find(transaction, id)? {
                 // The reminder of another workspace is never told of.
@@ -39,7 +37,7 @@ impl Store {
                 };
             }
             let now = OffsetDateTime::now_utc();
-            let operation = Operation::begin(transaction, workspace, None, now)?;
+            let operation = at.begin(transaction, now)?;
             make_room(transaction, workspace, &operation)?;
             let reminder = Reminder {
                 id,
@@ -51,7 +49,6 @@ impl Store {
             };
             insert(transaction, workspace, &reminder)?;
             operation.created(Record::Reminder, id, &reminder)?;
-            note_saved(transaction, workspace, now)?;
             Ok(reminder)
         })
     }
@@ -64,7 +61,7 @@ impl Store {
         details: ReminderDetails,
         is_done: bool,
     ) -> Result<Reminder, RecordError> {
-        self.write(|transaction| {
+        self.write_place(workspace, None, |transaction, at| {
             let before = reminder_at(transaction, workspace, id, revision)?;
             let now = OffsetDateTime::now_utc();
             let after = Reminder {
@@ -75,9 +72,8 @@ impl Store {
                 ..before.clone()
             };
             save(transaction, &after)?;
-            let operation = Operation::begin(transaction, workspace, None, now)?;
-            operation.changed(Record::Reminder, id, &before, &after)?;
-            note_saved(transaction, workspace, now)?;
+            at.begin(transaction, now)?
+                .changed(Record::Reminder, id, &before, &after)?;
             Ok(after)
         })
     }
@@ -88,12 +84,10 @@ impl Store {
         id: Id,
         revision: u32,
     ) -> Result<(), RecordError> {
-        self.write(|transaction| {
+        self.write_place(workspace, None, |transaction, at| {
             reminder_at(transaction, workspace, id, revision)?;
-            let now = OffsetDateTime::now_utc();
-            let operation = Operation::begin(transaction, workspace, None, now)?;
-            delete(transaction, id, &operation)?;
-            note_saved(transaction, workspace, now)
+            let operation = at.begin(transaction, OffsetDateTime::now_utc())?;
+            delete(transaction, id, &operation)
         })
     }
 }
@@ -176,7 +170,6 @@ fn reminder_at(
     id: Id,
     revision: u32,
 ) -> Result<Reminder, RecordError> {
-    workspace::check(transaction, workspace)?;
     let (_, reminder) = find(transaction, id)?
         .filter(|(owner, _)| *owner == workspace)
         .ok_or(RecordError::ReminderNotFound)?;

@@ -8,7 +8,7 @@ use crate::html_pages;
 use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::columns::{Json, Word};
-use crate::records::places::{project, workspace};
+use crate::records::places::workspace;
 use crate::records::tracker::board::{TrackerAt, TrackerKey};
 
 impl Store {
@@ -31,13 +31,7 @@ impl Store {
         most: usize,
     ) -> Result<FoundRecords, RecordError> {
         let words = words_of(text);
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
-            if let Some(id) = project {
-                project::find(transaction, id)?
-                    .filter(|project| project.workspace_id == workspace)
-                    .ok_or(RecordError::ProjectNotFound)?;
-            }
+        self.read_place(workspace, project, |transaction, _| {
             // One more than is given says whether there are more.
             let group = |look: &dyn Fn(&mut Search<'_>) -> Result<(), RecordError>| {
                 let mut search = Search::new(&words, most + 1, None);
@@ -252,9 +246,8 @@ fn look_in_trackers(
     let mut rows = trackers.query([workspace, project])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Tracker(tracker_at(row)?);
-        if let Some(unnamed) = search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?) {
-            search.look_in(unnamed, &[]);
-        }
+        // It says nothing but its name.
+        search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?);
     }
     let mut tickets = transaction.prepare_cached(
         "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title,

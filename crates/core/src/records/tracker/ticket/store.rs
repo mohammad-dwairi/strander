@@ -9,9 +9,9 @@ use super::{
 use crate::foundation::values::{Id, List, Text};
 use crate::records::RecordError;
 use crate::records::content::item::CanvasColour;
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record, value};
 use crate::records::database::columns::{Json, Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::people::who_writes;
 use crate::records::tracker::board::{ColumnMeaning, Tracker, TrackerAt};
 use crate::records::tracker::sprint::SprintState;
@@ -64,7 +64,7 @@ impl Store {
         spot: TicketSpot,
     ) -> Result<Ticket, RecordError> {
         self.write_tracker(at, |transaction, place, tracker| {
-            if exists(transaction, id)? {
+            if is_taken(transaction, "tickets", id)? {
                 return whole(transaction, at.id, id);
             }
             let count: usize = transaction.query_row(
@@ -168,19 +168,23 @@ impl Store {
             for property in properties {
                 set(transaction, &tracker, &mut after.summary, property)?;
             }
+            let stood = TicketSpot {
+                before_id: next_of(transaction, at.id, &before.summary)?,
+            };
+            let spot = spot.filter(|spot| *spot != stood && spot.before_id != Some(id));
+            let is_changed = before.summary != after.summary;
+            // Nothing is done by asking for what is so already.
+            if !is_changed && spot.is_none() {
+                return whole(transaction, at.id, id);
+            }
             let operation = place.begin(transaction, now)?;
-            if said_of(&before)? != said_of(&after)? {
+            if is_changed {
                 after.summary.updated_at = now;
                 save(transaction, &operation, &before, &after)?;
             }
             if let Some(spot) = spot {
-                let stood = TicketSpot {
-                    before_id: next_of(transaction, at.id, &before.summary)?,
-                };
-                if spot != stood && spot.before_id != Some(id) {
-                    put(transaction, at.id, id, spot)?;
-                    operation.moved(Record::Ticket, id, stood, spot)?;
-                }
+                put(transaction, at.id, id, spot)?;
+                operation.moved(Record::Ticket, id, stood, spot)?;
             }
             whole(transaction, at.id, id)
         })
@@ -198,7 +202,7 @@ impl Store {
                 return Err(RecordError::TicketChanged);
             }
             let now = OffsetDateTime::now_utc();
-            let operation = place.begin(transaction, now)?;
+            let operation = place.begin(transaction, now)?.of_several();
             for part in parts_of(transaction, id)? {
                 if ticket.kind == TicketKind::Epic {
                     let before = find(transaction, at.id, part)?;
@@ -239,26 +243,6 @@ pub(in crate::records) fn of_sprint(
         ))?
         .query_map([tracker, sprint], summary_of)?
         .collect()
-}
-
-pub(in crate::records::tracker) fn count_open(
-    transaction: &Transaction<'_>,
-    tracker: Id,
-) -> rusqlite::Result<u32> {
-    transaction
-        .prepare_cached(
-            "SELECT count(*) FROM tickets JOIN tracker_columns ON tracker_columns.id = column_id
-             WHERE tickets.tracker_id = ?1 AND meaning <> ?2 AND kind NOT IN (?3, ?4)",
-        )?
-        .query_row(
-            params![
-                tracker,
-                Word(ColumnMeaning::Done),
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask)
-            ],
-            |row| row.get(0),
-        )
 }
 
 /// How many tickets there are, how many somebody works on and how many are done: of a sprint, or of the whole tracker.
@@ -503,12 +487,6 @@ pub(in crate::records) fn parts_of(
         .prepare_cached("SELECT id FROM tickets WHERE parent_id = ?1 ORDER BY number")?
         .query_map([id], |row| row.get(0))?
         .collect()
-}
-
-fn exists(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM tickets WHERE id = ?1")?
-        .exists([id])
 }
 
 pub(in crate::records) fn find(

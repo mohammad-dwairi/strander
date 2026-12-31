@@ -1,15 +1,15 @@
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::sorting::deal_out;
+use super::sorting::natural;
 use super::{Folder, MOST_FOLDERS};
 use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
 use crate::records::content::order;
 use crate::records::content::order::{Beside, place_for, push_back, rows_in, spot};
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record, Spot};
 use crate::records::database::columns::Moment;
+use crate::records::database::{Store, is_taken};
 use crate::records::places::place::Place;
 
 impl Store {
@@ -36,7 +36,7 @@ impl Store {
             if let Some(folder) = others.iter().find(|folder| folder.id == id) {
                 return Ok(folder.clone());
             }
-            if is_anywhere(transaction, id)? {
+            if is_taken(transaction, "folders", id)? {
                 return Err(RecordError::FolderNotFound);
             }
             check(transaction, at, parent)?;
@@ -124,21 +124,17 @@ impl Store {
             rows.retain(|row| !row.is_scratch);
             let ids = |rows: &[Beside]| rows.iter().map(|row| row.id).collect::<Vec<_>>();
             let before = ids(&rows);
-            // Of two with one name the older one comes first.
-            rows.sort_by_key(|row| row.number);
-            let mut places: Vec<_> = rows.iter().map(|row| row.place).collect();
-            deal_out(
-                (rows.iter().zip(&mut places))
-                    .map(|(row, place)| (row.record_is_item(), row.name.as_str(), place))
-                    .collect(),
-            );
-            for (row, place) in rows.iter_mut().zip(places) {
+            let places: Vec<_> = rows.iter().map(|row| row.place).collect();
+            // The folders come first, and of two with one name the older one.
+            rows.sort_by_cached_key(|row| {
+                let is_item = matches!(row.record, Record::Item);
+                (is_item, natural(&row.name), row.number)
+            });
+            for (row, place) in rows.iter().zip(places) {
                 if row.place != place {
-                    row.place = place;
                     order::place(transaction, row.id, place)?;
                 }
             }
-            rows.sort_by_key(|row| row.place);
             at.begin(transaction, OffsetDateTime::now_utc())?
                 .sorted(id, &before, &ids(&rows))
         })
@@ -275,12 +271,6 @@ pub(in crate::records) fn check(
         .query_row(params![id, at.workspace, at.project], |_| Ok(()))
         .optional()?
         .ok_or(RecordError::FolderNotFound)
-}
-
-fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM folders WHERE id = ?1")?
-        .exists([id])
 }
 
 pub(in crate::records) fn find(folders: &[Folder], id: Id) -> Result<&Folder, RecordError> {

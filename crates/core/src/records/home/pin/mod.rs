@@ -9,7 +9,7 @@ use ts_rs::TS;
 use crate::foundation::values::Id;
 pub(in crate::records) use store::{column_of, leave, remove_all_of, set};
 
-/// The most things that are pinned to one home page, for the same reason.
+/// The most things that are pinned to one home page. All of them are always in sight there, so there are few.
 pub const MOST_PINS: usize = 12;
 
 /// Something that a person pinned to a home page, so that it is there whether or not it was opened last.

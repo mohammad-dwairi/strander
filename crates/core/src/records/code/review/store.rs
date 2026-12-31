@@ -5,9 +5,9 @@ use super::{MOST_REVIEW_COMMENTS, Review, ReviewAt, ReviewComment, ReviewSpot};
 use crate::foundation::values::{Id, Text};
 use crate::records::RecordError;
 use crate::records::code::codebase;
-use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::{Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::people::{CommentText, who_writes};
 
 /// Every comment, with the app that drafted it.
@@ -62,10 +62,7 @@ impl Store {
             if before.comments.iter().any(|comment| comment.id == id) {
                 return Ok(before);
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM review_comments WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "review_comments", id)? {
                 return Err(RecordError::ReviewCommentNotFound);
             }
             if before.comments.len() >= MOST_REVIEW_COMMENTS {
@@ -151,12 +148,12 @@ impl Store {
         })
     }
 
-    /// Forgets the comments `sent`, and with `is_whole` the summary too: they are on GitHub now.
+    /// Forgets the comments `sent` and the summary, each when it still is at the revision that is on GitHub now.
     pub(super) fn review_sent(
         &self,
         at: &ReviewAt,
-        sent: &[Id],
-        is_whole: bool,
+        sent: &[(Id, u32)],
+        summary: Option<u32>,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
             codebase::check(transaction, at.project, at.codebase)?;
@@ -164,14 +161,17 @@ impl Store {
                 return whole(transaction, at);
             };
             let operation = place.begin(transaction, OffsetDateTime::now_utc())?;
-            for id in sent {
-                delete_comment(transaction, &operation, *id)?;
+            for comment in whole(transaction, at)?.comments {
+                if sent.contains(&(comment.id, comment.revision)) {
+                    delete_comment(transaction, &operation, comment.id)?;
+                }
             }
             let left = whole(transaction, at)?;
-            if is_whole && left.comments.is_empty() {
+            let is_summary_sent = summary == Some(left.revision);
+            if is_summary_sent && left.comments.is_empty() {
                 transaction.execute("DELETE FROM reviews WHERE id = ?1", [review])?;
                 operation.deleted_for_good(Record::Review, review)?;
-            } else if is_whole {
+            } else if is_summary_sent {
                 transaction.execute(
                     "UPDATE reviews SET revision = revision + 1, summary = '' WHERE id = ?1",
                     [review],

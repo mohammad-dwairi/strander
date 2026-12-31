@@ -14,7 +14,6 @@ use crate::records::database::changes::{
     Action, Kept, Record, SELECT, changes_of, kept_of, read, undone_by, value,
 };
 use crate::records::database::columns::{Moment, Word};
-use crate::records::places::{project, workspace};
 use crate::records::tracker::ticket::TicketText;
 use crate::records::tracker::{board, sprint};
 
@@ -26,13 +25,7 @@ impl Store {
         during: Option<Range<OffsetDateTime>>,
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
-            if let Some(id) = project {
-                project::find(transaction, id)?
-                    .filter(|project| project.workspace_id == workspace)
-                    .ok_or(RecordError::ProjectNotFound)?;
-            }
+        self.read_place(workspace, project, |transaction, _| {
             // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
                 "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)
@@ -44,11 +37,13 @@ impl Store {
                    -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
                    AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
                    AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
-                 -- What an app takes back is told by the change itself, but for what it had created, which is gone.
+                 -- What an app takes back is told by the change itself, but for what it had created, which is gone. Of several
+                 -- things that it created at once, as a tracker with its first sprint, the first tells of all.
                  OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pullrequest', 'pin')
                  AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
                    WHERE made.operation_id = undoes AND made.record = changes.record
-                   AND made.record_id = changes.record_id AND made.action = 'create'))
+                   AND made.record_id = changes.record_id AND made.action = 'create'
+                   AND made.number = (SELECT min(number) FROM changes WHERE operation_id = undoes)))
                  ORDER BY operation_id DESC"
             ))?;
             let (from, until) = during.map(|Range { start, end }| (Moment(start), Moment(end))).unzip();
@@ -176,6 +171,8 @@ pub(super) fn activity(
 fn taken_back(kept: &Kept) -> Result<Option<Did>, RecordError> {
     match (kept.record, kept.action) {
         (Record::Link | Record::Reference | Record::PullRequest | Record::Pin, _) => Ok(None),
+        // Its project is gone, and with it what was noted of its kind.
+        (Record::Item | Record::Ticket, Action::Delete) if kept.after.is_none() => Ok(None),
         (record, Action::Delete) => {
             let kind = kept.after.as_ref().map(|after| after["kind"].clone());
             let what = read(kind.map_or_else(|| value(&record), Ok)?)?;

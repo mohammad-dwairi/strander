@@ -6,9 +6,9 @@ use crate::foundation::values::Id;
 use crate::records::RecordError;
 use crate::records::code::codebase;
 use crate::records::code::folder_on_mac::FolderOnMac;
-use crate::records::database::Store;
 use crate::records::database::changes::Record;
 use crate::records::database::columns::Moment;
+use crate::records::database::{Store, is_taken};
 
 impl Store {
     pub(super) fn list_linked_folders(
@@ -59,10 +59,7 @@ impl Store {
             if let Some(linked) = others.iter().find(|linked| linked.id == id) {
                 return Ok(linked.clone());
             }
-            let is_elsewhere = transaction
-                .prepare_cached("SELECT 1 FROM linked_folders WHERE id = ?1")?
-                .exists([id])?;
-            if is_elsewhere {
+            if is_taken(transaction, "linked_folders", id)? {
                 return Err(RecordError::LinkedFolderNotFound);
             }
             if folder.is_linked(transaction, project)? {

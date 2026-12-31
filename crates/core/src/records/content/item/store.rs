@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, Row, Transaction, params};
-use serde_json::Value;
 use time::OffsetDateTime;
 
 use super::{Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem};
@@ -10,9 +9,9 @@ use crate::records::RecordError;
 use crate::records::content::link::linked_to;
 use crate::records::content::order::{place_for, spot};
 use crate::records::content::{folder, link, order};
-use crate::records::database::Store;
 use crate::records::database::changes::{Actor, Operation, Record};
 use crate::records::database::columns::{Json, Moment, Word};
+use crate::records::database::{Store, is_taken};
 use crate::records::places::place::Place;
 use crate::records::places::workspace::check_personal;
 
@@ -117,7 +116,7 @@ impl Store {
             if let Some(item) = find(transaction, at, id)? {
                 return Ok(item);
             }
-            if is_anywhere(transaction, id)? {
+            if is_taken(transaction, "items", id)? {
                 return Err(RecordError::ItemNotFound);
             }
             let kind = details.content.kind();
@@ -150,7 +149,7 @@ impl Store {
             };
             insert(transaction, workspace, &item)?;
             at.begin(transaction, now)?
-                .created(Record::Item, id, &kept(&item)?)?;
+                .created(Record::Item, id, &item)?;
             Ok(item)
         })
     }
@@ -214,7 +213,7 @@ impl Store {
     }
 }
 
-/// The same for an item.
+/// Puts an item into a folder, or at the top level, right before what `before` names or behind all.
 pub(in crate::records) fn put_item(
     transaction: &Transaction<'_>,
     at: Place,
@@ -258,11 +257,10 @@ pub(in crate::records) fn save(
             Moment(after.updated_at)
         ],
     )?;
-    operation.changed(Record::Item, after.id, &kept(&before)?, &kept(&after)?)?;
+    operation.changed(Record::Item, after.id, &before, &after)?;
     Ok(after)
 }
 
-/// Deletes an item that is there, with its links.
 /// Deletes an item to which nothing is linked any more. What the changes say of it is forgotten by whoever calls.
 pub(in crate::records) fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
     transaction
@@ -282,16 +280,6 @@ pub(in crate::records) fn ids_of(
         .collect()
 }
 
-/// What the record of changes says of an item. Its format is told by its content.
-pub(in crate::records) fn kept(item: &Item) -> Result<Value, RecordError> {
-    let mut item =
-        serde_json::to_value(item).map_err(|error| RecordError::Storage(error.to_string()))?;
-    if let Some(fields) = item.as_object_mut() {
-        fields.remove("format");
-    }
-    Ok(item)
-}
-
 pub(in crate::records) fn find(
     transaction: &Transaction<'_>,
     at: Place,
@@ -303,12 +291,6 @@ pub(in crate::records) fn find(
         )?
         .query_row(params![id, at.workspace, at.project], item_of)
         .optional()
-}
-
-fn is_anywhere(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM items WHERE id = ?1")?
-        .exists([id])
 }
 
 /// The item `id`, when it is at `revision`.
