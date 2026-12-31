@@ -1,4 +1,4 @@
-import { isCalm, mix, smooth } from '../scroll/timeline'
+import { smooth } from '../scroll/timeline'
 import { type Drawing, startDrawing } from './drawing'
 import { POINTS, STRANDS } from './shaders'
 import { type Place, type Room, type Shape } from './shapes'
@@ -10,8 +10,6 @@ export interface Scene {
   readonly shape: Shape
   /** How thick and how bright a strand is, each beside 1. */
   readonly look?: (strand: number) => { readonly thick: number; readonly lit: number }
-  /** Whether the strands get out of the way of the pointer. */
-  readonly isShy?: boolean
 }
 
 export interface Strands {
@@ -21,38 +19,8 @@ export interface Strands {
 }
 
 const one: Place = { x: 0, y: 0, z: 0 }
-const pointer = { x: -1e4, y: -1e4 }
-
-const goal = { x: -1e4, y: -1e4 }
-
-window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
-  if (pointerType === 'mouse' && !isCalm()) {
-    goal.x = clientX
-    goal.y = clientY
-  }
-})
-
-/** The strands feel the pointer a little late, so that a quick hand does not make them jump. */
-const followPointer = () => {
-  const share = pointer.x < -9e3 ? 1 : 0.06
-  pointer.x = mix(pointer.x, goal.x, share)
-  pointer.y = mix(pointer.y, goal.y, share)
-}
-
-const pushAway = (place: Place) => {
-  const [x, y] = [place.x - pointer.x, place.y - pointer.y]
-  const far = Math.hypot(x, y) + 1
-  const push = 30 * Math.exp(-(far * far) / 40_000)
-  place.x += (x / far) * push
-  place.y += (y / far) * push
-  place.z += push
-}
-
-const placeOf = ({ shape, isShy }: Scene, strand: number, along: number) => {
+const placeOf = ({ shape }: Scene, strand: number, along: number) => {
   shape(strand, along, one)
-  if (isShy) {
-    pushAway(one)
-  }
   return one
 }
 
@@ -93,7 +61,6 @@ export const startStrands = (canvas: HTMLCanvasElement): Strands => {
   const drawing = startDrawing(canvas, colours, style.getPropertyValue('--stage').trim())
   return {
     begin: ({ width, height }) => {
-      followPointer()
       drawing?.begin({ width, height, below: placeUnderWindow(canvas) })
     },
     draw: (room, scene, grown) => {

@@ -37,7 +37,7 @@ export const startOpen = (): Act => {
   return {
     section,
     at: (room) => {
-      const scene = { shape: parting(room, section.getBoundingClientRect().top, endsOf(room)), isShy: true }
+      const scene = { shape: parting(room, section.getBoundingClientRect().top, endsOf(room)) }
       const { top } = list.getBoundingClientRect()
       notes.forEach((note, index) => {
         const { x, y } = endOf(scene, STRAND_OF_NOTE[index])
