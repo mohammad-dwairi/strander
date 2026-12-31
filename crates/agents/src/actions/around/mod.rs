@@ -1,11 +1,9 @@
 //! What an action knows beside what it is given.
 
-use std::collections::HashMap;
-
 use strander_core::code::github::GitHub;
-use strander_core::foundation::values::Id;
 use strander_core::records::AppName;
 
+use crate::claims::Holders;
 use crate::open::OpenNow;
 
 /// What an action knows beside what it is given.
@@ -21,6 +19,6 @@ pub(crate) struct Around<'a> {
     /// The app, whichever of its agents it is.
     pub(crate) app: &'a AppName,
     /// Who has which ticket.
-    pub(crate) claims: &'a HashMap<Id, AppName>,
+    pub(crate) claims: &'a Holders,
     pub(crate) github: &'a GitHub,
 }

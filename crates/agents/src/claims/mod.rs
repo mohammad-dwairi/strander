@@ -24,6 +24,9 @@ pub struct Claim {
     pub app: AppName,
 }
 
+/// Who has which ticket.
+pub(crate) type Holders = HashMap<Id, AppName>;
+
 /// Who has what, by the id of the ticket.
 #[derive(Debug, Default)]
 pub(crate) struct Claims(HashMap<Id, Held>);
@@ -86,7 +89,7 @@ impl Claims {
     }
 
     /// The same for the actions that say who has a ticket.
-    pub(crate) fn by_ticket(&self) -> HashMap<Id, AppName> {
+    pub(crate) fn by_ticket(&self) -> Holders {
         (self.0.iter())
             .map(|(ticket, held)| (*ticket, held.app.clone()))
             .collect()

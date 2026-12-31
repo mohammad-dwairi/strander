@@ -3,23 +3,21 @@
 
 mod overview;
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use strander_core::code::git::Repository;
 use strander_core::foundation::values::Id;
-use strander_core::records::{AppName, Project, Records};
+use strander_core::records::{Project, Records};
 use tokio::task::{self, JoinSet};
 
 use super::refusal::Refusal;
+use crate::claims::Holders;
 use crate::wire::Beginning;
 use overview::{LONGEST_NAME, cut};
 
 /// The most projects of one folder that are named.
 const MOST_PROJECTS: usize = 5;
-
-type Holders = HashMap<Id, AppName>;
 
 struct Of {
     workspace: Id,
