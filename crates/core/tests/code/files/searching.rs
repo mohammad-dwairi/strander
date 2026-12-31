@@ -128,7 +128,6 @@ async fn should_look_through_no_file_that_the_codebase_ignores() {
 }
 
 #[tokio::test]
-#[cfg(unix)]
 async fn should_search_nothing_outside_the_codebase_nor_in_git() {
     let (disk, code) = code();
     let folder = disk.path();
@@ -151,7 +150,6 @@ async fn should_search_nothing_outside_the_codebase_nor_in_git() {
     assert_eq!(names(&code, "txt").await, ["own.txt"]);
 }
 
-#[cfg(unix)]
 fn make_pipe(path: &Path) {
     let made = std::process::Command::new("mkfifo").arg(path).status();
     assert!(made.unwrap().success());

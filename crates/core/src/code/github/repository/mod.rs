@@ -84,8 +84,7 @@ fn parts(address: &str) -> Option<(String, String)> {
     };
     let host = server.rsplit_once('@').map_or(server, |(_, host)| host);
     let host = host.split_once(':').map_or(host, |(host, _)| host);
-    // The letter of a disk of Windows is no server.
-    if host.len() < 2 {
+    if host.is_empty() {
         return None;
     }
     let path = path.trim_matches('/');
@@ -148,7 +147,6 @@ mod tests {
             ("/srv/git/shop.git", None),
             ("../github.com:acme/shop", None),
             ("file:///srv/git/shop.git", None),
-            (r"C:\git\shop", None),
         ] {
             let place = at(address);
 

@@ -44,7 +44,6 @@ fn rename(path: &Path, name: &Way) -> Result<(), CodeError> {
 }
 
 /// Renames in one step, so that nothing is lost that another program puts there in the same moment.
-#[cfg(unix)]
 pub(super) fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
     use rustix::io::Errno;
@@ -56,11 +55,6 @@ pub(super) fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-#[cfg(not(unix))]
-pub(super) fn rename_to_free(from: &Path, to: &Path) -> io::Result<()> {
-    rename_after_look(from, to)
-}
-
 fn rename_after_look(from: &Path, to: &Path) -> io::Result<()> {
     match to.symlink_metadata() {
         Ok(_) => Err(io::ErrorKind::AlreadyExists.into()),
@@ -70,7 +64,6 @@ fn rename_after_look(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// Whether both names are of one file, and differ in their capitals alone.
-#[cfg(unix)]
 fn is_itself_in_other_case(from: &Path, to: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
 
@@ -84,9 +77,4 @@ fn is_itself_in_other_case(from: &Path, to: &Path) -> bool {
             .ok()
     };
     lower(from) == lower(to) && id(from).is_some() && id(from) == id(to)
-}
-
-#[cfg(not(unix))]
-fn is_itself_in_other_case(_: &Path, _: &Path) -> bool {
-    false
 }

@@ -161,7 +161,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     fn set_read_only(folder: &Path, read_only: bool) {
         use std::os::unix::fs::PermissionsExt;
 
@@ -180,7 +179,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn should_leave_the_old_file_when_the_temporary_file_cannot_be_created() {
         let (folder, path) = old_file();
         set_read_only(folder.path(), true);
@@ -254,7 +252,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn should_leave_the_old_file_when_the_rename_fails() {
         let (folder, path) = old_file();
         let staged = stage(&path, &note("new")).expect("the temporary file is written");

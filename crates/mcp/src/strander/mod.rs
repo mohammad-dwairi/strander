@@ -1,26 +1,20 @@
 //! The way to the open Strander. It is found with the first action, and again after Strander was closed and opened.
 
 mod app;
-#[cfg(unix)]
 mod line;
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
-use strander_agents::wire::Beginning;
-#[cfg(unix)]
-use strander_agents::wire::FromHelper;
+use strander_agents::wire::{Beginning, FromHelper};
 
 pub(crate) use app::App;
 
 /// What an AI reads when there is nobody to ask.
-#[cfg_attr(not(unix), expect(dead_code, reason = "only a socket tells it"))]
 const NOT_OPEN: &str = "Strander does not answer. Either it is not open, or AI access is turned off in it. Ask the person to open Strander and to look at \"AI access\" in the menu of the gear.";
 
 pub(crate) struct Strander {
-    #[cfg_attr(not(unix), expect(dead_code, reason = "only a socket is there"))]
     socket: PathBuf,
-    #[cfg(unix)]
     line: tokio::sync::Mutex<Option<line::Line>>,
 }
 
@@ -28,28 +22,11 @@ impl Strander {
     pub(crate) fn new(data_folder: &Path) -> Self {
         Self {
             socket: strander_agents::wire::socket(data_folder),
-            #[cfg(unix)]
             line: tokio::sync::Mutex::new(None),
         }
     }
 
-    #[cfg(not(unix))]
-    pub(crate) async fn call(
-        &self,
-        _app: App,
-        _action: &str,
-        _arguments: Map<String, Value>,
-    ) -> Result<String, String> {
-        Err("Strander can only be reached on a Mac.".to_owned())
-    }
-
-    #[cfg(not(unix))]
-    pub(crate) async fn begin(&self, _app: App, _folder: &Path) -> Option<Beginning> {
-        None
-    }
-
     /// Asks the open Strander what an AI in `folder` is told at its start. It says nothing to an app that is not allowed.
-    #[cfg(unix)]
     pub(crate) async fn begin(&self, app: App, folder: &Path) -> Option<Beginning> {
         let folder = folder.to_owned();
         let answer = self.ask(&app, |id| FromHelper::Begin { id, folder }).await;
@@ -61,7 +38,6 @@ impl Strander {
     }
 
     /// Has the open Strander do an action, and gives its words: the result, or why it did nothing.
-    #[cfg(unix)]
     pub(crate) async fn call(
         &self,
         app: App,
@@ -81,7 +57,6 @@ impl Strander {
         }
     }
 
-    #[cfg(unix)]
     async fn ask(
         &self,
         app: &App,

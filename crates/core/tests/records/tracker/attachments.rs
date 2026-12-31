@@ -134,10 +134,7 @@ async fn should_refuse_what_it_cannot_keep() {
     let folder = kept.folder.path().join("Notes.app");
     fs::create_dir(&folder).unwrap();
     let gone = kept.folder.path().join("gone.txt");
-    let mut refused = vec![folder, gone];
-    #[cfg(unix)]
-    refused.push("/dev/zero".into());
-    for path in refused {
+    for path in [folder, gone, "/dev/zero".into()] {
         let refused = kept.attach(STORY, FILE, &path).await;
         assert_eq!(refused, Err(RecordError::AttachmentUnreadable), "{path:?}");
     }
@@ -201,15 +198,10 @@ async fn should_save_over_none_of_its_own_files() {
     let file = kept.file("a.txt", b"a");
     kept.attach(STORY, FILE, &file).await.unwrap();
     let before = fs::read(kept.data("strander.db")).unwrap();
-    let mut own = vec![kept.data("strander.db"), kept.data("new.txt")];
-    #[cfg(unix)]
-    {
-        let link = kept.folder.path().join("link.txt");
-        std::os::unix::fs::symlink(kept.data("strander.db"), &link).unwrap();
-        own.push(link);
-    }
+    let link = kept.folder.path().join("link.txt");
+    std::os::unix::fs::symlink(kept.data("strander.db"), &link).unwrap();
 
-    for to in own {
+    for to in [kept.data("strander.db"), kept.data("new.txt"), link] {
         let refused = kept.save(&to).await;
         assert_eq!(refused, Err(RecordError::AttachmentNotSaved), "{to:?}");
     }
@@ -268,7 +260,6 @@ async fn should_delete_a_file_for_good() {
 }
 
 /// A file that cannot be removed now is removed later, and the person is not stopped.
-#[cfg(unix)]
 #[tokio::test]
 async fn should_remove_a_file_later_when_it_cannot_now() {
     use std::os::unix::fs::PermissionsExt;

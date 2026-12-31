@@ -56,7 +56,6 @@ pub(crate) async fn run(
     });
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     // With the programs that it starts, so that all of them can be ended.
-    #[cfg(unix)]
     command.process_group(0);
     command.kill_on_drop(true);
     let mut child = command.spawn().map_err(|error| {
@@ -89,7 +88,6 @@ pub(crate) async fn run(
 
 /// Ends a program, and the ones that it started.
 async fn end(child: &mut Child) {
-    #[cfg(unix)]
     if let Some(group) = child.id().and_then(|id| i32::try_from(id).ok()) {
         use nix::sys::signal::{Signal, killpg};
         use nix::unistd::Pid;
@@ -164,7 +162,6 @@ pub(crate) fn words(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn should_let_a_program_tidy_up_that_took_too_long() {
         let folder = tempfile::tempdir().unwrap();

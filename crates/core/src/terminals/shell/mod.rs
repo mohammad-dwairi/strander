@@ -123,7 +123,6 @@ impl Shell {
     }
 
     /// Whether another program than the shell has the terminal.
-    #[cfg(unix)]
     pub(super) fn is_busy(&self) -> bool {
         let leader = lock(&self.master).process_group_leader();
         !self.is_gone.load(Ordering::Acquire)
@@ -131,21 +130,9 @@ impl Shell {
     }
 
     /// The name of the program that has the terminal.
-    #[cfg(unix)]
     pub(super) fn program(&self) -> Option<String> {
         let leader = lock(&self.master).process_group_leader()?;
         program_name::name(leader)
-    }
-
-    #[cfg(not(unix))]
-    pub(super) fn program(&self) -> Option<String> {
-        None
-    }
-
-    /// Only Unix tells which program has a terminal.
-    #[cfg(not(unix))]
-    pub(super) fn is_busy(&self) -> bool {
-        false
     }
 
     /// Hangs up: the shell ends, and tells the programs that it started. One that does not end is ended.
@@ -167,7 +154,6 @@ impl Shell {
         }
     }
 
-    #[cfg(unix)]
     fn force(&self) {
         use nix::sys::signal::{Signal, kill};
         use nix::unistd::Pid;
@@ -178,11 +164,6 @@ impl Shell {
         {
             log::warn!("A shell could not be ended: {error}");
         }
-    }
-
-    #[cfg(not(unix))]
-    fn force(&self) {
-        self.signal();
     }
 }
 

@@ -2,7 +2,6 @@ use strander_core::records::AppName;
 
 /// The name of an app as the person reads it. A few apps give the name of a package, and one that nobody can read gives
 /// nothing.
-#[cfg_attr(not(unix), expect(dead_code, reason = "no app connects there"))]
 pub(crate) fn app_name(given: &str) -> Option<AppName> {
     let known = match given {
         "claude-code" => "Claude Code",

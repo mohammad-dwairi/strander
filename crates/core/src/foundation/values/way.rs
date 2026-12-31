@@ -19,7 +19,7 @@ impl Way {
         if text.len() > LONGEST {
             return Err("a way is too long");
         }
-        if text.contains('\0') || (cfg!(windows) && text.contains(['\\', ':'])) {
+        if text.contains('\0') {
             return Err("a way holds a sign that no name has");
         }
         let is_name = |name: &str| !matches!(name, "" | "." | "..");
