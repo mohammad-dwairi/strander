@@ -4,9 +4,9 @@ import { useLook } from '@components/appearance'
 import { Presentation } from '@components/presentation'
 import type { Content } from '@ipc/types/content'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { type Draft, useItem, type Writings } from '@records/item'
-import { useOpenWriting } from '@records/saving'
+import type { Draft, Writings } from '@records/item'
 import { useWholeScreen } from '@records/window'
+import { useAsTyped } from './use-as-typed'
 
 export interface PresentingProps {
   readonly place: ItemOfPlace
@@ -28,9 +28,7 @@ const shownOf = (content?: Content | Draft['content'], pageId?: string) => {
 
 /** The open document, or a page of the open canvas, over the whole screen, as it is typed by now. One that cannot be read says so on its page. */
 export const Presenting: FC<PresentingProps> = ({ place, pageId, writings, onEnd }) => {
-  const { data, error } = useItem(place)
-  const writing = useOpenWriting(writings, place.id)
-  const { title, content } = writing?.draft ?? data?.details ?? {}
+  const { title, content, error } = useAsTyped(place, writings)
   const shown = shownOf(content, pageId)
   // A page can be gone from its canvas.
   const hasFailed = content ? content.kind === 'canvas' && !shown : error !== null
@@ -44,13 +42,5 @@ export const Presenting: FC<PresentingProps> = ({ place, pageId, writings, onEnd
   if (!shown) {
     return null
   }
-  return (
-    <Presentation
-      title={title!.trim() || writing?.saved.title || 'No name'}
-      text={shown.text}
-      screens={shown.screens}
-      hasTexture={hasTexture}
-      onEnd={onEnd}
-    />
-  )
+  return <Presentation title={title} text={shown.text} screens={shown.screens} hasTexture={hasTexture} onEnd={onEnd} />
 }
