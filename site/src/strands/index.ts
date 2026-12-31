@@ -74,6 +74,18 @@ const fill = ({ points, looks }: Drawing, room: Room, scene: Scene, grown: numbe
   }
 }
 
+/**
+ * Puts the picture under the window, with room above and below it, and says how far the window is below its top. It is a part of
+ * the page and not fixed, so that a finger or a wheel moves the strands and the words as one, also before the next frame.
+ */
+const placeUnderWindow = (canvas: HTMLCanvasElement) => {
+  const { scrollY, innerHeight } = window
+  const lowest = document.body.offsetHeight - canvas.clientHeight
+  const top = Math.max(0, Math.min(lowest, Math.round(scrollY - (canvas.clientHeight - innerHeight) / 2)))
+  canvas.style.transform = `translateY(${top}px)`
+  return scrollY - top
+}
+
 /** Gets the seven strands ready, each in the colour that Strander gives to a kind of thing. */
 export const startStrands = (canvas: HTMLCanvasElement): Strands => {
   const style = getComputedStyle(document.documentElement)
@@ -82,7 +94,7 @@ export const startStrands = (canvas: HTMLCanvasElement): Strands => {
   return {
     begin: ({ width, height }) => {
       followPointer()
-      drawing?.begin(width, height)
+      drawing?.begin({ width, height, below: placeUnderWindow(canvas) })
     },
     draw: (room, scene, grown) => {
       if (drawing) {

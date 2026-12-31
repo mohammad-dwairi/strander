@@ -60,7 +60,15 @@
 
 @media (max-width: 859px) {
   .bar {
-    padding: 14px var(--side);
+    padding: 12px var(--side);
+  }
+
+  .bar .button {
+    padding-block: 12px;
+  }
+
+  .bar .name {
+    padding-block: 5px;
   }
 
   .bar nav {

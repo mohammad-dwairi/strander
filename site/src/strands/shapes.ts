@@ -68,14 +68,14 @@ export const parting =
 
 /** What the machine does: loose strands go in at the left, and one cable comes out at the right. */
 export const winding =
-  ({ width, height, thick, spin }: Room, machine: End): Shape =>
+  ({ width, height, isNarrow, thick, spin }: Room, machine: End): Shape =>
   (strand, along, into) => {
     const x = mix(-0.12 * width, 1.12 * width, along)
     const apart = smoother((machine.x - thick * 2 - x) / (width * 0.56))
     const { aside, up } = aroundCable(strand, x / (thick * 5.2) - spin, thick)
     const wound = (1 - apart) ** 6
     into.x = x
-    into.y = machine.y + aside * wound + (strand - 3) * height * 0.13 * apart
+    into.y = machine.y + aside * wound + (strand - 3) * height * (isNarrow ? 0.075 : 0.13) * apart
     into.z = up * wound
   }
 

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1f232d" />
     <title>Strander: one home for your work, whichever AI you use</title>
     <meta
@@ -74,43 +74,78 @@
         <div class="hold">
           <div class="window">
             <div class="views">
-              <img
-                src="./images/doc-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A document in Strander, with a tracker in its text"
-              />
-              <img
-                src="./images/canvas-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A canvas in Strander, with a flow and a sheet of paper"
-              />
-              <img
-                src="./images/board-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A board in Strander, with tickets in four columns"
-              />
-              <img
-                src="./images/page-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A page in Strander, with a chart that an app wrote"
-              />
-              <img
-                src="./images/code-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A file of code in Strander, beside the folders of its codebase"
-              />
-              <img src="./images/git-dark.webp" width="1984" height="1264" alt="Changes and commits in Strander" />
-              <img
-                src="./images/term-dark.webp"
-                width="1984"
-                height="1264"
-                alt="A terminal in Strander, below a document"
-              />
+              <picture
+                ><source media="(max-width: 600px)" srcset="./images/doc-dark-narrow.webp" width="1118" height="1208" />
+                <img
+                  src="./images/doc-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A document in Strander, with a tracker in its text"
+              /></picture>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/canvas-dark-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/canvas-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A canvas in Strander, with a flow and a sheet of paper"
+              /></picture>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/board-dark-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/board-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A board in Strander, with tickets in four columns"
+              /></picture>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/page-dark-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/page-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A page in Strander, with a chart that an app wrote"
+              /></picture>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/code-dark-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/code-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A file of code in Strander, beside the folders of its codebase"
+              /></picture>
+              <picture
+                ><source media="(max-width: 600px)" srcset="./images/git-dark-narrow.webp" width="1118" height="1208" />
+                <img src="./images/git-dark.webp" width="1984" height="1264" alt="Changes and commits in Strander"
+              /></picture>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/term-dark-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/term-dark.webp"
+                  width="1984"
+                  height="1264"
+                  alt="A terminal in Strander, below a document"
+              /></picture>
             </div>
           </div>
 
@@ -208,26 +243,34 @@
                 wrote it.
               </p>
             </div>
-            <img
-              src="./images/agent-write.webp"
-              width="1800"
-              height="1152"
-              alt="A document in Strander, with three parts marked as written by Claude Code"
-              loading="lazy"
-            />
+            <picture
+              ><source
+                media="(max-width: 600px)"
+                srcset="./images/agent-write-narrow.webp"
+                width="1118"
+                height="1208" />
+              <img
+                src="./images/agent-write.webp"
+                width="1800"
+                height="1152"
+                alt="A document in Strander, with three parts marked as written by Claude Code"
+                loading="lazy"
+            /></picture>
           </li>
           <li data-deed="draw">
             <div>
               <h3>They draw it.</h3>
               <p>Flows, diagrams and small pages with charts. You can move and change every shape afterwards.</p>
             </div>
-            <img
-              src="./images/agent-draw.webp"
-              width="1800"
-              height="1152"
-              alt="A canvas in Strander, with two new shapes marked with the name of Claude Code"
-              loading="lazy"
-            />
+            <picture
+              ><source media="(max-width: 600px)" srcset="./images/agent-draw-narrow.webp" width="1118" height="1208" />
+              <img
+                src="./images/agent-draw.webp"
+                width="1800"
+                height="1152"
+                alt="A canvas in Strander, with two new shapes marked with the name of Claude Code"
+                loading="lazy"
+            /></picture>
           </li>
           <li data-deed="tickets">
             <div>
@@ -237,26 +280,34 @@
                 start the same one.
               </p>
             </div>
-            <img
-              src="./images/agent-tickets.webp"
-              width="1800"
-              height="1152"
-              alt="A board in Strander, with tickets that Claude Code and Codex have"
-              loading="lazy"
-            />
+            <picture
+              ><source
+                media="(max-width: 600px)"
+                srcset="./images/agent-tickets-narrow.webp"
+                width="1118"
+                height="1208" />
+              <img
+                src="./images/agent-tickets.webp"
+                width="1800"
+                height="1152"
+                alt="A board in Strander, with tickets that Claude Code and Codex have"
+                loading="lazy"
+            /></picture>
           </li>
           <li data-deed="ask">
             <div>
               <h3>They ask you.</h3>
               <p>When a decision is yours, the question waits beside your work. Press an answer, or write your own.</p>
             </div>
-            <img
-              src="./images/agent-ask.webp"
-              width="1800"
-              height="1152"
-              alt="The panel of the AI apps in Strander, where Claude Code asks a question with three answers"
-              loading="lazy"
-            />
+            <picture
+              ><source media="(max-width: 600px)" srcset="./images/agent-ask-narrow.webp" width="822" height="1008" />
+              <img
+                src="./images/agent-ask.webp"
+                width="1800"
+                height="1152"
+                alt="The panel of the AI apps in Strander, where Claude Code asks a question with three answers"
+                loading="lazy"
+            /></picture>
           </li>
           <li data-deed="review">
             <div>
@@ -266,13 +317,19 @@
                 until you send it.
               </p>
             </div>
-            <img
-              src="./images/agent-review.webp"
-              width="1800"
-              height="1152"
-              alt="A pull request in Strander, with a comment by Claude Code that is not sent"
-              loading="lazy"
-            />
+            <picture
+              ><source
+                media="(max-width: 600px)"
+                srcset="./images/agent-review-narrow.webp"
+                width="984"
+                height="1086" />
+              <img
+                src="./images/agent-review.webp"
+                width="1800"
+                height="1152"
+                alt="A pull request in Strander, with a comment by Claude Code that is not sent"
+                loading="lazy"
+            /></picture>
           </li>
           <li data-deed="undo">
             <div>
@@ -281,13 +338,15 @@
                 Activity lists what each agent did. Look at a change before and after, and take it back with one press.
               </p>
             </div>
-            <img
-              src="./images/agent-undo.webp"
-              width="1800"
-              height="1152"
-              alt="A change by Claude Code in Strander, before and after, with a button to undo it"
-              loading="lazy"
-            />
+            <picture
+              ><source media="(max-width: 600px)" srcset="./images/agent-undo-narrow.webp" width="1118" height="1208" />
+              <img
+                src="./images/agent-undo.webp"
+                width="1800"
+                height="1152"
+                alt="A change by Claude Code in Strander, before and after, with a button to undo it"
+                loading="lazy"
+            /></picture>
           </li>
         </ul>
         <div class="bounds">
@@ -340,21 +399,24 @@
           <p>A document, a board and a diagram share one look, in dark and in light, whoever wrote them.</p>
         </div>
         <div class="compare">
-          <img
-            src="./images/doc-dark.webp"
-            width="1984"
-            height="1264"
-            alt="Strander with its dark theme"
-            loading="lazy"
-          />
-          <img
-            class="light"
-            src="./images/doc-light.webp"
-            width="1984"
-            height="1264"
-            alt="The same document with the light theme"
-            loading="lazy"
-          />
+          <picture
+            ><source media="(max-width: 600px)" srcset="./images/doc-dark-narrow.webp" width="1118" height="1208" />
+            <img
+              src="./images/doc-dark.webp"
+              width="1984"
+              height="1264"
+              alt="Strander with its dark theme"
+              loading="lazy"
+          /></picture>
+          <picture class="light"
+            ><source media="(max-width: 600px)" srcset="./images/doc-light-narrow.webp" width="1118" height="1208" />
+            <img
+              src="./images/doc-light.webp"
+              width="1984"
+              height="1264"
+              alt="The same document with the light theme"
+              loading="lazy"
+          /></picture>
           <input type="range" min="0" max="100" value="50" aria-label="How much is shown in the light theme" />
           <span class="edge" aria-hidden="true"></span>
         </div>

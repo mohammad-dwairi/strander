@@ -9,12 +9,13 @@ export interface Act {
 }
 
 const roomNow = (seconds: number): Room => {
-  const { innerWidth, innerHeight } = window
+  // Not the height of the window, which changes on a phone when the bar of the browser goes and comes.
+  const { clientWidth: width, clientHeight: height } = document.documentElement
   return {
-    width: document.documentElement.clientWidth,
-    height: innerHeight,
-    isNarrow: innerWidth < 860 && innerWidth < innerHeight,
-    thick: Math.min(innerWidth * 0.0016 + 1.9, innerHeight * 0.0055),
+    width,
+    height,
+    isNarrow: width < 860 && width < height,
+    thick: Math.min(width * 0.0016 + 1.9, height * 0.0055),
     seconds: isCalm() ? 0 : seconds,
     spin: isCalm() ? 0 : seconds * 0.3
   }

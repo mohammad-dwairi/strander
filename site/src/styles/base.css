@@ -52,10 +52,22 @@ html {
 
 body {
   margin: 0;
-  background: radial-gradient(120vw 90vh at 50% -10vh, var(--stage-light), transparent 75%) fixed var(--stage);
+  position: relative;
+  overflow-x: clip;
   color: var(--text-default);
   font: 18px/1.55 var(--font-text);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The light on the stage stays where it is. A fixed background does not, on a phone. */
+body::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  background: radial-gradient(120vw 90vh at 50% -10vh, var(--stage-light), transparent 75%);
+  content: '';
+  pointer-events: none;
 }
 
 h1,
@@ -100,6 +112,10 @@ h2 {
 
 p {
   text-wrap: pretty;
+}
+
+picture {
+  display: block;
 }
 
 img {
@@ -176,6 +192,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
+  min-height: 44px;
   padding: 9px 14px;
   border: 1px solid var(--line-control);
   border-radius: 9px;

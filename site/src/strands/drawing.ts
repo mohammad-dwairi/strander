@@ -1,12 +1,20 @@
 import { FRAGMENT, POINTS, SIDES, STRANDS, VERTEX } from './shaders'
 
+/** The window, and where it is in the picture, which is higher. */
+export interface View {
+  readonly width: number
+  readonly height: number
+  /** How far the top of the window is below that of the picture. */
+  readonly below: number
+}
+
 export interface Drawing {
   /** The points of all strands, four numbers for each: its place, and the length of the strand up to it. */
   readonly points: Float32Array
   /** For each strand how thick it is, how bright, how much of it is there, and where its glint is. */
   readonly looks: Float32Array
   /** Empties the picture and gives it the size of the window. */
-  readonly begin: (width: number, height: number) => void
+  readonly begin: (view: View) => void
   readonly draw: () => void
 }
 
@@ -58,21 +66,21 @@ export const startDrawing = (canvas: HTMLCanvasElement, colours: readonly string
   gl.enable(gl.DEPTH_TEST)
   gl.uniform3fv(gl.getUniformLocation(program, 'colours'), colours.flatMap(channels))
   gl.uniform3fv(gl.getUniformLocation(program, 'ground'), channels(ground))
-  const size = gl.getUniformLocation(program, 'size')
+  const view = gl.getUniformLocation(program, 'view')
   const look = gl.getUniformLocation(program, 'looks')
   const points = new Float32Array(STRANDS * POINTS * 4)
   const looks = new Float32Array(STRANDS * 4)
 
-  const begin = (width: number, height: number) => {
+  const begin = ({ width, height, below }: View) => {
     const density = Math.min(window.devicePixelRatio, 2)
-    const [across, down] = [Math.round(width * density), Math.round(height * density)]
+    const [across, down] = [Math.round(width * density), Math.round(canvas.clientHeight * density)]
     if (canvas.width !== across || canvas.height !== down) {
       canvas.width = across
       canvas.height = down
     }
     gl.viewport(0, 0, across, down)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.uniform2f(size, width, height)
+    gl.uniform4f(view, width, height, canvas.clientHeight, below)
   }
   const draw = () => {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, POINTS, STRANDS, 0, gl.RGBA, gl.FLOAT, points)

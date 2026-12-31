@@ -1,18 +1,20 @@
 import { find, mix, startGliding } from '../scroll/timeline'
 import { type Act } from '../stage'
-import { type End, leading, type Room } from '../strands'
+import { type End, leading } from '../strands'
 
 /** The strand of each kind in the list, from the top. The names have its colour. */
 const STRAND_OF_KIND = [1, 2, 3, 6, 4, 0, 5]
 
 /** Where the strands begin and end that lead from the names to the window. */
-const waysToWindow = (names: readonly HTMLElement[], section: HTMLElement, frame: HTMLElement, room: Room) => {
+const waysToWindow = (names: readonly HTMLElement[], list: HTMLElement, frame: HTMLElement) => {
   const { left, top, width, height } = frame.getBoundingClientRect()
   const [starts, ends]: [End[], End[]] = [[], []]
+  const { bottom } = list.getBoundingClientRect()
   STRAND_OF_KIND.forEach((strand, kind) => {
-    if (room.isNarrow) {
-      const x = left + width - 52 + (kind - 3) * 13
-      starts[strand] = { x, y: section.getBoundingClientRect().top }
+    if (bottom < top) {
+      // The window is below the names, and the strands lead down to it from all of them.
+      const x = left + (width * (kind + 0.5)) / names.length
+      starts[strand] = { x, y: bottom + 10 }
       ends[strand] = { x, y: top + 20 }
       return
     }
@@ -27,8 +29,9 @@ const waysToWindow = (names: readonly HTMLElement[], section: HTMLElement, frame
 export const startWithin = (): Act => {
   const section = find('.act.within')
   const frame = find('.window', section)
+  const list = find('.kinds', section)
   const names = [...section.querySelectorAll<HTMLElement>('.kinds button')]
-  const views = [...section.querySelectorAll<HTMLElement>('.views img')]
+  const views = [...section.querySelectorAll<HTMLElement>('.views picture')]
   const lights = names.map((_, kind) => startGliding(Number(kind === 0)))
   let chosen = 0
 
@@ -53,10 +56,10 @@ export const startWithin = (): Act => {
 
   return {
     section,
-    at: (room) => {
+    at: () => {
       const lit = lights.map((light, kind) => light(Number(kind === chosen)))
       return {
-        shape: waysToWindow(names, section, frame, room),
+        shape: waysToWindow(names, list, frame),
         look: (strand) => {
           const share = lit[STRAND_OF_KIND.indexOf(strand)]
           return { thick: mix(0.55, 1, share), lit: mix(0.4, 1, share) }

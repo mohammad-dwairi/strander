@@ -12,7 +12,8 @@ export const SIDES = 12
 export const VERTEX = `#version 300 es
 precision highp float;
 uniform highp sampler2D points;
-uniform vec2 size;
+/* How wide and how high the window is, how high the picture, and how far the window is below its top. */
+uniform vec4 view;
 uniform vec4 looks[${STRANDS}];
 uniform vec3 colours[${STRANDS}];
 out vec3 normal;
@@ -37,9 +38,9 @@ void main() {
   normal = cos(turn) * u + sin(turn) * v;
   vec3 place = here.xyz + normal * look.x;
   float nearness = 1500.0 / (1500.0 - place.z);
-  vec2 middle = size * 0.5;
-  vec2 seen = (place.xy - middle) * nearness / middle;
-  gl_Position = vec4(seen.x, -seen.y, -place.z / 3000.0, 1.0);
+  vec2 middle = view.xy * 0.5;
+  vec2 seen = (place.xy - middle) * nearness + middle + vec2(0.0, view.w);
+  gl_Position = vec4(seen.x / middle.x - 1.0, 1.0 - 2.0 * seen.y / view.z, -place.z / 3000.0, 1.0);
   colour = colours[gl_InstanceID];
   along = here.w;
   glint = look.w;

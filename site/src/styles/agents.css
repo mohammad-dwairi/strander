@@ -151,8 +151,9 @@
   font-size: 14px;
 }
 
+.answers button,
 .undo {
-  padding: 4px 12px;
+  min-height: 44px;
 }
 
 /* What agents do, each with a picture of it. */
@@ -227,21 +228,6 @@
   .deeds li,
   .bounds {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The part of the window that it is about, in a size that can be read. */
-  .deeds img {
-    aspect-ratio: 1;
-    object-fit: cover;
-    object-position: 50% 0;
-  }
-
-  .deeds [data-deed='write'] img {
-    object-position: 82% 0;
-  }
-
-  .deeds :is([data-deed='ask'], [data-deed='undo'], [data-deed='review']) img {
-    object-position: 100% 0;
   }
 
   .agents {

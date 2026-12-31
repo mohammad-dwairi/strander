@@ -23,16 +23,20 @@
   overflow: clip;
 }
 
-.views img {
+.views picture {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   visibility: hidden;
 }
 
-.views img:first-child,
+.views img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.views picture:first-child,
 .views [data-is='before'],
 .views [data-is='here'] {
   visibility: visible;
@@ -118,33 +122,64 @@
   visibility: visible;
 }
 
-@media (max-width: 859px) and (orientation: portrait) {
+/* The names stand above the window, close to it, so that what a press does is in sight. */
+@media (max-width: 859px) {
   .within .hold {
-    display: flex;
     flex-direction: column-reverse;
     align-items: stretch;
-    padding: 90px 16px 80px;
+    min-height: 0;
+    padding: 90px var(--side) 80px;
   }
 
   .window {
-    aspect-ratio: auto;
-    width: auto;
-    height: 56vh;
-    margin-top: 28px;
-  }
-
-  /* A part of the window, in a size that can be read. */
-  .views img {
-    object-position: 34% 0;
+    width: 100%;
+    margin-top: 56px;
   }
 
   .inside {
-    width: calc(60vw + 20px);
-    padding-left: 4px;
+    width: auto;
+    padding-left: 0;
+  }
+
+  .kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .kinds li:has([aria-pressed]) {
+    display: contents;
+  }
+
+  .kinds li + li {
+    margin-top: 0;
   }
 
   .kinds .choice {
+    width: auto;
+  }
+
+  .kinds .choice::after {
+    display: none;
+  }
+
+  .kinds [aria-pressed] + p {
+    display: none;
+    order: 1;
     width: 100%;
+    max-width: 52ch;
+    min-height: 3.4em;
+    font-size: 16px;
+  }
+
+  .kinds [aria-pressed='true'] + p {
+    display: block;
+  }
+}
+
+@media (max-width: 600px) {
+  .window {
+    aspect-ratio: 1118 / 1208;
   }
 }
 
