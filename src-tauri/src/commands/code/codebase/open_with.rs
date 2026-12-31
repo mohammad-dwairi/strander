@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::commands::arguments::{Checked, NoArguments};
 use crate::commands::code::CodebaseOfProject;
-use crate::commands::error::CommandError;
+use crate::commands::error::{CommandError, taken};
 use crate::system::open::{Apps, InstalledApp};
 
 /// A file of a codebase, where the person is in it, and the app to go on in.
@@ -46,12 +46,9 @@ pub async fn open_code_file(
     let Checked(args) = args;
     let code = args.codebase.code(&records).await?;
     let file = code.place_of(args.path).await?;
-    match apps.open(args.app.as_str(), file, args.line).await {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(CommandError::user(
-            "code.no-app",
-            "The app did not open the file.",
-        )),
-        Err(error) => Err(CommandError::internal(error)),
-    }
+    taken(
+        apps.open(args.app.as_str(), file, args.line).await,
+        "code.no-app",
+        "The app did not open the file.",
+    )
 }
