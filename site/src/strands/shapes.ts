@@ -16,8 +16,6 @@ export interface Room {
   /** How thick a strand is, from its middle. */
   readonly thick: number
   readonly seconds: number
-  /** How bright the strands are: less while a sheet lies over a part of them. */
-  readonly lit: number
   /** How far the cable was turned. */
   readonly spin: number
 }
@@ -34,54 +32,48 @@ const aroundCable = (strand: number, angle: number, thick: number) => {
   return { aside: cos(turn) * out, up: sin(turn) * out }
 }
 
-/**
- * Loose, and in nobody's hands: a wide band of strands beside one another that turns slowly on itself, beside the words, or
- * below them on a phone.
- */
-export const loose =
-  ({ width, height, isNarrow, seconds }: Room): Shape =>
-  (strand, along, into) => {
-    const slow = seconds * 0.09
-    const turn = along * PI * 1.5 + strand * 0.16 + slow
-    const aside = (strand - 3) * (isNarrow ? height * 0.022 : width * 0.042)
-    const bend = sin(along * PI * 1.5 + 0.5 + slow * 0.7)
-    if (isNarrow) {
-      into.x = width * (1.4 * along - 0.2)
-      into.y = height * (0.82 + 0.06 * bend) + aside * cos(turn)
-    } else {
-      into.x = width * (0.79 + 0.085 * bend) + aside * cos(turn)
-      into.y = height * (1.5 * along - 0.25)
-    }
-    into.z = aside * sin(turn) * 1.6
-  }
-
 export interface End {
   readonly x: number
   readonly y: number
 }
 
-/** Each hangs by itself, with something at its end. */
-export const hanging =
-  ({ height, seconds }: Room, ends: readonly End[]): Shape =>
+/**
+ * Loose at first, a wide band of strands beside one another that turns slowly on itself, and then apart, each with something
+ * at its end. The band is beside the words of the first screen, which begins at `top`, or below them on a phone.
+ */
+export const parting =
+  ({ width, height, isNarrow, seconds }: Room, top: number, ends: readonly End[]): Shape =>
   (strand, along, into) => {
-    const { x, y } = ends[strand]
-    const sway = sin(seconds * 0.45 + strand * 1.9) * 5 + sin(along * PI * 1.2 + strand) * 10 * (1 - along)
-    into.x = x + sway * along
-    into.y = mix(-0.2 * height, y, along)
-    into.z = 0
+    const end = ends[strand]
+    const sway = sin(seconds * 0.45 + strand * 1.9) * 5
+    const slow = seconds * 0.09
+    if (isNarrow) {
+      // In from the right, and down to its end.
+      const aside = (strand - 3) * height * 0.016 * cos(along * PI * 1.4 + slow)
+      into.x = mix(width * 1.3, end.x + sway, sin((along * PI) / 2) ** 1.4)
+      into.y = mix(top + height * 0.76 + aside, end.y, along ** 2.2)
+      into.z = (strand - 3) * 14 * sin(along * PI) * sin(along * PI * 1.4 + slow)
+      return
+    }
+    const y = mix(top - height * 0.15, end.y, along)
+    const down = (y - top) / height
+    const turn = down * PI + strand * 0.16 + slow + 0.6
+    const aside = (strand - 3) * width * 0.042
+    const apart = smoother((y - top - height * 0.62) / (end.y - top - height * 0.66))
+    const band = width * (0.79 + 0.085 * sin(down * PI + 1.3 + slow * 0.7)) + aside * cos(turn)
+    into.x = mix(band, end.x + sway, apart)
+    into.y = y
+    into.z = aside * sin(turn) * 1.6 * (1 - apart)
   }
 
-/**
- * What the machine does: loose strands go in at the left, and one cable comes out at the right. How tight it is, from 0 to 1,
- * is for the way there and back, on which a strand that is not in the cable yet would only tremble.
- */
+/** What the machine does: loose strands go in at the left, and one cable comes out at the right. */
 export const winding =
-  ({ width, height, thick, spin }: Room, machine: End, tight: number): Shape =>
+  ({ width, height, thick, spin }: Room, machine: End): Shape =>
   (strand, along, into) => {
     const x = mix(-0.12 * width, 1.12 * width, along)
     const apart = smoother((machine.x - thick * 2 - x) / (width * 0.56))
     const { aside, up } = aroundCable(strand, x / (thick * 5.2) - spin, thick)
-    const wound = tight * (1 - apart) ** 6
+    const wound = (1 - apart) ** 6
     into.x = x
     into.y = machine.y + aside * wound + (strand - 3) * height * 0.13 * apart
     into.z = up * wound

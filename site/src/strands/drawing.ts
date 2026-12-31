@@ -5,8 +5,9 @@ export interface Drawing {
   readonly points: Float32Array
   /** For each strand how thick it is, how bright, how much of it is there, and where its glint is. */
   readonly looks: Float32Array
-  readonly draw: (width: number, height: number) => void
-  readonly clear: () => void
+  /** Empties the picture and gives it the size of the window. */
+  readonly begin: (width: number, height: number) => void
+  readonly draw: () => void
 }
 
 const shaderOf = (gl: WebGL2RenderingContext, kind: number, source: string) => {
@@ -62,10 +63,7 @@ export const startDrawing = (canvas: HTMLCanvasElement, colours: readonly string
   const points = new Float32Array(STRANDS * POINTS * 4)
   const looks = new Float32Array(STRANDS * 4)
 
-  const clear = () => {
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  }
-  const draw = (width: number, height: number) => {
+  const begin = (width: number, height: number) => {
     const density = Math.min(window.devicePixelRatio, 2)
     const [across, down] = [Math.round(width * density), Math.round(height * density)]
     if (canvas.width !== across || canvas.height !== down) {
@@ -73,11 +71,13 @@ export const startDrawing = (canvas: HTMLCanvasElement, colours: readonly string
       canvas.height = down
     }
     gl.viewport(0, 0, across, down)
-    clear()
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, POINTS, STRANDS, 0, gl.RGBA, gl.FLOAT, points)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform2f(size, width, height)
+  }
+  const draw = () => {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, POINTS, STRANDS, 0, gl.RGBA, gl.FLOAT, points)
     gl.uniform4fv(look, looks)
     gl.drawElementsInstanced(gl.TRIANGLES, corners.length, gl.UNSIGNED_SHORT, 0, STRANDS)
   }
-  return { points, looks, draw, clear }
+  return { points, looks, begin, draw }
 }

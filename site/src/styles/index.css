@@ -6,7 +6,7 @@
 @import '../../../src/styles/tokens.css';
 @import './base.css';
 @import './bar.css';
-@import './window.css';
 @import './acts.css';
+@import './window.css';
 @import './sheets.css';
 @import './agents.css';

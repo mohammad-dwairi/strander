@@ -1,4 +1,4 @@
-import { isCalm, mix, smooth, smoother } from '../scroll/timeline'
+import { isCalm, mix, smooth } from '../scroll/timeline'
 import { type Drawing, startDrawing } from './drawing'
 import { POINTS, STRANDS } from './shaders'
 import { type Place, type Room, type Shape } from './shapes'
@@ -7,25 +7,20 @@ export * from './shapes'
 
 /** What is to be seen of the strands at a moment. */
 export interface Scene {
-  readonly from: Shape
-  readonly to?: Shape
-  /** How far they are from the one shape to the other. */
-  readonly share?: number
+  readonly shape: Shape
   /** How thick and how bright a strand is, each beside 1. */
   readonly look?: (strand: number) => { readonly thick: number; readonly lit: number }
-  /** How far the ends are held apart on the way, so that they stay out of sight. */
-  readonly reach?: number
   /** Whether the strands get out of the way of the pointer. */
   readonly isShy?: boolean
 }
 
 export interface Strands {
+  /** Empties the picture, before the scenes of a moment are drawn. */
+  readonly begin: (room: Room) => void
   readonly draw: (room: Room, scene: Scene, grown: number) => void
-  readonly clear: () => void
 }
 
 const one: Place = { x: 0, y: 0, z: 0 }
-const other: Place = { x: 0, y: 0, z: 0 }
 const pointer = { x: -1e4, y: -1e4 }
 
 const goal = { x: -1e4, y: -1e4 }
@@ -53,19 +48,8 @@ const pushAway = (place: Place) => {
   place.z += push
 }
 
-const placeOf = ({ from, to, share = 0, reach = 0, isShy }: Scene, strand: number, along: number) => {
-  // One strand goes before the next, and the front of each before its end, as when something pulls at them.
-  const moved = to ? smoother(share * 1.45 - 0.25 * along - 0.2 * (strand / STRANDS)) : 0
-  if (moved < 1) {
-    from(strand, along, one)
-  }
-  if (to && moved > 0) {
-    to(strand, along, other)
-    one.x =
-      moved === 1 ? other.x : mix(one.x, other.x, moved) + (2 * along - 1) ** 3 * Math.sin(moved * Math.PI) * reach
-    one.y = moved === 1 ? other.y : mix(one.y, other.y, moved)
-    one.z = moved === 1 ? other.z : mix(one.z, other.z, moved)
-  }
+const placeOf = ({ shape, isShy }: Scene, strand: number, along: number) => {
+  shape(strand, along, one)
   if (isShy) {
     pushAway(one)
   }
@@ -86,7 +70,7 @@ const fill = ({ points, looks }: Drawing, room: Room, scene: Scene, grown: numbe
     }
     const { thick, lit } = scene.look?.(strand) ?? { thick: 1, lit: 1 }
     const there = smooth(grown * 1.6 - (strand / STRANDS) * 0.6) * 1.01
-    looks.set([thick * room.thick, lit * room.lit, there, room.seconds * 0.55 + strand * 1.4], strand * 4)
+    looks.set([thick * room.thick, lit, there, room.seconds * 0.55 + strand * 1.4], strand * 4)
   }
 }
 
@@ -96,13 +80,15 @@ export const startStrands = (canvas: HTMLCanvasElement): Strands => {
   const colours = Array.from({ length: STRANDS }, (_, strand) => style.getPropertyValue(`--strand-${strand}`).trim())
   const drawing = startDrawing(canvas, colours, style.getPropertyValue('--stage').trim())
   return {
+    begin: ({ width, height }) => {
+      followPointer()
+      drawing?.begin(width, height)
+    },
     draw: (room, scene, grown) => {
       if (drawing) {
-        followPointer()
         fill(drawing, room, scene, grown)
-        drawing.draw(room.width, room.height)
+        drawing.draw()
       }
-    },
-    clear: () => drawing?.clear()
+    }
   }
 }

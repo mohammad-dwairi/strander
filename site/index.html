@@ -16,9 +16,6 @@
     <meta property="og:image" content="https://mohammad-dwairi.github.io/strander/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="../src-tauri/icons/icon.svg" />
-    <script>
-      document.documentElement.classList.add('moves')
-    </script>
     <script type="module" src="./src/main.ts"></script>
   </head>
 
@@ -37,9 +34,8 @@
     </header>
 
     <main>
-      <section class="act wind" id="top" aria-label="Strander">
-        <span class="anchor" id="inside"></span>
-        <div class="hold">
+      <section class="act open" id="top" aria-label="Strander">
+        <div>
           <div class="beat hero">
             <h1>One home for your work, whichever AI you use.</h1>
             <p>A Mac app for your documents, diagrams, trackers and code. Your agents work in it with you.</p>
@@ -51,9 +47,6 @@
             </div>
           </div>
 
-          <div class="beat scattered">
-            <h2>AI made work faster, and scattered it.</h2>
-          </div>
           <ul class="notes" aria-label="Where your work ends up">
             <li style="--colour: var(--strand-1)"><b>The plan</b> in one chat</li>
             <li style="--colour: var(--strand-0)"><b>The decision</b> in another</li>
@@ -61,12 +54,24 @@
             <li style="--colour: var(--strand-3)"><b>The ticket</b> in a browser tab</li>
             <li style="--colour: var(--strand-5)"><b>The reason why</b> nowhere</li>
           </ul>
+          <div class="beat scattered">
+            <h2>AI made work faster, and scattered it.</h2>
+          </div>
+        </div>
+      </section>
 
+      <section class="act winds" aria-label="What a strander is">
+        <div>
           <div class="beat machine">
             <h2>A strander winds many strands into one.</h2>
             <p>That is a real machine. This one does it for your work.</p>
           </div>
+          <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="220" height="220" />
+        </div>
+      </section>
 
+      <section class="act within" id="inside" aria-label="What is inside">
+        <div class="hold">
           <div class="window">
             <div class="views">
               <img
@@ -107,7 +112,6 @@
                 alt="A terminal in Strander, below a document"
               />
             </div>
-            <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="220" height="220" />
           </div>
 
           <div class="beat inside">
@@ -265,8 +269,7 @@
         </div>
       </section>
 
-      <section class="act last" aria-label="Download Strander">
-        <span class="anchor" id="download"></span>
+      <section class="act last" id="download" aria-label="Download Strander">
         <div class="hold">
           <img class="tile" src="../src-tauri/icons/icon.svg" alt="" width="200" height="200" />
           <div class="beat end">
