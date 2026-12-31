@@ -142,24 +142,28 @@ Take it for how a request goes through the code, for a change that others should
 
 ## Make a tour of the code
 
-A tour is read in the code itself: the steps at the left, the file of the open one beside them with its lines marked, and Previous and
-Next. Take one with `create_tour` when somebody wants to know how a feature works, where to start in a codebase, or what to read
+A tour is a presentation: one step fills the window, with your text in large letters at the left and the lines of the code beside it.
+Take one with `create_tour` when somebody wants to know how a feature works, where to start in a codebase, or what to read
 first. A walkthrough is for a few lines within a document, and a tour when the code is what is read.
 
 1. Read all of the code first, and find the way through it that explains it: from what sets it off to what comes out for a feature, and
    from the outside in for a codebase. Leave out files that nobody needs for it.
-2. Its `text` is the full picture: what this is and where it starts and ends, in two or three sentences. A mermaid block may show how the
-   parts fit together. Strander lists the files by itself.
-3. A step has one idea, 3 to 25 lines that show it, and a short paragraph or two. When it takes more, make it two steps.
-   Say why the code is as it is, and what would go wrong otherwise. Five to twelve steps are read to the end.
-4. Its title says what there is to understand, "The card is charged once", and never the name of a function alone.
-5. The file of a step begins with the name of the folder of the codebase, as in a link to a file: shop/src/price.ts. Count the lines in the file as it is,
+2. Its `text` is the opening: what this is and where it starts and ends, in two or three sentences, and a mermaid block of
+   how the parts fit together, or a canvas that stands alone in its paragraph. The drawing stands beside the words. Keep it to eight parts.
+3. A step has one idea, 3 to 25 lines that show it, and a few short paragraphs, or a list when the code goes on like one. Its text can have all that a
+   document has, and one that is really long scrolls. Say why the code is as it is, and what would go wrong otherwise. Five to twelve steps are read to the end.
+4. Lead from the words to the code. Make a phrase a link to the lines that it is about, and these light up when the reader points at it:
+   While somebody pays it [is busy](strander://code/shop/src/pages/basket.ts#L8). Two to five in a step, each a few words of the sentence itself and never
+   "line 8", to lines within those of the step. Put no ?at= into them: they are counted in the commit of the step.
+   A link to another file brings that in the place of the code, for as long as the reader wants.
+5. A step without a file has all of the window for its text. Take one where a drawing says it better than code, such as what happens when two things come at once:
+   a sentence or two, and then a mermaid block, or a canvas alone in its paragraph.
+6. Its title says what there is to understand, "The card is charged once", and never the name of a function alone.
+7. The file of a step begins with the name of the folder of the codebase, as in a link to a file: shop/src/price.ts. Count the lines in the file as it is,
    and give the `commit` of git rev-parse HEAD. When a file has changes that are not committed, say so to the person: without a commit
    Strander cannot follow its lines.
-6. A text can lead to other lines and files with links as above. A press on one shows those lines beside the text, while the tour
-   waits at its step.
-7. To bring one up to date, read it with `read_item` and ask git diff for each step's file since its `commit`. Correct what is not
-   true any more with `change_steps`, and give the lines as they are in the new `commit` for each step that you looked at. Leave the others alone.
+8. To bring one up to date, read it with `read_item` and ask git diff for each step's file since its `commit`. Correct what is not
+   true any more with `change_steps`, and give the lines as they are in the new `commit` for each step that you looked at, also those of the links in its text. Leave the others alone.
 
 ## Show what is in Strander
 

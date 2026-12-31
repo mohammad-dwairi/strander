@@ -78,7 +78,7 @@ export const tabOf = (
       id,
       icon: <KindIcon kind={open.kind} />,
       title: open.title,
-      isDocument: open.kind === 'document'
+      canPresent: open.kind === 'document' || open.kind === 'tour'
     }
   )
 }

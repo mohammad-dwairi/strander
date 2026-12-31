@@ -2,32 +2,34 @@ import { type FC, useLayoutEffect, useRef, useState } from 'react'
 
 import styles from './strand.module.css'
 
-/** Where the open step stands, and the lines that it is about, as far as both are in sight. */
+/** Where the words end, where their column does, and the lines that they are about, as far as all are in sight. */
 interface Ends {
   readonly from: { readonly x: number; readonly y: number }
+  readonly edge: number
   readonly x: number
   readonly top: number
   readonly bottom: number
 }
 
-const measure = (around: HTMLElement): Ends | undefined => {
-  const { left, top } = around.getBoundingClientRect()
-  const dot = around.querySelector('[data-dot=now]')
-  const column = dot?.closest('section')?.firstElementChild
-  const lines = [...around.querySelectorAll('.cm-focusLine')]
+const measure = (around: HTMLElement, words: Element): Ends | undefined => {
+  const lines = [...around.querySelectorAll('.cm-litLine')]
   const pane = lines[0]?.closest('.cm-editor')
-  if (!dot || !column || !pane) {
+  const column = words.closest('[data-column]')
+  if (!pane || !column) {
     return undefined
   }
-  const [step, steps, code] = [dot, column, pane].map((element) => element.getBoundingClientRect())
+  const { left, top } = around.getBoundingClientRect()
+  const [said, text, code] = [words, column, pane].map((element) => element.getBoundingClientRect())
   const first = Math.max(lines[0].getBoundingClientRect().top, code.top)
   const last = Math.min(lines.at(-1)!.getBoundingClientRect().bottom, code.bottom)
-  const y = step.top + step.height / 2
-  if (last <= first || y < steps.top || y > steps.bottom) {
+  // In a narrow window the code is below the text.
+  const isBeside = code.left >= text.right
+  if (!isBeside || last <= first || said.bottom < text.top || said.bottom > text.bottom) {
     return undefined
   }
   return {
-    from: { x: steps.right - left, y: Math.round(y - top) },
+    from: { x: Math.round(said.right - left), y: Math.round(said.bottom - top) },
+    edge: Math.round(text.right - left),
     x: code.left - left,
     top: Math.round(first - top),
     bottom: Math.round(last - top)
@@ -35,22 +37,19 @@ const measure = (around: HTMLElement): Ends | undefined => {
 }
 
 export interface StrandProps {
-  /** Whether the lines are not what the step was written about. */
-  readonly isChanged: boolean
+  /** The words in the text, which are a link to lines that are shown. */
+  readonly words: Element
 }
 
-/** How far the strand bends into both sides of the edge between them. */
-const BEND = 12
-
-/** Leads the eye from the open step to its lines. It says nothing that the two do not. */
-export const Strand: FC<StrandProps> = ({ isChanged }) => {
+/** Goes on from below some words to the lines that they are about. It says nothing that these two do not. */
+export const Strand: FC<StrandProps> = ({ words }) => {
   const svg = useRef<SVGSVGElement>(null)
   const [ends, setEnds] = useState<Ends>()
   useLayoutEffect(() => {
     const around = svg.current!.parentElement!
     let frame = 0
     const now = () => {
-      const next = measure(around)
+      const next = measure(around, words)
       setEnds((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next))
     }
     const later = () => {
@@ -75,14 +74,15 @@ export const Strand: FC<StrandProps> = ({ isChanged }) => {
       sizes.disconnect()
       around.removeEventListener('scroll', later, { capture: true })
     }
-  }, [])
+  }, [words])
   const middle = ends && (ends.top + ends.bottom) / 2
+  const bend = ends && (ends.x - ends.edge) * 0.6
   return (
-    <svg ref={svg} aria-hidden data-changed={isChanged || undefined} className={styles.strand}>
+    <svg ref={svg} aria-hidden className={styles.strand}>
       {ends && (
         <>
           <path
-            d={`M${ends.from.x - BEND} ${ends.from.y}C${ends.x + BEND / 2} ${ends.from.y} ${ends.x - BEND / 2} ${middle} ${ends.x} ${middle}`}
+            d={`M${ends.from.x} ${ends.from.y}H${ends.edge}C${ends.edge + bend!} ${ends.from.y} ${ends.x - bend!} ${middle} ${ends.x} ${middle}`}
           />
           <rect x={ends.x} y={ends.top} width={3} height={ends.bottom - ends.top} />
         </>

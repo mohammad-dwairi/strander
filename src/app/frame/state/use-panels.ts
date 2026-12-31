@@ -47,8 +47,6 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     ticket: usePanelWidth('ticket', 360),
     activity: usePanelWidth('activity', 320),
     apps: usePanelWidth('apps', 290),
-    /** The steps of a tour, beside its code. */
-    tour: usePanelWidth('tour', 348),
     terminal: usePanelHeight('terminal', 280),
     git: usePanelHeight('git', 348)
   }

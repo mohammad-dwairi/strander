@@ -10,10 +10,10 @@ export interface ShownActionsProps {
   readonly onPresent: () => void
 }
 
-/** What is done with what a tab shows: a document is presented, and of a file its path is copied. */
-export const ShownActions: FC<ShownActionsProps> = ({ tab: { isDocument, path }, isOpen, onPresent }) => (
+/** What is done with what a tab shows: a document or a tour is presented, and of a file its path is copied. */
+export const ShownActions: FC<ShownActionsProps> = ({ tab: { canPresent, path }, isOpen, onPresent }) => (
   <>
-    {isDocument && (
+    {canPresent && (
       <>
         <MenuItem
           icon={<Icon name="present" />}

@@ -1,6 +1,6 @@
 import { newSentences } from '@components/sentences'
 import type { TextStates } from '@ipc/types/text-states'
-import type { TourStep } from '@ipc/types/tour-step'
+import type { TourCode } from '@ipc/types/tour-code'
 import { textWord } from '@records/item'
 import { canvasParts, nodesOf, text } from './canvas-parts'
 import type { Part } from './part'
@@ -29,7 +29,7 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
         name,
         text('Full picture', content.text),
         ...content.steps.map((step, at) =>
-          text(`Step ${at + 1}`, [step.title, whereIs(step), step.text].filter(Boolean).join('\n\n'))
+          text(`Step ${at + 1}`, [step.title, step.code && whereIs(step.code), step.text].filter(Boolean).join('\n\n'))
         )
       ]
     default:
@@ -38,7 +38,7 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
 }
 
 /** The file of a step of a tour, with its lines. */
-const whereIs = ({ file, lines }: TourStep) =>
+const whereIs = ({ file, lines }: TourCode) =>
   !lines
     ? file
     : lines.from === lines.to

@@ -1,10 +1,10 @@
-//! Tours of code: what to read in which order, each step beside the lines that it explains.
+//! Tours of code: what to read in which order, each step with the lines that it explains.
 
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::foundation::values::{CommitId, List, Way, Whole};
-use strander_core::records::{Content, RecordError, Records, Tour, TourLines, TourStep};
+use strander_core::records::{Content, RecordError, Records, Tour, TourCode, TourLines, TourStep};
 
 use super::saving;
 use crate::actions::done::Done;
@@ -36,10 +36,12 @@ pub(crate) struct CreateTour {
 pub(crate) struct GivenStep {
     /// What there is to understand here, in one line of at most 120 characters.
     title: String,
-    /// Why it is so, as Markdown. The reader sees the lines beside it.
+    /// Why it is so, as Markdown. It stands in large letters beside the lines, and a link in it to some of these lights them up.
     text: String,
-    /// The name of the folder of the codebase and the path in it, such as shop/src/price.ts.
-    file: String,
+    /// The name of the folder of the codebase and the path in it, such as shop/src/price.ts. Without it the text has all of the
+    /// window, such as for a diagram.
+    #[serde(default)]
+    file: Option<String>,
     /// The number of the first line that it is about. Without lines it is about the whole file.
     #[serde(default)]
     first_line: Option<i32>,
@@ -159,10 +161,13 @@ pub(super) fn describe(tour: &Tour, says: &mut Value) {
             "step": number,
             "title": step.title,
             "text": step.text,
-            "file": step.file,
-            "commit": step.commit,
         });
-        if let Some(TourLines { from, to }) = step.lines {
+        let Some(code) = &step.code else {
+            return says;
+        };
+        says["file"] = json!(code.file);
+        says["commit"] = json!(code.commit);
+        if let Some(TourLines { from, to }) = code.lines {
             says["first_line"] = json!(from);
             says["last_line"] = json!(to);
         }
@@ -170,6 +175,9 @@ pub(super) fn describe(tour: &Tour, says: &mut Value) {
     });
     says["steps"] = steps.collect();
 }
+
+/// Why lines or a commit alone say nothing.
+const NO_FILE: &str = "Give the `file` that the lines are in.";
 
 type Steps = List<TourStep, { Tour::MOST_STEPS }>;
 
@@ -182,11 +190,9 @@ fn steps(given: &[GivenStep], commit: Option<&str>) -> Result<Steps, Refusal> {
             let step = TourStep {
                 title: line("title", &given.title)?,
                 text: text("text", &given.text)?,
-                file: file(&given.file)?,
-                lines: lines(given.first_line, given.last_line)?,
-                commit: commit_of(given.commit.as_deref().or(commit))?,
+                code: code(given, commit)?,
             };
-            Refusal::of("step", step.check())
+            Ok(step)
         };
         step().map_err(|why| in_step(number, why))
     });
@@ -218,18 +224,35 @@ fn changed(steps: Steps, changes: &[StepChange], commit: Option<&str>) -> Result
             if let Some(given) = &change.text {
                 new.text = text("text", given)?;
             }
-            if let Some(given) = &change.file {
-                new.file = file(given)?;
-            }
             if change.file.is_some() || change.first_line.is_some() || change.last_line.is_some() {
-                new.lines = lines(change.first_line, change.last_line)?;
-                new.commit = commit_of(commit)?;
+                let file = match (&change.file, new.code) {
+                    (Some(given), _) => file(given)?,
+                    (None, Some(code)) => code.file,
+                    (None, None) => return Err(Refusal::new(NO_FILE)),
+                };
+                let lines = lines(change.first_line, change.last_line)?;
+                let code = TourCode::new(file, lines, commit_of(commit)?);
+                new.code = Some(Refusal::of("step", code)?);
             }
-            Refusal::of("step", new.check())
+            Ok(new)
         };
         *step = new().map_err(|why| in_step(change.step, why))?;
     }
     listed(steps)
+}
+
+/// The code of a new step, or nothing for one of words alone.
+fn code(given: &GivenStep, commit: Option<&str>) -> Result<Option<TourCode>, Refusal> {
+    let lines = lines(given.first_line, given.last_line)?;
+    let Some(way) = &given.file else {
+        return if lines.is_some() || given.commit.is_some() {
+            Err(Refusal::new(NO_FILE))
+        } else {
+            Ok(None)
+        };
+    };
+    let commit = commit_of(given.commit.as_deref().or(commit))?;
+    Refusal::of("step", TourCode::new(file(way)?, lines, commit)).map(Some)
 }
 
 fn in_step(number: usize, Refusal(why): Refusal) -> Refusal {

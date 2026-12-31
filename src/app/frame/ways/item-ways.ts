@@ -18,6 +18,11 @@ export const itemWaysOf = (state: FrameState, { openId, sides }: OnScreen, { lea
       return
     }
     leave()
+    // One that has no tab yet is there to be read now. Its tab leads back to where that was left.
+    const isNew = projectId === project?.id && !places.tabs.includes(id)
+    if (isNew && records.itemList.some((item) => item.id === id && item.kind === 'tour')) {
+      asks.setPresented({ id })
+    }
     places.openItem(id, projectId, side)
     code.follow(id)
   }
@@ -69,7 +74,7 @@ export const itemWaysOf = (state: FrameState, { openId, sides }: OnScreen, { lea
       openElsewhere(trackerTabId(tracker), at)
     },
     showAll: (what: AllWhat) => openItem(listId(what), what === 'project' ? undefined : project?.id),
-    /** Shows a document over the whole screen, or a page of a canvas. */
+    /** Shows a document over the whole screen, a page of a canvas, or a tour over the window. */
     present: (id: string, pageId?: string) => {
       openHere(id)
       asks.setPresented({ id, pageId })

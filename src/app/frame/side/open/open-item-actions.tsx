@@ -31,7 +31,7 @@ export const OpenItemActions: FC<PageSideProps> = ({ side }) => {
       onMove={kind !== 'scratch' ? () => asks.setTask({ do: 'move', what: itemToMove(item) }) : undefined}
       onDelete={() => ways.doWithItem('delete', item)}
       pins={tasks.pinning.menuOf(id)}
-      onPresent={kind === 'document' ? () => ways.present(id) : undefined}
+      onPresent={kind === 'document' || kind === 'tour' ? () => ways.present(id) : undefined}
       onCopyOut={copiesOut[kind]}
       file={
         kind === 'page'

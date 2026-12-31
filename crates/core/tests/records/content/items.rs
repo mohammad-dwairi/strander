@@ -26,8 +26,8 @@ fn page(title: &str) -> ItemDetails {
 fn tour(title: &str) -> ItemDetails {
     from_value(
         json!({"title": title, "content": {"kind": "tour", "text": "One press on Pay.", "steps": [
-            {"title": "One button", "text": "It gets busy.", "file": "shop/src/basket.ts",
-             "lines": {"from": 7, "to": 9}, "commit": null}
+            {"title": "One button", "text": "It gets busy.", "code": {"file": "shop/src/basket.ts",
+             "lines": {"from": 7, "to": 9}, "commit": null}}
         ]}}),
     )
     .unwrap()

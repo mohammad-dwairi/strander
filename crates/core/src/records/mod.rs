@@ -36,7 +36,7 @@ pub use content::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, Folder,
     GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle, Look,
     MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, RecentItem, Scratch, Screens, Shape,
-    ShapeNode, Side, TextNode, Tour, TourLines, TourStep, Width,
+    ShapeNode, Side, TextNode, Tour, TourCode, TourLines, TourStep, Width,
 };
 pub use database::{Actor, AppName, VERSION as DATABASE_VERSION};
 use database::{Hooks, Store};

@@ -12,7 +12,7 @@ import { usePageSide } from '../use-page-side'
 /** The item that a side of the page shows, in the view of its kind. */
 export const OpenItem: FC<PageSideProps> = ({ side }) => {
   const { state, ways } = useFrameModel()
-  const { records, writings, pageFiles, tourSteps, panels } = state
+  const { records, writings, pageFiles, tourSteps, asks } = state
   const { item, place } = usePageSide(side).shown
   if (!place || !item) {
     return null
@@ -41,6 +41,10 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
       />
     )
   }
+  // It covers the window then, and is drawn once.
+  if (item.kind === 'tour' && asks.presented?.id === place.id) {
+    return null
+  }
   return (
     <ItemLinks
       key={place.id}
@@ -55,7 +59,6 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
           writings={writings}
           at={tourSteps.at(place.id)}
           onGo={(step) => tourSteps.goTo(place.id, step)}
-          width={panels.sizes.tour}
         />
       ) : (
         <ItemPage place={place} writings={writings} />

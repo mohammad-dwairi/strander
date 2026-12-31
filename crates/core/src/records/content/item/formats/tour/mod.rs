@@ -1,4 +1,4 @@
-//! What a tour of the code is made of: what all of it is about, and one step after the other, each with the lines it explains.
+//! What a tour of the code is made of: what all of it is about, and one step after the other, most with the lines that they explain.
 //! It keeps where these lines were and never what stood in them, so the code is always read from where it is.
 
 use serde::{Deserialize, Serialize};
@@ -25,7 +25,7 @@ pub struct Tour {
 
 /// One stop of a tour.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(try_from = "UncheckedStep")]
+#[serde(deny_unknown_fields)]
 #[ts(export)]
 pub struct TourStep {
     #[ts(type = "string")]
@@ -33,6 +33,15 @@ pub struct TourStep {
     /// Markdown.
     #[ts(type = "string")]
     pub text: Text<10_000>,
+    /// What stands beside the text, or nothing for a step that says all in its text, such as with a diagram or a canvas.
+    pub code: Option<TourCode>,
+}
+
+/// The code that a step explains.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(try_from = "UncheckedCode")]
+#[ts(export)]
+pub struct TourCode {
     /// The name of the folder of a codebase and the way in it, such as `shop/src/Price.java`, as in a link to a file. It has
     /// no id, so that it holds when the folder is linked again.
     #[ts(type = "string")]
@@ -64,12 +73,10 @@ struct Unchecked {
     steps: List<TourStep, { Tour::MOST_STEPS }>,
 }
 
-/// What a step is read from, before its file and its lines are checked.
+/// What the code of a step is read from, before its file and its lines are checked.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct UncheckedStep {
-    title: Line<120>,
-    text: Text<10_000>,
+struct UncheckedCode {
     file: Way,
     lines: Option<TourLines>,
     commit: Option<CommitId>,
@@ -99,22 +106,30 @@ impl Tour {
     }
 }
 
-impl TourStep {
-    /// The same step, once its file and its lines are known to be some.
+impl TourCode {
+    /// Some lines of a file, or all of it.
     ///
     /// # Errors
     ///
     /// Fails when the file is not within a codebase, and when the lines end before they start.
-    pub fn check(self) -> Result<Self, &'static str> {
-        if !self.file.as_str().contains('/') {
+    pub fn new(
+        file: Way,
+        lines: Option<TourLines>,
+        commit: Option<CommitId>,
+    ) -> Result<Self, &'static str> {
+        if !file.as_str().contains('/') {
             return Err(
                 "a file begins with the name of the folder of its codebase, as in shop/src/Price.java",
             );
         }
-        if (self.lines).is_some_and(|lines| lines.to.get() < lines.from.get()) {
+        if lines.is_some_and(|lines| lines.to.get() < lines.from.get()) {
             return Err("the lines of a step end before they start");
         }
-        Ok(self)
+        Ok(Self {
+            file,
+            lines,
+            commit,
+        })
     }
 }
 
@@ -126,25 +141,17 @@ impl TryFrom<Unchecked> for Tour {
     }
 }
 
-impl TryFrom<UncheckedStep> for TourStep {
+impl TryFrom<UncheckedCode> for TourCode {
     type Error = &'static str;
 
-    fn try_from(step: UncheckedStep) -> Result<Self, Self::Error> {
-        let UncheckedStep {
-            title,
-            text,
+    fn try_from(
+        UncheckedCode {
             file,
             lines,
             commit,
-        } = step;
-        Self {
-            title,
-            text,
-            file,
-            lines,
-            commit,
-        }
-        .check()
+        }: UncheckedCode,
+    ) -> Result<Self, Self::Error> {
+        Self::new(file, lines, commit)
     }
 }
 
@@ -155,8 +162,8 @@ mod tests {
     use super::*;
 
     fn step() -> Value {
-        json!({"title": "The price is asked for once", "text": "It is **kept**.", "file": "shop/src/price.ts",
-            "lines": {"from": 6, "to": 9}, "commit": "4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345"})
+        json!({"title": "The price is asked for once", "text": "It is **kept**.", "code": {"file": "shop/src/price.ts",
+            "lines": {"from": 6, "to": 9}, "commit": "4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345"}})
     }
 
     fn read(steps: &[Value]) -> Result<Tour, serde_json::Error> {
@@ -166,9 +173,11 @@ mod tests {
     #[test]
     fn should_write_a_tour_as_it_was_read() {
         let mut whole_file = step();
-        whole_file["lines"] = Value::Null;
-        whole_file["commit"] = Value::Null;
-        let whole = json!({"text": "One press on Pay.", "steps": [step(), whole_file]});
+        whole_file["code"]["lines"] = Value::Null;
+        whole_file["code"]["commit"] = Value::Null;
+        let mut only_words = step();
+        only_words["code"] = Value::Null;
+        let whole = json!({"text": "One press on Pay.", "steps": [step(), whole_file, only_words]});
 
         let tour: Tour = from_value(whole.clone()).expect("it is a tour");
 
@@ -177,22 +186,24 @@ mod tests {
 
     #[test]
     fn should_refuse_a_step_that_breaks_a_rule() {
-        for (field, value) in [
-            ("title", json!("")),
-            ("text", json!("a".repeat(10_001))),
-            ("file", json!("price.ts")),
-            ("file", json!("shop/../../etc/passwd")),
-            ("file", json!("/etc/passwd")),
-            ("file", json!("shop/.git/config")),
-            ("lines", json!({"from": 9, "to": 6})),
-            ("lines", json!({"from": 0, "to": 6})),
-            ("commit", json!("main")),
-            ("snippet", json!("const once = 1")),
+        for (part, value) in [
+            ("/title", json!("")),
+            ("/text", json!("a".repeat(10_001))),
+            ("/code/file", json!("price.ts")),
+            ("/code/file", json!("shop/../../etc/passwd")),
+            ("/code/file", json!("/etc/passwd")),
+            ("/code/file", json!("shop/.git/config")),
+            ("/code/lines", json!({"from": 9, "to": 6})),
+            ("/code/lines", json!({"from": 0, "to": 6})),
+            ("/code/commit", json!("main")),
         ] {
             let mut step = step();
-            step[field] = value;
-            assert!(read(&[step]).is_err(), "{field}");
+            *step.pointer_mut(part).unwrap() = value;
+            assert!(read(&[step]).is_err(), "{part}");
         }
+        let mut copied = step();
+        copied["code"]["snippet"] = json!("const once = 1");
+        assert!(read(&[copied]).is_err());
     }
 
     #[test]

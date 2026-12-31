@@ -14,7 +14,7 @@ use crate::records::database::changes::AppName;
 pub use formats::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
-    Side, TextNode, Tour, TourLines, TourStep, Width,
+    Side, TextNode, Tour, TourCode, TourLines, TourStep, Width,
 };
 pub(in crate::records) use store::{find, ids_of, item_at, kind_of, put_item, remove, save};
 

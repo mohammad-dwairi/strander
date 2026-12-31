@@ -1,0 +1,150 @@
+.opening,
+.pair,
+.alone {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 0;
+  width: 100%;
+  max-width: 82em;
+  margin: 0 auto;
+  padding: 0 3.4em 0 4.6em;
+}
+
+.pair {
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1fr);
+  gap: 3.4em;
+}
+
+.opening {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 3.4em;
+}
+
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A long one scrolls while the code stays, and its edges fade where it goes on. */
+.text {
+  display: flex;
+  overflow: hidden auto;
+  outline: none;
+  mask-image: linear-gradient(
+    transparent,
+    var(--text-strong) 1.4em,
+    var(--text-strong) calc(100% - 2.4em),
+    transparent
+  );
+}
+
+/* In the middle, and from the top when there is more than fits. */
+.words {
+  flex: 1;
+  min-width: 0;
+  margin: auto 0;
+  padding: 1.6em 0.3em 2.6em 0;
+}
+
+.name,
+.title {
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.name {
+  margin-bottom: 0.4em;
+  font-size: 3.4em;
+  line-height: 1.1;
+}
+
+.title {
+  margin-bottom: 0.5em;
+  font-size: 2.2em;
+  line-height: 1.15;
+}
+
+.alone .words {
+  --heading-font: var(--font-display);
+}
+
+/* What is read stays as wide as an eye follows, and a drawing takes all. */
+.alone .words :is(p, ul, ol, blockquote) {
+  max-width: 47em;
+}
+
+.size {
+  margin-top: 1.2em;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.beside {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 1em 0;
+}
+
+.opening .beside {
+  overflow: auto;
+  justify-content: safe center;
+}
+
+.contents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents button {
+  display: flex;
+  gap: 1em;
+  width: 100%;
+  padding: 0.55em 0.8em;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contents button:hover {
+  background: var(--bg-row-hover);
+}
+
+.contents span {
+  min-width: 1.2em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* In a narrow place the code is below what is said of it, and all of it scrolls. */
+@container tour (width < 860px) {
+  .opening,
+  .pair,
+  .alone {
+    display: block;
+    overflow: auto;
+    padding: 0 24px;
+  }
+
+  .text {
+    display: block;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .words {
+    padding: 0.6em 0 1.4em;
+  }
+}

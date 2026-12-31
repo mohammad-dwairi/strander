@@ -40,27 +40,40 @@ const commit = (message: string) => {
   return git('rev-parse', 'HEAD').trim()
 }
 
-const button = (name: string) => $('main').$(`button=${name}`)
+const tour = () => $('[role="dialog"][aria-label="Tour of code"]')
 
-/** The lines that the step is about, as they are in sight. */
-const focused = () =>
-  browser.execute(() => {
-    const { top, bottom } = document.querySelector('main .cm-editor')?.getBoundingClientRect() ?? { top: 0, bottom: 0 }
-    return [...document.querySelectorAll('main .cm-focusLine')]
-      .filter((line) => line.getBoundingClientRect().top >= top && line.getBoundingClientRect().bottom <= bottom)
+const button = (name: string) => tour().$(`button=${name}`)
+
+const dot = (title: string) => tour().$(`nav button[aria-label^="${title}"]`)
+
+/** The lines of the code that are drawn with a class, as they are in sight. */
+const linesOf = (name: string) =>
+  browser.execute((name) => {
+    const { top, bottom } = document.querySelector('.cm-editor')?.getBoundingClientRect() ?? { top: 0, bottom: 0 }
+    return [...document.querySelectorAll(`.${name}`)]
+      .filter((line) => line.getBoundingClientRect().top >= top && line.getBoundingClientRect().bottom <= bottom + 1)
       .map((line) => line.textContent.trim())
-  })
+  }, name)
 
-const untilFocused = (...lines: string[]) =>
-  browser.waitUntil(async () => JSON.stringify(await focused()) === JSON.stringify(lines))
+const untilLines = (name: string, ...lines: string[]) =>
+  browser.waitUntil(async () => JSON.stringify(await linesOf(name)) === JSON.stringify(lines))
 
-/** Where the strand ends, and where the lines are, in the middle of both. */
+const untilFocused = (...lines: string[]) => untilLines('cm-focusLine', ...lines)
+
+/** How far the strand ends from the middle of the lines that are lit up, or nothing without one. */
 const strandAside = () =>
   browser.execute(() => {
-    const middleOf = (from: DOMRect, to: DOMRect) => (from.top + to.bottom) / 2
-    const strand = document.querySelector('main article svg[aria-hidden] > rect')!.getBoundingClientRect()
-    const lines = [...document.querySelectorAll('main .cm-focusLine')].map((line) => line.getBoundingClientRect())
-    return Math.abs(middleOf(strand, strand) - middleOf(lines[0], lines.at(-1)!))
+    const strand = document.querySelector('[data-keys=tour] > svg[aria-hidden] > rect')?.getBoundingClientRect()
+    const lines = [...document.querySelectorAll('.cm-litLine')].map((line) => line.getBoundingClientRect())
+    return strand && lines.length > 0
+      ? Math.abs(strand.top + strand.bottom - lines[0].top - lines.at(-1)!.bottom) / 2
+      : null
+  })
+
+const untilStrand = () =>
+  browser.waitUntil(async () => {
+    const aside = await strandAside()
+    return aside !== null && aside < 2
   })
 
 describe('a tour of code in the built app', () => {
@@ -84,10 +97,8 @@ describe('a tour of code in the built app', () => {
     await call('link_codebase', { workspaceId, projectId, id: newId() })
     const step = (title: string, file: string, from: number, to: number) => ({
       title,
-      text: `About it. See [who pays](strander://code/strander-e2e-codebase/src/pay.ts#L1).`,
-      file: `strander-e2e-codebase/${file}`,
-      lines: { from, to },
-      commit: written
+      text: `It [starts here](strander://code/strander-e2e-codebase/${file}#L${from}). See [who pays](strander://code/strander-e2e-codebase/src/pay.ts#L1).`,
+      code: { file: `strander-e2e-codebase/${file}`, lines: { from, to }, commit: written }
     })
     await call('create_item', {
       workspaceId,
@@ -99,7 +110,15 @@ describe('a tour of code in the built app', () => {
         content: {
           kind: 'tour',
           text: 'It is asked for once.',
-          steps: [step('It is kept', 'src/price.ts', 4, 5), step('And forgotten', 'src/price.ts', 209, 211)]
+          steps: [
+            step('It is kept', 'src/price.ts', 4, 5),
+            step('And forgotten', 'src/price.ts', 209, 211),
+            {
+              title: 'Asked twice',
+              text: 'See.\n\n```mermaid\nflowchart LR\n  A[First] --> B[Second]\n```',
+              code: null
+            }
+          ]
         }
       }
     })
@@ -110,49 +129,70 @@ describe('a tour of code in the built app', () => {
     await $(`.//*[@role="row"][contains(., "How a price is found")]`).click()
   })
 
-  it('should lead through the code by its steps and by the keys', async () => {
-    await $('main').$('h1=How a price is found').waitForDisplayed()
-    await expect($('main').$('section[aria-label="Files of the tour"]')).toBeDisplayed()
-    await button('Next').click()
-    await untilFocused('if (known) {', 'return known')
-    await browser.waitUntil(async () => (await strandAside()) < 2)
+  it('should open over the window and lead through its steps by the dots and by the keys', async () => {
+    await tour().$('h1=How a price is found').waitForDisplayed()
     await picture('tour')
-
+    await browser.keys('ArrowRight')
+    await untilFocused('if (known) {', 'return known')
     await browser.keys('ArrowRight')
     await untilFocused('export const forget = (id) => {', 'prices.delete(id)', '}')
-    await browser.waitUntil(async () => (await strandAside()) < 2)
-    await browser.keys('ArrowLeft')
+    await browser.keys('ArrowRight')
+    await tour().$('h2=Asked twice').waitForDisplayed()
+    await expect(tour().$('.cm-editor')).not.toExist()
+    await picture('tour-drawing')
+    await dot('It is kept').click()
     await untilFocused('if (known) {', 'return known')
   })
 
-  it('should show another file while the tour waits', async () => {
-    await $('main').$('button=who pays').click()
-    await untilFocused('export const pay = () => price()')
-    await picture('tour-aside')
-    await button('Back to step 1').click()
+  it('should lead from words to their lines, and to those of another file', async () => {
+    await button('starts here').click()
+    await untilLines('cm-litLine', 'if (known) {')
+    await untilStrand()
+    await picture('tour-words')
+    await button('who pays').click()
+    await untilLines('cm-litLine', 'export const pay = () => price()')
+    await untilStrand()
+    await button('Back to price.ts').click()
     await untilFocused('if (known) {', 'return known')
   })
 
   it('should find the lines again when the file changes, and mark a step whose lines did', async () => {
     writeFileSync(`${FOLDER}/src/price.ts`, `// New.\n${PRICE.replace('(known)', '(known?.isFresh)')}`)
     commit('Ask again when it is old')
-    await $('main').$('span=The code changed since this was written.').waitForDisplayed({ timeout: 10_000 })
+    await tour().$('span=The code changed since this was written.').waitForDisplayed({ timeout: 10_000 })
+    await untilFocused('if (known?.isFresh) {', 'return known')
+    await button('See the change').click()
     await untilFocused('if (known) {', 'if (known?.isFresh) {', 'return known')
     await picture('tour-changed')
 
     await button('The text is still right').click()
     await untilFocused('if (known?.isFresh) {', 'return known')
     await browser.waitUntil(async () => {
-      const item = await call<{ details: { content: { steps: { lines: { from: number } }[] } } }>('read_item', {
-        workspaceId,
-        projectId,
-        id
-      })
-      return item.details.content.steps[0].lines.from === 5
+      const item = await call<{ details: { content: { steps: { code: { lines: { from: number } } }[] } } }>(
+        'read_item',
+        {
+          workspaceId,
+          projectId,
+          id
+        }
+      )
+      return item.details.content.steps[0].code.lines.from === 5
     })
     // The other one only moved, which needs nobody.
     await browser.keys('ArrowRight')
     await untilFocused('export const forget = (id) => {', 'prices.delete(id)', '}')
-    await expect($('main').$('p*=to look at')).not.toExist()
+    await expect(tour().$('nav button[data-noted]')).not.toExist()
+  })
+
+  it('should leave its tab where it was closed', async () => {
+    await browser.keys('Escape')
+    await tour().waitForExist({ reverse: true })
+    await $('main').$('h2=And forgotten').waitForDisplayed()
+    // One that has a tab is there to go back to, and does not cover the window again.
+    await $(`.//*[@role="row"][contains(., "Overview")]`).click()
+    await $('main').$('h2=And forgotten').waitForDisplayed({ reverse: true })
+    await $(`.//*[@role="row"][contains(., "How a price is found")]`).click()
+    await $('main').$('h2=And forgotten').waitForDisplayed()
+    await expect(tour()).not.toExist()
   })
 })

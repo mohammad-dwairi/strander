@@ -5,55 +5,44 @@ import { difference } from '../changes'
 import { shownCode } from '../look'
 import type { LineRange } from '../place'
 import { drawnLines, linesLook, type ShownLine } from '../preview'
-import { Chip, type StepSign } from './chip'
 
 /** What is shown of a file. Lines are counted in what is shown, from 1. */
 export interface Guided {
   readonly lines: readonly ShownLine[]
   /** What the step is about. All else is fainter. Nothing for the whole file. */
   readonly focus?: LineRange
-  readonly signs: readonly StepSign[]
-  /** What the person looks at. When it is another one, they are led to the focus. */
+  /** Those of them that some words of the step are about, while these are pointed at. All else is fainter then. */
+  readonly lit?: LineRange
+  /** Whether they are led to these, and not to all that the step is about. */
+  readonly isLed: boolean
+  /** What the person looks at. When it is another one, they are led there. */
   readonly stop: string
 }
 
 const look = EditorView.theme({
+  '&': { height: 'auto', minHeight: '0' },
   '.cm-scroller': { cursor: 'text' },
-  '&.cm-guided .cm-line:not(.cm-focusLine)': { opacity: '0.55' },
+  '.cm-line, .cm-lineNumbers .cm-gutterElement': { transition: 'opacity 0.16s' },
+  '&.cm-guided .cm-line:not(.cm-focusLine), &.cm-lit .cm-line:not(.cm-litLine)': { opacity: '0.45' },
   // What is selected is drawn behind the lines, and stays in sight through this ground.
-  '.cm-focusLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 12%, transparent)' },
-  '.cm-step': {
-    height: '18px',
-    marginLeft: '14px',
-    padding: '0 7px',
-    border: '0',
-    borderRadius: '9px',
-    background: 'none',
-    boxShadow: 'inset 0 0 0 1px var(--accent)',
-    color: 'inherit',
-    cursor: 'pointer',
-    font: '500 11px/18px var(--font-text)'
-  },
-  '.cm-step:hover': { backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)' },
-  '.cm-step:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '1px' }
+  '.cm-litLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 17%, transparent)' }
 })
 
-const focusLine = Decoration.line({ class: 'cm-focusLine' })
+const marks = { focus: Decoration.line({ class: 'cm-focusLine' }), lit: Decoration.line({ class: 'cm-litLine' }) }
 
 const textOf = (lines: readonly ShownLine[]) => lines.map(({ text }) => text).join('\n')
 
-const drawn = ({ lines, focus, signs }: Guided, onStep: (step: number) => void) => [
+const drawn = ({ lines, focus, lit }: Guided) => [
   drawnLines(lines),
-  EditorView.editorAttributes.of(focus ? { class: 'cm-guided' } : {}),
+  EditorView.editorAttributes.of({ class: [focus && 'cm-guided', lit && 'cm-lit'].filter(Boolean).join(' ') }),
   EditorView.decorations.of(({ state: { doc } }) => {
-    const last = Math.min(focus?.to ?? 0, doc.lines)
-    const marked = Array.from({ length: Math.max(0, last - (focus?.from ?? 1) + 1) }, (_, at) =>
-      focusLine.range(doc.line(focus!.from + at).from)
-    )
-    const chips = signs
-      .filter(({ line }) => line <= doc.lines)
-      .map((sign) => Decoration.widget({ widget: new Chip(sign, onStep), side: 1 }).range(doc.line(sign.line).to))
-    return Decoration.set([...marked, ...chips], true)
+    const marked = (range: LineRange | undefined, mark: Decoration) =>
+      range
+        ? Array.from({ length: Math.max(0, Math.min(range.to, doc.lines) - range.from + 1) }, (_, at) =>
+            mark.range(doc.line(range.from + at).from)
+          )
+        : []
+    return Decoration.set([...marked(focus, marks.focus), ...marked(lit, marks.lit)], true)
   })
 ]
 
@@ -75,7 +64,7 @@ const scrollTo = (view: EditorView, focus?: LineRange) => {
 }
 
 /** Draws a file, to read alone, and leads the person through it. */
-export const guide = (host: HTMLElement, name: string, onStep: (step: number) => void) => {
+export const guide = (host: HTMLElement, name: string) => {
   let isDisposed = false
   let stop: string | undefined
   const code = shownCode(name)
@@ -99,10 +88,10 @@ export const guide = (host: HTMLElement, name: string, onStep: (step: number) =>
     show: (guided: Guided) => {
       // Only what is different is put in, so that the person stays where they read when the file is saved elsewhere.
       const changes = difference(view.state.doc.toString(), textOf(guided.lines))
-      view.dispatch({ changes, effects: step.reconfigure(drawn(guided, onStep)) })
+      view.dispatch({ changes, effects: step.reconfigure(drawn(guided)) })
       if (guided.stop !== stop) {
         stop = guided.stop
-        view.dispatch({ effects: scrollTo(view, guided.focus) })
+        view.dispatch({ effects: scrollTo(view, guided.isLed ? guided.lit : guided.focus) })
       }
     },
     dispose: () => {

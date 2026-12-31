@@ -5,17 +5,9 @@ import { FileLinksContext } from '@components/links'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { CommandError } from '@ipc/types/command-error'
 import type { OneProject } from '@ipc/types/one-project'
-import type { TourLines } from '@ipc/types/tour-lines'
+import type { TourCode } from '@ipc/types/tour-code'
 import { type FileOfCodebase, useCodeTexts } from '@records/codebase'
 import { type FileOfCommit, useCommitFiles } from '@records/git'
-
-/** Lines of a file that somebody is led to. */
-export interface Stop {
-  /** The name of the folder of a codebase and the way in it, such as `shop/src/Price.java`. */
-  readonly file: string
-  readonly lines: TourLines | null
-  readonly commit: string | null
-}
 
 /** What is there of a stop by now. */
 export type FoundStop =
@@ -36,7 +28,7 @@ export const pathOf = (file: string) => file.slice(file.indexOf('/') + 1)
 export const folderOf = (file: string) => file.slice(0, file.indexOf('/'))
 
 /** Finds the files of some stops, and their lines wherever they went in them. `stops` has to stay the same one. */
-export const useStops = (stops: readonly Stop[], { workspaceId, projectId }: OneProject): readonly FoundStop[] => {
+export const useStops = (stops: readonly TourCode[], { workspaceId, projectId }: OneProject): readonly FoundStop[] => {
   const links = use(FileLinksContext)
   const ask = links?.ask
   useEffect(() => ask?.(stops.map(({ file }) => file)), [ask, stops])

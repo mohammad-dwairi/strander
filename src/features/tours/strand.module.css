@@ -8,13 +8,10 @@
   pointer-events: none;
 }
 
-.strand[data-changed] {
-  color: var(--waiting);
-}
-
 .strand > path {
   fill: none;
   stroke: currentColor;
+  stroke-linecap: round;
   stroke-width: 2px;
 }
 

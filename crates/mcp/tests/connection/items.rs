@@ -175,7 +175,8 @@ async fn should_make_a_tour_and_bring_one_step_up_to_date() {
     };
     let steps = json!([
         step("One button", "shop/src/basket.ts"),
-        step("The price", "shop/src/price.ts")
+        step("The price", "shop/src/price.ts"),
+        { "title": "Pressed twice", "text": "A diagram." }
     ]);
     let (made, ()) = tokio::join!(
         done(&app, "create_tour", tour(steps)),
@@ -189,7 +190,7 @@ async fn should_make_a_tour_and_bring_one_step_up_to_date() {
 
     let read = done(&app, "read_item", json!({ "id": id })).await;
     assert_eq!(read["kind"], "tour");
-    let [first, second] = read["steps"].as_array().unwrap().as_slice() else {
+    let [first, second, third] = read["steps"].as_array().unwrap().as_slice() else {
         panic!("{read}")
     };
     assert_eq!(
@@ -201,6 +202,10 @@ async fn should_make_a_tour_and_bring_one_step_up_to_date() {
         *second,
         json!({ "step": 2, "title": "The price", "text": "It is kept for a day.", "file": "shop/src/price.ts",
             "first_line": 12, "last_line": 12, "commit": NOW })
+    );
+    assert_eq!(
+        *third,
+        json!({ "step": 3, "title": "Pressed twice", "text": "A diagram." })
     );
     // An app learns which step is wrong, and that new lines need a commit and an old step does not get one unseen.
     for (action, takes, why) in [
@@ -217,8 +222,13 @@ async fn should_make_a_tour_and_bring_one_step_up_to_date() {
         ),
         (
             "change_tour",
-            json!({ "id": id, "revision": 2, "change_steps": [{ "step": 3, "text": "" }] }),
-            "no step 3",
+            json!({ "id": id, "revision": 2, "change_steps": [{ "step": 4, "text": "" }] }),
+            "no step 4",
+        ),
+        (
+            "change_tour",
+            json!({ "id": id, "revision": 2, "commit": NOW, "change_steps": [{ "step": 3, "first_line": 2 }] }),
+            "`file`",
         ),
         (
             "change_tour",

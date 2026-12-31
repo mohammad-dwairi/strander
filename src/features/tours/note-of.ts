@@ -1,7 +1,8 @@
-import { folderOf, type FoundStop, type Stop } from './use-stops'
+import type { TourCode } from '@ipc/types/tour-code'
+import { folderOf, type FoundStop } from './use-stops'
 
 /** What a reader has to know of a step whose code is not what it was written about, or nothing when it is. */
-export const noteOf = ({ file }: Stop, stop: FoundStop): string | undefined => {
+export const noteOf = ({ file }: TourCode, stop: FoundStop): string | undefined => {
   if (stop.state === 'gone') {
     return 'The file is gone.'
   }

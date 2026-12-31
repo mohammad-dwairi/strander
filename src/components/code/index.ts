@@ -12,7 +12,7 @@ export {
   type Point,
   type ShownChange
 } from './editor'
-export { GuidedCode, type StepSign } from './guided'
+export { GuidedCode } from './guided'
 export { afterClosing, TextItems } from './menu'
 export type { CodePlace, LineRange } from './place'
 export { CodePreview, findLines, followLines, type Found, linesOf, type ShownLine } from './preview'
