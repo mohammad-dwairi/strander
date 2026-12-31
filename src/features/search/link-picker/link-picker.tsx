@@ -2,10 +2,10 @@ import { type FC, useState } from 'react'
 
 import { type ChosenLink, typedAddress, webAddress } from '@components/links'
 import { PickDialog } from '@components/lists'
-import type { Codebase } from '@ipc/types/codebase'
 import type { CommandError } from '@ipc/types/command-error'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import type { FileRoot } from '@records/codebase'
 import { useProjects } from '@records/project'
 import { errorWords } from '@records/words'
 import { useWorkspaceName } from '@records/workspace'
@@ -19,7 +19,7 @@ export interface LinkPickerProps {
   /** The item that the link is in. */
   readonly place: ItemOfPlace
   /** Those of its project. */
-  readonly codebases: readonly Codebase[]
+  readonly roots: readonly FileRoot[]
   /** Where the link leads to now, when there is one already. */
   readonly href?: string
   readonly onPick: (link: ChosenLink) => void
@@ -38,14 +38,14 @@ const nothingWords = (sought: string, isLooking: boolean, error?: CommandError |
 
 /**
  * Finds what a text is to link to: everything that was written in the workspace, what is in the project of the item
- * first, then the files of its codebases, and an address of the web that is typed or pasted.
+ * first, then the files of its codebases and linked folders, and an address of the web that is typed or pasted.
  */
-export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick, onClose }) => {
+export const LinkPicker: FC<LinkPickerProps> = ({ place, roots, href, onPick, onClose }) => {
   const { workspaceId, projectId } = place
   const before = webAddress(href) ? href! : ''
   const [typed, setTyped] = useState(before)
   const sought = typed.trim()
-  const { isAddress, records, files, isLooking, error } = useSought(place, codebases, sought)
+  const { isAddress, records, files, isLooking, error } = useSought(place, roots, sought)
   const near = useNear(place)
   const projects = useProjects(workspaceId)
   const workspaceName = useWorkspaceName(workspaceId)
@@ -62,7 +62,7 @@ export const LinkPicker: FC<LinkPickerProps> = ({ place, codebases, href, onPick
     ...(isAddress ? web : []),
     ...(sought ? [] : near),
     ...recordRows(records, projectId, placeOf),
-    ...fileRows(files, codebases.length > 1),
+    ...fileRows(files, roots.length > 1),
     // `shop.com` can be a file too, and is an address when nothing has that name.
     ...(isAddress ? [] : web),
     ...(href && sought === before ? [noLinkRow] : [])

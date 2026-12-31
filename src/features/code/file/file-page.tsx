@@ -3,7 +3,7 @@ import { type FC, useEffect, useState } from 'react'
 import { ChangePopover, type CodeMenu, CodeView, type Point, type ShownChange } from '@components/code'
 import { Banner } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import { type CodeFiles, codeTabId, nameOf, useApps, useCodebases, useOpenFile } from '@records/codebase'
+import { codebaseName, type CodeFiles, codeTabId, nameOf, useApps, useCodebases, useOpenFile } from '@records/codebase'
 import { useCommitted, useGitState } from '@records/git'
 import { errorWords } from '@records/words'
 import styles from './file-page.module.css'
@@ -86,7 +86,7 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
           before={before}
           onShowDiff={onShowDiff}
           onOpenIn={onOpenIn}
-          codebase={of}
+          folder={of && codebaseName(of)}
           hasApps={apps.length > 0}
           onClose={closeMenu}
         />

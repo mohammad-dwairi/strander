@@ -6,7 +6,7 @@ import { useFrameModel } from '../model'
 /** The open document or canvas over the whole screen. */
 export const PresentedItem: FC = () => {
   const { state, onScreen, ways } = useFrameModel()
-  const { records, code, writings, asks } = state
+  const { writings, asks } = state
   const { presented, endPresenting } = asks
   const { place } = onScreen.sides.used
   if (!place || presented?.id !== place.id) {
@@ -15,7 +15,6 @@ export const PresentedItem: FC = () => {
   return (
     <ItemLinks
       place={place}
-      codebases={records.project ? code.codebases.data : undefined}
       writings={writings}
       onOpenFile={(file, line) => {
         endPresenting()

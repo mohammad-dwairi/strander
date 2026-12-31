@@ -2,10 +2,9 @@ import { type FC, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef,
 
 import { type ChosenLink, fileOf, type Live, LiveContext, recordAt, webAddress } from '@components/links'
 import { LinkPicker, nameOfRecord } from '@features/search'
-import type { Codebase } from '@ipc/types/codebase'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
-import { codebaseName } from '@records/codebase'
+import type { FileRoot } from '@records/codebase'
 import type { Writings } from '@records/item'
 import { useAllLookedUp } from '@records/lookup'
 import { useOpenWebPage } from '@records/web-link'
@@ -20,18 +19,16 @@ export interface LivePartsProps {
   /** The item whose text it is. */
   readonly place: ItemOfPlace
   /** Those of its project. */
-  readonly codebases?: readonly Codebase[]
+  readonly roots: readonly FileRoot[]
   readonly writings: Writings
   readonly onOpen: (record: FoundRecord) => void
   readonly children: ReactNode
 }
 
-const NONE: readonly Codebase[] = []
-
-/** Lets the text of an item show trackers, canvases, projects, other items and code as they are now, and open them. */
+/** Lets the text of an item show trackers, canvases, projects, other items and files as they are now, and open them. */
 export const LiveParts: FC<LivePartsProps> = ({
   place: { workspaceId, projectId, id },
-  codebases = NONE,
+  roots,
   writings,
   onOpen,
   children
@@ -101,14 +98,9 @@ export const LiveParts: FC<LivePartsProps> = ({
                 key={file}
                 file={file}
                 words={words}
-                codebases={codebases
-                  .filter((one) => file.startsWith(`${codebaseName(one)}/`))
-                  // Only a project has codebases.
-                  .map(({ id }) => ({
-                    workspaceId,
-                    projectId: projectId!,
-                    id
-                  }))}
+                // Only a project has any.
+                project={{ workspaceId, projectId: projectId! }}
+                roots={roots}
               />
             )}
           </Controls>
@@ -131,7 +123,7 @@ export const LiveParts: FC<LivePartsProps> = ({
           })
         )
     }),
-    [asked, ask, codebases, openWeb, projectId, records, workspaceId, writings]
+    [asked, ask, openWeb, projectId, records, roots, workspaceId, writings]
   )
   return (
     <LiveContext value={live}>
@@ -140,7 +132,7 @@ export const LiveParts: FC<LivePartsProps> = ({
       {choice && (
         <LinkPicker
           place={{ workspaceId, projectId, id }}
-          codebases={codebases}
+          roots={roots}
           href={choice.href}
           onPick={choice.end}
           onClose={() => choice.end()}

@@ -76,6 +76,8 @@ export const noteOf = (file: string, words: string, state?: FileState) => {
 export interface FileLinks {
   /** What is known of the files that were asked about. */
   readonly states: ReadonlyMap<string, FileState>
+  /** The id of the folder of the Mac that each of them was found in: two can have one name. */
+  readonly foundIn: ReadonlyMap<string, string>
   /** Has these looked for from now on. */
   readonly ask: (files: readonly string[]) => void
   /** Shows a file in Strander, with the cursor in a line where one is named. */

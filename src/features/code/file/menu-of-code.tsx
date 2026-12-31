@@ -4,8 +4,7 @@ import { copyLink } from '@components/clipboard'
 import { afterClosing, type CodeMenu, TextItems } from '@components/code'
 import { ContextMenu, Icon, MenuItem, MenuLine } from '@components/controls'
 import { fileAddress, withLines } from '@components/links'
-import type { Codebase } from '@ipc/types/codebase'
-import { codebaseName, type CodeFiles, nameOf } from '@records/codebase'
+import { type CodeFiles, nameOf } from '@records/codebase'
 import { BlameItem } from './blame-item'
 import { OpenItems } from './open-items'
 
@@ -15,8 +14,8 @@ interface MenuOfCodeProps {
   readonly path: string
   /** Where the person asked for it, and on what. */
   readonly menu: CodeMenu
-  /** Nothing until it is read, or for a file of a linked folder, which has no links yet. */
-  readonly codebase?: Codebase
+  /** The name of the codebase or the linked folder that it is in, or nothing until that is read. */
+  readonly folder?: string
   /** The last commit, and the file as that has it. */
   readonly head?: string | null
   readonly before?: string | null
@@ -33,7 +32,7 @@ export const MenuOfCode: FC<MenuOfCodeProps> = ({
   files,
   path,
   menu,
-  codebase,
+  folder,
   head,
   before,
   hasApps,
@@ -45,14 +44,14 @@ export const MenuOfCode: FC<MenuOfCodeProps> = ({
   return (
     <ContextMenu label={text ? 'Code' : 'Beside the lines'} at={menu.at} onClose={onClose}>
       {text && <TextItems text={text} onClose={onClose} />}
-      {text && codebase && (
+      {text && folder && (
         <MenuItem
           icon={<Icon name="link" />}
           name={text.lines.from === text.lines.to ? 'Copy link to this line' : 'Copy link to these lines'}
           onAction={afterClosing(onClose, () =>
             copyLink(
               nameOf(path),
-              withLines(fileAddress(`${codebaseName(codebase)}/${path}`), {
+              withLines(fileAddress(`${folder}/${path}`), {
                 ...text.lines,
                 // Only what is committed can be compared with later.
                 commit: head && before != null && text.isSameAs(before) ? head : undefined

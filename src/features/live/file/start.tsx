@@ -2,8 +2,8 @@ import type { FC } from 'react'
 
 import { CodePreview } from '@components/code'
 import type { LinesAt } from '@components/links'
-import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
-import { nameOf, useCodeText } from '@records/codebase'
+import type { OneProject } from '@ipc/types/one-project'
+import { type FileRoot, nameOf, useCodeText } from '@records/codebase'
 import { errorWords } from '@records/words'
 import styles from '../live.module.css'
 import { LiveLines } from './live-lines'
@@ -13,15 +13,19 @@ import { MoreLines } from './more-lines'
 const LINES = 14
 
 interface StartProps {
-  readonly codebases: readonly CodebaseOfProject[]
+  /** The one that has the file. */
+  readonly root: FileRoot
+  readonly project: OneProject
   readonly path: string
   readonly at?: LinesAt
 }
 
-export const Start: FC<StartProps> = ({ codebases: [codebase, ...others], path, at }) => {
+export const Start: FC<StartProps> = ({ root: { id, isCodebase }, project, path, at }) => {
+  const codebase = { ...project, id }
   const { data, error } = useCodeText(codebase, path, { isWatched: true })
-  if (error && others.length > 0) {
-    return <Start key={others[0].id} codebases={others} path={path} at={at} />
+  // What is not shown as text there, such as a PDF, has its own app, to which its tab has the way.
+  if (!isCodebase && ['code.no-text', 'code.too-large'].includes(error?.code ?? '')) {
+    return null
   }
   if (error) {
     return <p className={styles.rest}>{errorWords(error)}</p>

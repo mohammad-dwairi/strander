@@ -9,6 +9,7 @@ export {
   codeTabId,
   codeTitle,
   commitTabId,
+  type FileRoot,
   foldersTo,
   isPlainFile,
   isWithin,
@@ -23,6 +24,7 @@ export {
 export {
   AGAIN,
   codebasesKey,
+  LINKS_AGAIN,
   MOST,
   noteCodebase,
   settled,

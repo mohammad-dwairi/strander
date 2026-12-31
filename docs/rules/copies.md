@@ -9,7 +9,7 @@ paths:
 # Copies for others
 
 - **A copy never changes after it was made.** What it shows of Strander is in it as it was, with the day.
-- **The person sees first what a copy shows of Strander**, and takes out what others should not see. Code is out until they say so.
+- **The person sees first what a copy shows of Strander**, and takes out what others should not see. Files of the Mac are out until they say so.
 - **A new live part** is in a web page by itself, because that is what the window drew. In Markdown it needs its words, in `markdown.ts`.
 
 ## Security

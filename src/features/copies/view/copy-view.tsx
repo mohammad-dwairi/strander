@@ -21,7 +21,7 @@ export interface CopyViewProps {
 
 /**
  * A copy of a document for others, as they will see it: on light ground, with what it shows as that is now, and the day
- * beside it. The person says what goes with it before anything is saved, and code stays here unless they say so.
+ * beside it. The person says what goes with it before anything is saved, and files stay here unless they say so.
  */
 export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
   const tree = useTree(text)
@@ -29,7 +29,7 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
     const all = typeof tree === 'string' ? [] : ownLinksIn(tree).alone
     return [...new Map(all.map((part) => [part.href, part])).values()]
   }, [tree])
-  /** What the person said of a part, by its address. Of the others, everything goes with it but code. */
+  /** What the person said of a part, by its address. Of the others, everything goes with it but files. */
   const [said, setSaid] = useState<ReadonlyMap<string, boolean>>(new Map())
   /** How high each page of HTML is. Nobody but the person can see where one ends, because it is sealed. */
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map())
@@ -100,7 +100,7 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
                 href,
                 name: names?.get(href) ?? words,
                 icon,
-                about: stays ? 'Code stays here until you choose it' : about,
+                about: stays ? 'This file stays here until you choose it' : about,
                 isIn: isIn(href)
               }
             })}

@@ -13,6 +13,7 @@ const readAgain = (cache: QueryClient) =>
     readRecordsAgain(cache),
     cache.invalidateQueries({ queryKey: ['workspaces'] }),
     cache.invalidateQueries({ queryKey: ['codebases'] }),
+    cache.invalidateQueries({ queryKey: ['linked-folders'] }),
     cache.invalidateQueries({ queryKey: notificationsKey })
   ])
 

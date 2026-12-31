@@ -14,6 +14,14 @@ const COMMIT = /^commit:([0-9a-f]+):/
 
 const WORKTREE = /^worktree:([0-9a-f]+):([^:]*):/
 
+/** A folder of the Mac that is linked to a project, whose files a text can lead to: a codebase or a linked folder. */
+export interface FileRoot {
+  readonly id: string
+  readonly folder: string
+  /** Whether it is a codebase. No Git is asked about any other folder. */
+  readonly isCodebase: boolean
+}
+
 /** The id of the tab of a file. No item has it, because theirs are UUIDs. */
 export const codeTabId = ({ codebaseId, path }: CodePlace) => `${PREFIX}${codebaseId}/${path}`
 
@@ -80,7 +88,7 @@ export const codeTabAt = (id = ''): CodeTab | undefined => {
 export const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
 /** The name of a codebase, which is that of its folder. */
-export const codebaseName = ({ folder }: Codebase) => nameOf(folder)
+export const codebaseName = ({ folder }: Pick<Codebase, 'folder'>) => nameOf(folder)
 
 /** The folders that lead to a file, the outermost first. */
 export const foldersTo = (path: string) =>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { drawImage, type ImageSize } from './draw-image'
 
@@ -10,10 +10,11 @@ const LONGEST_SIDE = 2_048
  * so its content policy allows none.
  */
 export const useDrawing = (bytes?: Uint8Array<ArrayBuffer>, longest = LONGEST_SIDE) => {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  /** Another one after a problem stood in its place, on which the image is drawn again. */
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [done, setDone] = useState<{ readonly of: Uint8Array; readonly size?: ImageSize }>()
   useEffect(() => {
-    if (!bytes) {
+    if (!bytes || !canvas) {
       return
     }
     let isGone = false
@@ -22,14 +23,14 @@ export const useDrawing = (bytes?: Uint8Array<ArrayBuffer>, longest = LONGEST_SI
         setDone({ of: bytes, size })
       }
     }
-    drawImage(bytes, longest, () => (isGone ? null : canvas.current)).then(end, () => end())
+    drawImage(bytes, longest, () => (isGone ? null : canvas)).then(end, () => end())
     return () => {
       isGone = true
     }
-  }, [bytes, longest])
+  }, [bytes, canvas, longest])
   const isDone = bytes !== undefined && done?.of === bytes
   return {
-    canvas,
+    canvas: setCanvas,
     is: !isDone ? 'waiting' : done.size ? 'drawn' : 'failed',
     /** How large the one was made that is on the canvas now, also while the next one is read. */
     size: done?.size

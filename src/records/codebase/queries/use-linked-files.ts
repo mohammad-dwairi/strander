@@ -1,24 +1,23 @@
 import { keepPreviousData, skipToken, useQueries } from '@tanstack/react-query'
 
 import { call } from '@ipc/commands'
-import type { Codebase } from '@ipc/types/codebase'
-import { codebaseName } from '../places'
+import { codebaseName, type FileRoot } from '../places'
 import { LINKS_AGAIN, MOST } from './cache'
 
 /**
- * Which files that an item links to are there, for each codebase: they are named with its folder first, such as
+ * Which files that an item links to are there, for each folder of the Mac: they are named with its folder first, such as
  * `shop/src/Price.java`. One is nothing while it is not known.
  */
 export const useLinkedFiles = (
   workspaceId: string,
   projectId: string | null,
-  codebases: readonly Codebase[] = [],
+  roots: readonly FileRoot[] = [],
   linked: ReadonlySet<string>
 ) =>
   useQueries({
-    queries: codebases.map((codebase) => {
-      const { id } = codebase
-      const start = `${codebaseName(codebase)}/`
+    queries: roots.map((root) => {
+      const { id } = root
+      const start = `${codebaseName(root)}/`
       const files = [...linked].filter((file) => file.startsWith(start)).slice(0, MOST)
       return {
         queryKey: ['linked-files', id, files],

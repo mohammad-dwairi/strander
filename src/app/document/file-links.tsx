@@ -1,35 +1,41 @@
 import { type FC, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { type FileLinks as Links, FileLinksContext, type FileState } from '@components/links'
-import type { Codebase } from '@ipc/types/codebase'
 import type { OnePlace } from '@ipc/types/one-place'
-import { codebaseName, type CodePlace, useLinkedFiles } from '@records/codebase'
+import { codebaseName, type FileRoot, useLinkedFiles } from '@records/codebase'
+
+/** A file that a text leads to, and the folder of the Mac that it is in. */
+export interface LinkedPlace {
+  readonly root: FileRoot
+  readonly path: string
+}
 
 export interface FileLinksProps {
   readonly place: OnePlace
-  /** The codebases of the project, once they are known. */
-  readonly codebases?: readonly Codebase[]
-  readonly onOpen: (file: CodePlace, line?: number) => void
+  /** The codebases and the linked folders of the project, as far as they are known. */
+  readonly roots: readonly FileRoot[]
+  /** Whether these are all, so that a file that is in none of them is nowhere. */
+  readonly areAll: boolean
+  readonly onOpen: (file: LinkedPlace, line?: number) => void
   readonly children: ReactNode
 }
 
-/** Lets the links of an item to files of the code open these, and say when one is gone. */
-export const FileLinks: FC<FileLinksProps> = ({ place: { workspaceId, projectId }, codebases, onOpen, children }) => {
+/** Lets the links of an item to files open these, and say when one is gone. */
+export const FileLinks: FC<FileLinksProps> = ({
+  place: { workspaceId, projectId },
+  roots,
+  areAll,
+  onOpen,
+  children
+}) => {
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set())
-  const known = useLinkedFiles(workspaceId, projectId, codebases, asked)
+  const known = useLinkedFiles(workspaceId, projectId, roots, asked)
   const openNow = useRef<Links['open']>(undefined)
   useLayoutEffect(() => {
     openNow.current = (file, line) => {
-      const at = known.findIndex((files) => files?.[file])
-      const codebase = codebases?.[at]
-      if (codebase) {
-        onOpen(
-          {
-            codebaseId: codebase.id,
-            path: file.slice(codebaseName(codebase).length + 1)
-          },
-          line
-        )
+      const root = roots.find((_, at) => known[at]?.[file])
+      if (root) {
+        onOpen({ root, path: file.slice(codebaseName(root).length + 1) }, line)
       }
     }
   })
@@ -40,26 +46,26 @@ export const FileLinks: FC<FileLinksProps> = ({ place: { workspaceId, projectId 
   )
   const links = useMemo<Links>(() => {
     const states = new Map<string, FileState>()
-    // Outside a project no codebase is linked.
-    const linked = projectId ? codebases : []
-    if (linked) {
-      for (const file of asked) {
-        // Two folders can have one name, and the file is in one of them.
-        const own = known.filter((_, at) => file.startsWith(`${codebaseName(linked[at])}/`))
-        if (own.length === 0) {
-          states.set(file, 'unlinked')
-        } else if (own.some((files) => files?.[file])) {
-          states.set(file, 'there')
-        } else if (own.every((files) => files?.[file] === false)) {
-          states.set(file, 'gone')
-        }
+    const foundIn = new Map<string, string>()
+    for (const file of asked) {
+      const root = roots.find((_, at) => known[at]?.[file])
+      if (root) {
+        states.set(file, 'there')
+        foundIn.set(file, root.id)
+        continue
+      }
+      // Two folders can have one name, and the file is in one of them.
+      const own = known.filter((_, at) => file.startsWith(`${codebaseName(roots[at])}/`))
+      if (areAll && own.every((files) => files?.[file] === false)) {
+        states.set(file, own.length === 0 ? 'unlinked' : 'gone')
       }
     }
     return {
       states,
+      foundIn,
       ask,
       open: (file, line) => openNow.current?.(file, line)
     }
-  }, [asked, ask, codebases, known, projectId])
+  }, [areAll, asked, ask, known, roots])
   return <FileLinksContext value={links}>{children}</FileLinksContext>
 }

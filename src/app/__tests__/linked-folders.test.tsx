@@ -10,8 +10,11 @@ import type { CodeEntry } from '@ipc/types/code-entry'
 import type { CodeEntryName } from '@ipc/types/code-entry-name'
 import type { CodeEntryPlace } from '@ipc/types/code-entry-place'
 import type { CodeFileChange } from '@ipc/types/code-file-change'
+import type { CodeFilePlaces } from '@ipc/types/code-file-places'
 import type { CodeFileRead } from '@ipc/types/code-file-read'
 import type { CodeFolders } from '@ipc/types/code-folders'
+import type { CodeSearch } from '@ipc/types/code-search'
+import type { ItemChange } from '@ipc/types/item-change'
 import type { LinkedEntryTo } from '@ipc/types/linked-entry-to'
 import type { LinkedFileFacts } from '@ipc/types/linked-file-facts'
 import type { LinkedFileForApp } from '@ipc/types/linked-file-for-app'
@@ -35,6 +38,8 @@ const project = {
   ...dates
 }
 
+const offers = { id: id('e11'), projectId: project.id, folderId: null, place: 1, revision: 1, ...dates }
+
 const RESEARCH = id('f01')
 
 const INVOICES = id('f02')
@@ -51,6 +56,11 @@ let codebases: unknown[]
 /** The files by the ids of their linked folders and their ways. */
 let files: Record<string, string>
 
+/** What the one document of the project says, and what was saved of it. */
+let text: string
+
+let saved: string | undefined
+
 /** The files that were opened in an app, and whether that one takes them. */
 let opened: string[]
 
@@ -58,6 +68,12 @@ let isTaken: boolean
 
 /** What stood in the last one of them then. */
 let written: string | undefined
+
+/** The linked folder whose disk is not there. */
+let ejected: string | undefined
+
+/** Whether nothing can be known of a file for now. */
+let isLost: boolean
 
 /** When every file was changed, as the disk says it. */
 let changedAt: string
@@ -114,9 +130,13 @@ beforeEach(() => {
     [`${RESEARCH}/notes.txt`]: 'Ask the bank\n',
     [`${INVOICES}/2026/december.txt`]: '12\n'
   }
+  text = ''
+  saved = undefined
   gitAsked = []
   opened = []
   isTaken = true
+  ejected = undefined
+  isLost = false
   changedAt = dates.createdAt
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
@@ -128,13 +148,41 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: null }
       case 'list_folders':
-      case 'list_items':
       case 'list_recent_items':
       case 'list_pinned_notes':
       case 'list_pins':
       case 'list_reminders':
       case 'list_apps':
         return []
+      case 'list_items':
+        return [{ ...offers, kind: 'document', title: 'Offers', linked: [] }]
+      case 'read_item':
+        return { ...offers, details: { title: 'Offers', content: { kind: 'document', text, screens: 'headings' } } }
+      case 'change_item': {
+        const { details } = args as ItemChange
+        saved = details.content.kind === 'document' ? details.content.text : undefined
+        return { ...offers, revision: 2, details }
+      }
+      case 'check_code_files': {
+        const { codebase, paths } = args as CodeFilePlaces
+        return paths.map((path) => wayOf(codebase, path) in files)
+      }
+      case 'find_code_files': {
+        const { codebase, sought } = args as CodeSearch
+        if (codebase.id === ejected) {
+          refuse('code.not-found')
+        }
+        const start = `${codebase.id}/`
+        const ways = Object.keys(files).flatMap((one) => (one.startsWith(start) ? one.slice(start.length) : []))
+        return {
+          files: ways.filter((path) => path.includes(sought)).map((path) => ({ path, marks: [] })),
+          isCut: false
+        }
+      }
+      case 'find_records': {
+        const none = { records: [], isCut: false }
+        return { projects: none, items: none, tickets: none }
+      }
       case 'read_git_state':
       case 'read_committed_file':
         gitAsked.push(command)
@@ -226,6 +274,9 @@ beforeEach(() => {
         return text === 'broken' ? refuse('code.no-image') : [...new TextEncoder().encode(text)]
       }
       case 'look_at_linked_file':
+        if (isLost) {
+          refuse('code.not-found')
+        }
         return {
           size: 1_200_000,
           changedAt,
@@ -596,5 +647,110 @@ describe('files that are no text', () => {
     expect(await panel().findByText(says)).toBeTruthy()
     const { violations } = await axe.run(article, { rules: { 'color-contrast': { enabled: false } } })
     expect(violations).toEqual([])
+  })
+})
+
+describe('a document that leads to a linked folder', () => {
+  beforeEach(() => {
+    files[`${RESEARCH}/plans/room 1.png`] = 'first'
+    files[`${RESEARCH}/contract.pdf`] = '%PDF'
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1600, height: 1000, close: () => {} }))
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    // Nothing is laid out here, so nothing is at the pointer. The editor asks for it.
+    document.elementFromPoint = () => null
+    return () => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
+  })
+
+  const openDocument = async () => {
+    await openProject()
+    await user.click((await screen.findAllByText('Offers')).find((one) => one.closest('[role=row]'))!)
+    return screen.findByRole('textbox', { name: 'Text' })
+  }
+
+  const part = async (name: string) => within(await screen.findByRole('region', { name }))
+
+  it('should show an image, and open its tab', async () => {
+    text = '[The room](strander://code/Research/plans/room%201.png)'
+    await openDocument()
+    const image = await part('room 1.png')
+    await waitFor(() => expect(image.getByRole('img', { name: 'room 1.png' }).hidden).toBe(false))
+    await user.click(image.getByRole('button', { name: 'room 1.png' }))
+
+    await screen.findByRole('article', { name: 'room 1.png' })
+    expect(tabs().getByRole('button', { name: /^room 1\.png/ })).toBeTruthy()
+    expect(opened).toEqual([])
+    expect(gitAsked).toEqual([])
+  })
+
+  it('should show the start of a text, and of any other file its name alone', async () => {
+    text = '[notes](strander://code/Research/notes.txt)\n\n[contract](strander://code/Research/contract.pdf)'
+    await openDocument()
+    await (await part('notes.txt')).findByText('Ask the bank')
+    const pdf = await part('contract.pdf')
+    await waitFor(() => expect(document.querySelector('[aria-busy=true]')).toBeNull())
+    expect(pdf.queryByText(/text/)).toBeNull()
+    await user.click(pdf.getByRole('button', { name: 'contract.pdf' }))
+
+    expect(await screen.findByRole('button', { name: 'Open in Preview' })).toBeTruthy()
+    expect(opened).toEqual([])
+  })
+
+  it('should say that an image cannot be shown, that a file is gone, and that a folder is not linked', async () => {
+    files[`${RESEARCH}/c.gif`] = 'broken'
+    text = ['Research/c.gif', 'Research/old.txt', 'Travel/a.txt']
+      .map((file) => `[${file}](strander://code/${file})`)
+      .join('\n\n')
+    await openDocument()
+
+    expect(await screen.findByText('The file is gone.')).toBeTruthy()
+    expect(await screen.findByText('Travel is not linked to this project.')).toBeTruthy()
+    const image = await part('c.gif')
+    await waitFor(() => expect(image.queryByRole('img', { name: 'c.gif' })).toBeNull())
+  })
+
+  it('should take the file from the folder that has it when two have one name', async () => {
+    codebases = [
+      { ...folderAt(id('f03'), '/Users/someone/code/Research'), readsWorktrees: false, pullRequestsOf: null }
+    ]
+    files[`${id('f03')}/logo.png`] = 'no text'
+    files[`${INVOICES}/may.log`] = 'long'
+    linked = [...linked, folderAt(id('f04'), '/Volumes/Old/Invoices')]
+    text = '[room](strander://code/Research/plans/room%201.png)\n\n[may](strander://code/Invoices/may.log)'
+    await openDocument()
+
+    await (await part('room 1.png')).findByRole('img', { name: 'room 1.png' })
+    const may = await part('may.log')
+    await waitFor(() => expect(document.querySelector('[aria-busy=true]')).toBeNull())
+    expect(may.queryByText(/larger|exist/)).toBeNull()
+  })
+
+  it('should draw an image again once it can be read again', async () => {
+    const draws = vi.spyOn(globalThis, 'createImageBitmap')
+    text = '[room](strander://code/Research/plans/room%201.png)'
+    await openDocument()
+    const room = await part('room 1.png')
+    await waitFor(() => expect(room.getByRole('img', { name: 'room 1.png' }).hidden).toBe(false))
+    const before = draws.mock.calls.length
+    isLost = true
+    await waitFor(() => expect(room.queryByRole('img', { name: 'room 1.png' })).toBeNull(), { timeout: 7000 })
+    isLost = false
+    await room.findByRole('img', { name: 'room 1.png' }, { timeout: 7000 })
+
+    await waitFor(() => expect(draws.mock.calls.length).toBeGreaterThan(before))
+  }, 20_000)
+
+  it('should find the files of linked folders for a link, also when another one is not there', async () => {
+    ejected = INVOICES
+    await user.click(await openDocument())
+    await user.keyboard('/link')
+    await user.click(await screen.findByRole('option', { name: /^Link/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Link to' })
+    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'room' } })
+    await user.click(await within(dialog).findByRole('menuitem', { name: /room 1\.png/ }))
+
+    await waitFor(() => expect(saved).toBe('[room 1.png](strander://code/Research/plans/room%201.png)'))
   })
 })

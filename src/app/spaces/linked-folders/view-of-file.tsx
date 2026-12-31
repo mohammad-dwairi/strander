@@ -43,6 +43,7 @@ export const viewOfFile = ({ id, file, place, files, opening, onOpenIn, onInstea
         // From one image to the next beside it the page stays, and the focus with it.
         key={isImage(path) ? `images of ${folderId}/${foldersTo(path).at(-1) ?? ''}` : id}
         {...shared}
+        of={linkedName(folder)}
         onInstead={(path) => onInstead(id, folderTabId({ folderId, path }))}
         problem={opening.problemIn(treePath)}
         onDismiss={opening.dismiss}
