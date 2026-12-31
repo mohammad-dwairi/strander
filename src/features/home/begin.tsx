@@ -8,7 +8,7 @@ export type BeginProps = Pick<HomeProps, 'onCreateProject' | 'onShowAgents'> & {
   readonly onCreateWorkspace: () => void
 }
 
-/** What a person can begin with on the first day, one press each. */
+/** What a person can begin with, one press each. It stays on Home until they hide it. */
 export const Begin: FC<BeginProps> = ({ onCreateProject, onCreateWorkspace, onShowAgents }): ReactNode => (
   <Starts>
     <StartCard picture="project" icon={<Icon name="project" />} name="Create a project" onPress={onCreateProject}>

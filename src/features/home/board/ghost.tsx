@@ -30,6 +30,7 @@ const boxes = (widths: readonly number[], of: (width: number) => ReactNode, clas
 const strengths = [0.45, 0.7, 1, 1]
 
 const pictures: Readonly<Record<PartId, ReactNode>> = {
+  begin: boxes([70, 60, 50], (width) => <i style={{ width: `${width}%` }} />, styles.cards),
   reminders: dots([55, 70, 40]),
   needs: dots([62, 48, 70]),
   workspaces: boxes(

@@ -495,6 +495,28 @@ describe('the first launch', () => {
     await user.click(button(/^Create a project/))
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy()
   })
+
+  it('should say what to begin with until the person hides it, also when there are projects', async () => {
+    render(<App />)
+    const begin = () => main().queryByRole('region', { name: 'Begin with' })
+    await atHome()
+    await screen.findByRole('listbox', { name: 'Projects' })
+    expect(within(begin()!).getAllByRole('button', { name: /^(Create|Connect) an? / })).toHaveLength(3)
+
+    await user.click(button('Hide Begin with'))
+    expect(begin()).toBeNull()
+    cleanup()
+    render(<App />)
+    await atHome()
+    await screen.findByRole('listbox', { name: 'Projects' })
+    expect(begin()).toBeNull()
+
+    await pickSetting('Arrange this page…')
+    await user.click(button('Put Begin with back on this page'))
+    await user.click(button('Done'))
+    expect(begin()).toBeTruthy()
+    await expectAccessible()
+  })
 })
 
 describe('the workspaces', () => {
