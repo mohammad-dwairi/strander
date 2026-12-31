@@ -1,0 +1,33 @@
+.check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--line-field);
+  color: transparent;
+}
+
+.check:is([data-selected], [data-indeterminate]) > .box {
+  background: var(--action);
+  box-shadow: none;
+  color: var(--on-colour);
+}
+
+.check[data-focus-visible] > .box {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.check[data-disabled] {
+  opacity: 0.5;
+}

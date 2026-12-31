@@ -1,13 +1,13 @@
 import type { FC } from 'react'
-import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
-import { ROW_HEIGHT, treeStyles } from '@components/lists'
-import { ChangedFile, GitError } from '@features/git'
+import { Banner } from '@components/controls'
+import { GitError } from '@features/git'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { FileOfPullRequest } from '@ipc/types/file-of-pull-request'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
-import { nameOf } from '@records/codebase'
-import { usePullRequestFiles } from '@records/pull-request'
+import { useMarkViewed, usePullRequestFiles, useViewedFiles } from '@records/pull-request'
+import { errorWords } from '@records/words'
+import { FileColumns } from '../files'
 import styles from '../github.module.css'
 import { OneFile } from './one-file'
 import type { ReviewProps } from './pull-request-overview'
@@ -24,6 +24,16 @@ export interface PullRequestFilesProps extends ReviewProps {
 /** The files that a pull request changes, and what it changes in the chosen one. */
 export const PullRequestFiles: FC<PullRequestFilesProps> = ({ codebase, pull, path, onPath, ...rest }) => {
   const { data, error, refetch } = usePullRequestFiles(codebase, pull)
+  const { data: marks, error: marksError } = useViewedFiles(codebase, pull.number)
+  const mark = useMarkViewed(codebase, pull.number)
+  const viewed = marks && {
+    of: (path: string) => {
+      const found = marks.find((file) => file.path === path)
+      return found && (found.isChanged ? ('changed' as const) : ('viewed' as const))
+    },
+    onMark: ({ path }: FileOfPullRequest, isViewed: boolean) => mark.mutate({ path, isViewed })
+  }
+  const notMarked = mark.error ?? marksError
   if (error) {
     return (
       <div className={styles.problem}>
@@ -34,45 +44,24 @@ export const PullRequestFiles: FC<PullRequestFilesProps> = ({ codebase, pull, pa
   if (!data) {
     return <p className={styles.note}>Asking GitHub…</p>
   }
-  const chosen = data.files.find((file) => file.path === path)
-  // A remark can be about a file that is as it was again.
-  const shown = path === undefined ? data.files[0] : chosen
   return (
-    <div className={styles.columns}>
-      <div className={styles.files}>
-        <div className={styles.rows}>
-          <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
-            <ListBox
-              aria-label="Files of the pull request"
-              items={data.files.map((file) => ({ ...file, id: file.path }))}
-              className={treeStyles.list}
-              selectionMode="single"
-              selectionBehavior="replace"
-              disallowEmptySelection
-              selectedKeys={shown ? [shown.path] : []}
-              onSelectionChange={(keys) => {
-                const [key] = keys === 'all' ? [] : keys
-                if (key !== undefined) {
-                  onPath(String(key))
-                }
-              }}
-              renderEmptyState={() => <p className={styles.note}>It changes no files.</p>}
-            >
-              {(file: FileOfPullRequest) => <ChangedFile change={file} />}
-            </ListBox>
-          </Virtualizer>
+    <>
+      {notMarked && (
+        <div className={styles.problem}>
+          <Banner>{`The files that you viewed are not up to date. ${errorWords(notMarked)}`}</Banner>
         </div>
-        {data.isCut && <p className={styles.note}>It changes more files than these. Open it on GitHub to see all.</p>}
-      </div>
-      <div className={styles.diff}>
-        {shown ? (
-          <OneFile key={shown.path} codebase={codebase} pull={pull} base={data.base} file={shown} {...rest} />
-        ) : (
-          path !== undefined && (
-            <p className={styles.note}>This pull request does not change {nameOf(path)} any more.</p>
-          )
+      )}
+      <FileColumns
+        of="pull request"
+        files={data.files}
+        isCut={data.isCut}
+        path={path}
+        onPath={onPath}
+        viewed={viewed}
+        diffOf={(file) => (
+          <OneFile key={file.path} codebase={codebase} pull={pull} base={data.base} file={file} {...rest} />
         )}
-      </div>
-    </div>
+      />
+    </>
   )
 }

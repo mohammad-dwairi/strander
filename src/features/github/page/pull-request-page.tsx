@@ -8,6 +8,7 @@ import {
   type PullRequestView,
   useOpenOnGitHub,
   usePullRequest,
+  useReadAgain,
   useReview
 } from '@records/pull-request'
 import { errorWords } from '@records/words'
@@ -15,8 +16,8 @@ import styles from '../github.module.css'
 import { GitHubImage } from '../images'
 import { GitHubProblem } from '../problem'
 import { AnswerField, SendReview } from '../review'
-import { Commits } from './commits'
 import { PullRequestBar } from './pull-request-bar'
+import { PullRequestCommits } from './pull-request-commits'
 import { PullRequestFiles } from './pull-request-files'
 import { PullRequestOverview, type ReviewProps } from './pull-request-overview'
 
@@ -56,7 +57,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
   linked,
   now
 }) => {
-  const { data, error, refetch, isFetching } = usePullRequest(codebase, number)
+  const { data, error, isFetching } = usePullRequest(codebase, number)
   const page = useOpenOnGitHub(codebase)
   const { data: review, error: reviewError } = useReview(codebase, number)
   const [isSending, setSending] = useState(false)
@@ -78,7 +79,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
       />
     )
   }
-  const again = () => refetch()
+  const again = useReadAgain(codebase, number)
   const onGitHub = () => page.mutate(number)
   const openFile = (path: string) => onView((view) => ({ ...view, part: 'files', path }))
   return (
@@ -127,7 +128,15 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
             onOpenFile={openFile}
           />
         )}
-        {data && view.part === 'commits' && <Commits pull={data} now={now} />}
+        {data && view.part === 'commits' && (
+          <PullRequestCommits
+            codebase={codebase}
+            pull={data}
+            open={view.commit}
+            onOpen={(commit) => onView((view) => ({ ...view, commit }))}
+            now={now}
+          />
+        )}
         {data && view.part === 'files' && (
           <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
         )}

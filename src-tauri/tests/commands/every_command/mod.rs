@@ -605,6 +605,11 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "read_pull_request_commit",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "commit": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "read_pull_request_file",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "base": "4f1c2ab84f1c2ab84f1c2ab84f1c2ab84f1c2ab8", "head": "9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b", "path": "src/pay.ts", "pathBefore": null}"#,
         fails_with: Some("workspace.not-found"),
@@ -739,6 +744,16 @@ pub const COMMANDS: &[Command] = &[
         name: "save_extension",
         valid_args: "{}",
         fails_with: None,
+    },
+    Command {
+        name: "list_viewed_files",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "mark_file_viewed",
+        valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7, "path": "src/pay.ts", "isViewed": true}"#,
+        fails_with: Some("workspace.not-found"),
     },
     Command {
         name: "send_answer",

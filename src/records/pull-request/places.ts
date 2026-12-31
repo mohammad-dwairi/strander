@@ -46,6 +46,8 @@ export interface PullRequestView {
   readonly part: 'overview' | 'commits' | 'files'
   /** The way of the file that is chosen, or nothing for the first one. */
   readonly path?: string
+  /** The commit that is open among the commits, with the way of the file that is chosen in it. */
+  readonly commit?: { readonly id: string; readonly path?: string }
   /** What they were writing stays while they look at something else. */
   readonly writing?: readonly OpenComment[]
   /** Their answers that are not sent, by what each one answers. */

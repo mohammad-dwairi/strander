@@ -1,16 +1,14 @@
 import type { FC, ReactNode } from 'react'
 import { v7 as newId } from 'uuid'
 
-import { type DiffNote, type DiffNotes, DiffView } from '@components/code'
-import { GitError } from '@features/git'
+import type { DiffNote, DiffNotes } from '@components/code'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { DiffSide } from '@ipc/types/diff-side'
 import type { FileOfPullRequest } from '@ipc/types/file-of-pull-request'
 import type { PullRequestRead } from '@ipc/types/pull-request-read'
 import type { ReviewSpot } from '@ipc/types/review-spot'
-import { nameOf } from '@records/codebase'
-import { ownNameIn, usePullRequestFile } from '@records/pull-request'
-import styles from '../github.module.css'
+import { ownNameIn } from '@records/pull-request'
+import { FileDiff } from '../files'
 import { CommentForm, OneRemark, OwnComment } from '../review'
 import type { ReviewProps } from './pull-request-overview'
 
@@ -22,29 +20,18 @@ interface OneFileProps extends ReviewProps {
   readonly now: Date
 }
 
+/** What a pull request changes in a file, with what was said of its lines. */
 export const OneFile: FC<OneFileProps> = (props) => {
   const { codebase, pull, base, file } = props
   const { head, from, into } = pull
-  const notes = notesOf(props)
-  const { data, error, refetch } = usePullRequestFile(codebase, { base, head }, file)
-  if (error) {
-    return (
-      <div className={styles.problem}>
-        <GitError error={error} actions={[{ name: 'Try again', onPress: () => void refetch() }]} />
-      </div>
-    )
-  }
-  if (!data) {
-    return <p className={styles.note}>Asking GitHub…</p>
-  }
-  const before = file.pathBefore ? `${into}, ${file.pathBefore}` : into
   return (
-    <DiffView
-      name={nameOf(file.path)}
-      before={data.before ?? ''}
-      now={data.after ?? ''}
-      sides={{ before, now: from }}
-      notes={notes}
+    <FileDiff
+      codebase={codebase}
+      base={base}
+      head={head}
+      file={file}
+      sides={{ before: into, now: from }}
+      notes={notesOf(props)}
     />
   )
 }
