@@ -2,6 +2,7 @@ import { type FC, useEffect, useRef } from 'react'
 
 import { Banner } from '@components/controls'
 import type { Action, Chord } from '@components/keymap'
+import { andWords } from '@records/words'
 import styles from './keymap-dialog.module.css'
 
 interface TakenProps {
@@ -17,12 +18,12 @@ export const Taken: FC<TakenProps> = ({ chord, by, onTake, onCancel }) => {
   const place = useRef<HTMLDivElement>(null)
   // The person has their hands on the keys, so Return takes them.
   useEffect(() => place.current?.querySelector('button')?.focus(), [])
-  const names = by.map(({ name }) => name).join(' and ')
+  const names = andWords(by.map(({ name }) => name))
   return (
     <div ref={place} className={styles.taken}>
       <Banner
         kind="waiting"
-        title={`${chord} is used for ${by.map(({ name, group }) => `${name} (${group})`).join(' and ')}`}
+        title={`${chord} is used for ${andWords(by.map(({ name, group }) => `${name} (${group})`))}`}
         actions={[
           { name: 'Use it here instead', kind: 'primary', onPress: onTake },
           { name: 'Cancel', kind: 'quiet', onPress: onCancel }

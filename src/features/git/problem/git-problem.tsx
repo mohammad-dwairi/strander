@@ -3,7 +3,7 @@ import type { FC } from 'react'
 import type { GitState } from '@ipc/types/git-state'
 import { nameOf } from '@records/codebase'
 import { type GitTask, type GitTasks, remoteOf } from '@records/git'
-import { count, errorWords } from '@records/words'
+import { andWords, count, errorWords } from '@records/words'
 import { GitError } from './git-error'
 
 interface GitProblemProps {
@@ -27,7 +27,7 @@ const titles: Record<GitTask['do'], string> = {
 const conflictWords = (files: readonly string[]) => {
   const names = files.slice(0, 2).map(nameOf)
   const more = files.length - names.length
-  const all = more > 0 ? `${names.join(', ')} and ${more} more` : names.join(' and ')
+  const all = andWords(more > 0 ? [...names, `${more} more`] : names)
   return `${all} ${files.length === 1 ? 'was' : 'were'} changed on both sides. Your files are as they were.`
 }
 

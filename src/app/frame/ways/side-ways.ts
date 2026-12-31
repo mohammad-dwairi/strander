@@ -1,11 +1,11 @@
 import { changesTabId, type CodeTab, codeTabAt, codeTabId } from '@records/codebase'
 import { fileIdOf, folderTabAt } from '@records/linked-folder'
-import { isGone, type OnScreen } from '../shown'
+import type { OnScreen } from '../shown'
 import type { FrameState } from '../state'
 import type { Leaving } from './leaving'
 
 /** What is done with the tabs of a side of the page, and from one side to the other. */
-export const sideWaysOf = (state: FrameState, { sides, trackers, folders }: OnScreen, { keepSpot, leave }: Leaving) => {
+export const sideWaysOf = (state: FrameState, { sides, isGone }: OnScreen, { keepSpot, leave }: Leaving) => {
   const { places, records, code, focus, writings, codeFiles } = state
   const { at } = places
   /** Closes tabs, on one side or on both, and goes along with what comes on screen by that. */
@@ -42,7 +42,7 @@ export const sideWaysOf = (state: FrameState, { sides, trackers, folders }: OnSc
     closeItems(ids, side)
   }
   const { projectId } = places
-  const lastClosed = places.lastClosed((itemId) => isGone({ projectId, itemId }, records, code, { trackers, folders }))
+  const lastClosed = places.lastClosed(isGone)
   return {
     closeItems,
     closeTabs,

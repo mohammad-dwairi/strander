@@ -1,7 +1,6 @@
 import type { FC, ReactNode } from 'react'
-import { Input, SearchField } from 'react-aria-components'
 
-import { Button, Icon, MenuItem, MenuLine, MoreMenu, Switch } from '@components/controls'
+import { Button, FindField, Icon, MenuItem, MenuLine, MoreMenu, Switch } from '@components/controls'
 import type { TrackerDetails } from '@ipc/types/tracker-details'
 import type { TrackerView } from '@records/tracker'
 import { Swimlanes } from './swimlanes'
@@ -59,15 +58,14 @@ export const TrackerHeader: FC<TrackerHeaderProps> = ({
       onChoose={onShow}
     />
     {hasItems ? (
-      <SearchField
-        aria-label="Find in this tracker"
-        value={view.find}
-        onChange={(find) => onView({ find })}
-        className={styles.find}
-      >
-        <Icon name="find" />
-        <Input placeholder="Find" className={styles.typed} />
-      </SearchField>
+      <div className={styles.find}>
+        <FindField
+          label="Find in this tracker"
+          placeholder="Find"
+          value={view.find}
+          onChange={(find) => onView({ find })}
+        />
+      </div>
     ) : (
       <span className={styles.space} />
     )}

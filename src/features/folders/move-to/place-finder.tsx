@@ -1,13 +1,12 @@
 import { type FC, type KeyboardEvent, useRef, useState } from 'react'
-import { Autocomplete, Input, SearchField, useFilter } from 'react-aria-components'
+import { Autocomplete, useFilter } from 'react-aria-components'
 
-import { Banner, Dialog } from '@components/controls'
+import { Banner, Dialog, FindField } from '@components/controls'
 import type { CommandError } from '@ipc/types/command-error'
 import type { OnePlace } from '@ipc/types/one-place'
 import { type Movable, useMoveElsewhere } from '@records/folder'
 import { errorWords } from '@records/words'
 import { Consequences } from './consequences'
-import styles from './move-to.module.css'
 import { Places, type PlacesOfWorkspace } from './places'
 
 export interface PlaceFinderProps {
@@ -113,9 +112,7 @@ export const PlaceFinder: FC<PlaceFinderProps> = ({
           setChosenId(first ? first.id : undefined)
         }}
       >
-        <SearchField aria-label="Find a place" autoFocus>
-          <Input placeholder="Find a place" onKeyDownCapture={onKeyDown} className={styles.find} />
-        </SearchField>
+        <FindField label="Find a place" autoFocus onKeyDownCapture={onKeyDown} />
         <Places
           ref={list}
           groups={groups}

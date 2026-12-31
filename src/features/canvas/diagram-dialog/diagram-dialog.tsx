@@ -41,7 +41,7 @@ export const DiagramDialog: FC<DiagramDialogProps> = ({ onRead, onClose }) => {
       <div className={styles.source}>
         <TextArea
           label="Mermaid"
-          help="Flowcharts, class, state and sequence diagrams, and tables. You can ask any AI to write one."
+          help="Flowcharts, class, state, and sequence diagrams, and tables. You can ask any AI to write one."
           value={text}
           onChange={(text) => {
             setText(text)

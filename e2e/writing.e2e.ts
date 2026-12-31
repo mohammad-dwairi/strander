@@ -116,7 +116,7 @@ describe('a document that is written in the built app', () => {
     await browser.keys('End')
     await press(['Enter', ...'/diagram', 'Enter'])
 
-    const drawing = (first: string) => main.$(`svg[aria-label="Diagram of ${first}, Is it right?, Next step"]`)
+    const drawing = (first: string) => main.$(`svg[aria-label="Diagram of ${first}, Is it right?, and Next step"]`)
     await drawing('First step').waitForDisplayed()
     // Its first words are selected, to be written over.
     await press('Ask')

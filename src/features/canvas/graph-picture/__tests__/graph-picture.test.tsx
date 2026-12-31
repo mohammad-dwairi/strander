@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { GraphContext } from '@components/diagram/graph-context'
 import { Editor } from '@components/editor/editor'
 import { Markdown } from '@components/markdown/markdown'
+import { andWords } from '@records/words'
 import { drawGraph } from '../draw-graph'
 
 const mermaid = (text: string) => `\`\`\`mermaid\n${text}\n\`\`\``
@@ -19,23 +20,23 @@ describe('a diagram in a text', () => {
   it.each([
     [
       'flowchart LR\n  a([Begin]) --> b{Paid?}\n  b -->|Yes| c[(Orders)]\n  subgraph Bank\n    b\n  end',
-      'Begin, Paid?, Orders',
+      ['Begin', 'Paid?', 'Orders'],
       ['Bank', 'Yes']
     ],
     [
       'classDiagram\n  Basket "1" *-- "1..*" Line : has\n  class Line {\n    <<entity>>\n    +price: Money\n    +total() Money\n  }',
-      'Basket, Line',
+      ['Basket', 'Line'],
       ['has', '1..*', '«entity»', '+price: Money', '+total() Money']
     ],
-    ['erDiagram\n  SHOP ||--o{ ORDER : takes\n  ORDER {\n    int id PK\n  }', 'SHOP, ORDER', ['takes']],
-    ['stateDiagram-v2\n  [*] --> Open\n  Open --> Paid : pay\n  Paid --> [*]', 'Open, Paid', ['pay']]
+    ['erDiagram\n  SHOP ||--o{ ORDER : takes\n  ORDER {\n    int id PK\n  }', ['SHOP', 'ORDER'], ['takes']],
+    ['stateDiagram-v2\n  [*] --> Open\n  Open --> Paid : pay\n  Paid --> [*]', ['Open', 'Paid'], ['pay']]
   ])('should be drawn with all of its words: %#', async (text, names, words) => {
     draw(text)
     const drawing = await screen.findByRole('img', {
-      name: `Diagram of ${names}`
+      name: `Diagram of ${andWords(names)}`
     })
 
-    for (const word of [...names.split(', '), ...words]) {
+    for (const word of [...names, ...words]) {
       expect(drawing.textContent).toContain(word)
     }
     expect(document.querySelector('pre')).toBeNull()
@@ -106,7 +107,7 @@ describe('a diagram in a text', () => {
       </GraphContext>
     )
 
-    expect(await screen.findByRole('img', { name: 'Diagram of Ask, Answer' })).toBeDefined()
+    expect(await screen.findByRole('img', { name: 'Diagram of Ask and Answer' })).toBeDefined()
     await waitFor(() => expect(screen.getByText(/flowchart TB/).tagName).toBe('CODE'))
   })
 })

@@ -3970,7 +3970,7 @@
 		};
 	};
 	var refuseTooMuch = (canvas, some) => {
-		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
+		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines, and 200000 characters.");
 	};
 	/** Puts new things where there is room for them, beside what they are joined to if they can be. */
 	var put = (canvas, some, beside) => {

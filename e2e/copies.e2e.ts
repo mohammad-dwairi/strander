@@ -112,7 +112,7 @@ describe('a copy for others in the built app', () => {
       '&lt;h1&gt;Under &quot;400&quot; ms&lt;/h1&gt;',
       'As of ',
       '--page-height: 6000px',
-      'aria-label="Diagram of Count, Take the money"',
+      'aria-label="Diagram of Count and Take the money"',
       '@media print',
       ':where(body){margin:0 auto}',
       'The end.'

@@ -10,8 +10,8 @@ export const searchKinds = {
   },
   items: {
     name: 'Documents',
-    ask: 'Words in documents, canvases and pages',
-    nothing: (where, sought) => `No document, canvas or page in ${where} has “${sought}”`,
+    ask: 'Words in documents, canvases, and pages',
+    nothing: (where, sought) => `No document, canvas, or page in ${where} has “${sought}”`,
     one: 'item'
   },
   tickets: {

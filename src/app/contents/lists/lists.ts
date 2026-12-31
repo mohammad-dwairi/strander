@@ -14,12 +14,12 @@ const words: Record<AllWhat, { readonly one: string; readonly many: string }> = 
 }
 
 const abouts: Record<AllWhat, string> = {
-  document: 'Anything to read, with tables, charts and diagrams.',
-  canvas: 'Cards, shapes and lines on a page without an end.',
+  document: 'Anything to read, with tables, charts, and diagrams.',
+  canvas: 'Cards, shapes, and lines on a page without an end.',
   page: 'A page of HTML that an app or a person made.',
   scratch: 'Something to write down now, without a place for it yet.',
-  project: 'What belongs to one goal: documents, trackers and code.',
-  item: 'Documents, canvases and pages of HTML.'
+  project: 'What belongs to one goal: documents, trackers, and code.',
+  item: 'Documents, canvases, and pages of HTML.'
 }
 
 /** What they are for, where there is none yet. */

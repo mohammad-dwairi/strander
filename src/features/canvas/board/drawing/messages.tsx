@@ -5,7 +5,7 @@ import styles from '../board.module.css'
 import { type Refused, still, useBoardModel } from '../state'
 
 const refusals: Readonly<Record<Refused, string>> = {
-  full: 'There is no more room on this canvas. It holds 500 cards, 1,000 lines and 200,000 characters.',
+  full: 'There is no more room on this canvas. It holds 500 cards, 1,000 lines, and 200,000 characters.',
   long: 'This text is too long for a card, which holds 10,000 characters. A sheet holds 50,000.'
 }
 

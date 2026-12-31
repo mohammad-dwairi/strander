@@ -2,6 +2,7 @@ import type { Activity } from '@ipc/types/activity'
 import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
 import type { PinPage } from '@ipc/types/pin-page'
 import type { TakenBack } from '@ipc/types/taken-back'
+import { andWords } from '@records/words'
 
 /** The parts of a ticket, as its page names them. */
 const ticketParts: Readonly<Record<string, string>> = {
@@ -52,8 +53,6 @@ const pageWords: Readonly<Record<PinPage, string>> = {
   project: 'the project’s home'
 }
 
-const list = new Intl.ListFormat('en-GB')
-
 /** What something was done in is called, for a list of these. */
 export const titleOf = (place: ActivityOfPlace, workspaceName = '') =>
   place.in === 'workspace' ? workspaceName : place.title
@@ -65,7 +64,7 @@ const partWords = (place: ActivityOfPlace, parts: readonly string[]) => {
   if (place.in === 'ticket') {
     const names = parts.flatMap((part) => ticketParts[part] ?? [])
     return names.length > 0 && names.length < 4
-      ? `Changed the ${list.format(names)} of ${place.name}`
+      ? `Changed the ${andWords(names)} of ${place.name}`
       : `Changed ${place.name}`
   }
   if (place.in !== 'item') {
@@ -73,7 +72,7 @@ const partWords = (place: ActivityOfPlace, parts: readonly string[]) => {
       place.in === 'pinnednote' && part === 'title' ? part : (otherParts[part] ?? [])
     )
     if (names.length > 0 && names.join() !== 'name') {
-      return `Changed the ${list.format(names)}`
+      return `Changed the ${andWords(names)}`
     }
   }
   return parts.length === 1 && parts[0] === 'title' ? 'Renamed it' : 'Changed it'

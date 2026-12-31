@@ -23,7 +23,7 @@ export const NewWorkspace: FC<NewWorkspaceProps> = ({ onCreated, onClose }) => {
   return (
     <Dialog
       title="New workspace"
-      about="For a company, a team or work of your own. It has its own window and its own projects."
+      about="For a company, a team, or work of your own. It has its own window and its own projects."
       top={<WindowPicture {...called} />}
       action="Create workspace"
       isPending={isPending}

@@ -26,7 +26,7 @@ export const NewProject: FC<NewProjectProps> = ({ workspaceId, onCreated, onClos
   return (
     <Form
       title="New project"
-      about="One thing that you work on, with its documents, canvases, trackers and code."
+      about="One thing that you work on, with its documents, canvases, trackers, and code."
       action="Create project"
       colour={colour}
       picture={(details) => <ProjectPicture {...details} colour={colour} />}

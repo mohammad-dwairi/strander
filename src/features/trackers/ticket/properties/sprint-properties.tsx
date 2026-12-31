@@ -4,6 +4,7 @@ import { MenuItem } from '@components/controls'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import { usualPoints, type Work } from '@records/tracker'
+import { SprintChoices } from '../../ticket-menu'
 import { Choice } from './choice'
 
 export interface SprintPropertiesProps {
@@ -19,15 +20,7 @@ export const SprintProperties: FC<SprintPropertiesProps> = ({ work, summary, set
   return (
     <>
       <Choice name="Sprint" value={sprint ? `Sprint ${sprint.number}` : 'Backlog'}>
-        <MenuItem name="Backlog" isCurrent={!sprint} onAction={() => set({ name: 'sprint', value: null })} />
-        {work.openSprints.map(({ id, number }) => (
-          <MenuItem
-            key={id}
-            name={`Sprint ${number}`}
-            isCurrent={id === sprint?.id}
-            onAction={() => set({ name: 'sprint', value: id })}
-          />
-        ))}
+        <SprintChoices work={work} sprintId={sprint?.id} onChoose={(value) => set({ name: 'sprint', value })} />
       </Choice>
       <Choice name="Points" value={points ?? 'None'}>
         <MenuItem name="None" isCurrent={points === null} onAction={() => set({ name: 'points', value: null })} />

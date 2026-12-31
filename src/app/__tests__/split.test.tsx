@@ -8,6 +8,7 @@ import { App } from '@app/start/app'
 import type { Item } from '@ipc/types/item'
 import type { ItemChange } from '@ipc/types/item-change'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
+import type { NewsSince } from '@ipc/types/news-since'
 import type { OpenNow } from '@ipc/types/open-now'
 
 // Nothing is laid out here, so nothing is at the pointer. The editor asks for it.
@@ -59,6 +60,17 @@ let noted: OpenNow[]
 
 let timesClosed: number
 
+let changes: number
+
+let wake: () => void
+
+/** Deletes an item as another window does, which this one hears of. */
+const deleteElsewhere = async (title: string) => {
+  kept = kept.filter(({ details }) => details.title !== title)
+  changes++
+  await act(async () => wake())
+}
+
 beforeEach(() => {
   localStorage.clear()
   kept = [
@@ -70,7 +82,9 @@ beforeEach(() => {
   saved = []
   noted = []
   timesClosed = 0
-  mockIPC((command, payload) => {
+  changes = 0
+  wake = () => {}
+  mockIPC(async (command, payload) => {
     const { args } = payload as { args: unknown }
     switch (command) {
       case 'plugin:window|close':
@@ -85,6 +99,11 @@ beforeEach(() => {
       case 'note_open':
         noted.push(args as OpenNow)
         return null
+      case 'watch_window':
+        if ((args as NewsSince).version === changes + 1) {
+          await new Promise<void>((resolve) => (wake = resolve))
+        }
+        return { version: changes + 1, changes, closings: 0, isAlone: false, shows: null }
       case 'watch_agents':
         if ((args as { version: number }).version === 1) {
           return new Promise(() => {})
@@ -120,8 +139,11 @@ beforeEach(() => {
         return kept.find((one) => one.id === (args as ItemOfPlace).id)
       case 'change_item': {
         const change = args as ItemChange
+        const item = kept.find((one) => one.id === change.id)
+        if (!item) {
+          throw { kind: 'user', code: 'item.not-found' }
+        }
         saved.push(change)
-        const item = kept.find((one) => one.id === change.id)!
         const next = {
           ...item,
           revision: item.revision + 1,
@@ -355,6 +377,26 @@ describe('two sides of the page', () => {
     await user.keyboard('{Shift>}{Enter}{/Shift}')
     await waitFor(() => expect(right()).toEqual(['Paxos*']))
     expect(left()).toEqual(['Overview', 'Raft*'])
+  })
+
+  it('should lose the tabs of what another window or an AI app deletes, at both sides', async () => {
+    await openBoth()
+    await deleteElsewhere('Paxos')
+    await waitFor(() => expect(isSplit()).toBeNull())
+    expect(tabsOf('Tabs')).toEqual(['Overview', 'Raft*'])
+
+    await deleteElsewhere('Raft')
+    await waitFor(() => expect(tabsOf('Tabs')).toEqual(['Overview*']))
+  })
+
+  it('should still name what is not saved of an item that was deleted elsewhere', async () => {
+    await openBoth()
+    kept = kept.filter(({ details }) => details.title !== 'Paxos')
+    await user.type(side('right').getByRole('textbox', { name: 'Text' }), 'Mine. ')
+    await side('right').findByRole('alert')
+    await deleteElsewhere('Paxos')
+    await waitFor(() => expect(isSplit()).toBeNull())
+    expect(screen.getByText('Not saved: Paxos')).toBeTruthy()
   })
 
   it('should become one again, with all tabs', async () => {

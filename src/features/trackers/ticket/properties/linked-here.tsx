@@ -57,10 +57,10 @@ export const LinkedHere: FC<LinkedHereProps> = ({ tracker, summary, items, pulls
         {linked.length > 0 && <LinkedItems items={linked} onOpen={onOpenItem} onRemove={(id) => link(id, false)} />}
         {!isBeside && pullList}
         {others.length > 0 ? (
-          <ItemPicker label="Link a document, canvas or page" items={others} onPick={(id) => link(id, true)} />
+          <ItemPicker label="Link a document, canvas, or page" items={others} onPick={(id) => link(id, true)} />
         ) : (
           linked.length + pullRequests.length === 0 && (
-            <p className={details.nothing}>There is no document, canvas or page here to link to yet.</p>
+            <p className={details.nothing}>There is no document, canvas, or page here to link to yet.</p>
           )
         )}
         {task.error && <Banner>{errorWords(task.error)}</Banner>}
