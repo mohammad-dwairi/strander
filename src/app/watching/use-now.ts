@@ -2,15 +2,24 @@ import { useEffect, useState } from 'react'
 
 const MINUTE = 60_000
 
-/** The time, to the minute, so that the day on screen changes at midnight and after the Mac slept. */
+const toNextMinute = () => MINUTE - (Date.now() % MINUTE)
+
+/**
+ * The time, from the start of each minute, so that the day on screen changes at midnight and after the Mac slept. What is set
+ * for today right after midnight would be for yesterday otherwise.
+ */
 export const useNow = () => {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const update = () => setNow(new Date())
-    const timer = setInterval(update, MINUTE)
+    const turn = () => {
+      update()
+      timer = setTimeout(turn, toNextMinute())
+    }
+    let timer = setTimeout(turn, toNextMinute())
     window.addEventListener('focus', update)
     return () => {
-      clearInterval(timer)
+      clearTimeout(timer)
       window.removeEventListener('focus', update)
     }
   }, [])
