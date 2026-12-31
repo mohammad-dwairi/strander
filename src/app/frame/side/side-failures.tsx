@@ -14,17 +14,19 @@ export const SideFailures: FC<PageSideProps> = ({ side }) => {
   const { isUsed, shown } = usePageSide(side)
   return (
     <>
-      {isUsed && <Failure error={projects.error} onRetry={() => void projects.refetch()} />}
-      {isUsed && <Failure error={moving.error} />}
-      {isUsed && <Failure error={pinning.error} />}
-      {isUsed && <Failure error={copying.error} />}
+      {isUsed && (
+        <>
+          <Failure error={projects.error} onRetry={() => void projects.refetch()} />
+          <Failure error={moving.error} />
+          <Failure error={pinning.error} />
+          <Failure error={copying.error} />
+          <Failure error={opening.error} />
+          <Failure error={importing.error} onRetry={() => ways.importPage(importing.variables?.folderId ?? null)} />
+          <Failure error={newScratch.error} onRetry={ways.createScratch} />
+        </>
+      )}
       {savePage.variables?.id === shown.place?.id && <Failure error={savePage.error} />}
       {inApp.variables?.id === (shown.linked.fileId ?? shown.itemId) && <Failure error={inApp.error} />}
-      {isUsed && <Failure error={opening.error} />}
-      {isUsed && (
-        <Failure error={importing.error} onRetry={() => ways.importPage(importing.variables?.folderId ?? null)} />
-      )}
-      {isUsed && <Failure error={newScratch.error} onRetry={ways.createScratch} />}
     </>
   )
 }

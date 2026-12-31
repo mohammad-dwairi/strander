@@ -98,6 +98,9 @@ export const useAgentSpace = ({
     return [...activity, ...ofDay, ...opened].find((one) => one.id === change)
   }
 
+  const openPlace = ({ place, projectId }: Pick<Activity, 'place' | 'projectId'>) =>
+    onOpen(tabIdOf(place), projectId ?? undefined)
+
   return {
     /** Whether an app waits in front of the window for the person to decide. */
     isCovered: (state?.waiting.length ?? 0) > 0,
@@ -138,7 +141,7 @@ export const useAgentSpace = ({
       <AgentsPanel
         workspaceId={workspaceId}
         now={now}
-        onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
+        onOpen={openPlace}
         added={added}
         onAdd={terminals.addTo}
         onAccess={onAccess}
@@ -157,7 +160,7 @@ export const useAgentSpace = ({
         now={now}
         openId={changeTabAt(tabId)}
         onAllDays={onAllDays}
-        onOpen={({ place, projectId }) => onOpen(tabIdOf(place), projectId ?? undefined)}
+        onOpen={openPlace}
         onShowChange={(change) => {
           setOpened((others) => [change, ...others.filter(({ id }) => id !== change.id)])
           onOpen(changeTabId(change.id), change.projectId ?? undefined)
@@ -192,7 +195,7 @@ export const useAgentSpace = ({
             workspaceId={workspaceId}
             activity={shown}
             now={now}
-            onOpen={() => onOpen(tabIdOf(shown.place), shown.projectId ?? undefined)}
+            onOpen={() => openPlace(shown)}
           />
         )
       }
