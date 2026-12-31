@@ -2,7 +2,6 @@
 
 use std::process::ExitCode;
 
-const CONFIGURATION: &str = include_str!("../../config/local.json");
 /// What the app is built with: its own file, and before that what a build puts over it with `--config`, which Tauri hands on
 /// to the compiler under this name.
 const APPS: [Option<&str>; 2] = [
@@ -23,7 +22,7 @@ fn main() -> ExitCode {
         eprintln!("This program was built without the app that it belongs to.");
         return ExitCode::FAILURE;
     };
-    match strander_mcp::run(CONFIGURATION, &identifier) {
+    match strander_mcp::run(&identifier) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
