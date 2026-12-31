@@ -8,13 +8,13 @@ const FILES = 50
 
 type FoundFile = NonNullable<ReturnType<typeof useFoundFiles>['data']>[number]
 
-/** The files that were found. Which codebase one is in is worth a word only where there are several. */
+/** The files that were found. Which folder of the Mac one is in is worth a word only where there are several. */
 export const fileRows = (found: readonly FoundFile[], hasSeveral: boolean) =>
-  found.slice(0, FILES).map(({ codebase, path }): Row => {
-    const file = `${codebaseName(codebase)}/${path}`
+  found.slice(0, FILES).map(({ root, path }): Row => {
+    const file = `${codebaseName(root)}/${path}`
     const way = hasSeveral ? file : path
     return {
-      id: `${codebase.id}/${path}`,
+      id: `${root.id}/${path}`,
       name: nameOf(path),
       words: nameOfFile(file),
       note: way.slice(0, Math.max(0, way.lastIndexOf('/'))),

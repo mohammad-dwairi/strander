@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
@@ -46,6 +47,13 @@ const choose = async (name: string, item: string) => {
   await $(`.//*[@role="menuitem"][contains(., "${item}")]`).click()
 }
 
+/** Whether the mark in the middle of the icon is on the canvas, so that the file was really read. */
+const isDrawn = async (canvas: ReturnType<typeof $>) =>
+  browser.execute(
+    (canvas) => (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(64, 64, 1, 1).data[3] > 0,
+    (await canvas.getElement()) as unknown as HTMLElement
+  )
+
 const workspaceId = newId()
 
 const projectId = newId()
@@ -69,6 +77,14 @@ describe('linked folders in the built app', () => {
       id: projectId,
       details: { name: 'Checkout speed', description: '' },
       colour: 'blue'
+    })
+    const text = `[The logo](strander://code/${basename(FOLDER)}/logo.png)`
+    await call('create_item', {
+      workspaceId,
+      projectId,
+      id: newId(),
+      folderId: null,
+      details: { title: 'Our look', content: { kind: 'document', text, screens: 'headings' } }
     })
     await reload()
     await enter(name)
@@ -95,17 +111,29 @@ describe('linked folders in the built app', () => {
     await row('logo.png').click()
     const image = $("main canvas[aria-label='logo.png']")
     await image.waitForDisplayed()
-    // The mark in the middle of the icon is there, so it was really read.
-    const isDrawn = (canvas: HTMLElement) =>
-      (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(64, 64, 1, 1).data[3] > 0
-    await browser.waitUntil(async () => browser.execute(isDrawn, (await image.getElement()) as unknown as HTMLElement))
+    await browser.waitUntil(() => isDrawn(image))
     await expect($("[aria-label='Path of the file']")).toHaveText(expect.stringContaining('128 × 128'))
 
     await row('contract.pdf').click()
     await $('main article').$('button*=Open in Example Editor').click()
     await expect($('main').$('.//*[contains(text(), "did not open")]')).not.toBeExisting()
-    rmSync(`${FOLDER}/logo.png`)
     rmSync(`${FOLDER}/contract.pdf`)
+  })
+
+  it('should show the image in a document that leads to it, and open it from there', async () => {
+    await $("button[aria-label='Contents']").click()
+    await $(`.//*[@role="row"][.//*[normalize-space(text())="Our look"]]`).click()
+    const part = $("main section[aria-label='logo.png']")
+    const image = part.$('canvas')
+    await image.waitForDisplayed()
+    await browser.waitUntil(() => isDrawn(image))
+
+    // A selector that ends like the name of an image is taken for one by the driver.
+    await part.$('.//button[normalize-space(.)="logo.png"]').click()
+    await expect($("[aria-label='Path of the file']")).toHaveText(expect.stringContaining('128 × 128'))
+    rmSync(`${FOLDER}/logo.png`)
+    await $("button[aria-label='Linked folders']").click()
+    await expect(row('notes.txt')).toBeDisplayed()
   })
 
   it('should open a text file and save what is written in it', async () => {

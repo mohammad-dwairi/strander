@@ -310,6 +310,18 @@
   color: var(--text-muted);
 }
 
+/* All of it is in sight, and it is never larger than it was made. */
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 32em;
+  border-radius: 0.4615em;
+}
+
+.image[hidden] {
+  display: none;
+}
+
 /* From one side of the box to the other. */
 .code {
   display: flex;

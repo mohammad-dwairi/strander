@@ -9,7 +9,7 @@ import type { LinkedFilePageProps } from './linked-file-page'
 import styles from './linked-file-page.module.css'
 import { isNoText } from './no-text'
 
-interface TextPageProps extends Pick<LinkedFilePageProps, 'folder' | 'path' | 'files' | 'onOpenIn'> {
+interface TextPageProps extends Pick<LinkedFilePageProps, 'folder' | 'path' | 'of' | 'files' | 'onOpenIn'> {
   /** What stands there for a file that is no text, or too long a one. */
   readonly otherwise: (error?: CommandError) => ReactNode
 }
@@ -18,7 +18,7 @@ interface TextPageProps extends Pick<LinkedFilePageProps, 'folder' | 'path' | 'f
 const noGit = { onChange: () => {}, onCommit: () => {}, onBlame: () => {} }
 
 /** A text file of a linked folder, which is read and written in the same place. No Git is asked about it. */
-export const TextPage: FC<TextPageProps> = ({ folder, path, files, onOpenIn, otherwise }) => {
+export const TextPage: FC<TextPageProps> = ({ folder, path, of, files, onOpenIn, otherwise }) => {
   const id = codeTabId({ codebaseId: folder.id, path })
   const file = useOpenFile(files, folder, path)
   const editor = file?.editor
@@ -45,6 +45,7 @@ export const TextPage: FC<TextPageProps> = ({ folder, path, files, onOpenIn, oth
           files={files}
           path={path}
           menu={menu}
+          folder={of}
           onOpenIn={onOpenIn}
           hasApps={apps.length > 0}
           onClose={closeMenu}

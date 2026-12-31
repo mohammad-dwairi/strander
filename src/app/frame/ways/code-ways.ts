@@ -1,3 +1,4 @@
+import type { LinkedPlace } from '@app/document'
 import {
   changesTabId,
   type CodePlace,
@@ -9,6 +10,7 @@ import {
   type PlaceOfWorktree,
   worktreeTabId
 } from '@records/codebase'
+import { folderTabId } from '@records/linked-folder'
 import type { FrameState } from '../state'
 import type { ItemWays } from './item-ways'
 import type { Leaving } from './leaving'
@@ -34,13 +36,13 @@ export const codeWaysOf = (state: FrameState, { keepSpot }: Leaving, { openItem,
     openWorktreeFile: (worktree: PlaceOfWorktree, path: string) =>
       openIn((place) => worktreeTabId(place, worktree), path),
     /** Opens a file that a text leads to, with the cursor in the line that it names. */
-    openLinkedFile: ({ codebaseId, path }: CodePlace, line?: number) => {
+    openLinkedFile: ({ root: { id, isCodebase }, path }: LinkedPlace, line?: number) => {
       if (!project) {
         return
       }
-      openItem(codeTabId({ codebaseId, path }), project.id)
+      openItem(isCodebase ? codeTabId({ codebaseId: id, path }) : folderTabId({ folderId: id, path }), project.id)
       if (line) {
-        const place = { workspaceId: workspace.id, projectId: project.id, id: codebaseId }
+        const place = { workspaceId: workspace.id, projectId: project.id, id }
         void codeFiles.goTo(place, path, { line, at: [0, 0] })
       }
     },

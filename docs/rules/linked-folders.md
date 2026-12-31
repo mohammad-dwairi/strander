@@ -29,5 +29,5 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - An image comes to the page as bytes, and only when `code/files/image/` found in them a PNG, a JPEG, a GIF or a WebP that can be drawn, never an SVG. The page draws it on a canvas, so no address of a file and no exception in the content policy is needed for it.
 - A file opens in another app only by a press of the person, in one that `system/open/app` offers for it. Browsers, terminals and whatever else can run what it gets are not offered, and for a kind of file that runs there are the editors of text alone. The app is always named, because the system itself
   would open such a file by running it.
-- What an AI app may do here is nothing: it is not told of a linked folder, of its files, nor that one is on screen.
+- What an AI app may do here is nothing: it is not told of a linked folder, of its files, nor that one is on screen. A link to a file that the person wrote in a text is only its words and its address there, and never what is in the file.
 - The clipboard of the Mac gets no file, and gives none: "Copy" and "Paste" there are Strander's own.

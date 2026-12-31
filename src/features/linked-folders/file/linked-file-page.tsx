@@ -11,6 +11,8 @@ import { OtherPage } from './other-page'
 import { TextPage } from './text-page'
 
 export interface LinkedFilePageProps extends LinkedFilePlace {
+  /** The name of the linked folder. */
+  readonly of: string
   readonly files: CodeFiles
   /** Opens a text in the app with that identifier, at the line of the cursor. */
   readonly onOpenIn: (app: string) => void

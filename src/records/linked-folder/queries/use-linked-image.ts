@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { call } from '@ipc/commands'
 import type { CommandError } from '@ipc/types/command-error'
 import type { LinkedFilePlace } from '@ipc/types/linked-file-place'
+import { AGAIN } from '@records/codebase'
 import { useLinkedFile } from './use-linked-file'
 
 export interface MadeSize {
@@ -14,8 +15,8 @@ export interface MadeSize {
 const sizeKey = ({ folder, path }: LinkedFilePlace) => ['linked-image-size', folder.id, path]
 
 /** An image, as its bytes, read again once another app changed it. The one before stays until the next one is read. */
-export const useLinkedImage = ({ folder, path }: LinkedFilePlace) => {
-  const file = useLinkedFile({ folder, path }, true)
+export const useLinkedImage = ({ folder, path }: LinkedFilePlace, again = AGAIN) => {
+  const file = useLinkedFile({ folder, path }, again)
   const image = useQuery<Uint8Array<ArrayBuffer>, CommandError>({
     queryKey: ['linked-image', folder.id, path, file.data?.changedAt, file.data?.size],
     enabled: file.data !== undefined,

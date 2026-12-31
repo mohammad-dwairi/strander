@@ -4,6 +4,7 @@ import type { FoundRecord } from '@ipc/types/found-record'
 import type { ItemKind } from '@ipc/types/item-kind'
 import { FileIcon, nameOf } from '@records/codebase'
 import { KindIcon } from '@records/item'
+import { isImage } from '@records/linked-folder'
 import { KindMark, TrackerIcon } from '@records/tracker'
 import { AboutTracker } from './about-tracker'
 
@@ -37,7 +38,11 @@ export const toldOf = (workspaceId: string, href: string, record?: FoundRecord |
     const name = nameOf(file)
     return {
       icon: <FileIcon name={name} />,
-      about: href.includes('#L') ? 'The lines that are shown' : 'What is shown of its code'
+      about: isImage(name)
+        ? 'Its name, and the image in a PDF'
+        : href.includes('#L')
+          ? 'The lines that are shown'
+          : 'What is shown of it'
     }
   }
   return record ? ofRecord(workspaceId, href, record) : undefined
