@@ -2,7 +2,7 @@ import type { Node } from 'prosemirror-model'
 import { type Command, TextSelection } from 'prosemirror-state'
 
 import { nodes, schema, taskAttrs } from '../schema'
-import { tableOf } from '../table'
+import { cell, tableOf } from '../table'
 import { createWriter } from '../text'
 
 export interface Template {
@@ -32,7 +32,7 @@ const openAnswer = (question: string, fact: string) =>
 
 const comparison = (rows: readonly (readonly string[])[]) =>
   tableOf(
-    rows.map((row) => row.map((words) => nodes.table_cell.create(null, words ? schema.text(words) : null))),
+    rows.map((row) => row.map((words) => cell(null, words))),
     'comparison'
   )
 

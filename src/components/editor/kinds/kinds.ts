@@ -185,7 +185,10 @@ const inSection = kinds
   .filter(({ id }) => id !== 'heading')
   .map((kind) => (kind.id === 'small-heading' ? { ...kind, name: 'Heading', also: 'title subtitle h3' } : kind))
 
-export const kindsFor = (level: Level) => (level === 2 ? kinds : inSection)
+const kindsFor = (level: Level) => (level === 2 ? kinds : inSection)
+
+/** What a block that is there can be turned into. */
+export const turnable = (level: Level) => kindsFor(level).filter(({ isOnlyNew }) => !isOnlyNew)
 
 /** What "/" lists. */
 export type Offered = Kind | LinkKind
