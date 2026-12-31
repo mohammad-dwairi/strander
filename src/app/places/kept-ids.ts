@@ -1,10 +1,12 @@
-/** The ids that the page kept under a key on this Mac, or none when what is there is no list. */
-export const keptIds = (key: string): readonly string[] => {
+import { textsIn } from './sides'
+
+/** The ids that the page kept under a key on this Mac, or nothing when no list is there. */
+export const keptIds = (key: string): readonly string[] | undefined => {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
+    const ids: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+    return Array.isArray(ids) ? textsIn(ids) : undefined
   } catch {
-    return []
+    return undefined
   }
 }
 

@@ -15,7 +15,7 @@ const limit = (share: number) => Math.min(MOST, Math.max(LEAST, share))
  * The line between the two sides of the page. The pointer drags it, the arrow keys move it, and a double click makes both
  * sides as wide as each other.
  */
-export const SplitHandle: FC<ReturnType<typeof useShare>> = ({ share, onShare }) => {
+export const SplitHandle: FC<ReturnType<typeof useShare>> = ({ size: share, onChange }) => {
   const dragged = useRef<number>(undefined)
   const onPointerMove = (event: PointerEvent) => {
     if (dragged.current === undefined) {
@@ -33,7 +33,7 @@ export const SplitHandle: FC<ReturnType<typeof useShare>> = ({ share, onShare })
     const to = dragged.current
     dragged.current = undefined
     if (to !== undefined && to !== share) {
-      onShare(to)
+      onChange(to)
     }
   }
   const onKeyDown = (event: KeyboardEvent) => {
@@ -42,7 +42,7 @@ export const SplitHandle: FC<ReturnType<typeof useShare>> = ({ share, onShare })
       return
     }
     event.preventDefault()
-    onShare(limit(share + by))
+    onChange(limit(share + by))
   }
   return (
     <div className={styles.gap}>
@@ -66,7 +66,7 @@ export const SplitHandle: FC<ReturnType<typeof useShare>> = ({ share, onShare })
         onPointerMove={onPointerMove}
         onPointerUp={onDragEnd}
         onLostPointerCapture={onDragEnd}
-        onDoubleClick={() => onShare(HALF)}
+        onDoubleClick={() => onChange(HALF)}
         onKeyDown={onKeyDown}
       />
     </div>
