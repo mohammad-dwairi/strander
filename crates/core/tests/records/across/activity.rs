@@ -1039,6 +1039,11 @@ async fn should_keep_personal_from_whoever_may_not_use_it() {
     }
     assert_eq!(app.tickets_named(key.clone(), 1).await.unwrap().len(), 1);
     assert_eq!(without.tickets_named(key, 1).await, Ok(vec![]));
+    let first = person.list_activity(mine, None, 9).await.unwrap().pop();
+    let first = first.unwrap();
+    assert_eq!(without.find_activity(first.id).await, Ok(None));
+    let own = app.find_activity(first.id).await;
+    assert_eq!(own, Ok(Some((mine, first))));
     let found = async |records: &Records, most: usize| {
         let found = records.search(Line::parse("under").unwrap(), most).await;
         found

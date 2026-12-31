@@ -9,7 +9,7 @@ use crate::records::RecordError;
 use crate::records::database::columns::{Json, Moment, Word};
 
 pub(in crate::records) const SELECT: &str =
-    "SELECT operation_id, number, actor, at, project_id, record, record_id, action, before, after
+    "SELECT operation_id, workspace_id, number, actor, at, project_id, record, record_id, action, before, after
      FROM changes JOIN operations ON operations.id = operation_id";
 
 /// One change, with the operation that made it.

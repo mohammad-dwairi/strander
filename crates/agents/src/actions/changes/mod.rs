@@ -11,10 +11,8 @@ use super::places::{self, WorkPlace};
 use super::refusal::Refusal;
 use crate::access::is_of;
 
-/// The most changes of an answer, and how many of the last ones an app can take back.
+/// The most changes of an answer.
 const MOST_CHANGES: usize = 100;
-
-const MOST_LOOKED_AT: usize = 1000;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -57,19 +55,11 @@ pub(super) async fn list(records: &Records, takes: ListChanges) -> Result<Done, 
     Ok(Done::read(json!({ "changes": all.collect::<Vec<_>>() })))
 }
 
-/// A change that is listed, with its workspace.
+/// A change of the list, however old it is, with its workspace.
 async fn listed(records: &Records, id: u32) -> Result<(Id, Activity), Refusal> {
-    for workspace in records.list_workspaces().await? {
-        let all = records
-            .list_activity(workspace.id, None, MOST_LOOKED_AT)
-            .await?;
-        if let Some(one) = all.into_iter().find(|one| one.id == id) {
-            return Ok((workspace.id, one));
-        }
-    }
-    Err(Refusal::new(
-        "There is no such change any more. list_changes has the last ones.",
-    ))
+    records.find_activity(id).await?.ok_or_else(|| {
+        Refusal::new("There is no such change any more. list_changes has the last ones.")
+    })
 }
 
 pub(super) async fn read(records: &Records, takes: OneChange) -> Result<Done, Refusal> {
