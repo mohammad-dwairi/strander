@@ -27,7 +27,7 @@ export const NewCode: FC<NewCodeProps> = ({ place, of, folder, isFolder, onCreat
       title={`New ${what} in “${folder ? nameOf(folder) : of}”`}
       action={`Create ${what}`}
       isPending={create.isPending}
-      problem={create.error ? errorWords(create.error) : undefined}
+      problem={errorWords(create.error)}
       onSubmit={() => create.mutate({ codebase: place, path, isFolder }, { onSuccess: () => onCreated(path) })}
       onClose={onClose}
     >

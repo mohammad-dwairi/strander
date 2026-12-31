@@ -95,9 +95,7 @@ export const PlaceFinder: FC<PlaceFinderProps> = ({
   }
   const problem = isUnsaved
     ? 'What you typed in it is not saved yet, so it was not moved. Try again.'
-    : elsewhere.error
-      ? errorWords(elsewhere.error)
-      : undefined
+    : errorWords(elsewhere.error)
   return (
     <Dialog
       title={`Move “${what.name}” to`}

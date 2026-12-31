@@ -21,7 +21,7 @@ export const UnlinkCodebase: FC<UnlinkCodebaseProps> = ({ place, codebase, onUnl
       title={`Unlink “${codebaseName(codebase)}”?`}
       action="Unlink codebase"
       isPending={unlink.isPending}
-      problem={unlink.error ? errorWords(unlink.error) : undefined}
+      problem={errorWords(unlink.error)}
       onSubmit={() => unlink.mutate({ ...place, id: codebase.id }, { onSuccess: onUnlinked })}
       onClose={onClose}
     >

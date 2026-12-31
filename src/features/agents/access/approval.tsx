@@ -52,7 +52,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
       action="Allow"
       leave="Don’t allow"
       isPending={decide.isPending}
-      problem={decide.error ? errorWords(decide.error) : undefined}
+      problem={errorWords(decide.error)}
       onSubmit={() => say(true)}
       onClose={() => say(false)}
     >

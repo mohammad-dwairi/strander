@@ -23,7 +23,7 @@ export const DeleteFolder: FC<DeleteFolderProps> = ({ place, folder: { id, name,
       action="Delete folder"
       kind="danger"
       isPending={remove.isPending}
-      problem={remove.error ? errorWords(remove.error) : undefined}
+      problem={errorWords(remove.error)}
       onSubmit={() => remove.mutate({ ...place, id, revision }, { onSuccess: onClose })}
       onClose={onClose}
     >

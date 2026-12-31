@@ -21,7 +21,7 @@ export interface UpdatingProps extends Typed {
 export const Updating: FC<UpdatingProps> = ({ terminals, onClose, ...typed }) => {
   const [lost, setLost] = useState<Lost>()
   const restart = useRestartApp()
-  const problem = restart.error ? errorWords(restart.error) : undefined
+  const problem = errorWords(restart.error)
   const leave = () => {
     typed.writings.leave()
     restart.mutate()

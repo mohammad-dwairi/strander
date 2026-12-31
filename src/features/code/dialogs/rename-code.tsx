@@ -33,7 +33,7 @@ export const RenameCode: FC<RenameCodeProps> = ({
       title={`Rename “${before}”`}
       action={`Rename ${what}`}
       isPending={rename.isPending}
-      problem={rename.error ? errorWords(rename.error) : undefined}
+      problem={errorWords(rename.error)}
       onSubmit={() =>
         next === before
           ? onClose()

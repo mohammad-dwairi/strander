@@ -18,7 +18,7 @@ export const DeletePinnedNote: FC<DeletePinnedNoteProps> = ({ place, note: { id,
   const reason =
     remove.error?.code === 'pinned-note.changed'
       ? 'This pinned note changed after you opened it. Delete it again if you still want to.'
-      : remove.error && errorWords(remove.error)
+      : errorWords(remove.error)
   return (
     <Dialog
       title={`Delete “${details.title}”?`}
