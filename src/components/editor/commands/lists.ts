@@ -1,8 +1,9 @@
 import type { ResolvedPos } from 'prosemirror-model'
 import { liftListItem, wrapInList } from 'prosemirror-schema-list'
-import { type Command, type EditorState, Selection, type Transaction } from 'prosemirror-state'
+import type { Command } from 'prosemirror-state'
 
 import { isList, nodes, taskAttrs } from '../schema'
+import { whileThere } from './in-turn'
 
 /** The item that a place is in, with its depth. */
 export const itemAround = ($at: ResolvedPos) => {
@@ -15,51 +16,17 @@ export const itemAround = ($at: ResolvedPos) => {
 }
 
 /** Takes a line out of every list. */
-export const outOfList: Command = (state, dispatch) => {
-  let isLifted = false
-  const { tr } = state
-  let now = state
-  while (itemAround(now.selection.$from)) {
-    const before: EditorState = now
-    liftListItem(nodes.list_item)(before, (step) => {
-      step.steps.forEach((each) => tr.step(each))
-      now = now.apply(step)
-    })
-    if (now === before) {
-      break
-    }
-    isLifted = true
-  }
-  if (isLifted) {
-    dispatch?.(tr)
-  }
-  return isLifted
-}
+export const outOfList = whileThere(({ selection: { $from } }) =>
+  itemAround($from) ? liftListItem(nodes.list_item) : undefined
+)
 
 /** Takes a line out of every list and quote. */
-export const flatten: Command = (state, dispatch) => {
-  let isChanged = false
-  const { tr } = state
-  let now = state
-  const step = (change: Transaction) => {
-    change.steps.forEach((each) => tr.step(each))
-    now = now.apply(change)
-    isChanged = true
+export const flatten = whileThere(({ selection: { $from } }) => {
+  if ($from.depth <= 1) {
+    return undefined
   }
-  while (now.selection.$from.depth > 1) {
-    const { doc, selection } = now
-    const isLifted = itemAround(selection.$from) ? liftListItem(nodes.list_item)(now, step) : liftOut(now, step)
-    if (!isLifted || now.doc.eq(doc)) {
-      break
-    }
-  }
-  if (!isChanged) {
-    return false
-  }
-  tr.setSelection(Selection.fromJSON(tr.doc, now.selection.toJSON()))
-  dispatch?.(tr)
-  return true
-}
+  return itemAround($from) ? liftListItem(nodes.list_item) : liftOut
+})
 
 export const liftOut: Command = (state, dispatch) => {
   const { $from, $to } = state.selection
