@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { Nothing } from '@components/nothing'
 import type { GitState } from '@ipc/types/git-state'
+import { remoteOf } from '@records/git'
 
 /** That every change is in a commit, and whether the remote has them too. */
 export const NoChanges: FC<{ readonly state: GitState }> = ({ state: { head, branch, upstream, ahead } }) =>
@@ -13,7 +14,7 @@ export const NoChanges: FC<{ readonly state: GitState }> = ({ state: { head, bra
         'Every change is in a commit.',
         branch &&
           (upstream && ahead === 0
-            ? `${branch} has all of them, and so does ${upstream.split('/')[0]}.`
+            ? `${branch} has all of them, and so does ${remoteOf(upstream)}.`
             : `${branch} has all of them.`)
       ]
         .filter(Boolean)

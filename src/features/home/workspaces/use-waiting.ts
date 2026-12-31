@@ -1,6 +1,6 @@
 import type { Workspace } from '@ipc/types/workspace'
 import { usePulse } from '@records/pulse'
-import { count } from '@records/tracker'
+import { count } from '@records/words'
 import { useNeeds } from '../use-needs'
 
 /** What waits for the person in a workspace, in words, or nothing until that is counted. */

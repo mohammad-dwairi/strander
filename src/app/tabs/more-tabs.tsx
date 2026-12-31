@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Icon, Menu, MenuItem } from '@components/controls'
+import { count } from '@records/words'
 import type { Tab } from './tab'
 import styles from './tabs.module.css'
 
@@ -13,7 +14,7 @@ export interface MoreTabsProps {
 
 /** The way to the tabs that find no room, which says how many they are. */
 export const MoreTabs: FC<MoreTabsProps> = ({ tabs, onOpen }) => {
-  const label = tabs.length === 1 ? '1 more tab' : `${tabs.length} more tabs`
+  const label = count(tabs.length, 'more tab')
   return (
     <Menu
       label={label}

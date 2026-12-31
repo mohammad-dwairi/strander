@@ -4,10 +4,11 @@ import { Button } from '@components/controls'
 import { ThinLine } from '@components/motion'
 import type { GitState } from '@ipc/types/git-state'
 import type { GitTask, GitTasks } from '@records/git'
+import { count } from '@records/words'
 import styles from './branch-box.module.css'
 import { Count } from './count'
 import { HowItStands } from './how-it-stands'
-import { commits, taskWords } from './words'
+import { taskWords } from './words'
 
 interface SyncProps {
   readonly state: GitState
@@ -19,8 +20,8 @@ const nextOf = ({ upstream, ahead, behind }: GitState) => {
   if (!upstream) {
     return { name: 'Push', label: 'Push', task: { do: 'push' } } as const
   }
-  const pull = `Pull ${commits(behind)} from ${upstream}`
-  const push = `${commits(ahead)} to ${upstream}`
+  const pull = `Pull ${count(behind, 'commit')} from ${upstream}`
+  const push = `${count(ahead, 'commit')} to ${upstream}`
   if (ahead > 0 && behind > 0) {
     return { name: 'Pull and push', label: `Pull and push ${push}`, task: { do: 'pull-push', kind: 'usual' } } as const
   }

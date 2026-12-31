@@ -1,5 +1,5 @@
 import type { PullRequestStart } from '@ipc/types/pull-request-start'
-import { commitWords } from '@records/pull-request'
+import { count } from '@records/words'
 
 interface CanDo {
   readonly words: string
@@ -10,7 +10,7 @@ const onlyHere = (commits: number) => {
   if (commits === 0) {
     return 'It is not on GitHub yet'
   }
-  return `${commitWords(commits)} ${commits === 1 ? 'is' : 'are'} only on this Mac`
+  return `${count(commits, 'commit')} ${commits === 1 ? 'is' : 'are'} only on this Mac`
 }
 
 /** What a branch can do, and the words of the button for it. There is no button where nothing can be proposed. */
@@ -20,7 +20,7 @@ export const canDo = (start: PullRequestStart | undefined): CanDo => {
       return { words: 'Asking GitHub…' }
     case 'ready':
       return {
-        words: `${commitWords(start.commitCount)} that ${start.into} doesn’t have`,
+        words: `${count(start.commitCount, 'commit')} that ${start.into} doesn’t have`,
         action: 'Create pull request'
       }
     case 'notPushed':

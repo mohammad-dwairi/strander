@@ -2,9 +2,9 @@ import type { FC } from 'react'
 
 import { Banner } from '@components/controls'
 import type { GitState } from '@ipc/types/git-state'
-import type { GitTasks } from '@records/git'
+import { type GitTasks, remoteOf } from '@records/git'
+import { count } from '@records/words'
 import type { PullRequestOffer } from './git-bar'
-import { commits } from './words'
 
 interface AfterTaskProps {
   readonly state: GitState
@@ -18,7 +18,7 @@ export const AfterTask: FC<AfterTaskProps> = ({ state: { branch, upstream }, tas
     return null
   }
   const { hasPulled, pushed, at } = done
-  const remote = upstream?.split('/')[0] ?? 'The remote'
+  const remote = remoteOf(upstream)
   if (pushed === undefined) {
     return hasPulled ? (
       <Banner kind="done" title={`Pulled from ${remote}`} onDismiss={dismiss} />
@@ -35,7 +35,7 @@ export const AfterTask: FC<AfterTaskProps> = ({ state: { branch, upstream }, tas
       </Banner>
     )
   }
-  const what = pushed === null ? branch : commits(pushed)
+  const what = pushed === null ? branch : count(pushed, 'commit')
   const title = hasPulled ? `Pulled, then pushed ${what}` : `Pushed ${what}`
   return pulls ? pulls.afterPush(title, at, dismiss) : <Banner kind="done" title={title} onDismiss={dismiss} />
 }

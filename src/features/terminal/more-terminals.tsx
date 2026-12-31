@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 
 import { afterFocusReturns, Icon, Menu, MenuItem } from '@components/controls'
 import type { OpenTerminal } from '@records/terminal'
+import { count } from '@records/words'
 import styles from './terminal-panel.module.css'
 
 interface MoreTerminalsProps {
@@ -15,7 +16,7 @@ interface MoreTerminalsProps {
 
 /** The way to the terminals that find no room, which says how many they are. */
 export const MoreTerminals: FC<MoreTerminalsProps> = ({ terminals, isRunning, onOpen }) => {
-  const label = terminals.length === 1 ? '1 more terminal' : `${terminals.length} more terminals`
+  const label = count(terminals.length, 'more terminal')
   return (
     <Menu
       label={label}

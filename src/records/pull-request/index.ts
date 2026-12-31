@@ -37,7 +37,6 @@ export {
   addedWords,
   checksWords,
   checkWords,
-  commitWords,
   draftedWords,
   goesWords,
   linesWords,

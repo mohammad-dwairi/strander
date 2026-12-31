@@ -82,7 +82,7 @@ export const CommitPanel: FC<CommitPanelProps> = ({
       {changes.length > 0 && (
         <Tools
           chosen={paths.length}
-          count={changes.length}
+          all={changes.length}
           canRollBack={canRollBack}
           onRefresh={() => void tasks.refresh()}
           onRollBack={() => setAsked(toRollBack)}

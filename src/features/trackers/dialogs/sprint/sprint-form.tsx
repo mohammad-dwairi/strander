@@ -2,8 +2,8 @@ import { type FC, useState } from 'react'
 
 import { DayMenu, Dialog, TextField } from '@components/controls'
 import { dayAfter, dayName, nearDays } from '@records/reminder'
-import { count, useSprintTask } from '@records/tracker'
-import { errorWords } from '@records/words'
+import { useSprintTask } from '@records/tracker'
+import { count, errorWords } from '@records/words'
 import type { SprintDialogProps } from '../dialog-props'
 import styles from '../tracker-dialogs.module.css'
 
