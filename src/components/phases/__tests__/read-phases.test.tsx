@@ -57,6 +57,7 @@ describe('a table of phases', () => {
     expect(readPhases([head], [])).toBeUndefined()
     expect(readPhases([head, ['a', '2027-01-12', '']], [])).toBeUndefined()
     expect(readPhases([head, ['a', '2027-01-12', '2027-01-11']], [])).toBeUndefined()
+    expect(readPhases([head, ['a', '2027-01-12']], [])).toBeUndefined()
     expect(readPhases([head, ['a', '0227-01-12', '2027-01-11']], [])).toBeUndefined()
   })
 

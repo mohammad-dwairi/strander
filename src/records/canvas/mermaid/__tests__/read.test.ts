@@ -218,7 +218,20 @@ describe('a text that is no diagram', () => {
     [
       `flowchart TD\n${Array.from({ length: 501 }, (_, at) => `n${at}`).join('\n')}`,
       /^Line 502: a canvas has room for 500 parts/
-    ]
+    ],
+    [
+      `flowchart TD\n${Array.from({ length: 501 }, (_, at) => `subgraph s${at}\nend`).join('\n')}`,
+      /^Line 1002: a canvas has room for 500 parts/
+    ],
+    [
+      'flowchart TD\n  subgraph a\n  subgraph b\n  subgraph a\n  x\n  end\n  end\n  end',
+      /^Line 4: “a” cannot be within/
+    ],
+    [
+      `flowchart TD\n${Array.from({ length: 21 }, (_, at) => `subgraph s${at}`).join('\n')}`,
+      /^Line 22: there are more than 20 groups within each other/
+    ],
+    ['stateDiagram-v2\n  state a {\n  state a {\n  x\n  }\n  }', /^Line 3: “a” cannot be within/]
   ])('should say which line is wrong: %#', (text, message) => {
     expect(() => readDiagram(text)).toThrow(message)
   })

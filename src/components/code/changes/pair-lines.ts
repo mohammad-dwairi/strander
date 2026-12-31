@@ -11,13 +11,14 @@ const likeness = (one: readonly string[], other: readonly string[]) => {
   if (one.length + other.length === 0) {
     return EMPTY
   }
-  const left = [...other]
+  const left = new Map<string, number>()
+  for (const word of other) {
+    left.set(word, (left.get(word) ?? 0) + 1)
+  }
   const common = one.filter((word) => {
-    const at = left.indexOf(word)
-    if (at >= 0) {
-      left.splice(at, 1)
-    }
-    return at >= 0
+    const count = left.get(word) ?? 0
+    left.set(word, count - 1)
+    return count > 0
   }).length
   return (2 * common) / (one.length + other.length)
 }
