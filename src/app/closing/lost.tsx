@@ -6,6 +6,7 @@ import { FileIcon, nameOf } from '@records/codebase'
 import { isUnsaved, KindIcon } from '@records/item'
 import { listRunning, programsIn, type Terminals } from '@records/terminal'
 import { isTicketUnsaved } from '@records/tracker'
+import { saveAll } from './save-all'
 
 export interface LostThing {
   readonly id: string
@@ -26,7 +27,7 @@ export interface Lost {
 
 export const countOf = ({ running, unsaved, comments }: Lost) => running.length + unsaved.length + comments.length
 
-export const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly LostThing[] => [
+const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly LostThing[] => [
   ...[...writings.all()]
     .filter(([, writing]) => isUnsaved(writing))
     .map(([id, { saved }]) => ({ id, icon: <KindIcon kind={saved.content.kind} />, name: saved.title })),
@@ -70,9 +71,15 @@ export const runningInAll = async (terminals: Terminals): Promise<readonly LostT
   ]
 }
 
-export const commentsIn = ({ ticketWritings }: Typed): readonly LostThing[] =>
+const commentsIn = ({ ticketWritings }: Typed): readonly LostThing[] =>
   [...ticketWritings.comments().keys()].map((id) => ({
     id,
     icon: <Icon name="tracker" />,
     name: ticketWritings.all().get(id)?.saved.title ?? 'An item of a tracker'
   }))
+
+/** Saves what is typed, and tells what is lost all the same. What runs is asked for after that. */
+export const lostOf = async (typed: Typed, running: () => Promise<readonly LostThing[]>): Promise<Lost> => {
+  await saveAll(typed)
+  return { unsaved: unsavedIn(typed), running: await running(), comments: commentsIn(typed) }
+}

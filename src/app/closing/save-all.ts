@@ -1,10 +1,9 @@
 import { saveTyped, storesOf, type Typed } from '@app/typed'
-import { unsavedIn } from './lost'
 
 /** How long a save can take until the person is asked whether to wait for it, in milliseconds. */
 const LONGEST_SAVE = 3000
 
-/** Saves what is typed, and gives the names of what is not saved after that. */
+/** Saves what is typed, and waits until that is done or takes too long. */
 export const saveAll = async (typed: Typed) => {
   saveTyped(typed)
   const all = storesOf(typed)
@@ -21,5 +20,4 @@ export const saveAll = async (typed: Typed) => {
     ends.push(...all.map((one) => one.subscribe(look)))
     look()
   })
-  return unsavedIn(typed)
 }
