@@ -54,9 +54,8 @@ const order: Record<ColumnMeaning, number> = { doing: 0, 'to-do': 1, done: 2 }
  * at. Bugs and the backlog are those of the whole tracker.
  */
 export const partsOfTracker = (work: Work, view?: TrackerView) => {
-  const { running, tracker } = work
   const isOfAll = view === 'bugs' || view === 'backlog'
-  const sprint = tracker.details.usesSprints && !isOfAll ? running : undefined
+  const sprint = isOfAll ? undefined : work.running
   const tickets = work.tickets.filter((ticket) => isWork(ticket) && (!sprint || ticket.sprintId === sprint.id))
   const meaning = (ticket: TicketSummary) => work.columnOf(ticket).meaning
   const isShown = (ticket: TicketSummary) => {

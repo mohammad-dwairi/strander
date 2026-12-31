@@ -36,7 +36,8 @@ export const workOf = ({ tracker, sprints, tickets }: Board) => {
     epics: tickets.filter(({ kind }) => kind === 'epic'),
     /** Every label that something has, by its name. */
     labels: [...new Set(tickets.flatMap(({ labels }) => labels))].toSorted((a, b) => a.localeCompare(b)),
-    running: open.find(({ state }) => state === 'running'),
+    /** Nothing while the tracker uses no sprints, whatever it has from before. */
+    running: tracker.details.usesSprints ? open.find(({ state }) => state === 'running') : undefined,
     /** The sprint that runs and the ones that are planned, the oldest first. */
     openSprints: open,
     planned: open.filter(({ state }) => state === 'planned'),
