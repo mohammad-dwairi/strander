@@ -255,6 +255,7 @@ describe('a canvas that is changed from outside', () => {
       /cannot be in itself/
     ],
     [{ add_parts: [part('a', 'card', { fields: ['x'] })] }, /have rows/],
+    [{ add_parts: [part('a', 'card'), part('b', 'group', { around: ['a'] })] }, /“a” is no part of this canvas/],
     [{ add_parts: [part('a', 'item')] }, /names its `item`/],
     [
       {

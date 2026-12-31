@@ -3855,7 +3855,11 @@
 		const frames = /* @__PURE__ */ new Map();
 		for (const { key, group, around } of parts) {
 			const id = keys.get(key);
-			if (around?.length) frames.set(id, around.map(idOf));
+			if (around?.length) {
+				const other = around.find((name) => !there.has(name));
+				if (other !== void 0) throw new ChangeError(`“${other}” is no part of this canvas. What is new goes into a group by its \`group\`.`);
+				frames.set(id, around);
+			}
 			if (group == null) continue;
 			const parent = idOf(group);
 			if (nodeAt(parent)?.type !== "group") throw new ChangeError(`“${group}” is no group.`);
