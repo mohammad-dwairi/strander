@@ -1,5 +1,7 @@
 //! What was done is told to the person, with who did it, and can be taken back.
 
+use std::path::Path;
+
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
@@ -395,26 +397,63 @@ async fn should_say_that_what_was_deleted_in_a_tracker_stays_deleted() {
     undo_all(&changes).await;
 }
 
-#[tokio::test]
-async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
-    let (folder, person, app) = records().await;
-    let at = tracker(&person).await;
-    let code = folder.path().join("shop");
+/// A pull request of a codebase that the person linked to the project.
+async fn pull_request(folder: &Path, person: &Records) -> ReviewAt {
+    let code = folder.join("shop");
     std::fs::create_dir(&code).unwrap();
-    let own = folder.path().join("nothing");
+    let own = folder.join("nothing");
     let code = FolderOnMac::choose(&code, "/nowhere".as_ref(), &[&own]).unwrap();
     let codebase = id(0xf1);
     (person
         .link_codebase(id(WORKSPACE), id(PROJECT), codebase, code)
         .await)
         .unwrap();
-    let to = ReviewAt {
+    ReviewAt {
         workspace: id(WORKSPACE),
         project: id(PROJECT),
         codebase,
         repository: GitHubRepository::parse("acme/shop").unwrap(),
         number: 128,
+    }
+}
+
+#[tokio::test]
+async fn should_take_back_a_comment_on_a_pull_request_that_was_changed_and_changed_back() {
+    let (folder, person, app) = records().await;
+    let at = pull_request(folder.path(), &person).await;
+    let comment = id(0xf3);
+    let spot = json!({"commit": "a".repeat(40), "path": "src/pay.ts", "side": "after", "from": 1, "to": 1});
+    let text = |text: &str| from_value(json!(text)).unwrap();
+    let said = async || {
+        let review = person.read_review(at.clone()).await.unwrap();
+        (review.comments.iter())
+            .map(|comment| comment.text.as_str().to_owned())
+            .collect::<Vec<_>>()
     };
+    let undo = async |change| person.undo_change(id(WORKSPACE), change).await.unwrap();
+    let spot = from_value(spot).unwrap();
+    let added = app.add_review_comment(at.clone(), comment, spot, text("Why?"));
+    added.await.unwrap();
+    let changed = app.change_review_comment(at.clone(), comment, 1, text("Why twice?"));
+    changed.await.unwrap();
+    let all = activity(&person).await;
+
+    undo(all[0].id).await;
+    assert_eq!(said().await, ["Why?"]);
+    undo(activity(&person).await[0].undone_by.unwrap()).await;
+    assert_eq!(said().await, ["Why twice?"]);
+    undo(all[0].id).await;
+    assert!(!activity(&person).await[1].is_kept, "nobody built on it");
+    undo(all[1].id).await;
+    assert_eq!(said().await, [""; 0]);
+}
+
+#[tokio::test]
+async fn should_take_back_and_do_again_the_link_of_a_ticket_to_a_pull_request() {
+    let (folder, person, app) = records().await;
+    let at = tracker(&person).await;
+    let to = pull_request(folder.path(), &person).await;
+    let codebase = to.codebase;
     let links = async || {
         let ticket = person.read_ticket(at, id(12)).await.unwrap();
         ticket.summary.pull_requests

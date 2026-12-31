@@ -14,7 +14,7 @@ pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<()
         }
         (Action::Change, Some(before), Some(after)) => {
             let now = review::find_comment(transaction, id)?.ok_or(RecordError::ChangedSince)?;
-            check_says(&now, after, &["text", "revision"])?;
+            check_says(&now, after, &["text"])?;
             let text = read(before["text"].clone())?;
             review::say(transaction, id, now.revision + 1, &text, operation.at)?;
             operation.changed(Record::ReviewComment, id, after, before)
