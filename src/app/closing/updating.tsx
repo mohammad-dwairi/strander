@@ -1,11 +1,12 @@
 import { type FC, useState } from 'react'
 
+import type { Typed } from '@app/typed'
 import { Dialog } from '@components/controls'
 import { UpdateDialog } from '@features/updates'
 import type { Terminals } from '@records/terminal'
 import { useRestartApp } from '@records/update'
 import { errorWords } from '@records/words'
-import { commentsIn, countOf, type Lost, runningInAll, type Typed } from './lost'
+import { commentsIn, countOf, type Lost, runningInAll } from './lost'
 import { LostWords } from './lost-words'
 import { saveAll } from './save-all'
 

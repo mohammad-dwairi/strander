@@ -1,16 +1,11 @@
 import type { ReactNode } from 'react'
 
+import type { Typed } from '@app/typed'
 import { Icon } from '@components/controls'
-import { type CodeFiles, FileIcon, nameOf } from '@records/codebase'
-import { isUnsaved, KindIcon, type Writings } from '@records/item'
+import { FileIcon, nameOf } from '@records/codebase'
+import { isUnsaved, KindIcon } from '@records/item'
 import { listRunning, programsIn, type Terminals } from '@records/terminal'
-import { isTicketUnsaved, type TicketWritings } from '@records/tracker'
-
-export interface Typed {
-  readonly writings: Writings
-  readonly codeFiles: CodeFiles
-  readonly ticketWritings: TicketWritings
-}
+import { isTicketUnsaved } from '@records/tracker'
 
 export interface LostThing {
   readonly id: string
