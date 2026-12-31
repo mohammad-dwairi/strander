@@ -3,12 +3,7 @@ import { Text } from '@codemirror/state'
 
 import { exactly } from '../changes'
 import { COMPARING } from '../editor'
-
-/** The first and the last of some lines, from 1. */
-export interface LineRange {
-  readonly from: number
-  readonly to: number
-}
+import type { LineRange } from '../place'
 
 /** A line as it is shown: its number by now, and nothing for one that is gone, with what was done to it. */
 export interface ShownLine {
