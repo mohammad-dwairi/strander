@@ -123,6 +123,7 @@ describe('signs that are typed', () => {
     ['the dash that macOS makes of two', '—-{Enter}b', '---\n\nb'],
     ['words with marks', '**a** *b* ~~c~~ `d_` e', '**a** *b* ~~c~~ `d_` e'],
     ['a link', '[a](https://raft.github.io) b', '[a](https://raft.github.io) b'],
+    ['a link with a mark in its words', '[a **b**](https://raft.github.io) c', '[a **b**](https://raft.github.io) c'],
     ['a note', '[!note] a{Enter}b{Enter}{Enter}c', '> [!NOTE]\n> a\n>\n> b\n\nc'],
     ['a note as GitHub has it, in a quote', '> [!WARNING] a', '> [!WARNING]\n> a'],
     ['a folded note with its title', '[!tip]- a{Enter}b', '> [!TIP]- a\n> b'],
