@@ -2,13 +2,13 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { describe, expect, it } from 'vitest'
 
 import buildRs from '../../../src-tauri/build.rs?raw'
-import { call, commandNames, noteOtherWindows } from '../commands'
+import { call, changesRecords, noteOtherWindows } from '../commands'
 
 it("should name the same commands as the core's manifest", () => {
   const list = /const COMMANDS: &\[&str\] = &\[([^\]]*)\]/.exec(buildRs)![1]
   const manifest = [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1])
 
-  expect([...commandNames].sort()).toEqual(manifest.sort())
+  expect(Object.keys(changesRecords).sort()).toEqual(manifest.sort())
 })
 
 describe('call', () => {
@@ -65,9 +65,10 @@ describe('the other windows', () => {
     try {
       calls.length = 0
       await call('list_workspaces', {})
+      await call('push_commits', { workspaceId: 'w', projectId: 'p', id: 'c' })
       await call('delete_item', ref)
       await expect(call('delete_folder', ref)).rejects.toBeTruthy()
-      expect(calls).toEqual(['list_workspaces', 'delete_item', 'tell_windows', 'delete_folder'])
+      expect(calls).toEqual(['list_workspaces', 'push_commits', 'delete_item', 'tell_windows', 'delete_folder'])
     } finally {
       noteOtherWindows(false)
     }
