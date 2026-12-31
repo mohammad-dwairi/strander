@@ -1,7 +1,7 @@
 import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasChanges } from '@ipc/types/canvas-changes'
 import { tidied } from '../layout'
-import { change, hasNode, remove } from '../state'
+import { change, changeEdges, hasNode, remove } from '../state'
 import { added, drawn, lineWords } from './added'
 import { ChangeError } from './change-error'
 import { changedNode } from './changed-node'
@@ -33,10 +33,7 @@ export const changed = (canvas: Canvas, changes: CanvasChanges, newId: () => str
     if (!next.edges.some(({ id }) => id === to.id)) {
       throw new ChangeError(`No line of this canvas has the id “${to.id}”.`)
     }
-    next = {
-      ...next,
-      edges: next.edges.map((edge) => (edge.id === to.id ? { ...edge, ...lineWords(to) } : edge))
-    }
+    next = changeEdges(next, new Set([to.id]), lineWords(to))
   }
   next = added(next, changes.add_parts, changes.add_lines, newId)
   if (changes.diagram != null) {

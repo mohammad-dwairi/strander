@@ -46,7 +46,7 @@ export {
   type Alignment,
   around,
   change,
-  changeEdge,
+  changeEdges,
   colour,
   colourOf,
   connect,

@@ -1,5 +1,5 @@
 export { align, type Alignment } from './align'
-export { change, changeEdge, grown, putNode, remove, toFront, withContents } from './change-nodes'
+export { change, changeEdges, grown, putNode, remove, toFront, withContents } from './change-nodes'
 export { colour, colourOf, onPaper } from './colour'
 export { connect, lineBetween, usualEnds } from './connect'
 export { freeSpot, openSpot } from './free-spot'

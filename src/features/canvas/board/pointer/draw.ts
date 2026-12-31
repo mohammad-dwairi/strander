@@ -4,7 +4,7 @@ import { v7 as newId } from 'uuid'
 import { track } from '@components/pointer'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import {
-  changeEdge,
+  changeEdges,
   hasNode,
   isGroup,
   isWithin,
@@ -36,7 +36,7 @@ const changeLine = ({ doing }: BoardModel, { edge, over }: LooseLine) => {
     end === 'to'
       ? { toNode: over.id, toSide: over.side, bends: [] }
       : { fromNode: over.id, fromSide: over.side, bends: [] }
-  doing.commitToLatest((canvas) => (hasNode(canvas, over.id) ? changeEdge(canvas, id, ends) : canvas))
+  doing.commitToLatest((canvas) => (hasNode(canvas, over.id) ? changeEdges(canvas, new Set([id]), ends) : canvas))
 }
 
 const addLine = ({ state, doing }: BoardModel, { from }: LooseLine, over: NonNullable<LooseLine['over']>) => {

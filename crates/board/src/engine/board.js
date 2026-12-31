@@ -954,6 +954,13 @@
 		...canvas,
 		nodes: canvas.nodes.map((node) => node.id === id ? to(node) : node)
 	});
+	var changeEdges = (canvas, ids, part) => ({
+		...canvas,
+		edges: canvas.edges.map((edge) => ids.has(edge.id) ? {
+			...edge,
+			...part
+		} : edge)
+	});
 	/** Gives a node another place and size. */
 	var putNode = (canvas, id, box) => change$1(canvas, id, (node) => placed(node, box));
 	/** Makes a shape large enough for what is written on it. */
@@ -4918,13 +4925,7 @@
 		}
 		for (const to of changes.change_lines) {
 			if (!next.edges.some(({ id }) => id === to.id)) throw new ChangeError(`No line of this canvas has the id “${to.id}”.`);
-			next = {
-				...next,
-				edges: next.edges.map((edge) => edge.id === to.id ? {
-					...edge,
-					...lineWords(to)
-				} : edge)
-			};
+			next = changeEdges(next, /* @__PURE__ */ new Set([to.id]), lineWords(to));
 		}
 		next = added(next, changes.add_parts, changes.add_lines, newId);
 		if (changes.diagram != null) next = drawn(next, changes.diagram, newId);

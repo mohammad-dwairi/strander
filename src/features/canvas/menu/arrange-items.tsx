@@ -1,6 +1,6 @@
 import { MenuItem, MenuLine } from '@components/controls'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
-import type { Alignment } from '@records/canvas'
+import { type Alignment, changeEdges } from '@records/canvas'
 import type { BoardActions } from './board-actions'
 import { ways } from './colour-items'
 
@@ -22,11 +22,7 @@ export const alignments: readonly {
 export const directions = ({ canvas, selected, onChange }: BoardActions) => {
   const lines = canvas.edges.filter(({ id }) => selected.has(id))
   const isDashed = lines.every(({ style }) => style === 'dashed')
-  const change = (part: Partial<CanvasEdge>) =>
-    onChange({
-      ...canvas,
-      edges: canvas.edges.map((edge) => (selected.has(edge.id) ? { ...edge, ...part } : edge))
-    })
+  const change = (part: Partial<CanvasEdge>) => onChange(changeEdges(canvas, selected, part))
   const arrows = ways.map(({ name, ...ends }) => (
     <MenuItem
       key={name}
