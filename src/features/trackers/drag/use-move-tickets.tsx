@@ -105,8 +105,9 @@ export const useMoveTickets = ({
         'data-ticket-id': id,
         'data-keys': 'tickets',
         onPointerDown: (event: PointerEvent<HTMLElement>) => drag.onPointerDown(event, id, title),
-        onClick: () => {
-          if (!drag.isEndOfDrag()) {
+        onClick: ({ detail }: MouseEvent) => {
+          // A click of Return or Space has no press before it, and its detail is 0.
+          if (detail === 0 || !drag.isEndOfDrag()) {
             onOpen(id)
           }
         },
