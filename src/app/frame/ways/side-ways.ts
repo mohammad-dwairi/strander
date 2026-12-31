@@ -46,7 +46,7 @@ export const sideWaysOf = (state: FrameState, { sides, trackers, folders }: OnSc
   return {
     closeItems,
     closeTabs,
-    closeItem: (id: string, side: 0 | 1 = at) => closeTabs([id], side),
+    closeItem: (id: string) => closeTabs([id], at),
     /** Opens the tab again that was closed last. Nothing where none was. */
     reopenTab:
       lastClosed === undefined
