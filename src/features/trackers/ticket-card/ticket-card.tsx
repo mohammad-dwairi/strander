@@ -41,12 +41,7 @@ export const TicketCard: FC<TicketViewProps & { readonly pulls: LinkedPulls }> =
   const isDone = work.isDone(ticket)
   const note = useTicketNote(ticket.id, isDone)
   return (
-    <div
-      className={styles.card}
-      data-agent={note !== undefined || undefined}
-      data-open={isOpen || undefined}
-      data-done={isDone || undefined}
-    >
+    <div className={styles.card} data-open={isOpen || undefined} data-done={isDone || undefined}>
       <button type="button" {...handlers} className={styles.about}>
         <span className={styles.line}>
           <KindMark kind={ticket.kind} />

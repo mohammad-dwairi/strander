@@ -126,7 +126,7 @@ describe('an AI app that uses the built app', () => {
     await entry.waitForDisplayed()
     await $('button[aria-label=Trackers]').click()
     await $('section[aria-label=Trackers]').$('button*=Payments').click()
-    await expect($('main li > [data-agent] [role=img][aria-label^="Moved by Claude Code"]')).toBeDisplayed()
+    await expect($('main li [role=img][aria-label^="Moved by Claude Code"]')).toBeDisplayed()
     await browser.execute(() => (document.documentElement.dataset.theme = 'light'))
     await picture('ticket-light')
     await browser.execute(() => (document.documentElement.dataset.theme = 'dark'))
