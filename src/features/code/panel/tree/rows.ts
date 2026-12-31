@@ -1,8 +1,6 @@
 import type { CodeFolder } from '@ipc/types/code-folder'
 import { foldersTo } from '@records/codebase'
 
-export const ROW_HEIGHT = 24
-
 export const NONE: ReadonlySet<string> = new Set()
 
 export interface Row {

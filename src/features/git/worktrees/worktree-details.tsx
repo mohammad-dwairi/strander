@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
 import { Button } from '@components/controls'
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { GitChange } from '@ipc/types/git-change'
 import type { Worktree } from '@ipc/types/worktree'
@@ -11,8 +12,6 @@ import { ChangedFile } from '../changed-file'
 import styles from '../history/history-panel.module.css'
 import { GitError } from '../problem'
 import { Allow } from './allow'
-
-const ROW_HEIGHT = 24
 
 export interface WorktreeDetailsProps {
   readonly codebase: CodebaseOfProject
@@ -63,7 +62,7 @@ export const WorktreeDetails: FC<WorktreeDetailsProps> = ({
                     ...change,
                     id: change.path
                   }))}
-                  className={styles.list}
+                  className={treeStyles.list}
                   onAction={(path) => onOpen(String(path))}
                 >
                   {(change: GitChange) => <ChangedFile change={change} />}

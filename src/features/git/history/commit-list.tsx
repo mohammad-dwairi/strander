@@ -3,7 +3,7 @@ import { Input, ListBox, ListLayout, SearchField, Virtualizer } from 'react-aria
 
 import { ContextMenu, Icon, MenuItem } from '@components/controls'
 import { asksForMenu } from '@components/keymap'
-import { belowRow, rowOf } from '@components/lists'
+import { belowRow, ROW_HEIGHT, rowOf, treeStyles } from '@components/lists'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import type { Commit } from '@ipc/types/commit'
 import { type HistoryView, useCommits, useSettled } from '@records/git'
@@ -11,8 +11,6 @@ import { GitError } from '../problem'
 import { CommitRow } from './commit-row'
 import { graphOf, inOrder } from './graph'
 import styles from './history-panel.module.css'
-
-const ROW_HEIGHT = 24
 
 /** How much is left below what is in sight when the next part is read, in pixels. */
 const AHEAD = 1200
@@ -131,7 +129,7 @@ export const CommitList: FC<CommitListProps> = ({ codebase, view, current, now, 
               aria-label="Commits"
               items={rows}
               dependencies={[now, current]}
-              className={styles.list}
+              className={treeStyles.list}
               selectionMode="single"
               selectionBehavior="replace"
               disallowEmptySelection

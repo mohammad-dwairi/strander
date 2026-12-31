@@ -4,50 +4,6 @@
   gap: 8px;
 }
 
-.search {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.search > svg {
-  position: absolute;
-  top: 6px;
-  left: 10px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.find {
-  box-sizing: border-box;
-  width: 100%;
-  height: 28px;
-  padding: 0 10px 0 34px;
-  border: 1px solid var(--line-field);
-  border-radius: 6px;
-  background: var(--bg-field);
-  color: var(--text-strong);
-  user-select: text;
-}
-
-.find::placeholder {
-  color: var(--text-muted);
-}
-
-.find::-webkit-search-cancel-button {
-  display: none;
-}
-
-.find[data-hovered] {
-  border-color: var(--text-muted);
-}
-
-.find[data-focused] {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
 /* It keeps its height while less is found, so that nothing jumps. Both sides reach the edges of the dialog. */
 .both {
   display: grid;

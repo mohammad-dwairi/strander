@@ -1,3 +1,4 @@
+export { MORE_WIDTH, MoreTabs } from './more-tabs'
 export { moved } from './moved'
 export { NEAR, spotAt, type TabDrop, type TabOrderProps } from './tab-order'
 export { useRoom } from './use-room'

@@ -1,6 +1,7 @@
 import { type FC, useState } from 'react'
 
-import { Banner, IconButton } from '@components/controls'
+import { Banner } from '@components/controls'
+import { Panel } from '@components/panel'
 import type { Activity } from '@ipc/types/activity'
 import type { Project } from '@ipc/types/project'
 import { deletedByUndo, shownOf, titleOf, useActivity, useActivityOfDay, useUndoChange } from '@records/activity'
@@ -64,11 +65,7 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
         ? [workspaceName ?? '']
         : projects.filter(({ id }) => id === one.projectId).map(({ details }) => details.name)
   return (
-    <section aria-label="Activity" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Activity</h2>
-        <IconButton icon="minus" label="Hide activity" onPress={onHide} />
-      </header>
+    <Panel label="Activity" side="right" property="--width-activity" hide={{ label: 'Hide activity', onPress: onHide }}>
       <div className={styles.content}>
         {only && onAllDays && <OneDay name={dayName(only, today)} onShowAll={onAllDays} />}
         {!only && data?.length === 0 && <NothingChanged />}
@@ -120,6 +117,6 @@ export const ActivityPanel: FC<ActivityPanelProps> = ({
           onClose={() => setAsked(undefined)}
         />
       )}
-    </section>
+    </Panel>
   )
 }

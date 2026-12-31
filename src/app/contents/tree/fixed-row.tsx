@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
+import { Chevron, treeStyles } from '@components/lists'
 import styles from '../contents.module.css'
-import { Chevron } from './chevron'
 
 export interface FixedRowProps {
   readonly id: string
@@ -17,11 +17,17 @@ export interface FixedRowProps {
 
 /** A row of Strander's own, which stays where it is. */
 export const FixedRow: FC<FixedRowProps> = ({ id, name, icon, isOpen = false, hasMenu, children }) => (
-  <TreeItem id={id} textValue={name} data-fixed data-menu={hasMenu || undefined} className={styles.row}>
+  <TreeItem
+    id={id}
+    textValue={name}
+    data-fixed
+    data-menu={hasMenu || undefined}
+    className={`${treeStyles.row} ${styles.row}`}
+  >
     <TreeItemContent>
-      {children ? <Chevron isOpen={isOpen} /> : <span className={styles.chevron} />}
+      <Chevron isOpen={children ? isOpen : undefined} />
       {icon}
-      <span className={styles.name}>{name}</span>
+      <span className={treeStyles.name}>{name}</span>
     </TreeItemContent>
     {children}
   </TreeItem>

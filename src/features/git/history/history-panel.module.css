@@ -1,66 +1,8 @@
-.panel {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  /* The terminal takes turns with it, and in a low window something is left for what is open. */
-  height: var(--height-git);
-  max-height: 70%;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--bg-panel);
-  box-shadow: var(--edge-panel);
-}
-
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 40px;
-  padding: 0 8px 0 14px;
-}
-
-.title {
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .doing {
   flex: 1;
   padding-left: 12px;
   color: var(--under-way);
   font-size: 12px;
-}
-
-.views {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  margin-left: 12px;
-  padding: 3px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--text-strong) 7%, transparent);
-}
-
-.view {
-  height: 22px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  outline: none;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.view[data-selected] {
-  background: var(--bg-tab);
-  box-shadow: inset 0 0 0 1px var(--line-control);
-  color: var(--text-strong);
-  font-weight: 500;
-}
-
-.view[data-focus-visible] {
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .columns {
@@ -190,22 +132,11 @@
   min-height: 48px;
 }
 
-.list {
-  height: 100%;
-  overflow: auto;
-  outline: none;
-}
-
 .commit,
 .fileRow {
   display: flex;
   align-items: center;
-  box-sizing: border-box;
-  width: calc(100% - 8px);
-  height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
-  outline: none;
 }
 
 .commit {
@@ -214,22 +145,6 @@
 
 .fileRow {
   gap: 6px;
-}
-
-.commit[data-hovered],
-.fileRow[data-hovered] {
-  background: var(--bg-row-hover);
-}
-
-.commit[data-selected],
-.fileRow[data-selected] {
-  background: var(--bg-row-selected);
-  color: var(--text-strong);
-}
-
-.commit[data-focus-visible],
-.fileRow[data-focus-visible] {
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .graph {

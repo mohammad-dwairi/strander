@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { Collection, Header, ListBox, ListBoxSection, ListLayout, Virtualizer } from 'react-aria-components'
 
+import { treeStyles } from '@components/lists'
 import type { PullRequest } from '@ipc/types/pull-request'
 import type { PullRequests } from '@ipc/types/pull-requests'
 import { Row } from './row'
@@ -35,7 +36,7 @@ export const PullRequestList: FC<PullRequestListProps> = ({
         <ListBox
           aria-label="Open pull requests"
           items={groups}
-          className={styles.list}
+          className={treeStyles.list}
           // The arrow keys only go along, because each one that opens is asked of GitHub.
           selectionMode="single"
           selectionBehavior="toggle"

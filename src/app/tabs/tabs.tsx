@@ -1,9 +1,19 @@
 import { type FC, useRef } from 'react'
 import { Button } from 'react-aria-components'
 
-import { Icon, MenuItem, MenuLine, type TabOrderProps, useRoom, useTabOrder } from '@components/controls'
+import {
+  Icon,
+  MenuItem,
+  MenuLine,
+  MORE_WIDTH,
+  MoreTabs,
+  type TabOrderProps,
+  tabStyles,
+  useRoom,
+  useTabOrder
+} from '@components/controls'
+import { count } from '@records/words'
 import { CloseActions } from './close-actions'
-import { MoreTabs } from './more-tabs'
 import { ShownActions } from './shown-actions'
 import type { Tab } from './tab'
 import styles from './tabs.module.css'
@@ -13,9 +23,6 @@ const LONG = 10
 
 /** The same with what it belongs to, which needs room too. */
 const LONG_WITH_OF = 18
-
-/** How wide the button for the tabs without room is, with two digits. */
-const MORE = 56
 
 const nameOf = ({ title, part = '', of }: Tab) => title + part + (of ? ` · ${of}` : '')
 
@@ -73,7 +80,7 @@ export const Tabs: FC<TabsProps> = ({
   dropAt
 }) => {
   const row = useRef<HTMLElement>(null)
-  const hidden = useRoom(row, { byUse, openId, more: MORE })
+  const hidden = useRoom(row, { byUse, openId, more: MORE_WIDTH })
   const isHidden = ({ id }: Tab) => hidden.includes(id)
   const order = useTabOrder({
     // A tab moves past those that nobody sees.
@@ -137,10 +144,10 @@ export const Tabs: FC<TabsProps> = ({
       aria-label={label}
 
       data-idle={isIdle || undefined}
-      className={styles.tabs}
+      className={`${tabStyles.tabs} ${styles.tabs}`}
     >
       {onHome && (
-        <span className={styles.tab} data-kept data-open={!openId || undefined}>
+        <span className={`${tabStyles.tab} ${styles.tab}`} data-kept data-open={!openId || undefined}>
           <Button aria-current={openId ? undefined : 'page'} className={styles.name} onPress={onHome}>
             <Icon name="page" />
             Overview
@@ -152,7 +159,7 @@ export const Tabs: FC<TabsProps> = ({
         return (
           <span
             key={id}
-            {...order.tab(id, styles.tab)}
+            {...order.tab(id, `${tabStyles.tab} ${styles.tab}`)}
             data-open={id === openId || undefined}
             data-long={nameOf(tab).length > (of ? LONG_WITH_OF : LONG) || undefined}
             data-of={of && true}
@@ -172,13 +179,23 @@ export const Tabs: FC<TabsProps> = ({
               {part && <span className={styles.part}>{part}</span>}
               {of && <span className={styles.of}> · {of}</span>}
             </Button>
-            <Button aria-label={`Close ${nameOf(tab)}`} className={styles.close} onPress={() => onClose([id])}>
+            <Button
+              aria-label={`Close ${nameOf(tab)}`}
+              className={`${tabStyles.close} ${styles.close}`}
+              onPress={() => onClose([id])}
+            >
               <Icon name="close" />
             </Button>
           </span>
         )
       })}
-      {hidden.length > 0 && <MoreTabs tabs={tabs.filter(isHidden)} onOpen={onOpen} />}
+      {hidden.length > 0 && (
+        <MoreTabs label={count(hidden.length, 'more tab')} count={hidden.length}>
+          {tabs.filter(isHidden).map(({ id, icon, title, part = '', of }) => (
+            <MenuItem key={id} id={id} icon={icon} name={title + part} detail={of} onAction={() => onOpen(id)} />
+          ))}
+        </MoreTabs>
+      )}
       {order.over}
     </nav>
   )

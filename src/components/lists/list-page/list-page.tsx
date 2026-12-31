@@ -1,16 +1,7 @@
 import { type FC, type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react'
-import {
-  Autocomplete,
-  Input,
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  SearchField,
-  useFilter,
-  Virtualizer
-} from 'react-aria-components'
+import { Autocomplete, ListBox, ListBoxItem, ListLayout, useFilter, Virtualizer } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
+import { FindField } from '@components/controls'
 import styles from './list-page.module.css'
 
 export interface ListPageRow {
@@ -91,10 +82,7 @@ export const ListPage: FC<ListPageProps> = ({ title, rows, isTall = false, find,
           }}
         >
           <div className={styles.search} onKeyDownCapture={openFirst}>
-            <SearchField aria-label={find} className={styles.field}>
-              <Icon name="find" />
-              <Input ref={search} placeholder={find} className={styles.find} />
-            </SearchField>
+            <FindField ref={search} label={find} />
           </div>
           <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: isTall ? 48 : 36 }}>
             <ListBox

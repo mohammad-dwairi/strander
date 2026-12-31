@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import { SCRATCHES } from '@app/places'
 import { Banner, IconButton } from '@components/controls'
+import { Panel } from '@components/panel'
 import type { CommandError } from '@ipc/types/command-error'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
@@ -114,34 +115,39 @@ export const Contents: FC<ContentsProps> = ({
   const name = isOfProject ? 'Contents' : workspace.name
 
   return (
-    <section aria-label={name} className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>{name}</h2>
-        <NewMenu
-          {...place}
-          workspace={workspace}
-          projectName={projectName}
-          isOpen={isNewOpen}
-          onOpenChange={onNewOpen}
-          onPinNote={onPinNote}
-          onTrack={onTrack}
-          onLinkCode={onLinkCode}
-          onLinkFolder={onLinkFolder}
-          onRemind={onRemind}
-        />
-        <IconButton
-          icon="target"
-          label="Show the open item"
-          isDisabled={!item}
-          onPress={() => {
-            folding.uncover(item, isInFolder)
-            showAgain()
-          }}
-        />
-        <IconButton icon="expand" label="Expand all" onPress={() => setOpen(new Set(folderIds))} />
-        <IconButton icon="collapse" label="Collapse all" onPress={() => setOpen(new Set())} />
-        <IconButton icon="minus" label="Hide contents" onPress={onHide} />
-      </header>
+    <Panel
+      label={name}
+      side="left"
+      property="--width-contents"
+      actions={
+        <>
+          <NewMenu
+            {...place}
+            workspace={workspace}
+            projectName={projectName}
+            isOpen={isNewOpen}
+            onOpenChange={onNewOpen}
+            onPinNote={onPinNote}
+            onTrack={onTrack}
+            onLinkCode={onLinkCode}
+            onLinkFolder={onLinkFolder}
+            onRemind={onRemind}
+          />
+          <IconButton
+            icon="target"
+            label="Show the open item"
+            isDisabled={!item}
+            onPress={() => {
+              folding.uncover(item, isInFolder)
+              showAgain()
+            }}
+          />
+          <IconButton icon="expand" label="Expand all" onPress={() => setOpen(new Set(folderIds))} />
+          <IconButton icon="collapse" label="Collapse all" onPress={() => setOpen(new Set())} />
+        </>
+      }
+      hide={{ label: 'Hide contents', onPress: onHide }}
+    >
       {kinds.length > 0 && <KindFilter kinds={kinds} kind={kind} onKind={folding.showKind} />}
       {error && (
         <div className={styles.problem}>
@@ -200,6 +206,6 @@ export const Contents: FC<ContentsProps> = ({
           onClose={closeMenu}
         />
       )}
-    </section>
+    </Panel>
   )
 }

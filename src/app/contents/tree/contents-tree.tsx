@@ -3,15 +3,15 @@ import { Tree, Virtualizer } from 'react-aria-components'
 
 import { SCRATCHES } from '@app/places'
 import { Icon } from '@components/controls'
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import type { Movable, Row, Spot } from '@records/folder'
 import { KindIcon, kindWords } from '@records/item'
-import styles from '../contents.module.css'
 import { ContentsRow, type OpenRowMenu } from './contents-row'
 import { FixedRow } from './fixed-row'
 import { FIRST, HOME } from './fixed-rows'
-import { ROW_HEIGHT, RowLayout } from './row-layout'
+import { RowLayout } from './row-layout'
 import type { Folding } from './use-folding'
 import { useRowDrag } from './use-row-drag'
 
@@ -69,7 +69,7 @@ export const ContentsTree: FC<ContentsTreeProps> = ({
       <Tree
         ref={listRef}
         aria-label={label}
-        className={styles.tree}
+        className={treeStyles.list}
         selectionMode="single"
         disallowEmptySelection
         selectedKeys={[openId ?? HOME]}

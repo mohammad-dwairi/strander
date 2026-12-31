@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from 'react'
 
-import { Banner, IconButton } from '@components/controls'
+import { Banner } from '@components/controls'
+import { Panel } from '@components/panel'
 import type { ItemSummary } from '@ipc/types/item-summary'
 import { useChangeLink } from '@records/item'
 import { errorWords } from '@records/words'
@@ -29,11 +30,7 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
   const others = items.filter(({ id, kind }) => id !== item.id && kind !== 'scratch' && !item.linked.includes(id))
   const change = (otherId: string, isLinked: boolean) => link.mutate({ ...place, otherId, isLinked })
   return (
-    <section aria-label="Details" className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Details</h2>
-        <IconButton icon="minus" label="Hide details" onPress={onHide} />
-      </header>
+    <Panel label="Details" side="right" property="--width-details" hide={{ label: 'Hide details', onPress: onHide }}>
       <div className={styles.content}>
         <section>
           <div className={styles.head}>
@@ -55,6 +52,6 @@ export const Details: FC<DetailsProps> = ({ workspaceId, projectId, item, items,
         </section>
         {children}
       </div>
-    </section>
+    </Panel>
   )
 }

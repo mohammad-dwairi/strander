@@ -1,13 +1,12 @@
 import type { FC } from 'react'
 import { ListBox, ListLayout, Virtualizer } from 'react-aria-components'
 
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { CommitRead } from '@ipc/types/commit-read'
 import type { GitChange } from '@ipc/types/git-change'
 import { count } from '@records/words'
 import { ChangedFile } from '../changed-file'
 import styles from './history-panel.module.css'
-
-const ROW_HEIGHT = 24
 
 interface FilesProps {
   readonly read: CommitRead
@@ -25,7 +24,7 @@ export const Files: FC<FilesProps> = ({ read: { changes, isCut, commit }, onOpen
         <ListBox
           aria-label="Files of the commit"
           items={changes.map((change) => ({ ...change, id: change.path }))}
-          className={styles.list}
+          className={treeStyles.list}
           onAction={(path) => onOpen(String(path))}
         >
           {(change: GitChange) => <ChangedFile change={change} />}

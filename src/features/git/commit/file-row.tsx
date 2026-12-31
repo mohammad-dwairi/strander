@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
+import { treeStyles } from '@components/lists'
 import type { GitChange } from '@ipc/types/git-change'
 import { choose, type CommitDraft, isChosen } from '@records/git'
 import { NameOfChange } from '../changed-file'
-import styles from '../git.module.css'
 import { Check } from './check'
 
 export interface FileRowProps {
@@ -17,7 +17,7 @@ export interface FileRowProps {
 export const FileRow: FC<FileRowProps> = ({ change, draft, onDraft }) => {
   const { path, kind } = change
   return (
-    <TreeItem id={path} textValue={path} className={styles.row}>
+    <TreeItem id={path} textValue={path} className={treeStyles.row}>
       <TreeItemContent>
         {kind !== 'conflicted' && (
           <Check

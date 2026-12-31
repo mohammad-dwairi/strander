@@ -1,13 +1,12 @@
 import { type FC, useMemo, useState } from 'react'
-import { Button, ListLayout, Tree, TreeItem, TreeItemContent, Virtualizer } from 'react-aria-components'
+import { ListLayout, Tree, TreeItem, TreeItemContent, Virtualizer } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
+import { Chevron, ROW_HEIGHT, treeStyles } from '@components/lists'
 import type { Branch } from '@ipc/types/branch'
 import { groupsOf } from '@records/git'
 import git from '../git.module.css'
 import styles from './history-panel.module.css'
-
-const ROW_HEIGHT = 24
 
 /** The row for the commits of every branch. */
 const ALL = 'all'
@@ -42,7 +41,7 @@ export const BranchList: FC<BranchListProps> = ({ branches = [], current, chosen
       <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
         <Tree
           aria-label="Branches"
-          className={git.list}
+          className={treeStyles.list}
           selectionMode="single"
           selectionBehavior="replace"
           disallowEmptySelection
@@ -58,27 +57,30 @@ export const BranchList: FC<BranchListProps> = ({ branches = [], current, chosen
           expandedKeys={groups.map(({ id }) => id).filter((id) => !closed.has(id))}
           onExpandedChange={setOpen}
         >
-          <TreeItem id={ALL} textValue="All branches" className={git.row}>
+          <TreeItem id={ALL} textValue="All branches" className={treeStyles.row}>
             <TreeItemContent>
               <Icon name="dots" />
-              <span className={git.name}>All branches</span>
+              <span className={treeStyles.name}>All branches</span>
             </TreeItemContent>
           </TreeItem>
           {groups.map(({ id, title, branches }) => (
-            <TreeItem key={id} id={id} textValue={title} hasChildItems className={git.row}>
+            <TreeItem key={id} id={id} textValue={title} hasChildItems className={treeStyles.row}>
               <TreeItemContent>
-                <Button slot="chevron" className={git.chevron}>
-                  <Icon name={closed.has(id) ? 'chevron-right' : 'chevron-down'} />
-                </Button>
+                <Chevron isOpen={!closed.has(id)} />
                 <span className={git.group}>{title}</span>
               </TreeItemContent>
               {branches.map(({ id, name, title }) => {
                 const isCurrent = id === `local/${current}`
                 return (
-                  <TreeItem key={id} id={id} textValue={isCurrent ? `${name}, checked out` : name} className={git.row}>
+                  <TreeItem
+                    key={id}
+                    id={id}
+                    textValue={isCurrent ? `${name}, checked out` : name}
+                    className={treeStyles.row}
+                  >
                     <TreeItemContent>
                       <Icon name="branch" />
-                      <span className={git.name} data-current={isCurrent || undefined}>
+                      <span className={treeStyles.name} data-current={isCurrent || undefined}>
                         {title}
                       </span>
                       {isCurrent && <span className={styles.head}>HEAD</span>}

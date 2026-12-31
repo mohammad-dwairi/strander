@@ -1,7 +1,7 @@
 import type { FC } from 'react'
-import { Button, TreeItem, TreeItemContent } from 'react-aria-components'
+import { TreeItem, TreeItemContent } from 'react-aria-components'
 
-import { Icon } from '@components/controls'
+import { Chevron, treeStyles } from '@components/lists'
 import { choose, type CommitDraft, isChosen } from '@records/git'
 import styles from '../git.module.css'
 import { Check } from './check'
@@ -19,11 +19,9 @@ export interface GroupRowProps {
 export const GroupRow: FC<GroupRowProps> = ({ group: { id, title, changes }, isOpen, draft, onDraft }) => {
   const count = changes.filter((change) => isChosen(draft, change)).length
   return (
-    <TreeItem id={id} textValue={title} hasChildItems className={styles.row}>
+    <TreeItem id={id} textValue={title} hasChildItems className={treeStyles.row}>
       <TreeItemContent>
-        <Button slot="chevron" className={styles.chevron}>
-          <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} />
-        </Button>
+        <Chevron isOpen={isOpen} />
         {id !== 'conflicts/' && (
           <Check
             label={`Commit all: ${title}`}

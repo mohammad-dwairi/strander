@@ -1,0 +1,79 @@
+/* A row of tabs whose room `useRoom` measures. */
+.tabs {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+
+  /* Room for the ring of the focus, which what scrolls would cut. */
+  padding: 3px;
+  overflow: hidden;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.tab:hover,
+.tab[data-menu] {
+  background: var(--bg-row-hover);
+}
+
+.tab[data-open] {
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+/* It has no room. All are there while the row is measured, without the button that some go into. */
+.tabs:not([data-measuring]) .tab[data-hidden],
+.tabs[data-measuring] .more {
+  display: none;
+}
+
+/* The tabs without room, and how many they are. */
+.more {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.more[data-hovered],
+.more[aria-expanded='true'] {
+  background: var(--bg-row-hover);
+  color: var(--text-strong);
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: 0 3px 0 -2px;
+  padding: 0;
+  /* Its ground is 20 wide, and the edge that nobody sees makes it easier to hit. */
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  background-clip: padding-box;
+  color: var(--text-muted);
+}
+
+.close[data-hovered] {
+  background-color: var(--bg-frame-hover);
+  color: var(--text-strong);
+}
