@@ -62,7 +62,12 @@ describe('linked folders in the built app', () => {
     writeFileSync(`${FOLDER}/notes.txt`, 'Ask the bank\n')
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name })
-    await call('create_project', { workspaceId, id: projectId, details: { name: 'Checkout speed', description: '' } })
+    await call('create_project', {
+      workspaceId,
+      id: projectId,
+      details: { name: 'Checkout speed', description: '' },
+      colour: 'blue'
+    })
     await reload()
     await enter(name)
     await $(`.//*[@role="option"][contains(., "Checkout speed")]`).click()
