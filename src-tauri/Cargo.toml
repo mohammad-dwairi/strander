@@ -11,6 +11,12 @@ default-run = "strander"
 # https://github.com/rust-lang/cargo/issues/8519
 name = "strander_lib"
 
+[[test]]
+name = "commands"
+path = "tests/commands/main.rs"
+# What stands for the system in its app is in no other build.
+required-features = ["e2e"]
+
 [features]
 # A WebDriver server inside the app, for the tests in `e2e/`. Debug builds only; `pnpm check:app` turns it on.
 e2e = ["dep:tauri-plugin-wdio-webdriver"]
