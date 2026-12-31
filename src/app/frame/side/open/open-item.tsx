@@ -6,13 +6,14 @@ import { ItemPage } from '@features/items'
 import { PageTab } from '@features/pages'
 import { TourPage } from '@features/tours'
 import { useFrameModel } from '../../model'
+import { tourPropsOf } from '../../state'
 import type { PageSideProps } from '../page-side'
 import { usePageSide } from '../use-page-side'
 
 /** The item that a side of the page shows, in the view of its kind. */
 export const OpenItem: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen, ways } = useFrameModel()
-  const { records, writings, pageFiles, tourSteps, asks } = state
+  const { records, writings, pageFiles, asks } = state
   const { item, place } = usePageSide(side).shown
   if (!place || !item) {
     return null
@@ -54,13 +55,7 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
       onOpenRecord={ways.openFound}
     >
       {item.kind === 'tour' ? (
-        <TourPage
-          place={place}
-          writings={writings}
-          at={tourSteps.at(place.id)}
-          onGo={(step) => tourSteps.goTo(place.id, step)}
-          onOpenPull={onScreen.pulls.openAt}
-        />
+        <TourPage place={place} {...tourPropsOf(state, place.id)} onOpenPull={onScreen.pulls.openAt} />
       ) : (
         <ItemPage place={place} writings={writings} />
       )}

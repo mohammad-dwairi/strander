@@ -1,8 +1,9 @@
-import { type FC, useEffect, useState } from 'react'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
 
 import { ChangePopover, type CodeMenu, CodeView, type Point, type ShownChange } from '@components/code'
 import { Banner } from '@components/controls'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
+import type { TourCode } from '@ipc/types/tour-code'
 import { codebaseName, type CodeFiles, codeTabId, nameOf, useApps, useCodebases, useOpenFile } from '@records/codebase'
 import { useCommitted, useGitState } from '@records/git'
 import { errorWords } from '@records/words'
@@ -21,10 +22,20 @@ export interface FilePageProps {
   readonly onShowCommit: (commit: string) => void
   /** Opens the file in the app with that identifier. */
   readonly onOpenIn: (app: string) => void
+  /** What else can be done with lines, as items of their menu. */
+  readonly forLines?: (code: TourCode) => ReactNode
 }
 
 /** A file of a codebase, which is read and written in the same place. While it is on screen it follows the disk. */
-export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff, onShowCommit, onOpenIn }) => {
+export const FilePage: FC<FilePageProps> = ({
+  codebase,
+  path,
+  files,
+  onShowDiff,
+  onShowCommit,
+  onOpenIn,
+  forLines
+}) => {
   const id = codeTabId({ codebaseId: codebase.id, path })
   const file = useOpenFile(files, codebase, path)
   const git = useGitState(codebase)
@@ -86,6 +97,7 @@ export const FilePage: FC<FilePageProps> = ({ codebase, path, files, onShowDiff,
           before={before}
           onShowDiff={onShowDiff}
           onOpenIn={onOpenIn}
+          forLines={forLines}
           folder={of && codebaseName(of)}
           hasApps={apps.length > 0}
           onClose={closeMenu}

@@ -1,10 +1,11 @@
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView } from '@codemirror/view'
 
 import { difference } from '../changes'
 import { shownCode } from '../look'
 import type { LineRange } from '../place'
 import { drawnLines, linesLook, type ShownLine } from '../preview'
+import { type OnPick, pickingOf } from './picking'
 
 /** What is shown of a file. Lines are counted in what is shown, from 1. */
 export interface Guided {
@@ -15,6 +16,8 @@ export interface Guided {
   readonly lit?: LineRange
   /** Whether they are led to these, and not to all that the step is about. */
   readonly isLed: boolean
+  /** Whether the person says which lines count, by dragging over them or with the keys. */
+  readonly isPicked?: boolean
   /** What the person looks at. When it is another one, they are led there. */
   readonly stop: string
 }
@@ -25,16 +28,28 @@ const look = EditorView.theme({
   '.cm-line, .cm-lineNumbers .cm-gutterElement': { transition: 'opacity 0.16s' },
   '&.cm-guided .cm-line:not(.cm-focusLine), &.cm-lit .cm-line:not(.cm-litLine)': { opacity: '0.45' },
   // What is selected is drawn behind the lines, and stays in sight through this ground.
-  '.cm-litLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 17%, transparent)' }
+  '.cm-litLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 17%, transparent)' },
+  '&.cm-picking .cm-scroller, &.cm-picking .cm-gutters': { cursor: 'pointer' },
+  '&.cm-picking .cm-line:hover:not(.cm-litLine, .cm-pickedLine)': { backgroundColor: 'var(--code-line)' },
+  '&.cm-picking .cm-focusLine': { boxShadow: 'inset 3px 0 color-mix(in srgb, var(--accent) 60%, transparent)' },
+  // Those that are dragged over, which are lines and no words.
+  '&.cm-picking .cm-line.cm-pickedLine': {
+    opacity: '1',
+    backgroundColor: 'color-mix(in srgb, var(--accent) 24%, transparent)'
+  },
+  '&.cm-picking .cm-selectionLayer': { display: 'none' }
 })
 
 const marks = { focus: Decoration.line({ class: 'cm-focusLine' }), lit: Decoration.line({ class: 'cm-litLine' }) }
 
 const textOf = (lines: readonly ShownLine[]) => lines.map(({ text }) => text).join('\n')
 
-const drawn = ({ lines, focus, lit }: Guided) => [
+const drawn = ({ lines, focus, lit, isPicked }: Guided, picking: Extension) => [
   drawnLines(lines),
-  EditorView.editorAttributes.of({ class: [focus && 'cm-guided', lit && 'cm-lit'].filter(Boolean).join(' ') }),
+  isPicked ? picking : [],
+  EditorView.editorAttributes.of({
+    class: [focus && 'cm-guided', lit && 'cm-lit', isPicked && 'cm-picking'].filter(Boolean).join(' ')
+  }),
   EditorView.decorations.of(({ state: { doc } }) => {
     const marked = (range: LineRange | undefined, mark: Decoration) =>
       range
@@ -63,8 +78,9 @@ const scrollTo = (view: EditorView, focus?: LineRange) => {
     : EditorView.scrollIntoView(doc.line(Math.floor((from + to) / 2)).from, { y: 'center' })
 }
 
-/** Draws a file, to read alone, and leads the person through it. */
-export const guide = (host: HTMLElement, name: string) => {
+/** Draws a file, to read alone, and leads the person through it. `onPick` hears which lines they took. */
+export const guide = (host: HTMLElement, name: string, onPick: OnPick) => {
+  const picking = pickingOf(onPick)
   let isDisposed = false
   let stop: string | undefined
   const code = shownCode(name)
@@ -88,7 +104,7 @@ export const guide = (host: HTMLElement, name: string) => {
     show: (guided: Guided) => {
       // Only what is different is put in, so that the person stays where they read when the file is saved elsewhere.
       const changes = difference(view.state.doc.toString(), textOf(guided.lines))
-      view.dispatch({ changes, effects: step.reconfigure(drawn(guided)) })
+      view.dispatch({ changes, effects: step.reconfigure(drawn(guided, picking)) })
       if (guided.stop !== stop) {
         stop = guided.stop
         view.dispatch({ effects: scrollTo(view, guided.isLed ? guided.lit : guided.focus) })

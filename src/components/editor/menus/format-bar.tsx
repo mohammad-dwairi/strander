@@ -6,11 +6,12 @@ import type { IconName } from '@components/controls'
 import { type ActionId, actionIn } from '@components/keymap'
 import { linkAt, setLink, toggle, turnInto } from '../commands'
 import type { Level } from '../kinds'
-import { chooseLink, liveIn } from '../links'
+import { chooseLink, isAiming, liveIn } from '../links'
 import { hasFocus } from '../plugins'
 import { marks } from '../schema'
 import { focusText } from '../view'
 import { Address } from './address'
+import { AimTool } from './aim-tool'
 import { Bar } from './bar'
 import { Tool } from './tool'
 import { TurnMenu } from './turn-menu'
@@ -81,7 +82,7 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, o
     )
   }
   // While the pointer still selects, a bar would be in its way. Its own menu has the focus while it is open.
-  const isInUse = hasWords && !isPressed && (hasFocus(state) || isTurning)
+  const isInUse = hasWords && !isPressed && !isAiming(state) && (hasFocus(state) || isTurning)
   if (isQuiet || !isInUse) {
     return null
   }
@@ -104,6 +105,7 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, o
         isOn={link !== undefined}
         onPress={() => (liveIn(state) ? void chooseLink(view) : onLinking(true))}
       />
+      <AimTool view={view} link={link?.href} />
       <TurnMenu
         state={state}
         level={level}

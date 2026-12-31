@@ -5,7 +5,7 @@ import { type FC, use } from 'react'
 import { LiveContext } from '@components/links'
 import { linkAlone, showAs } from '../commands'
 import { chooseLink, LinkMenu, openLink } from '../links'
-import { BlockHandle, FormatBar, SlashMenu, TableMenu } from '../menus'
+import { AimBar, BlockHandle, FormatBar, SlashMenu, TableMenu } from '../menus'
 import { Start } from '../start'
 import type { SurfaceProps } from './surface-props'
 import type { useLinkOptions } from './use-link-options'
@@ -49,6 +49,7 @@ export const TextMenus: FC<TextMenusProps> = ({
         onLinking={onLinking}
         isQuiet={isField}
       />
+      <AimBar view={view} state={state} run={run} />
       {options.asked && (
         <LinkMenu
           at={options.asked.at}

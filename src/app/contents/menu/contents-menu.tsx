@@ -16,6 +16,7 @@ export interface ContentsMenuProps {
   readonly at: { readonly x: number; readonly y: number }
   readonly folders?: readonly Folder[]
   readonly blocked: readonly Listed[]
+  readonly isInProject: boolean
   readonly on: ContentsActions
   /** Opens or folds a folder and all in it, or everything without an id. Nothing where there is none. */
   readonly onFold?: (isOpen: boolean) => void

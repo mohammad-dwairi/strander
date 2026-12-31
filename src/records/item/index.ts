@@ -1,14 +1,4 @@
-export {
-  type CreatedKind,
-  createdKinds,
-  itemDragType,
-  KindIcon,
-  kindWords,
-  latest,
-  newWords,
-  projectKinds,
-  textWord
-} from './kind'
+export { createdKinds, itemDragType, KindIcon, kindWords, latest, newWords, projectKinds, textWord } from './kind'
 export {
   itemsKey,
   readItemsAgain,

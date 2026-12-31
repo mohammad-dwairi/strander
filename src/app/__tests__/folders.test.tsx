@@ -395,7 +395,7 @@ describe('a folder', () => {
 
     await user.click(contents().getByRole('button', { name: 'New in Payments' }))
 
-    expect(actions()).toEqual(['Document', 'Canvas', 'Page from HTML file…', 'Folder'])
+    expect(actions()).toEqual(['Document', 'Canvas', 'Tour', 'Page from HTML file…', 'Folder'])
     await choose('Document')
     screen.getByRole('heading', { name: 'New document in “Payments”' })
   })
@@ -647,6 +647,7 @@ describe('the controls of the contents', () => {
     expect(actions()).toEqual([
       'Document',
       'Canvas',
+      'Tour',
       'Tracker',
       'Page from HTML file…',
       'Folder',

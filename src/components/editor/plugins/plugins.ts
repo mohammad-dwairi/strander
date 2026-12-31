@@ -4,7 +4,7 @@ import { Plugin, Selection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 
 import type { Offer } from '../kinds'
-import { links } from '../links'
+import { aimed, links } from '../links'
 import { boxLooks, codeColours } from '../looks'
 import { isEmptyLine, nodes } from '../schema'
 import { wholeTables } from '../table'
@@ -25,6 +25,7 @@ export interface PluginOptions extends ReadOptions, Offer {
 
 export const pluginsFor = ({ level, hasScreens, hasLive, keepsLines, placeholder }: PluginOptions) => [
   links,
+  aimed,
   slashMenu({ level, hasScreens, hasLive }),
   new Plugin({
     props: {

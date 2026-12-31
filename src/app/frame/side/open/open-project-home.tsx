@@ -53,6 +53,7 @@ export const OpenProjectHome: FC<OpenProjectHomeProps> = ({ project }) => {
           <NewItemMenu
             trigger={at === 'sign' ? <IconButton icon="plus" label="New item" /> : <Button>New item</Button>}
             blocked={onScreen.blocked}
+            isInProject
             onCreate={ways.create}
           />
         )}

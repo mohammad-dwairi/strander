@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 
 import { Icon, MenuItem } from '@components/controls'
 import type { Folder } from '@ipc/types/folder'
-import { type CreatedKind, KindIcon, newWords } from '@records/item'
+import type { ItemKind } from '@ipc/types/item-kind'
+import { KindIcon, newWords } from '@records/item'
 import type { Listed } from '../lists'
 import type { ContentsActions } from './contents-actions'
 
@@ -10,20 +11,23 @@ interface CreateItemsProps {
   readonly folder?: Folder
   readonly folders?: readonly Folder[]
   readonly blocked: readonly Listed[]
+  /** Whether it is a project, which alone has tours. */
+  readonly isInProject: boolean
   readonly on: ContentsActions
 }
 
 const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 
 /** What each is, for the menu that has all that can be created. */
-const kindAbout: Record<CreatedKind, string> = {
+const kindAbout: Record<ItemKind, string> = {
   document: 'Text, tables, and diagrams',
   canvas: 'Cards, shapes, and lines',
   page: 'Shown as it is',
+  tour: 'Leads through code, step by step',
   scratch: 'A quick note'
 }
 
-const newItem = (kind: CreatedKind, { blocked, on, folder }: CreateItemsProps, isTold: boolean) => (
+const newItem = (kind: ItemKind, { blocked, on, folder }: CreateItemsProps, isTold: boolean) => (
   <MenuItem
     icon={<KindIcon kind={kind} />}
     name={capital(newWords(kind))}
@@ -35,11 +39,12 @@ const newItem = (kind: CreatedKind, { blocked, on, folder }: CreateItemsProps, i
 
 /** What can be created there, as items of a menu. `isTold` says of each what it is, and `more` stands before the folder. */
 export const newItems = (props: CreateItemsProps, isTold = false, more?: ReactNode): ReactNode => {
-  const { folder, folders, on } = props
+  const { folder, folders, isInProject, on } = props
   return (
     <>
       {newItem('document', props, isTold)}
       {newItem('canvas', props, isTold)}
+      {isInProject && newItem('tour', props, isTold)}
       {more}
       {newItem('page', props, isTold)}
       <MenuItem

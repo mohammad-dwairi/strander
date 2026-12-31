@@ -37,7 +37,7 @@ const toldOf = (
 
 /** What nobody can create while the list it goes into cannot be read: the core would refuse it too. */
 const blockedBy = ({ items, ofPersonal, projects }: FrameState['records']): readonly Listed[] => [
-  ...(items.data ? [] : createdKinds),
+  ...(items.data ? [] : createdKinds(true)),
   ...(ofPersonal.data ? [] : (['scratch'] as const)),
   ...(projects.data ? [] : (['project'] as const))
 ]

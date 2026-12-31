@@ -81,10 +81,20 @@ const item: Item = {
 
 const Page: FC = () => {
   const [at, setAt] = useState(0)
+  const [isWritten, setWritten] = useState(false)
   const [writings] = useState(() => createWritings({ read: vi.fn(), save, discard: vi.fn() }))
   return (
     <FileLinksContext value={links}>
-      <TourPage place={place} writings={writings} at={at} onGo={setAt} onOpenPull={vi.fn()} />
+      <TourPage
+        place={place}
+        writings={writings}
+        at={at}
+        onGo={setAt}
+        isWritten={isWritten}
+        onWrite={setWritten}
+        openFiles={['shop/card.ts']}
+        onOpenPull={vi.fn()}
+      />
     </FileLinksContext>
   )
 }
@@ -239,4 +249,76 @@ it('should say when lines, a file or a commit are gone', async () => {
   await goTo(user, 'a commit')
   await screen.findByText(/is not in this repository/)
   await waitFor(() => expect(lines()).toEqual(['*first', 'second']))
+})
+
+/** What was saved last of the steps. */
+const savedSteps = async () => {
+  await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 5000 })
+  const [change] = save.mock.lastCall as [{ details: Item['details'] }]
+  const { content } = change.details
+  return content.kind === 'tour' ? content.steps : []
+}
+
+it('should be written where it is read', async () => {
+  const user = open()
+  await goTo(user, 'the button')
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.type(screen.getByRole('textbox', { name: 'Title of the step' }), ' of the basket')
+  // The arrows move the cursor there, and Return leads into the text.
+  await user.keyboard('{ArrowRight}{Enter}')
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Text of the step' }))
+
+  await user.click(screen.getByRole('button', { name: 'Done' }))
+  await screen.findByRole('heading', { name: 'the button of the basket' })
+  expect((await savedSteps())[0]).toEqual({ ...STEPS[0], title: 'the button of the basket' })
+})
+
+it('should get a new step behind the one on screen, with a file or with words alone', async () => {
+  const user = open()
+  await goTo(user, 'the button')
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('button', { name: 'Add a step' }))
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Title of the step' }))
+  await user.keyboard('The card')
+
+  const files = within(screen.getByRole('region', { name: 'Choose a file' }))
+  expect(files.getAllByRole('menuitem').map((row) => row.textContent)).toEqual([
+    'card.tsshop',
+    'pay.tsshop',
+    'price.tsshop',
+    'old.tsshop'
+  ])
+  await user.click(files.getByRole('menuitem', { name: /card/ }))
+  await waitFor(() => expect(lines()).toEqual(['first', 'second']))
+  screen.getByText('The whole file')
+  const steps = await savedSteps()
+  expect(steps).toHaveLength(8)
+  expect(steps[1]).toEqual({
+    title: 'The card',
+    text: '',
+    code: { file: 'shop/card.ts', lines: null, commit: null, side: null }
+  })
+
+  await user.click(screen.getByRole('button', { name: 'Add a step' }))
+  await user.click(screen.getByRole('button', { name: 'No file' }))
+  expect(lines()).toEqual([])
+  screen.getByRole('button', { name: 'Choose a file' })
+})
+
+it('should lose a step without words at once, and any other only after a question', async () => {
+  const user = open()
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
+  // Below the steps, and beside the dots.
+  await user.click(screen.getAllByRole('button', { name: 'Add a step' })[0])
+  await goTo(user, 'How checkout works')
+  const rows = () => screen.getAllByRole('row').map((row) => row.getAttribute('aria-label'))
+  expect(rows()).toHaveLength(8)
+  await user.click(screen.getByRole('button', { name: 'Delete the step: A step without a name yet' }))
+  expect(rows()).toHaveLength(7)
+
+  await user.click(screen.getByRole('button', { name: 'Delete the step: the price' }))
+  expect(rows).toThrow()
+  await user.click(screen.getByRole('button', { name: 'Delete step' }))
+  await waitFor(() => expect(rows()).toHaveLength(6))
+  expect(rows()).not.toContain('the price')
 })

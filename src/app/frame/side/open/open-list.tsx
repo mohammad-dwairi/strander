@@ -20,6 +20,7 @@ export const OpenList: FC<OpenListProps> = ({ what }) => {
       folders={records.folderList}
       now={now}
       blocked={onScreen.blocked}
+      isInProject={records.project !== undefined}
       onOpenProject={ways.goTo}
       onOpenItem={ways.openHere}
       onCreate={ways.create}

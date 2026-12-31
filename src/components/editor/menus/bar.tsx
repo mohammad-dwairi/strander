@@ -1,5 +1,5 @@
 import type { EditorView } from 'prosemirror-view'
-import { type FC, useLayoutEffect, useRef } from 'react'
+import { type FC, type MouseEvent, useLayoutEffect, useRef } from 'react'
 import { Toolbar } from 'react-aria-components'
 
 import { scrollerOf } from '@components/scroller'
@@ -11,6 +11,13 @@ interface BarProps {
   readonly from: number
   readonly label: string
   readonly children: React.ReactNode
+}
+
+/** The words stay selected when a tool is pressed: WebKit gives the focus to what is around a button, not to the button. */
+const keepFocus = (event: MouseEvent) => {
+  if (!(event.target instanceof HTMLInputElement)) {
+    event.preventDefault()
+  }
 }
 
 export const Bar: FC<BarProps> = ({ view, from, label, children }) => {
@@ -33,8 +40,11 @@ export const Bar: FC<BarProps> = ({ view, from, label, children }) => {
     element.style.top = `${(at - page.top) / scale}px`
   }, [view, from])
   return (
-    <Toolbar ref={bar} aria-label={label} className={styles.bar}>
-      {children}
-    </Toolbar>
+    // Before the buttons, which tell nobody else of a press.
+    <div onMouseDownCapture={keepFocus}>
+      <Toolbar ref={bar} aria-label={label} className={styles.bar}>
+        {children}
+      </Toolbar>
+    </div>
   )
 }

@@ -14,6 +14,7 @@ export interface NewMenuProps {
   readonly folders?: readonly Folder[]
   /** What cannot be created now, because the list it goes into is not read. */
   readonly blocked: readonly Listed[]
+  readonly isInProject: boolean
   readonly on: ContentsActions
   /** Whether it is open, which a key opens too. */
   readonly isOpen: boolean

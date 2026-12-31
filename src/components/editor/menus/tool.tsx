@@ -8,6 +8,8 @@ import styles from '../editor.module.css'
 interface ToolProps {
   readonly name: string
   readonly icon: IconName
+  /** Whether its name always stands beside its icon. */
+  readonly isNamed?: boolean
   /** The action that does the same by keys. */
   readonly keysOf?: ActionId
   readonly isOn: boolean
@@ -16,24 +18,29 @@ interface ToolProps {
 }
 
 /** A button for the words that are selected, which stay so. It says its name while the pointer is on it. */
-export const Tool: FC<ToolProps> = ({ name, icon, keysOf, isOn, isDisabled, onPress }) => (
+export const Tool: FC<ToolProps> = ({ name, icon, isNamed, keysOf, isOn, isDisabled, onPress }) => (
   <ToggleButton
     aria-label={name}
     preventFocusOnPress
     isDisabled={isDisabled}
     isSelected={isOn}
     onChange={onPress}
+    data-named={isNamed || undefined}
     className={styles.format}
   >
     <Icon name={icon} />
-    <span aria-hidden className={styles.tip}>
-      {name}
-      {keysOf && (
-        <>
-          {' '}
-          <kbd>{shownKeys(keysOf)}</kbd>
-        </>
-      )}
-    </span>
+    {isNamed ? (
+      name
+    ) : (
+      <span aria-hidden className={styles.tip}>
+        {name}
+        {keysOf && (
+          <>
+            {' '}
+            <kbd>{shownKeys(keysOf)}</kbd>
+          </>
+        )}
+      </span>
+    )}
   </ToggleButton>
 )

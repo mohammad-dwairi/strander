@@ -63,10 +63,20 @@ const item: Item = {
 
 const Page: FC = () => {
   const [at, setAt] = useState(0)
+  const [isWritten, setWritten] = useState(false)
   const [writings] = useState(() => createWritings({ read: vi.fn(), save, discard: vi.fn() }))
   return (
     <FileLinksContext value={links}>
-      <TourPage place={place} writings={writings} at={at} onGo={setAt} onOpenPull={openPull} />
+      <TourPage
+        place={place}
+        writings={writings}
+        at={at}
+        onGo={setAt}
+        isWritten={isWritten}
+        onWrite={setWritten}
+        openFiles={[]}
+        onOpenPull={openPull}
+      />
     </FileLinksContext>
   )
 }

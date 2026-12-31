@@ -3,11 +3,12 @@ import type { FC } from 'react'
 import { ItemLinks, Presenting } from '@app/document'
 import { PresentedTour } from '@features/tours'
 import { useFrameModel } from '../model'
+import { tourPropsOf } from '../state'
 
 /** The open document or canvas over the whole screen, or the open tour over the whole window. */
 export const PresentedItem: FC = () => {
   const { state, onScreen, ways } = useFrameModel()
-  const { writings, asks, tourSteps } = state
+  const { writings, asks } = state
   const { presented, endPresenting } = asks
   const { place, item } = onScreen.sides.used
   if (!place || presented?.id !== place.id) {
@@ -26,9 +27,7 @@ export const PresentedItem: FC = () => {
       {item?.kind === 'tour' ? (
         <PresentedTour
           place={place}
-          writings={writings}
-          at={tourSteps.at(place.id)}
-          onGo={(step) => tourSteps.goTo(place.id, step)}
+          {...tourPropsOf(state, place.id)}
           onOpenPull={(...pull) => {
             endPresenting()
             onScreen.pulls.openAt(...pull)

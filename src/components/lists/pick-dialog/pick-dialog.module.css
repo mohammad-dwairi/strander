@@ -42,7 +42,7 @@
 }
 
 .item[data-focused],
-.menu[data-first]:not(:has([data-focused])) .item:first-child {
+.menu[data-first]:not(:has([data-focused])) > .item:first-child {
   background: var(--bg-row-selected);
   color: var(--text-strong);
 }
@@ -61,6 +61,12 @@
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.part {
+  padding: 8px 8px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .nothing {

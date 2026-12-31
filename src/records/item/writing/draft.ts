@@ -32,9 +32,9 @@ export const detailsOf = ({ title, content }: Draft, lastTitle: string): ItemDet
       content: { ...content, html: content.html.trim() }
     }
   }
-  // Nobody writes in the texts of a tour here, so they are as the core gave them.
   if (content.kind === 'tour') {
-    return { title: named, content }
+    const steps = content.steps.map((step) => ({ ...step, title: step.title.trim(), text: step.text.trim() }))
+    return { title: named, content: { ...content, text: content.text.trim(), steps } }
   }
   return { title: named, content: { ...content, text: content.text.trim() } }
 }

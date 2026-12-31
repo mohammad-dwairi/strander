@@ -12,6 +12,7 @@ import { TextMenus } from './text-menus'
 import { keyOf } from './use-drawings'
 import { useLinkOptions } from './use-link-options'
 import { useLinked } from './use-linked'
+import { usePointing } from './use-pointing'
 import { useView } from './use-view'
 
 /** The text itself, with the menus that belong to it. */
@@ -27,6 +28,7 @@ export const Surface: FC<SurfaceProps> = (props) => {
     }
   }, [view, marked])
   useLinked(view, state, live)
+  usePointing(view, state)
   const options = useLinkOptions(view, state, hasLive)
 
   const run = (command: Command) => {

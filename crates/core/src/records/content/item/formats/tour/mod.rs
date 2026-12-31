@@ -4,9 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::foundation::values::{
-    CommitId, DiffSide, GitHubRepository, Line, List, Text, Way, Whole,
-};
+use crate::foundation::values::{CommitId, DiffSide, GitHubRepository, List, Text, Way, Whole};
 
 /// The most that the texts of a tour hold together, in UTF-16 code units. It is saved whole at each change.
 const MOST_TEXT: usize = 200_000;
@@ -47,8 +45,9 @@ pub struct TourPull {
 #[serde(deny_unknown_fields)]
 #[ts(export)]
 pub struct TourStep {
+    /// Blank until somebody gave it one, such as for a step that a person made of some lines and writes later.
     #[ts(type = "string")]
-    pub title: Line<120>,
+    pub title: Text<120>,
     /// Markdown.
     #[ts(type = "string")]
     pub text: Text<10_000>,
@@ -216,6 +215,8 @@ mod tests {
         whole_file["code"]["commit"] = Value::Null;
         let mut only_words = step();
         only_words["code"] = Value::Null;
+        // Somebody still writes it.
+        only_words["title"] = json!("");
         let whole = json!({"text": "One press on Pay.", "pull": null, "steps": [step(), whole_file, only_words]});
 
         let tour: Tour = from_value(whole.clone()).expect("it is a tour");
@@ -226,7 +227,7 @@ mod tests {
     #[test]
     fn should_refuse_a_step_that_breaks_a_rule() {
         for (part, value) in [
-            ("/title", json!("")),
+            ("/title", json!("a".repeat(121))),
             ("/text", json!("a".repeat(10_001))),
             ("/code/file", json!("price.ts")),
             ("/code/file", json!("shop/../../etc/passwd")),

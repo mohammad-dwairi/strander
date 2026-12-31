@@ -85,8 +85,16 @@ export interface Lead {
   readonly pointed?: PointedLink
   /** Tells which one the pointer or the focus is on, and that it is on none any more. */
   readonly point: (link?: PointedLink) => void
-  /** Takes the one that was pressed, which stays until something else is. */
-  readonly hold: (link: PointedLink) => void
+  /** Takes the one that was pressed, which stays until something else is, or none any more. */
+  readonly hold: (link?: PointedLink) => void
+}
+
+/** What the person chose for some words. */
+export interface Aimed {
+  /** The address of the lines. */
+  readonly href: string
+  /** The other links of the text, where these say something else from now on. */
+  readonly pinned?: (href: string) => string
 }
 
 /** What the links to files in a text can do where it is shown. */
@@ -101,6 +109,8 @@ export interface FileLinks {
   readonly open: (file: string, lines?: LinesAt) => void
   /** Where the code stands beside the text, so that a press opens nothing. */
   readonly lead?: Lead
+  /** Lets the person choose the lines that some words are about, where the code stands beside a text that they write. */
+  readonly aim?: (words: string) => Promise<Aimed | undefined>
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */

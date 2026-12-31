@@ -8,7 +8,7 @@ paths:
 
 # The text of a document
 
-- **Reading and writing are one view.** An item has no mode for editing. A person chooses what a block is, never how it looks.
+- **Reading and writing are one view.** An item has no mode for editing, but for a tour of code: its keys lead through the steps while it is read. A person chooses what a block is, never how it looks.
 - **A text is Markdown**, so that a person, a tool and an AI session read the same. What nobody changed is written back sign for sign, and only a block that was
   changed is written anew. What the editor has no block for is kept as it was written. A new kind of block goes into the generator of `markdown.test.ts`, which
   proves this with texts at random.

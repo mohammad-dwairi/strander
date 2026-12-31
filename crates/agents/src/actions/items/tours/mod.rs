@@ -245,7 +245,7 @@ fn steps(given: &[GivenStep], counted: Counted) -> Result<Steps, Refusal> {
     let steps = given.iter().zip(1..).map(|(given, number)| {
         let step = || -> Result<TourStep, Refusal> {
             let step = TourStep {
-                title: line("title", &given.title)?,
+                title: line::<120>("title", &given.title)?.into(),
                 text: text("text", &given.text)?,
                 code: code(given, counted)?,
             };
@@ -278,7 +278,7 @@ fn changed(steps: Steps, changes: &[StepChange], counted: Counted) -> Result<Ste
         let new = || -> Result<TourStep, Refusal> {
             let mut new = step.clone();
             if let Some(title) = &change.title {
-                new.title = line("title", title)?;
+                new.title = line::<120>("title", title)?.into();
             }
             if let Some(given) = &change.text {
                 new.text = text("text", given)?;

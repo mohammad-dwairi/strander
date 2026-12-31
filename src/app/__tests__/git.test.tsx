@@ -547,7 +547,7 @@ describe('Git in a codebase', () => {
     await user.click(panel('Code').getByText('src'))
     await user.click(await panel('Code').findByText('main.rs'))
     await waitFor(() => expect(document.querySelector('.cm-change')).toBeTruthy())
-    const always = ['Cut', 'Copy', 'Paste', 'Find in file', 'Copy link to this line']
+    const always = ['Cut', 'Copy', 'Paste', 'Find in file', 'Copy link to this line', 'New tour with these lines']
 
     expect(await menuOf('main.rs', 1)).toEqual([...always, 'Show blame'])
     await user.keyboard('{Escape}')

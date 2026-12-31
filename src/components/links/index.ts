@@ -1,4 +1,5 @@
 export {
+  type Aimed,
   fileAddress,
   type FileLinks,
   FileLinksContext,
