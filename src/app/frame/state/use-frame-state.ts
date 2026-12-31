@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useFocusSide } from '@app/panels'
 import { useKeptScroll, useOpenRows, usePlaces } from '@app/places'
 import { useIsTabbing, useNow } from '@app/watching'
-import { nothingCaptured } from '@features/home'
 import type { FrameProps } from '../frame-props'
 import { useAsks } from './use-asks'
 import { useCodeAsks } from './use-code-asks'
@@ -34,8 +33,6 @@ export const useFrameState = (props: FrameProps) => {
   const asks = useAsks()
   const codeAsks = useCodeAsks()
   const pageFiles = usePageFiles()
-  /** What is typed on Home and not kept yet. */
-  const [captured, setCaptured] = useState(nothingCaptured)
   /** Whether the parts of the page of the workspace are moved now. */
   const [isArranging, setArranging] = useState(false)
   const records = useOpenRecords(workspace, workspaces, places)
@@ -54,8 +51,6 @@ export const useFrameState = (props: FrameProps) => {
     asks,
     codeAsks,
     pageFiles,
-    captured,
-    setCaptured,
     isArranging,
     setArranging,
     records,
