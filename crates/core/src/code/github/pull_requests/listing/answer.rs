@@ -15,9 +15,7 @@ use crate::code::github::pull_requests::answer::{
 pub(super) struct List {
     viewer: Actor,
     repository: Option<OpenOnes>,
-    #[serde(default)]
     waiting: Option<Nodes<Row>>,
-    #[serde(default)]
     own: Option<Nodes<Row>>,
 }
 
@@ -41,9 +39,7 @@ pub(super) struct Row {
     head_repository_owner: Option<Actor>,
     head_ref_name: String,
     base_ref_name: String,
-    #[serde(default)]
     labels: Option<Nodes<LabelOnGitHub>>,
-    #[serde(default)]
     latest_opinionated_reviews: Option<Nodes<Opinion>>,
     mergeable: Mergeable,
     review_decision: Option<ReviewDecision>,

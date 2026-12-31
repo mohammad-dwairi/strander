@@ -25,7 +25,7 @@ pub(super) async fn describe(codebase: &Codebase) -> Value {
         return says;
     };
     // Without Git the folder is still worth knowing.
-    if let Ok(state) = repository.state().await {
+    if let Ok(state) = repository.changes().await {
         says["branch"] = json!(state.branch);
         let files = state.changes.iter().take(MOST_FILES);
         says["changed_files"] = files

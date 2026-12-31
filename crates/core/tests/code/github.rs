@@ -1002,7 +1002,7 @@ async fn should_say_what_stands_before_a_pull_request_and_then_what_it_would_say
     assert_eq!(asked(0), "repos/acme/shop");
     assert_eq!(
         asked(1),
-        "repos/acme/shop/pulls?state=open&per_page=1&head=acme:faster/a%23b"
+        "repos/acme/shop/pulls?state=open&per_page=1&head=acme%3Afaster/a%23b"
     );
     assert_eq!(asked(2), "repos/acme/shop/git/ref/heads/faster/a%23b");
     assert_eq!(
@@ -1067,7 +1067,7 @@ async fn should_look_for_the_branch_of_a_fork_there() {
 
     let compared = fake.read("args3");
     assert!(
-        compared.contains("repos/acme/shop/compare/main...mo:shop-fork:main?"),
+        compared.contains("repos/acme/shop/compare/main...mo%3Ashop-fork%3Amain?"),
         "{compared}"
     );
     let new = to_create("faster/a#b");

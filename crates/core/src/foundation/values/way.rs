@@ -6,7 +6,7 @@ const LONGEST: usize = 4_096;
 
 /// The way from the folder of a codebase to a file or a folder in it, such as `src/main.rs`: names with a slash between
 /// each two. It is empty for the folder of the codebase itself, never goes up, and never into Git's own folder.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct Way(String);
 
 impl Way {

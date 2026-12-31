@@ -1,5 +1,7 @@
 //! Git as a program: which one it is, what it is given, and how long it may take.
 
+use std::ffi::{OsStr, OsString};
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -36,6 +38,13 @@ const PLACES: [&str; 5] = [
     "/Applications/Xcode.app/Contents/Developer/usr/bin/git",
 ];
 
+/// The settings that name a program which changes a file on its way into the repository, and the one that says it must run.
+const OF_A_FILTER: [&[u8]; 4] = [b".clean", b".smudge", b".process", b".required"];
+
+/// What `--config-env` reads the value of a setting from.
+const NOTHING: (&str, &str) = ("STRANDER_NOTHING", "");
+const NO: (&str, &str) = ("STRANDER_NO", "false");
+
 /// Variables of another Git that started Strander, such as from a hook, which would lead this one to another repository.
 const OF_ANOTHER: [&str; 9] = [
     "GIT_DIR",
@@ -65,8 +74,8 @@ impl Done {
 pub(super) struct Git {
     folder: std::path::PathBuf,
     program: &'static str,
-    /// Settings that are for this run alone.
-    settings: Vec<String>,
+    /// The filters of the repository that are off.
+    without: Vec<OsString>,
     is_reading: bool,
     time: Duration,
     limit: usize,
@@ -79,7 +88,7 @@ impl Git {
         Ok(Self {
             folder: folder.to_owned(),
             program: program().ok_or(GitError::Missing)?,
-            settings: Vec::new(),
+            without: Vec::new(),
             is_reading: false,
             time: AT_HOME,
             limit: LONGEST_ANSWER,
@@ -93,7 +102,6 @@ impl Git {
         let mut git = Self {
             is_reading: true,
             time: READING,
-            settings: vec!["core.fsmonitor=false".into()],
             ..Self::acting(folder)?
         };
         // A filter is a program that changes a file on its way into the repository. The person's own ones stay.
@@ -103,19 +111,19 @@ impl Git {
             "--show-scope",
             "--includes",
             "--name-only",
-            "--get-regexp",
-            r"^filter\..*\.(clean|smudge|process|required)$",
+            "--list",
         ];
-        let output = git.run(&list).await?.output;
-        let mut parts = output.split(|byte| *byte == 0).map(String::from_utf8_lossy);
+        let done = git.run(&list).await?.well()?;
+        if done.is_cut {
+            return Err(GitError::System("the settings of Git are too long".into()));
+        }
+        let mut parts = done.output.split(|byte| *byte == 0);
         while let (Some(scope), Some(name)) = (parts.next(), parts.next()) {
-            if !matches!(&*scope, "system" | "global") {
-                let value = if name.ends_with(".required") {
-                    "false"
-                } else {
-                    ""
-                };
-                git.settings.push(format!("{name}={value}"));
+            if !matches!(scope, b"system" | b"global")
+                && name.starts_with(b"filter.")
+                && OF_A_FILTER.iter().any(|end| name.ends_with(end))
+            {
+                git.without.push(OsStr::from_bytes(name).to_owned());
             }
         }
         Ok(git)
@@ -169,6 +177,7 @@ impl Git {
             // A part of the repository that is still at the remote stays there: to get it starts what the settings name.
             command.env("GIT_NO_LAZY_FETCH", "1");
             command.env("GIT_ALLOW_PROTOCOL", "none");
+            command.envs([NOTHING, NO]);
         }
         // Nobody can answer a question here. Keys and passwords come from the agent and the keychain of the person.
         command.env("GIT_TERMINAL_PROMPT", "0");
@@ -183,8 +192,18 @@ impl Git {
         command.env("PATH", programs::PATH).env("LC_CTYPE", "UTF-8");
         // A name is a name, also with a `*` in it.
         command.args(["--no-pager", "--literal-pathspecs"]);
-        for setting in &self.settings {
-            command.args(["-c", setting]);
+        if self.is_reading {
+            command.args(["-c", "core.fsmonitor=false"]);
+        }
+        for name in &self.without {
+            let is_required = name.as_bytes().ends_with(b".required");
+            let (value, _) = if is_required { NO } else { NOTHING };
+            // The name can be any bytes. Git takes what is before the last `=` for it, where `-c` would end it at the first.
+            let mut setting = OsString::from("--config-env=");
+            setting.push(name);
+            setting.push("=");
+            setting.push(value);
+            command.arg(setting);
         }
         command.args(args);
         command
