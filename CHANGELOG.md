@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/mohammad-dwairi/strander/compare/v0.8.0...v0.8.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* draw no colored border on the tickets of agents ([#212](https://github.com/mohammad-dwairi/strander/issues/212)) ([8b065fa](https://github.com/mohammad-dwairi/strander/commit/8b065fa20ece420271080bbb3122f0f62fa4e1c6))
+* open side panels without a flicker ([#213](https://github.com/mohammad-dwairi/strander/issues/213)) ([daf5adb](https://github.com/mohammad-dwairi/strander/commit/daf5adb483c2273b16e3f36ccfbbcc090f77c9a0))
+
 ## [0.8.0](https://github.com/mohammad-dwairi/strander/compare/v0.7.0...v0.8.0) (2026-12-31)
 
 
