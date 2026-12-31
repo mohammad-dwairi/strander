@@ -27,6 +27,8 @@ export interface CopyFormProps {
   readonly isPending: boolean
   /** Whether the document is still being read. */
   readonly isWaiting: boolean
+  /** Whether it is too much to read, so that nobody can say what a copy would tell others. */
+  readonly isRefused: boolean
   readonly onSave: () => void
   readonly onClose: () => void
   /** The colors of the window, which the copy beside it does not have. */
@@ -49,6 +51,7 @@ export const CopyForm: FC<CopyFormProps> = ({
   error,
   isPending,
   isWaiting,
+  isRefused,
   onSave,
   onClose,
   look
@@ -112,10 +115,15 @@ export const CopyForm: FC<CopyFormProps> = ({
         </div>
       </div>
       <footer className={styles.footer}>
+        {isRefused && (
+          <Banner title="No copy can be made of this document">
+            Its text takes too long to read. Make it shorter, then try again.
+          </Banner>
+        )}
         {error && <Banner title="The copy was not saved">{errorWords(error)}</Banner>}
         <Buttons>
           <Button onPress={onClose}>Cancel</Button>
-          <Button isAnswer kind="primary" type="submit" isPending={isPending} isDisabled={isWaiting}>
+          <Button isAnswer kind="primary" type="submit" isPending={isPending} isDisabled={isWaiting || isRefused}>
             {actionWords(format, isPending, error !== null)}
           </Button>
         </Buttons>
