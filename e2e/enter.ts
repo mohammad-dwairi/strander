@@ -19,6 +19,5 @@ export const enter = async (workspace: string) => {
   await card.waitForDisplayed()
   await card.scrollIntoView({ block: 'center' })
   await card.click()
-  await $('[role=dialog]').$("//button[contains(., 'In this window')]").click()
   await $(`//main//h1[contains(., '${workspace}')]`).waitForDisplayed()
 }

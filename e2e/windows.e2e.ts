@@ -146,11 +146,12 @@ describe('a second window of the built app', () => {
     await expect($("input[aria-label='Write something down']")).toBeDisplayed()
   })
 
-  it('should be asked for on Home, and have the page of the workspace', async () => {
-    await card().click()
-    await $('[role=dialog]').waitForDisplayed()
-    await picture('open-workspace')
-    await $('[role=dialog]').$("//button[contains(., 'In a new window')]").click()
+  it('should be opened from the menu on Home, and have the page of the workspace', async () => {
+    await goHome()
+    await card().scrollIntoView({ block: 'center' })
+    await picture('home-workspaces')
+    await card().click({ button: 'right' })
+    await $("//*[@role='menuitem'][contains(., 'Open in new window')]").click()
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
     const [label] = (await browser.getWindowHandles()).filter((one) => one !== 'main')
     await browser.switchToWindow(label)

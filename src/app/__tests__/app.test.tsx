@@ -316,16 +316,11 @@ const pickSetting = async (name: string) => {
 
 const workspacesAtHome = async () => within(await main().findByRole('region', { name: 'Workspaces' }))
 
-/** Presses a workspace on Home, which asks in which window it opens. */
-const press = async (name: string) => {
-  const card = await (await workspacesAtHome()).findByRole('button', { name: new RegExp(`^${name}`) })
-  await user.click(card)
-  return within(await screen.findByRole('dialog', { name: `Open ${name}` }))
-}
+const cardOf = async (name: string) => (await workspacesAtHome()).findByRole('button', { name: new RegExp(`^${name}`) })
 
 /** Goes to a workspace from Home, in the same window. */
 const enter = async (name: string) => {
-  await user.click((await press(name)).getByRole('button', { name: /^In this window/ }))
+  await user.click(await cardOf(name))
   await waitFor(() => expect(title()).toBe(name))
 }
 
@@ -507,19 +502,14 @@ describe('the workspaces', () => {
   const bar = () => within(screen.getAllByRole('banner')[0])
   const start = { projectId: null, tabId: null, codebaseId: null }
 
-  it('should be on Home, and each ask in which window it opens', async () => {
+  it('should be on Home, and each open in the same window without a question', async () => {
     await show()
     expect(bar().getByText('Home').closest('[aria-current]')).toBeTruthy()
-    const dialog = await press('Acme')
-    await expectAccessible()
-    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await atHome()
-
-    await press('Acme')
-    await user.keyboard('{Enter}')
+    await user.click(await cardOf('Acme'))
 
     await waitFor(() => expect(title()).toBe('Acme'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opened).toEqual([])
     // Its name is a title there, and not a control.
     expect(bar().getByText('Acme').closest('button')).toBeNull()
     // What is only the person's own is at Home alone.
@@ -531,20 +521,25 @@ describe('the workspaces', () => {
     expect(screen.queryByText('Checkout speed')).toBeNull()
   })
 
-  it('should open in a new window with ⌘↩, and leave Home as it is', async () => {
+  it('should open in a new window with ⌘, by the pointer and by ↩, and leave Home as it is', async () => {
     await show()
-    await press('Acme')
-    await user.keyboard('{Meta>}{Enter}{/Meta}')
+    const card = await cardOf('Acme')
+    await user.keyboard('{Meta>}')
+    await user.click(card)
+    await user.keyboard('{/Meta}')
 
-    await waitFor(() => expect(opened).toEqual([{ ...start, workspaceId: acme.id }]))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const inNew = { ...start, workspaceId: acme.id }
+    await waitFor(() => expect(opened).toEqual([inNew]))
+    card.focus()
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+    await waitFor(() => expect(opened).toEqual([inNew, inNew]))
     await atHome()
   })
 
-  it('should not ask about one that has a window already, but go there', async () => {
+  it('should go to the window of one that has its own already', async () => {
     windowsOf = [acme.id]
     await show()
-    await user.click(await (await workspacesAtHome()).findByRole('button', { name: /^Acme/ }))
+    await user.click(await cardOf('Acme'))
 
     await waitFor(() => expect(sought).toEqual([{ workspaceId: acme.id, itemId: null }]))
     expect(screen.queryByRole('dialog')).toBeNull()

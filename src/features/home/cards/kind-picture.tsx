@@ -2,6 +2,7 @@ import type { FC } from 'react'
 
 import type { PinnedKind } from '@ipc/types/pinned-kind'
 import styles from './cards.module.css'
+import { TourPicture } from './tour-picture'
 
 interface KindPictureProps {
   readonly kind: PinnedKind
@@ -39,6 +40,13 @@ export const KindPicture: FC<KindPictureProps> = ({ kind }) => {
             </g>
           ))}
         </svg>
+      </span>
+    )
+  }
+  if (kind === 'tour') {
+    return (
+      <span aria-hidden className={styles.picture}>
+        <TourPicture />
       </span>
     )
   }

@@ -73,13 +73,34 @@
   min-height: 46px;
 }
 
+/* A place that is entered: a button that is seen as one before the pointer is on it. */
+.row[data-way] {
+  width: calc(100% - 20px);
+  margin: 0 10px;
+  padding: 0 8px 0 7px;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+}
+
+.row[data-way][data-hovered] {
+  border-color: var(--line-field);
+}
+
+.row[data-way] > :last-child {
+  color: var(--text-muted);
+}
+
+.row[data-way][data-hovered] > :last-child {
+  color: var(--text-strong);
+}
+
 .row > svg,
 .row > :first-child:not(.words) {
   flex: none;
 }
 
 .row[data-hovered] {
-  background: var(--bg-row-hover);
+  background: var(--bg-button-hover);
 }
 
 .row[data-focus-visible] {
@@ -393,7 +414,7 @@
 }
 
 .create[data-hovered] {
-  background: var(--bg-row-hover);
+  background: var(--bg-button-hover);
   color: var(--text-strong);
 }
 

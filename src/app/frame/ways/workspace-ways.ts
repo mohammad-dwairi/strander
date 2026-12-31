@@ -13,7 +13,6 @@ export const workspaceWaysOf = (state: FrameState, { leave }: Leaving) => {
   const { opening, saveAll } = tasks
   /** Goes to the window that is for a workspace alone, and opens one when there is none. */
   const enterNewWindow = (workspaceId: string) => {
-    asks.setEnteredId(undefined)
     saveAll()
     opening.mutate({
       sought: { workspaceId, itemId: null },
@@ -22,7 +21,6 @@ export const workspaceWaysOf = (state: FrameState, { leave }: Leaving) => {
   }
   /** Goes to the page of a workspace. What was open in it stays so. */
   const enterHere = (workspaceId: string) => {
-    asks.setEnteredId(undefined)
     leave()
     onWorkspace(workspaceId, {})
   }
@@ -55,9 +53,7 @@ export const workspaceWaysOf = (state: FrameState, { leave }: Leaving) => {
     goToHome,
     enterHere,
     enterNewWindow,
-    /** Asks in which window a workspace opens, once the person pressed it. */
-    enter: (id: string) => unlessOpen(id, asks.setEnteredId),
-    /** Goes to a workspace without a question, for who knows the keys. */
+    /** Goes to a workspace in this window, unless it has one of its own or the person wants a new one. */
     goToWorkspace: (id: string, isInNew = false) => {
       asks.setSearchFor(undefined)
       if (id === personalId) {

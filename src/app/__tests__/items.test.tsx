@@ -875,7 +875,6 @@ describe('what a workspace has of its own', () => {
     await write('Text', 'July: ')
     await goHome()
     await user.click(await main().findByRole('button', { name: /^Studio/ }))
-    await user.click(await screen.findByRole('button', { name: /^In this window/ }))
 
     await main().findByRole('heading', { level: 1, name: 'Studio' })
     expect(await screen.findByText('Not saved: Holidays')).toBeTruthy()

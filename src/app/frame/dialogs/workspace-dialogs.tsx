@@ -3,25 +3,14 @@ import type { FC } from 'react'
 import { AccessDialog } from '@features/agents'
 import { NewReminder } from '@features/home'
 import { KeymapDialog } from '@features/keymap'
-import { NewWorkspace, OpenWorkspace, WorkspaceSettings } from '@features/workspaces'
+import { NewWorkspace, WorkspaceSettings } from '@features/workspaces'
 import { useFrameModel } from '../model'
 
 /** The dialogs of what is not in a project: the workspaces, the reminders and the settings of this Mac. */
 export const WorkspaceDialogs: FC = () => {
   const { state, ways } = useFrameModel()
   const { workspace, workspaces, records, now, asks } = state
-  const { dialog, close, enteredId, setEnteredId, settingsOf } = asks
-  const entered = workspaces.find(({ id }) => id === enteredId)
-  if (entered) {
-    return (
-      <OpenWorkspace
-        workspace={entered}
-        onHere={() => ways.enterHere(entered.id)}
-        onNewWindow={() => ways.enterNewWindow(entered.id)}
-        onClose={() => setEnteredId(undefined)}
-      />
-    )
-  }
+  const { dialog, close, settingsOf } = asks
   switch (dialog) {
     case 'workspace-settings':
       return (
