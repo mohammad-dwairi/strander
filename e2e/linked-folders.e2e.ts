@@ -129,9 +129,10 @@ describe('linked folders in the built app', () => {
       { workspaceId, projectId }
     )
     expect(await call('read_git_state', folder)).toBe('codebase.not-found')
-    expect(await call('move_linked_entry', { from: folder, path: 'Old', to: folder, into: '../..' })).not.toBe(
-      undefined
-    )
+    const old = { project: { workspaceId, projectId }, from: folder.id, path: 'Old', to: folder.id }
+    // The first shows that the call is understood, so that the second is refused for the way alone.
+    expect(await call('move_linked_entry', { ...old, into: 'Old' })).toBe('code.in-itself')
+    expect(await call('move_linked_entry', { ...old, into: '../..' })).toBe('arguments.invalid')
     expect(existsSync(`${FOLDER}/Old`)).toBe(true)
   })
 })

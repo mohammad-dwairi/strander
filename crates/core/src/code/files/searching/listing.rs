@@ -65,7 +65,7 @@ pub(super) fn all_files(root: &Path) -> (Vec<Way>, bool) {
     }
     let is_cut = files.len() > MOST_FILES;
     files.truncate(MOST_FILES);
-    files.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+    files.sort();
     (files, is_cut)
 }
 
