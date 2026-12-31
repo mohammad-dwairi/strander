@@ -12,7 +12,7 @@ import {
   type Point,
   toGrid
 } from '../../geometry'
-import { hasRoomFor, join, move, openSpot, type Parts } from '../../state'
+import { hasRoomFor, join, move, openSpot, type Parts, placed } from '../../state'
 import { ChangeError } from '../change-error'
 
 /** Where the lines run, as boxes, one from each point of a line to its next. */
@@ -89,11 +89,10 @@ export const putInto = (canvas: Canvas, some: Parts, groupId: string): Canvas =>
     (nodes, { id }) =>
       nodes.map((node) =>
         node.id === id
-          ? {
-              ...node,
+          ? placed(node, {
               width: Math.max(node.width, to.x + to.width + 2 * GRID - node.x),
               height: Math.max(node.height, to.y + to.height + 2 * GRID - node.y)
-            }
+            })
           : node
       ),
     canvas.nodes

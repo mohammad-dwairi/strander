@@ -835,6 +835,8 @@
 		note: [18, 14],
 		state: [22, 12]
 	};
+	/** The most that it takes of either. */
+	var LARGEST = 2e4;
 	/** Even sizes, so that the middle of each side is on a whole number. */
 	var even = (value) => Math.ceil(value / 2) * 2;
 	var size = (width, height) => ({
@@ -926,7 +928,9 @@
 		methods: []
 	});
 	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)));
-	var placed = (node, box) => {
+	var extent = (value) => Math.round(Math.min(LARGEST, Math.max(20, value)));
+	/** A node with another place or size, as near to these as the core takes them. */
+	var placed = (node, box = {}) => {
 		const whole = {
 			...node,
 			...box
@@ -935,8 +939,8 @@
 			...whole,
 			x: place(whole.x),
 			y: place(whole.y),
-			width: Math.round(whole.width),
-			height: Math.round(whole.height)
+			width: extent(whole.width),
+			height: extent(whole.height)
 		};
 	};
 	// src/records/canvas/state/change-nodes.ts
@@ -3647,15 +3651,15 @@
 		const spots = pack(sorted.map(({ box }) => box));
 		const places = /* @__PURE__ */ new Map();
 		const lines = /* @__PURE__ */ new Map();
-		sorted.forEach(({ placed, edges, box }, index) => {
+		sorted.forEach(({ placed: own, edges, box }, index) => {
 			const by = {
 				x: spots[index].x - box.x,
 				y: spots[index].y - box.y
 			};
-			for (const [id, own] of placed) places.set(id, {
-				...own,
-				x: own.x + by.x,
-				y: own.y + by.y
+			for (const [id, at] of own) places.set(id, {
+				...at,
+				x: at.x + by.x,
+				y: at.y + by.y
 			});
 			for (const edge of edges) lines.set(edge.id, {
 				...edge,
@@ -3666,16 +3670,7 @@
 			});
 		});
 		return {
-			nodes: nodes.map((node) => {
-				const { x, y, width, height } = places.get(node.id);
-				return {
-					...node,
-					x: Math.round(x),
-					y: Math.round(y),
-					width: Math.round(width),
-					height: Math.round(height)
-				};
-			}),
+			nodes: nodes.map((node) => placed(node, places.get(node.id))),
 			edges: edges.map((edge) => lines.get(edge.id))
 		};
 	};
@@ -3973,11 +3968,10 @@
 			...box,
 			...spot
 		};
-		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? {
-			...node,
+		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? placed(node, {
 			width: Math.max(node.width, to.x + to.width + 40 - node.x),
 			height: Math.max(node.height, to.y + to.height + 40 - node.y)
-		} : node), canvas.nodes);
+		}) : node), canvas.nodes);
 		return join({
 			...canvas,
 			nodes: [...nodes]
@@ -4026,10 +4020,7 @@
 		const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id);
 		return {
 			...next,
-			nodes: [{
-				...nodes.get(id),
-				...around(inside)
-			}, ...next.nodes]
+			nodes: [placed(nodes.get(id), around(inside)), ...next.nodes]
 		};
 	}, canvas);
 	/** Draws the new lines that are not there yet, from the sides that are nearest to each other. */

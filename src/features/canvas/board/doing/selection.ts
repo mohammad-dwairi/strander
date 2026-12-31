@@ -11,6 +11,7 @@ import {
   MOST_EDGES,
   move,
   pick,
+  placed,
   pointOn,
   remove,
   withContents
@@ -54,7 +55,8 @@ export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Gro
         return
       }
       const id = newId()
-      grow({ nodes: [{ type: 'group', id, ...box, colour: null, label: '' }], edges: [] })
+      const group = placed({ type: 'group', id, ...box, colour: null, label: '' })
+      grow({ nodes: [group], edges: [] })
       setEditing({ id })
     },
     connectBoth: () => {

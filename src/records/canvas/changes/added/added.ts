@@ -5,7 +5,7 @@ import type { NewLine } from '@ipc/types/new-line'
 import type { NewPart } from '@ipc/types/new-part'
 import { nearestSides } from '../../geometry'
 import { laidOut } from '../../layout'
-import { around, hasRoomFor, lineBetween, usualEnds } from '../../state'
+import { around, hasRoomFor, lineBetween, placed, usualEnds } from '../../state'
 import { ChangeError } from '../change-error'
 import { lineWords } from './line-words'
 import { type Plan, planOf } from './plan'
@@ -70,7 +70,7 @@ const withFrames = (canvas: Canvas, { frames, nodes, parents, depthOf }: Plan): 
     .toSorted(([a], [b]) => depthOf(b) - depthOf(a))
     .reduce((next, [id, own]) => {
       const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id)
-      return { ...next, nodes: [{ ...nodes.get(id)!, ...around(inside)! }, ...next.nodes] }
+      return { ...next, nodes: [placed(nodes.get(id)!, around(inside)), ...next.nodes] }
     }, canvas)
 
 /** Draws the new lines that are not there yet, from the sides that are nearest to each other. */

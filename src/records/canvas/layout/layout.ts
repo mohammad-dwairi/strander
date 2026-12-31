@@ -1,6 +1,6 @@
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import { boundsOf, type Box, GRID, type Point } from '../geometry'
-import { type Ids, move, type Parts, withContents } from '../state'
+import { type Ids, move, type Parts, placed, withContents } from '../state'
 import { arrangePart } from './arrange-part'
 import { type Direction, directionOf } from './direction'
 import { parentsOf, partsOf } from './parts'
@@ -43,10 +43,10 @@ const arrangeAll = (
   const spots = pack(sorted.map(({ box }) => box))
   const places = new Map<string, Box>()
   const lines = new Map<string, CanvasEdge>()
-  sorted.forEach(({ placed, edges, box }, index) => {
+  sorted.forEach(({ placed: own, edges, box }, index) => {
     const by = { x: spots[index].x - box.x, y: spots[index].y - box.y }
-    for (const [id, own] of placed) {
-      places.set(id, { ...own, x: own.x + by.x, y: own.y + by.y })
+    for (const [id, at] of own) {
+      places.set(id, { ...at, x: at.x + by.x, y: at.y + by.y })
     }
     for (const edge of edges) {
       lines.set(edge.id, {
@@ -59,16 +59,7 @@ const arrangeAll = (
     }
   })
   return {
-    nodes: nodes.map((node) => {
-      const { x, y, width, height } = places.get(node.id)!
-      return {
-        ...node,
-        x: Math.round(x),
-        y: Math.round(y),
-        width: Math.round(width),
-        height: Math.round(height)
-      }
-    }),
+    nodes: nodes.map((node) => placed(node, places.get(node.id))),
     edges: edges.map((edge) => lines.get(edge.id)!)
   }
 }

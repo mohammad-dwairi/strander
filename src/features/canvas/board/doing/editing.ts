@@ -1,10 +1,7 @@
-import { change, changeEdge, GRID, grown, isBare, type Point } from '@records/canvas'
+import { change, changeEdge, GRID, grown, isBare, LARGEST, type Point } from '@records/canvas'
 import { type ShapePart, written } from '../../card'
 import type { BoardState } from '../state'
 import type { Growing } from './growing'
-
-/** The most that a card grows by its text. */
-const HIGHEST = 20_000
 
 export type EditingOnBoard = ReturnType<typeof editingOf>
 
@@ -55,7 +52,7 @@ export const editingOf = (state: BoardState, { commit, focusPart }: Growing) => 
             return grown(written(node, part, text))
           case 'text':
           case 'page': {
-            const needed = Math.min(HIGHEST, Math.ceil(offsetHeight / GRID) * GRID)
+            const needed = Math.min(LARGEST, Math.ceil(offsetHeight / GRID) * GRID)
             return { ...node, text, height: offsetHeight > node.height ? needed : node.height }
           }
           default:
