@@ -1,6 +1,6 @@
 import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
 import type { LineEnd } from '@ipc/types/line-end'
-import { DiagramBuilder, directionFrom, type LineReader, type Most, readLines } from './diagram'
+import { DiagramBuilder, directionReader, type LineReader, type Most, readLines } from './diagram'
 
 const NAME = '(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)'
 
@@ -32,7 +32,7 @@ const generic = (text: string) => text.replace(/~([^~]*)~/g, '<$1>')
 
 const plain = (name: string) => name.replaceAll('`', '')
 
-export const readClasses = (_header: string, lines: readonly TextLine[], most: Most) => {
+export const readClasses = (lines: readonly TextLine[], most: Most) => {
   const diagram = new DiagramBuilder(most)
   /** What is open: the rows of a class, or a namespace. */
   let open: { readonly id: string; readonly line: number } | undefined
@@ -81,14 +81,6 @@ export const readClasses = (_header: string, lines: readonly TextLine[], most: M
   }
 
   const readIgnored: LineReader = ({ text }) => /^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text)
-
-  const readDirection: LineReader = ({ text }) => {
-    const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
-    if (way) {
-      diagram.direction = directionFrom(way) ?? diagram.direction
-    }
-    return way !== undefined
-  }
 
   const readSpace: LineReader = ({ number, text }) => {
     const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? []
@@ -178,7 +170,7 @@ export const readClasses = (_header: string, lines: readonly TextLine[], most: M
       readWithinClass,
       readEndOfSpace,
       readIgnored,
-      readDirection,
+      directionReader(diagram),
       readSpace,
       readNote,
       readDeclared,

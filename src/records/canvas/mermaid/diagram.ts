@@ -213,3 +213,14 @@ export const directionFrom = (word: string): Direction | undefined => {
   }
   return ['TB', 'BT', 'LR', 'RL'].find((one) => one === word) as Direction | undefined
 }
+
+/** Reads which way a diagram goes. What a part of it says of itself is known, and does nothing. */
+export const directionReader =
+  (diagram: DiagramBuilder, isOfAll = () => true): LineReader =>
+  ({ text }) => {
+    const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
+    if (way && isOfAll()) {
+      diagram.direction = directionFrom(way) ?? diagram.direction
+    }
+    return way !== undefined
+  }

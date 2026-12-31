@@ -1,6 +1,6 @@
 import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
 import type { LineEnd } from '@ipc/types/line-end'
-import { DiagramBuilder, directionFrom, type LineReader, type Most, readLines } from './diagram'
+import { DiagramBuilder, directionReader, type LineReader, type Most, readLines } from './diagram'
 
 const NAME = '("[^"]+"|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)'
 
@@ -21,7 +21,7 @@ const ends: Readonly<Record<string, LineEnd>> = {
   'o{': 'zeroOrMore'
 }
 
-export const readEntities = (_header: string, lines: readonly TextLine[], most: Most) => {
+export const readEntities = (lines: readonly TextLine[], most: Most) => {
   const diagram = new DiagramBuilder(most)
   let open: { readonly id: string; readonly line: number } | undefined
   const named = (name: string, line: number) => {
@@ -51,14 +51,6 @@ export const readEntities = (_header: string, lines: readonly TextLine[], most: 
   }
 
   const readIgnored: LineReader = ({ text }) => /^(style|classDef|class|acc\w+)\b/.test(text)
-
-  const readDirection: LineReader = ({ text }) => {
-    const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
-    if (way) {
-      diagram.direction = directionFrom(way) ?? diagram.direction
-    }
-    return way !== undefined
-  }
 
   const readRelation: LineReader = ({ number, text }) => {
     const related = relation.exec(text)
@@ -95,7 +87,11 @@ export const readEntities = (_header: string, lines: readonly TextLine[], most: 
     return true
   }
 
-  readLines(lines, [readWithinTable, readIgnored, readDirection, readRelation, readTable], 'no table and no relation.')
+  readLines(
+    lines,
+    [readWithinTable, readIgnored, directionReader(diagram), readRelation, readTable],
+    'no table and no relation.'
+  )
   if (open) {
     throw new DiagramError(open.line, `the table “${open.id}” has no “}”.`)
   }

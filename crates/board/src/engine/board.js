@@ -4200,6 +4200,12 @@
 			"RL"
 		].find((one) => one === word);
 	};
+	/** Reads which way a diagram goes. What a part of it says of itself is known, and does nothing. */
+	var directionReader = (diagram, isOfAll = () => true) => ({ text }) => {
+		const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
+		if (way && isOfAll()) diagram.direction = directionFrom(way) ?? diagram.direction;
+		return way !== void 0;
+	};
 	// src/records/canvas/mermaid/classes.ts
 	var NAME$2 = "(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)";
 	var relation$1 = new RegExp(`^${NAME$2}\\s*(?:"([^"]*)"\\s*)?(<\\||[*<]|o(?=[-.])|\\(\\))?(--|\\.\\.)(\\|>|[*>]|o(?=[\\s"])|\\(\\))?\\s*(?:"([^"]*)"\\s*)?${NAME$2}\\s*(?::\\s*(.*))?$`, "u");
@@ -4217,7 +4223,7 @@
 	/** `List~String~` is `List<String>`. */
 	var generic = (text) => text.replace(/~([^~]*)~/g, "<$1>");
 	var plain = (name) => name.replaceAll("`", "");
-	var readClasses = (_header, lines, most) => {
+	var readClasses = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		/** What is open: the rows of a class, or a namespace. */
 		let open;
@@ -4251,11 +4257,6 @@
 			return isEnd;
 		};
 		const readIgnored = ({ text }) => /^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text);
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readSpace = ({ number, text }) => {
 			const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? [];
 			if (!within) return false;
@@ -4323,7 +4324,7 @@
 			readWithinClass,
 			readEndOfSpace,
 			readIgnored,
-			readDirection,
+			directionReader(diagram),
 			readSpace,
 			readNote,
 			readDeclared,
@@ -4347,7 +4348,7 @@
 		"}o": "zeroOrMore",
 		"o{": "zeroOrMore"
 	};
-	var readEntities = (_header, lines, most) => {
+	var readEntities = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		let open;
 		const named = (name, line) => {
@@ -4368,11 +4369,6 @@
 			return true;
 		};
 		const readIgnored = ({ text }) => /^(style|classDef|class|acc\w+)\b/.test(text);
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readRelation = ({ number, text }) => {
 			const related = relation.exec(text);
 			if (!related) return false;
@@ -4401,7 +4397,7 @@
 		readLines(lines, [
 			readWithinTable,
 			readIgnored,
-			readDirection,
+			directionReader(diagram),
 			readRelation,
 			readTable
 		], "no table and no relation.");
@@ -4637,7 +4633,7 @@
 	var ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/;
 	/** Splits a line at each `;` that is not in quotes. */
 	var statementsOf = (text) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? [];
-	var readFlowchart = (header, lines, most) => {
+	var readFlowchart = (lines, most, header) => {
 		const diagram = new DiagramBuilder(most);
 		diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
 		const open = [];
@@ -4670,12 +4666,13 @@
 	// src/records/canvas/mermaid/states.ts
 	var NAME = "([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var change = new RegExp(`^(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*-->\\s*(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*(?::\\s*(.*))?$`, "u");
+	var state = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, "u");
 	var kinds$1 = {
 		choice: "decision",
 		fork: "fork",
 		join: "fork"
 	};
-	var readStates = (_header, lines, most) => {
+	var readStates = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		const open = [];
 		let note;
@@ -4726,11 +4723,6 @@
 			if (!open.pop()) throw new DiagramError(number, "“}” closes no state.");
 			return true;
 		};
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way && open.length === 0) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readNote = ({ number, text }) => {
 			const [, about, words] = /^note\s+(?:left|right)\s+of\s+(\S+)\s*(?::\s*(.*))?$/.exec(text) ?? [];
 			if (!about) return false;
@@ -4771,7 +4763,7 @@
 			return true;
 		};
 		const readState = ({ number, text }) => {
-			const [, id, description] = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, "u").exec(text) ?? [];
+			const [, id, description] = state.exec(text) ?? [];
 			if (!id) return false;
 			named(id, number);
 			if (description) diagram.part(id, { name: wordsOf(description) });
@@ -4781,7 +4773,7 @@
 			readWithinNote,
 			readIgnored,
 			readClosing,
-			readDirection,
+			directionReader(diagram, () => open.length === 0),
 			readNote,
 			readChange,
 			readDeclared,
@@ -4805,10 +4797,10 @@
 		if (!read) throw new DiagramError(header?.number ?? 1, "a diagram begins with “flowchart”, “classDiagram”, “erDiagram”, “stateDiagram-v2” or “sequenceDiagram”.");
 		const [head, ...rest] = header.text.split(";");
 		const same = rest.join(";").trim();
-		return read(head.trim(), same ? [{
+		return read(same ? [{
 			number: header.number,
 			text: same
-		}, ...lines] : lines, most);
+		}, ...lines] : lines, most, head.trim());
 	};
 	// src/records/canvas/mermaid/sequence-card.ts
 	/** The room that a card has around its text. */
