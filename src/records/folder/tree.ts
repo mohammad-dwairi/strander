@@ -1,3 +1,4 @@
+import { grouped } from '@components/grouped'
 import type { Folder } from '@ipc/types/folder'
 import type { ItemKind } from '@ipc/types/item-kind'
 import type { ItemSummary } from '@ipc/types/item-summary'
@@ -16,19 +17,6 @@ export type Row =
       readonly folder?: undefined
       readonly item: ItemSummary
     }
-
-const grouped = <T>(all: readonly T[], keyOf: (one: T) => string | null) => {
-  const groups = new Map<string | null, T[]>()
-  for (const one of all) {
-    const group = groups.get(keyOf(one))
-    if (group) {
-      group.push(one)
-    } else {
-      groups.set(keyOf(one), [one])
-    }
-  }
-  return groups
-}
 
 /**
  * What is at the top level and in each folder, in the order that the person gave it. With a `kind`, only the items of that kind, and only the folders that lead to one.

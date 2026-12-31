@@ -1,8 +1,8 @@
+import { grouped } from '@components/grouped'
 import type { Board } from '@ipc/types/board'
 import type { Column } from '@ipc/types/column'
 import type { Sprint } from '@ipc/types/sprint'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
-import { grouped } from './grouped'
 
 /** Whether it is on the board and in the backlog itself: an epic goes over many, and a subtask is in its ticket. */
 export const isWork = ({ kind }: TicketSummary) => kind !== 'epic' && kind !== 'subtask'
