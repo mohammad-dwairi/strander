@@ -101,8 +101,10 @@ export const codeTitle = (path: string, open: readonly string[]) => {
 export const isWithin = (path: string, entry: string) => path === entry || path.startsWith(`${entry}/`)
 
 /** The same files and folders without those that are in another one of them. */
-export const outermost = (paths: readonly string[]) =>
-  paths.filter((path) => paths.every((other) => other === path || !isWithin(path, other)))
+export const outermost = (paths: readonly string[]) => {
+  const all = new Set(paths)
+  return paths.filter((path) => !foldersTo(path).some((folder) => all.has(folder)))
+}
 
 /** The way that a file or a folder has under another name. */
 export const renamedPath = (path: string, name: string) => path.slice(0, path.lastIndexOf('/') + 1) + name
