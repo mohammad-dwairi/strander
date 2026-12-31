@@ -5,7 +5,7 @@ import type { FoundGroup } from '@ipc/types/found-group'
 import type { FoundLines } from '@ipc/types/found-lines'
 import type { FoundRecord } from '@ipc/types/found-record'
 import type { Workspace } from '@ipc/types/workspace'
-import { type SearchPlace, useFoundCode, useFoundRecords } from '@records/search'
+import { isThere, type SearchPlace, useFoundCode, useFoundRecords } from '@records/search'
 import { useWorkspaceName, useWorkspaces } from '@records/workspace'
 import { fileResults, lineResults, recordResults, workspaceResults } from '../results'
 import type { Group } from './group'
@@ -27,10 +27,6 @@ export interface Sought {
 }
 
 const NONE: FoundGroup = { records: [], isCut: false }
-
-/** Whether what was asked for is there, and not only what was found before it. */
-const isThere = (asked: { readonly data: unknown; readonly error: unknown; readonly isPlaceholderData: boolean }) =>
-  asked.error !== null || (asked.data !== undefined && !asked.isPlaceholderData)
 
 /** The keys that lead to a workspace without the search. */
 const useKeysOfWorkspaces = () => {
@@ -71,7 +67,7 @@ export const useGroups = ({ place, projectNames, codebase, otherWorkspaces, kind
     isSettled: isThere(found)
   })
   const groups: Group[] = []
-  const workspaces = isAll ? workspaceResults(otherWorkspaces, sought || '', keysOf) : []
+  const workspaces = isAll ? workspaceResults(otherWorkspaces, sought, keysOf) : []
   if (workspaces.length > 0) {
     groups.push({ kind: 'workspaces', name: 'Workspaces', results: workspaces, isCut: false, isSettled: true })
   }

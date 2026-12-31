@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { useIsLight } from '@components/appearance'
 import { IconButton } from '@components/controls'
+import { useIsPageLight } from '@features/pages'
 
 interface PageThemeProps {
   /** Whether the page is in the other theme now. */
@@ -11,7 +11,7 @@ interface PageThemeProps {
 
 /** Shows one page of HTML in the other theme than the app has, and back. */
 export const PageTheme: FC<PageThemeProps> = ({ isTurned, onTurn }) => {
-  const isPageLight = useIsLight() !== isTurned
+  const isPageLight = useIsPageLight(isTurned)
   return (
     <IconButton
       icon={isPageLight ? 'moon' : 'sun'}
