@@ -19,14 +19,14 @@ const LONGEST_READ: usize = 44_000;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItem {
-    /// The id of a document, a canvas or a scratch.
+    /// The id of a document, a canvas, a page or a scratch.
     pub(in crate::actions) id: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ReadItems {
-    /// The ids of documents, canvases and scratches, 100 at most.
+    /// The ids of documents, canvases, pages and scratches, 100 at most.
     pub(in crate::actions) ids: Vec<String>,
 }
 

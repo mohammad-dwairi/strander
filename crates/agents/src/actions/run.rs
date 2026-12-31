@@ -14,7 +14,7 @@ use super::{
     changes, contents, context, folders, projects, pull_requests, search, tickets, trackers,
 };
 
-/// Does what an app asked for. The three that are about the person themselves are done by [`Agents`](crate::Agents).
+/// Does what an app asked for. What needs the connection of the app, such as a question to the person or taking a ticket, is done there.
 pub(crate) async fn run(
     records: &Records,
     around: &Around<'_>,
