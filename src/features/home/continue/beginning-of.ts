@@ -1,7 +1,6 @@
 import type { Nodes } from 'mdast'
 
 import { readSyntax } from '@components/markdown'
-import type { Content } from '@ipc/types/content'
 
 /** As much of a text as is read for its first words, and as many of them as a card can show. */
 const READ = 1500
@@ -29,21 +28,10 @@ const paragraphsOf = (node: Nodes): readonly string[] => {
   return isPassed ? [] : node.children.flatMap(paragraphsOf)
 }
 
-const textOf = (content: Content) => {
-  switch (content.kind) {
-    case 'document':
-    case 'scratch':
-      return content.text
-    case 'canvas':
-    case 'page':
-      return ''
-  }
-}
-
-/** The first words of what is written in an item, or nothing for one that says it in no words. */
-export const beginningOf = (content: Content) => {
+/** The first words of the text of a document, or nothing when it has none. */
+export const beginningOf = (text: string) => {
   try {
-    const words = paragraphsOf(readSyntax(textOf(content).slice(0, READ)))
+    const words = paragraphsOf(readSyntax(text.slice(0, READ)))
     return words.join(' ').replace(/\s+/g, ' ').trim().slice(0, MOST)
   } catch {
     // A text that is too much to draw has its picture alone.
