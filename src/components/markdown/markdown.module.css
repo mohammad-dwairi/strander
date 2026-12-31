@@ -289,14 +289,9 @@
 
 /* Words about lines of the code beside them. The line below them goes on to these. */
 .leading {
-  padding: 0 0 0.1em;
-  border: 0;
+  padding-bottom: 0.1em;
   border-bottom: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  background: none;
   color: var(--text-strong);
-  font: inherit;
-  line-height: 1.25;
-  text-align: inherit;
   cursor: pointer;
 }
 

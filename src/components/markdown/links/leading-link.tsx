@@ -19,8 +19,10 @@ export const LeadingLink: FC<LeadingLinkProps> = ({ file, lines, lead, children 
   const leaveLast = useEffectEvent(leave)
   useEffect(() => () => leaveLast(), [])
   return (
-    <button
-      type="button"
+    // A button of HTML never breaks over two lines, and these are words of a sentence.
+    <span
+      role="button"
+      tabIndex={0}
       data-lit={(pointed && isSame({ file, lines }, pointed)) || undefined}
       className={styles.leading}
       onPointerEnter={(event) => point(linkOf(event))}
@@ -28,8 +30,14 @@ export const LeadingLink: FC<LeadingLinkProps> = ({ file, lines, lead, children 
       onFocus={(event) => point(linkOf(event))}
       onBlur={leave}
       onClick={(event) => hold(linkOf(event))}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          hold(linkOf(event))
+        }
+      }}
     >
       {children}
-    </button>
+    </span>
   )
 }

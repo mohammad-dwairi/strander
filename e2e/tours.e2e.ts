@@ -44,6 +44,9 @@ const tour = () => $('[role="dialog"][aria-label="Tour of code"]')
 
 const button = (name: string) => tour().$(`button=${name}`)
 
+/** Words of the text that lead to lines. */
+const words = (said: string) => tour().$(`span=${said}`)
+
 const dot = (title: string) => tour().$(`nav button[aria-label^="${title}"]`)
 
 /** The lines of the code that are drawn with a class, as they are in sight. */
@@ -145,11 +148,11 @@ describe('a tour of code in the built app', () => {
   })
 
   it('should lead from words to their lines, and to those of another file', async () => {
-    await button('starts here').click()
+    await words('starts here').click()
     await untilLines('cm-litLine', 'if (known) {')
     await untilStrand()
     await picture('tour-words')
-    await button('who pays').click()
+    await words('who pays').click()
     await untilLines('cm-litLine', 'export const pay = () => price()')
     await untilStrand()
     await button('Back to price.ts').click()

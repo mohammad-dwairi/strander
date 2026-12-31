@@ -19,7 +19,9 @@ const measure = (around: HTMLElement, words: Element): Ends | undefined => {
     return undefined
   }
   const { left, top } = around.getBoundingClientRect()
-  const [said, text, code] = [words, column, pane].map((element) => element.getBoundingClientRect())
+  const [text, code] = [column, pane].map((element) => element.getBoundingClientRect())
+  // Words can go over several lines, and it starts at the end of the last.
+  const said = [...words.getClientRects()].at(-1) ?? words.getBoundingClientRect()
   const first = Math.max(lines[0].getBoundingClientRect().top, code.top)
   const last = Math.min(lines.at(-1)!.getBoundingClientRect().bottom, code.bottom)
   // In a narrow window the code is below the text.
