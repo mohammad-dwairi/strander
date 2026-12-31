@@ -16,6 +16,7 @@ use crate::commands::error::CommandError;
 pub struct NewPinnedNote {
     #[ts(type = "string")]
     workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     project_id: Option<Id>,
     #[ts(type = "string")]
@@ -30,6 +31,7 @@ pub struct NewPinnedNote {
 pub struct PinnedNoteChange {
     #[ts(type = "string")]
     workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     project_id: Option<Id>,
     #[ts(type = "string")]
@@ -45,6 +47,7 @@ pub struct PinnedNoteChange {
 pub struct PinnedNoteDeletion {
     #[ts(type = "string")]
     workspace_id: Id,
+    #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     project_id: Option<Id>,
     #[ts(type = "string")]

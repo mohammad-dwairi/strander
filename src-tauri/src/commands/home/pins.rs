@@ -17,6 +17,7 @@ pub struct PinChoice {
     #[ts(type = "string")]
     workspace_id: Id,
     /// The project that it is in, or nothing for the workspace itself.
+    #[serde(deserialize_with = "Option::deserialize")]
     #[ts(type = "string | null")]
     project_id: Option<Id>,
     #[ts(type = "string")]
