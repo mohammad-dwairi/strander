@@ -636,11 +636,16 @@ describe('the pull requests of a codebase', () => {
     await screen.findByText('1 of 2 files viewed')
     expect(screen.queryByText('Changed since you viewed it')).toBeNull()
 
-    // The space bar does it for the row with the focus.
+    // The list of the files only shows it: the box above the changes is the one way to mark a file.
     await user.click(screen.getByRole('row', { name: /pay.ts/ }))
     await user.keyboard(' ')
+    screen.getByText('1 of 2 files viewed')
+    within(screen.getByRole('row', { name: /pay.ts/ })).getByRole('img', { name: 'Not viewed' })
+    await user.click(screen.getByRole('checkbox', { name: 'Viewed' }))
     await screen.findByText('2 of 2 files viewed')
-    await user.click(screen.getByRole('checkbox', { name: 'Viewed src/pay.ts' }))
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+    expect(within(screen.getByRole('row', { name: /pay.ts/ })).getByRole('img', { name: 'Viewed' })).toBeDefined()
+    await user.click(screen.getByRole('checkbox', { name: 'Viewed' }))
     await screen.findByText('1 of 2 files viewed')
     await waitFor(() => {
       const marks = asked.filter(([command]) => command === 'mark_file_viewed').map(([, args]) => args as ViewedMark)
@@ -651,6 +656,19 @@ describe('the pull requests of a codebase', () => {
       ])
     })
     expect((await axe.run(container)).violations).toEqual([])
+  })
+
+  it('should keep how wide the person made the files, also for those of a commit', async () => {
+    await openOne()
+    await user.click(screen.getByRole('radio', { name: /^Files/ }))
+
+    ;(await screen.findByRole('separator', { name: 'Resize the files' })).focus()
+    await user.keyboard('{ArrowRight}')
+    await user.click(screen.getByRole('radio', { name: /^Commits/ }))
+    await user.click(await screen.findByRole('option', { name: /^Ask once.*Lena/ }))
+
+    const handle = await screen.findByRole('separator', { name: 'Resize the files' })
+    expect(handle.getAttribute('aria-valuenow')).toBe('296')
   })
 
   it('should take a mark away that GitHub refused, say why, and not send it again', async () => {

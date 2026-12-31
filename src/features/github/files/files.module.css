@@ -1,22 +1,19 @@
 .columns {
   display: flex;
-  container-type: inline-size;
   flex: 1;
   min-height: 0;
 }
 
 .files {
   display: flex;
-  flex: 0 1 280px;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--width-files);
+  /* The changes keep half of a narrow window. */
+  max-width: 50%;
   flex-direction: column;
   min-width: 0;
   border-right: 1px solid var(--line-soft);
-}
-
-@container (max-width: 760px) {
-  .files {
-    flex-basis: 180px;
-  }
 }
 
 .count,
@@ -47,12 +44,27 @@
   margin-left: auto;
 }
 
+.state {
+  display: flex;
+  color: var(--text-muted);
+}
+
+.state > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.state[data-viewed] {
+  color: var(--text-added);
+}
+
 /* The person is done with it. */
 .row[data-viewed] [data-change] {
   color: var(--text-muted);
 }
 
 .diff {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;

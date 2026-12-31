@@ -1,4 +1,4 @@
-import { useKeptSize } from './panel-widths'
+import { useKeptSize } from '@components/controls'
 
 /** The narrowest and the widest a panel at a side can be made. In a narrow window it is drawn narrower than it was made. */
 const NARROWEST = 220

@@ -16,6 +16,8 @@ export interface ResizeHandleProps {
   readonly least: number
   readonly most: number
   readonly onChange: (size: number) => void
+  /** Whether a line is between the two, and no gap. */
+  readonly isOnLine?: boolean
 }
 
 const STEP = 16
@@ -24,7 +26,17 @@ const STEP = 16
  * The edge of a panel, in the element beside it. The pointer drags it, the arrow keys move it, and a double click gives
  * the first size back.
  */
-export const ResizeHandle: FC<ResizeHandleProps> = ({ label, side, property, size, first, least, most, onChange }) => {
+export const ResizeHandle: FC<ResizeHandleProps> = ({
+  label,
+  side,
+  property,
+  size,
+  first,
+  least,
+  most,
+  onChange,
+  isOnLine
+}) => {
   const drag = useRef<{ at: number; from: number; to: number }>(undefined)
   const isBottom = side === 'bottom'
   const towards = side === 'left' ? 1 : -1
@@ -88,6 +100,7 @@ export const ResizeHandle: FC<ResizeHandleProps> = ({ label, side, property, siz
       aria-valuemax={most}
       tabIndex={0}
       data-side={side}
+      data-on-line={isOnLine}
       className={styles.handle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
