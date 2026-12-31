@@ -6,7 +6,7 @@ import { doTouch } from '../../geometry/box'
 import { align } from '../align'
 import { putNode, remove, toFront, withContents } from '../change-nodes'
 import { colour, colourOf } from '../colour'
-import { connect } from '../connect'
+import { nearestLine } from '../connect'
 import { freeSpot, openSpot } from '../free-spot'
 import { hasRoomFor, MOST_NODES } from '../limits'
 import { move } from '../move'
@@ -86,7 +86,7 @@ describe('a group', () => {
 
 describe('a change of the board', () => {
   const [a, b, c] = [card('a', 0, 0), card('b', 300, 0), card('c', 600, 200)]
-  const joined = connect(connect(canvas(a, b, c), 'ab', a, b), 'bc', b, c)
+  const joined = { ...canvas(a, b, c), edges: [nearestLine('ab', a, b), nearestLine('bc', b, c)] }
 
   it('should take the lines of a card away with it', () => {
     const { nodes, edges } = remove(joined, ids('a'))

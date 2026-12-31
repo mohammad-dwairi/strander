@@ -1036,6 +1036,11 @@
 			toEnd: are("class") ? "open" : "arrow"
 		};
 	};
+	/** A new line from a side of one node to a side of another, with the ends that are usual between these. */
+	var newLine = (id, [from, fromSide], [to, toSide]) => ({
+		...lineBetween(id, [from.id, fromSide], [to.id, toSide]),
+		...usualEnds(from, to)
+	});
 	// src/records/canvas/state/free-spot.ts
 	/** A free spot for a node near a point: another node that was added there before is never covered whole. */
 	var freeSpot = (nodes, { x, y }) => {
@@ -3990,10 +3995,9 @@
 	};
 	// src/records/canvas/changes/added/added.ts
 	var edgeOf = (line, { idOf, nodeAt }, newId) => {
-		const [from, to] = [idOf(line.from), idOf(line.to)];
+		const [from, to] = [nodeAt(idOf(line.from)), nodeAt(idOf(line.to))];
 		return {
-			...lineBetween(newId(), [from, "bottom"], [to, "top"]),
-			...usualEnds(nodeAt(from), nodeAt(to)),
+			...newLine(newId(), [from, "bottom"], [to, "top"]),
 			...lineWords(line)
 		};
 	};

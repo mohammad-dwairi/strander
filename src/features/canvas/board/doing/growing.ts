@@ -55,8 +55,8 @@ export const growingOf = ({ board, history, latest, setRefused, setChosen }: Boa
     undo: go(history.undo),
     redo: go(history.redo),
     /** Puts more on the board, unless that is more than a canvas holds, and says whether it did. */
-    grow: (some: Parts, next: (canvas: Canvas) => Canvas = (canvas) => canvas) => {
-      if (!commitToLatest((canvas) => next(join(canvas, some)), some)) {
+    grow: (some: Parts) => {
+      if (!commitToLatest((canvas) => join(canvas, some), some)) {
         return false
       }
       setChosen(new Set(some.nodes.map(({ id }) => id)))

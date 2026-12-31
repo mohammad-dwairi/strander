@@ -3,17 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { track } from '@components/pointer'
 import type { CanvasNode } from '@ipc/types/canvas-node'
-import {
-  changeEdges,
-  hasNode,
-  isGroup,
-  isWithin,
-  lineBetween,
-  nearestSide,
-  type Point,
-  remove,
-  usualEnds
-} from '@records/canvas'
+import { changeEdges, hasNode, isGroup, isWithin, nearestSide, newLine, type Point, remove } from '@records/canvas'
 import { partOf } from '../board-elements'
 import { type BoardModel, type BoardState, type LooseLine, still } from '../state'
 import { pointAt } from './point-at'
@@ -42,11 +32,7 @@ const changeLine = ({ doing }: BoardModel, { edge, over }: LooseLine) => {
 const addLine = ({ state, doing }: BoardModel, { from }: LooseLine, over: NonNullable<LooseLine['over']>) => {
   const { byId, setChosen } = state
   const id = newId()
-  const line = {
-    ...lineBetween(id, [from.id, from.side], [over.id, over.side]),
-    ...usualEnds(byId.get(from.id), byId.get(over.id))
-  }
-  if (doing.addLine(line)) {
+  if (doing.addLine(newLine(id, [byId.get(from.id)!, from.side], [byId.get(over.id)!, over.side]))) {
     setChosen(new Set([id]))
   }
 }
