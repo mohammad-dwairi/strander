@@ -47,9 +47,11 @@ export const Stage: FC<StageProps> = ({ title, tour, project, at, onGo, onStillR
   const notes = [undefined, ...steps.map(({ code }, at) => (code ? noteOf(code, stops[at]!) : undefined))]
   const readOn = () => stage.current!.querySelector<HTMLElement>('[data-column]')!.focus({ preventScroll: true })
   const isIn = useRef(onEnd !== undefined)
-  // The keys that scroll go to the text, whichever step it is of. In a tab, they stay where the person is at first.
+  // The keys go to the text, whichever step it is of. At first, a tab gets them only where they wait for it.
   useLayoutEffect(() => {
-    const isOnDots = stage.current!.querySelector('nav')!.contains(document.activeElement)
+    const { activeElement, body } = document
+    isIn.current ||= activeElement !== body && activeElement!.contains(stage.current)
+    const isOnDots = stage.current!.querySelector('nav')!.contains(activeElement)
     if (isIn.current && !isOnDots) {
       readOn()
     }

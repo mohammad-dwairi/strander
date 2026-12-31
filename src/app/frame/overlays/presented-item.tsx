@@ -33,7 +33,7 @@ export const PresentedItem: FC = () => {
             endPresenting()
             onScreen.pulls.openAt(...pull)
           }}
-          onEnd={endPresenting}
+          onEnd={ways.endPresenting}
         />
       ) : (
         <Presenting place={place} pageId={presented.pageId} writings={writings} onEnd={endPresenting} />

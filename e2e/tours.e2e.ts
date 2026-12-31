@@ -79,6 +79,10 @@ const untilStrand = () =>
     return aside !== null && aside < 2
   })
 
+/** The focus goes on to the tour once what was pressed let go of it. */
+const untilHeard = () =>
+  browser.waitUntil(() => browser.execute(() => document.activeElement?.matches('main [data-column]') ?? false))
+
 describe('a tour of code in the built app', () => {
   before(async () => {
     startEmpty()
@@ -192,11 +196,31 @@ describe('a tour of code in the built app', () => {
     await browser.keys('Escape')
     await tour().waitForExist({ reverse: true })
     await $('main').$('h2=And forgotten').waitForDisplayed()
+    await untilHeard()
+    await browser.keys('ArrowLeft')
+    await $('main').$('h2=It is kept').waitForDisplayed()
+    await browser.keys('ArrowRight')
+    await $('main').$('h2=And forgotten').waitForDisplayed()
     // One that has a tab is there to go back to, and does not cover the window again.
     await $(`.//*[@role="row"][contains(., "Overview")]`).click()
     await $('main').$('h2=And forgotten').waitForDisplayed({ reverse: true })
     await $(`.//*[@role="row"][contains(., "How a price is found")]`).click()
     await $('main').$('h2=And forgotten').waitForDisplayed()
     await expect(tour()).not.toExist()
+  })
+
+  it('should hear its keys once it is chosen in the contents or by its tab', async () => {
+    await untilHeard()
+    await browser.keys('ArrowLeft')
+    await $('main').$('h2=It is kept').waitForDisplayed()
+    // The one that is open already too.
+    await $(`.//*[@role="row"][contains(., "How a price is found")]`).click()
+    await untilHeard()
+    await browser.keys('ArrowRight')
+    await $('main').$('h2=And forgotten').waitForDisplayed()
+    await $('nav[aria-label="Tabs"]').$('button=How a price is found').click()
+    await untilHeard()
+    await browser.keys('ArrowRight')
+    await $('main').$('h2=Asked twice').waitForDisplayed()
   })
 })

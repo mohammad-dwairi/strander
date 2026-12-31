@@ -7,15 +7,22 @@ const ACTS = ['pointerdown', 'contextmenu', 'keydown'] as const
 export const useFocusSide = (sides: readonly RefObject<HTMLElement | null>[], at: 0 | 1) => {
   const used = useRef(at)
   const waiting = useRef<AbortController>(undefined)
-  const focusUsed = () => sides[used.current].current?.focus({ preventScroll: true })
+  /** A tour has keys of its own, which it hears in its text. */
+  const focusUsed = () => {
+    const side = sides[used.current].current
+    const reading = side?.querySelector<HTMLElement>('[data-keys=tour] [data-column]')
+    ;(reading ?? side)?.focus({ preventScroll: true })
+  }
   useLayoutEffect(() => {
     used.current = at
     if (!waiting.current || waiting.current.signal.aborted) {
       return
     }
     focusUsed()
-    // A menu that is gone gives the focus back only when nothing has it. So all is done, unless one is still there.
-    if (!document.querySelector('[role=menu]')) {
+    // A menu that is gone gives the focus back only when nothing has it. So all is done, unless one is still there, or what
+    // covered the page still kept the focus from it.
+    const isThere = sides[at].current?.contains(document.activeElement)
+    if (isThere && !document.querySelector('[role=menu]')) {
       waiting.current.abort()
     }
   })
