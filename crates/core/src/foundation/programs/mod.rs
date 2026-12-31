@@ -16,6 +16,9 @@ const LONGEST_FAILURE: usize = 1024 * 1024;
 /// How long what it wrote last may take to arrive after its end. A program that it left behind can hold its output open.
 const LAST_WORDS: Duration = Duration::from_millis(500);
 
+/// How long a program that took too long may take to end, such as Git, which removes its lock of the repository first.
+const LAST_STEPS: Duration = Duration::from_secs(2);
+
 /// Where a program looks for others on a Mac: an app that the Finder starts is told of the system's own alone.
 #[cfg(target_os = "macos")]
 pub(crate) const PATH: &str = "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/opt/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -70,7 +73,7 @@ pub(crate) async fn run(
     let output = Reading::start(child.stdout.take(), limit);
     let errors = Reading::start(child.stderr.take(), LONGEST_FAILURE);
     let Ok(status) = timeout(time, child.wait()).await else {
-        end(&mut child);
+        end(&mut child).await;
         return Err(Failed::TooSlow);
     };
     let status = status.map_err(|error| Failed::System(error.to_string()))?;
@@ -85,13 +88,14 @@ pub(crate) async fn run(
 }
 
 /// Ends a program, and the ones that it started.
-fn end(child: &mut Child) {
+async fn end(child: &mut Child) {
     #[cfg(unix)]
     if let Some(group) = child.id().and_then(|id| i32::try_from(id).ok()) {
         use nix::sys::signal::{Signal, killpg};
         use nix::unistd::Pid;
 
         let _ = killpg(Pid::from_raw(group), Signal::SIGTERM);
+        let _ = timeout(LAST_STEPS, child.wait()).await;
     }
     let _ = child.start_kill();
 }
@@ -159,6 +163,22 @@ pub(crate) fn words(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn should_let_a_program_tidy_up_that_took_too_long() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut command = Command::new("sh");
+        command.current_dir(folder.path()).args([
+            "-c",
+            "trap 'sleep 0.1; rm lock; exit' TERM; touch lock; sleep 60 & wait",
+        ]);
+
+        let ran = run(command, None, Duration::from_millis(500), 0).await;
+
+        assert!(matches!(ran, Err(Failed::TooSlow)));
+        assert!(!folder.path().join("lock").exists());
+    }
 
     #[test]
     fn should_leave_out_what_only_a_terminal_reads() {

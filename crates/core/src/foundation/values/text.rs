@@ -83,6 +83,24 @@ pub(crate) fn turns_direction(sign: char) -> bool {
     matches!(sign, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+/// The signs of a text of somebody else as one line, without those that nobody sees or that turn its direction.
+pub(crate) fn one_line(text: &str) -> impl Iterator<Item = char> {
+    (text.chars())
+        .filter(|sign| !turns_direction(*sign))
+        .map(|sign| if sign.is_control() { ' ' } else { sign })
+}
+
+/// The start of a text, as long as a [`Line`] or a [`Text`] of `most` can be.
+pub(crate) fn start_of(text: &str, most: usize) -> String {
+    let mut length = 0;
+    (text.chars())
+        .take_while(|sign| {
+            length += sign.len_utf16();
+            length <= most
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{from_value, json};

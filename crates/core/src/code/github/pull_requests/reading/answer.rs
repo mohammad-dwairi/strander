@@ -36,9 +36,7 @@ pub(super) struct Whole {
     head_repository_owner: Option<Actor>,
     head_ref_name: String,
     base_ref_name: String,
-    #[serde(default)]
     labels: Option<Nodes<LabelOnGitHub>>,
-    #[serde(default)]
     latest_opinionated_reviews: Option<Nodes<Opinion>>,
     head_ref_oid: CommitId,
     base_ref_oid: CommitId,
@@ -120,7 +118,6 @@ pub(super) struct Comment {
     created_at: OffsetDateTime,
     body: String,
     /// Nothing for one that was sent, and `PENDING` for one of the person's that was not.
-    #[serde(default)]
     state: Option<String>,
     /// Whether somebody hid it, such as spam.
     is_minimized: bool,
@@ -158,7 +155,6 @@ struct Thread {
 struct About {
     diff_hunk: String,
     /// A number, which GitHub gives as a text.
-    #[serde(default)]
     full_database_id: Option<String>,
 }
 

@@ -9,11 +9,10 @@ use ts_rs::TS;
 use crate::code::files::{CodeError, LARGEST_FILE, plain_text};
 use crate::code::git::{ChangeKind, FileStates};
 use crate::code::github::GitHub;
-use crate::code::github::asking::OfRepository;
-use crate::code::github::failure::{GitHubError, unknown};
+use crate::code::github::asking::{OfRepository, Sha};
+use crate::code::github::failure::GitHubError;
 use crate::foundation::values::{CommitId, GitHubRepository, Way};
 pub(in crate::code::github) use answer::ChangedFile;
-use answer::Parted;
 
 const FILE: &str = include_str!("file.graphql");
 
@@ -48,10 +47,7 @@ impl GitHub {
         // the first page of this answer alone.
         let (base, head) = (base.as_str(), head.as_str());
         let compared = format!("repos/{repository}/compare/{base}...{head}?per_page=1&page=2");
-        let parted: String = self
-            .get(&compared, "{sha: .merge_base_commit.sha}")
-            .await
-            .map(|Parted { sha }| sha)?;
+        let Sha { sha: base } = self.get(&compared, "{sha: .merge_base_commit.sha}").await?;
         let mut files = Vec::new();
         let mut is_cut = false;
         for page in 1.. {
@@ -67,7 +63,7 @@ impl GitHub {
             }
         }
         Ok(PullRequestFiles {
-            base: CommitId::parse(&parted).ok_or_else(unknown)?,
+            base,
             files,
             is_cut,
         })

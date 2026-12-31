@@ -6,11 +6,12 @@ use super::GitHub;
 use super::failure::{GitHubError, known, unknown};
 use super::program::Program;
 use crate::foundation::programs::Done;
+use crate::foundation::values::CommitId;
 
 /// What GitHub answers to a query. It can give a part of it, and say why the rest is not there.
 #[derive(Deserialize)]
-struct Answer<T> {
-    data: Option<T>,
+struct Answer {
+    data: Option<Value>,
     #[serde(default)]
     errors: Vec<Refusal>,
 }
@@ -27,6 +28,12 @@ struct Refusal {
 #[derive(Deserialize)]
 pub(super) struct OfRepository<T> {
     pub(super) repository: Option<T>,
+}
+
+/// The hash of a commit, where it is all that is asked for.
+#[derive(Deserialize)]
+pub(super) struct Sha {
+    pub(super) sha: CommitId,
 }
 
 impl GitHub {
@@ -48,14 +55,13 @@ impl GitHub {
             return Err(unknown());
         }
         // A part of an answer is an answer: a key may not see the checks, and all else is there.
-        match serde_json::from_slice::<Answer<Value>>(&done.output) {
+        match serde_json::from_slice::<Answer>(&done.output) {
             Ok(answer) => {
-                let refused = |answer: &[Refusal]| {
-                    (answer.iter()).find_map(|refusal| known(&refusal.kind, &refusal.message))
-                };
+                let refused = (answer.errors.iter())
+                    .find_map(|refusal| known(&refusal.kind, &refusal.message));
                 let has_repository =
                     (answer.data.as_ref()).is_some_and(|data| !data["repository"].is_null());
-                match (answer.data, refused(&answer.errors)) {
+                match (answer.data, refused) {
                     (_, Some(reason)) if !has_repository => Err(reason),
                     (Some(data), reason) => {
                         serde_json::from_value(data).map_err(|_| reason.unwrap_or_else(unknown))

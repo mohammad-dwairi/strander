@@ -37,7 +37,7 @@ impl Repository {
         self.status("--ignored=no").await
     }
 
-    pub(in crate::code) async fn status(&self, ignored: &str) -> Result<GitState, GitError> {
+    async fn status(&self, ignored: &str) -> Result<GitState, GitError> {
         let git = Git::reading(&self.0).await?;
         let done = git
             .clone()
@@ -66,7 +66,7 @@ impl Repository {
 
     /// The state, unless the person has to finish something first.
     pub(super) async fn state_to_change(&self) -> Result<GitState, GitError> {
-        let state = self.state().await?;
+        let state = self.changes().await?;
         if state.is_half_done {
             return Err(GitError::HalfDone);
         }
@@ -141,13 +141,13 @@ pub enum ChangeKind {
 }
 
 impl GitState {
-    pub(in crate::code) fn kind_of(&self, way: &Way) -> Option<ChangeKind> {
+    pub(super) fn kind_of(&self, way: &Way) -> Option<ChangeKind> {
         let change = self.changes.iter().find(|change| change.path == *way);
         change.map(|change| change.kind)
     }
 
     /// Reads what `git status --porcelain=v2 --branch -z` says. The last entry of an answer that was cut is left out.
-    pub(in crate::code) fn parse(output: &[u8], is_cut: bool) -> Self {
+    fn parse(output: &[u8], is_cut: bool) -> Self {
         let mut state = Self::default();
         let mut changes = BTreeMap::new();
         // Git names what is ignored after everything else.
@@ -172,20 +172,17 @@ impl GitState {
                 && let Ok(way) = Way::parse(path)
             {
                 // A file that Git was told to forget and that is still there is listed twice.
-                let kind = match (changes.get(path), kind) {
+                let kind = match (changes.get(&way), kind) {
                     (Some(ChangeKind::Removed), ChangeKind::Untracked) => ChangeKind::Modified,
                     _ => kind,
                 };
-                changes.insert(way.as_str().to_owned(), kind);
+                changes.insert(way, kind);
             }
         }
         state.is_cut = (is_cut && !is_changes_end) || changes.len() > MOST;
         state.changes = (changes.into_iter())
             .take(MOST)
-            .filter_map(|(path, kind)| {
-                let path = Way::parse(&path).ok()?;
-                Some(GitChange { path, kind })
-            })
+            .map(|(path, kind)| GitChange { path, kind })
             .collect();
         state
     }

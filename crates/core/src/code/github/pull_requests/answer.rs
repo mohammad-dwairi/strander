@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use super::{CheckState, Label};
-use crate::foundation::values::turns_direction;
+use crate::foundation::values::one_line;
 
 /// The longest title or name that is shown, in characters.
 const LONGEST_LINE: usize = 500;
@@ -96,11 +96,9 @@ pub(super) fn approved_by(opinions: Option<Nodes<Opinion>>) -> Vec<String> {
         .collect()
 }
 
-/// A text of somebody else in one line, without what nobody sees or what turns its direction.
+/// A text of somebody else in one line.
 pub(in crate::code::github) fn line(text: &str) -> String {
-    let signs = text.chars().filter(|sign| !turns_direction(*sign));
-    let signs = signs.map(|sign| if sign.is_control() { ' ' } else { sign });
-    signs.take(LONGEST_LINE).collect()
+    one_line(text).take(LONGEST_LINE).collect()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize)]

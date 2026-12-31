@@ -6,6 +6,7 @@ use regex::{Captures, Regex};
 
 use super::look::{CODE, Look, file};
 use super::seal::{SAVED_POLICY, escaped, harmless, whole};
+use crate::foundation::values::turns_direction;
 
 /// Such a file to keep or to send to somebody, in the light theme, as on paper. It has its own policy in it.
 #[must_use]
@@ -37,10 +38,7 @@ pub fn document(
     project: Option<&str>,
     read: impl Fn(&str) -> Option<String>,
 ) -> String {
-    let look = Look {
-        is_light: true,
-        project,
-    };
+    let look = on_paper(project);
     let drawn = harmless(drawn);
     let drawn = FRAME.replace_all(&drawn, |found: &Captures<'_>| {
         let page = read(&found[3]).map_or_else(String::new, |html| escaped(&whole(&html, look)));
@@ -53,15 +51,20 @@ pub fn document(
     saved_with(title, &drawn, project, &style)
 }
 
+/// A copy is read anywhere, and printed.
+fn on_paper(project: Option<&str>) -> Look<'_> {
+    Look {
+        is_light: true,
+        project,
+    }
+}
+
 fn saved_with(title: &str, html: &str, project: Option<&str>, style: &str) -> String {
     let head = format!(
         "<meta http-equiv=\"Content-Security-Policy\" content=\"{SAVED_POLICY}\">\n<title>{}</title>\n<style>\n:where(body){{margin:0 auto}}\n{style}</style>\n",
         escaped(title)
     );
-    let look = Look {
-        is_light: true,
-        project,
-    };
+    let look = on_paper(project);
     file(html, look, &head)
 }
 
@@ -74,7 +77,7 @@ pub fn file_name(title: &str, ending: &str) -> String {
             sign if sign.is_control() => ' ',
             sign => sign,
         })
-        .filter(|sign| !matches!(sign, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+        .filter(|sign| !turns_direction(*sign))
         .take(100)
         .collect();
     let name = name.trim().trim_start_matches('.').trim();
