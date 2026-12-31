@@ -56,6 +56,22 @@ it('should go along with the Mac only when the person chose that', () => {
   forget()
 })
 
+it('should look again when another window chose something, and not when it kept something else', () => {
+  mac(false)
+  showAppearance()
+  const told = vi.fn()
+  const forget = onThemeChange(told)
+  localStorage.setItem('theme', 'light')
+
+  window.dispatchEvent(new StorageEvent('storage', { key: 'tabs' }))
+  expect(told).not.toHaveBeenCalled()
+
+  window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }))
+  expect(told).toHaveBeenCalled()
+  expect(dataset.theme).toBe('light')
+  forget()
+})
+
 it('should have its theme before the page is drawn, the same that it has after', async () => {
   const start = () => {
     vi.resetModules()
